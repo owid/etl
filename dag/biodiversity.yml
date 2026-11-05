@@ -122,3 +122,9 @@ steps:
       - data://meadow/eurostat/2026-07-29/farmland_bird_index:
         - snapshot://eurostat/2026-07-29/farmland_bird_index.gz
 
+  # Living Planet Database: population-level time series behind the Living Planet Index (private: the data use policy forbids republishing it).
+  data-private://meadow/biodiversity/2026-10-07/living_planet_database:
+    - snapshot-private://biodiversity/2026-10-07/living_planet_database.csv
+  data-private://garden/biodiversity/2026-10-07/living_planet_database:
+    - data-private://meadow/biodiversity/2026-10-07/living_planet_database
+
