@@ -129,3 +129,9 @@ steps:
   data-private://garden/biodiversity/2026-10-07/living_planet_database:
     - data-private://meadow/biodiversity/2026-10-07/living_planet_database
 
+  # JSON files read by the wildlife population explorer: a summary manifest, yearly values, and per-bucket details.
+  # NOTE: Don't run this with --grapher (which uploads the files publicly) until ZSL/WWF permission to publish
+  #  population-level data is confirmed; the data use policy forbids republishing it.
+  viz://bespoke/biodiversity/latest/living_planet_database:
+    - data-private://garden/biodiversity/2026-10-07/living_planet_database
+
