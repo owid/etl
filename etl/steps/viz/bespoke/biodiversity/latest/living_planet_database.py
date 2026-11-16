@@ -73,6 +73,12 @@ def text(value) -> str:
     return "" if pd.isna(value) else str(value)
 
 
+def most_used_name(names: pd.Series) -> str:
+    """The common name most populations of a species use; the source capitalises it inconsistently."""
+    counts = names.map(text).value_counts()
+    return min(counts[counts == counts.max()].index)
+
+
 def number(value, decimals: int) -> float | int | None:
     if pd.isna(value):
         return None
@@ -84,16 +90,16 @@ def build_summary(tb: pd.DataFrame) -> dict:
     dicts: dict[str, list] = {field: sorted(set(tb[field].dropna().astype(str))) for field in DICT_FIELDS}
     lookup = {field: {name: i for i, name in enumerate(names)} for field, names in dicts.items()}
 
-    species = sorted({(p.binomial, text(p.common_name)) for p in tb.itertuples(index=False)})
-    dicts["species"] = [list(pair) for pair in species]
-    lookup["species"] = {pair: i for i, pair in enumerate(species)}
+    common_names = tb.groupby("binomial", observed=True)["common_name"].agg(most_used_name)
+    dicts["species"] = [[binomial, name] for binomial, name in sorted(common_names.items())]
+    lookup["species"] = {binomial: i for i, (binomial, _) in enumerate(dicts["species"])}
 
     rows = []
     for p in tb.itertuples(index=False):
         rows.append(
             [
                 int(p.id),
-                lookup["species"][(p.binomial, text(p.common_name))],
+                lookup["species"][p.binomial],
                 text(p.subspecies),
                 lookup["group"][p.group],
                 lookup["order"][p.order],
