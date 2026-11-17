@@ -1,14 +1,17 @@
 """Bespoke viz step writing the JSON files read by the wildlife population explorer.
 
-The files keep the compact layout of the explorer's original `populations_raw.json`: a list of `fields`, lookup
+The explorer shows the populations in the 2026 Living Planet Report, with their cleaned units and locations. The files
+keep the compact layout of the explorer's original `populations_raw.json`: a list of `fields`, lookup
 lists in `dicts`, and one array per population in `rows`. Fields named like a `dicts` entry hold an index into it;
 `species` points to a `[scientific name, common name]` pair, since many populations share a species.
 
 * `living-planet-database.metadata.json`: everything the explorer needs on load (filters, search, list, map and
-  stats), one summary row per population, plus provenance derived from the garden metadata (see `etl.viz.bespoke`).
+  stats), one summary row per population, a label and description for each type of `measure` in `measures`, plus
+  provenance derived from the garden metadata (see `etl.viz.bespoke`).
 * `living-planet-database.values.json`: each population's yearly values, as a dense array starting at the
   population's first year (`y0`), with null for years without data. Rows are in the same order as the summary rows.
-* `living-planet-database.details.<bucket>.json`: units and source citations, fetched when a population is opened.
+* `living-planet-database.details.<bucket>.json`: units, notes on units and source citations, fetched when a
+  population is opened.
   Population `id` is in bucket `id // DETAILS_BUCKET_SIZE`.
 """
 
@@ -37,7 +40,7 @@ ANNUAL_CHANGE_DECIMALS = 1
 TOTAL_CHANGE_DECIMALS = 0
 
 # Summary fields, in order. Fields stored as an index into `dicts` share its name.
-DICT_FIELDS = ["group", "order", "family", "country", "region", "system", "loc"]
+DICT_FIELDS = ["group", "order", "family", "country", "region", "system", "loc", "place", "detail", "measure"]
 SUMMARY_FIELDS = [
     "id",
     "species",
@@ -49,10 +52,11 @@ SUMMARY_FIELDS = [
     "region",
     "system",
     "loc",
+    "place",
+    "detail",
+    "measure",
     "lat",
     "lon",
-    "rep",
-    "lpr",
     "native",
     "annual",
     "total",
@@ -86,7 +90,7 @@ def number(value, decimals: int) -> float | int | None:
 
 
 def build_summary(tb: pd.DataFrame) -> dict:
-    tb = tb.assign(loc=tb["location"].map(text))
+    tb = tb.assign(loc=tb["location"].map(text), detail=tb["place_detail"].map(text), measure=tb["measure"].map(text))
     dicts: dict[str, list] = {field: sorted(set(tb[field].dropna().astype(str))) for field in DICT_FIELDS}
     lookup = {field: {name: i for i, name in enumerate(names)} for field, names in dicts.items()}
 
@@ -108,10 +112,11 @@ def build_summary(tb: pd.DataFrame) -> dict:
                 lookup["region"][p.region],
                 lookup["system"][p.system],
                 lookup["loc"][p.loc],
+                lookup["place"][p.place],
+                lookup["detail"][p.detail],
+                lookup["measure"][p.measure],
                 number(p.latitude, COORDINATE_DECIMALS),
                 number(p.longitude, COORDINATE_DECIMALS),
-                int(p.replicate),
-                int(p.included_in_lpr2026),
                 int(p.native),
                 number(p.annual_change, ANNUAL_CHANGE_DECIMALS),
                 number(p.total_change, TOTAL_CHANGE_DECIMALS),
@@ -137,12 +142,12 @@ def build_values(tb: pd.DataFrame, tb_values: pd.DataFrame) -> list[list]:
 
 
 def build_details(tb: pd.DataFrame) -> dict[int, dict]:
-    """Units and citations, split into buckets of population IDs."""
+    """Units, notes on units and citations, split into buckets of population IDs."""
     buckets: dict[int, dict] = {}
     for p in tb.itertuples(index=False):
         bucket = int(p.id) // DETAILS_BUCKET_SIZE
-        buckets.setdefault(bucket, {"fields": ["units", "cite"], "rows": {}})
-        buckets[bucket]["rows"][str(int(p.id))] = [text(p.units), text(p.citation)]
+        buckets.setdefault(bucket, {"fields": ["units", "unote", "cite"], "rows": {}})
+        buckets[bucket]["rows"][str(int(p.id))] = [text(p.units), text(p.units_note), text(p.citation)]
     return buckets
 
 
@@ -150,6 +155,7 @@ def sanity_check_outputs(tb: pd.DataFrame, summary: dict, values: list[list], de
     n = len(tb)
     assert len(summary["rows"]) == len(values) == n, "Summary and values have different numbers of populations."
     assert sum(len(b["rows"]) for b in details.values()) == n, "Details don't cover every population exactly once."
+    assert all(summary["dicts"]["place"]), "A population has no place."
     i_n = SUMMARY_FIELDS.index("n")
     for row, v in zip(summary["rows"], values):
         assert sum(x is not None for x in v) == row[i_n], f"Population {row[0]}: value count doesn't match n."
@@ -164,12 +170,14 @@ def run() -> None:
     ds = paths.load_dataset("living_planet_database")
     tb_populations = ds.read("populations")
     tb_values = ds.read("population_values")
+    tb_measures = ds.read("measures")
 
     metadata = build_feed_metadata(
         title="Living Planet Database",
         columns={
             "Population abundance": tb_values["value"],
             "Average annual change in population": tb_populations["annual_change"],
+            "Units": tb_populations["units"],
         },
         update_period_days=ds.metadata.update_period_days,
     )
@@ -178,6 +186,7 @@ def run() -> None:
     # Process data.
     #
     tb = tb_populations.sort_values("id").reset_index(drop=True)
+    measures = {m.measure: {"label": m.label, "about": m.about} for m in tb_measures.itertuples(index=False)}
     summary = build_summary(tb)
     values = build_values(tb, tb_values)
     details = build_details(tb)
@@ -188,6 +197,7 @@ def run() -> None:
     #
     manifest = {
         **summary,
+        "measures": measures,
         "valuesFile": f"{FILE_SLUG}.values.json",
         "detailsFile": f"{FILE_SLUG}.details.{{bucket}}.json",
         "detailsBucketSize": DETAILS_BUCKET_SIZE,
