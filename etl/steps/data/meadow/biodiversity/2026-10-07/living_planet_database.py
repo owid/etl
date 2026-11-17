@@ -1,5 +1,13 @@
-"""Load the Living Planet Database snapshot and split it into a populations table and a long table of yearly values."""
+"""Load the Living Planet Database snapshots.
 
+The database itself is split into a populations table and a long table of yearly values. The cleaned file (the
+populations in the 2026 Living Planet Report, with cleaned units and locations) gives a table of the cleaned fields
+and a table describing each type of measure.
+"""
+
+import json
+
+from owid.catalog import Table
 from owid.catalog import processing as pr
 
 from etl.helpers import PathFinder
@@ -30,6 +38,34 @@ CATEGORICAL_COLUMNS = [
     "Units",
 ]
 
+# Fields of the cleaned file to keep (the rest repeat the database), and those stored as an index into its `dicts`.
+CLEANED_FIELDS = ["id", "units_raw", "units", "measure", "unote", "loc", "place", "detail"]
+CLEANED_DICT_FIELDS = ["units_raw", "units", "measure", "unote"]
+
+
+def read_cleaned(snap) -> tuple[Table, Table]:
+    """Decode the cleaned file's compact rows into a table, and its `measures` block into another."""
+    with open(snap.path) as f:
+        data = json.load(f)
+    fields = data["fields"]
+    records = []
+    for row in data["rows"]:
+        record = {field: row[fields.index(field)] for field in CLEANED_FIELDS}
+        for field in CLEANED_DICT_FIELDS:
+            record[field] = data["dicts"][field][record[field]]
+        # The file uses empty strings for "no note" and "no detail".
+        for field in ["unote", "detail"]:
+            record[field] = record[field] or None
+        records.append(record)
+    tb_cleaned = snap.read_from_records(records)
+    for column in CLEANED_DICT_FIELDS:
+        tb_cleaned[column] = tb_cleaned[column].astype("category")
+
+    tb_measures = snap.read_from_records(
+        [{"measure": key, "label": m["label"], "about": m["about"]} for key, m in data["measures"].items()]
+    )
+    return tb_cleaned, tb_measures
+
 
 def run() -> None:
     #
@@ -37,9 +73,11 @@ def run() -> None:
     #
     # Retrieve snapshot.
     snap = paths.load_snapshot("living_planet_database.csv")
+    snap_cleaned = paths.load_snapshot("living_planet_database_cleaned.json")
 
     # Load data from snapshot (cp1252-encoded, with "NULL" for missing values).
     tb = snap.read_csv(encoding="cp1252", na_values="NULL", keep_default_na=False, low_memory=False)
+    tb_cleaned, tb_measures = read_cleaned(snap_cleaned)
 
     #
     # Process data.
@@ -61,13 +99,16 @@ def run() -> None:
     tables = [
         tb_populations.format(["ID"], short_name="populations"),
         tb_values.format(["ID", "year"], short_name="population_values"),
+        tb_cleaned.format(["id"], short_name="cleaned_populations"),
+        tb_measures.format(["measure"], short_name="measures"),
     ]
 
     #
     # Save outputs.
     #
     # Initialize a new meadow dataset.
-    ds_meadow = paths.create_dataset(tables=tables, default_metadata=snap.metadata)
+    # Don't repack: it stores values as 32-bit floats, which keep only about 7 significant digits.
+    ds_meadow = paths.create_dataset(tables=tables, default_metadata=snap.metadata, repack=False)
 
     # Save meadow dataset.
     ds_meadow.save()

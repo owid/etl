@@ -1,4 +1,5 @@
-"""Clean the Living Planet Database and add a long-term trend for each monitored population."""
+"""Keep the Living Planet Database populations in the 2026 Living Planet Report, with cleaned units and locations, and
+add a long-term trend for each population."""
 
 import numpy as np
 from owid.catalog import Table
@@ -28,6 +29,16 @@ FISH_CLASSES = {
 
 # Biome columns, one per system. Each population has a biome in (at most) the one matching its system.
 BIOME_COLUMNS = ["t_biome", "fw_biome", "m_biome"]
+
+# Columns taken from the cleaned file, and their names here. Units and location replace the database's.
+CLEANED_COLUMNS = {
+    "units": "units",
+    "measure": "measure",
+    "unote": "units_note",
+    "loc": "location",
+    "place": "place",
+    "detail": "place_detail",
+}
 
 
 def sanity_check_inputs(tb_populations: Table, tb_values: Table) -> None:
@@ -93,10 +104,33 @@ def add_trends(tb_populations: Table, tb_values: Table) -> Table:
     return tb_populations.join(tb_fit, how="inner")
 
 
-def sanity_check_outputs(tb_populations: Table, tb_values: Table, n_input: int) -> None:
+def sanity_check_cleaned(tb_populations: Table, tb_cleaned: Table, tb_measures: Table) -> None:
+    lpr = tb_populations.index[tb_populations["included_in_lpr2026"] == 1]
+    assert set(tb_cleaned.index) == set(lpr), "The cleaned file doesn't cover exactly the populations in LPR2026."
+    # The cleaned file must come from the same release: its raw units are the database's.
+    raw_units = tb_populations.loc[tb_cleaned.index, "units"].astype(object).fillna("")
+    assert (tb_cleaned["units_raw"].astype(str) == raw_units.astype(str)).all(), "Cleaned file is from another release."
+    assert set(tb_cleaned["measure"]) <= set(tb_measures.index), "A measure in the cleaned file isn't described."
+    assert tb_cleaned[["units", "measure", "loc", "place"]].notna().all().all(), "Cleaned file has missing fields."
+
+
+def keep_cleaned(tb_populations: Table, tb_values: Table, tb_cleaned: Table) -> tuple[Table, Table]:
+    """Keep the populations in the cleaned file (those in LPR2026), with its units and locations."""
+    # TODO: The cleaned file turns "Individuals per 100 trap-days" into "Individuals per 100 trap-nights" (6
+    #  populations), while other trap-day units stay trap-days. Check with whoever prepared the file whether this is
+    #  deliberate. We keep it as given for now.
+    tb_cleaned = tb_cleaned[list(CLEANED_COLUMNS)].rename(columns=CLEANED_COLUMNS)
+    # Every population kept is in LPR2026 and none is a replicate, so these flags say nothing any more.
+    tb_populations = tb_populations.drop(columns=["units", "location", "replicate", "included_in_lpr2026"])
+    tb_populations = tb_populations.join(tb_cleaned, how="inner")
+    tb_values = tb_values[tb_values.index.get_level_values("id").isin(tb_populations.index)]
+    return tb_populations, tb_values
+
+
+def sanity_check_outputs(tb_populations: Table, tb_values: Table, n_cleaned: int) -> None:
     n_with_values = tb_values.index.get_level_values("id").nunique()
     assert len(tb_populations) == n_with_values, "Populations and value series don't match one to one."
-    assert n_input - len(tb_populations) < 50, "Unexpectedly many populations have no values."
+    assert len(tb_populations) == n_cleaned, "A population in the cleaned file has no values."
     assert tb_populations["country"].notna().all(), "A population has no country."
     # The producer requires two or more years per series, but a few public series have one.
     single = tb_populations["n_years"] == 1
@@ -116,8 +150,10 @@ def run() -> None:
     ds_meadow = paths.load_dataset("living_planet_database")
     tb_populations = ds_meadow.read("populations").set_index("id")
     tb_values = ds_meadow.read("population_values").set_index(["id", "year"])
+    tb_cleaned = ds_meadow.read("cleaned_populations").set_index("id")
+    tb_measures = ds_meadow.read("measures").set_index("measure")
     sanity_check_inputs(tb_populations, tb_values)
-    n_input = len(tb_populations)
+    sanity_check_cleaned(tb_populations, tb_cleaned, tb_measures)
 
     #
     # Process data.
@@ -144,17 +180,24 @@ def run() -> None:
     )
     tb_populations["citation"] = tb_populations["citation"].str.strip().copy_metadata(tb_populations["citation"])
 
-    # Add each population's long-term trend; this also drops the populations with no values.
+    # Keep the populations in LPR2026, with their cleaned units and locations.
+    tb_populations, tb_values = keep_cleaned(tb_populations, tb_values, tb_cleaned)
+
+    # Add each population's long-term trend.
     tb_populations = add_trends(tb_populations, tb_values)
 
-    sanity_check_outputs(tb_populations, tb_values, n_input)
+    sanity_check_outputs(tb_populations, tb_values, len(tb_cleaned))
 
     # Improve tables format.
     tb_populations = tb_populations.reset_index().format(["id"], short_name="populations")
     tb_values = tb_values.reset_index().format(["id", "year"], short_name="population_values")
+    tb_measures = tb_measures.reset_index().format(["measure"], short_name="measures")
 
     #
     # Save outputs.
     #
-    ds_garden = paths.create_dataset(tables=[tb_populations, tb_values], default_metadata=ds_meadow.metadata)
+    # Don't repack: it stores values as 32-bit floats, which would round a value like 140693.9947 to 140694.
+    ds_garden = paths.create_dataset(
+        tables=[tb_populations, tb_values, tb_measures], default_metadata=ds_meadow.metadata, repack=False
+    )
     ds_garden.save()

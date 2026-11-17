@@ -17,6 +17,30 @@ definitions:
 tables:
   populations:
     variables:
+      units:
+        title: Units
+        unit: ""
+        description_short: Units of the population's values, grouped into a smaller set of labels than in the source.
+      measure:
+        title: Type of measure
+        unit: ""
+        description_short: What the population's values measure, such as a count, a density or an index.
+      units_note:
+        title: Note on units
+        unit: ""
+        description_short: Detail on how the population was measured, where the cleaned units leave it out.
+      location:
+        title: Location
+        unit: ""
+        description_short: Location of the monitored population, with spelling and abbreviations tidied.
+      place:
+        title: Place
+        unit: ""
+        description_short: Short name of the place where the population was monitored.
+      place_detail:
+        title: Place detail
+        unit: ""
+        description_short: More detail on where the population was monitored, such as a site or part of a range.
       n_years:
         title: Number of years with data
         unit: years
@@ -51,4 +75,12 @@ tables:
         unit: ""
         description_short: Yearly abundance of a monitored population, in the units of the original study.
         description_processing: |-
-          We drop years with no value. Populations with no value in any year are left out.
+          We keep only the populations in the 2026 Living Planet Report, and drop years with no value.
+  measures:
+    variables:
+      label:
+        title: Type of measure
+        unit: ""
+      about:
+        title: Description of the type of measure
+        unit: ""
