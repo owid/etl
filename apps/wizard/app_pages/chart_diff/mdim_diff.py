@@ -241,8 +241,12 @@ def _display_group(
     with st.container(border=True):
         with st.container(horizontal=True, vertical_alignment="center"):
             _badges(first.labels)
-            scope = f" · all with {views.scope(group)}" if n > 1 and views.scope(group) else ""
-            st.markdown(f"**{n} view{'s' if n != 1 else ''}**{scope}", width="content")
+            if n == 1:
+                header = "**Only in this view**"
+            else:
+                scope = views.scope(group)
+                header = f"**Same change in {n} views**" + (f" · all with {scope}" if scope else "")
+            st.markdown(header, width="content")
         if diff := _view_diff(first, views, *configs):
             st.code(diff, language="diff", wrap_lines=True)
         st.caption(f"{'Example: ' if n > 1 else ''}{views.label(first)}")
