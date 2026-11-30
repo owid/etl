@@ -51,3 +51,15 @@ def test_view_from_chart_rejects_multidims():
 
     with pytest.raises(ValueError, match="not a single chart"):
         view_from_chart(chart, {"indicator": "infant_mortality"})
+
+
+def test_saved_single_chart_can_be_read_back(tmp_path):
+    """Saving drops the empty `dimensions` of a single chart's view; loading restores it."""
+    chart = _single_chart(config={"title": "Infant mortality rate"})
+    path = tmp_path / "infant_mortality.config.json"
+    chart.save_file(path)
+
+    loaded = Chart.load(str(path))
+
+    assert loaded.views[0].dimensions == {}
+    assert view_from_chart(loaded, {"indicator": "infant_mortality"}).config == {"title": "Infant mortality rate"}
