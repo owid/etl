@@ -5,13 +5,13 @@ defined in ETL (viz steps), so there is no approval workflow: merging the PR red
 them. This section exists to *review* the changes, not to approve them.
 
 Each changed MDIM is a collapsed expander that renders only when opened. Inside are two tabs:
+- Browse (opens first): the MDIM's dropdowns over all its views, driving one live production/staging
+  pair, with what changed in the selected view. It opens on the default view if that changed,
+  otherwise on the first changed view.
 - Views by change: every view of the MDIM, in groups of views that changed in exactly the same way
-  (see `mdim_changes.py`), plus one group of unchanged views. Each group is a collapsed row whose
-  header names the changes and the dimension choices its views share; opening it loads all its views
-  (config diff, data changes, live production/staging pair).
-- Browse: the MDIM's dropdowns over all its views, driving one live production/staging pair, with
-  what changed in the selected view. It opens on the default view if that changed, otherwise on the
-  first changed view.
+  (see `mdim_changes.py`), plus one group of unchanged views. Each group is a row whose header names
+  the changes and the dimension choices its views share; opening it loads all its views (config
+  diff, data changes, live production/staging pair).
 Only the open tab and open groups render.
 """
 
@@ -47,7 +47,7 @@ from apps.wizard.app_pages.chart_diff.utils import (
     st_display_option,
     truncate_lines,
 )
-from apps.wizard.utils.components import Pagination, mdim_chart, url_persist
+from apps.wizard.utils.components import Pagination, mdim_chart
 from etl.files import yaml_dump
 from etl.grapher import model as gm
 
@@ -154,14 +154,17 @@ def _summary(change: MdimChange) -> str:
         parts.append(f"{len(change.changed_views)} changed")
     if change.change_labels:
         parts.append(", ".join(describe_label(label) for label in change.change_labels))
-    elif not change.has_changes:
-        parts.append("no changes")
     return " · ".join(parts)
+
+
+def _escape(text: str) -> str:
+    """Text safe inside a markdown directive such as a badge, whose content ends at the first `]`."""
+    return text.replace("[", "(").replace("]", ")")
 
 
 def _badge_text(text: str, color: str = "blue") -> str:
     """A markdown badge, blue by default (as for a dimension choice)."""
-    return f":{color}-badge[{text.replace('[', '(').replace(']', ')')}]"
+    return f":{color}-badge[{_escape(text)}]"
 
 
 class _MdimViews:
@@ -209,9 +212,9 @@ class _MdimViews:
         return self._names.get(slug, (slug, {}))[1].get(choice, choice)
 
     def badges(self, dimensions: dict) -> str:
-        """Dimension choices as markdown badges, e.g. "Fuel: **Gas**"."""
+        """Dimension choices as markdown badges, the dimension name in gray and the choice in bold blue."""
         return " ".join(
-            _badge_text(f"{self.dimension_name(slug)}: **{self.choice_name(slug, choice)}**")
+            f":blue-badge[:gray[{_escape(self.dimension_name(slug))}:] **{_escape(self.choice_name(slug, choice))}**]"
             for slug, choice in dimensions.items()
         )
 
@@ -483,13 +486,13 @@ def _display_mdim(change: MdimChange, source_engine: Engine, target_engine: Engi
         if _selection_key(catalog_path) not in st.session_state:
             st.session_state[_selection_key(catalog_path)] = dict(views.dimensions(_initial_view(change, views)))
 
-        tab_changes, tab_browse = st.tabs(["Views by change", "Browse"], key=f"{catalog_path}-tab", on_change="rerun")
-        if tab_changes.open:
-            with tab_changes:
-                _display_changes(change, views, source_mdim, target_mdim, source_engine, target_engine)
+        tab_browse, tab_changes = st.tabs(["Browse", "Views by change"], key=f"{catalog_path}-tab", on_change="rerun")
         if tab_browse.open:
             with tab_browse:
                 _display_browser(change, views, source_mdim, target_mdim, source_engine, target_engine)
+        if tab_changes.open:
+            with tab_changes:
+                _display_changes(change, views, source_mdim, target_mdim, source_engine, target_engine)
 
 
 def _display_config(config_source: dict, config_target: dict | None) -> None:
@@ -568,31 +571,21 @@ def st_show_mdim_diffs(source_engine: Engine, target_engine: Engine) -> None:
         st.warning("No MDIMs found in the staging environment.")
         return
 
-    # Top row: options
-    col_show, col_tab = st.columns([3, 1], vertical_alignment="bottom")
-    with col_show:
-        show_unchanged = url_persist(st.toggle)(
-            "Show unchanged",
-            key="show_unchanged_mdims",
-            value=False,
-            help="Also list MDIMs that are identical in staging and production.",
+    changed = [c for c in changes if c.has_changes]
+    col_caption, col_tab = st.columns([3, 1], vertical_alignment="bottom")
+    with col_caption:
+        st.caption(
+            f"{len(changed)} of {len(changes)} MDIMs on this staging server differ from production.",
+            help="MDIM configs are fully defined in ETL, so there is nothing to approve here: merging your PR "
+            "redeploys them. Open an MDIM to browse its views or see them grouped by what changed.",
         )
     with col_tab:
         st_display_option()
-
-    changed = [c for c in changes if c.has_changes]
-    listed = changed + ([c for c in changes if not c.has_changes] if show_unchanged else [])
-    st.caption(
-        f"{len(changed)} of {len(changes)} MDIMs on this staging server differ from production."
-        + ("" if show_unchanged else " Only the changed ones are listed."),
-        help="MDIM configs are fully defined in ETL, so there is nothing to approve here — merging your PR "
-        "redeploys them. Open an MDIM to see one example of each distinct change across its views.",
-    )
-    if not listed:
-        st.info('No MDIMs with changes. Turn on "Show unchanged" to browse all of them.')
+    if not changed:
+        st.success("No MDIM differs from production.")
         return
 
-    pagination = Pagination(listed, items_per_page=MDIMS_PER_PAGE, pagination_key="mdims-page")
+    pagination = Pagination(changed, items_per_page=MDIMS_PER_PAGE, pagination_key="mdims-page")
     pagination.show_controls()
     for change in pagination.get_page_items():
         _display_mdim(change, source_engine, target_engine)
