@@ -1071,146 +1071,56 @@ def inc_or_cons_data(tb: Table, dimensions: list[str]) -> tuple[Table, Table, Ta
 
 def create_smooth_inc_cons_series(tb: Table, dimensions: list[str]) -> Table:
     """
-    Construct an income and consumption series that is a combination of the two.
+    Construct one series per country, combining its income and consumption estimates.
+
+    Countries with only one type of survey keep all their data. For countries with both, the surveys kept are set in
+    COUNTRIES_WITH_INCOME_AND_CONSUMPTION. When the table has dimensions (e.g. poverty lines or deciles), it is pivoted
+    first, so that each row is one survey and the same surveys are kept for every value of the dimensions.
     """
+    index = ["country", "year", "welfare_type"]
 
-    tb = tb.copy()
-
-    # If dimensions is empty, no pivoting needed - work directly with the table
-    if not dimensions:
-        # Sort and process without pivoting
-        tb = tb.sort_values(by=["country", "year", "welfare_type"], ignore_index=True)
-
-        # Flag duplicates per year – indicating multiple welfare_types
-        tb["duplicate_flag"] = tb.duplicated(subset=["country", "year"], keep=False)
-
-        # Create a boolean column that is true if each country has only income or consumption
-        welfare_count = tb.groupby("country", observed=True)["welfare_type"].transform(lambda x: x.nunique())
-        tb["only_inc_or_cons"] = tb["welfare_type"].isnull() | (welfare_count == 1)
-
-        # Select only the rows with only income or consumption
-        tb_only_inc_or_cons = tb[tb["only_inc_or_cons"]].reset_index(drop=True)
-
-        # Create a table with the rest
-        tb_both_inc_and_cons = tb[~tb["only_inc_or_cons"]].reset_index(drop=True)
-
-        # Create a list of the countries with both income and consumption in the series
-        countries_inc_cons = list(tb_both_inc_and_cons["country"].unique())
-
-        # Assert that the countries with both income and consumption are expected
-        unexpected_countries = set(countries_inc_cons) - set(COUNTRIES_WITH_INCOME_AND_CONSUMPTION)
-        missing_countries = set(COUNTRIES_WITH_INCOME_AND_CONSUMPTION) - set(countries_inc_cons)
-        assert not unexpected_countries and not missing_countries, log.fatal(
-            f"Unexpected countries with both income and consumption: {unexpected_countries}. "
-            f"Missing expected countries: {missing_countries}."
-        )
-
-        # For countries with both income and consumption, apply the same selection logic
-        tb_both_inc_and_cons_smoothed = Table()
-        for country in countries_inc_cons:
-            # Filter country
-            tb_country = tb_both_inc_and_cons[tb_both_inc_and_cons["country"] == country].reset_index(drop=True)
-
-            # Keep the surveys that go into the consolidated series of the country
-            tb_country = keep_surveys_of_consolidated_series(
-                tb_country=tb_country, country=country, year_col="year", welfare_type_col="welfare_type"
-            )
-
-            tb_both_inc_and_cons_smoothed = pr.concat([tb_both_inc_and_cons_smoothed, tb_country])
-
-        # Drop the columns created in this function
-        tb_both_inc_and_cons_smoothed = tb_both_inc_and_cons_smoothed.drop(
-            columns=["only_inc_or_cons", "duplicate_flag"], errors="ignore"
-        )
-        tb_only_inc_or_cons = tb_only_inc_or_cons.drop(columns=["only_inc_or_cons", "duplicate_flag"], errors="ignore")
-
-        tb_inc_or_cons = pr.concat([tb_only_inc_or_cons, tb_both_inc_and_cons_smoothed], ignore_index=True)
-
-        return tb_inc_or_cons
-
-    # Pivot
-    tb = pivot_table(
-        tb=tb,
-        index=["country", "year", "welfare_type"],
-        columns=dimensions,
-    )
-
-    # Reset index in tb_both_inc_and_cons
-    tb = tb.reset_index()
-
-    # Sort values
-    # Create column references that match the MultiIndex structure based on dimensions length
-    country_col = ("country",) + ("",) * len(dimensions)
-    year_col = ("year",) + ("",) * len(dimensions)
-    welfare_type_col = ("welfare_type",) + ("",) * len(dimensions)
+    # Make each row one survey: a country, year and type of survey.
+    if dimensions:
+        tb = pivot_table(tb=tb, index=index, columns=dimensions).reset_index()
+        # After pivoting, the index columns have empty labels in the levels of the dimensions.
+        country_col, year_col, welfare_type_col = [(column,) + ("",) * len(dimensions) for column in index]
+    else:
+        tb = tb.copy()
+        country_col, year_col, welfare_type_col = index
 
     tb = tb.sort_values(by=[country_col, year_col, welfare_type_col], ignore_index=True)
 
-    # Flag duplicates per year – indicating multiple welfare_types
-    tb["duplicate_flag"] = tb.duplicated(subset=[country_col, year_col], keep=False)
+    # Separate the countries with only one type of survey from those with both.
+    welfare_types_per_country = tb[welfare_type_col].groupby(tb[country_col], observed=True).transform("nunique")
+    has_one_welfare_type = tb[welfare_type_col].isnull() | (welfare_types_per_country == 1)
+    tb_one_welfare_type = tb[has_one_welfare_type].reset_index(drop=True)
+    tb_both_welfare_types = tb[~has_one_welfare_type].reset_index(drop=True)
 
-    # Create a boolean column that is true if each country has only income or consumption
-    # Extract the columns we need to avoid tuple indexing issues with groupby
-    welfare_type_series = tb[welfare_type_col].copy()
-    country_series = tb[country_col].copy()
-
-    # Compute the number of unique welfare types per country
-    welfare_count = welfare_type_series.groupby(country_series, observed=True).transform(lambda x: x.nunique())
-    tb["only_inc_or_cons"] = welfare_type_series.isnull() | (welfare_count == 1)
-
-    # Select only the rows with only income or consumption
-    tb_only_inc_or_cons = tb[tb["only_inc_or_cons"]].reset_index(drop=True)
-
-    # Create a table with the rest
-    tb_both_inc_and_cons = tb[~tb["only_inc_or_cons"]].reset_index(drop=True)
-
-    # Create a list of the countries with both income and consumption in the series
-    countries_inc_cons = list(tb_both_inc_and_cons[country_col].unique())
-
-    # Assert that the countries with both income and consumption are expected
-    unexpected_countries = set(countries_inc_cons) - set(COUNTRIES_WITH_INCOME_AND_CONSUMPTION)
-    missing_countries = set(COUNTRIES_WITH_INCOME_AND_CONSUMPTION) - set(countries_inc_cons)
-    assert not unexpected_countries and not missing_countries, log.fatal(
+    countries_with_both = list(tb_both_welfare_types[country_col].unique())
+    unexpected_countries = set(countries_with_both) - set(COUNTRIES_WITH_INCOME_AND_CONSUMPTION)
+    missing_countries = set(COUNTRIES_WITH_INCOME_AND_CONSUMPTION) - set(countries_with_both)
+    assert not unexpected_countries and not missing_countries, (
         f"Unexpected countries with both income and consumption: {unexpected_countries}. "
-        f"Missing expected countries: {missing_countries}."
+        f"Missing expected countries: {missing_countries}. Review COUNTRIES_WITH_INCOME_AND_CONSUMPTION."
     )
 
-    # Define empty table to store the smoothed series
-    tb_both_inc_and_cons_smoothed = Table()
-    for country in countries_inc_cons:
-        # Filter country
-        tb_country = tb_both_inc_and_cons[tb_both_inc_and_cons[country_col] == country].reset_index(drop=True)
-
-        # Keep the surveys that go into the consolidated series of the country
-        tb_country = keep_surveys_of_consolidated_series(
-            tb_country=tb_country, country=country, year_col=year_col, welfare_type_col=welfare_type_col
+    # Keep the surveys that go into the consolidated series of each country with both.
+    tb_kept = [
+        keep_surveys_of_consolidated_series(
+            tb_country=tb_both_welfare_types[tb_both_welfare_types[country_col] == country].reset_index(drop=True),
+            country=country,
+            year_col=year_col,
+            welfare_type_col=welfare_type_col,
         )
+        for country in countries_with_both
+    ]
+    tb = pr.concat([tb_one_welfare_type] + tb_kept, ignore_index=True)
 
-        tb_both_inc_and_cons_smoothed = pr.concat([tb_both_inc_and_cons_smoothed, tb_country])
+    # Restore the long format.
+    if dimensions:
+        tb = unpivot_table(tb=tb.sort_index(axis=1), index=index, level=dimensions)
 
-    # Drop the columns created in this function
-    tb_both_inc_and_cons_smoothed = tb_both_inc_and_cons_smoothed.sort_index(axis=1).drop(
-        columns=["only_inc_or_cons", "duplicate_flag"], errors="raise"
-    )
-    tb_only_inc_or_cons = tb_only_inc_or_cons.sort_index(axis=1).drop(
-        columns=["only_inc_or_cons", "duplicate_flag"], errors="raise"
-    )
-
-    # Restore the format of the table
-    tb_both_inc_and_cons_smoothed = unpivot_table(
-        tb=tb_both_inc_and_cons_smoothed,
-        index=["country", "year", "welfare_type"],
-        level=dimensions,
-    )
-    tb_only_inc_or_cons = unpivot_table(
-        tb=tb_only_inc_or_cons,
-        index=["country", "year", "welfare_type"],
-        level=dimensions,
-    )
-
-    tb_inc_or_cons = pr.concat([tb_only_inc_or_cons, tb_both_inc_and_cons_smoothed], ignore_index=True)
-
-    return tb_inc_or_cons
+    return tb
 
 
 def keep_surveys_of_consolidated_series(
@@ -1233,7 +1143,8 @@ def keep_surveys_of_consolidated_series(
 
     if rule["keep"] == "both":
         # Keep both types of survey, and only the latest type in the years that have both.
-        is_kept = (~tb_country["duplicate_flag"]) | (tb_country[welfare_type_col].isin(latest_welfare_types))
+        has_both_in_year = tb_country.duplicated(subset=[year_col], keep=False)
+        is_kept = ~has_both_in_year | tb_country[welfare_type_col].isin(latest_welfare_types)
     else:
         is_kept = tb_country[welfare_type_col] == rule["keep"]
 
