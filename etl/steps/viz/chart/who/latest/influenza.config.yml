@@ -85,7 +85,7 @@ definitions:
 
 # The explorer's "Confirmed cases (by surveillance type)" metric had a blank surveillance type; it is
 # the "Compare surveillance types" choice of "All influenza strains" here. Data on symptoms (FluID)
-# is not split by surveillance type, so those views sit under "All types". No choice is blank.
+# is not split by surveillance type, so those views use "Not applicable" (the explorer's blank choice).
 dimensions:
   - slug: confirmed_cases_or_symptoms
     name: Confirmed cases or symptoms
@@ -168,6 +168,9 @@ dimensions:
       - slug: compare_types
         name: Compare surveillance types
         description: All types, sentinel and non-sentinel surveillance shown side by side.
+      - slug: na
+        name: Not applicable
+        description: Data on symptoms (FluID) is not split by surveillance type.
 
 views:
   - dimensions:
@@ -632,7 +635,7 @@ views:
       confirmed_cases_or_symptoms: symptoms
       metric: comparison_of_data_on_respiratory_infections
       interval: weekly
-      surveillance_type: all_types
+      surveillance_type: na
     indicators:
       y:
         - catalogPath: flu#reported_ari_cases
@@ -652,7 +655,7 @@ views:
       confirmed_cases_or_symptoms: symptoms
       metric: comparison_of_data_on_respiratory_infections
       interval: monthly
-      surveillance_type: all_types
+      surveillance_type: na
     indicators:
       y:
         - catalogPath: flu_monthly#reported_ari_cases
@@ -672,7 +675,7 @@ views:
       confirmed_cases_or_symptoms: symptoms
       metric: influenza_like_illnesses
       interval: weekly
-      surveillance_type: all_types
+      surveillance_type: na
     indicators:
       y:
         - catalogPath: flu#reported_ili_cases
@@ -688,7 +691,7 @@ views:
       confirmed_cases_or_symptoms: symptoms
       metric: influenza_like_illnesses
       interval: monthly
-      surveillance_type: all_types
+      surveillance_type: na
     indicators:
       y:
         - catalogPath: flu_monthly#reported_ili_cases
@@ -704,7 +707,7 @@ views:
       confirmed_cases_or_symptoms: symptoms
       metric: acute_respiratory_infections
       interval: weekly
-      surveillance_type: all_types
+      surveillance_type: na
     indicators:
       y:
         - catalogPath: flu#reported_ari_cases
@@ -720,7 +723,7 @@ views:
       confirmed_cases_or_symptoms: symptoms
       metric: acute_respiratory_infections
       interval: monthly
-      surveillance_type: all_types
+      surveillance_type: na
     indicators:
       y:
         - catalogPath: flu_monthly#reported_ari_cases
@@ -736,7 +739,7 @@ views:
       confirmed_cases_or_symptoms: symptoms
       metric: severe_acute_respiratory_infections
       interval: weekly
-      surveillance_type: all_types
+      surveillance_type: na
     indicators:
       y:
         - catalogPath: flu#reported_sari_cases
@@ -752,7 +755,7 @@ views:
       confirmed_cases_or_symptoms: symptoms
       metric: severe_acute_respiratory_infections
       interval: monthly
-      surveillance_type: all_types
+      surveillance_type: na
     indicators:
       y:
         - catalogPath: flu_monthly#reported_sari_cases
