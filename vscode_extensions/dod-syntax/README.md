@@ -114,12 +114,19 @@ npx vsce package --out install/dod-syntax-x.x.x.vsix
 
 ## Database Integration
 
-The extension connects to the OWID production database to fetch DOD definitions:
+`scripts/fetch_dod.py` reads the production text from the first of these sources that answers:
 
-- **Batch Processing**: Multiple DoDs fetched in single SQL query using `IN` clause
-- **Production Database**: Always connects to production for consistency
-- **Error Handling**: Graceful fallback when database is unavailable
-- **Caching**: 5-minute cache prevents repeated database calls
+1. **Internal Datasette, over Tailscale** (`analytics.owid.io`): a copy of production, up to a few days behind.
+2. **Production MySQL**, when an env file points at it (`ENV_FILE_PROD`, `.env.prod`, or a `.env` with `DB_NAME=live_grapher`).
+3. **Public `dods.json`** baked with the site (`ourworldindata.org/dods.json`): text only, no dates or authors.
+
+When `STAGING` points at a branch (`STAGING=1` on a branch other than `master`), the script also reads that branch's staging server, where DoDs are edited before they are synced to production. The hover then says:
+
+- **Edited on staging, not on production yet**: the staging text is newer than production's. Both texts are shown.
+- **Only on staging, not on production**: the DoD exists on staging only.
+- When the staging copy is *older* than production's (staging servers start from a copy of production), the production text is shown with a note.
+
+The hover names the source of each text. The script prints exactly one JSON line to stdout and sends ETL's log lines to stderr, so they can't break the extension's parsing. Results are cached for 5 minutes (30 seconds for errors).
 
 ## Performance Optimizations
 
