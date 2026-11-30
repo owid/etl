@@ -149,6 +149,11 @@ def _summary(change: MdimChange) -> str:
     return " · ".join(parts)
 
 
+def _badge_text(text: str) -> str:
+    """A blue markdown badge, e.g. for a dimension choice."""
+    return f":blue-badge[{text.replace('[', '(').replace(']', ')')}]"
+
+
 class _MdimViews:
     """Look up the dimension choices and display name of each view of an MDIM."""
 
@@ -176,14 +181,14 @@ class _MdimViews:
         parts = []
         for slug, choice in dimensions.items():
             name, choices = self._names.get(slug, (slug, {}))
-            parts.append(f"{name}: **{choices.get(choice, choice)}**")
-        return " · ".join(parts)
+            parts.append(_badge_text(f"{name}: **{choices.get(choice, choice)}**"))
+        return " ".join(parts)
 
     def label(self, view: ViewChange) -> str:
-        return self._format(self.dimensions(view)) or view.view_id
+        return self._format(self.dimensions(view)) or f"`{view.view_id}`"
 
     def scope(self, group: list[ViewChange]) -> str:
-        """Dimension choices shared by every view of a group, e.g. "Fuel: **Gas**"."""
+        """Badges of the dimension choices shared by every view of a group, e.g. "Fuel: **Gas**"."""
         first, *rest = [self.dimensions(v) for v in group]
         return self._format({k: c for k, c in first.items() if all(d.get(k) == c for d in rest)})
 
@@ -233,11 +238,6 @@ def _display_view_pair(
         elif target_mdim.published:
             st.markdown(f"**Production** :material/event: {prettify_date(target_mdim)}")
             mdim_chart(f"{TARGET.site}/grapher/{target_mdim.slug}", **kwargs)
-            if (target_mdim.config.get("presentation") or {}).get("pageType") == "data-explorer":
-                st.caption(
-                    ":material/info: Grapher adds the *Explore data on …* header to data explorers embedded from "
-                    "another site, so it shows only on the production chart."
-                )
         else:
             # Unpublished in production: use the admin preview (requires being logged in to the prod admin).
             st.markdown("**Production** :gray[:small[(unpublished — admin preview, requires login)]]")
@@ -275,13 +275,14 @@ def _display_group(
             st.markdown(header, width="content")
         if diff := _view_diff(first, views, *configs):
             st.code(diff, language="diff", wrap_lines=True)
-        st.caption(f"{'Example: ' if n > 1 else ''}{views.label(first)}")
+        st.markdown(f"{':gray[Example:] ' if n > 1 else ''}{views.label(first)}")
         _display_data_changes(first)
         _display_view_pair(first, views.dimensions(first), source_mdim, target_mdim, catalog_path)
         if n > 1 and st.toggle(f"Show the other {n - 1} views with this change", key=f"{key}-all"):
             pagination = Pagination(group[1:], items_per_page=PAIRS_PER_PAGE, pagination_key=f"{key}-page")
             pagination.show_controls()
             for view in pagination.get_page_items():
+                st.divider()
                 st.markdown(views.label(view))
                 _display_data_changes(view)
                 _display_view_pair(view, views.dimensions(view), source_mdim, target_mdim, catalog_path)
