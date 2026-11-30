@@ -87,7 +87,7 @@ class PopularityAPI:
                 resp.raise_for_status()
                 df = pd.read_parquet(io.BytesIO(resp.content), columns=["type", "slug", "popularity"])
                 _scores[self.url] = {
-                    t: dict(zip(group["slug"], group["popularity"].astype(float)))
+                    str(t): dict(zip(group["slug"], group["popularity"].astype(float)))
                     for t, group in df[df["type"].isin(_VALID_TYPES)].groupby("type")
                 }
             return _scores[self.url].get(type, {})
