@@ -22,7 +22,7 @@ dimensions:
         description: "Total plastic waste generation in tonnes"
       - slug: "per_person"
         name: "Per person"
-        description: "Plastic waste generation per person in kilograms"
+        description: "Plastic waste generation per capita in kilograms"
 views:
   # Views will be filled out programmatically.
   []
