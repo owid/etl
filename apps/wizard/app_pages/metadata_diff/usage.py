@@ -47,7 +47,7 @@ def charts_using_indicators(engine: Engine, indicator_ids: list[int]) -> dict[in
                    c.id as chartId,
                    cc.slug as slug,
                    cc.config ->> '$.title' as title,
-                   c.publishedAt is not null as is_published
+                   c.published as is_published
             from chart_dimensions cd
             join charts c on c.id = cd.chartId
             join chart_configs cc on cc.id = c.configId

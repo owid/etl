@@ -143,7 +143,7 @@ class UpsertPinsCheck:
             SELECT cd.chartId FROM chart_dimensions cd JOIN variables v ON v.id = cd.variableId
             WHERE v.datasetId = %(dataset_id)s
         )
-        AND cc.config ->> '$.isPublished' = 'true'
+        AND c.published
         AND JSON_LENGTH(cc.config, '$.selectedEntityNames') > 0
         """
         df = read_sql(q, engine=self.engine, params={"dataset_id": self.dataset_id})
