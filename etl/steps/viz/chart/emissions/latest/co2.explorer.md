@@ -1,3 +1,9 @@
+## About this explorer
+
+### Download the data
+
+Download the complete dataset [from our data catalog](https://github.com/owid/co2-data).
+
 ### CO2 emissions: our data sources
 
 Below we provide details of the underlying data sources used to build this dataset. When citing this work, please also cite the original sources.
@@ -209,7 +215,3 @@ For some countries, [total greenhouse gas emissions](https://ourworldindata.org/
 This is because the metric of total greenhouse gas emissions includes emissions from land use change. In some years, land use emissions can be ‘negative’, if a country sequesters a lot of CO2 through reforestation or carbon sequestration. If land use change emissions are negative, total greenhouse gas emissions can appear to be lower than CO2 emissions from fossil fuels. If a country has very large negative emissions, total greenhouse gas emissions can also be negative.
 
 Note that there is significant uncertainty in land use change emissions – significantly more than emissions from fossil fuels.
-
-### Download the data
-
-Download the complete dataset [from our data catalog](https://github.com/owid/co2-data).
