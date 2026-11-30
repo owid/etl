@@ -14,7 +14,8 @@ Production text comes from the first of these sources that answers:
    DB_NAME=live_grapher).
 3. The public `dods.json` that is baked with the site.
 When the Datasette answers, the DoDs it lacks or whose text differs from staging are read again from the next source,
-so its lag doesn't make a DoD look missing from production.
+and `--names` adds the names that source has, so the Datasette's lag doesn't make a DoD look missing from production.
+If no later source answers, the hover says that production couldn't be confirmed.
 
 DoDs are edited on staging first and synced to production later. So when `STAGING` resolves to a branch, that
 branch's staging server is read too, and a DoD whose staging text differs from production is reported with both
@@ -71,7 +72,7 @@ def fetch_dods(names: list[str]) -> dict[str, Any]:
             staging = _query_mysql(_staging_conf(branch), names)
         except Exception as e:
             staging_error = _short_error(e)
-    production, production_labels, production_errors = _read_production(names, staging)
+    production, production_labels, unconfirmed, production_errors = _read_production(names, staging)
 
     if production is None and staging is None:
         errors = production_errors + ([f"staging-site-{branch}: {staging_error}"] if branch else [])
@@ -89,6 +90,14 @@ def fetch_dods(names: list[str]) -> dict[str, Any]:
         )
         if production is None:
             dod["production_error"] = "; ".join(production_errors)
+        elif name in unconfirmed:
+            # The lagging Datasette copy disagrees with staging (or lacks the DoD), and no live source answered.
+            dod["production_error"] = (
+                f"the internal Datasette copy can be a few days behind, and no live source answered to confirm it "
+                f"({'; '.join(production_errors)})"
+            )
+            if not dod["success"]:
+                dod["error"] += f" Production may have it: {dod['production_error']}."
         if staging_error and _is_unknown_host(staging_error):
             dod["staging_error"] = f"No {staging_label} server found, so staging edits aren't shown."
         elif staging_error:
@@ -101,15 +110,15 @@ def fetch_all_dod_names() -> dict[str, Any]:
     """Return every DoD name on production, plus any that exist only on the branch's staging server."""
     names: set[str] = set()
     errors = []
-    production = None
-    for label, read, _ in _production_sources():
+    # Read sources until one that doesn't lag answers, so DoDs too new for the Datasette copy are listed too.
+    for label, read, lags in _production_sources():
         try:
-            production = read(None)
-            break
+            names |= set(read(None))
         except Exception as e:
             errors.append(f"{label}: {_short_error(e)}")
-    if production is not None:
-        names |= set(production)
+            continue
+        if not lags:
+            break
 
     branch = _staging_branch()
     if branch:
@@ -159,18 +168,21 @@ def _resolve(
 
 def _read_production(
     names: list[str], staging: dict[str, dict] | None
-) -> tuple[dict[str, dict] | None, dict[str, str], list[str]]:
-    """Read the DoDs from the first production source that answers, and the source each one came from.
+) -> tuple[dict[str, dict] | None, dict[str, str], list[str], list[str]]:
+    """Read the DoDs from the first production source that answers.
+
+    Returns the records, the source each came from, the names that couldn't be confirmed, and the errors.
 
     The Datasette copy can be a few days behind, so the DoDs it lacks, or whose text differs from staging, are read
     again from the next source that answers. Otherwise a DoD synced to production in the last few days would be
-    reported as not on production yet.
+    reported as not on production yet. If no such source answers, those names are returned as unconfirmed.
     """
     errors: list[str] = []
     records: dict[str, dict] | None = None
     labels: dict[str, str] = {}
+    unconfirmed: list[str] = []
     for label, read, lags in _production_sources():
-        to_read = names if records is None else _unconfirmed(names, records, staging)
+        to_read = names if records is None else unconfirmed
         if not to_read:
             break
         try:
@@ -182,14 +194,16 @@ def _read_production(
             records = found
             labels = {name: label for name in found}
             if lags:
+                unconfirmed = _unconfirmed(names, records, staging)
                 continue
         else:
             for name, record in found.items():
                 if name not in records or _text_differs(record, records[name]):
                     records[name] = record
                     labels[name] = label
+            unconfirmed = []
         break
-    return records, labels, errors
+    return records, labels, unconfirmed, errors
 
 
 def _unconfirmed(names: list[str], production: dict[str, dict], staging: dict[str, dict] | None) -> list[str]:

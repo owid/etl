@@ -120,7 +120,7 @@ npx vsce package --out install/dod-syntax-x.x.x.vsix
 2. **Production MySQL**, when an env file points at it (`ENV_FILE_PROD`, `.env.prod`, or a `.env` with `DB_NAME=live_grapher`).
 3. **Public `dods.json`** baked with the site (`ourworldindata.org/dods.json`): text only, no dates or authors.
 
-Because the Datasette lags, the DoDs it lacks, or whose text differs from staging, are read again from the next source that answers, so a DoD synced to production in the last few days isn't reported as missing from production.
+Because the Datasette lags, the DoDs it lacks, or whose text differs from staging, are read again from the next source that answers, and the autocomplete list adds the names that source has. So a DoD synced to production in the last few days isn't reported as missing from production. If no later source answers, the hover says that production couldn't be confirmed.
 
 When `STAGING` points at a branch (`STAGING=1` on a branch other than `master`), the script also reads that branch's staging server, where DoDs are edited before they are synced to production. The hover then says:
 
