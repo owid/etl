@@ -32,7 +32,7 @@ tables:
                   Not banned: "#AE2E3F"
                   Partially banned: "#A46F49"
                   Phased out due to stricter regulations: "#6D3E91"
-            note: "Partially banned means that farming is phasing out due to strong regulation, that there are bans at sub-national level, or that only certain species are banned."
+            note: "Partially banned means that there are only sub-national bans or that only certain species are banned. Some countries do not have bans but introduced stricter regulations that led to the phase-out of farms, as they were no longer profitable."
       fur_trading_status:
         title: Fur trade status
         unit: ''

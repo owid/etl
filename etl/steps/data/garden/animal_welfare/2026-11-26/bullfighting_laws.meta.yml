@@ -36,7 +36,7 @@ tables:
                   Banned: '#759ac8'
                   Banned but not yet in effect: '#058580'
                   Not banned: '#ae2e3f'
-                  Partially banned: '#ca9773'
+                  Partially banned: '#A46F49'
       year_effective:
         title: Year when the ban on bullfighting took effect
         unit: ""

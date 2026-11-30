@@ -26,18 +26,18 @@ definitions:
 
 dimensions:
   - slug: metric
-    name: Metric
+    name: Issue
     presentation:
       type: dropdown
     choices:
       - slug: fur_farming_status
-        name: Bans on fur farming
+        name: Fur farming
       - slug: fur_trading_status
-        name: Bans on fur trading
+        name: Fur trading
       - slug: bullfighting_status
-        name: Bans on bullfighting
+        name: Bullfighting
       - slug: chick_culling_status
-        name: Bans on chick culling
+        name: Chick culling
 
 views:
   - dimensions:
@@ -88,6 +88,8 @@ views:
     config:
       title: Which countries have banned chick culling?
       subtitle: Chick culling is the routine killing of newly hatched male chicks, which cannot lay eggs and are of no commercial value to the egg industry.
+      # Same footnote as in the chart on chick culling.
+      note: In Switzerland grinding is banned but gassing is still allowed. Belgium has only regional measures.
       chartTypes: []
       map:
         colorScale:
