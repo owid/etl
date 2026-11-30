@@ -1,9 +1,12 @@
 grapher_schema: "011"
 
 title:
-  title: Poverty indicators
+  title: Poverty
   title_variant: World Bank
 slug: poverty
+presentation:
+  page_type: data-explorer
+  explorer_subtitle: Explore World Bank data on poverty.
 topic_tags:
   - Poverty
 
