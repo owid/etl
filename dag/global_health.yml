@@ -1,0 +1,33 @@
+steps:
+  #
+  # Global Health explorer: the charts it is built from, authored in ETL, and the multidim that combines them.
+  #
+
+  # UN IGME.
+  viz://chart/un/latest/child_mortality_igme:
+    - data://grapher/un/2026-06-09/igme
+  viz://chart/un/latest/number_of_child_deaths_igme:
+    - data://grapher/un/2026-06-09/igme
+  viz://chart/un/latest/infant_mortality:
+    - data://grapher/un/2026-06-09/igme
+  viz://chart/un/latest/number_of_infant_deaths:
+    - data://grapher/un/2026-06-09/igme
+  viz://chart/un/latest/neonatal_mortality_wdi:
+    - data://grapher/un/2026-06-09/igme
+  viz://chart/un/latest/number_of_neonatal_deaths_igme:
+    - data://grapher/un/2026-06-09/igme
+  viz://chart/un/latest/youth_mortality_rate:
+    - data://grapher/un/2026-06-09/igme
+  viz://chart/un/latest/number_of_youth_deaths:
+    - data://grapher/un/2026-06-09/igme
+
+  # The multidim, shown as a data explorer. It takes each view from one of the charts above.
+  viz://chart/health/latest/global_health:
+    - viz://chart/un/latest/child_mortality_igme
+    - viz://chart/un/latest/number_of_child_deaths_igme
+    - viz://chart/un/latest/infant_mortality
+    - viz://chart/un/latest/number_of_infant_deaths
+    - viz://chart/un/latest/neonatal_mortality_wdi
+    - viz://chart/un/latest/number_of_neonatal_deaths_igme
+    - viz://chart/un/latest/youth_mortality_rate
+    - viz://chart/un/latest/number_of_youth_deaths

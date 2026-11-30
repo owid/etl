@@ -642,6 +642,7 @@ include:
   - dag/migrated.yml
   - dag/biodiversity.yml
   - dag/health.yml
+  - dag/global_health.yml
   - dag/environment.yml
   - dag/agriculture.yml
   - dag/space.yml

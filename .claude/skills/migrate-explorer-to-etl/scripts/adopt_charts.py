@@ -1,0 +1,174 @@
+"""Adopt admin charts into ETL as YAML-only `viz://chart` steps, in bulk.
+
+For each chart id, this:
+
+1. writes a single-chart skeleton at `etl/steps/viz/chart/<ns>/latest/<slug>.config.yml`, where `<ns>` is
+   the namespace of the chart's first y indicator;
+2. points it at the existing chart (`etl chart-config-id lookup`);
+3. registers the step in the DAG file, depending on every grapher dataset the chart reads;
+4. copies the chart's live admin config into the YAML (`etl chart-pull --apply`);
+5. prunes fields that carry no information (see `prune`).
+
+It reads production (`ENV_FILE_PROD`) and writes only local files. Charts that already have an ETL step
+are skipped. Run from the repo root:
+
+    .venv/bin/python .claude/skills/migrate-explorer-to-etl/scripts/adopt_charts.py \
+        --dag dag/global_health.yml --chart-id 389 --chart-id 712
+"""
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import click
+
+from etl.config import ENV_FILE_PROD, OWIDEnv
+from etl.files import ruamel_dump, ruamel_load
+from etl.paths import BASE_DIR, STEP_DIR
+
+ETL = str(BASE_DIR / ".venv" / "bin" / "etl")
+
+
+def chart_info(env: OWIDEnv, chart_ids: list[int]) -> dict[int, dict]:
+    """Slug, schema version, topic tags, grapher datasets and existing ETL step of each chart."""
+    ids = ",".join(str(i) for i in chart_ids)
+    charts = env.read_sql(
+        f"""SELECT c.id, c.etlConfigCatalogPath, cc.config
+            FROM charts c JOIN chart_configs cc ON cc.id = c.configId WHERE c.id IN ({ids})"""
+    )
+    tags = env.read_sql(
+        f"""SELECT ct.chartId, t.name FROM chart_tags ct JOIN tags t ON t.id = ct.tagId
+            WHERE ct.chartId IN ({ids}) ORDER BY ct.keyChartLevel DESC, t.name"""
+    )
+    info = {}
+    for row in charts.itertuples():
+        config = json.loads(row.config)
+        dims = config.get("dimensions", [])
+        variable_ids = ",".join(str(d["variableId"]) for d in dims)
+        paths = env.read_sql(f"SELECT id, catalogPath, display FROM variables WHERE id IN ({variable_ids})")
+        path_by_id = dict(zip(paths["id"], paths["catalogPath"]))
+        # Display of each indicator, keyed by the short `table#short_name` form the YAML uses.
+        displays = {
+            path.rsplit("/", 1)[-1]: json.loads(display or "{}")
+            for path, display in zip(paths["catalogPath"], paths["display"])
+        }
+        missing = [d["variableId"] for d in dims if not path_by_id.get(d["variableId"])]
+        if missing:
+            raise click.ClickException(f"Chart {row.id}: variables without a catalog path: {missing}")
+        # grapher/<ns>/<version>/<dataset>/<table>#<short> -> data://grapher/<ns>/<version>/<dataset>
+        datasets = []
+        for d in sorted(dims, key=lambda d: d["property"] != "y"):
+            dataset = path_by_id[d["variableId"]].split("#")[0].rsplit("/", 1)[0]
+            if dataset not in datasets:
+                datasets.append(dataset)
+        info[int(row.id)] = {
+            "slug": config["slug"],
+            "schema": config["$schema"].rsplit(".", 2)[-2],
+            "tags": tags.loc[tags["chartId"] == row.id, "name"].tolist(),
+            "datasets": datasets,
+            "namespace": datasets[0].split("/")[1],
+            "etl_step": row.etlConfigCatalogPath,
+            "displays": displays,
+        }
+    return info
+
+
+def prune(config_path: Path, displays: dict[str, dict]) -> list[str]:
+    """Drop fields from the pulled YAML that carry no information. Returns what was dropped.
+
+    - `map.columnSlug` naming the chart's only y indicator: grapher falls back to it anyway.
+    - `map.colorScale.customNumericLabels` made only of empty entries.
+    - `display` values of an indicator that equal the ones the indicator already has.
+    """
+    doc = ruamel_load(config_path)
+    view = doc["views"][0]
+    config = view.get("config") or {}
+    dropped = []
+
+    y = view.get("indicators", {}).get("y", [])
+    y_paths = [i["catalogPath"] if isinstance(i, dict) else i for i in y]
+    map_config = config.get("map") or {}
+    if len(y_paths) == 1 and map_config.get("columnSlug") == y_paths[0]:
+        del map_config["columnSlug"]
+        dropped.append("map.columnSlug")
+
+    color_scale = map_config.get("colorScale") or {}
+    labels = color_scale.get("customNumericLabels")
+    if labels is not None and not any(labels):
+        del color_scale["customNumericLabels"]
+        dropped.append("map.colorScale.customNumericLabels")
+
+    for group in view.get("indicators", {}).values():
+        for indicator in group:
+            if not isinstance(indicator, dict) or "display" not in indicator:
+                continue
+            own = displays.get(indicator["catalogPath"].rsplit("/", 1)[-1], {})
+            for key in [k for k, v in indicator["display"].items() if own.get(k) == v]:
+                del indicator["display"][key]
+                dropped.append(f"display.{key}")
+            if not indicator["display"]:
+                del indicator["display"]
+
+    if dropped:
+        config_path.write_text(ruamel_dump(doc))
+    return dropped
+
+
+def add_dag_entry(dag_path: Path, step: str, datasets: list[str]) -> None:
+    text = dag_path.read_text() if dag_path.exists() else "steps:\n"
+    if f"  {step}:\n" in text:
+        return
+    entry = f"  {step}:\n" + "".join(f"    - data://{d}\n" for d in datasets)
+    dag_path.write_text(text.rstrip("\n") + "\n" + entry)
+
+
+def run(cmd: list[str]) -> None:
+    result = subprocess.run(cmd, capture_output=True, text=True)
+    if result.returncode != 0:
+        sys.stderr.write(result.stdout[-3000:] + result.stderr[-3000:])
+        raise click.ClickException(f"Command failed: {' '.join(cmd)}")
+
+
+@click.command()
+@click.option("--chart-id", "chart_ids", type=int, multiple=True, required=True, help="charts.id. Repeatable.")
+@click.option("--dag", "dag_file", type=click.Path(path_type=Path), required=True, help="DAG file to register in.")
+def main(chart_ids: tuple[int, ...], dag_file: Path) -> None:
+    assert ENV_FILE_PROD, "ENV_FILE_PROD is not set: production is the only valid source for adoption."
+    env = OWIDEnv.from_env_file(ENV_FILE_PROD)
+    info = chart_info(env, list(chart_ids))
+
+    for chart_id in chart_ids:
+        chart = info[chart_id]
+        if chart["etl_step"]:
+            click.echo(f"{chart_id} {chart['slug']}: already in ETL ({chart['etl_step']}), skipped")
+            continue
+        short_name = chart["slug"].replace("-", "_")
+        config_path = STEP_DIR / "viz" / "chart" / chart["namespace"] / "latest" / f"{short_name}.config.yml"
+        if config_path.exists():
+            click.echo(f"{chart_id} {chart['slug']}: {config_path.relative_to(BASE_DIR)} exists, skipped")
+            continue
+        if not chart["tags"]:
+            raise click.ClickException(f"Chart {chart_id} has no tags: set topic_tags by hand.")
+
+        # Skeleton: the single-chart shape, with nothing but the chart's identity.
+        config_path.parent.mkdir(parents=True, exist_ok=True)
+        tags = "".join(f'  - "{t}"\n' for t in chart["tags"])
+        config_path.write_text(
+            f'grapher_schema: "{chart["schema"]}"\n'
+            f"slug: {chart['slug']}\n"
+            f"topic_tags:\n{tags}"
+            "dimensions: []\n"
+            "views:\n"
+            "  - dimensions: {}\n"
+        )
+        step = f"viz://chart/{chart['namespace']}/latest/{short_name}"
+        add_dag_entry(dag_file, step, chart["datasets"])
+        run([ETL, "chart-config-id", "lookup", str(config_path), "--chart-id", str(chart_id), "--env", ENV_FILE_PROD])
+        run([ETL, "chart-pull", str(config_path), "--chart-id", str(chart_id), "--apply"])
+        dropped = prune(config_path, chart["displays"])
+        click.echo(f"{chart_id} {chart['slug']}: {config_path.relative_to(BASE_DIR)}  pruned: {dropped or '-'}")
+
+
+if __name__ == "__main__":
+    main()

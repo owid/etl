@@ -1,0 +1,26 @@
+"""Global Health multidim, shown as a data explorer (replaces the global-health explorer).
+
+Every view is an existing chart. Those charts are authored in ETL as single-chart steps, and this step
+takes its views from them, so a chart and its view here share one config.
+"""
+
+from etl.helpers import PathFinder
+from etl.viz.chart import view_from_chart
+
+paths = PathFinder(__file__)
+
+
+def run() -> None:
+    # Create the multidim from its config: page settings and dropdowns, no views yet.
+    config = paths.load_config()
+    chart_views = config.pop("chart_views")
+    c = paths.create_chart(config=config)
+
+    # Take each view from the single chart built upstream.
+    for entry in chart_views:
+        chart = paths.load_chartset(entry["chart"]).read(entry["chart"])
+        c.views.append(view_from_chart(chart, entry["dimensions"]))
+        # The views read the charts' datasets, which this step doesn't list itself.
+        c.dependencies |= chart.dependencies
+
+    c.save()
