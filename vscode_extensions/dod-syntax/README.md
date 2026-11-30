@@ -126,6 +126,7 @@ When `STAGING` points at a branch (`STAGING=1` on a branch other than `master`),
 
 - **Edited on staging, not on production yet**: the staging text is newer than production's.
 - **Production has a newer version than this staging copy**: staging servers start from a copy of production, so production may have been edited since.
+- **Staging and production differ, and it's unknown which is newer**: the production text came from the public `dods.json`, which has no dates.
 - **Only on staging, not on production**: the DoD exists on staging only.
 
 The hover names the source of each text. The script prints exactly one JSON line to stdout and sends ETL's log lines to stderr, so they can't break the extension's parsing. Results are cached for 5 minutes (30 seconds for errors).

@@ -428,6 +428,8 @@ export function activate(context: vscode.ExtensionContext) {
                             hoverContent.appendMarkdown(`⚠️ **Edited on staging, not on production yet.** The staging text comes first, then the production text.\n\n`);
                         } else if (result.staging_status === 'production_newer') {
                             hoverContent.appendMarkdown(`⚠️ **Production has a newer version than this staging copy.** The staging text comes first, then the production text.\n\n`);
+                        } else if (result.staging_status === 'differs_from_production') {
+                            hoverContent.appendMarkdown(`⚠️ **Staging and production differ, and it's unknown which is newer.** The staging text comes first, then the production text.\n\n`);
                         } else if (result.staging_status === 'staging_only') {
                             hoverContent.appendMarkdown(`⚠️ **Only on staging, not on production.**\n\n`);
                         }

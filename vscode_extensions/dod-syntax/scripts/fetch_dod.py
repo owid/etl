@@ -160,15 +160,18 @@ def _resolve(
         return {"success": True, **staging, "source": f"{staging_label} (same as {production_label})"}
 
     # Staging servers start from a copy of production, so a staging text older than production's is a stale copy,
-    # not an edit.
-    production_newer = (
-        production.get("updatedAt") and staging.get("updatedAt") and staging["updatedAt"] < production["updatedAt"]
-    )
+    # not an edit. Without both dates (the public dods.json has none), which one is newer is unknown.
+    if not (production.get("updatedAt") and staging.get("updatedAt")):
+        status = "differs_from_production"
+    elif staging["updatedAt"] < production["updatedAt"]:
+        status = "production_newer"
+    else:
+        status = "edited_on_staging"
     return {
         "success": True,
         **staging,
         "source": staging_label,
-        "staging_status": "production_newer" if production_newer else "edited_on_staging",
+        "staging_status": status,
         "production": {**production, "source": production_label},
     }
 
