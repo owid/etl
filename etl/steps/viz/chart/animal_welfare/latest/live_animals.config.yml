@@ -1,7 +1,7 @@
 grapher_schema: "012"
 
 title:
-  title: Live animals
+  title: Live farm animals
   title_variant: ""
 slug: live-animals
 topic_tags:
@@ -51,7 +51,7 @@ dimensions:
         name: Cattle (all)
         group: Land animals
       - slug: milk_cattle
-        name: Cattle (milk cows)
+        name: Cattle (dairy cows)
         group: Land animals
       - slug: chickens
         name: Chickens (all)

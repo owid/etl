@@ -37,8 +37,8 @@ ONE_COUNTRY = {
 
 # Subtitle of all views (as in the indicator of each animal).
 SUBTITLE = (
-    "Number of animals alive at a given time of the year. This is different from the number of animals slaughtered in "
-    "a given year."
+    "Number of animals alive at a given time of the year. This is different from the number of animals killed in a "
+    "given year."
 )
 
 
@@ -81,7 +81,7 @@ def run() -> None:
                 "choice_new_slug": "land_animals_stacked",
                 "view_config": {
                     **ONE_COUNTRY,
-                    "title": "Live land animals{per_person}",
+                    "title": "Live farm animals{per_person}",
                     "subtitle": SUBTITLE,
                     "chartTypes": ["StackedArea"],
                     "hasMapTab": False,
@@ -90,7 +90,7 @@ def run() -> None:
                     "missingDataStrategy": "show",
                 },
                 "view_metadata": {
-                    "presentation": {"title_public": "Live land animals{per_person}"},
+                    "presentation": {"title_public": "Live farm animals{per_person}"},
                     "description_short": SUBTITLE,
                     "description_from_producer": "",
                 },
