@@ -59,7 +59,7 @@ ONE_COUNTRY = {**COMMON, "addCountryMode": "change-country", "selectedEntityName
 
 # Titles and subtitles of the views that combine several indicators.
 TITLES = {
-    "wild_caught_fish": "Fish caught from the wild",
+    "wild_caught_fish": "Wild-caught fish killed for food",
     "farmed_fish": "Farmed fish killed for food",
     "farmed_crustaceans": "Farmed crustaceans killed for food",
     FISHMEAL_AND_FISH_OIL: "Wild fish caught for fishmeal and fish oil",
@@ -75,13 +75,29 @@ SUBTITLES = {
     "animals_killed": "Based on the country of production, not consumption.",
     "animals_killed_for_consumption": "Based on the country of consumption, not production.",
 }
-# Subtitles of the views of fish that have their own (the others say that the numbers are based on production).
+# Subtitles of the views of fish and crustaceans.
 SUBTITLES_FISH = {
     # Same subtitle as our chart of fishes caught from the wild (countries only have an average of several years).
     "wild_caught_fish": "This data does not include unrecorded fish capture, such as fish caught illegally and those"
     " caught as bycatch and discarded. Data for countries and regions is based on the average tonnage of annual catch"
     " from 2003 to 2022, and estimated mean weights for fish species.",
+    # Same subtitles as our charts of farmed fish and of farmed crustaceans.
+    "farmed_fish": "This data does not include crustaceans, wild-caught fish, on-farm mortalities, or farmed fish used"
+    " as bait.",
+    "farmed_crustaceans": "The data includes farmed crustaceans such as shrimps, crabs, lobsters, prawns, and crayfish.",
     FISHMEAL_AND_FISH_OIL: "Fishmeal and fish oil are mostly used as feed on fish and shrimp farms.",
+}
+# Footnotes of the views of fish and crustaceans, which explain their three lines (as in our charts of each of them).
+NOTES_FISH = {
+    "wild_caught_fish": "Due to large uncertainties, the chart shows upper and lower bounds, and midpoint values (also"
+    " shown in the map), which are the average of those bounds.",
+    "farmed_fish": "Due to large uncertainties, the chart shows upper and lower bounds, and midpoint values (also shown"
+    " in the map), which are the average of those bounds. Figures below 1 million are assigned a value of 500,000 fish.",
+    "farmed_crustaceans": "Due to large uncertainties, the chart shows upper and lower bounds, and midpoint values (also"
+    " shown in the map), which are the average of those bounds.",
+    # There is no map of fishmeal and fish oil (they only have world totals).
+    FISHMEAL_AND_FISH_OIL: "Due to large uncertainties, the chart shows upper and lower bounds, and midpoint values, which"
+    " are the average of those bounds.",
 }
 # Text of the data pages of the stacked view and the bar chart. Otherwise, a data page shows the text of the first
 # indicator of its view (here, chickens). The stacked view has the key points of the view of all land animals.
@@ -185,8 +201,8 @@ def run() -> None:
                     # Only bars: as lines, the animals are either flat at zero (on a linear scale) or tangled (on a
                     # log scale), and each one has its own view.
                     "chartTypes": ["DiscreteBar"],
-                    # Same note as in the static chart of land animals killed for food.
-                    "note": "Chickens killed in egg production include male chickens, most culled soon after hatching,"
+                    # As the note of the static chart of land animals killed for food (with the name the chickens have here).
+                    "note": "Chickens killed for eggs include male chickens, most culled soon after hatching,"
                     " and laying hens. Some are later sold for meat, so adding up the numbers would count those chickens"
                     " twice.",
                 },
@@ -225,6 +241,7 @@ def run() -> None:
     # two bars of chickens apart, as in the animal dropdown. Give the stacked views the key points of all land animals.
     for view in c.views:
         if view.dimensions["animal"] in FISH_AND_CRUSTACEANS + [FISHMEAL_AND_FISH_OIL]:
+            view.config = {**(view.config or {}), "note": NOTES_FISH[view.dimensions["animal"]]}
             for indicator in view.indicators.y:
                 color = "#ae2032" if "estimate_midpoint" in indicator.catalogPath else "#716b6c"
                 indicator.display = {**(indicator.display or {}), "color": color}

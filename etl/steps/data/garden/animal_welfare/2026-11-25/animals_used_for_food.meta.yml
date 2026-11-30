@@ -77,7 +77,7 @@ tables:
           title_variant: Based on consumption
       wild_caught_fish: &wild_caught_fish
         title: &title_wild_caught_fish |-
-          Fish caught from the wild<% if per_capita == "per_capita" %> per person<% endif %><% if estimate == "upper_limit" %> (upper limit)<% elif estimate == "lower_limit" %> (lower limit)<% endif %>
+          Wild-caught fish killed for food<% if per_capita == "per_capita" %> per person<% endif %><% if estimate == "upper_limit" %> (upper limit)<% elif estimate == "lower_limit" %> (lower limit)<% endif %>
         # Same subtitle as our chart of fishes caught from the wild (countries only have an average of several years).
         description_short: This data does not include unrecorded fish capture, such as fish caught illegally and those caught as bycatch and discarded. Data for countries and regions is based on the average tonnage of annual catch from 2003 to 2022, and estimated mean weights for fish species.
         display: &display_estimates
@@ -98,14 +98,14 @@ tables:
       farmed_fish: &farmed_fish
         title: &title_farmed_fish |-
           Farmed fish killed for food<% if per_capita == "per_capita" %> per person<% endif %><% if estimate == "upper_limit" %> (upper limit)<% elif estimate == "lower_limit" %> (lower limit)<% endif %>
-        description_short: *description_short_production
+        description_short: This data does not include crustaceans, wild-caught fish, on-farm mortalities, or farmed fish used as bait.
         display: *display_estimates
         presentation:
           title_public: *title_farmed_fish
       farmed_crustaceans: &farmed_crustaceans
         title: &title_farmed_crustaceans |-
           Farmed crustaceans killed for food<% if per_capita == "per_capita" %> per person<% endif %><% if estimate == "upper_limit" %> (upper limit)<% elif estimate == "lower_limit" %> (lower limit)<% endif %>
-        description_short: *description_short_production
+        description_short: The data includes farmed crustaceans such as shrimps, crabs, lobsters, prawns, and crayfish.
         display: *display_estimates
         presentation:
           title_public: *title_farmed_crustaceans
