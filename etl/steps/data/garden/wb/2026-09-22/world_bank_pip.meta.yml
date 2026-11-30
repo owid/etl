@@ -556,7 +556,7 @@ definitions:
   # NOTE: Update the slugs, poverty lines and deciles here when the multidimensional charts change.
   breaks_in_comparability: |-
     <% if breaks_view is defined and breaks_view in ["headcount_ratio", "headcount"] and ppp_version == 2021 and poverty_line in ["100", "300", "420", "830", "1000", "2000", "3000", "4000"] %>
-    [breaks in comparability](https://ourworldindata.org/grapher/poverty-wb?indicator=<<breaks_view>>&poverty_line=_<<poverty_line>>&survey_comparability=spells)
+    [breaks in comparability](https://ourworldindata.org/grapher/poverty?indicator=<<breaks_view>>&poverty_line=_<<poverty_line>>&survey_comparability=spells)
     <%- elif breaks_view is defined and breaks_view == "gini" %>
     [breaks in comparability](https://ourworldindata.org/grapher/gini-coefficient-wb?survey_comparability=spells)
     <%- elif breaks_view is defined and breaks_view == "palma_ratio" %>
