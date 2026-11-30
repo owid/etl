@@ -5,12 +5,13 @@ defined in ETL (viz steps), so there is no approval workflow: merging the PR red
 them. This section exists to *review* the changes, not to approve them.
 
 Each changed MDIM is a collapsed expander that renders only when opened. Inside are two tabs:
-- Browse: the MDIM's dropdowns over all its views, driving one live production/staging pair, with
-  what changed in the selected view (badges, config diff, data changes). It opens on the default
-  view if that changed, otherwise on the first changed view.
-- Changes: views that changed in the same way (see `mdim_changes.py`) form one group, with the diff
-  of its first view and a button per view that opens it in Browse.
-Only the open tab renders, so there is never more than one pair of live charts per MDIM.
+- Changed views: views that changed in the same way (see `mdim_changes.py`) form one group. The
+  first few views of each group show in full (config diff, data changes, live production/staging
+  pair); the rest are collapsed and render when opened.
+- Browse all views: the MDIM's dropdowns over all its views, driving one live production/staging
+  pair, with what changed in the selected view. It opens on the default view if that changed,
+  otherwise on the first changed view.
+Only the open tab renders.
 """
 
 import difflib
@@ -70,13 +71,12 @@ LABEL_HELP = {
     "removed view": "This view exists only in production.",
 }
 
-# MDIMs per page; inside an MDIM, groups of changed views per page and views per page in a group.
+# MDIMs per page, and groups of changed views per page inside an MDIM.
 MDIMS_PER_PAGE = 10
 GROUPS_PER_PAGE = 5
-VIEWS_PER_PAGE = 10
-
-# Label of the tab with the MDIM's dropdowns and one live production/staging pair.
-BROWSE_TAB = "Browse"
+# Views of a group shown in full (each a pair of live charts); the rest are collapsed, this many per page.
+VIEWS_SHOWN = 3
+COLLAPSED_PER_PAGE = 20
 
 
 def _fetch_mdims(
@@ -276,13 +276,16 @@ def _display_view_pair(
             mdim_chart(f"{SOURCE.admin_site}/grapher/{urllib.parse.quote(catalog_path, safe='')}", **kwargs)
 
 
-def _display_view_details(view: ViewChange, views: _MdimViews, source_engine: Engine, target_engine: Engine) -> None:
-    """What changed in one view: its badges, the diff of its configs and its data changes."""
-    with st.container(horizontal=True, vertical_alignment="center"):
-        if view.status == "unchanged":
-            st.badge("Unchanged", color="gray", icon=":material/check:")
-        else:
-            _badges(view.labels)
+def _display_view_details(
+    view: ViewChange, views: _MdimViews, source_engine: Engine, target_engine: Engine, badges: bool = True
+) -> None:
+    """What changed in one view: its badges (unless its group shows them), its config diff and data changes."""
+    if badges:
+        with st.container(horizontal=True, vertical_alignment="center"):
+            if view.status == "unchanged":
+                st.badge("Unchanged", color="gray", icon=":material/check:")
+            else:
+                _badges(view.labels)
     configs = (
         read_chart_configs(source_engine, [view.source_config_id] if view.source_config_id else []),
         read_chart_configs(target_engine, [view.target_config_id] if view.target_config_id else []),
@@ -336,21 +339,29 @@ def _remember_choice(prefix: str, slug: str, key: str) -> None:
     st.session_state[_selection_key(prefix)][slug] = st.session_state[key]
 
 
-def _show_view(prefix: str, dims: dict) -> None:
-    """Select a view in the browser tab and switch to it (a button callback)."""
-    st.session_state[_selection_key(prefix)] = dict(dims)
-    st.session_state[_tabs_key(prefix)] = BROWSE_TAB
-
-
 def _display_group(
     group: list[ViewChange],
+    catalog_path: str,
     views: _MdimViews,
-    prefix: str,
-    configs: tuple[dict, dict],
+    source_mdim: gm.MultiDimDataPage,
+    target_mdim: gm.MultiDimDataPage | None,
+    source_engine: Engine,
+    target_engine: Engine,
 ) -> None:
-    """One group of identically changed views: what changed, and each view with a button to open it."""
+    """One group of identically changed views: the first few in full, the rest one click away."""
     first, n = group[0], len(group)
+    prefix = f"{catalog_path}-group-{first.view_id}"
     shared = views.shared_dimensions(group)
+
+    def label(view: ViewChange) -> str:
+        """The view's dimension choices, leaving out those every view of the group shares."""
+        dims = views.dimensions(view)
+        return views.badges({k: c for k, c in dims.items() if k not in shared} or dims) or f"`{view.view_id}`"
+
+    def details(view: ViewChange) -> None:
+        _display_view_details(view, views, source_engine, target_engine, badges=False)
+        _display_view_pair(view, views.dimensions(view), source_mdim, target_mdim, catalog_path)
+
     with st.container(border=True):
         with st.container(horizontal=True, vertical_alignment="center"):
             _badges(first.labels)
@@ -358,53 +369,46 @@ def _display_group(
             if n > 1 and shared:
                 header += " · all with " + views.badges(shared)
             st.markdown(header, width="content")
-        if diff := _view_diff(first, views, *configs):
-            st.code(diff, language="diff", wrap_lines=True)
-            if n > 1:
-                st.caption("The diff of the first view below.")
-        pagination = Pagination(group, items_per_page=VIEWS_PER_PAGE, pagination_key=f"{prefix}-rows-{first.view_id}")
-        pagination.show_controls()
-        for view in pagination.get_page_items():
-            dims = views.dimensions(view)
-            varying = {k: c for k, c in dims.items() if k not in shared}
-            with st.container(horizontal=True, vertical_alignment="center"):
-                st.button(
-                    "Show",
-                    key=f"{prefix}-show-{view.view_id}",
-                    icon=":material/visibility:",
-                    type="tertiary",
-                    on_click=_show_view,
-                    args=(prefix, dims),
-                )
-                st.markdown(views.badges(varying or dims) or f"`{view.view_id}`", width="content")
+        shown, rest = group[:VIEWS_SHOWN], group[VIEWS_SHOWN:]
+        for i, view in enumerate(shown):
+            if i:
+                st.divider()
+            st.markdown(label(view))
+            details(view)
+        if rest:
+            st.markdown(f"**{len(rest)} more view{'s' if len(rest) != 1 else ''}** :gray[(open one to see it)]")
+            pagination = Pagination(rest, items_per_page=COLLAPSED_PER_PAGE, pagination_key=f"{prefix}-rest")
+            pagination.show_controls()
+            for view in pagination.get_page_items():
+                expander = st.expander(label(view), key=f"{prefix}-open-{view.view_id}", on_change="rerun")
+                if expander.open:
+                    with expander:
+                        details(view)
 
 
-def _display_changes(change: MdimChange, views: _MdimViews, source_engine: Engine, target_engine: Engine) -> None:
-    """Views grouped by how they changed, each one a click away from the browser tab."""
+def _display_changes(
+    change: MdimChange,
+    views: _MdimViews,
+    source_mdim: gm.MultiDimDataPage,
+    target_mdim: gm.MultiDimDataPage | None,
+    source_engine: Engine,
+    target_engine: Engine,
+) -> None:
+    """Views grouped by how they changed, the first few of each group in full."""
     groups = group_views(change.changed_views, views.default_view_id(change.views))
     if not groups:
         st.success("No view changed." if not change.mdim_changes else "No view changed beyond the MDIM-level changes.")
         return
-    st.caption("Views with the same set of changes form a group. **Show** opens a view in the Browse tab.")
+    st.caption("Views with the same set of changes form a group, the one with the default view first.")
     pagination = Pagination(groups, items_per_page=GROUPS_PER_PAGE, pagination_key=f"{change.catalog_path}-groups")
     pagination.show_controls()
-    page = pagination.get_page_items()
-    # Chart configs of the first view of each group on this page, to show what changed.
-    configs = (
-        read_chart_configs(source_engine, [g[0].source_config_id for g in page if g[0].source_config_id]),
-        read_chart_configs(target_engine, [g[0].target_config_id for g in page if g[0].target_config_id]),
-    )
-    for group in page:
-        _display_group(group, views, change.catalog_path, configs)
+    for group in pagination.get_page_items():
+        _display_group(group, change.catalog_path, views, source_mdim, target_mdim, source_engine, target_engine)
 
 
 def _selection_key(prefix: str) -> str:
     """Session state key of the view selected in the browser tab, as {dimension slug: choice slug}."""
     return f"{prefix}-selection"
-
-
-def _tabs_key(prefix: str) -> str:
-    return f"{prefix}-tab"
 
 
 def _initial_view(change: MdimChange, views: _MdimViews) -> ViewChange:
@@ -442,17 +446,19 @@ def _display_mdim(change: MdimChange, source_engine: Engine, target_engine: Engi
 
         # Open the browser on the most relevant view the first time.
         if _selection_key(catalog_path) not in st.session_state:
-            _show_view(catalog_path, views.dimensions(_initial_view(change, views)))
+            st.session_state[_selection_key(catalog_path)] = dict(views.dimensions(_initial_view(change, views)))
 
         n_changed = len(change.changed_views)
-        changes_tab = f"Changes ({n_changed} view{'s' if n_changed != 1 else ''})"
-        tab_browse, tab_changes = st.tabs([BROWSE_TAB, changes_tab], key=_tabs_key(catalog_path), on_change="rerun")
+        changes_tab = f"Changed views ({n_changed})"
+        tab_changes, tab_browse = st.tabs(
+            [changes_tab, "Browse all views"], key=f"{catalog_path}-tab", on_change="rerun"
+        )
+        if tab_changes.open:
+            with tab_changes:
+                _display_changes(change, views, source_mdim, target_mdim, source_engine, target_engine)
         if tab_browse.open:
             with tab_browse:
                 _display_browser(change, views, source_mdim, target_mdim, source_engine, target_engine)
-        if tab_changes.open:
-            with tab_changes:
-                _display_changes(change, views, source_engine, target_engine)
 
 
 def _display_config(config_source: dict, config_target: dict | None) -> None:
