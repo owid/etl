@@ -75,6 +75,9 @@ LABEL_HELP = {
 # MDIMs per page, and views per page in an open group (each view is a pair of live charts).
 MDIMS_PER_PAGE = 10
 VIEWS_PER_PAGE = 10
+# A config diff longer than this many lines scrolls inside a box of fixed height (px), so it doesn't push the charts down.
+DIFF_MAX_LINES = 15
+DIFF_MAX_HEIGHT = 360
 
 
 def _fetch_mdims(
@@ -115,8 +118,12 @@ def _yaml_diff(old: dict, new: dict) -> str:
     return "\n".join(lines[1:])
 
 
-def _view_diff(view: ViewChange, views: "_MdimViews", configs_s: dict, configs_t: dict) -> str:
-    """What changed in a view's chart config and MDIM config entry, limited to the changed keys."""
+def _view_diff(view: ViewChange, views: "_MdimViews", configs_s: dict, configs_t: dict) -> dict[str, str]:
+    """What changed in a view's chart config and MDIM config entry, as a diff per changed key.
+
+    One diff per key keeps each key's lines together, and lets a group show a key once when it changed
+    the same way in all its views.
+    """
     conf_s, conf_t = configs_s.get(view.source_config_id) or {}, configs_t.get(view.target_config_id) or {}
     entry_s = views.entries_s.get(view.source_config_id) or {}
     entry_t = views.entries_t.get(view.target_config_id) or {}
@@ -132,7 +139,7 @@ def _view_diff(view: ViewChange, views: "_MdimViews", configs_s: dict, configs_t
         if label in view.changes:
             old[f"view entry {key}"] = entry_t.get(key)
             new[f"view entry {key}"] = entry_s.get(key)
-    return _yaml_diff(old, new) if old != new else ""
+    return {k: _yaml_diff({k: old[k]}, {k: new[k]}) for k in old if old[k] != new[k]}
 
 
 def _summary(change: MdimChange) -> str:
@@ -276,13 +283,18 @@ def _display_view_pair(
 
 def _view_diffs(
     group: list[ViewChange], views: _MdimViews, source_engine: Engine, target_engine: Engine
-) -> dict[str, str]:
-    """Config diff of each view, by view id (configs read in one query per environment)."""
+) -> dict[str, dict[str, str]]:
+    """Config diffs of each view per key, by view id (configs read in one query per environment)."""
     configs = (
         read_chart_configs(source_engine, [v.source_config_id for v in group if v.source_config_id]),
         read_chart_configs(target_engine, [v.target_config_id for v in group if v.target_config_id]),
     )
     return {v.view_id: _view_diff(v, views, *configs) for v in group}
+
+
+def _display_diff(diff: str) -> None:
+    height = DIFF_MAX_HEIGHT if diff.count("\n") >= DIFF_MAX_LINES else "content"
+    st.code(diff, language="diff", wrap_lines=True, height=height)
 
 
 def _display_view_details(view: ViewChange, diff: str, badges: bool = True) -> None:
@@ -294,7 +306,7 @@ def _display_view_details(view: ViewChange, diff: str, badges: bool = True) -> N
             else:
                 _badges(view.labels)
     if diff:
-        st.code(diff, language="diff", wrap_lines=True)
+        _display_diff(diff)
     _display_data_changes(view)
 
 
@@ -333,7 +345,8 @@ def _display_browser(
         )
         remaining = [v for v in remaining if views.dimensions(v).get(slug) == choice]
     view = remaining[0]
-    _display_view_details(view, _view_diffs([view], views, source_engine, target_engine)[view.view_id])
+    diff = _view_diffs([view], views, source_engine, target_engine)[view.view_id]
+    _display_view_details(view, "\n".join(diff.values()))
     _display_view_pair(view, views.dimensions(view), source_mdim, target_mdim, change.catalog_path)
 
 
@@ -350,8 +363,9 @@ def _display_group(
     target_mdim: gm.MultiDimDataPage | None,
     source_engine: Engine,
     target_engine: Engine,
+    expanded: bool = False,
 ) -> None:
-    """A group of views that changed in the same way, as a collapsed row that loads all its views when opened."""
+    """A group of views that changed in the same way, as a row that loads all its views when opened."""
     first, n = group[0], len(group)
     shared = views.shared_dimensions(group)
     if first.status == "unchanged":
@@ -362,17 +376,28 @@ def _display_group(
     if shared:
         header += (" · all with " if n > 1 else " · ") + views.badges(shared)
     key = f"{catalog_path}-group-{first.view_id}"
-    expander = st.expander(header, key=key, on_change="rerun")
+    expander = st.expander(header, expanded=expanded, key=key, on_change="rerun")
     if not expander.open:
         return
     with expander:
-        # The same diff in every view is shown once, above them.
+        # A key's diff that several views share is shown once, above the views; one only a single view has
+        # stays with that view.
         diffs = _view_diffs(group, views, source_engine, target_engine)
-        common_diff = len(set(diffs.values())) == 1
-        if common_diff and first.view_id in diffs and diffs[first.view_id]:
-            st.code(diffs[first.view_id], language="diff", wrap_lines=True)
-            if n > 1:
-                st.caption(f"The same in all {n} views.")
+        holders: dict[tuple[str, str], list[ViewChange]] = {}
+        for view in group:
+            for k, d in diffs[view.view_id].items():
+                holders.setdefault((k, d), []).append(view)
+        shared_diffs = {kd: vs for kd, vs in holders.items() if len(vs) > 1}
+        in_all = [d for (_, d), vs in shared_diffs.items() if len(vs) == n]
+        if in_all:
+            _display_diff("\n".join(in_all))
+            st.caption(f"The same in all {n} views.")
+        for (_, d), vs in sorted(shared_diffs.items(), key=lambda item: -len(item[1])):
+            if len(vs) == n:
+                continue
+            _display_diff(d)
+            where = views.badges({k: c for k, c in views.shared_dimensions(vs).items() if k not in shared})
+            st.caption(f"In {len(vs)} of the {n} views" + (f", all with {where}" if where else "") + ".")
         pagination = Pagination(group, items_per_page=VIEWS_PER_PAGE, pagination_key=f"{key}-page")
         pagination.show_controls()
         for i, view in enumerate(pagination.get_page_items()):
@@ -382,7 +407,8 @@ def _display_group(
             dims = views.dimensions(view)
             if n > 1:
                 st.markdown(views.badges({k: c for k, c in dims.items() if k not in shared}) or f"`{view.view_id}`")
-            _display_view_details(view, "" if common_diff else diffs[view.view_id], badges=False)
+            own = "\n".join(d for k, d in diffs[view.view_id].items() if (k, d) not in shared_diffs)
+            _display_view_details(view, own, badges=False)
             _display_view_pair(view, dims, source_mdim, target_mdim, catalog_path)
 
 
@@ -403,10 +429,16 @@ def _display_changes(
             "A group holds the views with exactly the same changes, named by its orange badges. Open a group to load "
             "all its views, click its header again to close it."
         )
-    if change.unchanged_views:
-        groups.append(change.unchanged_views)
+    # Few changed views (no more than a page) open straight away; more would take long to load.
+    expanded = len(change.changed_views) <= VIEWS_PER_PAGE
     for group in groups:
-        _display_group(group, change.catalog_path, views, source_mdim, target_mdim, source_engine, target_engine)
+        _display_group(
+            group, change.catalog_path, views, source_mdim, target_mdim, source_engine, target_engine, expanded
+        )
+    if change.unchanged_views:
+        _display_group(
+            change.unchanged_views, change.catalog_path, views, source_mdim, target_mdim, source_engine, target_engine
+        )
 
 
 def _selection_key(prefix: str) -> str:
