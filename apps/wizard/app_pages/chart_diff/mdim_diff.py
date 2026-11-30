@@ -216,7 +216,8 @@ class _MdimViews:
     def choice_name(self, slug: str, choice: str | None) -> str:
         if choice is None:
             return "—"
-        return self._names.get(slug, (slug, {}))[1].get(choice, choice)
+        # Stripped, since a name with surrounding spaces (or none at all) breaks the bold markdown of its badge.
+        return self._names.get(slug, (slug, {}))[1].get(choice, choice).strip() or "—"
 
     def badges(self, dimensions: dict) -> str:
         """Dimension choices as markdown badges, the dimension name in gray and the choice in bold blue."""

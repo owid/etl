@@ -1,7 +1,7 @@
 from types import SimpleNamespace
 
 from apps.wizard.app_pages.chart_diff.mdim_changes import INDICATORS, ViewChange
-from apps.wizard.app_pages.chart_diff.mdim_diff import _needs_config, _view_diff
+from apps.wizard.app_pages.chart_diff.mdim_diff import _MdimViews, _needs_config, _view_diff
 
 
 def _entries(path: str, var_id: int) -> dict:
@@ -35,3 +35,20 @@ def test_only_views_whose_diff_shows_in_the_chart_config_read_it():
     assert _needs_config(ViewChange("v=a", "changed", (INDICATORS,)))
     assert not _needs_config(ViewChange("v=a", "changed", ("data", "indicator version")))
     assert not _needs_config(ViewChange("v=a", "unchanged"))
+
+
+def test_choice_names_are_stripped_for_badges():
+    mdim = SimpleNamespace(
+        config={
+            "dimensions": [
+                {
+                    "slug": "p",
+                    "name": "Period",
+                    "choices": [{"slug": "a", "name": "Year "}, {"slug": "nan", "name": ""}],
+                }
+            ]
+        }
+    )
+    views = _MdimViews(mdim, None)  # ty: ignore
+    assert views.badges({"p": "a"}) == ":blue-badge[:gray[Period:] **Year**]"
+    assert views.choice_name("p", "nan") == "—"
