@@ -8,7 +8,7 @@ from __future__ import annotations
 import io
 import threading
 import warnings
-from typing import Literal
+from typing import Literal, get_args
 
 import pandas as pd
 import pyarrow as pa
@@ -20,7 +20,7 @@ POPULARITY_URL = "https://files.ourworldindata.org/analytics_popularity.parquet"
 DEFAULT_TIMEOUT = 10
 
 PopularityType = Literal["indicator", "dataset", "chart"]
-_VALID_TYPES = ("indicator", "dataset", "chart")
+_VALID_TYPES: tuple[str, ...] = get_args(PopularityType)
 
 # Scores by URL, shared by every Client in the process: the quick search() helper creates a
 # new Client per call, and the file (~0.4 MB) changes only once a day.

@@ -88,7 +88,7 @@ Maintainer notes — how the version is bumped, how a release reaches PyPI, and 
 
 ## Changelog
 
-### `v1.4.4`
+### `v1.5.0`
 - `Client.charts.search`, `Client.indicators.search` and `Client.tables.search` rank results by popularity again. The scores now come from `https://files.ourworldindata.org/analytics_popularity.parquet`, downloaded once per process (~0.4 MB). The public Datasette they were read from has been retired, so in earlier versions every result has `popularity` 0.0
 - If the file can't be downloaded, a search warns and returns its results unranked, where it used to fail silently
 - **Removed `owid.catalog.api.datasette`** (`DatasetteAPI`, `DatasetteTable`), the client for that Datasette. To query the same tables with SQL, attach `https://files.ourworldindata.org/public.duckdb` with DuckDB
