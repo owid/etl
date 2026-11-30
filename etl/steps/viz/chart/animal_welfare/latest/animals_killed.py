@@ -43,22 +43,11 @@ LAND_ANIMALS_STACKED = [
     "other_land_animals",
 ]
 
-# Animals shown side by side (as bars) in the view of land and aquatic animals.
+# Animals shown side by side (as bars) in the view of land and aquatic animals: the land animals of the stacked view
+# (where the smaller ones are added up as other land animals), chickens killed for eggs, fish, and crustaceans.
 # NOTE: Chickens killed for eggs are never stacked with other animals, since laying hens are also counted among the
 # chickens slaughtered for meat.
-LAND_AND_AQUATIC_ANIMALS = LAND_ANIMALS_STACKED[:-1] + [
-    "buffaloes",
-    "camels",
-    "donkeys",
-    "game_animals",
-    "horses",
-    "mules",
-    "other_camelids",
-    "other_rodents",
-    "pigeons",
-    "chickens_killed_for_eggs",
-    *FISH_AND_CRUSTACEANS,
-]
+LAND_AND_AQUATIC_ANIMALS = LAND_ANIMALS_STACKED + ["chickens_killed_for_eggs", *FISH_AND_CRUSTACEANS]
 
 # Names of the two bars of chickens in the view of land and aquatic animals (elsewhere, each appears on its own).
 CHICKEN_BAR_NAMES = {"chickens": "Chickens (meat)", "chickens_killed_for_eggs": "Chickens (eggs)"}
@@ -74,14 +63,26 @@ TITLES = {
     "farmed_fish": "Farmed fishes killed for food",
     "farmed_crustaceans": "Farmed crustaceans killed for food",
     FISHMEAL_AND_FISH_OIL: "Wild fish caught for fishmeal and fish oil",
+    # Same title based on production and on consumption (the subtitle and the title variant tell them apart).
     "animals_killed": "Land animals slaughtered for meat",
-    "animals_killed_for_consumption": "Land animals slaughtered for meat supplied to the country",
+    "animals_killed_for_consumption": "Land animals slaughtered for meat",
+}
+TITLE_VARIANTS = {
+    "animals_killed": "Based on production",
+    "animals_killed_for_consumption": "Based on consumption",
 }
 SUBTITLES = {
     "animals_killed": "Based on the country of production, not consumption.",
     "animals_killed_for_consumption": "Based on the country of consumption, not production.",
 }
-SUBTITLE_FISHMEAL_AND_FISH_OIL = "Fishmeal and fish oil are mostly used as feed on fish and shrimp farms."
+# Subtitles of the views of fish that have their own (the others say that the numbers are based on production).
+SUBTITLES_FISH = {
+    # Same subtitle as our chart of fishes caught from the wild (countries only have an average of several years).
+    "wild_caught_fish": "This data does not include unrecorded fish capture, such as fish caught illegally and those"
+    " caught as bycatch and discarded. Data for countries and regions is based on the average tonnage of annual catch"
+    " from 2003 to 2022, and estimated mean weights for fish species.",
+    FISHMEAL_AND_FISH_OIL: "Fishmeal and fish oil are mostly used as feed on fish and shrimp farms.",
+}
 # Text of the data pages of the stacked view and the bar chart. Otherwise, a data page shows the text of the first
 # indicator of its view (here, chickens). The stacked view has the key points of the view of all land animals.
 DESCRIPTION_KEYS_STACKED = {
@@ -137,11 +138,7 @@ def run() -> None:
         ],
         params={
             "title": lambda view: TITLES[view.dimensions["animal"]],
-            "subtitle": lambda view: (
-                SUBTITLE_FISHMEAL_AND_FISH_OIL
-                if view.dimensions["animal"] == FISHMEAL_AND_FISH_OIL
-                else SUBTITLES["animals_killed"]
-            ),
+            "subtitle": lambda view: SUBTITLES_FISH.get(view.dimensions["animal"], SUBTITLES["animals_killed"]),
             "per_person": per_person,
         },
     )
@@ -170,7 +167,7 @@ def run() -> None:
                     "missingDataStrategy": "show",
                 },
                 "view_metadata": {
-                    "presentation": {"title_public": "{title}{per_person}"},
+                    "presentation": {"title_public": "{title}{per_person}", "title_variant": "{title_variant}"},
                     "description_short": "{subtitle}",
                     "description_from_producer": "",
                 },
@@ -182,7 +179,8 @@ def run() -> None:
                 "view_config": {
                     **ONE_COUNTRY,
                     "title": "Animals killed for food{per_person}",
-                    "subtitle": "Fish and crustaceans are shown as the midpoint of their estimated range.",
+                    "subtitle": "Based on the country of production, not consumption. Fish and crustaceans are shown as the"
+                    " midpoint of their estimated range.",
                     "hasMapTab": False,
                     # Only bars: as lines, the animals are either flat at zero (on a linear scale) or tangled (on a
                     # log scale), and each one has its own view.
@@ -194,7 +192,8 @@ def run() -> None:
                 },
                 "view_metadata": {
                     "presentation": {"title_public": "Animals killed for food{per_person}"},
-                    "description_short": "Fish and crustaceans are shown as the midpoint of their estimated range.",
+                    "description_short": "Based on the country of production, not consumption. Fish and crustaceans are"
+                    " shown as the midpoint of their estimated range.",
                     "description_key": [
                         "This chart does not include wild-caught crustaceans. According to one estimate by"
                         " [Rethink Priorities](https://rethinkpriorities.org/research-area/shrimp-the-animals-most-commonly-used-and-killed-for-food-production/),"
@@ -214,6 +213,7 @@ def run() -> None:
         ],
         params={
             "title": lambda view: TITLES[view.dimensions["metric"]],
+            "title_variant": lambda view: TITLE_VARIANTS[view.dimensions["metric"]],
             "subtitle": lambda view: SUBTITLES[view.dimensions["metric"]],
             "per_person": per_person,
         },

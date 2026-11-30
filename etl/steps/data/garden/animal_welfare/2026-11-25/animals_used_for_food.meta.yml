@@ -38,16 +38,19 @@ tables:
             <% if animal == "all_land_animals" %>All land animals<% else %><< animal.replace("_", " ").capitalize() >><% endif %>
         presentation:
           title_public: *title_land_animals_killed
+          title_variant: Based on production
+      # NOTE: Same public title as land animals slaughtered for meat (the subtitle and the title variant tell them apart).
       land_animals_killed_for_consumption: &land_animals_killed_for_consumption
-        title: &title_land_animals_killed_for_consumption |-
-          <% if animal == "all_land_animals" %>Land animals<% else %><< animal.replace("_", " ").capitalize() >><% endif %> slaughtered for meat supplied to the country<% if per_capita == "per_capita" %> per person<% endif %>
+        title: |-
+          <% if animal == "all_land_animals" %>Land animals<% else %><< animal.replace("_", " ").capitalize() >><% endif %> slaughtered for meat, based on consumption<% if per_capita == "per_capita" %> per person<% endif %>
         display:
           roundingMode: significantFigures
           numSignificantFigures: 3
           name: |-
             <% if animal == "all_land_animals" %>All land animals<% else %><< animal.replace("_", " ").capitalize() >><% endif %>
         presentation:
-          title_public: *title_land_animals_killed_for_consumption
+          title_public: *title_land_animals_killed
+          title_variant: Based on consumption
       chickens_killed_for_eggs: &chickens_killed_for_eggs
         title: &title_chickens_killed_for_eggs |-
           Estimated number of chickens killed in egg production<% if per_capita == "per_capita" %> per person<% endif %>
@@ -73,7 +76,8 @@ tables:
       wild_caught_fish: &wild_caught_fish
         title: &title_wild_caught_fish |-
           Fishes caught from the wild<% if per_capita == "per_capita" %> per person<% endif %><% if estimate == "upper_limit" %> (upper limit)<% elif estimate == "lower_limit" %> (lower limit)<% endif %>
-        description_short: *description_short_production
+        # Same subtitle as our chart of fishes caught from the wild (countries only have an average of several years).
+        description_short: This data does not include unrecorded fish capture, such as fish caught illegally and those caught as bycatch and discarded. Data for countries and regions is based on the average tonnage of annual catch from 2003 to 2022, and estimated mean weights for fish species.
         display: &display_estimates
           roundingMode: significantFigures
           numSignificantFigures: 3
