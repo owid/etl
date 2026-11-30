@@ -317,10 +317,14 @@ def main(mapping_dir: Path, staging: str, prod_env_file: str, out: Path, max_ren
     dcols = dim_columns(list(graphers[0].keys()))
 
     # Multidim side (staging): views, indicators and full view configs.
-    cfg_raw = stg.read_sql(
-        "SELECT config FROM multi_dim_data_pages WHERE catalogPath = %s", params=(mdim["catalogPath"],)
-    ).iloc[0, 0]
-    mcfg = json.loads(cfg_raw)
+    page = stg.read_sql(
+        "SELECT config, published FROM multi_dim_data_pages WHERE catalogPath = %s", params=(mdim["catalogPath"],)
+    ).iloc[0]
+    mcfg = json.loads(page["config"])
+    # Grapher serves /grapher/<slug> only for a published multidim (otherwise its not-found page,
+    # with a 200); the admin preview, by catalog path, shows it either way.
+    admin_url = f"{stg_site}/admin/grapher/{mdim['catalogPath'].replace('/', '%2F').replace('#', '%23')}"
+    m_base = f"{stg_site}/grapher/{mdim['slug']}" if page["published"] else admin_url
     full_ids = [v["fullConfigId"] for v in mcfg["views"]]
     full = stg.read_sql("SELECT id, config FROM chart_configs WHERE id IN %s", params=(tuple(full_ids),)).set_index(
         "id"
@@ -348,7 +352,7 @@ def main(mapping_dir: Path, staging: str, prod_env_file: str, out: Path, max_ren
         ]
         e_params = {k: v for k, v in src.items() if v}
         e_url = f"{PROD_SITE}/explorers/{slug}" + (f"?{urlencode(e_params)}" if e_params else "")
-        m_url = f"{stg_site}/grapher/{mdim['slug']}" + (
+        m_url = m_base + (
             f"?{urlencode(tgt['dimensions'])}" if tgt and tgt.get("dimensions") else ""
         )
         e_cfg = session.get(f"{PROD_SITE}/explorers/{slug}.config.json", params=e_params, timeout=60).json()
@@ -376,9 +380,11 @@ def main(mapping_dir: Path, staging: str, prod_env_file: str, out: Path, max_ren
 
     # A multidim published moments ago 404s until the site is baked; every capture would then
     # wait out its timeout. Stop early instead.
-    code = session.get(pairs[0]["multidim_url"], timeout=60).status_code
-    if code != 200:
-        raise SystemExit(f"{pairs[0]['multidim_url']} returns {code}: wait for the bake (or publish it), then re-run.")
+    resp = session.get(pairs[0]["multidim_url"], timeout=60)
+    if resp.status_code != 200 or "_OWID_MULTI_DIM_PROPS" not in resp.text:
+        raise SystemExit(
+            f"{pairs[0]['multidim_url']} returns {resp.status_code} without the multidim: wait for the bake, then re-run."
+        )
     # The page also fetches each view's config by id; an upload made while a fresh staging server
     # was still starting leaves them missing, and every chart then times out.
     cfg_url = f"{stg_site}/grapher/by-uuid/{mcfg['views'][0]['fullConfigId']}.config.json"
@@ -436,8 +442,8 @@ def main(mapping_dir: Path, staging: str, prod_env_file: str, out: Path, max_ren
             "slug": mdim["slug"],
             "catalogPath": mdim["catalogPath"],
             "dimensions": mcfg["dimensions"],
-            "staging_url": f"{stg_site}/grapher/{mdim['slug']}",
-            "staging_admin": f"{stg_site}/admin/grapher/{mdim['catalogPath'].replace('/', '%2F').replace('#', '%23')}/",
+            "staging_url": m_base,
+            "staging_admin": f"{admin_url}/",
         },
         "staging": staging,
         "rendered_ids": ids,

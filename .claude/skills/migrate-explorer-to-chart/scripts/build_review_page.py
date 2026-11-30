@@ -165,6 +165,12 @@ def render_page(review: Path, live: bool = False) -> str:
         "catchAll": mapping["catchAll"],
         "live": live,
         "preflight": preflight,
+        # Explorer features with no view-level check: notes keyed `carried:<feature>` or `dropped:<feature>`.
+        "changes": [
+            {"kind": k.split(":", 1)[0], "feature": k.split(":", 1)[1], "note": v}
+            for k, v in notes.items()
+            if k.split(":", 1)[0] in ("carried", "dropped")
+        ],
     }
     title = f"{ev['explorer']['slug']} migration"
     return TEMPLATE.replace("__TITLE__", title).replace("__DATA__", json.dumps(data).replace("</", "<\\/"))
@@ -295,6 +301,11 @@ ol.next{margin:0;padding-left:1.3em;display:flex;flex-direction:column;gap:6px;m
     <div class="checks" id="checks"></div>
   </section>
 
+  <section id="changes" hidden>
+    <div class="sec-head"><h2>What changes from the explorer</h2><p>Explorer features no view check covers: what the multidim carries over in another form, and what it drops.</p></div>
+    <ul id="changelist"></ul>
+  </section>
+
   <section id="compare">
     <div class="sec-head"><h2>Side by side</h2><p>Production explorer on the left, the multidim on the right (staging before the merge, production after). The controls pick the explorer view; the right side shows the multidim view it redirects to. Live pages need the staging server reachable (Tailscale); screenshots are from a headless browser at 1280px.</p></div>
     <div class="nav" id="nav"></div>
@@ -343,6 +354,12 @@ $("h1").textContent = `${E.explorer.slug} → /grapher/${E.multidim.slug}`;
 $("lede").innerHTML = `Live explorer: <a href="${E.explorer.url}" target="_blank" rel="noopener">${esc(E.explorer.url)}</a>. ${MD}: <a href="${E.multidim.staging_url}" target="_blank" rel="noopener">${esc(E.multidim.staging_url)}</a> (<a href="${E.multidim.staging_admin}" target="_blank" rel="noopener">admin preview</a>). Catalog path <code>${esc(E.multidim.catalogPath)}</code>.`;
 const STAGES = [["review","1. Review the multidim, merge the PR"],["links","2. Replace links in docs"],["redirects","3. Create the redirects"],["retire","4. Unpublish and archive"]];
 const si = STAGES.findIndex(s => s[0] === D.stage);
+if (D.changes.length) {
+  $("changes").hidden = false;
+  const esc = t => t.replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+  $("changelist").innerHTML = [...D.changes].sort((a,b) => a.kind.localeCompare(b.kind)).map(c =>
+    `<li><span class="pill ${c.kind==="carried"?"ok":"warn"}">${c.kind==="carried"?"carried over":"dropped"}</span> <b class="mono">${esc(c.feature)}</b>: ${esc(c.note)}</li>`).join("");
+}
 $("stages").innerHTML = STAGES.map((s,i) => `<span class="stage ${i===si?"now":i<si?"done":""}">${i<si?"✓ ":""}${s[1]}</span>`).join("");
 
 // Summary of checks.
