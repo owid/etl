@@ -423,9 +423,11 @@ export function activate(context: vscode.ExtensionContext) {
                     hoverContent.appendMarkdown(`*DoD Key:* \`${key}\`\n\n`);
 
                     if (result && result.success !== false && result.content) {
-                        // Say up front when the text shown is a staging edit that production doesn't have yet.
+                        // Say up front when the staging text differs from production's. The staging text comes first.
                         if (result.staging_status === 'edited_on_staging') {
                             hoverContent.appendMarkdown(`⚠️ **Edited on staging, not on production yet.** The staging text comes first, then the production text.\n\n`);
+                        } else if (result.staging_status === 'production_newer') {
+                            hoverContent.appendMarkdown(`⚠️ **Production has a newer version than this staging copy.** The staging text comes first, then the production text.\n\n`);
                         } else if (result.staging_status === 'staging_only') {
                             hoverContent.appendMarkdown(`⚠️ **Only on staging, not on production.**\n\n`);
                         }
@@ -434,11 +436,8 @@ export function activate(context: vscode.ExtensionContext) {
                             hoverContent.appendMarkdown(`---\n\n`);
                             appendDodText(hoverContent, 'On production', result.production);
                         }
-                        if (result.staging_status === 'staging_outdated') {
-                            hoverContent.appendMarkdown(`*The staging server has an older copy of this DoD, so the production text is shown.*\n\n`);
-                        }
                         if (result.production_error) {
-                            hoverContent.appendMarkdown(`*Couldn't read production, so it may differ:* ${result.production_error}\n\n`);
+                            hoverContent.appendMarkdown(`*${result.production_error}*\n\n`);
                         }
                     } else {
                         hoverContent.appendMarkdown(`**Definition not available**\n\n`);

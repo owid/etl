@@ -89,15 +89,17 @@ def fetch_dods(names: list[str]) -> dict[str, Any]:
             staging_label=staging_label,
         )
         if production is None:
-            dod["production_error"] = "; ".join(production_errors)
+            dod["production_error"] = (
+                f"Couldn't read production, so its text may differ from this one ({'; '.join(production_errors)})."
+            )
         elif name in unconfirmed:
             # The lagging Datasette copy disagrees with staging (or lacks the DoD), and no live source answered.
             dod["production_error"] = (
-                f"the internal Datasette copy can be a few days behind, and no live source answered to confirm it "
-                f"({'; '.join(production_errors)})"
+                "The production text comes from the internal Datasette copy, which can be a few days behind, and no "
+                f"live source answered to confirm it ({'; '.join(production_errors)})."
             )
             if not dod["success"]:
-                dod["error"] += f" Production may have it: {dod['production_error']}."
+                dod["error"] += f" {dod['production_error']}"
         if staging_error and _is_unknown_host(staging_error):
             dod["staging_error"] = f"No {staging_label} server found, so staging edits aren't shown."
         elif staging_error:
@@ -139,29 +141,34 @@ def _resolve(
     staging: dict | None,
     staging_label: str,
 ) -> dict[str, Any]:
-    """Pick the text to show for one DoD and say how staging and production relate."""
+    """Pick the text to show for one DoD and say how staging and production relate.
+
+    On a branch with a staging server, the staging text comes first: it is what that server's charts show. When
+    production's text differs, it is attached, and the status says which of the two is newer.
+    """
     if production is None and staging is None:
         return {"success": False, "dod_name": name, "error": f"DoD '{name}' not found."}
 
-    differs = staging is not None and (production is None or _text_differs(staging, production))
-    if not differs:
+    if staging is None:
         assert production is not None
         return {"success": True, **production, "source": production_label}
 
-    assert staging is not None
     if production is None:
         return {"success": True, **staging, "source": staging_label, "staging_status": "staging_only"}
 
+    if not _text_differs(staging, production):
+        return {"success": True, **staging, "source": f"{staging_label} (same as {production_label})"}
+
     # Staging servers start from a copy of production, so a staging text older than production's is a stale copy,
     # not an edit.
-    if production.get("updatedAt") and staging.get("updatedAt") and staging["updatedAt"] < production["updatedAt"]:
-        return {"success": True, **production, "source": production_label, "staging_status": "staging_outdated"}
-
+    production_newer = (
+        production.get("updatedAt") and staging.get("updatedAt") and staging["updatedAt"] < production["updatedAt"]
+    )
     return {
         "success": True,
         **staging,
         "source": staging_label,
-        "staging_status": "edited_on_staging",
+        "staging_status": "production_newer" if production_newer else "edited_on_staging",
         "production": {**production, "source": production_label},
     }
 

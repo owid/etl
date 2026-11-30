@@ -122,11 +122,11 @@ npx vsce package --out install/dod-syntax-x.x.x.vsix
 
 Because the Datasette lags, the DoDs it lacks, or whose text differs from staging, are read again from the next source that answers, and the autocomplete list adds the names that source has. So a DoD synced to production in the last few days isn't reported as missing from production. If no later source answers, the hover says that production couldn't be confirmed.
 
-When `STAGING` points at a branch (`STAGING=1` on a branch other than `master`), the script also reads that branch's staging server, where DoDs are edited before they are synced to production. The hover then says:
+When `STAGING` points at a branch (`STAGING=1` on a branch other than `master`), the script also reads that branch's staging server, where DoDs are edited before they are synced to production. The hover then shows the staging text first, since that is what the staging server's charts show. When production's text differs, it follows, under a banner that says which is newer:
 
-- **Edited on staging, not on production yet**: the staging text is newer than production's. Both texts are shown.
+- **Edited on staging, not on production yet**: the staging text is newer than production's.
+- **Production has a newer version than this staging copy**: staging servers start from a copy of production, so production may have been edited since.
 - **Only on staging, not on production**: the DoD exists on staging only.
-- When the staging copy is *older* than production's (staging servers start from a copy of production), the production text is shown with a note.
 
 The hover names the source of each text. The script prints exactly one JSON line to stdout and sends ETL's log lines to stderr, so they can't break the extension's parsing. Results are cached for 5 minutes (30 seconds for errors).
 
