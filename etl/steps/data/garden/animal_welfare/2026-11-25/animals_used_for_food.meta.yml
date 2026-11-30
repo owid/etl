@@ -31,6 +31,9 @@ tables:
           - <% if animal == "chickens" %>Male baby chickens slaughtered in the egg industry are not included.<% endif %>
         processing_level: minor
         display:
+          # Numbers are estimates, so they are shown rounded to three significant figures.
+          roundingMode: significantFigures
+          numSignificantFigures: 3
           name: |-
             <% if animal == "all_land_animals" %>All land animals<% else %><< animal.replace("_", " ").capitalize() >><% endif %>
         presentation:
@@ -39,6 +42,8 @@ tables:
         title: &title_land_animals_killed_for_consumption |-
           <% if animal == "all_land_animals" %>Land animals<% else %><< animal.replace("_", " ").capitalize() >><% endif %> slaughtered for meat supplied to the country<% if per_capita == "per_capita" %> per person<% endif %>
         display:
+          roundingMode: significantFigures
+          numSignificantFigures: 3
           name: |-
             <% if animal == "all_land_animals" %>All land animals<% else %><< animal.replace("_", " ").capitalize() >><% endif %>
         presentation:
@@ -49,6 +54,8 @@ tables:
         description_short: *description_short_production
         description_key: *description_key_eggs
         display:
+          roundingMode: significantFigures
+          numSignificantFigures: 3
           name: Chickens killed for eggs
         presentation:
           title_public: *title_chickens_killed_for_eggs
@@ -58,6 +65,8 @@ tables:
           Estimated number of chickens killed in egg production, based on consumption<% if per_capita == "per_capita" %> per person<% endif %>
         description_key: *description_key_eggs
         display:
+          roundingMode: significantFigures
+          numSignificantFigures: 3
           name: Chickens killed for eggs
         presentation:
           title_public: *title_chickens_killed_for_eggs
@@ -66,6 +75,8 @@ tables:
           Fishes caught from the wild<% if per_capita == "per_capita" %> per person<% endif %><% if estimate == "upper_limit" %> (upper limit)<% elif estimate == "lower_limit" %> (lower limit)<% endif %>
         description_short: *description_short_production
         display: &display_estimates
+          roundingMode: significantFigures
+          numSignificantFigures: 3
           name: |-
             <% if estimate == "upper_limit" %>Upper estimate<% elif estimate == "lower_limit" %>Lower estimate<% elif animal == "wild_caught_fish" %>Wild-caught fish<% elif animal == "wild_caught_fish_for_fishmeal_and_fish_oil" %>Fish for fishmeal and oil<% elif animal == "farmed_fish" %>Farmed fish<% else %>Farmed crustaceans<% endif %>
         presentation:
@@ -100,6 +111,8 @@ tables:
           <% if animal == "all_land_animals" %>We add up all live land animals in FAO's data, except laying hens and cattle used for milk, which are already counted among chickens and cattle.<% endif %>
         processing_level: minor
         display:
+          roundingMode: significantFigures
+          numSignificantFigures: 3
           name: |-
             <% if animal == "all_land_animals" %>All land animals<% elif animal == "laying_hens" %>Laying hens<% elif animal == "milk_cattle" %>Cattle used for milk<% else %><< animal.replace("_", " ").capitalize() >><% endif %>
         presentation:
