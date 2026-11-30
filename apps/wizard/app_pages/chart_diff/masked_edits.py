@@ -70,27 +70,35 @@ def masked_etl_edits(
 ) -> list[str]:
     """ETL edits that won't show on the chart, one markdown item per field.
 
-    An edit is a field whose ETL value differs between production (`etl_before`, None for a new chart) and staging
-    (`etl_after`). The chart hides it when its admin patch sets the same field, since that layer wins over ETL, or
-    when inheritance is off, so the indicator's config doesn't apply at all. Fields the admin patch sets but ETL
-    didn't change aren't reported: they are old overrides, not something this PR's work is lost to.
+    An edit is a field whose ETL value differs between production (`etl_before`) and staging (`etl_after`). The chart
+    hides it when its admin patch sets the same field to another value, since that layer wins over ETL, or when
+    inheritance is off, so the indicator's config doesn't apply at all. Fields the admin patch sets but ETL didn't
+    change aren't reported: they are old overrides, not something this PR's work is lost to.
+
+    A new chart (`etl_before` None) was never shown, so only its own ETL layer counts as an edit: its indicator's
+    config and `description_short` are compared as unchanged, or every new admin chart with its own subtitle would
+    be flagged.
     """
-    before = etl_before.leaves() if etl_before else {}
+    if etl_before is None:
+        etl_before = EtlLayers(etl_after.indicator_config, {}, etl_after.description_short)
+    before = etl_before.leaves()
     after = etl_after.leaves()
-    overridden = set(override_leaves(admin_patch))
-    indicator_paths = set(etl_after.indicator_leaves()) | set(etl_before.indicator_leaves() if etl_before else {})
+    admin = override_leaves(admin_patch)
+    indicator_paths = set(etl_after.indicator_leaves()) | set(etl_before.indicator_leaves())
 
     masked = []
     for path in sorted(before.keys() | after.keys()):
         if before.get(path) == after.get(path):
             continue
         shown_in = METADATA_FALLBACKS.get(path, path)
-        if shown_in in overridden:
-            masked.append(
-                f"`{path}` (set in the admin)"
-                if shown_in == path
-                else f"`{path}` (the chart sets its own `{shown_in}` in the admin)"
-            )
+        if shown_in in admin:
+            # An admin value equal to the new ETL one (the same edit made in both places) hides nothing
+            if admin[shown_in] != after.get(path):
+                masked.append(
+                    f"`{path}` (set in the admin)"
+                    if shown_in == path
+                    else f"`{path}` (the chart sets its own `{shown_in}` in the admin)"
+                )
         elif not inheritance_enabled and path in indicator_paths:
             masked.append(f"`{path}` (inheritance is off for this chart)")
     return masked

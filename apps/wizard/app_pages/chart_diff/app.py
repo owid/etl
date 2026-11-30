@@ -187,8 +187,9 @@ def filter_chart_diffs():
         else:
             # filter to new charts and changed config or tags by default
             change_types = DEFAULT_CHANGE_TYPES
-        # by default, also show charts that hide an ETL edit: an ETL-only edit is a metadata change, hidden by default
-        show_masked = "change_type" not in st.query_params
+        # with the default change types, also show charts that hide an ETL edit: an ETL-only edit is a metadata change.
+        # Compare the selection, not the query param: submitting the filter form writes the defaults to the URL.
+        show_masked = set(change_types) == set(DEFAULT_CHANGE_TYPES)
 
         st.session_state.chart_diffs_filtered = {
             k: v
@@ -229,8 +230,20 @@ def set_chart_diffs_to_pending(engine: Engine) -> None:
         st.rerun()
 
 
-def approve_all_pending(engine: Engine, to_approve: list[ChartDiff], num_conflicted: int) -> None:
-    """Approve the given pending chart diffs (button callback, so the page reruns with the new statuses)."""
+def _pending_split() -> tuple[list[ChartDiff], int]:
+    """Pending charts without a conflict, and the number of pending charts with one."""
+    pending = [chart for chart in st.session_state.chart_diffs.values() if chart.is_pending]
+    to_approve = [chart for chart in pending if not chart.in_conflict]
+    return to_approve, len(pending) - len(to_approve)
+
+
+def approve_all_pending(engine: Engine) -> None:
+    """Approve every pending chart diff without a conflict (button callback, so the page reruns with the new statuses).
+
+    The list is built at click time: reviews made since the last full rerun (inside a chart's fragment) aren't in the
+    button's render-time state, and a chart rejected there must not be approved.
+    """
+    to_approve, num_conflicted = _pending_split()
     with Session(engine) as session:
         for chart_diff in to_approve:
             chart_diff.approve(session)
@@ -242,9 +255,7 @@ def approve_all_pending(engine: Engine, to_approve: list[ChartDiff], num_conflic
 
 def _show_approve_all_button() -> None:
     """One-click approval of every pending chart without a conflict, including ones hidden by filters or paging."""
-    pending = [chart for chart in st.session_state.chart_diffs.values() if chart.is_pending]
-    to_approve = [chart for chart in pending if not chart.in_conflict]
-    num_conflicted = len(pending) - len(to_approve)
+    to_approve, _ = _pending_split()
     st.button(
         f"Approve all ({len(to_approve)})",
         key="approve-all-pending-charts",
@@ -252,9 +263,10 @@ def _show_approve_all_button() -> None:
         width="stretch",
         disabled=not to_approve,
         on_click=approve_all_pending,  # ty: ignore
-        args=(SOURCE_ENGINE, to_approve, num_conflicted),
+        args=(SOURCE_ENGINE,),
         help="Approve all pending charts for sync to production, including those hidden by filters or on other pages. "
-        "Charts with conflicts are skipped. To undo, use 'Set all charts to Pending' in ⚙️ Options.",
+        "Charts with conflicts are skipped. 'Set all charts to Pending' in ⚙️ Options undoes it, but also resets "
+        "the charts you reviewed one by one.",
     )
 
 
