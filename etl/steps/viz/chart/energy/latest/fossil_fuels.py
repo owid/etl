@@ -162,6 +162,10 @@ def run() -> None:
     # coal, oil, and gas.
     add_decomposition_views(c)
 
+    # TEST CHANGES (chart-diff): drop one view and add one imports-and-exports view per fuel.
+    c.drop_views({"fuel": "oil", "metric": "reserves", "per_capita": "per_capita"})
+    add_trade_views(c)
+
     #
     # Save outputs.
     #
@@ -201,7 +205,7 @@ FOSSIL_FUELS_NOTE = "Fossil fuels include coal, oil, and gas."
 # Unit phrase for the energy-content metrics (production and its "by fuel" decomposition).
 ENERGY_UNIT_PHRASE = {
     "total": "Measured in [terawatt-hours](#dod:watt-hours).",
-    "per_capita": "Measured in [kilowatt-hours](#dod:watt-hours) per person.",
+    "per_capita": "Measured in [kilowatt-hours](#dod:watt-hours) per person per year.",
 }
 
 # Physical units per (fuel, metric, per_capita). All physical metrics are stored in base units
@@ -330,20 +334,52 @@ def add_decomposition_views(c) -> None:
             c.views.append(new_view)
 
 
+def add_trade_views(c) -> None:
+    """Add a view per fuel showing imports and exports together (TEST CHANGE for chart-diff)."""
+    single_views = {
+        (v.dimensions.get("fuel"), v.dimensions.get("metric"), v.dimensions.get("per_capita")): v for v in c.views
+    }
+    for fuel in FUELS:
+        indicators = []
+        for metric in ["imports", "exports"]:
+            view = single_views.get((fuel, metric, "total"))
+            if view is not None and view.indicators.y:
+                indicators.extend(deepcopy(view.indicators.y))
+        name = FUEL_TITLE_NAMES[fuel]
+        title = f"{name.capitalize()} imports and exports"
+        subtitle = f"Measured in {PHYSICAL_UNITS[(fuel, 'imports', 'total')]}."
+        new_view = View(
+            dimensions={"fuel": fuel, "metric": "imports_and_exports", "per_capita": "total"},
+            indicators=ViewIndicators(y=indicators),
+            metadata={"description_short": subtitle, "presentation": {"title_public": title}},
+            config={
+                "title": title,
+                "subtitle": subtitle,
+                "chartTypes": ["LineChart"],
+                "tab": "chart",
+                "hasMapTab": False,
+                "selectedEntityNames": ["United States"],
+                "originUrl": "https://ourworldindata.org/fossil-fuels",
+            },
+        )
+        new_view.mark_as_grouped()
+        c.views.append(new_view)
+
+
 # Map color scheme per (fuel, metric, per_capita), copied from the original production charts each
 # view replaces (fetched from their chart configs) so the new maps look like the ones users already
 # know. Views with no pre-existing chart fall back to a per-fuel family below.
 ORIGINAL_MAP_SCHEMES = {
     ("coal", "production", "per_capita"): {"baseColorScheme": "YlOrBr"},
     ("coal", "production", "total"): {"baseColorScheme": "OrRd"},
-    ("gas", "production", "per_capita"): {"baseColorScheme": "BuPu"},
-    ("gas", "production", "total"): {"baseColorScheme": "Purples"},
+    ("gas", "production", "per_capita"): {"baseColorScheme": "Blues"},
+    ("gas", "production", "total"): {"baseColorScheme": "Blues"},
     ("oil", "production", "per_capita"): {"baseColorScheme": "YlOrRd"},
     ("oil", "production", "total"): {"baseColorScheme": "YlOrRd"},
 }
 
 # Per-fuel fallback for views without a pre-existing chart (e.g. total, reserves, trade).
-FUEL_FALLBACK_SCHEME = {"total": "YlOrBr", "coal": "OrRd", "oil": "YlOrRd", "gas": "Purples"}
+FUEL_FALLBACK_SCHEME = {"total": "YlOrBr", "coal": "OrRd", "oil": "YlOrRd", "gas": "Blues"}
 
 
 def _open_top_sentinel(edges: list[float]) -> float:
@@ -452,4 +488,7 @@ def set_view_titles(c, dims_stats: dict) -> None:
         # exporters (grapher then picks the axis range automatically).
         if metric != "net_imports":
             config["yAxis"] = {"min": 0}
+        # TEST CHANGE (chart-diff): the default view opens on the line chart.
+        if (fuel, metric, count) == ("coal", "production", "total"):
+            config["tab"] = "chart"
         v.config = config
