@@ -57,7 +57,10 @@ MAX_DIFF_LINES = 100
 # the view's chart config.
 LABEL_HELP = {
     DATA: "The data of the view's indicators changed.",
-    METADATA: "The metadata of the view's indicators changed (shown on the data page and in the chart's sources).",
+    METADATA: (
+        "The metadata of the view's indicators changed (shown on the data page and in the chart's sources). "
+        "It includes the year range, so new years change it too."
+    ),
     INDICATOR_VERSION: "The view uses a newer version of the same indicators.",
     INDICATORS: "The view shows different indicators than in production.",
     VIEW_METADATA: "The view's own metadata (data page text) in the MDIM config changed.",
