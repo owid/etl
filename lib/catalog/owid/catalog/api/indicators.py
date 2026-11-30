@@ -364,10 +364,10 @@ class IndicatorsAPI:
                 path = None
             raw_results.append((r, path))
 
-        # Fetch popularity via Datasette API
+        # Fetch popularity scores
         slugs = [path for _, path in raw_results if path]
         popularity_data = (
-            self._client._datasette.fetch_popularity(
+            self._client._popularity.fetch_popularity(
                 slugs,
                 type="indicator",
                 timeout=timeout or self._client.timeout,
