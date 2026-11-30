@@ -157,9 +157,9 @@ COUNTRIES_WITH_BREAKS_RANGE = (125, 165)
 # Define the notes shown at each break, by kind of break
 # NOTE: Keep them short. A chart lists the notes of all the breaks of a country together, one per year.
 BREAK_TEXTS = {
-    "survey": "Less comparable with the previous survey.",
-    "income to consumption": "Switch from income to consumption survey.",
-    "consumption to income": "Switch from consumption to income survey.",
+    "survey": "Break in survey comparability.",
+    "income to consumption": "Switch from income to consumption data.",
+    "consumption to income": "Switch from consumption to income data.",
 }
 
 
