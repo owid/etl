@@ -10,6 +10,7 @@ production/staging pair of one of its views, the default view first. All views o
 unchanged views are one toggle away.
 """
 
+import difflib
 import urllib.parse
 
 import streamlit as st
@@ -18,10 +19,18 @@ from sqlalchemy.orm import Session
 from structlog import get_logger
 
 from apps.wizard.app_pages.chart_diff.mdim_changes import (
+    DATA,
+    INDICATOR_DISPLAY,
+    INDICATOR_VERSION,
+    INDICATORS,
+    METADATA,
+    VIEW_METADATA,
     MdimChange,
     ViewChange,
+    describe_label,
     get_mdim_changes,
     group_views,
+    read_chart_configs,
 )
 from apps.wizard.app_pages.chart_diff.utils import (
     SOURCE,
@@ -40,6 +49,19 @@ log = get_logger()
 
 # Maximum number of lines shown in config diffs
 MAX_DIFF_LINES = 100
+
+# What a change label means, shown when hovering its badge. Other labels are top-level keys of
+# the view's chart config.
+LABEL_HELP = {
+    DATA: "The data of the view's indicators changed.",
+    METADATA: "The metadata of the view's indicators changed (shown on the data page and in the chart's sources).",
+    INDICATOR_VERSION: "The view uses a newer version of the same indicators.",
+    INDICATORS: "The view shows different indicators than in production.",
+    VIEW_METADATA: "The view's own metadata (data page text) in the MDIM config changed.",
+    INDICATOR_DISPLAY: "How the view's indicators are displayed (name, color, unit…) changed.",
+    "new view": "This view exists only in staging.",
+    "removed view": "This view exists only in production.",
+}
 
 # MDIMs per page, and groups (or views) per page inside an MDIM. Each group is a pair of live charts.
 MDIMS_PER_PAGE = 10
@@ -65,8 +87,43 @@ def _fetch_mdims(
     return source_mdim, target_mdim
 
 
-def _badges(labels: list[str] | tuple[str, ...], color: str = "orange") -> str:
-    return " ".join(f":{color}-badge[{label}]" for label in labels)
+def _badges(labels: list[str] | tuple[str, ...], color: str = "orange", where: str = "the view's chart config") -> None:
+    """One badge per change label, with what it means on hover. Call inside a horizontal container."""
+    for label in labels:
+        help_text = LABEL_HELP.get(label) or f"`{label}` in {where} changed."
+        st.badge(describe_label(label), color=color, help=help_text)  # ty: ignore
+
+
+def _yaml_diff(old: dict, new: dict) -> str:
+    """Compact unified diff of two dicts as YAML: no file headers, and "..." between hunks."""
+    lines = difflib.unified_diff(
+        yaml_dump(old, width=100_000).splitlines(),  # ty: ignore
+        yaml_dump(new, width=100_000).splitlines(),  # ty: ignore
+        n=1,
+        lineterm="",
+    )
+    lines = ["..." if line.startswith("@@") else line for line in lines if not line.startswith(("---", "+++"))]
+    return "\n".join(lines[1:])
+
+
+def _view_diff(view: ViewChange, views: "_MdimViews", configs_s: dict, configs_t: dict) -> str:
+    """What changed in a view's chart config and MDIM config entry, limited to the changed keys."""
+    conf_s, conf_t = configs_s.get(view.source_config_id) or {}, configs_t.get(view.target_config_id) or {}
+    entry_s = views.entries_s.get(view.source_config_id) or {}
+    entry_t = views.entries_t.get(view.target_config_id) or {}
+    # Labels other than these are top-level chart config keys.
+    keys = [k for k in view.changes if k not in LABEL_HELP]
+    if INDICATOR_DISPLAY in view.changes:
+        keys.append("dimensions")
+    old = {k: conf_t.get(k) for k in keys}
+    new = {k: conf_s.get(k) for k in keys}
+    # Entry keys get a prefix, so they can't be mistaken for chart config keys.
+    entry_keys = {VIEW_METADATA: "metadata", INDICATOR_DISPLAY: "indicators"}
+    for label, key in entry_keys.items():
+        if label in view.changes:
+            old[f"view entry {key}"] = entry_t.get(key)
+            new[f"view entry {key}"] = entry_s.get(key)
+    return _yaml_diff(old, new) if old != new else ""
 
 
 def _summary(change: MdimChange) -> str:
@@ -80,7 +137,7 @@ def _summary(change: MdimChange) -> str:
     if change.changed_views:
         parts.append(f"{len(change.changed_views)} changed")
     if change.change_labels:
-        parts.append(", ".join(change.change_labels))
+        parts.append(", ".join(describe_label(label) for label in change.change_labels))
     elif not change.has_changes:
         parts.append("no changes")
     return " · ".join(parts)
@@ -92,8 +149,9 @@ class _MdimViews:
     def __init__(self, source_mdim: gm.MultiDimDataPage, target_mdim: gm.MultiDimDataPage | None):
         self.source_config = source_mdim.config
         self.target_config = target_mdim.config if target_mdim else {}
-        self._dims_s = {v.get("fullConfigId"): v.get("dimensions", {}) for v in self.source_config.get("views", [])}
-        self._dims_t = {v.get("fullConfigId"): v.get("dimensions", {}) for v in self.target_config.get("views", [])}
+        # View entries of each MDIM config, by chart config id.
+        self.entries_s = {v.get("fullConfigId"): v for v in self.source_config.get("views", [])}
+        self.entries_t = {v.get("fullConfigId"): v for v in self.target_config.get("views", [])}
         # Choice names, by dimension slug and choice slug (removed views may use production's).
         self._names: dict[str, tuple[str, dict[str, str]]] = {}
         for config in (self.target_config, self.source_config):
@@ -105,15 +163,23 @@ class _MdimViews:
 
     def dimensions(self, view: ViewChange) -> dict:
         if view.status == "removed":
-            return self._dims_t.get(view.target_config_id, {})
-        return self._dims_s.get(view.source_config_id, {})
+            return self.entries_t.get(view.target_config_id, {}).get("dimensions", {})
+        return self.entries_s.get(view.source_config_id, {}).get("dimensions", {})
 
-    def label(self, view: ViewChange) -> str:
+    def _format(self, dimensions: dict) -> str:
         parts = []
-        for slug, choice in self.dimensions(view).items():
+        for slug, choice in dimensions.items():
             name, choices = self._names.get(slug, (slug, {}))
             parts.append(f"{name}: **{choices.get(choice, choice)}**")
-        return " · ".join(parts) or view.view_id
+        return " · ".join(parts)
+
+    def label(self, view: ViewChange) -> str:
+        return self._format(self.dimensions(view)) or view.view_id
+
+    def scope(self, group: list[ViewChange]) -> str:
+        """Dimension choices shared by every view of a group, e.g. "Fuel: **Gas**"."""
+        first, *rest = [self.dimensions(v) for v in group]
+        return self._format({k: c for k, c in first.items() if all(d.get(k) == c for d in rest)})
 
     def default_view_id(self, views: list[ViewChange]) -> str | None:
         """The view the MDIM opens on: its first view (ETL puts the default view first)."""
@@ -141,6 +207,11 @@ def _display_view_pair(
         elif target_mdim.published:
             st.markdown(f"**Production** :material/event: {prettify_date(target_mdim)}")
             mdim_chart(f"{TARGET.site}/grapher/{target_mdim.slug}", **kwargs)
+            if (target_mdim.config.get("presentation") or {}).get("pageType") == "data-explorer":
+                st.caption(
+                    ":material/info: Grapher adds the *Explore data on …* header to data explorers embedded from "
+                    "another site, so it shows only on the production chart."
+                )
         else:
             # Unpublished in production: use the admin preview (requires being logged in to the prod admin).
             st.markdown("**Production** :gray[:small[(unpublished — admin preview, requires login)]]")
@@ -162,14 +233,19 @@ def _display_group(
     source_mdim: gm.MultiDimDataPage,
     target_mdim: gm.MultiDimDataPage | None,
     catalog_path: str,
+    configs: tuple[dict, dict],
     key: str,
 ) -> None:
-    """One group of identically changed views: its changes, one example pair, and a toggle for the rest."""
-    first = group[0]
-    labels = first.labels
+    """One group of identically changed views: what changed, one example pair, and a toggle for the rest."""
+    first, n = group[0], len(group)
     with st.container(border=True):
-        n = len(group)
-        st.markdown(f"{_badges(labels)} · {n} view{'s' if n != 1 else ''} · {views.label(first)}")
+        with st.container(horizontal=True, vertical_alignment="center"):
+            _badges(first.labels)
+            scope = f" · all with {views.scope(group)}" if n > 1 and views.scope(group) else ""
+            st.markdown(f"**{n} view{'s' if n != 1 else ''}**{scope}", width="content")
+        if diff := _view_diff(first, views, *configs):
+            st.code(diff, language="diff", wrap_lines=True)
+        st.caption(f"{'Example: ' if n > 1 else ''}{views.label(first)}")
         _display_view_pair(first, views.dimensions(first), source_mdim, target_mdim, catalog_path)
         if n > 1 and st.toggle(f"Show the other {n - 1} views with this change", key=f"{key}-all"):
             pagination = Pagination(group[1:], items_per_page=PAIRS_PER_PAGE, pagination_key=f"{key}-page")
@@ -214,7 +290,9 @@ def _display_mdim(change: MdimChange, source_engine: Engine, target_engine: Engi
         views = _MdimViews(source_mdim, target_mdim)
 
         if change.mdim_changes:
-            st.markdown(f"MDIM-level changes: {_badges(change.mdim_changes, 'violet')}")
+            with st.container(horizontal=True, vertical_alignment="center"):
+                st.markdown("MDIM-level changes:", width="content")
+                _badges(change.mdim_changes, "violet", where="the MDIM config")
         if st.toggle("Show config", key=f"{catalog_path}-config"):
             _display_config(source_mdim.config, target_mdim.config if target_mdim else None)
 
@@ -227,9 +305,21 @@ def _display_mdim(change: MdimChange, source_engine: Engine, target_engine: Engi
             )
         pagination = Pagination(groups, items_per_page=PAIRS_PER_PAGE, pagination_key=f"{catalog_path}-groups")
         pagination.show_controls()
-        for group in pagination.get_page_items():
+        page = pagination.get_page_items()
+        # Chart configs of the example view of each group on this page, to show what changed.
+        configs = (
+            read_chart_configs(source_engine, [g[0].source_config_id for g in page if g[0].source_config_id]),
+            read_chart_configs(target_engine, [g[0].target_config_id for g in page if g[0].target_config_id]),
+        )
+        for group in page:
             _display_group(
-                group, views, source_mdim, target_mdim, catalog_path, key=f"{catalog_path}-group-{group[0].view_id}"
+                group,
+                views,
+                source_mdim,
+                target_mdim,
+                catalog_path,
+                configs,
+                key=f"{catalog_path}-group-{group[0].view_id}",
             )
 
         _display_unchanged(change.unchanged_views, views, source_mdim, target_mdim, catalog_path)

@@ -21,6 +21,7 @@ MDIM or view after its creation, and checksum differences only for datasets the 
 """
 
 import json
+import re
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
@@ -59,6 +60,54 @@ INDICATOR_DISPLAY = "indicator display"
 
 
 STATUS_LABELS = {"new": "new view", "removed": "removed view"}
+
+# Readable names for change labels: the labels above, and the top-level chart config keys seen in
+# MDIM views (other keys fall back to their name split into words).
+LABEL_NAMES = {
+    DATA: "Data",
+    METADATA: "Indicator metadata",
+    INDICATOR_VERSION: "Indicator version",
+    INDICATORS: "Indicators swapped",
+    VIEW_METADATA: "View metadata",
+    INDICATOR_DISPLAY: "Indicator display",
+    "new view": "New view",
+    "removed view": "Removed view",
+    "addCountryMode": "Entity selection mode",
+    "baseColorScheme": "Color scheme",
+    "chartTypes": "Chart types",
+    "colorScale": "Color scale",
+    "comparisonLines": "Comparison lines",
+    "dimensions": "Dimensions",
+    "entityType": "Entity name",
+    "entityTypePlural": "Entity name (plural)",
+    "excludedEntityNames": "Excluded entities",
+    "hasMapTab": "Map tab",
+    "hideAnnotationFieldsInTitle": "Title annotations",
+    "includedEntityNames": "Included entities",
+    "map": "Map settings",
+    "maxTime": "End year",
+    "minTime": "Start year",
+    "note": "Footnote",
+    "originUrl": "Origin URL",
+    "relatedQuestions": "Related questions",
+    "selectedEntityColors": "Entity colors",
+    "selectedEntityNames": "Selected entities",
+    "selectedFacetStrategy": "Facets",
+    "sourceDesc": "Source",
+    "tab": "Default tab",
+    "timelineMaxTime": "Timeline end",
+    "timelineMinTime": "Timeline start",
+    "xAxis": "X axis",
+    "yAxis": "Y axis",
+}
+
+
+def describe_label(label: str) -> str:
+    """Readable name of a change label, e.g. "tab" -> "Default tab", "hideTimeline" -> "Hide timeline"."""
+    if label in LABEL_NAMES:
+        return LABEL_NAMES[label]
+    words = re.sub(r"(?<!^)(?=[A-Z])", " ", label).lower()
+    return words[:1].upper() + words[1:]
 
 
 @dataclass(frozen=True)
@@ -409,6 +458,11 @@ def _read_configs(engine: Engine, query: str, ids: list[str]) -> dict[str, dict]
     return {k: json.loads(c) if isinstance(c, str) else c for k, c in zip(df["k"], df["config"])}
 
 
+def read_chart_configs(engine: Engine, ids: list[str]) -> dict[str, dict]:
+    """Chart configs by id."""
+    return _read_configs(engine, "select id as k, config from chart_configs where id in %(ids)s", ids)
+
+
 def get_mdim_changes(source_engine: Engine, target_engine: Engine) -> list[MdimChange]:
     """Compare all MDIMs on this staging server (source) with production (target)."""
     mdims_s, mdims_t = read_sql(Q_MDIMS, source_engine), read_sql(Q_MDIMS, target_engine)
@@ -418,9 +472,8 @@ def get_mdim_changes(source_engine: Engine, target_engine: Engine) -> list[MdimC
     # Full configs are only needed where the md5s differ.
     views = views_s.merge(views_t, on=["catalogPath", "viewId"], suffixes=("_s", "_t"))
     differ = views[views["configMd5_s"] != views["configMd5_t"]]
-    q_view_configs = "select id as k, config from chart_configs where id in %(ids)s"
-    view_configs_s = _read_configs(source_engine, q_view_configs, differ["chartConfigId_s"].tolist())
-    view_configs_t = _read_configs(target_engine, q_view_configs, differ["chartConfigId_t"].tolist())
+    view_configs_s = read_chart_configs(source_engine, differ["chartConfigId_s"].tolist())
+    view_configs_t = read_chart_configs(target_engine, differ["chartConfigId_t"].tolist())
 
     mdims = mdims_s.merge(mdims_t, on="catalogPath", suffixes=("_s", "_t"))
     mdims_differ = mdims.loc[mdims["configMd5_s"] != mdims["configMd5_t"], "catalogPath"].tolist()
