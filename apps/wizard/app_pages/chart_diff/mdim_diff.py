@@ -71,7 +71,8 @@ def _badges(labels: list[str] | tuple[str, ...], color: str = "orange") -> str:
 
 def _summary(change: MdimChange) -> str:
     """One-line summary of an MDIM's changes, used as its expander label."""
-    n_views = len(change.views)
+    # Views on staging (removed ones are listed among the changes).
+    n_views = sum(v.status != "removed" for v in change.views)
     views_text = f"{n_views} view{'s' if n_views != 1 else ''}"
     if change.is_new:
         return f"**{change.catalog_path}** · new MDIM · {views_text}"
