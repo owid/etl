@@ -250,11 +250,11 @@ class Pagination:
         distinct `position` for each call; all copies stay in sync. The "top" copy's key is
         the canonical page state.
         """
-        if self.total_pages == 1:
-            return
         # If the item list shrank (e.g. filters changed), the remembered page may be out of range.
         if self.page > self.total_pages:
             st.session_state[self.pagination_key] = 1
+        if self.total_pages == 1:
+            return
 
         if position == "top":
             key = self.pagination_key
