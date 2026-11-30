@@ -13,6 +13,8 @@ Production text comes from the first of these sources that answers:
 2. The production MySQL database, when an env file points at it (ENV_FILE_PROD, `.env.prod`, or a `.env` with
    DB_NAME=live_grapher).
 3. The public `dods.json` that is baked with the site.
+When the Datasette answers, the DoDs it lacks or whose text differs from staging are read again from the next source,
+so its lag doesn't make a DoD look missing from production.
 
 DoDs are edited on staging first and synced to production later. So when `STAGING` resolves to a branch, that
 branch's staging server is read too, and a DoD whose staging text differs from production is reported with both
@@ -61,7 +63,6 @@ def main() -> None:
 
 def fetch_dods(names: list[str]) -> dict[str, Any]:
     """Return each DoD's text, flagging DoDs whose staging text is not on production yet."""
-    production, production_label, production_errors = _read_production(names)
     branch = _staging_branch()
     staging: dict[str, dict] | None = None
     staging_error = None
@@ -70,6 +71,7 @@ def fetch_dods(names: list[str]) -> dict[str, Any]:
             staging = _query_mysql(_staging_conf(branch), names)
         except Exception as e:
             staging_error = _short_error(e)
+    production, production_labels, production_errors = _read_production(names, staging)
 
     if production is None and staging is None:
         errors = production_errors + ([f"staging-site-{branch}: {staging_error}"] if branch else [])
@@ -81,7 +83,7 @@ def fetch_dods(names: list[str]) -> dict[str, Any]:
         dod = _resolve(
             name,
             production=None if production is None else production.get(name),
-            production_label=production_label,
+            production_label=production_labels.get(name),
             staging=None if staging is None else staging.get(name),
             staging_label=staging_label,
         )
@@ -100,7 +102,7 @@ def fetch_all_dod_names() -> dict[str, Any]:
     names: set[str] = set()
     errors = []
     production = None
-    for label, read in _production_sources():
+    for label, read, _ in _production_sources():
         try:
             production = read(None)
             break
@@ -132,9 +134,7 @@ def _resolve(
     if production is None and staging is None:
         return {"success": False, "dod_name": name, "error": f"DoD '{name}' not found."}
 
-    differs = staging is not None and (
-        production is None or staging["content"].strip() != production["content"].strip()
-    )
+    differs = staging is not None and (production is None or _text_differs(staging, production))
     if not differs:
         assert production is not None
         return {"success": True, **production, "source": production_label}
@@ -157,23 +157,61 @@ def _resolve(
     }
 
 
-def _read_production(names: list[str]) -> tuple[dict[str, dict] | None, str | None, list[str]]:
-    """Read the DoDs from the first production source that answers."""
-    errors = []
-    for label, read in _production_sources():
+def _read_production(
+    names: list[str], staging: dict[str, dict] | None
+) -> tuple[dict[str, dict] | None, dict[str, str], list[str]]:
+    """Read the DoDs from the first production source that answers, and the source each one came from.
+
+    The Datasette copy can be a few days behind, so the DoDs it lacks, or whose text differs from staging, are read
+    again from the next source that answers. Otherwise a DoD synced to production in the last few days would be
+    reported as not on production yet.
+    """
+    errors: list[str] = []
+    records: dict[str, dict] | None = None
+    labels: dict[str, str] = {}
+    for label, read, lags in _production_sources():
+        to_read = names if records is None else _unconfirmed(names, records, staging)
+        if not to_read:
+            break
         try:
-            return read(names), label, errors
+            found = read(to_read)
         except Exception as e:
             errors.append(f"{label}: {_short_error(e)}")
-    return None, None, errors
+            continue
+        if records is None:
+            records = found
+            labels = {name: label for name in found}
+            if lags:
+                continue
+        else:
+            for name, record in found.items():
+                if name not in records or _text_differs(record, records[name]):
+                    records[name] = record
+                    labels[name] = label
+        break
+    return records, labels, errors
+
+
+def _unconfirmed(names: list[str], production: dict[str, dict], staging: dict[str, dict] | None) -> list[str]:
+    """Names that a lagging production copy lacks, or whose text differs from the staging text."""
+    return [
+        name
+        for name in names
+        if name not in production
+        or (staging is not None and name in staging and _text_differs(staging[name], production[name]))
+    ]
+
+
+def _text_differs(a: dict, b: dict) -> bool:
+    return a["content"].strip() != b["content"].strip()
 
 
 def _production_sources():
-    """Yield (label, reader) for each production source, in order of preference."""
-    yield "production (internal Datasette, via Tailscale)", _query_datasette
+    """Yield (label, reader, lags behind production) for each production source, in order of preference."""
+    yield "production (internal Datasette, via Tailscale)", _query_datasette, True
     for conf in _production_mysql_confs():
-        yield f"production (MySQL at {conf.DB_HOST})", lambda names, conf=conf: _query_mysql(conf, names)
-    yield "production (public dods.json)", _read_public_json
+        yield f"production (MySQL at {conf.DB_HOST})", lambda names, conf=conf: _query_mysql(conf, names), False
+    yield "production (public dods.json)", _read_public_json, False
 
 
 def _query_datasette(names: list[str] | None) -> dict[str, dict]:
