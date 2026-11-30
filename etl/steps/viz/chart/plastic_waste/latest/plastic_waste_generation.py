@@ -60,6 +60,16 @@ def run() -> None:
         common_view_config=MULTIDIM_CONFIG,
     )
 
+    # Show the per-person view as a line chart, so it reads as a trend over time.
+    for view in c.views:
+        if view.dimensions["measure"] == "per_person":
+            # Build a new dict: all generated views share the same common config object.
+            view.config = {
+                **(view.config or {}),
+                "chartTypes": ["LineChart"],
+                "subtitle": "Plastic waste generated per person, in kilograms per year.",
+            }
+
     #
     # Save outputs.
     #
