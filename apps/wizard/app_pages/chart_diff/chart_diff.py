@@ -981,6 +981,19 @@ class ChartDiffsLoader:
         return pd.DataFrame(summary)
 
 
+def get_changed_dataset_paths() -> set[str] | None:
+    """Catalog paths of the datasets this branch changes, including downstream dependencies.
+
+    Used to filter out spurious data/metadata changes from a staging server lagging behind master.
+    Returns None if git can't tell (e.g. `git merge-base` fails), in which case nothing is filtered.
+    """
+    try:
+        return set(get_all_changed_catalog_paths(get_changed_files()))
+    except git.exc.GitCommandError as e:
+        log.warning(f"Could not get changed files from git, skipping spurious change filtering: {e}")
+        return None
+
+
 # @log_time
 def _modified_data_metadata_on_staging(
     source_session: Session, target_session: Session, chart_ids: list[int] | None = None
@@ -1032,19 +1045,12 @@ def _modified_data_metadata_on_staging(
     if source_df.empty:
         return pd.DataFrame(columns=["chartId", "dataEdited", "metadataEdited"]).set_index("chartId")
 
-    # Get all changed files and their catalog paths, including downstream dependencies.
-    # This is used to filter out spurious changes from lagging behind master.
-    try:
-        files_changed = get_changed_files()
-        catalog_paths = get_all_changed_catalog_paths(files_changed)
-
-        # Exclude variables that haven't been changed by updating the files. This is to prevent showing
-        # spurious changes from lagging behind master.
+    # Exclude variables that haven't been changed by updating the files. This is to prevent showing
+    # spurious changes from lagging behind master.
+    catalog_paths = get_changed_dataset_paths()
+    if catalog_paths is not None:
         dataset_paths = source_df.catalogPath.str.split("/").str[:4].str.join("/")
         source_df = source_df[dataset_paths.isin(catalog_paths)]
-    except git.exc.GitCommandError as e:
-        # If git merge-base fails (e.g., exit code -11), skip filtering and show a warning
-        log.warning(f"Could not get changed files from git, skipping spurious change filtering: {e}")
 
     # no charts, return empty dataframe
     if source_df.empty:

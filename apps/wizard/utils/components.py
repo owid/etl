@@ -102,15 +102,8 @@ def grapher_chart_from_url(chart_url: str, height=600):
     return components.html(chart_animation_iframe_html, height=height, width=1.6 * height)  # ty: ignore
 
 
-def explorer_chart(
-    base_url: str, explorer_slug: str, view: dict, height: int = 600, default_display: str | None = None
-):
-    """Embed an explorer view in an iframe."""
-    return mdim_chart(f"{base_url}/{explorer_slug}", view=view, height=height, default_display=default_display)
-
-
 def mdim_chart(url: str, view: dict, height: int = 600, default_display: str | None = None):
-    """Embed an MDIM (or explorer) view in an iframe."""
+    """Embed an MDIM view in an iframe."""
     params = {
         "hideControls": "true",
         **view,
@@ -257,11 +250,11 @@ class Pagination:
         distinct `position` for each call; all copies stay in sync. The "top" copy's key is
         the canonical page state.
         """
-        if self.total_pages == 1:
-            return
         # If the item list shrank (e.g. filters changed), the remembered page may be out of range.
         if self.page > self.total_pages:
             st.session_state[self.pagination_key] = 1
+        if self.total_pages == 1:
+            return
 
         if position == "top":
             key = self.pagination_key

@@ -419,7 +419,7 @@ Hand off to the user:
    - map tab (if applicable)
    - country/entity picker
    - default selection
-3. **For migrations:** diff the resulting TSV against the legacy `owid-grapher/explorers/<slug>.explorer.tsv`. Cosmetic differences (column ordering, whitespace) are acceptable; structural differences (missing views, swapped dimension orderings) are not. Chart Diff's explorer section (`apps/wizard/app_pages/chart_diff/explorer_diff.py`) does this comparison interactively for staging vs production.
+3. **For migrations:** diff the resulting TSV against the legacy `owid-grapher/explorers/<slug>.explorer.tsv`. Cosmetic differences (column ordering, whitespace) are acceptable; structural differences (missing views, swapped dimension orderings) are not.
 
 Hand the user the exact `etlr` command — don't run it yourself.
 
