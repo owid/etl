@@ -120,6 +120,8 @@ class ViewChange:
     # Chart config id of the view in each environment (`fullConfigId` in the MDIM config).
     source_config_id: str | None = None
     target_config_id: str | None = None
+    # Indicators whose data changed, as (versionless catalog path, staging id, production id).
+    data_changes: tuple[tuple[str, int, int], ...] = ()
 
     @property
     def labels(self) -> list[str]:
@@ -227,8 +229,11 @@ def _indicator_changes(
     vars_t: pd.DataFrame,
     staging_created_at: datetime,
     changed_datasets: set[str] | None,
-) -> dict[tuple[str, str], set[str]]:
+) -> tuple[dict[tuple[str, str], set[str]], dict[tuple[str, str], list[tuple[str, int, int]]]]:
     """Indicator-related changes per (MDIM catalogPath, viewId), for views present in both environments.
+
+    Returns the labels of each view, and the indicators whose data changed as (versionless catalog
+    path, staging id, production id).
 
     Indicators are paired on (property, versionless catalog path). New versions count only for
     datasets the branch changes (when git can tell), and data and metadata checksums only for those
@@ -237,6 +242,7 @@ def _indicator_changes(
     """
     key = ["catalogPath", "viewId"]
     changes: dict[tuple[str, str], set[str]] = {}
+    data_changes: dict[tuple[str, str], list[tuple[str, int, int]]] = {}
 
     # A different set of indicators (one added, removed or swapped for another).
     def _indicator_sets(df: pd.DataFrame) -> dict[tuple, frozenset]:
@@ -249,7 +255,7 @@ def _indicator_changes(
 
     pairs = vars_s.merge(vars_t, on=[*key, "property", "stripped"], suffixes=("_s", "_t"))
     if pairs.empty:
-        return changes
+        return changes, data_changes
 
     # Datasets the branch changes (when git can tell). Without this, a version or checksum difference
     # may come from production having moved on.
@@ -277,8 +283,12 @@ def _indicator_changes(
     for label, mask in ((DATA, data_edited), (METADATA, metadata_edited)):
         for ix in pairs.loc[mask].set_index(key).index:
             changes.setdefault(ix, set()).add(label)
+    for row in pairs.loc[data_edited].itertuples(index=False):
+        data_changes.setdefault((row.catalogPath, row.viewId), []).append(
+            (row.stripped, int(row.variableId_s), int(row.variableId_t))
+        )
 
-    return changes
+    return changes, data_changes
 
 
 def compute_mdim_changes(
@@ -313,7 +323,7 @@ def compute_mdim_changes(
         df.assign(stripped=df["variableCatalogPath"].fillna(df["variableId"].astype(str)).map(strip_version))
         for df in (vars_s, vars_t)
     )
-    indicator_changes = _indicator_changes(vars_s, vars_t, staging_created_at, changed_datasets)
+    indicator_changes, data_changes = _indicator_changes(vars_s, vars_t, staging_created_at, changed_datasets)
 
     # Variable id -> versionless catalog path, per environment (ids don't collide across them in
     # practice, but keeping them apart costs nothing).
@@ -403,6 +413,7 @@ def compute_mdim_changes(
                     tuple(sorted(labels)),
                     source_config_id=row.chartConfigId_s,
                     target_config_id=row.chartConfigId_t,
+                    data_changes=tuple(sorted(data_changes.get((catalog_path, row.viewId), []))),
                 )
             )
 

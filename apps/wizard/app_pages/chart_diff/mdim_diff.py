@@ -13,11 +13,14 @@ unchanged views are one toggle away.
 import difflib
 import urllib.parse
 
+import requests
 import streamlit as st
 from sqlalchemy.engine.base import Engine
 from sqlalchemy.orm import Session
 from structlog import get_logger
 
+from apps.chart_approval.config_utils import get_variable_data_with_entities
+from apps.wizard.app_pages.chart_diff.data_changes import DataChange, summarize_data_change
 from apps.wizard.app_pages.chart_diff.mdim_changes import (
     DATA,
     INDICATOR_DISPLAY,
@@ -187,6 +190,26 @@ class _MdimViews:
         return next((v.view_id for v in views if v.status != "removed" and v.source_config_id == first), None)
 
 
+@st.cache_data(max_entries=256, ttl=600, show_spinner=False)
+def _data_change(variable_id_s: int, variable_id_t: int) -> DataChange:
+    """How an indicator's data changed, from the indicator data API of both environments."""
+    new, new_entities = get_variable_data_with_entities(variable_id_s, SOURCE)
+    old, old_entities = get_variable_data_with_entities(variable_id_t, TARGET)
+    return summarize_data_change(old, old_entities, new, new_entities)
+
+
+def _display_data_changes(view: ViewChange) -> None:
+    """One line per indicator of the view whose data changed: years, entities and revised values."""
+    for catalog_path, variable_id_s, variable_id_t in view.data_changes:
+        name = catalog_path.split("#")[-1]
+        try:
+            with st.spinner(f"Comparing the data of `{name}`…"):
+                summary = _data_change(variable_id_s, variable_id_t).describe()
+        except requests.RequestException as e:
+            summary = f":red[Could not load the data: {e}]"
+        st.markdown(f":material/database: `{name}` · {summary}")
+
+
 def _display_view_pair(
     view: ViewChange,
     dims: dict,
@@ -250,12 +273,14 @@ def _display_group(
         if diff := _view_diff(first, views, *configs):
             st.code(diff, language="diff", wrap_lines=True)
         st.caption(f"{'Example: ' if n > 1 else ''}{views.label(first)}")
+        _display_data_changes(first)
         _display_view_pair(first, views.dimensions(first), source_mdim, target_mdim, catalog_path)
         if n > 1 and st.toggle(f"Show the other {n - 1} views with this change", key=f"{key}-all"):
             pagination = Pagination(group[1:], items_per_page=PAIRS_PER_PAGE, pagination_key=f"{key}-page")
             pagination.show_controls()
             for view in pagination.get_page_items():
                 st.markdown(views.label(view))
+                _display_data_changes(view)
                 _display_view_pair(view, views.dimensions(view), source_mdim, target_mdim, catalog_path)
 
 

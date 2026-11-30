@@ -132,12 +132,16 @@ def test_version_bump_with_new_data():
     src = Env("m2").add_view("v=a", **_view(var_id=2, path=f"{NEW}#a", md5="c2", data="d2", edited=AFTER))
     change = _compare(src, Env().add_view("v=a", **_view()), changed_datasets={NEW_DATASET})
     assert change.views[0].changes == ("data", "indicator version")
+    assert change.views[0].data_changes == (("grapher/ns/*/ds/tb#a", 2, 1),)
 
 
 def test_checksum_changes_need_a_dataset_rebuilt_on_this_branch():
     src = Env().add_view("v=a", **_view(data="d2", meta="m2", edited=AFTER))
     tgt = Env().add_view("v=a", **_view())
-    assert _compare(src, tgt, changed_datasets={OLD_DATASET}).views[0].changes == ("data", "metadata")
+    view = _compare(src, tgt, changed_datasets={OLD_DATASET}).views[0]
+    assert view.changes == ("data", "metadata")
+    # The indicator whose data changed, to compare its data points.
+    assert view.data_changes == (("grapher/ns/*/ds/tb#a", 1, 1),)
     # Lagging behind master: the dataset isn't touched by the branch...
     assert _compare(src, tgt, changed_datasets={"grapher/other/2026-01-01/ds"}).views[0].status == "unchanged"
     # ...or wasn't rebuilt after the staging server was created.
