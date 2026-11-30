@@ -805,8 +805,7 @@ class ChartDiffShow:
             st.warning(
                 "**This chart won't show some ETL edits:** "
                 + ", ".join(self.diff.masked_etl_edits)
-                + ". Unless noted, the chart sets its own value in the admin, which wins over ETL. "
-                f"To show the ETL value, remove the override in the [chart editor]({SOURCE.chart_admin_site(self.diff.chart_id)}).",
+                + f". To show the ETL value, fix it in the [chart editor]({SOURCE.chart_admin_site(self.diff.chart_id)}).",
                 icon=":material/visibility_off:",
             )
 

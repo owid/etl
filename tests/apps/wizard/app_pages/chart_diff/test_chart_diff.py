@@ -229,7 +229,7 @@ def test_nested_fields_are_compared_field_by_field():
 
 
 def _etl(indicator_config=None, chart_config=None, description_short=None):
-    from apps.wizard.app_pages.chart_diff.chart_diff import EtlLayers
+    from apps.wizard.app_pages.chart_diff.masked_edits import EtlLayers
 
     return EtlLayers(
         indicator_config=indicator_config or {}, chart_config=chart_config or {}, description_short=description_short
@@ -237,12 +237,12 @@ def _etl(indicator_config=None, chart_config=None, description_short=None):
 
 
 def test_etl_edit_hidden_by_admin_override():
-    from apps.wizard.app_pages.chart_diff.chart_diff import masked_etl_edits
+    from apps.wizard.app_pages.chart_diff.masked_edits import masked_etl_edits
 
     admin_patch = {"$schema": "x", "id": 1, "slug": "s", "version": 3, "title": "Admin title"}
     before = _etl({"title": "Old ETL title"})
     after = _etl({"title": "New ETL title"})
-    assert masked_etl_edits(admin_patch, before, after, inheritance_enabled=True) == ["`title`"]
+    assert masked_etl_edits(admin_patch, before, after, inheritance_enabled=True) == ["`title` (set in the admin)"]
 
     # The admin overrides the title, but ETL didn't change it: an old override, not reported.
     assert masked_etl_edits(admin_patch, after, after, inheritance_enabled=True) == []
@@ -252,7 +252,7 @@ def test_etl_edit_hidden_by_admin_override():
 
 
 def test_nested_fields_and_chart_etl_layer():
-    from apps.wizard.app_pages.chart_diff.chart_diff import masked_etl_edits
+    from apps.wizard.app_pages.chart_diff.masked_edits import masked_etl_edits
 
     admin_patch = {"map": {"colorScale": {"baseColorScheme": "Reds"}}}
     # Different corners of `map`: the ETL edit shows.
@@ -263,23 +263,23 @@ def test_nested_fields_and_chart_etl_layer():
     before = _etl(chart_config={"map": {"colorScale": {"baseColorScheme": "Blues"}}})
     after = _etl(chart_config={"map": {"colorScale": {"baseColorScheme": "Greens"}}})
     assert masked_etl_edits(admin_patch, before, after, inheritance_enabled=True) == [
-        "`map.colorScale.baseColorScheme`"
+        "`map.colorScale.baseColorScheme` (set in the admin)"
     ]
 
 
 def test_description_short_hidden_by_admin_subtitle():
-    from apps.wizard.app_pages.chart_diff.chart_diff import masked_etl_edits
+    from apps.wizard.app_pages.chart_diff.masked_edits import masked_etl_edits
 
     before = _etl(description_short="Old.")
     after = _etl(description_short="New.")
     assert masked_etl_edits({"subtitle": "Admin."}, before, after, inheritance_enabled=True) == [
-        "`description_short` (the chart sets its own `subtitle`)"
+        "`description_short` (the chart sets its own `subtitle` in the admin)"
     ]
     assert masked_etl_edits({}, before, after, inheritance_enabled=True) == []
 
 
 def test_inheritance_off_hides_indicator_config():
-    from apps.wizard.app_pages.chart_diff.chart_diff import masked_etl_edits
+    from apps.wizard.app_pages.chart_diff.masked_edits import masked_etl_edits
 
     before = _etl({"note": "Old."})
     after = _etl({"note": "New."})
@@ -290,8 +290,10 @@ def test_inheritance_off_hides_indicator_config():
 
 
 def test_new_chart_reports_overridden_etl_fields():
-    from apps.wizard.app_pages.chart_diff.chart_diff import masked_etl_edits
+    from apps.wizard.app_pages.chart_diff.masked_edits import masked_etl_edits
 
     # No production chart: every ETL value is new, so an admin override of one hides it.
     after = _etl({"title": "ETL title", "note": "ETL note"})
-    assert masked_etl_edits({"title": "Admin title"}, None, after, inheritance_enabled=True) == ["`title`"]
+    assert masked_etl_edits({"title": "Admin title"}, None, after, inheritance_enabled=True) == [
+        "`title` (set in the admin)"
+    ]

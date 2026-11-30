@@ -184,12 +184,11 @@ def filter_chart_diffs():
         if "change_type" in st.query_params:
             # keep chart diffs with at least one of the selected change types
             change_types = st.query_params.get_all("change_type")
-            show_masked = False
         else:
-            # filter to new charts and changed config or tags by default, plus charts that hide an ETL edit
-            # (an ETL-only edit shows up as a metadata change, which is hidden by default)
+            # filter to new charts and changed config or tags by default
             change_types = DEFAULT_CHANGE_TYPES
-            show_masked = True
+        # by default, also show charts that hide an ETL edit: an ETL-only edit is a metadata change, hidden by default
+        show_masked = "change_type" not in st.query_params
 
         st.session_state.chart_diffs_filtered = {
             k: v
