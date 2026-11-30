@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 from structlog import get_logger
 
 from apps.anomalist.anomalist_api import get_anomalies_for_chart_ids
+from apps.chart_pull.pull import field_overrides
 from apps.wizard.app_pages.chart_diff.utils import ANALYTICS_NUM_DAYS
 from apps.wizard.utils import get_staging_creation_time
 from apps.wizard.utils.components import st_cache_data
@@ -222,6 +223,7 @@ class ChartDiff:
         score_indicators_anomalies: float | None = None,
         article_refs: list[ArticleRef] | None = None,
         staging_created_at: dt.datetime | None = None,
+        masked_etl_edits: list[str] | None = None,
     ):
         """Constructor of ChartDiff.
 
@@ -240,6 +242,8 @@ class ChartDiff:
         self.modified_checksum = modified_checksum
         self.edited_in_staging = edited_in_staging
         self.tags_edited = tags_edited
+        # ETL edits this chart won't show, because its admin config overrides them (see `masked_etl_edits`)
+        self.masked_etl_edits = masked_etl_edits or []
         # Creation time of the staging server (used to detect edits in production)
         self._staging_created_at = staging_created_at
 
@@ -418,14 +422,14 @@ class ChartDiff:
         ignore_conflicts: bool = False,
         skip_analytics: bool = False,
         source_env: OWIDEnv | None = None,
-        check_selected_entities: bool = True,
+        review_checks: bool = True,
     ) -> list["ChartDiff"]:
         """Get chart diffs from chart ids.
 
         source_env: Environment of `source_session`, used to fetch its indicators' entities. Defaults to this
             process's own environment.
-        check_selected_entities: Flag pinned entities with no data as errors. Callers that never read `error` (chart-sync)
-            skip the metadata fetches it takes.
+        review_checks: Run the checks that only a reviewer reads: pinned entities with no data (`error`) and ETL
+            edits hidden by admin overrides (`masked_etl_edits`). Chart-sync skips them and the queries they take.
         """
 
         # Return empty list if no chart difference is found
@@ -460,7 +464,14 @@ class ChartDiff:
         # Get pinned entities with no data
         dead_entities = (
             cls._get_dead_selected_entities(df_charts, source_charts, target_charts, source_env)
-            if check_selected_entities
+            if review_checks
+            else {}
+        )
+
+        # Get ETL edits hidden by admin overrides
+        masked_edits = (
+            cls._get_masked_etl_edits(source_session, target_session, source_charts, target_charts)
+            if review_checks
             else {}
         )
 
@@ -549,6 +560,7 @@ class ChartDiff:
                 score_indicators_anomalies=chart_anomalies_score,
                 article_refs=article_refs,
                 staging_created_at=staging_created_at,
+                masked_etl_edits=masked_edits.get(chart_id),
             )
 
             chart_diffs.append(chart_diff)
@@ -823,6 +835,29 @@ class ChartDiff:
         return dead_entities
 
     @staticmethod
+    def _get_masked_etl_edits(
+        source_session: Session,
+        target_session: Session,
+        source_charts: dict[int, gm.Chart],
+        target_charts: dict[int, gm.Chart | None],
+    ) -> dict[int, list[str]]:
+        """ETL edits each chart won't show, keyed by (source) chart id. See `masked_etl_edits`."""
+        # Production ids can differ from staging ones (charts created on staging get a fresh id there)
+        target_ids = {chart_id: chart.id for chart_id, chart in target_charts.items() if chart is not None}
+        layers_staging = load_chart_layers(source_session, list(source_charts))
+        layers_prod = load_chart_layers(target_session, list(target_ids.values()))
+
+        masked = {}
+        for chart_id, staging in layers_staging.items():
+            prod = layers_prod.get(target_ids[chart_id]) if chart_id in target_ids else None
+            edits = masked_etl_edits(
+                staging.admin_patch, prod.etl if prod else None, staging.etl, staging.inheritance_enabled
+            )
+            if edits:
+                masked[chart_id] = edits
+        return masked
+
+    @staticmethod
     def _get_checksums(source_session, target_session, chart_ids) -> pd.DataFrame:
         checksums_source = gm.Chart.load_variables_checksums(source_session, chart_ids)
         checksums_target = gm.Chart.load_variables_checksums(target_session, chart_ids)
@@ -892,7 +927,7 @@ class ChartDiffsLoader:
         target_session: Session | None = None,
         ignore_conflicts: bool = False,
         skip_analytics: bool = False,
-        check_selected_entities: bool = True,
+        review_checks: bool = True,
     ) -> list[ChartDiff]:
         """Get chart diffs with the selected change types."""
         if chart_ids:
@@ -910,7 +945,7 @@ class ChartDiffsLoader:
                 ignore_conflicts=ignore_conflicts,
                 skip_analytics=skip_analytics,
                 source_env=self.source_env,
-                check_selected_entities=check_selected_entities,
+                review_checks=review_checks,
             )
         else:
             with Session(self.source_engine) as source_session, Session(self.target_engine) as target_session:
@@ -921,7 +956,7 @@ class ChartDiffsLoader:
                     ignore_conflicts=ignore_conflicts,
                     skip_analytics=skip_analytics,
                     source_env=self.source_env,
-                    check_selected_entities=check_selected_entities,
+                    review_checks=review_checks,
                 )
 
         self._diffs = chart_diffs
@@ -1343,6 +1378,124 @@ def patch_paths_lost_by_sync(
         elif isinstance(target_value, dict) and isinstance(source_patch[key], dict):
             lost.extend(patch_paths_lost_by_sync(target_value, source_patch[key], f"{path}."))
     return sorted(lost)
+
+
+# Indicator metadata Grapher shows in a config field the chart leaves empty (`effectiveSubtitle`),
+# so a chart that sets that field itself hides it.
+METADATA_FALLBACKS = {"description_short": "subtitle"}
+
+
+def _config_leaves(config: dict[str, Any], _prefix: str = "") -> dict[str, Any]:
+    """Flatten a config to `a.b.c` paths. Lists stay whole, as Grapher's config merge treats them."""
+    leaves = {}
+    for key, value in config.items():
+        path = f"{_prefix}{key}"
+        if isinstance(value, dict) and value:
+            leaves.update(_config_leaves(value, f"{path}."))
+        else:
+            leaves[path] = value
+    return leaves
+
+
+@dataclass
+class EtlLayers:
+    """What ETL puts into a chart's config in one environment.
+
+    Grapher renders a chart as merge(parent indicator's ETL config, chart's ETL config, admin patch), and shows the
+    parent indicator's `description_short` when the chart has no subtitle.
+    """
+
+    indicator_config: dict[str, Any]
+    chart_config: dict[str, Any]
+    description_short: str | None
+
+    def leaves(self) -> dict[str, Any]:
+        return {
+            **_config_leaves(field_overrides(self.indicator_config)),
+            **_config_leaves(field_overrides(self.chart_config)),
+            "description_short": self.description_short,
+        }
+
+
+@dataclass
+class ChartConfigLayers:
+    """A chart's admin patch next to what ETL puts into its config."""
+
+    admin_patch: dict[str, Any]
+    inheritance_enabled: bool
+    etl: EtlLayers
+
+
+def masked_etl_edits(
+    admin_patch: dict[str, Any], etl_before: EtlLayers | None, etl_after: EtlLayers, inheritance_enabled: bool
+) -> list[str]:
+    """ETL edits that won't show on the chart, one markdown item per field.
+
+    An edit is a field whose ETL value differs between production (`etl_before`, None for a new chart) and staging
+    (`etl_after`). The chart hides it when its admin patch sets the same field, since that layer wins over ETL, or
+    when inheritance is off, so the indicator's config doesn't apply at all. Fields the admin patch sets but ETL
+    didn't change aren't reported: they are old overrides, not something this PR's work is lost to.
+    """
+    before = etl_before.leaves() if etl_before else {}
+    after = etl_after.leaves()
+    overridden = set(_config_leaves(field_overrides(admin_patch)))
+    indicator_paths = set(_config_leaves(field_overrides(etl_after.indicator_config)))
+    if etl_before:
+        indicator_paths |= set(_config_leaves(field_overrides(etl_before.indicator_config)))
+
+    masked = []
+    for path in sorted(before.keys() | after.keys()):
+        if before.get(path) == after.get(path):
+            continue
+        shown_in = METADATA_FALLBACKS.get(path, path)
+        if shown_in in overridden:
+            masked.append(f"`{path}`" if shown_in == path else f"`{path}` (the chart sets its own `{shown_in}`)")
+        elif not inheritance_enabled and path in indicator_paths:
+            masked.append(f"`{path}` (inheritance is off for this chart)")
+    return masked
+
+
+def load_chart_layers(session: Session, chart_ids: list[int]) -> dict[int, ChartConfigLayers]:
+    """Admin patch and ETL layers of the given charts, in one query.
+
+    The parent indicator comes from grapher's `charts_x_parents` view: the chart's single y-indicator, if it has one.
+    """
+    if not chart_ids:
+        return {}
+    q = """
+    select
+        c.id as chartId,
+        c.isInheritanceEnabled,
+        cc_patch.config as adminPatch,
+        cc_etl.config as chartEtlConfig,
+        cc_var.config as indicatorEtlConfig,
+        v.descriptionShort
+    from charts as c
+    join chart_configs as cc_patch on cc_patch.id = c.patchConfigId
+    left join chart_configs as cc_etl on cc_etl.id = c.patchConfigIdETL
+    left join charts_x_parents as cxp on cxp.chartId = c.id
+    left join variables as v on v.id = cxp.variableId
+    left join chart_configs as cc_var on cc_var.id = v.patchConfigIdETL
+    where c.id in %(chart_ids)s
+    """
+    df = read_sql(q, session, params={"chart_ids": tuple(chart_ids)})
+
+    def _config(value: Any) -> dict[str, Any]:
+        # NULL comes back as None or NaN
+        return json.loads(value) if isinstance(value, str) else {}
+
+    return {
+        int(row["chartId"]): ChartConfigLayers(
+            admin_patch=_config(row["adminPatch"]),
+            inheritance_enabled=bool(row["isInheritanceEnabled"]),
+            etl=EtlLayers(
+                indicator_config=_config(row["indicatorEtlConfig"]),
+                chart_config=_config(row["chartEtlConfig"]),
+                description_short=row["descriptionShort"] if isinstance(row["descriptionShort"], str) else None,
+            ),
+        )
+        for _, row in df.iterrows()
+    }
 
 
 def configs_are_equal(config_1: dict[str, Any], config_2: dict[str, Any], verbose=False) -> bool:

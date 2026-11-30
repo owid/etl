@@ -184,14 +184,19 @@ def filter_chart_diffs():
         if "change_type" in st.query_params:
             # keep chart diffs with at least one of the selected change types
             change_types = st.query_params.get_all("change_type")
+            show_masked = False
         else:
-            # filter to new charts and changed config or tags by default
+            # filter to new charts and changed config or tags by default, plus charts that hide an ETL edit
+            # (an ETL-only edit shows up as a metadata change, which is hidden by default)
             change_types = DEFAULT_CHANGE_TYPES
+            show_masked = True
 
         st.session_state.chart_diffs_filtered = {
             k: v
             for k, v in st.session_state.chart_diffs_filtered.items()
-            if (set(v.change_types) & set(change_types)) or ("new" in change_types and v.is_new)
+            if (set(v.change_types) & set(change_types))
+            or ("new" in change_types and v.is_new)
+            or (show_masked and v.masked_etl_edits)
         }
 
     # SORT chart diffs
@@ -225,29 +230,33 @@ def set_chart_diffs_to_pending(engine: Engine) -> None:
         st.rerun()
 
 
-@st.dialog(title="Set all pending charts to Approved")
-def set_chart_diffs_to_approved(engine: Engine) -> None:
-    """Set approval status of all pending chart diffs to approved."""
-    pending_non_conflict_count = len(
-        [chart for chart in st.session_state.chart_diffs.values() if chart.is_pending and not chart.in_conflict]
+def approve_all_pending(engine: Engine, to_approve: list[ChartDiff], num_conflicted: int) -> None:
+    """Approve the given pending chart diffs (button callback, so the page reruns with the new statuses)."""
+    with Session(engine) as session:
+        for chart_diff in to_approve:
+            chart_diff.approve(session)
+    message = f"Approved {len(to_approve)} charts"
+    if num_conflicted:
+        message += f". Skipped {num_conflicted} with conflicts: resolve them first"
+    st.toast(message, icon="✅")
+
+
+def _show_approve_all_button() -> None:
+    """One-click approval of every pending chart without a conflict, including ones hidden by filters or paging."""
+    pending = [chart for chart in st.session_state.chart_diffs.values() if chart.is_pending]
+    to_approve = [chart for chart in pending if not chart.in_conflict]
+    num_conflicted = len(pending) - len(to_approve)
+    st.button(
+        f"Approve all ({len(to_approve)})",
+        key="approve-all-pending-charts",
+        icon=":material/done_all:",
+        width="stretch",
+        disabled=not to_approve,
+        on_click=approve_all_pending,  # ty: ignore
+        args=(SOURCE_ENGINE, to_approve, num_conflicted),
+        help="Approve all pending charts for sync to production, including those hidden by filters or on other pages. "
+        "Charts with conflicts are skipped. To undo, use 'Set all charts to Pending' in ⚙️ Options.",
     )
-    pending_conflict_count = len(
-        [chart for chart in st.session_state.chart_diffs.values() if chart.is_pending and chart.in_conflict]
-    )
-    st.markdown(
-        f"**Do you want to approve all {pending_non_conflict_count} pending (non-conflicted) chart diffs?** This will approve them for sync to production."
-    )
-    if pending_conflict_count > 0:
-        st.warning(
-            f"⚠️ **Note:** {pending_conflict_count} pending charts with conflicts will be skipped. Consider first using the 'Resolve all conflicts' button, or manually inspect them."
-        )
-    if st.button("Yes", type="primary"):
-        with st.spinner("Approving charts...", show_time=True):
-            with Session(engine) as session:
-                for chart_diff in st.session_state.chart_diffs.values():
-                    if chart_diff.is_pending and not chart_diff.in_conflict:  # Skip conflicted charts
-                        chart_diff.approve(session)
-        st.rerun()
 
 
 @st.dialog(title="Resolve all conflicts (Accept staging changes)")
@@ -318,7 +327,7 @@ def _show_options_filters():
     url_persist(st.toggle)(
         "**Show** narrative charts",
         key="show-narrative-charts",
-        value=True,
+        value=False,
         help="Show the narrative-chart preview panel nested under a parent chart's diff. Does not affect which charts appear in the list.",
     )
     url_persist(st.toggle)(
@@ -428,13 +437,6 @@ def _show_options_misc():
         ):
             set_chart_diffs_to_pending(SOURCE_ENGINE)
 
-        if st.button(
-            "Set all pending charts to **Approved**",
-            key="approve-all-pending-charts",
-            help="This approves all pending (non-conflicted) chart diffs for sync to production. Charts with conflicts will be skipped.",
-        ):
-            set_chart_diffs_to_approved(SOURCE_ENGINE)
-
 
 def _show_options():
     """Show options pane."""
@@ -484,8 +486,10 @@ def render_app():
 
     chart_diffs_filtered = list(st.session_state.chart_diffs_filtered.values())
 
-    # Top row: summary | pagination | options
-    col_summary, col_pagination, col_options = st.columns([2.4, 1.8, 1], vertical_alignment="center")
+    # Top row: summary | pagination | approve all | options
+    col_summary, col_pagination, col_approve, col_options = st.columns([2.4, 1.8, 1, 1], vertical_alignment="center")
+    with col_approve:
+        _show_approve_all_button()
     # NOTE: options render first so that the charts-per-page widget state exists for Pagination
     with col_options:
         _show_options()
