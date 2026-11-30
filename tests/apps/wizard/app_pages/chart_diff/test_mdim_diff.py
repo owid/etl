@@ -1,7 +1,7 @@
 from types import SimpleNamespace
 
-from apps.wizard.app_pages.chart_diff.mdim_changes import INDICATORS, ViewChange
-from apps.wizard.app_pages.chart_diff.mdim_diff import _MdimViews, _needs_config, _view_diff
+from apps.wizard.app_pages.chart_diff.mdim_changes import INDICATORS, MdimChange, ViewChange
+from apps.wizard.app_pages.chart_diff.mdim_diff import _MdimViews, _needs_config, _summary, _view_diff
 
 
 def _entries(path: str, var_id: int) -> dict:
@@ -52,3 +52,14 @@ def test_choice_names_are_stripped_for_badges():
     views = _MdimViews(mdim, None)  # ty: ignore
     assert views.badges({"p": "a"}) == ":blue-badge[:gray[Period:] **Year**]"
     assert views.choice_name("p", "nan") == "—"
+
+
+def test_summary_counts_removed_views_apart():
+    views = [
+        ViewChange("a", "changed", ("note",)),
+        ViewChange("b", "new"),
+        ViewChange("c", "removed"),
+        ViewChange("d", "unchanged"),
+    ]
+    change = MdimChange("ns/latest/m#m", False, (), views)
+    assert _summary(change) == "**ns/latest/m#m** · 3 views · 2 changed · 1 removed · Footnote, New view, Removed view"

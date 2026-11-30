@@ -157,8 +157,12 @@ def _summary(change: MdimChange) -> str:
     if change.is_new:
         return f"**{change.catalog_path}** · new MDIM · {views_text}"
     parts = [f"**{change.catalog_path}**", views_text]
-    if change.changed_views:
-        parts.append(f"{len(change.changed_views)} changed")
+    # Removed views are counted apart, since they aren't among the views on staging.
+    n_removed = len(change.views) - n_views
+    if n_changed := len(change.changed_views) - n_removed:
+        parts.append(f"{n_changed} changed")
+    if n_removed:
+        parts.append(f"{n_removed} removed")
     if change.change_labels:
         parts.append(", ".join(describe_label(label) for label in change.change_labels))
     return " · ".join(parts)
