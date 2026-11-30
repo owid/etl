@@ -3,7 +3,7 @@ grapher_schema: "011"
 title:
   title: Poverty indicators
   title_variant: World Bank
-slug: poverty-wb
+slug: poverty
 topic_tags:
   - Poverty
 
@@ -37,7 +37,7 @@ definitions:
   ppp_adjustment_subtitle: This data is adjusted for inflation and differences in living costs between countries.
 
   # Copied from `note_ppp` in the garden metadata of world_bank_pip (the note of the consolidated series).
-  # Keep in sync: when that text changes, update this copy too.
+  # NOTE: Keep in sync: when that text changes, update this copy too.
   note: Expressed in [international-$](#dod:int_dollar_abbreviation) at 2021 prices. Depending on the country and year, it relates to income (after taxes and benefits) or to consumption, [per capita](#dod:per-capita). Country series contain breaks in comparability.
 
 dimensions:
