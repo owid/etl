@@ -843,6 +843,13 @@ class TestPopularityAPI:
         assert api.fetch_popularity(["a/2024/b"], "indicator") == {}
         assert api.scores("dataset") == {"a/2024/b": 0.25}
 
+    def test_scores_returns_a_copy(self, parquet_server):
+        from owid.catalog.api.popularity import PopularityAPI
+
+        api = PopularityAPI(url=self.URL)
+        api.scores("dataset").clear()
+        assert api.fetch_popularity(["a/2024/b"], "dataset") == {"a/2024/b": 0.25}
+
     def test_downloads_once_per_process(self, parquet_server):
         from owid.catalog.api.popularity import PopularityAPI
 
@@ -861,6 +868,8 @@ class TestPopularityAPI:
 
         with pytest.raises(ValueError, match="Invalid type"):
             PopularityAPI().fetch_popularity(["x"], "article")  # ty: ignore[invalid-argument-type]
+        with pytest.raises(ValueError, match="Invalid type"):
+            PopularityAPI().scores("article")  # ty: ignore[invalid-argument-type]
 
     @pytest.mark.parametrize("failure", ["http", "not-parquet"])
     def test_failed_download_warns_and_retries(self, monkeypatch, failure):

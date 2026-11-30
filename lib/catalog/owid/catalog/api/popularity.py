@@ -28,6 +28,12 @@ _scores: dict[str, dict[str, dict[str, float]]] = {}
 _lock = threading.Lock()
 
 
+def _check_type(type: str) -> None:
+    # Literal only constrains static analysis
+    if type not in _VALID_TYPES:
+        raise ValueError(f"Invalid type: {type!r}. Must be one of {_VALID_TYPES}")
+
+
 class PopularityAPI:
     """Popularity scores (0.0 to 1.0) of charts, indicators and datasets, based on views.
 
@@ -58,14 +64,12 @@ class PopularityAPI:
             left out. If the scores can't be downloaded, returns an empty dict and warns, so
             a search still returns its results, unranked.
         """
-        # Literal only constrains static analysis
-        if type not in _VALID_TYPES:
-            raise ValueError(f"Invalid type: {type!r}. Must be one of {_VALID_TYPES}")
+        _check_type(type)
         if not slugs:
             return {}
 
         try:
-            scores = self.scores(type, timeout=timeout)
+            scores = self._load(timeout).get(type, {})
         except (requests.RequestException, pa.ArrowException) as e:
             warnings.warn(
                 f"Couldn't load popularity scores from {self.url} ({e}); results are not ranked by popularity.",
@@ -77,10 +81,17 @@ class PopularityAPI:
     def scores(self, type: PopularityType, timeout: int | None = None) -> dict[str, float]:
         """All popularity scores of one type, as a dict mapping slug to score.
 
+        The dict is a copy, so changing it doesn't affect the scores searches rank by.
+
         Raises:
             requests.RequestException: If the file can't be downloaded.
             pyarrow.ArrowException: If the download isn't the expected Parquet file.
         """
+        _check_type(type)
+        return dict(self._load(timeout).get(type, {}))
+
+    def _load(self, timeout: int | None) -> dict[str, dict[str, float]]:
+        """The scores by type, downloaded on first use and shared by the whole process."""
         with _lock:
             if self.url not in _scores:
                 resp = session.get(self.url, timeout=timeout or self.timeout)
@@ -90,7 +101,7 @@ class PopularityAPI:
                     str(t): dict(zip(group["slug"], group["popularity"].astype(float)))
                     for t, group in df[df["type"].isin(_VALID_TYPES)].groupby("type")
                 }
-            return _scores[self.url].get(type, {})
+            return _scores[self.url]
 
     def __repr__(self) -> str:
         return f"PopularityAPI(url={self.url!r})"
