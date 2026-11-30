@@ -491,7 +491,7 @@ def resolve_charts(engine: Engine, refs: list[str], include_drafts: bool = False
     ids = [cid for cid, _ in parsed.values() if cid is not None]
     slugs = [slug for cid, slug in parsed.values() if cid is None and slug]
 
-    published = "" if include_drafts else " and c.publishedAt is not null"
+    published = "" if include_drafts else " and c.published"
     by_id: dict[int, dict[str, Any]] = {}
     by_slug: dict[str, dict[str, Any]] = {}
     for values, column in ((ids, "c.id"), (slugs, "cc.slug")):
