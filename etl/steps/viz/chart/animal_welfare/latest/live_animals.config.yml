@@ -74,20 +74,20 @@ dimensions:
       - slug: horses
         name: Horses
         group: Land animals
+      - slug: other_camelids
+        name: Llamas and alpacas
+        group: Land animals
       - slug: mules
         name: Mules
-        group: Land animals
-      - slug: other_camelids
-        name: Other camelids
-        group: Land animals
-      - slug: other_rodents
-        name: Other rodents
         group: Land animals
       - slug: pigs
         name: Pigs
         group: Land animals
       - slug: rabbits
         name: Rabbits
+        group: Land animals
+      - slug: other_rodents
+        name: Rodents
         group: Land animals
       - slug: sheep
         name: Sheep

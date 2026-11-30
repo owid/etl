@@ -59,13 +59,13 @@ ONE_COUNTRY = {**COMMON, "addCountryMode": "change-country", "selectedEntityName
 
 # Titles and subtitles of the views that combine several indicators.
 TITLES = {
-    "wild_caught_fish": "Fishes caught from the wild",
-    "farmed_fish": "Farmed fishes killed for food",
+    "wild_caught_fish": "Fish caught from the wild",
+    "farmed_fish": "Farmed fish killed for food",
     "farmed_crustaceans": "Farmed crustaceans killed for food",
     FISHMEAL_AND_FISH_OIL: "Wild fish caught for fishmeal and fish oil",
     # Same title based on production and on consumption (the subtitle and the title variant tell them apart).
-    "animals_killed": "Land animals slaughtered for meat",
-    "animals_killed_for_consumption": "Land animals slaughtered for meat",
+    "animals_killed": "Land animals killed for meat",
+    "animals_killed_for_consumption": "Land animals killed for meat",
 }
 TITLE_VARIANTS = {
     "animals_killed": "Based on production",
@@ -258,10 +258,13 @@ def run() -> None:
 
     # Remove the views that are only needed to build the others: land and aquatic animals based on consumption (which has
     # no fish or eggs), and other land animals on their own.
+    # Also remove game animals: only Austria reports them, so their world total would be misleading (they are still
+    # counted among all land animals and other land animals). The garden step checks that this is still the case.
     c.drop_views(
         [
             {"animal": "land_and_aquatic_animals", "metric": "animals_killed_for_consumption"},
             {"animal": "other_land_animals"},
+            {"animal": "game_animals"},
         ]
     )
 

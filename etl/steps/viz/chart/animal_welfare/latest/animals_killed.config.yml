@@ -66,9 +66,6 @@ dimensions:
       - slug: ducks
         name: Ducks
         group: Land animals
-      - slug: game_animals
-        name: Game animals
-        group: Land animals
       - slug: geese
         name: Geese
         group: Land animals
@@ -78,23 +75,23 @@ dimensions:
       - slug: horses
         name: Horses
         group: Land animals
+      - slug: other_camelids
+        name: Llamas and alpacas
+        group: Land animals
       - slug: mules
         name: Mules
         group: Land animals
-      - slug: other_camelids
-        name: Other camelids
-        group: Land animals
-      - slug: other_rodents
-        name: Other rodents
-        group: Land animals
       - slug: pigeons
-        name: Pigeons
+        name: Pigeons and other birds
         group: Land animals
       - slug: pigs
         name: Pigs
         group: Land animals
       - slug: rabbits
-        name: Rabbits
+        name: Rabbits and hares
+        group: Land animals
+      - slug: other_rodents
+        name: Rodents
         group: Land animals
       - slug: sheep
         name: Sheep

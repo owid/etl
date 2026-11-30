@@ -268,6 +268,29 @@ def add_descriptions_processing(tb: Table, sources: dict[str, tuple[Table, str]]
             tb[f"{column}{suffix}"].metadata.description_processing = description
 
 
+def sanity_check_inputs(tb_qcl: Table) -> None:
+    # FAOSTAT has a category of other mammals slaughtered for meat ("Other meat of mammals"). It is not shown as an
+    # animal of its own (it is only counted among all land animals), because only France reports it, and only until 2017.
+    # NOTE: If this fails, FAOSTAT reports other mammals for more countries or years: consider adding them as an animal.
+    other_mammals = tb_qcl[
+        (tb_qcl["item_code"] == "00001166")
+        & tb_qcl["element_code"].isin(list(SLAUGHTERED_ELEMENT_CODES))
+        & tb_qcl["value"].notna()
+    ]
+    error = "Other mammals slaughtered for meat are now reported by more countries, or after 2017."
+    assert set(other_mammals["country"]) == {
+        "France",
+        # Regions that include it.
+        "Europe",
+        "Europe (FAO)",
+        "European Union (27)",
+        "High-income countries",
+        "Western Europe (FAO)",
+        "World",
+    }, error
+    assert other_mammals["year"].max() == 2017, error
+
+
 def sanity_check_outputs(tb: Table) -> None:
     error = "Negative numbers of animals."
     assert (tb.drop(columns=["country", "year"] + DIMENSIONS).fillna(0) >= 0).all().all(), error
@@ -290,6 +313,23 @@ def sanity_check_outputs(tb: Table) -> None:
         difference = (compared[f"{column}_stacked"] - compared[f"{column}_total"]).abs()
         error = f"The main and other land animals do not add up to all land animals ({column})."
         assert (difference <= 1e-5 * compared[f"{column}_total"]).all(), error
+
+    # Only Austria reports game animals, and only until 2017. So their world total would be misleading, and the multidim
+    # of animals killed does not show them on their own.
+    # NOTE: If this fails, FAOSTAT reports game animals for more countries or years: consider showing them on their own.
+    game = tb[(tb["animal"] == "game_animals") & tb["land_animals_killed"].notna()]
+    error = "Game animals are now reported by more countries, or after 2017."
+    assert set(game["country"]) == {
+        "Austria",
+        # Regions that include it.
+        "Europe",
+        "Europe (FAO)",
+        "European Union (27)",
+        "High-income countries",
+        "Western Europe (FAO)",
+        "World",
+    }, error
+    assert game["year"].max() == 2017, error
 
     # The lower and upper estimates of fish and crustaceans must enclose the midpoint.
     for animal in FISH_AND_CRUSTACEANS:
@@ -324,6 +364,9 @@ def run() -> None:
     #
     # Process data.
     #
+    # Sanity checks on inputs.
+    sanity_check_inputs(tb_qcl)
+
     # Land animals slaughtered in each country, including the other land animals added up.
     tb_killed = prepare_qcl(
         tb_qcl,

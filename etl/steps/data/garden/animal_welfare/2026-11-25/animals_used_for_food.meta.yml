@@ -24,7 +24,7 @@ tables:
     variables:
       land_animals_killed: &land_animals_killed
         title: &title_land_animals_killed |-
-          <% if animal == "all_land_animals" %>Land animals<% else %><< animal.replace("_", " ").capitalize() >><% endif %> slaughtered for meat<% if per_capita == "per_capita" %> per person<% endif %>
+          <% if animal == "all_land_animals" %>Land animals<% elif animal == "pigeons" %>Pigeons and other birds<% elif animal == "rabbits" %>Rabbits and hares<% elif animal == "other_rodents" %>Rodents<% elif animal == "other_camelids" %>Llamas and alpacas<% else %><< animal.replace("_", " ").capitalize() >><% endif %> killed for meat<% if per_capita == "per_capita" %> per person<% endif %>
         description_short: *description_short_production
         description_key:
           - Additional deaths that happen during meat and dairy production prior to the slaughter, for example due to disease or accidents, are not included.
@@ -35,25 +35,25 @@ tables:
           roundingMode: significantFigures
           numSignificantFigures: 3
           name: |-
-            <% if animal == "all_land_animals" %>All land animals<% else %><< animal.replace("_", " ").capitalize() >><% endif %>
+            <% if animal == "all_land_animals" %>All land animals<% elif animal == "pigeons" %>Pigeons and other birds<% elif animal == "rabbits" %>Rabbits and hares<% elif animal == "other_rodents" %>Rodents<% elif animal == "other_camelids" %>Llamas and alpacas<% else %><< animal.replace("_", " ").capitalize() >><% endif %>
         presentation:
           title_public: *title_land_animals_killed
           title_variant: Based on production
-      # NOTE: Same public title as land animals slaughtered for meat (the subtitle and the title variant tell them apart).
+      # NOTE: Same public title as land animals killed for meat (the subtitle and the title variant tell them apart).
       land_animals_killed_for_consumption: &land_animals_killed_for_consumption
         title: |-
-          <% if animal == "all_land_animals" %>Land animals<% else %><< animal.replace("_", " ").capitalize() >><% endif %> slaughtered for meat, based on consumption<% if per_capita == "per_capita" %> per person<% endif %>
+          <% if animal == "all_land_animals" %>Land animals<% elif animal == "pigeons" %>Pigeons and other birds<% elif animal == "rabbits" %>Rabbits and hares<% elif animal == "other_rodents" %>Rodents<% elif animal == "other_camelids" %>Llamas and alpacas<% else %><< animal.replace("_", " ").capitalize() >><% endif %> killed for meat, based on consumption<% if per_capita == "per_capita" %> per person<% endif %>
         display:
           roundingMode: significantFigures
           numSignificantFigures: 3
           name: |-
-            <% if animal == "all_land_animals" %>All land animals<% else %><< animal.replace("_", " ").capitalize() >><% endif %>
+            <% if animal == "all_land_animals" %>All land animals<% elif animal == "pigeons" %>Pigeons and other birds<% elif animal == "rabbits" %>Rabbits and hares<% elif animal == "other_rodents" %>Rodents<% elif animal == "other_camelids" %>Llamas and alpacas<% else %><< animal.replace("_", " ").capitalize() >><% endif %>
         presentation:
           title_public: *title_land_animals_killed
           title_variant: Based on consumption
       chickens_killed_for_eggs: &chickens_killed_for_eggs
         title: &title_chickens_killed_for_eggs |-
-          Estimated number of chickens killed in egg production<% if per_capita == "per_capita" %> per person<% endif %>
+          Chickens killed for eggs<% if per_capita == "per_capita" %> per person<% endif %>
         description_short: *description_short_production
         description_key: *description_key_eggs
         display:
@@ -62,10 +62,11 @@ tables:
           name: Chickens killed for eggs
         presentation:
           title_public: *title_chickens_killed_for_eggs
-      # NOTE: Same public title as chickens killed in egg production (the subtitle tells them apart).
+          title_variant: Based on production
+      # NOTE: Same public title as chickens killed for eggs (the subtitle and the title variant tell them apart).
       chickens_killed_for_eggs_for_consumption: &chickens_killed_for_eggs_for_consumption
         title: |-
-          Estimated number of chickens killed in egg production, based on consumption<% if per_capita == "per_capita" %> per person<% endif %>
+          Chickens killed for eggs, based on consumption<% if per_capita == "per_capita" %> per person<% endif %>
         description_key: *description_key_eggs
         display:
           roundingMode: significantFigures
@@ -73,9 +74,10 @@ tables:
           name: Chickens killed for eggs
         presentation:
           title_public: *title_chickens_killed_for_eggs
+          title_variant: Based on consumption
       wild_caught_fish: &wild_caught_fish
         title: &title_wild_caught_fish |-
-          Fishes caught from the wild<% if per_capita == "per_capita" %> per person<% endif %><% if estimate == "upper_limit" %> (upper limit)<% elif estimate == "lower_limit" %> (lower limit)<% endif %>
+          Fish caught from the wild<% if per_capita == "per_capita" %> per person<% endif %><% if estimate == "upper_limit" %> (upper limit)<% elif estimate == "lower_limit" %> (lower limit)<% endif %>
         # Same subtitle as our chart of fishes caught from the wild (countries only have an average of several years).
         description_short: This data does not include unrecorded fish capture, such as fish caught illegally and those caught as bycatch and discarded. Data for countries and regions is based on the average tonnage of annual catch from 2003 to 2022, and estimated mean weights for fish species.
         display: &display_estimates
@@ -95,7 +97,7 @@ tables:
           title_public: *title_wild_caught_fish_for_fishmeal_and_fish_oil
       farmed_fish: &farmed_fish
         title: &title_farmed_fish |-
-          Farmed fishes killed for food<% if per_capita == "per_capita" %> per person<% endif %><% if estimate == "upper_limit" %> (upper limit)<% elif estimate == "lower_limit" %> (lower limit)<% endif %>
+          Farmed fish killed for food<% if per_capita == "per_capita" %> per person<% endif %><% if estimate == "upper_limit" %> (upper limit)<% elif estimate == "lower_limit" %> (lower limit)<% endif %>
         description_short: *description_short_production
         display: *display_estimates
         presentation:
@@ -109,7 +111,7 @@ tables:
           title_public: *title_farmed_crustaceans
       live_animals: &live_animals
         title: &title_live_animals |-
-          Live <% if animal == "all_land_animals" %>land animals<% elif animal == "laying_hens" %>laying hens<% elif animal == "milk_cattle" %>cattle used for milk<% else %><< animal.replace("_", " ") >><% endif %><% if per_capita == "per_capita" %> per person<% endif %>
+          Live <% if animal == "all_land_animals" %>land animals<% elif animal == "laying_hens" %>laying hens<% elif animal == "milk_cattle" %>cattle used for milk<% elif animal == "other_rodents" %>rodents<% elif animal == "other_camelids" %>llamas and alpacas<% else %><< animal.replace("_", " ") >><% endif %><% if per_capita == "per_capita" %> per person<% endif %>
         description_short: Number of animals alive at a given time of the year. This is different from the number of animals slaughtered in a given year.
         description_processing: |-
           <% if animal == "all_land_animals" %>We add up all live land animals in FAO's data, except laying hens and cattle used for milk, which are already counted among chickens and cattle.<% endif %>
@@ -118,7 +120,7 @@ tables:
           roundingMode: significantFigures
           numSignificantFigures: 3
           name: |-
-            <% if animal == "all_land_animals" %>All land animals<% elif animal == "laying_hens" %>Laying hens<% elif animal == "milk_cattle" %>Cattle used for milk<% else %><< animal.replace("_", " ").capitalize() >><% endif %>
+            <% if animal == "all_land_animals" %>All land animals<% elif animal == "laying_hens" %>Laying hens<% elif animal == "milk_cattle" %>Cattle used for milk<% elif animal == "other_rodents" %>Rodents<% elif animal == "other_camelids" %>Llamas and alpacas<% else %><< animal.replace("_", " ").capitalize() >><% endif %>
         presentation:
           title_public: *title_live_animals
       # Values per person have the same metadata (each one is a separate indicator, to keep its own origins).
