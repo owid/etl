@@ -122,10 +122,10 @@ dimensions:
     choices:
       - slug: animals_killed
         name: Production
-        description: Includes animals whose meat is exported
+        description: Counted in the country where the animals are killed
       - slug: animals_killed_for_consumption
         name: Consumption
-        description: Adjusted for trade in meat
+        description: Counted in the country where the food is consumed
   - slug: per_capita
     name: Per capita
     presentation:
