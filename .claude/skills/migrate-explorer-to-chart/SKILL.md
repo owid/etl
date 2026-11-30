@@ -191,6 +191,10 @@ R=ai/<slug>-review M=ai/<slug>-mdim-mapping P=<prod env file>
   passes can be explained in `notes.json` (`{"config:<field>": "why"}`); a rendered, indicator,
   data or metadata difference gets fixed in the multidim, never explained away. Re-run until every
   view is "Match".
+  Explorer features no view check covers (a text block, a picker, a related question) go in
+  `notes.json` as `carried:<feature>` or `dropped:<feature>`; the page lists them under "What
+  changes from the explorer". An unpublished multidim is compared on its admin preview
+  (`/admin/grapher/<catalogPath>`), since grapher serves `/grapher/<slug>` only once published.
   It stops early if the multidim page or a view config isn't served yet: wait for the bake, or
   (config 404 right after a fresh staging server came up) re-run the upload with `--force --only`.
   After the merge, `--staging production` re-checks the multidim on production.
@@ -219,6 +223,9 @@ R=ai/<slug>-review M=ai/<slug>-mdim-mapping P=<prod env file>
   to the screenshots. It rebuilds the page on every request, so re-running a script shows on
   reload. `build_review_page.py` also writes a static `index.html` with screenshots, for sharing
   with someone who can't reach staging. Rebuild with the new `--stage` at every later stage.
+  The hub also lists explorers with no review folder yet, from `ai/migration_status.json`:
+  `in_progress` entries (`status`: `queued`, `porting` or `awaiting-review`, plus `prs`, `views`,
+  `note`), `on_hold` (`reason`, `link`) and `migrated_without_review`.
 
 The page has: the checks summary, the explorer and multidim side by side with one set of
 dimension controls, a matrix of every view, the links to replace, the dimension-by-dimension
