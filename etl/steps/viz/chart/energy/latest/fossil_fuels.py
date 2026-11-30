@@ -163,7 +163,8 @@ def run() -> None:
     add_decomposition_views(c)
 
     # TEST CHANGES (chart-diff): drop one view and add one imports-and-exports view per fuel.
-    c.drop_views({"fuel": "oil", "metric": "reserves", "per_capita": "per_capita"})
+    # (Only a view no `multi_dim_redirects` row points to can be removed.)
+    c.drop_views({"fuel": "total", "metric": "production", "per_capita": "per_capita"})
     add_trade_views(c)
 
     #
