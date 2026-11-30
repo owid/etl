@@ -76,7 +76,7 @@ LABEL_HELP = {
 MDIMS_PER_PAGE = 10
 VIEWS_PER_PAGE = 10
 # A config diff longer than this many lines scrolls inside a box of fixed height (px), so it doesn't push the charts down.
-DIFF_MAX_LINES = 15
+DIFF_SCROLL_LINES = 15
 DIFF_MAX_HEIGHT = 360
 
 
@@ -127,19 +127,26 @@ def _view_diff(view: ViewChange, views: "_MdimViews", configs_s: dict, configs_t
     conf_s, conf_t = configs_s.get(view.source_config_id) or {}, configs_t.get(view.target_config_id) or {}
     entry_s = views.entries_s.get(view.source_config_id) or {}
     entry_t = views.entries_t.get(view.target_config_id) or {}
-    # Labels other than these are top-level chart config keys.
-    keys = [k for k in view.changes if k not in LABEL_HELP]
+    keys = view.config_keys
     if INDICATOR_DISPLAY in view.changes:
         keys.append("dimensions")
     old = {k: conf_t.get(k) for k in keys}
     new = {k: conf_s.get(k) for k in keys}
-    # Entry keys get a prefix, so they can't be mistaken for chart config keys.
-    entry_keys = {VIEW_METADATA: "metadata", INDICATOR_DISPLAY: "indicators"}
+    # Entry keys get a prefix, so they can't be mistaken for chart config keys. The entry's `indicators`
+    # name swapped indicators by catalog path, where the chart config's `dimensions` only has their ids.
+    entry_keys = {VIEW_METADATA: "metadata", INDICATOR_DISPLAY: "indicators", INDICATORS: "indicators"}
     for label, key in entry_keys.items():
         if label in view.changes:
             old[f"view entry {key}"] = entry_t.get(key)
             new[f"view entry {key}"] = entry_s.get(key)
+    if INDICATORS in view.changes and old.get("view entry indicators") == new.get("view entry indicators"):
+        old["dimensions"], new["dimensions"] = conf_t.get("dimensions"), conf_s.get("dimensions")
     return {k: _yaml_diff({k: old[k]}, {k: new[k]}) for k in old if old[k] != new[k]}
+
+
+def _needs_config(view: ViewChange) -> bool:
+    """Whether the view's diff reads its chart configs (other changes don't show in them)."""
+    return bool(view.config_keys) or INDICATOR_DISPLAY in view.changes or INDICATORS in view.changes
 
 
 def _summary(change: MdimChange) -> str:
@@ -288,15 +295,16 @@ def _view_diffs(
     group: list[ViewChange], views: _MdimViews, source_engine: Engine, target_engine: Engine
 ) -> dict[str, dict[str, str]]:
     """Config diffs of each view per key, by view id (configs read in one query per environment)."""
+    readers = [v for v in group if _needs_config(v)]
     configs = (
-        read_chart_configs(source_engine, [v.source_config_id for v in group if v.source_config_id]),
-        read_chart_configs(target_engine, [v.target_config_id for v in group if v.target_config_id]),
+        read_chart_configs(source_engine, [v.source_config_id for v in readers if v.source_config_id]),
+        read_chart_configs(target_engine, [v.target_config_id for v in readers if v.target_config_id]),
     )
     return {v.view_id: _view_diff(v, views, *configs) for v in group}
 
 
 def _display_diff(diff: str) -> None:
-    height = DIFF_MAX_HEIGHT if diff.count("\n") >= DIFF_MAX_LINES else "content"
+    height = DIFF_MAX_HEIGHT if diff.count("\n") >= DIFF_SCROLL_LINES else "content"
     st.code(diff, language="diff", wrap_lines=True, height=height)
 
 

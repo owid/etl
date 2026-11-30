@@ -113,6 +113,7 @@ def test_config_change_is_labelled_by_key():
     change = _compare(src, Env().add_view("v=a", **_view({"subtitle": "old"})))
     assert change.views[0].status == "changed"
     assert change.views[0].changes == ("subtitle",)
+    assert change.views[0].config_keys == ["subtitle"]
 
 
 def test_version_bump_reads_as_indicator_version_only():
@@ -176,6 +177,8 @@ def test_view_metadata_and_display_changes():
     src_view["entry"]["indicators"] = {"y": [{"id": 1, "catalogPath": f"{OLD}#a", "display": {"name": "A"}}]}
     change = _compare(Env("m2").add_view("v=a", **src_view), Env().add_view("v=a", **view))
     assert change.views[0].changes == ("indicator display", "view metadata")
+    # Neither is a key of the view's chart config.
+    assert change.views[0].config_keys == []
 
 
 def test_display_settings_in_the_chart_config_read_as_indicator_display():

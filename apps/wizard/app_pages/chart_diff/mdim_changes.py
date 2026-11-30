@@ -57,7 +57,8 @@ INDICATOR_VERSION = "indicator version"
 INDICATORS = "indicators"
 VIEW_METADATA = "view metadata"
 INDICATOR_DISPLAY = "indicator display"
-
+# Any other label is a top-level key of the view's chart config.
+NON_CONFIG_LABELS = frozenset({DATA, METADATA, INDICATOR_VERSION, INDICATORS, VIEW_METADATA, INDICATOR_DISPLAY})
 
 STATUS_LABELS = {"new": "new view", "removed": "removed view"}
 
@@ -127,6 +128,11 @@ class ViewChange:
     def labels(self) -> list[str]:
         """What to show for this view: its status if new or removed, otherwise what changed."""
         return [STATUS_LABELS[self.status]] if self.status in STATUS_LABELS else list(self.changes)
+
+    @property
+    def config_keys(self) -> list[str]:
+        """The top-level chart config keys among the changes."""
+        return [c for c in self.changes if c not in NON_CONFIG_LABELS]
 
     @property
     def signature(self) -> tuple[str, ...]:
@@ -428,6 +434,7 @@ Q_MDIMS = """
 select catalogPath, configMd5, updatedAt
 from multi_dim_data_pages
 where catalogPath is not null
+order by updatedAt desc
 """
 
 Q_VIEWS = """

@@ -57,7 +57,7 @@ def indicators_in_charts(_engine: Engine, chart_ids: list[int]) -> dict[int, str
 
 
 ########################################################################################
-# View-selector helpers for the MDIM diff section.
+# Helpers for the MDIM diff section.
 ########################################################################################
 
 
@@ -70,19 +70,12 @@ def truncate_lines(s: str, max_lines: int) -> str:
     return s
 
 
-def st_display_option(has_map: bool | None = None) -> None:
-    """Selectbox for the tab (map/table/chart) the embedded MDIM previews open on.
-
-    If `has_map` is False, the Map option is not offered.
-    """
+def st_display_option() -> None:
+    """Selectbox for the tab (map/table/chart) the embedded MDIM previews open on."""
     options = ["Default", "Map", "Table", "Chart"]
-    if has_map is False:
-        options.remove("Map")
 
-    # Drop a stale selection that is invalid for the current view (e.g. Map on a map-less view).
+    # Drop an invalid value from the URL, which would otherwise raise.
     key = "default_display"
-    if key in st.session_state and st.session_state[key] not in options:
-        del st.session_state[key]
     if key not in st.session_state:
         param = st.query_params.get(key)
         if param is not None and param not in options:

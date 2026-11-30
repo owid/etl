@@ -103,7 +103,7 @@ def grapher_chart_from_url(chart_url: str, height=600):
 
 
 def mdim_chart(url: str, view: dict, height: int = 600, default_display: str | None = None):
-    """Embed an MDIM (or explorer) view in an iframe."""
+    """Embed an MDIM view in an iframe."""
     params = {
         "hideControls": "true",
         **view,
