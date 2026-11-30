@@ -329,7 +329,7 @@ class ChartDiff:
     @property
     def is_draft(self) -> bool:
         """Check if the chart is a draft."""
-        return (self.source_chart.publishedAt is None) or (self.source_chart.config.get("isPublished") is False)
+        return not self.source_chart.published
 
     @property
     def latest_update(self) -> dt.datetime:
@@ -682,7 +682,7 @@ class ChartDiff:
         self._in_conflict = False
 
     def configs_are_equal(self) -> bool:
-        """Compare two chart configs, ignoring version, id and isPublished."""
+        """Compare two chart configs, ignoring version, id and the other keys in `CONFIG_KEYS_IGNORE`."""
         assert self.target_chart is not None, "Target chart is None!"
         return configs_are_equal(self.source_chart.config, self.target_chart.config, verbose=False)
 

@@ -537,9 +537,7 @@ class Scenarios:
             # admin. So publishing on staging is the ordinary workflow, and it is what makes the
             # staging copy differ from the one production's ETL will build — i.e. the thing
             # chart-sync has to carry over. No contrived hand edit is needed.
-            config = self.api.get_chart_config(new_id)
-            config["isPublished"] = True
-            self.api.update_chart(new_id, config, user_id=self.user_id)
+            self.api.patch_chart(new_id, published=True, user_id=self.user_id)
             print(f"  created chart {new_id} on staging and published it, as you would before approving")
             d = self.diff(new_id)
             self.check("S5: it is listed as new, since production has no such chart",

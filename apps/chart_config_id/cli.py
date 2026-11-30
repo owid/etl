@@ -138,13 +138,11 @@ def lookup(config_file: Path, slug: str | None, chart_id: int | None, env_name: 
     # `patchConfigIdETL` columns the model declares, and selecting those would fail with "Unknown column".
     if chart_id is not None:
         # `charts.id` is the primary key, so this matches at most one row — no ambiguity to resolve.
-        query = (
-            "SELECT c.id, c.configId, c.publishedAt IS NOT NULL AS is_published FROM charts c WHERE c.id = :chart_id"
-        )
+        query = "SELECT c.id, c.configId, c.published AS is_published FROM charts c WHERE c.id = :chart_id"
         params: dict[str, object] = {"chart_id": chart_id}
     else:
         query = (
-            "SELECT c.id, c.configId, c.publishedAt IS NOT NULL AS is_published "
+            "SELECT c.id, c.configId, c.published AS is_published "
             "FROM charts c JOIN chart_configs cf ON cf.id = c.configId "
             "WHERE cf.slug = :slug"
         )

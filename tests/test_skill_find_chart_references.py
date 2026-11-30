@@ -349,7 +349,7 @@ def test_image_subject_reports_pages_fragments_and_their_data_pages(mod, monkeyp
             return pd.DataFrame([{"faqs": faqs}])
         if "posts_gdocs_variables_faqs" in sql:
             # Live state: publishedAt survives an unpublish.
-            assert "isPublished" in sql and "publishedAt" not in sql
+            assert "c.published" in sql and "publishedAt" not in sql
             if params["fr"] == ("measurement",):
                 return pd.DataFrame([{"fragmentId": "measurement", "slug": "height-measured", "chart_id": 43}])
             assert params["fr"] == ("stunting",)

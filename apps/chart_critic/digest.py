@@ -149,7 +149,7 @@ def changed_slugs(days: int = 1, include_data_updates: bool = False) -> list[str
         JOIN charts c ON c.configId = cc.id
         WHERE c.lastEditedAt >= NOW() - INTERVAL %(days)s DAY
           AND cc.slug IS NOT NULL
-          AND JSON_EXTRACT(cc.config, '$.isPublished') = TRUE
+          AND c.published
         """,
         params={"days": days},
     )
@@ -166,7 +166,7 @@ def changed_slugs(days: int = 1, include_data_updates: bool = False) -> list[str
             JOIN chart_configs cc    ON cc.id = c.configId
             WHERE d.dataEditedAt >= NOW() - INTERVAL %(days)s DAY
               AND cc.slug IS NOT NULL
-              AND JSON_EXTRACT(cc.config, '$.isPublished') = TRUE
+              AND c.published
             """,
             params={"days": days},
         )

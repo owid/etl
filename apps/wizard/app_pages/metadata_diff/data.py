@@ -474,7 +474,7 @@ def fetch_chart_text(engine: Engine, config_uuids: list[str]) -> dict[str, dict[
 
 _CHART_COLUMNS = """c.id as chartId,
                cc.slug as slug,
-               c.publishedAt is not null as is_published,
+               c.published as is_published,
                cc.config ->> '$.title' as title,
                cc.config ->> '$.subtitle' as subtitle,
                cc.config ->> '$.note' as note"""

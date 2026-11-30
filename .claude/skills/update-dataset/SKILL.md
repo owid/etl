@@ -1250,7 +1250,7 @@ df = OWIDEnv.from_staging("<branch>").read_sql(
       ON ap.url = CONCAT('https://ourworldindata.org/grapher/', cc.slug)
       AND ap.day = (SELECT MAX(day) FROM analytics_pageviews)
     WHERE v.catalogPath LIKE %(path)s
-      AND cc.config->>'$.isPublished' = 'true'
+      AND c.published
     ORDER BY views_365d DESC
     LIMIT 5
     """,

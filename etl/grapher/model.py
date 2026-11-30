@@ -407,6 +407,8 @@ class Chart(Base):
     )
     publishedAt: Mapped[datetime | None] = mapped_column(DateTime)
     publishedByUserId: Mapped[int | None] = mapped_column(Integer)
+    # Whether the chart is live. `publishedAt` records only the first publish and survives an unpublish.
+    published: Mapped[int] = mapped_column(TINYINT(1), server_default=text("'0'"), init=False)
 
     # `charts` now has two FKs into chart_configs, so each relationship must name its own.
     chart_config: Mapped["ChartConfig"] = relationship(
@@ -475,7 +477,7 @@ class Chart(Base):
 
         # there can be multiple charts with the same slug, pick the published one
         if len(charts) > 1:
-            charts = [c for c in charts if c.publishedAt is not None]
+            charts = [c for c in charts if c.published]
         elif len(charts) == 0:
             raise NoResultFound()
 
