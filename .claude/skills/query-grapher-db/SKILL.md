@@ -33,7 +33,7 @@ When you need production data (which charts use an indicator, chart configs, gdo
 
 ```bash
 curl -s -G http://analytics.owid.io/owid.json -d _shape=array \
-  --data-urlencode "sql=SELECT id, slug FROM charts WHERE published LIMIT 5"
+  --data-urlencode "sql=SELECT id, slug FROM charts WHERE isPublished LIMIT 5"
 ```
 
 - **The SQL runs in DuckDB, not MySQL**, after the datasette-parquet plugin rewrites it from SQLite's dialect. JSON columns (`config`, `content`, `descriptionKey`) are text: read them with `->>'$.path'` or `json_extract_string`.
@@ -48,7 +48,7 @@ Without Tailscale (a cloud sandbox, say), read `https://files.ourworldindata.org
 ```bash
 duckdb -json -c "ATTACH 'https://files.ourworldindata.org/public.duckdb' AS owid (READ_ONLY);
 SET enable_external_access=false; SET lock_configuration=true; USE owid;
-SELECT id, slug FROM charts WHERE published LIMIT 5"
+SELECT id, slug FROM charts WHERE isPublished LIMIT 5"
 ```
 
 - **Keep the two `SET`s right after every `ATTACH`**, a local file's included. `READ_ONLY` doesn't stop a view or macro inside the file from reading local files (`read_text('~/.ssh/...')`) or fetching URLs, so a tampered export could pull them into what you see; the `SET`s turn that off for the session and lock it. They must come after the `ATTACH`, which needs httpfs to load.
