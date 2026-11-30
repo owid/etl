@@ -58,7 +58,7 @@ def indicators_in_charts(_engine: Engine, chart_ids: list[int]) -> dict[int, str
 
 
 ########################################################################################
-# View-selector helpers shared by the MDIM and Explorer diff sections.
+# View-selector helpers for the MDIM diff section.
 ########################################################################################
 
 
@@ -85,7 +85,7 @@ def _fill_missing_dimensions(views: list[dict]) -> list[dict]:
 
 
 def _display_view_options(slug: str, views: list[dict]) -> dict:
-    """Display cascading view selectors and return the selected view (used for explorers and MDIMs).
+    """Display cascading view selectors and return the selected view (used for MDIMs).
 
     The options of each dimension are restricted to combinations that actually exist in `views`
     (given the dimensions selected so far), so the returned selection always corresponds to a
@@ -124,7 +124,7 @@ def _display_view_options(slug: str, views: list[dict]) -> dict:
 
 
 def st_display_option(has_map: bool | None = None) -> None:
-    """Selectbox for the tab (map/table/chart) the embedded MDIM/explorer previews open on.
+    """Selectbox for the tab (map/table/chart) the embedded MDIM previews open on.
 
     If `has_map` is False, the Map option is not offered.
     """

@@ -102,13 +102,6 @@ def grapher_chart_from_url(chart_url: str, height=600):
     return components.html(chart_animation_iframe_html, height=height, width=1.6 * height)  # ty: ignore
 
 
-def explorer_chart(
-    base_url: str, explorer_slug: str, view: dict, height: int = 600, default_display: str | None = None
-):
-    """Embed an explorer view in an iframe."""
-    return mdim_chart(f"{base_url}/{explorer_slug}", view=view, height=height, default_display=default_display)
-
-
 def mdim_chart(url: str, view: dict, height: int = 600, default_display: str | None = None):
     """Embed an MDIM (or explorer) view in an iframe."""
     params = {
