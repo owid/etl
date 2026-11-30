@@ -1,4 +1,4 @@
-### Why we provide this Influenza Data Explorer
+### About this explorer
 
 **With this Flu Explorer, we aim to provide a helpful resource for epidemiologists, infectious disease researchers, and public health experts to understand the global spread of the influenza virus.**
 
