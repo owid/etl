@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import concurrent.futures
 import mimetypes
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -75,6 +76,29 @@ def feed_location(step_path: str) -> FeedLocation:
     )
 
 
+MANIFEST_SUFFIX = ".metadata.json"
+FEED_FILE_NAME = re.compile(r"(?P<slug>[^./]+)\.[^/]+\.json")
+
+
+def check_feed_file_names(names: list[str]) -> None:
+    """Fail unless every file is `<slug>.metadata.json`, or `<slug>.<x>.json` next to that manifest.
+
+    The `owid-api` worker finds the manifest of a requested file by this convention, taking the
+    file name up to its first dot as `<slug>`, and reads the manifest's `nonRedistributable` flag
+    to decide whether to serve the file. A file outside the convention would be served unchecked.
+    """
+    available = set(names)
+    problems = []
+    for name in names:
+        match = FEED_FILE_NAME.fullmatch(name)
+        if not match:
+            problems.append(f"{name}: not named <slug>.<x>.json in the feed's top folder")
+        elif f"{match['slug']}{MANIFEST_SUFFIX}" not in available:
+            problems.append(f"{name}: no manifest {match['slug']}{MANIFEST_SUFFIX}")
+    if problems:
+        raise ValueError("Feed files break the naming convention:\n" + "\n".join(problems))
+
+
 def sync_feed(step_path: str, local_dir: Path, max_workers: int = 20) -> FeedLocation:
     """Upload every file in `local_dir` to the step's feed folder, and delete what it no longer has.
 
@@ -87,6 +111,7 @@ def sync_feed(step_path: str, local_dir: Path, max_workers: int = 20) -> FeedLoc
     # A step that wrote nothing is a bug in the step; deleting the published feed on the strength
     # of it would turn that bug into an outage.
     assert files, f"{step_path} produced no files to publish in {local_dir}"
+    check_feed_file_names([path.relative_to(local_dir).as_posix() for path in files])
 
     client = s3_utils.connect_r2()
     bucket, prefix = s3_utils.s3_bucket_key(location.s3_folder)
@@ -163,6 +188,8 @@ def build_feed_metadata(
     title: str,
     columns: dict[str, Variable],
     update_period_days: int | None = None,
+    *,
+    non_redistributable: bool,
 ) -> dict:
     """The feed's provenance as `BespokeMetadata` fields, derived from the columns it is built from.
 
@@ -172,6 +199,13 @@ def build_feed_metadata(
     in as the title when the column's own title is a Jinja template a garden table can't render.
 
     `update_period_days` comes from the garden dataset (`ds.metadata.update_period_days`).
+
+    `non_redistributable` is true when any garden dataset the feed reads is
+    (`ds.metadata.non_redistributable`). The `owid-api` worker reads it off the manifest and
+    serves the feed's other files only to our own sites, so it has no default: a step that left
+    it out would publish restricted data unguarded. The key is omitted when false, as in
+    indicator metadata.
+
     Merge the result into the feed's manifest with `add_feed_metadata`.
     """
     apis = [
@@ -205,6 +239,7 @@ def build_feed_metadata(
         else None,
         "origins": origins,
         "updatePeriodDays": update_period_days,
+        "nonRedistributable": True if non_redistributable else None,
         # The feed is as processed as its most processed column.
         "processingLevel": "major"
         if any(api.get("processingLevel") == "major" for api in apis)
@@ -324,6 +359,7 @@ __all__ = [
     "FeedLocation",
     "add_feed_metadata",
     "build_feed_metadata",
+    "check_feed_file_names",
     "feed_location",
     "sync_feed",
     "variable_meta_to_api_dict",
