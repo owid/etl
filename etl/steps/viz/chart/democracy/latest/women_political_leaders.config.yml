@@ -45,21 +45,23 @@ definitions:
     map:
       colorScale: *gender_colors
   # Whether a woman has ever held the role: the indicator is 0 or 1, so it gets labeled bins on the map.
+  yes_no_colors: &yes_no_colors
+    binningStrategy: manual
+    customNumericValues: [0, 0, 1]
+    customNumericColors:
+      - *color_man
+      - *color_woman
+    customNumericColorsActive: true
+    customNumericLabels:
+      - "No"
+      - "Yes"
+  # No timeline (Swimlane) here: it needs categorical values, and these indicators are 0/1 numbers.
   ever_country: &ever_country
     hasMapTab: true
     tab: map
     chartTypes: []
     map:
-      colorScale:
-        binningStrategy: manual
-        customNumericValues: [0, 0, 1]
-        customNumericColors:
-          - *color_man
-          - *color_woman
-        customNumericColorsActive: true
-        customNumericLabels:
-          - "No"
-          - "Yes"
+      colorScale: *yes_no_colors
       tooltipUseCustomLabels: true
   # Share of countries led by a man or a woman, stacked to 100%.
   by_year_region: &by_year_region
@@ -145,7 +147,14 @@ views:
       <<: *ever_country
       title: Country has ever had a woman as chief executive
       subtitle: 'Denotes whether a country had a woman chief executive at least once since 1789. "Chief executive" is defined here as the head of state or the head of government, whoever has more power over the appointment and dismissal of cabinet ministers.'
-      note: When the head of state and head of government hold equal power, the head of government is considered the chief executive.
+      note: Counts women who held the office at any point during the year.
+    metadata:
+      description_key:
+        - When the head of state and head of government hold equal power, the head of government is considered the chief executive.
+        - The head of government is often the prime minister. The head of state is often the president or a constitutional monarch.
+        - The appointment and dismissal of cabinet ministers can be an imperfect proxy for who is the most powerful political leader overall. For example, the head of state might have little power over the cabinet, but lots of influence over foreign policy or the passing of laws.
+        - Because a woman counts if she held the office at any point during a year, this data includes women who served only part of the year.
+        - If the office is held by a group, V-Dem records the gender of who has the most power, or, if no one stands out, whether any member is a woman.
 
   - dimensions:
       leader: chief_executive
@@ -167,10 +176,16 @@ views:
       <<: *by_year_region
       title: Share of countries with a woman as chief executive
       subtitle: '"Chief executive" is defined here as the head of state or the head of government, whoever has more power over the appointment and dismissal of cabinet ministers.'
-      note: This is recorded on December 31 of each year. When the head of state and head of government hold equal power, the head of government is considered the chief executive.
+      note: Recorded on December 31 of each year.
     metadata:
       presentation:
         title_public: Share of countries by gender of the chief executive
+      description_key:
+        - When the head of state and head of government hold equal power, the head of government is considered the chief executive.
+        - The head of government is often the prime minister. The head of state is often the president or a constitutional monarch.
+        - The appointment and dismissal of cabinet ministers can be an imperfect proxy for who is the most powerful political leader overall. For example, the head of state might have little power over the cabinet, but lots of influence over foreign policy or the passing of laws.
+        - Because the gender is recorded on December 31 of each year, this data misses women who served only part of the year and left before then.
+        - If the office is held by a group, V-Dem records the gender of who has the most power, or, if no one stands out, whether any member is a woman.
       description_short: Share of countries in which the chief executive in office on December 31 is a man or a woman.
 
   - dimensions:
@@ -195,11 +210,17 @@ views:
       <<: *ever_region
       title: Share of countries that have had a woman as chief executive
       subtitle: Share of current countries that have had a woman as chief executive since 1789.
-      note: '"Chief executive" is defined here as the head of government (such as Germany''s Angela Merkel) or the head of state (such as Argentina''s Cristina Fernández de Kirchner), whoever has more power over the appointment and dismissal of cabinet ministers. A woman counts as democratically elected if she took office through multi-party elections while the country was an electoral or liberal democracy, as classified by V-Dem''s "Regimes of the World".'
+      note: '"Chief executive" is defined here as the head of government (such as Germany''s Angela Merkel) or the head of state (such as Argentina''s Cristina Fernández de Kirchner), whoever has more power over the appointment and dismissal of cabinet ministers. A woman counts as democratically elected if she took office through multi-party elections while the country was a democracy, as classified by V-Dem''s "[Regimes of the World](#dod:regimes-of-the-world)".'
     metadata:
       presentation:
         title_public: Share of countries that have had a woman as chief executive
       description_short: Share of today's countries that have had a woman as chief executive by the end of the given year, and the share that have had one who was elected democratically.
+      description_key:
+        - When the head of state and head of government hold equal power, the head of government is considered the chief executive.
+        - The head of government is often the prime minister. The head of state is often the president or a constitutional monarch.
+        - The appointment and dismissal of cabinet ministers can be an imperfect proxy for who is the most powerful political leader overall. For example, the head of state might have little power over the cabinet, but lots of influence over foreign policy or the passing of laws.
+        - Because a woman counts if she held the office at any point during a year, this data includes women who served only part of the year.
+        - If the office is held by a group, V-Dem records the gender of who has the most power, or, if no one stands out, whether any member is a woman.
 
   #
   # Head of government
