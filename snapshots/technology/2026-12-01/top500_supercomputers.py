@@ -47,10 +47,13 @@ def run(upload: bool = True) -> None:
     combined_df = pd.concat(all_data, ignore_index=True)
     log.info("concatenation_complete", total_systems=len(combined_df))
 
-    # Check the parsing: every list ranks exactly 500 systems, each with a positive Rmax.
+    # Check the parsing: every list ranks exactly 500 systems, each with a positive Rmax (in whichever Rmax column its list uses).
     list_sizes = combined_df.groupby(["list_year", "list_month"]).size()
     assert (list_sizes == 500).all(), f"Lists without exactly 500 systems: {list_sizes[list_sizes != 500].to_dict()}"
-    assert (combined_df["RMax"] > 0).all(), "Missing or non-positive Rmax values."
+    rmax_columns = [col for col in combined_df.columns if str(col).strip().lower().startswith("rmax")]
+    rmax = combined_df[rmax_columns].apply(pd.to_numeric, errors="coerce")
+    assert (rmax.notna().sum(axis=1) == 1).all(), "Systems without exactly one Rmax value."
+    assert (rmax.max(axis=1) > 0).all(), "Non-positive Rmax values."
 
     # Create a new snapshot and upload it.
     snap = Snapshot(f"technology/{SNAPSHOT_VERSION}/top500_supercomputers.csv")
@@ -89,16 +92,9 @@ def download_and_read_top500(year: int, month: str) -> pd.DataFrame:
             cols.iloc[idx] = f"{dup}_{i}"
     df.columns = cols
 
-    # Harmonize Rmax to GFlop/s: older files report it in GFlop/s ("RMax"/"Rmax"), newer ones in TFlop/s ("Rmax [TFlop/s]").
-    for col in df.columns:
-        col_str = str(col).strip()
-        if ("Rmax" in col_str or "RMax" in col_str) and "TFlop" in col_str:
-            df[col] = pd.to_numeric(df[col], errors="coerce") * 1000
-            df = df.rename(columns={col: "RMax"})
-            log.info("converted_tflops_to_gflops", column=col, new_name="RMax")
-    if "Rmax" in df.columns:
-        df = df.rename(columns={"Rmax": "RMax"})
-    assert "RMax" in df.columns, f"No Rmax column found in the {year}-{month} list: {list(df.columns)}"
+    # Check there is an Rmax column. Older lists report it in GFlop/s ("RMax" or "Rmax"), newer ones in TFlop/s ("Rmax [TFlop/s]"). Units are harmonized in garden.
+    rmax_columns = [col for col in df.columns if str(col).strip().lower().startswith("rmax")]
+    assert len(rmax_columns) == 1, f"Expected one Rmax column in the {year}-{month} list, found: {rmax_columns}"
 
     # Add list year and month.
     df["list_year"] = year

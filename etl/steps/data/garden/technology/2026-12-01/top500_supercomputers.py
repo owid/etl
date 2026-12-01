@@ -19,12 +19,16 @@ def run() -> None:
     ds_meadow = paths.load_dataset("top500_supercomputers")
 
     # Read table from meadow dataset.
-    tb = ds_meadow.read("top500_supercomputers").reset_index()
+    tb = ds_meadow.read("top500_supercomputers")
     sanity_check_inputs(tb)
 
     #
     # Process data.
     #
+    # Express Rmax in Gflop/s: lists since 2017 report it in Tflop/s.
+    tb["rmax"] = tb["rmax_gflops"]
+    tb.loc[tb["rmax_tflops"].notna(), "rmax"] = tb.loc[tb["rmax_tflops"].notna(), "rmax_tflops"] * 1000
+
     # Keep the peak performance (maximum Rmax) of each year, across the lists published that year.
     tb_world = tb.groupby("list_year", as_index=False)["rmax"].max()
 
@@ -59,7 +63,14 @@ def sanity_check_inputs(tb: Table) -> None:
     assert years == set(range(START_YEAR, max(years) + 1)), (
         f"Missing years: {set(range(START_YEAR, max(years) + 1)) - years}"
     )
-    assert (tb["rmax"] > 0).all(), "Missing or non-positive Rmax values."
+    # Every system has its Rmax in exactly one unit, and it is positive.
+    has_gflops, has_tflops = tb["rmax_gflops"].notna(), tb["rmax_tflops"].notna()
+    assert (has_gflops ^ has_tflops).all(), "Systems without exactly one Rmax value (in Gflop/s or Tflop/s)."
+    assert (tb[["rmax_gflops", "rmax_tflops"]].max(axis=1) > 0).all(), "Non-positive Rmax values."
+    # Tflop/s is used from 2017 onward.
+    assert set(tb.loc[has_tflops, "list_year"]) == set(range(2017, max(years) + 1)), (
+        "Unexpected lists reporting Rmax in Tflop/s."
+    )
 
 
 def sanity_check_outputs(tb: Table) -> None:

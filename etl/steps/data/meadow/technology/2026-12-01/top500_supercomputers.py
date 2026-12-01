@@ -19,8 +19,13 @@ def run() -> None:
     #
     # Process data.
     #
-    # Keep the rank, the list it belongs to, and its Rmax (in Gflop/s).
-    tb = tb[["Rank", "list_year", "list_month", "RMax"]]
+    # Keep the rank, the list it belongs to, and its Rmax.
+    # Lists up to June 2011 label Rmax "RMax", later ones up to 2016 "Rmax" (both in Gflop/s). Since 2017 it is "Rmax [TFlop/s]".
+    tb = tb[["Rank", "list_year", "list_month", "RMax", "Rmax", "Rmax [TFlop/s]"]]
+
+    # Combine the two Gflop/s columns, which differ only in their label.
+    tb["rmax_gflops"] = tb["RMax"].fillna(tb["Rmax"])
+    tb = tb.drop(columns=["RMax", "Rmax"]).rename(columns={"Rmax [TFlop/s]": "rmax_tflops"})
 
     # Improve tables format.
     tables = [tb.format(["rank", "list_year", "list_month"])]
