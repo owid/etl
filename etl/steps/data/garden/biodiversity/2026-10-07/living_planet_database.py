@@ -1,6 +1,6 @@
 """Keep the Living Planet Database populations in the 2026 Living Planet Report, with cleaned units and locations, and
-add a long-term trend for each population. Common names and citations are cleaned, and the species photos and
-descriptions are passed through."""
+add a long-term trend for each population. Common names and citations are cleaned, and the species photos,
+descriptions and Red List categories are passed through."""
 
 import numpy as np
 import pandas as pd
@@ -197,6 +197,9 @@ N_TRAP_DAYS_RELABELED = 32
 
 # Values of the species photo table.
 IMAGE_SOURCES = {"inaturalist", "commons"}
+# Values of the species status table: IUCN Red List 3.1 categories, and where each one was found.
+RED_LIST_CATEGORIES = {"EX", "EW", "CR", "EN", "VU", "NT", "LC", "DD"}
+STATUS_SOURCES = {"wikipedia", "wikidata"}
 
 
 def sanity_check_inputs(tb_populations: Table, tb_values: Table) -> None:
@@ -321,7 +324,7 @@ def fix_citations(tb_populations: Table) -> Table:
     return tb_populations
 
 
-def sanity_check_species(tb_populations: Table, tb_images: Table, tb_descriptions: Table) -> None:
+def sanity_check_species(tb_populations: Table, tb_images: Table, tb_descriptions: Table, tb_status: Table) -> None:
     binomials = set(tb_populations["binomial"])
     assert set(tb_images.index) <= binomials, "A species photo is for a species with no populations."
     assert set(tb_descriptions.index) <= binomials, "A species description is for a species with no populations."
@@ -332,6 +335,11 @@ def sanity_check_species(tb_populations: Table, tb_images: Table, tb_description
     assert tb_images.loc[~is_commons, "image_id"].str.isdigit().all(), "An iNaturalist photo ID isn't a number."
     assert not tb_images["license"].str.contains("nd").any(), "A photo has a no-derivatives license."
     assert tb_descriptions[["description", "wikipedia_title"]].notna().all().all(), "A description has missing fields."
+    assert set(tb_status.index) <= binomials, "A Red List category is for a species with no populations."
+    assert set(tb_status["category"]) <= RED_LIST_CATEGORIES, "Unexpected Red List categories."
+    assert set(tb_status["source"]) <= STATUS_SOURCES, "Unexpected Red List category sources."
+    years = tb_status["assessment_year"].dropna()
+    assert years.between(1990, 2026).all(), "A Red List assessment year is out of range."
 
 
 def sanity_check_outputs(tb_populations: Table, tb_values: Table, n_cleaned: int) -> None:
@@ -361,6 +369,7 @@ def run() -> None:
     tb_measures = ds_meadow.read("measures").set_index("measure")
     tb_images = ds_meadow.read("species_images").set_index("binomial")
     tb_descriptions = ds_meadow.read("species_descriptions").set_index("binomial")
+    tb_status = ds_meadow.read("species_status").set_index("binomial")
     sanity_check_inputs(tb_populations, tb_values)
     sanity_check_cleaned(tb_populations, tb_cleaned, tb_measures)
 
@@ -401,7 +410,7 @@ def run() -> None:
     tb_populations = add_trends(tb_populations, tb_values)
 
     sanity_check_outputs(tb_populations, tb_values, len(tb_cleaned))
-    sanity_check_species(tb_populations, tb_images, tb_descriptions)
+    sanity_check_species(tb_populations, tb_images, tb_descriptions, tb_status)
 
     # Improve tables format.
     tb_populations = tb_populations.reset_index().format(["id"], short_name="populations")
@@ -409,13 +418,14 @@ def run() -> None:
     tb_measures = tb_measures.reset_index().format(["measure"], short_name="measures")
     tb_images = tb_images.reset_index().format(["binomial"], short_name="species_images")
     tb_descriptions = tb_descriptions.reset_index().format(["binomial"], short_name="species_descriptions")
+    tb_status = tb_status.reset_index().format(["binomial"], short_name="species_status")
 
     #
     # Save outputs.
     #
     # Don't repack: it stores values as 32-bit floats, which would round a value like 140693.9947 to 140694.
     ds_garden = paths.create_dataset(
-        tables=[tb_populations, tb_values, tb_measures, tb_images, tb_descriptions],
+        tables=[tb_populations, tb_values, tb_measures, tb_images, tb_descriptions, tb_status],
         default_metadata=ds_meadow.metadata,
         repack=False,
     )

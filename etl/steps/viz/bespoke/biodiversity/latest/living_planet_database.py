@@ -7,10 +7,11 @@ file.
 
 * `living-planet-database.metadata.json`: everything the explorer needs to draw (filters, search, list, map and
   stats), one row per population, plus provenance derived from the garden metadata (see `etl.viz.bespoke`).
-  `species` points to a `[scientific name, common name, photo]` entry, since many populations share a species. The
-  photo is `[photo ID, creator, license]` for an iNaturalist photo, `[photo ID, creator, license, "commons", file
-  name]` for a Wikimedia Commons one, or null. The photos are served from owid-public, at
-  `bespoke/living-planet-database/images/<photo ID>.webp`. `y1`, each population's last year, lets the explorer draw
+  `species` points to a `[scientific name, common name, photo, status]` entry, since many populations share a
+  species. The photo is `[photo ID, creator, license]` for an iNaturalist photo, `[photo ID, creator, license,
+  "commons", file name]` for a Wikimedia Commons one, or null. The photos are served from owid-public, at
+  `bespoke/living-planet-database/images/<photo ID>.webp`. The status is `[IUCN Red List category, assessment year]`,
+  such as `["VU", 2018]`, with null for an unknown year, or null for a species with no category. `y1`, each population's last year, lets the explorer draw
   the map's year ranges before the values file arrives.
 * `living-planet-database.values.json`: each population's yearly values, as a dense array starting at the
   population's first year (`y0`), with null for years without data.
@@ -98,16 +99,27 @@ def photo(image) -> list | None:
     return [int(image.image_id), image.author, image.license]
 
 
-def build_species(tb: pd.DataFrame, tb_images: pd.DataFrame) -> list[list]:
-    """One `[scientific name, common name, photo]` entry per species, sorted by scientific name."""
+def red_list_status(status) -> list | None:
+    """A species' Red List entry, in the explorer's format."""
+    if status is None:
+        return None
+    return [status.category, None if pd.isna(status.assessment_year) else int(status.assessment_year)]
+
+
+def build_species(tb: pd.DataFrame, tb_images: pd.DataFrame, tb_status: pd.DataFrame) -> list[list]:
+    """One `[scientific name, common name, photo, status]` entry per species, sorted by scientific name."""
     common_names = tb.groupby("binomial", observed=True)["common_name"].first()
     images = {image.binomial: image for image in tb_images.itertuples(index=False)}
-    return [[binomial, text(name), photo(images.get(binomial))] for binomial, name in sorted(common_names.items())]
+    statuses = {status.binomial: status for status in tb_status.itertuples(index=False)}
+    return [
+        [binomial, text(name), photo(images.get(binomial)), red_list_status(statuses.get(binomial))]
+        for binomial, name in sorted(common_names.items())
+    ]
 
 
-def build_metadata(tb: pd.DataFrame, tb_images: pd.DataFrame) -> dict:
+def build_metadata(tb: pd.DataFrame, tb_images: pd.DataFrame, tb_status: pd.DataFrame) -> dict:
     tb = tb.assign(country=tb["country"].astype(str).replace(COUNTRY_NAMES))
-    dicts: dict[str, list] = {"species": build_species(tb, tb_images)}
+    dicts: dict[str, list] = {"species": build_species(tb, tb_images, tb_status)}
     for field, column in DICT_COLUMNS.items():
         dicts[field] = sorted(set(tb[column].map(text)))
     lookup = {field: {name: i for i, name in enumerate(names)} for field, names in dicts.items() if field != "species"}
@@ -192,6 +204,7 @@ def run() -> None:
     tb_values = ds.read("population_values")
     tb_images = ds.read("species_images")
     tb_descriptions = ds.read("species_descriptions")
+    tb_status = ds.read("species_status")
 
     feed_metadata = build_feed_metadata(
         title="Living Planet Database",
@@ -201,6 +214,7 @@ def run() -> None:
             "Units": tb_populations["units"],
             "Species description": tb_descriptions["description"],
             "Species photo": tb_images["image_id"],
+            "Red List category": tb_status["category"],
         },
         update_period_days=ds.metadata.update_period_days,
         non_redistributable=ds.metadata.non_redistributable,
@@ -210,7 +224,7 @@ def run() -> None:
     # Process data.
     #
     tb = tb_populations.sort_values("id").reset_index(drop=True)
-    metadata = build_metadata(tb, tb_images)
+    metadata = build_metadata(tb, tb_images, tb_status)
     values = build_values(tb, tb_values)
     citations = build_citations(tb)
     descriptions = build_descriptions(tb_descriptions)

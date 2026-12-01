@@ -128,6 +128,7 @@ steps:
     - snapshot-private://biodiversity/2026-10-07/living_planet_database_cleaned.json
     - snapshot://biodiversity/2026-10-07/living_planet_database_species_images.json
     - snapshot://biodiversity/2026-10-07/living_planet_database_species_descriptions.json
+    - snapshot://biodiversity/2026-10-07/living_planet_database_species_status.json
   data-private://garden/biodiversity/2026-10-07/living_planet_database:
     - data-private://meadow/biodiversity/2026-10-07/living_planet_database
 

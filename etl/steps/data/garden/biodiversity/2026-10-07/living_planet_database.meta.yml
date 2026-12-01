@@ -122,3 +122,24 @@ tables:
         title: Wikipedia article title
         unit: ""
         description_short: Title of the species' English Wikipedia article.
+  species_status:
+    common:
+      processing_level: minor
+      description_key: []
+    variables:
+      category:
+        title: Red List category
+        unit: ""
+        description_short: The species' IUCN Red List category, as a code such as `VU` (Vulnerable).
+      assessment_year:
+        title: Red List assessment year
+        unit: ""
+        description_short: Year of the IUCN assessment the category comes from, where the Wikipedia article cites it.
+      source:
+        title: Source of the Red List category
+        unit: ""
+        description_short: Where the category was found, the Wikipedia article's taxobox or Wikidata.
+      wikipedia_title:
+        title: Wikipedia article title
+        unit: ""
+        description_short: Title of the species' English Wikipedia article.

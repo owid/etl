@@ -2,7 +2,7 @@
 
 The database itself is split into a populations table and a long table of yearly values. The cleaned file (the
 populations in the 2026 Living Planet Report, with cleaned units and locations) gives a table of the cleaned fields
-and a table describing each type of measure. The species photos and descriptions shown alongside the populations give
+and a table describing each type of measure. The species photos, descriptions and Red List categories shown alongside the populations give
 a table each.
 """
 
@@ -89,12 +89,14 @@ def run() -> None:
     snap_cleaned = paths.load_snapshot("living_planet_database_cleaned.json")
     snap_images = paths.load_snapshot("living_planet_database_species_images.json")
     snap_descriptions = paths.load_snapshot("living_planet_database_species_descriptions.json")
+    snap_status = paths.load_snapshot("living_planet_database_species_status.json")
 
     # Load data from snapshot (cp1252-encoded, with "NULL" for missing values).
     tb = snap.read_csv(encoding="cp1252", na_values="NULL", keep_default_na=False, low_memory=False)
     tb_cleaned, tb_measures = read_cleaned(snap_cleaned)
     tb_images = snap_images.read_json().rename(columns={"species": "binomial"})
     tb_descriptions = read_descriptions(snap_descriptions)
+    tb_status = snap_status.read_json().rename(columns={"species": "binomial"})
 
     #
     # Process data.
@@ -120,6 +122,7 @@ def run() -> None:
         tb_measures.format(["measure"], short_name="measures"),
         tb_images.format(["binomial"], short_name="species_images"),
         tb_descriptions.format(["binomial"], short_name="species_descriptions"),
+        tb_status.format(["binomial"], short_name="species_status"),
     ]
 
     #
