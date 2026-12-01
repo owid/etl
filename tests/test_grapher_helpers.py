@@ -375,7 +375,7 @@ def test_grapher_checks_accepts_valid_annotations(time_end):
     [
         Annotation(text="Includes the U.S. and co2_emissions data.", entities=["France"]),
         # Point and range annotations are shown with Markdown, and have no length limit
-        Annotation(text="A [change](https://a.org) " + "A" * 60 + ".", entities=["France"], time=2000),
+        Annotation(text="A [change](https://a.org) " + "A" * 80 + ".", entities=["France"], time=2000),
         Annotation(text="A [change](https://a.org).", entities=["France"], time=2000, time_end=2010),
     ],
 )
@@ -427,7 +427,7 @@ def test_yield_wide_table_fills_in_latest_time_end():
         (Annotation(text="A *big* change.", entities=["France"]), None, "has italic text"),
         (Annotation(text="A _big_ change.", entities=["France"]), None, "has italic text"),
         (Annotation(text="A `big` change.", entities=["France"]), None, "has code"),
-        (Annotation(text="A" * 60 + ".", entities=["France"]), None, "has 61 characters"),
+        (Annotation(text="A" * 80 + ".", entities=["France"]), None, "has 81 characters"),
     ],
 )
 def test_grapher_checks_rejects_invalid_annotations(annotation, display, error):

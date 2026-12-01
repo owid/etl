@@ -1002,9 +1002,9 @@ def _check_entity_annotation_text(text: str, col: str) -> None:
             f"as plain text under the entity's name: {text!r}. Remove the Markdown, or give the annotation a `time` "
             f"(a point or range annotation), which charts show with Markdown."
         )
-    assert len(text) <= 60, (
+    assert len(text) <= 80, (
         f"Annotation of column `{col}` has {len(text)} characters, but it is on some entities with no `time`, so "
-        f"charts show it under the entity's name, where it must have at most 60: {text!r}"
+        f"charts show it under the entity's name, where it must have at most 80: {text!r}"
     )
 
 

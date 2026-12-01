@@ -717,7 +717,7 @@
                       "`text` must end with a period."
                     ],
                     [
-                      "`text` of a note on some `entities` with no `time` must be plain text of at most 60 characters, since charts show it under the entity's name, where they can't show Markdown and cut off long text. The step fails otherwise.",
+                      "`text` of a note on some `entities` with no `time` must be plain text of at most 80 characters, since charts show it under the entity's name, where they can't show Markdown and cut off long text. The step fails otherwise.",
                       {
                         "type": "list",
                         "value": [
