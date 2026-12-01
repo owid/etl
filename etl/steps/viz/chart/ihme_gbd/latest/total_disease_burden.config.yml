@@ -24,7 +24,7 @@ views:
       title: "Total disease burden"
       yAxis:
         min: 0
-      subtitle: "The total disease burden is measured as the number of [Disability-Adjusted Life Years](#dod:dalys) (DALYs) per year.\nDALYs measure the total burden of disease – both from years of life lost due to premature death and years lived\nwith a disability. One DALY equals one lost year of healthy life."
+      subtitle: "The total disease burden is measured as the number of [Disability-Adjusted Life Years](#dod:dalys) (DALYs) per year. DALYs measure the total burden of disease – both from years of life lost due to premature death and years lived with a disability. One DALY equals one lost year of healthy life."
       hasMapTab: true
       originUrl: "/burden-of-disease"
       variantName: "IHME"
