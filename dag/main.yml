@@ -169,7 +169,7 @@ steps:
     - data://garden/state_capacity/2023-11-10/information_capacity_dataset:
       - data://meadow/state_capacity/2023-11-10/information_capacity_dataset:
         - snapshot://state_capacity/2023-11-10/information_capacity_dataset.dta
-      - data://garden/wb/2021-07-01/wb_income
+      - data://garden/wb/2026-07-01/income_groups
       - data://garden/regions/2023-01-01/regions
 
   # National Human Genome Research Institute - DNA Sequencing Costs
