@@ -327,18 +327,24 @@ exist that differ from the payload; or embedded references are outstanding. A **
 `references.csv` is a blocker too — "never looked" must not read like "looked and found
 nothing".
 
-Two of those checks exist because **nothing else ties `mapping.json` to the run that produced
+These checks exist because **nothing else ties `mapping.json` to the run that produced
 it**, and a skipped or aborted rebuild leaves a stale one in place. `build_mapping.py` checks
 for duplicate conditions before writing anything, so an abort leaves the previous
 `mapping_proposal.csv` and `mapping.json` together — but beside a newer extraction, with the
 fingerprint check none the wiser (it validates the extraction, not the rules). Preflight
-therefore checks both ends:
+therefore checks it three ways:
 
 - the **source conditions** against `explorer_views.csv` + `_sources.json`, which catches an
   extraction re-run with no rebuild;
 - the **targets** against `mapping_proposal.csv`, the file the review page is built from, which
   catches a hand edit or a file from another run — including one where only the *targets*
-  changed, invisible to any source-side check.
+  changed, invisible to any source-side check. It compares what the endpoint routes on
+  (`catalogPath` and the target dimensions), not just the MDIM and view id: view ids are
+  positional, so another build can reuse one for a different view;
+- the **catch-all** against the MDIM `build_mapping.py` would pick from this run's
+  `mapping_rules.py` (`DEFAULT_MDIM`, or else the MDIM with the most resolved views in
+  `mapping_proposal.csv`). No reviewed file records the catch-all, so a changed `DEFAULT_MDIM`
+  with no rebuild would otherwise go unnoticed.
 
 The reference gate is bound to live state the same way. `audit_references.py` records a
 `referenceDigests` entry per explorer in `references_manifest.json`; preflight re-runs the sweep
@@ -358,8 +364,8 @@ sweep can ever surface the mistake. Preflight blocks on it before the reference 
     every recorded `referenceDigests`**. Preflight blocks on an audit folder from before such a
     change, which is correct: it really is missing rows. Re-run `audit_references.py` rather than reading it as a bug.
 
-**Unverifiable is a blocker, not a warning**, in all three cases — no extraction pair, no
-`mapping_proposal.csv`, no reference digest. A warning does not reach the exit code, so `Ready` would
+**Unverifiable is a blocker, not a warning**, in every case — no extraction pair, no
+`mapping_proposal.csv` or `mapping_rules.py`, no reference digest. A warning does not reach the exit code, so `Ready` would
 print over a report stating in plain words that the payload's provenance is unknown. Re-running
 `extract_views.py` / `build_mapping.py` / `audit_references.py` is the cheap way to clear any of
 them; posting an artifact nothing backs is not.

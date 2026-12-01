@@ -25,11 +25,13 @@ import re
 import sys
 from collections import defaultdict
 from pathlib import Path
+from types import SimpleNamespace
 
 from etl.config import OWID_ENV
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "find-chart-references" / "scripts"))
+from build_mapping import load_rules, pick_default_mdim  # noqa: E402
 from find_references import url_pathname  # noqa: E402
 from redirect_rules import (  # noqa: E402
     build_source_rules,
@@ -188,6 +190,11 @@ def payload_matches_proposal(run: dict) -> tuple[str, str]:
     target side loose — and the targets are what a reviewer signs off on, in the review page
     built from `mapping_proposal.csv`. Both files come from the same build, so any difference
     means one of them was edited by hand or comes from another run.
+
+    The comparison covers what the endpoint routes on — `catalogPath` and the target
+    `dimensions` — not just the `mdim`/`viewId` labels: view ids are positional, so a later
+    build can reuse one for a different view, and labels alone would then match while the
+    redirect sends readers somewhere other than the reviewed view.
     """
     proposal_path = run["dir"] / "mapping_proposal.csv"
     if not proposal_path.exists():
@@ -196,11 +203,26 @@ def payload_matches_proposal(run: dict) -> tuple[str, str]:
             "UNVERIFIABLE PAYLOAD — no mapping_proposal.csv beside it, so nothing confirms the targets in "
             "mapping.json are the ones reviewed. Re-run build_mapping.py and re-review.",
         )
+    catalog_path_of = {m.get("short"): m.get("catalogPath") for m in (run["sources"].get("mdims") or [])}
     with open(proposal_path, newline="") as f:
-        reviewed = {
-            int(row["id"]): ((row.get("target_mdim") or "").strip(), (row.get("target_view_id") or "").strip())
-            for row in csv.DictReader(f)
-        }
+        reader = csv.DictReader(f)
+        header = list(reader.fieldnames or [])
+        rows = list(reader)
+    if not catalog_path_of or not {"target_view_id", "shared_target_explorer_ids"} <= set(header):
+        return (
+            BLOCKER,
+            "UNVERIFIABLE PAYLOAD — mapping_proposal.csv lacks its target columns, or _sources.json its MDIM "
+            "catalogPaths, so the targets in mapping.json cannot be checked against what was reviewed. Re-run "
+            "extract_views.py and build_mapping.py, and re-review.",
+        )
+    # The wide `<mdim>_<dimension slug>` block sits between these two columns, and a row fills only
+    # its own target MDIM's columns, so the filled ones are exactly that target's dimensions.
+    wide = header[header.index("target_view_id") + 1 : header.index("shared_target_explorer_ids")]
+    reviewed = {}
+    for row in rows:
+        mdim, view_id = (row.get("target_mdim") or "").strip(), (row.get("target_view_id") or "").strip()
+        dims = {c.removeprefix(f"{mdim}_"): row[c] for c in wide if row.get(c)}
+        reviewed[int(row["id"])] = (mdim, view_id, catalog_path_of.get(mdim), dims)
     mismatched = []
     for entry in run["payload"].get("redirects") or []:
         vid = entry.get("sourceViewId")
@@ -212,14 +234,65 @@ def payload_matches_proposal(run: dict) -> tuple[str, str]:
             # An unresolved entry has no target, and its proposal row no view id.
             if want[1]:
                 mismatched.append(vid)
-        elif (target.get("mdim") or "", target.get("viewId") or "") != want:
-            mismatched.append(vid)
+        else:
+            got = (
+                target.get("mdim") or "",
+                target.get("viewId") or "",
+                target.get("catalogPath"),
+                {k: v for k, v in (target.get("dimensions") or {}).items() if v != ""},
+            )
+            if got != want:
+                mismatched.append(vid)
     if not mismatched:
         return OK, "every target in mapping.json matches mapping_proposal.csv"
     return BLOCKER, (
         f"STALE PAYLOAD — {len(mismatched)} entry(ies) in mapping.json point somewhere other than "
         f"mapping_proposal.csv says (e.g. {mismatched[:5]}), so the two come from different builds or one "
         "was edited by hand. Re-run build_mapping.py and re-review before applying."
+    )
+
+
+def catch_all_matches_build(run: dict) -> tuple[str, str]:
+    """(status, message): is the catch-all in `mapping.json` the one this run's inputs produce?
+
+    No reviewed file records the catch-all, so `payload_matches_proposal` cannot see it. It is
+    derived instead, the way `build_mapping.py` picks it: `DEFAULT_MDIM` in `mapping_rules.py`,
+    or else the MDIM that receives the most resolved views in `mapping_proposal.csv`. Without
+    this, changing `DEFAULT_MDIM` and skipping the rebuild leaves the bare explorer URL, and every
+    unresolved view, pointed at the previous build's MDIM while every other check stays green.
+    """
+    target = (run["payload"].get("catchAll") or {}).get("target")
+    if not target:
+        return OK, ""  # a missing catch-all gets its own warning below
+    rules_path, proposal_path = run["dir"] / "mapping_rules.py", run["dir"] / "mapping_proposal.csv"
+    if not (rules_path.exists() and proposal_path.exists()):
+        return (
+            BLOCKER,
+            "UNVERIFIABLE CATCH-ALL — no mapping_rules.py/mapping_proposal.csv beside mapping.json, so nothing "
+            "confirms where the bare explorer URL goes. Re-run build_mapping.py and re-review.",
+        )
+    with open(proposal_path, newline="") as f:
+        views = [
+            SimpleNamespace(
+                mdim=(row.get("target_mdim") or "").strip(), resolved=bool((row.get("target_view_id") or "").strip())
+            )
+            for row in csv.DictReader(f)
+        ]
+    try:
+        default_mdim = pick_default_mdim(load_rules(run["dir"]), views)
+    except (SystemExit, KeyError) as e:
+        # Either error means mapping_rules.py no longer describes the proposal beside it.
+        return BLOCKER, f"STALE CATCH-ALL — mapping_rules.py no longer matches mapping_proposal.csv ({e}). Rebuild."
+    catalog_path = next(
+        (m.get("catalogPath") for m in run["sources"].get("mdims") or [] if m.get("short") == default_mdim), None
+    )
+    got = (target.get("mdim"), target.get("catalogPath"), target.get("viewId"), target.get("dimensions") or {})
+    if got == (default_mdim, catalog_path, None, {}):
+        return OK, f"catch-all goes to {default_mdim!r}, as this run's mapping_rules.py and proposal pick"
+    return BLOCKER, (
+        f"STALE CATCH-ALL — mapping.json sends the bare explorer URL to {got[0]!r} ({got[1]}), but this run's "
+        f"mapping_rules.py and mapping_proposal.csv pick {default_mdim!r} ({catalog_path}). Re-run "
+        "build_mapping.py and re-review before applying."
     )
 
 
@@ -636,7 +709,7 @@ def main() -> int:
             )
             continue
 
-        for check in (payload_is_stripped, payload_binding, payload_matches_proposal):
+        for check in (payload_is_stripped, payload_binding, payload_matches_proposal, catch_all_matches_build):
             status, message = check(run)
             findings.append((status, slug, message))
 
