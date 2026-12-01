@@ -216,22 +216,19 @@ def add_trends(tb_populations: Table, tb_values: Table) -> Table:
     """Add each population's log-linear trend, as average annual % change and total % change over its time span.
 
     The trend is the slope of an ordinary least-squares fit of ln(value) on year. Zeros can't be logged, so a
-    series containing zeros has 1% of its mean value (zeros included) added to every value first, as in the Living
-    Planet Index (LPR 2026 Technical Supplement, section 4.5.3). A series with a single value, or with only zeros, has
-    no trend.
+    series containing zeros has 1% of its mean non-zero value added to every value first, as in the Living Planet
+    Index. A series with a single value, or with no non-zero values, has no trend.
 
-    NOTE: The cleaned file's own trends (`annual`, `total`) add 1% of the mean non-zero value instead, as the
-    dashboard's original prep script did, so ours differ from them for series that contain zeros.
+    NOTE: The LPR 2026 Technical Supplement (section 4.5.3) only says "1% of the population mean". The LPI's own code
+    (`CalcLPI.R` in the rlpi package, default `ZERO_REPLACE_FLAG = 1`) takes the mean of the non-zero values.
     """
     tb = tb_values.reset_index()
 
-    # Shift series that contain zeros. A series of only zeros has a mean of zero; it is left as is and gets no trend.
-    mean = tb.groupby("id")["value"].transform("mean")
-    all_zero = mean == 0
-    has_zero = (tb["value"] == 0).groupby(tb["id"]).transform("any") & ~all_zero
+    # Shift series that contain zeros.
+    nonzero_mean = tb["value"].where(tb["value"] > 0).groupby(tb["id"]).transform("mean")
+    has_zero = (tb["value"] == 0).groupby(tb["id"]).transform("any")
     tb["value_adjusted"] = tb["value"]
-    tb.loc[has_zero, "value_adjusted"] = tb.loc[has_zero, "value"] + 0.01 * mean[has_zero]
-    tb.loc[all_zero, "value_adjusted"] = np.nan
+    tb.loc[has_zero, "value_adjusted"] = tb.loc[has_zero, "value"] + 0.01 * nonzero_mean[has_zero]
 
     # Least-squares slope per population: cov(year, ln value) / var(year).
     tb["log_value"] = np.log(tb["value_adjusted"])
@@ -252,8 +249,8 @@ def add_trends(tb_populations: Table, tb_values: Table) -> Table:
     tb_fit["total_change"] = (np.exp(slope * (tb_fit["last_year"] - tb_fit["first_year"])) - 1) * 100
 
     # No trend for series with a single value or with only zeros.
-    all_zero_series = all_zero.groupby(tb["id"]).first()
-    tb_fit.loc[all_zero_series | (tb_fit["n_years"] < 2), ["annual_change", "total_change"]] = np.nan
+    all_zero = nonzero_mean.groupby(tb["id"]).first().isna()
+    tb_fit.loc[all_zero | (tb_fit["n_years"] < 2), ["annual_change", "total_change"]] = np.nan
 
     tb_fit = tb_fit.drop(columns=["xy", "xx"])
     for column in tb_fit.columns:

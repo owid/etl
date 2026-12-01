@@ -57,9 +57,9 @@ tables:
         short_unit: "%"
         description_short: Average yearly change in a monitored population's size over the years it was monitored, from a log-linear trend.
         description_processing: |-
-          We fit a straight line to the natural logarithm of each population's values over the years it was monitored (ordinary least squares) and express the slope as an average annual percentage change. Logarithms can't be taken of zero, so for a series that contains zeros, we first add 1% of the series' mean value to every value, as the Living Planet Index does. Series with a single value or with only zeros have no trend.
+          We fit a straight line to the natural logarithm of each population's values over the years it was monitored (ordinary least squares) and express the slope as an average annual percentage change. Logarithms can't be taken of zero, so for a series that contains zeros, we first add 1% of the series' mean non-zero value to every value, as the Living Planet Index does. Series with a single value or with only zeros have no trend.
 
-          The Living Planet Index estimates the trend itself differently. For series with many years of data, it fits a curve (a generalized additive model); for series with fewer than six years of data, it assumes a constant rate of change between the years with data.
+          The Living Planet Index estimates population trends differently. For series with many years of data, it fits a curve (a generalized additive model); for series with fewer than six years of data, it assumes a constant rate of change between the years with data.
       total_change:
         title: Total change in population
         processing_level: major
