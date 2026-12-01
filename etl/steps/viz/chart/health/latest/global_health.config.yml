@@ -533,3 +533,123 @@ chart_views:
       indicator: exclusive_breastfeeding_rate
       metric: share_of_infants
       source: unicef
+  - chart: maternal_mortality_ratio_who_gho
+    dimensions:
+      health_area: maternal_health
+      indicator: maternal_mortality
+      metric: rate_per_100_000_live_births
+      source: who_gho
+  - chart: maternal_mortality
+    dimensions:
+      health_area: maternal_health
+      indicator: maternal_mortality
+      metric: rate_per_100_000_live_births
+      source: owid_spliced
+  - chart: death_rate_from_maternal_disorders_ihme
+    dimensions:
+      health_area: maternal_health
+      indicator: maternal_mortality
+      metric: rate_per_100_000_population
+      source: ihme
+  - chart: death_rate_from_maternal_disorders
+    dimensions:
+      health_area: maternal_health
+      indicator: maternal_mortality
+      metric: rate_per_100_000_population
+      source: who_md
+  - chart: number_of_maternal_deaths
+    dimensions:
+      health_area: maternal_health
+      indicator: maternal_mortality
+      metric: number_of_deaths
+      source: world_bank
+  - chart: maternal_deaths_ihme
+    dimensions:
+      health_area: maternal_health
+      indicator: maternal_mortality
+      metric: number_of_deaths
+      source: un_mmeig
+  - chart: lifetime_risk_of_maternal_death
+    dimensions:
+      health_area: maternal_health
+      indicator: lifetime_risk_of_maternal_death
+      metric: rate
+      source: who_gho
+  - chart: share_of_mothers_receiving_at_least_one_antenatal_visit_during_pregnancy
+    dimensions:
+      health_area: maternal_health
+      indicator: antenatal_visits_1_visits
+      metric: rate
+      source: who_gho
+  - chart: share_of_mothers_receiving_at_least_four_antenatal_visits_during_pregnancy
+    dimensions:
+      health_area: maternal_health
+      indicator: antenatal_visits_4_visits
+      metric: rate
+      source: who_gho
+  - chart: births_attended_by_health_staff_sdgs
+    dimensions:
+      health_area: maternal_health
+      indicator: skilled_attendant_at_delivery
+      metric: share_of_births
+      source: unicef
+  - chart: postnatal_care
+    dimensions:
+      health_area: maternal_health
+      indicator: postnatal_health_check
+      metric: rate
+      source: world_bank
+  - chart: art_coverage_for_pregnant_women
+    dimensions:
+      health_area: maternal_health
+      indicator: hiv_pregnant_women_receiving_arts
+      metric: rate
+      source: unaids
+  - chart: share_of_married_women_ages_15_49_years_whose_need_for_family_planning_is_satisfied
+    dimensions:
+      health_area: maternal_health
+      indicator: access_to_modern_contraceptives
+      metric: rate
+      source: world_bank
+  - chart: share_of_women_using_modern_contraceptive_methods
+    dimensions:
+      health_area: maternal_health
+      indicator: prevalence_of_modern_contraceptives
+      metric: rate
+      source: world_bank
+  - chart: total_healthcare_expenditure_gdp
+    dimensions:
+      health_area: health_systems
+      indicator: total_expenditure_on_health
+      metric: of_gdp
+      source: who_gho
+  - chart: public_healthcare_spending_share_gdp
+    dimensions:
+      health_area: health_systems
+      indicator: government_expenditure_on_health
+      metric: of_gdp
+      source: who_gho
+  - chart: share_of_public_expenditure_on_healthcare_by_country
+    dimensions:
+      health_area: health_systems
+      indicator: government_expenditure_on_health
+      metric: of_total_healthcare_expenditure
+      source: who_gho
+  - chart: share_of_out_of_pocket_expenditure_on_healthcare
+    dimensions:
+      health_area: health_systems
+      indicator: out_of_pocket_expenditure_on_health
+      metric: of_total_healthcare_expenditure
+      source: who_gho
+  - chart: healthcare_access_quality_un
+    dimensions:
+      health_area: health_systems
+      indicator: healthcare_access_and_quality
+      metric: index
+      source: who_gho
+  - chart: universal_health_coverage_index
+    dimensions:
+      health_area: health_systems
+      indicator: universal_health_coverage_index
+      metric: index
+      source: who_gho

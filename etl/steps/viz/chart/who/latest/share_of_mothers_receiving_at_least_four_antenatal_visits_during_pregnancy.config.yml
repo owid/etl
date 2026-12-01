@@ -1,0 +1,46 @@
+chart_config_id: 0191b6c7-4675-7fd2-8bdb-1ef864c7173d
+grapher_schema: "012"
+slug: share-of-mothers-receiving-at-least-four-antenatal-visits-during-pregnancy
+topic_tags:
+  - "Sexual & Reproductive Health"
+  - "Global Health"
+  - "Maternal Mortality"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "YlGnBu"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 50
+            - 75
+            - 90
+            - 95
+            - 97.5
+            - 99
+            - 100
+        timeTolerance: 4
+      tab: "map"
+      title: "Share of mothers receiving at least four antenatal visits during pregnancy"
+      yAxis:
+        max: 0
+        min: 0
+      subtitle: "An antenatal visit refers to pregnancy care provided by skilled health personnel (doctors, nurses or midwives)."
+      hasMapTab: true
+      originUrl: "/maternal-mortality"
+      selectedEntityNames:
+        - "South Africa"
+        - "Sudan"
+        - "Brazil"
+        - "Mexico"
+        - "India"
+        - "Vietnam"
+        - "Afghanistan"
+        - "Mali"
+        - "Ethiopia"
+    indicators:
+      y:
+        - catalogPath: "antenatal_care_coverage__at_least_four_visits__pct#antenatal_care_coverage__at_least_four_visits__pct"
