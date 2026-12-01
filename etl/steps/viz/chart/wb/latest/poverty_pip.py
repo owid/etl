@@ -129,6 +129,12 @@ def run() -> None:
     for view in c.views:
         view.config = {**deepcopy(ALL_VIEWS_CONFIG), **(view.config or {})}
 
+    # Give each panel of the faceted "Number in poverty" views with breaks its own axis, since countries differ in
+    # population by orders of magnitude (the views in the config set this themselves).
+    for view in c.views:
+        if view.dimensions["indicator"] == "headcount" and view.dimensions["survey_comparability"] == "Spells":
+            view.config["yAxis"] = {**view.config.get("yAxis", {}), "facetDomain": "independent"}
+
     # Build the key information of the views that combine several poverty lines.
     for view in c.views:
         poverty_lines = POVERTY_LINES_COMBINED.get(view.dimensions["poverty_line"])
