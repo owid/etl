@@ -1,6 +1,7 @@
 definitions:
   common:
     presentation:
+      attribution_short: TOP500
       topic_tags:
         - Technological Change
 
@@ -30,4 +31,6 @@ tables:
           "The Linpack Benchmark is a measure of a computer’s floating-point rate of execution. It is determined by running a computer program that solves a dense system of linear equations. The paper “The LINPACK Benchmark: Past, Present, and Future” by Jack Dongarra, Piotr Luszczek, and Antoine Petitet provides a look at the details of the benchmark and provides performance data in graphics form for a number of machines on basic operations. A copy of the paper is available at http://www.netlib.org/utk/people/JackDongarra/PAPERS/hpl.pdf"
         description_processing: We combine all TOP500 lists. For each year, we take the highest Linpack speed (Rmax) across that year's lists. Older lists report speeds in gigaflops per second (Gflop/s); newer lists report them in teraflops per second (Tflop/s), which we convert to Gflop/s by multiplying by 1,000.
         display:
+          name: Computational capacity of the fastest supercomputer
           numDecimalPlaces: 0
+          tolerance: 0
