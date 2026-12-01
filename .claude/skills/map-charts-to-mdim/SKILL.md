@@ -133,7 +133,7 @@ Writes into `--out`:
 | `_sources.json` | machine record of run inputs (don't hand-edit) |
 
 **Handoff convention: one source per JSON.** Like the explorer→MDIM redirect
-deliverables (`ai/explorer-mdim-redirects/`, one `admin_bulk_payload.json` per
+deliverables (`ai/explorer-mdim-redirects/`, one `mapping.json` per
 explorer), each JSON handed over must describe exactly ONE source page. For
 charts that means one file per chart, in `payloads/`. The combined
 `mapping.json` is the machine record that `preflight.py` and

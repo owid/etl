@@ -33,12 +33,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "find-chart-referen
 from find_references import url_pathname  # noqa: E402
 from redirect_rules import (  # noqa: E402
     build_source_rules,
-    drop_duplicate_entries,
     duplicate_conditions,
+    empty_conditions,
     parse_explorer_views,
     payload_digest,
     strip_empty,
-    strip_payload,
     views_fingerprint,
 )
 from reference_report import reference_digest, run_sweep  # noqa: E402
@@ -48,23 +47,18 @@ BLOCKER, WARN, OK = "BLOCKER", "WARN", "ok"
 
 
 def load_runs(paths: list[str]) -> dict[str, dict]:
-    """{explorer slug -> {payload, mapping, sources, dir, rules}} from each --mapping dir.
+    """{explorer slug -> {payload, sources, dir, rules}} from each --mapping dir.
 
-    The PAYLOAD is what gets posted, so it is what gets validated — `mapping.json` keeps the
-    empty source dimensions that the payload strips, and validating the record instead of the
-    artifact would check something nobody applies.
+    `mapping.json` is the file that gets pasted, so it is what gets validated.
     """
     runs: dict[str, dict] = {}
     for raw in paths:
         d = Path(raw)
         if not d.is_dir():
             d = d.parent
-        payload_path = d / "admin_bulk_payload.json"
+        payload_path = d / "mapping.json"
         if not payload_path.exists():
-            raise SystemExit(
-                f"Not found: {payload_path}. Run build_mapping.py — it writes the apply-ready payload "
-                "next to mapping.json."
-            )
+            raise SystemExit(f"Not found: {payload_path}. Run extract_views.py + build_mapping.py first.")
         payload = json.loads(payload_path.read_text())
         slug = payload["explorer"]["slug"]
         # Keying by slug means a second dir for the same explorer would REPLACE the first, so one
@@ -114,13 +108,12 @@ def extraction_conditions(d: Path) -> dict[int, dict[str, str]] | None:
 
 
 def payload_binding(run: dict) -> tuple[str, str]:
-    """(status, message): was `admin_bulk_payload.json` built from the extraction beside it?
+    """(status, message): was `mapping.json` built from the extraction beside it?
 
     The payload and `_sources.json` are separate files loaded independently, so nothing ties one
     to the other. Re-running extract_views.py refreshes `_sources.json`; if the rebuild that
-    should follow never happens — or aborts partway, which it does on duplicate conditions,
-    AFTER mapping.json is written but BEFORE the payload is — the OLD payload is left beside the
-    NEW extraction. The live-vs-recorded fingerprint check then passes (it validates the fresh
+    should follow never happens — or aborts, which it does on duplicate conditions — the OLD
+    payload is left beside the NEW extraction. The live-vs-recorded fingerprint check then passes (it validates the fresh
     extraction) while every rule about to be posted still comes from the stale payload, and
     preflight reports Ready for source conditions the explorer no longer has. So the payload's
     own conditions are compared against the view grid on disk, not just its fingerprint.
@@ -164,47 +157,69 @@ def payload_binding(run: dict) -> tuple[str, str]:
     if absent:
         parts.append(f"{len(absent)} extracted view(s) have no entry in the payload (e.g. {absent[:5]})")
     return BLOCKER, (
-        "STALE PAYLOAD — admin_bulk_payload.json was not built from the extraction beside it: "
+        "STALE PAYLOAD — mapping.json was not built from the extraction beside it: "
         + "; ".join(parts)
         + ". Re-run build_mapping.py and re-review; an aborted build leaves the previous payload in place, "
         "and the fingerprint check alone cannot see that."
     )
 
 
-def payload_matches_build(run: dict) -> tuple[str, str]:
-    """(status, message): is the payload the one this run's `mapping.json` produces?
+def payload_is_stripped(run: dict) -> tuple[str, str]:
+    """(status, message): has `mapping.json` had its blank source values removed?
+
+    Older versions of build_mapping.py kept the blanks in `mapping.json` and wrote the stripped
+    copy to a separate `admin_bulk_payload.json`. Posting one of those old files as-is would send
+    every view with a blank to the catch-all, because a blank never matches a URL.
+    """
+    blanks = empty_conditions(run["payload"])
+    if not blanks:
+        return OK, "no blank source values in mapping.json"
+    return BLOCKER, (
+        f"OLD-FORMAT MAPPING — {len(blanks)} source condition(s) in mapping.json still hold blank values "
+        f"(e.g. {blanks[:5]}), so it was written by an older build_mapping.py. Re-run build_mapping.py: "
+        "it removes the blanks, and its mapping.json is the file to paste."
+    )
+
+
+def payload_matches_proposal(run: dict) -> tuple[str, str]:
+    """(status, message): does every target in `mapping.json` match `mapping_proposal.csv`?
 
     `payload_binding` only ties the payload's SOURCE side to the extraction, which leaves the
-    target side loose — and the targets are what a reviewer signs off on. `mapping.json` is
-    written from the current build immediately BEFORE the payload, and the payload is a pure
-    function of it, so re-deriving that transform proves the two came from the same build. This
-    is what catches a build that aborted between them (duplicate conditions do exactly that,
-    after mapping.json is written): `mapping_proposal.csv` and `mapping.json` then describe the
-    targets a human reviewed, while the payload still carries the previous run's, with no
-    source-side difference to give it away.
+    target side loose — and the targets are what a reviewer signs off on, in the review page
+    built from `mapping_proposal.csv`. Both files come from the same build, so any difference
+    means one of them was edited by hand or comes from another run.
     """
-    mapping_path = run["dir"] / "mapping.json"
-    if not mapping_path.exists():
+    proposal_path = run["dir"] / "mapping_proposal.csv"
+    if not proposal_path.exists():
         return (
             BLOCKER,
-            "UNVERIFIABLE PAYLOAD — no mapping.json beside it, so nothing confirms the payload and the reviewed "
-            "proposal came from the same build. Re-run build_mapping.py; a warning here would let `Ready` print "
-            "over a payload whose targets no artifact backs.",
+            "UNVERIFIABLE PAYLOAD — no mapping_proposal.csv beside it, so nothing confirms the targets in "
+            "mapping.json are the ones reviewed. Re-run build_mapping.py and re-review.",
         )
-    mapping = json.loads(mapping_path.read_text())
-    strict, _, clashes = strip_payload(mapping)
-    # Either duplicate-handling outcome is legitimate: the builder aborts on clashes unless
-    # --allow-duplicate-conditions was passed, in which case it drops the later ones.
-    candidates = [strict]
-    if clashes:
-        candidates.append(drop_duplicate_entries(json.loads(json.dumps(strict)), clashes))
-    if any(run["payload"] == candidate for candidate in candidates):
-        return OK, "payload is exactly what mapping.json builds — same build"
+    with open(proposal_path, newline="") as f:
+        reviewed = {
+            int(row["id"]): ((row.get("target_mdim") or "").strip(), (row.get("target_view_id") or "").strip())
+            for row in csv.DictReader(f)
+        }
+    mismatched = []
+    for entry in run["payload"].get("redirects") or []:
+        vid = entry.get("sourceViewId")
+        target = entry.get("target")
+        want = reviewed.get(vid)
+        if want is None:
+            mismatched.append(vid)
+        elif target is None:
+            # An unresolved entry has no target, and its proposal row no view id.
+            if want[1]:
+                mismatched.append(vid)
+        elif (target.get("mdim") or "", target.get("viewId") or "") != want:
+            mismatched.append(vid)
+    if not mismatched:
+        return OK, "every target in mapping.json matches mapping_proposal.csv"
     return BLOCKER, (
-        "STALE PAYLOAD — admin_bulk_payload.json is not what mapping.json next to it builds, so the two are "
-        "from different runs. mapping.json and mapping_proposal.csv are written BEFORE the payload, so a build "
-        "that aborted in between leaves a reviewed proposal beside an unreviewed payload — including different "
-        "targets. Re-run build_mapping.py and re-review before applying."
+        f"STALE PAYLOAD — {len(mismatched)} entry(ies) in mapping.json point somewhere other than "
+        f"mapping_proposal.csv says (e.g. {mismatched[:5]}), so the two come from different builds or one "
+        "was edited by hand. Re-run build_mapping.py and re-review before applying."
     )
 
 
@@ -621,7 +636,7 @@ def main() -> int:
             )
             continue
 
-        for check in (payload_binding, payload_matches_build):
+        for check in (payload_is_stripped, payload_binding, payload_matches_proposal):
             status, message = check(run)
             findings.append((status, slug, message))
 
@@ -869,7 +884,7 @@ def main() -> int:
         Path(args.record).write_text(json.dumps(record, indent=2, ensure_ascii=False) + "\n")
         print(
             f"\n-> {args.record}  (a RECORD, not a payload: the endpoint's schema has a single catchAll, so a "
-            "combined file would drop all but one. Post the per-explorer admin_bulk_payload.json files.)"
+            "combined file would drop all but one. Post the per-explorer mapping.json files.)"
         )
     if blockers:
         print(f"\nNOT READY: {len(blockers)} blocker(s). Nothing should be posted until each is cleared.")
@@ -882,7 +897,7 @@ def main() -> int:
         f"\nReady: {sum(len(runs[s]['rules']) for s in to_apply)} redirect rule(s) across {len(to_apply)} explorer(s)."
     )
     for slug in to_apply:
-        print(f"  paste {runs[slug]['dir']}/admin_bulk_payload.json at {admin}/multi-dim-redirects")
+        print(f"  paste {runs[slug]['dir']}/mapping.json at {admin}/multi-dim-redirects")
     if done:
         print(f"  (skipping {sorted(done)} — already applied)")
     return 0
