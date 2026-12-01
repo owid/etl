@@ -718,16 +718,16 @@
                       {
                         "type": "list",
                         "value": [
-                          "For a note on some `entities` with no `time`, charts remove the period, since they show it under the entity's name, like a label."
+                          "Grapher removes the period from an entity annotation (an annotation with `entities` and no `time`), because Grapher shows that annotation under the entity's name, like a label."
                         ]
                       }
                     ],
                     [
-                      "`text` of a note on some `entities` with no `time` must be plain text of at most 80 characters, since charts show it under the entity's name, where they can't show Markdown and cut off long text. The step fails otherwise.",
+                      "`text` of an entity annotation (an annotation with `entities` and no `time`) must be plain text of at most 80 characters, because Grapher shows that annotation under the entity's name, where Grapher cannot show Markdown and cuts off long text. The grapher step fails otherwise.",
                       {
                         "type": "list",
                         "value": [
-                          "A note with a `time` can use Markdown, including links, since charts show it in a popup."
+                          "`text` of a point annotation (an annotation with `time` and no `time_end`) or a range annotation (an annotation with `time` and `time_end`) can use Markdown, including links, because Grapher shows that annotation in a popup."
                         ]
                       }
                     ],
@@ -757,7 +757,7 @@
                     "properties": {
                       "text": {
                         "type": "string",
-                        "description": "Text of the note, in markdown (links are allowed), except for a note on some `entities` with no `time`, which must be plain text."
+                        "description": "Text of the note, in markdown (links are allowed), except for an entity annotation (an annotation with `entities` and no `time`), whose text must be plain text."
                       },
                       "entities": {
                         "type": "array",

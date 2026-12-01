@@ -420,7 +420,7 @@ def test_yield_wide_table_fills_in_latest_time_end():
         (Annotation(text="Note.", time="2000-01-01"), None, "must give its time as a year"),
         (Annotation(text="Note."), {"entityAnnotationsMap": "France: Note."}, "sets both"),
         (Annotation(text="Note.", dimensions={"cause": "A"}), None, "but the column has none"),
-        # Charts show a note on some entities with no time as plain text under the entity's name
+        # Grapher shows an entity annotation (with entities and no time) as plain text under the entity's name
         (Annotation(text="A [change](https://a.org).", entities=["France"]), None, "has a link"),
         (Annotation(text="See https://a.org.", entities=["France"]), None, "has a link"),
         (Annotation(text="A **big** change.", entities=["France"]), None, "has bold text"),

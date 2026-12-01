@@ -986,9 +986,9 @@ def _validate_annotations(tab: Table, col: str, entity_times: pd.DataFrame) -> N
 
 
 def _check_entity_annotation_text(text: str, col: str) -> None:
-    """Check that a note on some entities with no `time` is short plain text.
+    """Check that the text of an entity annotation (an annotation with `entities` and no `time`) is short plain text.
 
-    Charts print it under the entity's name, where Markdown can't be shown and long text is cut off.
+    Grapher shows an entity annotation under the entity's name, where Grapher cannot show Markdown and cuts off long text.
     """
     markdown_patterns = {
         "a link": r"\[[^\]]*\]\([^)]*\)|https?://|www\.",
@@ -998,13 +998,13 @@ def _check_entity_annotation_text(text: str, col: str) -> None:
     }
     for kind, pattern in markdown_patterns.items():
         assert not re.search(pattern, text), (
-            f"Annotation of column `{col}` has {kind}, but it is on some entities with no `time`, so charts show it "
-            f"as plain text under the entity's name: {text!r}. Remove the Markdown, or give the annotation a `time` "
-            f"(a point or range annotation), which charts show with Markdown."
+            f"Entity annotation (an annotation with `entities` and no `time`) of column `{col}` has {kind}, but Grapher "
+            f"shows an entity annotation as plain text under the entity's name: {text!r}. Remove the Markdown, or give "
+            f"the annotation a `time` to make it a point or range annotation, which Grapher shows with Markdown."
         )
     assert len(text) <= 80, (
-        f"Annotation of column `{col}` has {len(text)} characters, but it is on some entities with no `time`, so "
-        f"charts show it under the entity's name, where it must have at most 80: {text!r}"
+        f"Entity annotation (an annotation with `entities` and no `time`) of column `{col}` has {len(text)} characters, "
+        f"but Grapher shows an entity annotation under the entity's name, where it must have at most 80: {text!r}"
     )
 
 
