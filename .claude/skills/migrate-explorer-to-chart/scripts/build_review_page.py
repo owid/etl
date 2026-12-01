@@ -3,7 +3,7 @@
 Inputs, all from earlier steps of the migration:
 - `<review>/eval.json` and `<review>/shots/` from `compare_views.py`;
 - `<review>/references_full.json` from `scan_references.py`;
-- `<mapping-dir>/mapping.json` and `admin_bulk_payload.json` from `map-explorer-to-mdim`;
+- `<mapping-dir>/mapping.json` from `map-explorer-to-mdim` (the file pasted into the admin);
 - optional `--notes notes.json`: `{"<check>:<field prefix>": "why this difference is expected"}`.
   The key `rendered:footer-link` explains a footer that differs only by the multidim's originUrl link.
   A difference with a note counts as explained, not as a mismatch. Write one only after checking
@@ -162,14 +162,13 @@ def render_page(review: Path, live: bool = False) -> str:
                     r["status"] = "pending"
     preflight = (review / "preflight.txt").read_text() if (review / "preflight.txt").exists() else None
     mapping = json.loads((mapping_dir / "mapping.json").read_text())
-    payload = json.loads((mapping_dir / "admin_bulk_payload.json").read_text())
     notes = json.loads(notes_path.read_text()) if notes_path else {}
     classify(ev["pairs"], notes)
     data = {
         "eval": ev,
         "refs": refs,
         "dims": dimension_summary(mapping),
-        "payload": payload,
+        "payload": mapping,
         "payloadEnv": payload_env,
         "stage": stage,
         "catchAll": mapping["catchAll"],
