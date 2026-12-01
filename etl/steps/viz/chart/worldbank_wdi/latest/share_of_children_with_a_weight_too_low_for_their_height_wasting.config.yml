@@ -13,8 +13,6 @@ views:
           baseColorScheme: "OrRd"
           binningStrategy: "manual"
           legendDescription: "Prevalence of wasting"
-          customNumericColors:
-            - 
           customNumericValues:
             - 0
             - 1

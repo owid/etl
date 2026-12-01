@@ -10,10 +10,6 @@ views:
       map:
         colorScale:
           baseColorScheme: "OrRd"
-          customNumericColors:
-            - 
-            - 
-            - 
           customNumericValues:
             - 0
             - 0.2

@@ -88,7 +88,7 @@ def prune(config_path: Path, displays: dict[str, dict]) -> list[str]:
     """Drop fields from the pulled YAML that carry no information. Returns what was dropped.
 
     - `map.columnSlug` naming the chart's only y indicator: grapher falls back to it anyway.
-    - `map.colorScale.customNumericLabels` made only of empty entries.
+    - `map.colorScale.customNumericLabels` and `customNumericColors` made only of empty entries.
     - `display` values of an indicator that equal the ones the indicator already has.
     """
     doc = ruamel_load(config_path)
@@ -104,10 +104,12 @@ def prune(config_path: Path, displays: dict[str, dict]) -> list[str]:
         dropped.append("map.columnSlug")
 
     color_scale = map_config.get("colorScale") or {}
-    labels = color_scale.get("customNumericLabels")
-    if labels is not None and not any(labels):
-        del color_scale["customNumericLabels"]
-        dropped.append("map.colorScale.customNumericLabels")
+    # The admin editor writes one placeholder per map bin: an empty label or colour means "no override".
+    for key in ("customNumericLabels", "customNumericColors"):
+        values = color_scale.get(key)
+        if values is not None and not any(values):
+            del color_scale[key]
+            dropped.append(f"map.colorScale.{key}")
 
     for group in view.get("indicators", {}).values():
         for indicator in group:

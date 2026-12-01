@@ -13,9 +13,6 @@ views:
           baseColorScheme: "YlOrRd"
           binningStrategy: "manual"
           legendDescription: "Prevalence of stunting (% of children under 5)"
-          customNumericColors:
-            - 
-            - 
           customNumericValues:
             - 0
             - 10

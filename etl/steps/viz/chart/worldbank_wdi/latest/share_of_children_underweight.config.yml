@@ -13,8 +13,6 @@ views:
           baseColorScheme: "Oranges"
           binningStrategy: "manual"
           legendDescription: "Prevalence of underweight children"
-          customNumericColors:
-            - 
           customNumericValues:
             - 0
             - 1

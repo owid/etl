@@ -12,11 +12,6 @@ views:
         colorScale:
           baseColorScheme: "Oranges"
           binningStrategy: "manual"
-          customNumericColors:
-            - 
-            - 
-            - 
-            - 
           customNumericValues:
             - 0
             - 50000

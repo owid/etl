@@ -12,16 +12,6 @@ views:
           baseColorScheme: "OrRd"
           binningStrategy: "manual"
           legendDescription: "Neonatal mortality rate (per 1,000 live births)"
-          customNumericColors:
-            - 
-            - 
-            - 
-            - 
-            - 
-            - 
-            - 
-            - 
-            - 
           customNumericValues:
             - 0
             - 0.5

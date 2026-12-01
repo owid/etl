@@ -12,8 +12,6 @@ views:
           baseColorScheme: OrRd
           binningStrategy: manual
           legendDescription: Child mortality rate (per 1,000 live births)
-          customNumericColors:
-            - 
           customNumericValues:
             - 0
             - 0.5
