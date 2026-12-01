@@ -29,18 +29,21 @@ definitions:
   color_woman: &color_woman "#863d8c"
   color_man: &color_man "#e2b99c"
   # Whether a woman held the role on December 31: a map, plus a strip per country showing each year.
+  gender_colors: &gender_colors
+    baseColorScheme: BinaryMapPaletteE
+    colorSchemeInvert: true
+    customCategoryColors:
+      Man: *color_man
+      Woman: *color_woman
+  # The timeline (Swimlane) takes its colors from the chart's own colorScale, not the map's.
   by_year_country: &by_year_country
     hasMapTab: true
     tab: map
     chartTypes:
       - Swimlane
+    colorScale: *gender_colors
     map:
-      colorScale:
-        baseColorScheme: BinaryMapPaletteE
-        colorSchemeInvert: true
-        customCategoryColors:
-          Man: *color_man
-          Woman: *color_woman
+      colorScale: *gender_colors
   # Whether a woman has ever held the role: the indicator is 0 or 1, so it gets labeled bins on the map.
   ever_country: &ever_country
     hasMapTab: true
@@ -122,7 +125,12 @@ views:
       <<: *by_year_country
       title: Gender of the chief executive
       subtitle: '"Chief executive" is defined here as the head of state or the head of government, whoever has more power over the appointment and dismissal of cabinet ministers.'
-      note: This is recorded on December 31 of each year. When the head of state and head of government hold equal power, the head of government is considered the chief executive.
+      note: Recorded on December 31 of each year.
+    metadata:
+      description_key:
+        - When the head of state and head of government hold equal power, the head of government is considered the chief executive.
+        - The head of government is often the prime minister. The head of state is often the president or a constitutional monarch.
+        - The appointment and dismissal of cabinet ministers can be an imperfect proxy for who is the most powerful political leader overall. For example, the head of state might have little power over the cabinet, but lots of influence over foreign policy or the passing of laws.
 
   - dimensions:
       leader: chief_executive
