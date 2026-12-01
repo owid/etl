@@ -331,7 +331,7 @@ The same helpers work for explorers: call `paths.create_explorer` instead of `pa
 
 
 ### Explorer examples:
-- [:fontawesome-brands-github:  Influenza](https://github.com/owid/etl/blob/master/etl/steps/viz/explorer/who/latest/influenza.py): Manually crafted.
+- [:fontawesome-brands-github:  Water and sanitation](https://github.com/owid/etl/blob/master/etl/steps/viz/explorer/wash/latest/water_and_sanitation.py)
 
 ### How are explorers saved in admin?
 Like MDIMs, explorers are upserted to the grapher DB when calling `.save()`. Staging servers write to their own DB, and production is updated when the PR is merged.

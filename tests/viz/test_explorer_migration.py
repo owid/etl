@@ -289,8 +289,10 @@ def test_explorer_legacy_1(tmp_path, monkeypatch):
     with open(config_path, "w") as f:
         yaml_dump(config, f)
 
-    paths = PathFinder(str(STEP_DIR / "viz/explorer/who/latest/influenza"))
-    assert paths._create_current_step_name() == "viz://explorer/who/latest/influenza"
+    # The influenza explorer step is retired; its multidim step depends on the same flu dataset,
+    # which the config's indicator names resolve against.
+    paths = PathFinder(str(STEP_DIR / "viz/chart/who/latest/influenza"))
+    assert paths._create_current_step_name() == "viz://chart/who/latest/influenza"
     paths.__dict__["dest_dir"] = tmp_path
     # `save()` exports the config to `local_config_path`, which is the real `viz/explorer/...` output
     # folder of the influenza step. On staging this test runs next to the ETL build, and a config
@@ -346,8 +348,10 @@ def test_explorer_legacy_2(tmp_path, monkeypatch):
     with open(config_path, "w") as f:
         yaml_dump(config, f)
 
-    paths = PathFinder(str(STEP_DIR / "viz/explorer/who/latest/influenza"))
-    assert paths._create_current_step_name() == "viz://explorer/who/latest/influenza"
+    # The influenza explorer step is retired; its multidim step depends on the same flu dataset,
+    # which the config's indicator names resolve against.
+    paths = PathFinder(str(STEP_DIR / "viz/chart/who/latest/influenza"))
+    assert paths._create_current_step_name() == "viz://chart/who/latest/influenza"
     paths.__dict__["dest_dir"] = tmp_path
     # `save()` exports the config to `local_config_path`, which is the real `viz/explorer/...` output
     # folder of the influenza step. On staging this test runs next to the ETL build, and a config
