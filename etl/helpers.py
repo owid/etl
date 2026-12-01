@@ -620,6 +620,13 @@ class PathFinder:
             )
             matches = _match_dependencies(pattern, self.dependencies)
 
+        # The pattern matches from the start of a step name, so `infant_mortality_rate` also matches
+        # `infant_mortality_rates`: when several steps match, keep the one that matches in full.
+        if len(matches) > 1:
+            exact = {dependency for dependency in matches if re.fullmatch(pattern, dependency)}
+            if len(exact) == 1:
+                matches = exact
+
         if len(matches) == 0:
             raise NoMatchingStepsAmongDependencies(step_name=self.step_name)
         elif len(matches) > 1:

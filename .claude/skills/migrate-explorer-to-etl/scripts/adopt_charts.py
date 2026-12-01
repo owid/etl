@@ -7,7 +7,8 @@ For each chart id, this:
 2. points it at the existing chart (`etl chart-config-id lookup`);
 3. registers the step in the DAG file, depending on every grapher dataset the chart reads;
 4. copies the chart's live admin config into the YAML (`etl chart-pull --apply`);
-5. prunes fields that carry no information (see `prune`).
+5. prunes fields that carry no information (see `prune`);
+6. reports any admin field the pull left out, to be copied by hand.
 
 It reads production (`ENV_FILE_PROD`) and writes only local files. Pruned fields stay in the chart's admin
 layer, so the chart reports as drifted until they are cleared on the branch's staging server: the command
@@ -26,10 +27,13 @@ from pathlib import Path
 import click
 
 from etl.config import ENV_FILE_PROD, OWIDEnv
+from etl.dag_helpers import load_dag
 from etl.files import ruamel_dump, ruamel_load
 from etl.paths import BASE_DIR, STEP_DIR
 
 ETL = str(BASE_DIR / ".venv" / "bin" / "etl")
+# Keys of an admin config that are not chart settings, or that the YAML holds elsewhere.
+NOT_CHART_FIELDS = {"$schema", "id", "version", "isPublished", "slug", "dimensions"}
 CLEAR = ".venv/bin/python .claude/skills/edit-faust-metadata/scripts/update_chart_config.py"
 
 
@@ -37,8 +41,9 @@ def chart_info(env: OWIDEnv, chart_ids: list[int]) -> dict[int, dict]:
     """Slug, schema version, topic tags, grapher datasets and existing ETL step of each chart."""
     ids = ",".join(str(i) for i in chart_ids)
     charts = env.read_sql(
-        f"""SELECT c.id, c.etlConfigCatalogPath, cc.config
-            FROM charts c JOIN chart_configs cc ON cc.id = c.configId WHERE c.id IN ({ids})"""
+        f"""SELECT c.id, c.etlConfigCatalogPath, cc.config, pc.config AS patch
+            FROM charts c JOIN chart_configs cc ON cc.id = c.configId
+            JOIN chart_configs pc ON pc.id = c.patchConfigId WHERE c.id IN ({ids})"""
     )
     tags = env.read_sql(
         f"""SELECT ct.chartId, t.name FROM chart_tags ct JOIN tags t ON t.id = ct.tagId
@@ -73,6 +78,8 @@ def chart_info(env: OWIDEnv, chart_ids: list[int]) -> dict[int, dict]:
             "namespace": datasets[0].split("/")[1],
             "etl_step": row.etlConfigCatalogPath,
             "displays": displays,
+            # Fields the chart sets in the admin, to check that the pull brought each of them over.
+            "admin_fields": sorted(set(json.loads(row.patch)) - NOT_CHART_FIELDS),
         }
     return info
 
@@ -122,7 +129,10 @@ def add_dag_entry(dag_path: Path, step: str, datasets: list[str]) -> None:
     text = dag_path.read_text() if dag_path.exists() else "steps:\n"
     if f"  {step}:\n" in text:
         return
-    entry = f"  {step}:\n" + "".join(f"    - data://{d}\n" for d in datasets)
+    # A private dataset is declared as `data-private://` everywhere in the DAG.
+    dag = load_dag()
+    uris = [f"data-private://{d}" if f"data-private://{d}" in dag else f"data://{d}" for d in datasets]
+    entry = f"  {step}:\n" + "".join(f"    - {uri}\n" for uri in uris)
     dag_path.write_text(text.rstrip("\n") + "\n" + entry)
 
 
@@ -171,6 +181,12 @@ def main(chart_ids: tuple[int, ...], dag_file: Path) -> None:
         run([ETL, "chart-pull", str(config_path), "--chart-id", str(chart_id), "--apply"])
         dropped = prune(config_path, chart["displays"])
         click.echo(f"{chart_id} {chart['slug']}: {config_path.relative_to(BASE_DIR)}  pruned: {dropped or '-'}")
+        # `chart-pull` leaves out a field it can't translate, e.g. a `map` whose `columnSlug` names a variable
+        # without a catalog path. Copy such a field by hand from the chart's admin config.
+        pulled = ruamel_load(config_path)["views"][0].get("config") or {}
+        missing = [f for f in chart["admin_fields"] if f not in pulled]
+        if missing:
+            click.secho(f"    NOT PULLED, copy by hand from the admin config: {missing}", fg="red")
         if dropped:
             # Pruned fields stay in the chart's admin layer until cleared there, on the branch's staging server.
             # A `display` value lives inside `dimensions`, which the admin layer holds as a whole.

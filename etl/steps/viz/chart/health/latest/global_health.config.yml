@@ -425,3 +425,111 @@ chart_views:
       indicator: youth_mortality
       metric: rate
       source: un_igme
+  - chart: child_mortality_around_the_world
+    dimensions:
+      health_area: child_health
+      indicator: child_mortality
+      metric: rate
+      source: un_wpp
+  - chart: child_mortality_rate_ihme
+    dimensions:
+      health_area: child_health
+      indicator: child_mortality
+      metric: rate
+      source: ihme
+  - chart: child_mortality
+    dimensions:
+      health_area: child_health
+      indicator: child_mortality
+      metric: rate
+      source: owid_spliced
+  - chart: number_of_child_deaths_unwpp
+    dimensions:
+      health_area: child_health
+      indicator: child_mortality
+      metric: number_of_deaths
+      source: un_wpp
+  - chart: number_of_child_deaths
+    dimensions:
+      health_area: child_health
+      indicator: child_mortality
+      metric: number_of_deaths
+      source: ihme
+  - chart: number_of_infant_deaths_ihme
+    dimensions:
+      health_area: child_health
+      indicator: infant_mortality
+      metric: number_of_deaths
+      source: ihme
+  - chart: infant_mortality_rate
+    dimensions:
+      health_area: child_health
+      indicator: infant_mortality
+      metric: rate
+      source: ihme
+  - chart: number_of_infant_deaths_unwpp
+    dimensions:
+      health_area: child_health
+      indicator: infant_mortality
+      metric: number_of_deaths
+      source: un_wpp
+  - chart: infant_mortality_rates
+    dimensions:
+      health_area: child_health
+      indicator: infant_mortality
+      metric: rate
+      source: un_wpp
+  - chart: number_of_neonatal_deaths_ihme
+    dimensions:
+      health_area: child_health
+      indicator: neonatal_mortality
+      metric: number_of_deaths
+      source: ihme
+  - chart: neonatal_mortality_ihme
+    dimensions:
+      health_area: child_health
+      indicator: neonatal_mortality
+      metric: rate
+      source: ihme
+  - chart: share_of_children_younger_than_5_who_suffer_from_stunting
+    dimensions:
+      health_area: child_health
+      indicator: childhood_stunting
+      metric: share_of_children
+      source: who
+  - chart: number_children_stunted_who
+    dimensions:
+      health_area: child_health
+      indicator: childhood_stunting
+      metric: number_of_children
+      source: who
+  - chart: share_of_children_with_a_weight_too_low_for_their_height_wasting
+    dimensions:
+      health_area: child_health
+      indicator: childhood_wasting
+      metric: share_of_children
+      source: world_bank
+  - chart: number_children_wasted_who
+    dimensions:
+      health_area: child_health
+      indicator: childhood_wasting
+      metric: number_of_children
+      source: world_bank
+  - chart: share_of_children_underweight
+    dimensions:
+      health_area: child_health
+      indicator: children_underweight
+      metric: share_of_children
+      source: world_bank
+  - chart: number_of_children_who_are_underweight
+    dimensions:
+      health_area: child_health
+      indicator: children_underweight
+      metric: number_of_children
+      source: world_bank
+  - chart: exclusive_breastfeeding_rate
+    dimensions:
+      health_area: child_health
+      indicator: exclusive_breastfeeding_rate
+      metric: share_of_infants
+      source: unicef

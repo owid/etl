@@ -22,6 +22,49 @@ steps:
     - data://grapher/un/2026-06-09/igme
 
   # The multidim, shown as a data explorer. It takes each view from one of the charts above.
+
+  # Child health, other sources.
+  viz://chart/un/latest/child_mortality_around_the_world:
+    - data://grapher/un/2024-07-12/un_wpp
+  viz://chart/ihme_gbd/latest/child_mortality_rate_ihme:
+    - data://grapher/ihme_gbd/2020-12-19/child_mortality
+  viz://chart/un/latest/child_mortality:
+    - data://grapher/un/2026-06-09/long_run_child_mortality
+  viz://chart/un/latest/number_of_child_deaths_unwpp:
+    - data://grapher/un/2024-07-12/un_wpp
+  viz://chart/ihme_gbd/latest/number_of_child_deaths:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/number_of_infant_deaths_ihme:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_child_mortality
+  viz://chart/ihme_gbd/latest/infant_mortality_rate:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_child_mortality
+  viz://chart/un/latest/number_of_infant_deaths_unwpp:
+    - data://grapher/un/2024-07-12/un_wpp
+  viz://chart/un/latest/infant_mortality_rates:
+    - data://grapher/un/2024-07-12/un_wpp
+  viz://chart/ihme_gbd/latest/number_of_neonatal_deaths_ihme:
+    - data://grapher/ihme_gbd/2020-12-19/child_mortality
+  viz://chart/ihme_gbd/latest/neonatal_mortality_ihme:
+    - data://grapher/ihme_gbd/2020-12-19/child_mortality
+  viz://chart/who/latest/share_of_children_younger_than_5_who_suffer_from_stunting:
+    - data://grapher/who/2026-05-22/gho
+    - data://grapher/worldbank_wdi/2026-07-27/wdi
+    - data://grapher/demography/2024-07-15/population
+    - data://grapher/regions/2023-01-01/regions
+  viz://chart/who/latest/number_children_stunted_who:
+    - data://grapher/who/2026-05-22/gho
+  viz://chart/worldbank_wdi/latest/share_of_children_with_a_weight_too_low_for_their_height_wasting:
+    - data://grapher/worldbank_wdi/2026-07-27/wdi
+  viz://chart/who/latest/number_children_wasted_who:
+    - data://grapher/who/2026-05-22/gho
+  viz://chart/worldbank_wdi/latest/share_of_children_underweight:
+    - data://grapher/worldbank_wdi/2026-07-27/wdi
+  viz://chart/malnutrition/latest/number_of_children_who_are_underweight:
+    - data://grapher/malnutrition/2024-12-16/malnutrition
+  viz://chart/worldbank_wdi/latest/exclusive_breastfeeding_rate:
+    - data://grapher/worldbank_wdi/2026-07-27/wdi
+
+  # The explorer.
   viz://chart/health/latest/global_health:
     - viz://chart/un/latest/child_mortality_igme
     - viz://chart/un/latest/number_of_child_deaths_igme
@@ -31,3 +74,21 @@ steps:
     - viz://chart/un/latest/number_of_neonatal_deaths_igme
     - viz://chart/un/latest/youth_mortality_rate
     - viz://chart/un/latest/number_of_youth_deaths
+    - viz://chart/un/latest/child_mortality_around_the_world
+    - viz://chart/ihme_gbd/latest/child_mortality_rate_ihme
+    - viz://chart/un/latest/child_mortality
+    - viz://chart/un/latest/number_of_child_deaths_unwpp
+    - viz://chart/ihme_gbd/latest/number_of_child_deaths
+    - viz://chart/ihme_gbd/latest/number_of_infant_deaths_ihme
+    - viz://chart/ihme_gbd/latest/infant_mortality_rate
+    - viz://chart/un/latest/number_of_infant_deaths_unwpp
+    - viz://chart/un/latest/infant_mortality_rates
+    - viz://chart/ihme_gbd/latest/number_of_neonatal_deaths_ihme
+    - viz://chart/ihme_gbd/latest/neonatal_mortality_ihme
+    - viz://chart/who/latest/share_of_children_younger_than_5_who_suffer_from_stunting
+    - viz://chart/who/latest/number_children_stunted_who
+    - viz://chart/worldbank_wdi/latest/share_of_children_with_a_weight_too_low_for_their_height_wasting
+    - viz://chart/who/latest/number_children_wasted_who
+    - viz://chart/worldbank_wdi/latest/share_of_children_underweight
+    - viz://chart/malnutrition/latest/number_of_children_who_are_underweight
+    - viz://chart/worldbank_wdi/latest/exclusive_breastfeeding_rate
