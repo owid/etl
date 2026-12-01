@@ -88,6 +88,9 @@ Maintainer notes — how the version is bumped, how a release reaches PyPI, and 
 
 ## Changelog
 
+### `v1.5.1`
+- Docstrings and error messages use the poverty explorer as their example explorer URL, since the CO₂ explorer they used is being retired. No change in behavior
+
 ### `v1.5.0`
 - `Client.charts.search`, `Client.indicators.search` and `Client.tables.search` rank results by popularity again. The scores now come from `https://files.ourworldindata.org/analytics_popularity.parquet`, downloaded once per process (~0.4 MB). The public Datasette they were read from has been retired, so in earlier versions every result has `popularity` 0.0
 - If the file can't be downloaded, a search warns and returns its results unranked, where it used to fail silently

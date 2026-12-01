@@ -685,14 +685,14 @@ class TestDataclassModels:
 
     def test_chart_result_explorer_url(self):
         result = ChartResult(
-            slug="co2",
-            title="CO2 Explorer",
+            slug="poverty-explorer",
+            title="Poverty Data Explorer",
             type="explorerView",
-            query_params="?Count=Per+capita",
+            query_params="?Indicator=Share+in+poverty",
             site_url="https://ourworldindata.org",
         )
 
-        assert result.url == "https://ourworldindata.org/explorers/co2?Count=Per+capita"
+        assert result.url == "https://ourworldindata.org/explorers/poverty-explorer?Indicator=Share+in+poverty"
         assert result.chart_base_url == "https://ourworldindata.org/explorers"
 
     def test_indicator_result(self):
@@ -765,17 +765,17 @@ class TestParseChartSlug:
         assert parsed.type == "chart"
 
     def test_explorer_url(self):
-        parsed = parse_chart_slug("https://ourworldindata.org/explorers/co2")
-        assert parsed.slug == "co2"
+        parsed = parse_chart_slug("https://ourworldindata.org/explorers/poverty-explorer")
+        assert parsed.slug == "poverty-explorer"
         assert parsed.query_params == ""
         assert parsed.type == "explorerView"
 
     def test_explorer_url_with_params(self):
         parsed = parse_chart_slug(
-            "https://ourworldindata.org/explorers/co2?Count=Per+capita&Accounting=Production-based"
+            "https://ourworldindata.org/explorers/poverty-explorer?Indicator=Share+in+poverty&Poverty+line=%243+per+day"
         )
-        assert parsed.slug == "co2"
-        assert parsed.query_params == "?Count=Per+capita&Accounting=Production-based"
+        assert parsed.slug == "poverty-explorer"
+        assert parsed.query_params == "?Indicator=Share+in+poverty&Poverty+line=%243+per+day"
         assert parsed.type == "explorerView"
 
     def test_slug_with_query_params(self):

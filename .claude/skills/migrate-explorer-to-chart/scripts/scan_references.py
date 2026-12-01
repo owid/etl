@@ -54,7 +54,7 @@ TEXT_TYPES = ("text", "mediumtext", "longtext", "tinytext", "json", "varchar")
 
 
 def url_pattern(slug: str) -> re.Pattern:
-    # Stop at the slug's end so `/explorers/co2` doesn't match `/explorers/co2-and-more`.
+    # Stop at the slug's end so `/explorers/<slug>` doesn't match `/explorers/<slug>-and-more`.
     return re.compile(r"(?:https?://[^\s\"'<>()\[\]]*)?/explorers/" + re.escape(slug) + r"(?![\w-])[^\s\"'<>()\[\]\\]*")
 
 
