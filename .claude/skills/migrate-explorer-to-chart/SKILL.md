@@ -257,7 +257,10 @@ they queue goes out:
      --out <requests.json>` builds the requests: a URL written as text is replaced, a link
      target is restyled to the new URL with its text kept (a guided-chart `#guide:` link keeps its
      prefix). Unpublished drafts are included, since they publish whatever links they hold. It
-     lists any reference it can't find;
+     searches every tab with its footnotes, and lists what it can't swap: NOT FOUND (a reference
+     not in the doc), SKIPPED (inside an open suggestion) and UNMATCHED (an explorer link the
+     references don't cover, e.g. in a tab the site's copy lacks). Tell the user about every
+     SKIPPED and UNMATCHED line: those links stay on the explorer until someone swaps them by hand;
    - `update_doc` with those requests and `writeControl: {"requiredRevisionId": <from the
      file>, "writeMode": "SUGGEST"}`. A revision mismatch means the doc changed since the read:
      read it again. Never send without `"writeMode": "SUGGEST"`: the default edits the doc.
