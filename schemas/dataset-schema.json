@@ -714,12 +714,20 @@
                       "`text` must start with a capital letter."
                     ],
                     [
-                      "`text` must end with a period, unless the note is on some `entities` and has no `time`.",
+                      "`text` must end with a period.",
                       {
                         "type": "list",
                         "value": [
-                          "A note on some `entities` with no `time` must not end with a period, since charts show it next to the entity's name, like a label.",
-                          "NOTE: This is a temporary solution until we find a more convenient solution."
+                          "Grapher removes the period from an entity annotation (an annotation with `entities` and no `time`), because Grapher shows that annotation under the entity's name, like a label."
+                        ]
+                      }
+                    ],
+                    [
+                      "`text` of an entity annotation (an annotation with `entities` and no `time`) must be plain text of at most 80 characters, because Grapher shows that annotation under the entity's name, where Grapher cannot show Markdown and cuts off long text. The grapher step fails otherwise.",
+                      {
+                        "type": "list",
+                        "value": [
+                          "`text` of a point annotation (an annotation with `time` and no `time_end`) or a range annotation (an annotation with `time` and `time_end`) can use Markdown, including links, because Grapher shows that annotation in a popup."
                         ]
                       }
                     ],
@@ -749,7 +757,7 @@
                     "properties": {
                       "text": {
                         "type": "string",
-                        "description": "Text of the note, in markdown (links are allowed)."
+                        "description": "Text of the note, in markdown (links are allowed), except for an entity annotation (an annotation with `entities` and no `time`), whose text must be plain text."
                       },
                       "entities": {
                         "type": "array",
