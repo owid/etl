@@ -9,7 +9,9 @@ For each chart id, this:
 4. copies the chart's live admin config into the YAML (`etl chart-pull --apply`);
 5. prunes fields that carry no information (see `prune`).
 
-It reads production (`ENV_FILE_PROD`) and writes only local files. Charts that already have an ETL step
+It reads production (`ENV_FILE_PROD`) and writes only local files. Pruned fields stay in the chart's admin
+layer, so the chart reports as drifted until they are cleared on the branch's staging server: the command
+to do so is printed per chart (run it with `--dry-run` first). Charts that already have an ETL step
 are skipped. Run from the repo root:
 
     .venv/bin/python .claude/skills/migrate-explorer-to-etl/scripts/adopt_charts.py \
@@ -28,6 +30,7 @@ from etl.files import ruamel_dump, ruamel_load
 from etl.paths import BASE_DIR, STEP_DIR
 
 ETL = str(BASE_DIR / ".venv" / "bin" / "etl")
+CLEAR = ".venv/bin/python .claude/skills/edit-faust-metadata/scripts/update_chart_config.py"
 
 
 def chart_info(env: OWIDEnv, chart_ids: list[int]) -> dict[int, dict]:
@@ -168,6 +171,12 @@ def main(chart_ids: tuple[int, ...], dag_file: Path) -> None:
         run([ETL, "chart-pull", str(config_path), "--chart-id", str(chart_id), "--apply"])
         dropped = prune(config_path, chart["displays"])
         click.echo(f"{chart_id} {chart['slug']}: {config_path.relative_to(BASE_DIR)}  pruned: {dropped or '-'}")
+        if dropped:
+            # Pruned fields stay in the chart's admin layer until cleared there, on the branch's staging server.
+            # A `display` value lives inside `dimensions`, which the admin layer holds as a whole.
+            fields = sorted({"dimensions" if f.startswith("display.") else f for f in dropped})
+            unset = " ".join(f"--unset {f}" for f in fields)
+            click.echo(f"    clear on staging: {CLEAR} --branch <branch> --chart-id {chart_id} {unset}")
 
 
 if __name__ == "__main__":
