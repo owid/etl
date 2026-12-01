@@ -131,6 +131,8 @@ views:
         - When the head of state and head of government hold equal power, the head of government is considered the chief executive.
         - The head of government is often the prime minister. The head of state is often the president or a constitutional monarch.
         - The appointment and dismissal of cabinet ministers can be an imperfect proxy for who is the most powerful political leader overall. For example, the head of state might have little power over the cabinet, but lots of influence over foreign policy or the passing of laws.
+        - Because the gender is recorded on December 31 of each year, this data misses women who served only part of the year and left before then.
+        - If the office is held by a group, V-Dem records the gender of who has the most power, or, if no one stands out, whether any member is a woman.
 
   - dimensions:
       leader: chief_executive
@@ -215,7 +217,12 @@ views:
       <<: *by_year_country
       title: Gender of the head of government
       subtitle: The head of government is the chief officer of the executive branch of their country.
-      note: This is recorded on December 31 of each year.
+      note: Recorded on December 31 of each year.
+    metadata:
+      description_key:
+        - The head of government is often the prime minister.
+        - Because the gender is recorded on December 31 of each year, this data misses women who served only part of the year and left before then.
+        - If the office is held by a group, V-Dem records the gender of who has the most power, or, if no one stands out, whether any member is a woman.
 
   - dimensions:
       leader: head_of_government
@@ -299,7 +306,12 @@ views:
       <<: *by_year_country
       title: Gender of the head of state
       subtitle: The head of state is the chief public representative of their country.
-      note: This is recorded on December 31 of each year.
+      note: Recorded on December 31 of each year.
+    metadata:
+      description_key:
+        - The head of state is often the president or a constitutional monarch.
+        - Because the gender is recorded on December 31 of each year, this data misses women who served only part of the year and left before then.
+        - If the office is held by a group, V-Dem records the gender of who has the most power, or, if no one stands out, whether any member is a woman.
 
   - dimensions:
       leader: head_of_state
