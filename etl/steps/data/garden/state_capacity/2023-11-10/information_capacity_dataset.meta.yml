@@ -98,7 +98,7 @@ tables:
         title: Census based on population register
         unit: ""
         short_unit: ""
-        description_short: "{definitions.modern_census}. Population registers are state agencies that keep detailed and permanently updated records of every person in the territory."
+        description_short: "{definitions.modern_census} Population registers are state agencies that keep detailed and permanently updated records of every person in the territory."
         description_from_producer: >-
           Dummy variable that takes the value 1 if the
           country runs a census that is based on a continuously updated
@@ -114,7 +114,7 @@ tables:
         title: Census based on population register within 10 years
         unit: ""
         short_unit: ""
-        description_short: "{definitions.modern_census}. Population registers are state agencies that keep detailed and permanently updated records of every person in the territory."
+        description_short: "{definitions.modern_census} Population registers are state agencies that keep detailed and permanently updated records of every person in the territory."
         description_processing: |
           This indicator is constructed by taking the value of the `Census based on population register` variable for the current year and the previous nine years and summing them up. The indicator is "Yes" if the sum is greater than 0 and "No" otherwise.
         processing_level: major
@@ -144,7 +144,7 @@ tables:
         title: Statistical yearbook with information for that year
         unit: ""
         short_unit: ""
-        description_short: "A statistical yearbook is defined as is an annual publication of the state that contains numerical data about the country regarding physical environment, demography, economic affairs, political affairs, and social and cultural affairs."
+        description_short: "A statistical yearbook is defined as an annual publication of the state that contains numerical data about the country regarding physical environment, demography, economic affairs, political affairs, and social and cultural affairs."
         description_from_producer: >-
           Dummy variable that takes the value 1 if the
           country published a statistical yearbook with information for that
@@ -239,7 +239,7 @@ tables:
         title: Ability to publish statistical yearbook index
         unit: ""
         short_unit: ""
-        description_short: Measures the ability of the country to publish a statistical yearbook over a ten-year window. It ranges between 0 (10 years without statistical yearbooks published) and 10 (country publisjed a statistical yearbook covering that year).
+        description_short: Measures the ability of the country to publish a statistical yearbook over a ten-year window. It ranges between 0 (10 years without statistical yearbooks published) and 10 (country published a statistical yearbook covering that year).
         description_from_producer: >-
           A graded index of the ability of the country to
           publish a statistical yearbook over a ten-year window. The index
@@ -340,7 +340,7 @@ tables:
         title: Number of register-based censuses implemented by region
         unit: ""
         short_unit: ""
-        description_short: "{definitions.modern_census}. Population registers are state agencies that keep detailed and permanently updated records of every person in the territory."
+        description_short: "{definitions.modern_census} Population registers are state agencies that keep detailed and permanently updated records of every person in the territory."
         description_processing: |
           This indicator is constructed by counting the number of register-based censuses implemented by region. Data is aggregated using Our World in Data region classifications.
         processing_level: major
@@ -364,7 +364,7 @@ tables:
         title: Number of register-based censuses implemented within 10 years by region
         unit: ""
         short_unit: ""
-        description_short: "{definitions.modern_census}. Population registers are state agencies that keep detailed and permanently updated records of every person in the territory."
+        description_short: "{definitions.modern_census} Population registers are state agencies that keep detailed and permanently updated records of every person in the territory."
         description_processing: |
           This indicator is constructed by counting the number of register-based censuses implemented within 10 years by region. Data is aggregated using Our World in Data region classifications.
         processing_level: major
