@@ -1,11 +1,10 @@
-"""Keep the Living Planet Database populations in the 2026 Living Planet Report, with cleaned units and locations, and
-each population's trend calculated with the Living Planet Index's method, all from the cleaned file. Common names and
-citations are cleaned, and the species photos, descriptions and Red List categories are passed through."""
+"""Keep the Living Planet Database populations in the 2026 Living Planet Report, with cleaned common names, units and
+locations, and each population's trend calculated with the Living Planet Index's method, all from the cleaned file.
+Citations are cleaned, and the species photos, descriptions and Red List categories are passed through."""
 
 import re
 
 import numpy as np
-import pandas as pd
 from owid.catalog import Table
 
 from etl.helpers import PathFinder
@@ -34,7 +33,8 @@ FISH_CLASSES = {
 # Biome columns, one per system. Each population has a biome in (at most) the one matching its system.
 BIOME_COLUMNS = ["t_biome", "fw_biome", "m_biome"]
 
-# Columns taken from the cleaned file, and their names here. Units and location replace the database's.
+# Columns taken from the cleaned file, and their names here. They replace the database's units, location and common
+# name, which the file cleans: one common name per species, and no placeholders for unknown names or units.
 CLEANED_COLUMNS = {
     "units": "units",
     "measure": "measure",
@@ -42,6 +42,7 @@ CLEANED_COLUMNS = {
     "loc": "location",
     "place": "place",
     "detail": "place_detail",
+    "name": "common_name",
     "annual": "annual_change",
     "total": "total_change",
     "gam": "smoothed_trend",
@@ -50,28 +51,6 @@ CLEANED_COLUMNS = {
 # Fewest values for which the Living Planet Index fits a smoothed trend (a GAM); shorter series get a constant rate of
 # change between their first and last values.
 MIN_VALUES_FOR_SMOOTHED_TREND = 6
-
-# The source's placeholder for a species without a common name, and for units it doesn't know.
-NO_COMMON_NAME = "No common name"
-UNKNOWN_UNITS = "Unknown"
-
-# The source spells some species' common names several ways, differing only in capitals. Each species gets the spelling
-# most of its populations use, except these, where that spelling is in Title Case; they get the source's
-# sentence-case spelling instead, the style of almost all other names.
-SENTENCE_CASE_NAMES = {
-    "Neophema chrysogaster": "Orange-bellied parrot",
-    "Tringa nebularia": "Common greenshank",
-    "Limosa limosa": "Black-tailed godwit",
-    "Thalassarche cauta": "Shy albatross",
-    "Lasiorhinus krefftii": "Northern hairy-nosed wombat",
-    "Numenius madagascariensis": "Far eastern curlew",
-    "Sarcophilus harrisii": "Tasmanian devil",
-    "Hypotaenidia sylvestris": "Lord Howe woodhen",
-    "Arctocephalus tropicalis": "Subantarctic fur seal",
-    "Dasyurus hallucatus": "Northern quoll",
-    "Carollia perspicillata": "Seba's short-tailed bat",
-    "Sturnira lilium": "Little yellow-shouldered bat",
-}
 
 # Citations: the source CSV is Windows-1252 and has "?" for every character Windows-1252 can't hold. Each pair restores
 # one broken word, matched exactly. Words whose letter isn't certain are left as they are: "S. G?cel", the initials
@@ -268,31 +247,12 @@ def keep_cleaned(tb_populations: Table, tb_values: Table, tb_cleaned: Table) -> 
     tb_cleaned.loc[to_days, "units"] = tb_cleaned.loc[to_days, "units"].str.replace("trap-nights", "trap-days")
     tb_cleaned = tb_cleaned[list(CLEANED_COLUMNS)].rename(columns=CLEANED_COLUMNS)
     # Every population kept is in LPR2026 and none is a replicate, so these flags say nothing any more.
-    tb_populations = tb_populations.drop(columns=["units", "location", "replicate", "included_in_lpr2026"])
+    tb_populations = tb_populations.drop(
+        columns=["units", "location", "common_name", "replicate", "included_in_lpr2026"]
+    )
     tb_populations = tb_populations.join(tb_cleaned, how="inner")
     tb_values = tb_values[tb_values.index.get_level_values("id").isin(tb_populations.index)]
     return tb_populations, tb_values
-
-
-def most_used_name(names: Table) -> str:
-    """The common name most populations of a species use (the alphabetically first one, if tied)."""
-    counts = names.value_counts()
-    return min(counts[counts == counts.max()].index)
-
-
-def clean_common_names(tb_populations: Table) -> Table:
-    """Give each species one common name, and leave species without one with no name."""
-    tb_populations["common_name"] = tb_populations["common_name"].replace(NO_COMMON_NAME, np.nan)
-    names = tb_populations.dropna(subset=["common_name"]).groupby("binomial")["common_name"].agg(most_used_name)
-    for binomial, name in SENTENCE_CASE_NAMES.items():
-        assert names[binomial] != name and names[binomial].lower() == name.lower(), (
-            f"{binomial}: the most used name is {names[binomial]!r}, not a Title Case spelling of {name!r}."
-        )
-    names.update(pd.Series(SENTENCE_CASE_NAMES))
-    tb_populations["common_name"] = (
-        tb_populations["binomial"].map(names).astype("string").copy_metadata(tb_populations["common_name"])
-    )
-    return tb_populations
 
 
 def fix_citations(tb_populations: Table) -> Table:
@@ -350,6 +310,8 @@ def sanity_check_outputs(tb_populations: Table, tb_values: Table, n_cleaned: int
     too_short = smoothed & (tb_populations["n_years"] < MIN_VALUES_FOR_SMOOTHED_TREND)
     assert not too_short.any(), f"Smoothed trends for series with fewer than {MIN_VALUES_FOR_SMOOTHED_TREND} values."
     assert set(tb_populations["group"]) == set(GROUPS.values()) | {"Fishes"}, "Unexpected groups."
+    names = tb_populations.groupby("binomial")["common_name"].nunique(dropna=False)
+    assert (names == 1).all(), f"Species with several common names: {list(names[names > 1].index[:5])}."
 
 
 def run() -> None:
@@ -395,10 +357,6 @@ def run() -> None:
 
     # Keep the populations in LPR2026, with their cleaned units and locations.
     tb_populations, tb_values = keep_cleaned(tb_populations, tb_values, tb_cleaned)
-
-    # Give each species one common name, and drop the source's placeholder for unknown units.
-    tb_populations = clean_common_names(tb_populations)
-    tb_populations["units"] = tb_populations["units"].replace(UNKNOWN_UNITS, np.nan)
 
     # Add each population's number of years with data, and first and last year.
     tb_populations = add_series_span(tb_populations, tb_values)
