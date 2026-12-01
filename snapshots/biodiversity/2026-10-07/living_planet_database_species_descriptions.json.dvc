@@ -22,6 +22,6 @@ meta:
       name: "CC BY-SA 4.0"
       url: https://en.wikipedia.org/wiki/Wikipedia:Copyrights
 outs:
-  - md5: b7d2826eac9c6a3291391fd0bc99415a
-    size: 2015939
+  - md5: 39a0dd30af0b06ffb3c85537623cff48
+    size: 2017434
     path: living_planet_database_species_descriptions.json
