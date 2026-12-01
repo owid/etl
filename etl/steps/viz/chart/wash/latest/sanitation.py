@@ -1,6 +1,6 @@
 """Create the sanitation multidim from the WHO/UNICEF JMP household data."""
 
-from shared import MAP_SHARE_GOOD, build_views, sanity_check_stack
+from shared import build_views, sanity_check_stack
 
 from etl.helpers import PathFinder
 
@@ -9,8 +9,8 @@ paths = PathFinder(__file__)
 
 # Service-level choice slug -> JMP indicator code, whether a higher value is good, whether the "number of
 # people not using" indicator exists for it, and the phrase and definition used in its urban vs. rural WYSK.
-# Open defecation goes above 80% in some countries, so it uses the full 0-100% scale. Definitions follow the
-# JMP sanitation ladder (https://washdata.org/topics/sanitation).
+# Like the explorer, open defecation uses 5% steps up to "45% and above". Definitions follow the JMP sanitation
+# ladder (https://washdata.org/topics/sanitation).
 LEVELS = {
     "safely_managed": {
         "code": "san_sm",
@@ -46,7 +46,6 @@ LEVELS = {
     "open_defecation": {
         "code": "san_ns",
         "good": False,
-        "map_share_bad": MAP_SHARE_GOOD,
         "phrase": "practice open defecation",
         "definition": "Open defecation means that people dispose of human feces in fields, forests, bushes, open bodies of water, beaches, or other open spaces, or with solid waste.",
     },

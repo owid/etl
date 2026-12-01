@@ -23,6 +23,8 @@ METRIC_SUFFIXES = {
 # Map brackets. Shares of a good level use 0-100% in steps of 10; shares of a bad level use steps of 5,
 # with an open "45% and above" (the trailing value below the last edge opens the top bracket). Numbers of
 # people use log-like steps (1, 3, 10, ...) with an open "100 million and above", like the charts these replace.
+# A level can override the bad-share scale with `map_share_bad`.
+# Number-of-people maps then drop the brackets above the highest country value (trim_brackets).
 MAP_SHARE_GOOD = {"binningStrategy": "manual", "customNumericValues": [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100]}
 MAP_SHARE_BAD = {"binningStrategy": "manual", "customNumericValues": [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 0]}
 MAP_NUMBER = {
@@ -52,6 +54,8 @@ def build_views(
     Each level also gets an "Urban vs. rural" scatter of its share, with one dot per country. Its WYSK is
     assembled from `scatter` (the resource's bullets) and the level's `phrase` and `definition` in `levels`.
     """
+    # Highest value among countries (not regions or income groups), across all years, to trim map brackets.
+    countries = tb[~tb["country"].astype(str).str.contains(r"\(|countries|World", regex=True)]
     views = []
     for level, spec in levels.items():
         metrics = ["share_of_population", "number_using"]
@@ -67,7 +71,8 @@ def build_views(
                     color_scale = MAP_SHARE_GOOD if is_good else spec.get("map_share_bad", MAP_SHARE_BAD)
                     palette = palette_share_good if is_good else PALETTE_BAD
                 else:
-                    color_scale = MAP_NUMBER
+                    # Number-of-people maps drop the brackets no country reaches; share maps keep their scale.
+                    color_scale = trim_brackets(MAP_NUMBER, float(countries[column].max()))
                     palette = palette_number_good if is_good else PALETTE_BAD
                 views.append(
                     {
@@ -170,6 +175,25 @@ def build_views(
             )
 
     return views
+
+
+def trim_brackets(color_scale: dict[str, Any], max_value: float) -> dict[str, Any]:
+    """Drop map brackets that no country reaches in any year, and keep the last bracket open.
+
+    Keeps the edges below `max_value`, and opens the top bracket at the highest of them. For example, with edges
+    0, 100k, ..., 100M and an open "100 million and above" bracket, a maximum of 3 million keeps 0, 100k, 300k, 1M,
+    with an open "1 million and above". When the maximum lies beyond the last edge, the scale is left as it is.
+    """
+    values = color_scale["customNumericValues"]
+    # A trailing value below the previous edge opens the top bracket (see MAP_SHARE_BAD); set it aside.
+    open_top = len(values) > 1 and values[-1] < values[-2]
+    edges = values[:-1] if open_top else values
+    below = [e for e in edges if e < max_value]
+    if len(below) == len(edges):
+        return color_scale
+    # Keep at least one closed bracket below the open one, even if no country has a value above zero.
+    kept = edges[: max(len(below), 2)]
+    return {**color_scale, "customNumericValues": kept + [0]}
 
 
 def scatter_description_key(scatter: dict[str, Any], spec: dict[str, Any]) -> list[str]:
