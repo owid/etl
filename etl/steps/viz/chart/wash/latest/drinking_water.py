@@ -22,6 +22,8 @@ LEVELS = {
         "code": "wat_basal",
         "good": True,
         "has_without": True,
+        # The line chart this replaces (people-with-access-to-at-least-basic-drinking-water) opened on the line tab.
+        "tab_number_using": "line",
         "phrase": "use at least basic drinking water",
         "definition": "At least basic drinking water means that water comes from an [improved source](#dod:improved-water-source) within a 30-minute round trip, including queuing. This includes safely managed drinking water.",
     },

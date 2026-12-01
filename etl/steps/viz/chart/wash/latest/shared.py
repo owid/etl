@@ -86,6 +86,9 @@ def build_views(
                             # Maps fill a missing year with data from up to 5 years earlier or later (the indicators
                             # themselves allow 10, which the line and bar charts keep).
                             "map": {"timeTolerance": 5, "colorScale": {"baseColorScheme": palette, **color_scale}},
+                            # A level can open a metric on another tab than the map (`tab_<metric>`), e.g. so a
+                            # redirected line chart lands on a line chart.
+                            **({"tab": spec[f"tab_{metric}"]} if f"tab_{metric}" in spec else {}),
                         },
                     }
                 )
@@ -157,9 +160,17 @@ def build_views(
                 "hasMapTab": False,
                 "tab": "stacked-discrete-bar",
                 "sortBy": "column",
+                # The "at least basic*" segment is empty wherever safely managed and basic are reported, and the
+                # other way around. Without this, the stacked area drops every year with any segment missing,
+                # which is all of them.
+                "missingDataStrategy": "show",
             }
             if metric == "share_of_population":
                 config["yAxis"] = {"min": 0, "max": 100}
+            else:
+                # Numbers of people open as a stacked area for the world, like the charts these replace.
+                config["tab"] = "stacked-area"
+                config["selectedEntityNames"] = ["World"]
             if "note" in comparison:
                 config["note"] = comparison["note"]
             views.append(
