@@ -49,6 +49,16 @@ It clears only the prunable fields and reports anything else it finds. Cleared c
 Chart Diff; approval carries the cleared layer to production after merge. A chart with nothing left
 to clear does not appear there.
 
+## While the charts are in review
+
+- **Don't save an adopted chart in the admin editor.** A save writes values back into the admin layer
+  (the whole `dimensions` list, for one), where they override ETL. The editor's unlink icons fall
+  back to the indicator's defaults, not to the chart's ETL file. To change a chart, edit its YAML.
+- **Leave inheritance as it is in production.** Switching it on pulls in the indicator's values for
+  every field the chart doesn't set; switching it off again writes those values into the admin layer.
+- Chart Diff's "won't show some ETL edits … (inheritance is off for this chart)" is a false alarm
+  when the field is set in the chart's own YAML: that layer applies with or without inheritance.
+
 ## Checks before asking for review
 
 Run the same script without `--clear`. Every chart should be in ETL, with an empty admin layer, and
