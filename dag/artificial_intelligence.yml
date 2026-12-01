@@ -129,10 +129,6 @@ steps:
     - data://garden/artificial_intelligence/2026-12-01/nvidia_revenue:
       - data://meadow/artificial_intelligence/2026-12-01/nvidia_revenue:
         - snapshot://artificial_intelligence/2026-12-01/nvidia_revenue.csv
-  data://grapher/artificial_intelligence/2026-09-02/nvidia_revenue:
-    - data://garden/artificial_intelligence/2026-09-02/nvidia_revenue:
-      - data://meadow/artificial_intelligence/2026-09-02/nvidia_revenue:
-        - snapshot://artificial_intelligence/2026-09-02/nvidia_revenue.csv
 
   # Microsoft AI Diffusion — Global AI adoption estimates
   data://grapher/artificial_intelligence/2026-06-12/ai_diffusion_msft:
