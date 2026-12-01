@@ -21,8 +21,6 @@ steps:
   viz://chart/un/latest/number_of_youth_deaths:
     - data://grapher/un/2026-06-09/igme
 
-  # The multidim, shown as a data explorer. It takes each view from one of the charts above.
-
   # Child health, other sources.
   viz://chart/un/latest/child_mortality_around_the_world:
     - data://grapher/un/2024-07-12/un_wpp
@@ -64,6 +62,50 @@ steps:
   viz://chart/worldbank_wdi/latest/exclusive_breastfeeding_rate:
     - data://grapher/worldbank_wdi/2026-07-27/wdi
 
+  # Maternal health and health systems.
+  viz://chart/who/latest/maternal_mortality_ratio_who_gho:
+    - data://grapher/who/2026-05-22/gho
+  viz://chart/maternal_mortality/latest/maternal_mortality:
+    - data://grapher/maternal_mortality/2026-10-13/maternal_mortality
+    - data://grapher/regions/2023-01-01/regions
+  viz://chart/ihme_gbd/latest/death_rate_from_maternal_disorders_ihme:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/who/latest/death_rate_from_maternal_disorders:
+    - data://grapher/who/2026-10-13/mortality_database
+  viz://chart/who/latest/number_of_maternal_deaths:
+    - data://grapher/who/2026-05-22/gho
+  viz://chart/un/latest/maternal_deaths_ihme:
+    - data://grapher/un/2024-07-08/maternal_mortality
+  viz://chart/worldbank_wdi/latest/lifetime_risk_of_maternal_death:
+    - data://grapher/worldbank_wdi/2026-07-27/wdi
+  viz://chart/worldbank_wdi/latest/share_of_mothers_receiving_at_least_one_antenatal_visit_during_pregnancy:
+    - data://grapher/worldbank_wdi/2026-07-27/wdi
+  viz://chart/who/latest/share_of_mothers_receiving_at_least_four_antenatal_visits_during_pregnancy:
+    - data://grapher/who/2026-05-22/gho
+  viz://chart/worldbank_wdi/latest/births_attended_by_health_staff_sdgs:
+    - data://grapher/worldbank_wdi/2026-07-27/wdi
+  viz://chart/postnatal_care/latest/postnatal_care:
+    - data://grapher/postnatal_care/2022-09-19/postnatal_care
+  viz://chart/worldbank_wdi/latest/art_coverage_for_pregnant_women:
+    - data://grapher/worldbank_wdi/2026-07-27/wdi
+  viz://chart/un/latest/share_of_married_women_ages_15_49_years_whose_need_for_family_planning_is_satisfied:
+    - data://grapher/un/2026-07-31/un_sdg
+  viz://chart/worldbank_wdi/latest/share_of_women_using_modern_contraceptive_methods:
+    - data://grapher/worldbank_wdi/2026-07-27/wdi
+    - data://grapher/regions/2023-01-01/regions
+  viz://chart/who/latest/total_healthcare_expenditure_gdp:
+    - data://grapher/who/2026-05-22/gho
+  viz://chart/worldbank_wdi/latest/public_healthcare_spending_share_gdp:
+    - data://grapher/worldbank_wdi/2026-07-27/wdi
+  viz://chart/worldbank_wdi/latest/share_of_public_expenditure_on_healthcare_by_country:
+    - data://grapher/worldbank_wdi/2026-07-27/wdi
+  viz://chart/worldbank_wdi/latest/share_of_out_of_pocket_expenditure_on_healthcare:
+    - data://grapher/worldbank_wdi/2026-07-27/wdi
+  viz://chart/worldbank_wdi/latest/healthcare_access_quality_un:
+    - data://grapher/worldbank_wdi/2026-07-27/wdi
+  viz://chart/who/latest/universal_health_coverage_index:
+    - data://grapher/who/2026-05-22/gho
+
   # The explorer.
   viz://chart/health/latest/global_health:
     - viz://chart/un/latest/child_mortality_igme
@@ -92,3 +134,23 @@ steps:
     - viz://chart/worldbank_wdi/latest/share_of_children_underweight
     - viz://chart/malnutrition/latest/number_of_children_who_are_underweight
     - viz://chart/worldbank_wdi/latest/exclusive_breastfeeding_rate
+    - viz://chart/who/latest/maternal_mortality_ratio_who_gho
+    - viz://chart/maternal_mortality/latest/maternal_mortality
+    - viz://chart/ihme_gbd/latest/death_rate_from_maternal_disorders_ihme
+    - viz://chart/who/latest/death_rate_from_maternal_disorders
+    - viz://chart/who/latest/number_of_maternal_deaths
+    - viz://chart/un/latest/maternal_deaths_ihme
+    - viz://chart/worldbank_wdi/latest/lifetime_risk_of_maternal_death
+    - viz://chart/worldbank_wdi/latest/share_of_mothers_receiving_at_least_one_antenatal_visit_during_pregnancy
+    - viz://chart/who/latest/share_of_mothers_receiving_at_least_four_antenatal_visits_during_pregnancy
+    - viz://chart/worldbank_wdi/latest/births_attended_by_health_staff_sdgs
+    - viz://chart/postnatal_care/latest/postnatal_care
+    - viz://chart/worldbank_wdi/latest/art_coverage_for_pregnant_women
+    - viz://chart/un/latest/share_of_married_women_ages_15_49_years_whose_need_for_family_planning_is_satisfied
+    - viz://chart/worldbank_wdi/latest/share_of_women_using_modern_contraceptive_methods
+    - viz://chart/who/latest/total_healthcare_expenditure_gdp
+    - viz://chart/worldbank_wdi/latest/public_healthcare_spending_share_gdp
+    - viz://chart/worldbank_wdi/latest/share_of_public_expenditure_on_healthcare_by_country
+    - viz://chart/worldbank_wdi/latest/share_of_out_of_pocket_expenditure_on_healthcare
+    - viz://chart/worldbank_wdi/latest/healthcare_access_quality_un
+    - viz://chart/who/latest/universal_health_coverage_index

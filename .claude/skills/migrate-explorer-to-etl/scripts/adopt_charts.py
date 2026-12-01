@@ -80,6 +80,7 @@ def chart_info(env: OWIDEnv, chart_ids: list[int]) -> dict[int, dict]:
             "displays": displays,
             # Fields the chart sets in the admin, to check that the pull brought each of them over.
             "admin_fields": sorted(set(json.loads(row.patch)) - NOT_CHART_FIELDS),
+            "admin_map": json.loads(row.patch).get("map"),
         }
     return info
 
@@ -125,6 +126,22 @@ def prune(config_path: Path, displays: dict[str, dict]) -> list[str]:
     if dropped:
         config_path.write_text(ruamel_dump(doc))
     return dropped
+
+
+def copy_unpulled_map(config_path: Path, admin_map: dict | None) -> bool:
+    """Copy the chart's `map` from its admin config when the pull left it out. Returns whether it did.
+
+    `chart-pull` skips the whole `map` when its `columnSlug` names a variable without a catalog path (an old
+    variable that is not among the chart's indicators). The rest of the map still applies, so copy it without
+    that pin: grapher then falls back to the chart's own indicator.
+    """
+    doc = ruamel_load(config_path)
+    config = doc["views"][0].setdefault("config", {})
+    if not admin_map or "map" in config:
+        return False
+    config.insert(0, "map", {k: v for k, v in admin_map.items() if k != "columnSlug"})
+    config_path.write_text(ruamel_dump(doc))
+    return "columnSlug" in admin_map
 
 
 def add_dag_entry(dag_path: Path, step: str, datasets: list[str]) -> None:
@@ -181,10 +198,10 @@ def main(chart_ids: tuple[int, ...], dag_file: Path) -> None:
         add_dag_entry(dag_file, step, chart["datasets"])
         run([ETL, "chart-config-id", "lookup", str(config_path), "--chart-id", str(chart_id), "--env", ENV_FILE_PROD])
         run([ETL, "chart-pull", str(config_path), "--chart-id", str(chart_id), "--apply"])
-        dropped = prune(config_path, chart["displays"])
+        stale_pin = copy_unpulled_map(config_path, chart["admin_map"])
+        dropped = prune(config_path, chart["displays"]) + (["map.columnSlug"] if stale_pin else [])
         click.echo(f"{chart_id} {chart['slug']}: {config_path.relative_to(BASE_DIR)}  pruned: {dropped or '-'}")
-        # `chart-pull` leaves out a field it can't translate, e.g. a `map` whose `columnSlug` names a variable
-        # without a catalog path. Copy such a field by hand from the chart's admin config.
+        # `chart-pull` leaves out a field it can't translate. Copy such a field by hand from the admin config.
         pulled = ruamel_load(config_path)["views"][0].get("config") or {}
         missing = [f for f in chart["admin_fields"] if f not in pulled]
         if missing:

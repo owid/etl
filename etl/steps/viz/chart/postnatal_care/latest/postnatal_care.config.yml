@@ -1,0 +1,51 @@
+chart_config_id: 0191b6c7-490b-7c87-a7c6-c0297b0a582e
+grapher_schema: "012"
+slug: postnatal-care
+topic_tags:
+  - "Global Health"
+  - "Maternal Mortality"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: YlGn
+          binningStrategy: manual
+          customNumericValues:
+            - 0
+            - 10
+            - 20
+            - 30
+            - 40
+            - 50
+            - 60
+            - 70
+            - 80
+            - 90
+            - 100
+        timeTolerance: 9
+      tab: "map"
+      title: "Share of mothers receiving medical care after giving birth"
+      yAxis:
+        max: 0
+        min: 0
+      subtitle: "The share of mothers who received medical care in the first two days after giving birth."
+      hasMapTab: true
+      originUrl: "/maternal-mortality"
+      chartTypes: []
+      selectedEntityNames:
+        - "South Africa"
+        - "Turkey"
+        - "Rwanda"
+      hideAnnotationFieldsInTitle:
+        time: true
+        entity: true
+        changeInPrefix: true
+    indicators:
+      y:
+        - catalogPath: "postnatal_care#postnatal_care_coverage"
+          display:
+            unit: "% of mothers"
+            includeInTable: true
+            numDecimalPlaces: 1
