@@ -3,15 +3,15 @@ meta:
     producer: Dongarra et al.
     title: TOP500 Supercomputer Lists (1993–2026)
     description: |-
-      The TOP500 project ranks and details the 500 most powerful non-distributed computer systems in the world. The project was started in 1993 and publishes an updated list of the supercomputers twice a year (June and November). This dataset combines all TOP500 lists from 1993 to 2026, including computational performance benchmarks, system specifications, and rankings.
+      The TOP500 project ranks the 500 most powerful computer systems known to it, based on benchmark results submitted by system owners and manufacturers. Started in 1993, it publishes an updated list twice a year, in June and November. Each list gives every system's speed on a standard test (the Linpack benchmark), its technical specifications, and its rank. This dataset combines all TOP500 lists from 1993 to 2026.
     citation_full: |-
-      “Performance of Various Computers Using Standard Linear Equations Software”, Jack Dongarra, University of Tennessee, Knoxville TN, 37996, Computer Science Technical Report Number CS - 89 – 85, today’s date, url:http://www.netlib.org/benchmark/performance.ps."
+      Strohmaier, E., Dongarra, J., Simon, H., and Meuer, M. TOP500 Supercomputer Sites, lists from June 1993 to November 2026. https://www.top500.org/
     attribution_short: TOP500
     url_main: https://www.top500.org/
     date_accessed: '2026-12-01'
     date_published: '2026-11-16'
     license:
-      name: © TOP500.org 1993-2026
+      name: © TOP500.org 1993–2026
       url: https://www.top500.org/
 outs:
   - md5: 3d769cb684b34e19299a768960cb4ce8
