@@ -57,7 +57,7 @@ COMPARISON = {
     },
     "title": {
         "share_of_population": "Access to handwashing facilities",
-        "number_using": "Number of people by level of handwashing facilities",
+        "number_using": "People by level of handwashing facilities",
     },
     "subtitle": {
         "share_of_population": "Share of the population with [basic handwashing facilities](#dod:basic-handwashing) (with soap and water), [limited handwashing facilities](#dod:limited-handwashing) (without soap or water), or [no handwashing facilities](#dod:no_handwashing) at home.",

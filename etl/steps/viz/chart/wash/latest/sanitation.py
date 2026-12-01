@@ -81,7 +81,7 @@ COMPARISON = {
     },
     "title": {
         "share_of_population": "Share of population with different levels of sanitation facilities",
-        "number_using": "Number of people with different levels of sanitation facilities",
+        "number_using": "People with different levels of sanitation facilities",
     },
     "subtitle": {
         "share_of_population": "Share of the population using five levels of sanitation services: [safely managed](#dod:sanitation-safely-managed), [basic](#dod:sanitation-basic), [limited](#dod:sanitation-limited), [unimproved](#dod:sanitation-unimproved), and [open defecation](#dod:sanitation-open-defecation).",

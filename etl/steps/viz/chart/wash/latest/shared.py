@@ -79,8 +79,9 @@ def build_views(
                         "dimensions": {"service_level": level, "residence": residence, "metric": metric},
                         "indicators": {"y": [{"catalogPath": f"household#{column}"}]},
                         "config": {
-                            # Titles and subtitles come from each indicator's garden metadata.
-                            "title": tb[column].metadata.title,
+                            # Titles and subtitles come from each indicator's garden metadata, with "Number of
+                            # people …" shortened to "People …" in the multidims.
+                            "title": people_title(tb[column].metadata.title),
                             "subtitle": tb[column].metadata.description_short,
                             "map": {"colorScale": {"baseColorScheme": palette, **color_scale}},
                         },
@@ -92,7 +93,7 @@ def build_views(
         rural = f"{spec['code']}__residence_rural"
         total = tb[f"{spec['code']}__residence_total"].metadata
         title = f"{total.title} in urban vs. rural areas"
-        subtitle = f"{total.description_short} Countries above the dashed line have a higher share in urban areas than in rural areas."
+        subtitle = total.description_short
         views.append(
             {
                 "dimensions": {"service_level": level, "residence": "urban_vs_rural", "metric": "share_of_population"},
@@ -175,6 +176,12 @@ def build_views(
             )
 
     return views
+
+
+def people_title(title: str) -> str:
+    """Shorten an indicator title for a multidim view, e.g. "Number of people using safely managed drinking water"
+    to "People using safely managed drinking water". Other titles are returned as they are."""
+    return "People " + title.removeprefix("Number of people ") if title.startswith("Number of people ") else title
 
 
 def trim_brackets(color_scale: dict[str, Any], max_value: float) -> dict[str, Any]:

@@ -97,7 +97,7 @@ tables:
     variables:
       wat_bas:
         title: Share of the {definitions.residence} population using a basic drinking water source
-        description_short: Share of people who use an [improved drinking water source](#dod:improved-water-source) within a 30-minute round trip, including queuing, but whose water doesn’t meet all the conditions for safely managed drinking water.
+        description_short: Share of people who use an [improved drinking water source](#dod:improved-water-source) within a 30-minute round trip, including queuing, but whose water doesn’t meet all the conditions for [safely managed drinking water](#dod:water-safely-managed).
         description_from_producer: Use of improved drinking water sources no more than 30 mins roundtrip, but not safely managed.
         description_key:
           - *drinking_water_rationale
@@ -110,7 +110,7 @@ tables:
         short_unit: "%"
       wat_basal:
         title: Share of the {definitions.residence} population using at least a basic drinking water source
-        description_short: Share of people who use an [improved drinking water source](#dod:improved-water-source), that is either on their premises or within a 30-minute round trip, including queuing.
+        description_short: Share of people who use an [improved drinking water source](#dod:improved-water-source) that is either on their premises or within a 30-minute round trip, including queuing.
         description_from_producer: Use of improved drinking water sources no more than 30 mins roundtrip, inclusive of safely managed.
         description_key:
           - *drinking_water_rationale
@@ -207,7 +207,7 @@ tables:
         short_unit: "%"
       wat_ns:
         title: Share of the {definitions.residence} population using surface water for drinking
-        description_short: Share of people drinking water taken directly from a river, dam, lake, pond, stream, canal, or irrigation canal.
+        description_short: Share of people drinking [surface water](#dod:water-surface-water) taken directly from a river, dam, lake, pond, stream, canal, or irrigation canal.
         description_from_producer: Use of drinking water directly collected from surface waters.
         description_key:
           - *drinking_water_rationale
@@ -219,7 +219,7 @@ tables:
         short_unit: "%"
       wat_pip:
         title: Share of the {definitions.residence} population using piped drinking water
-        description_short: Share of people using piped drinking water, such as tap water on their own or their neighbor’s premises, or a public tap.
+        description_short: Share of people using [piped drinking water](#dod:piped-water), such as tap water on their own or their neighbor’s premises, or a public tap.
         description_from_producer: Use of piped drinking water sources.
         description_key:
           - *drinking_water_rationale
@@ -244,7 +244,7 @@ tables:
         short_unit: "%"
       wat_unimp:
         title: Share of the {definitions.residence} population using unimproved drinking water
-        description_short: Share of people using an unimproved drinking water source, such as an unprotected dug well or an unprotected spring.
+        description_short: Share of people using an [unimproved drinking water source](#dod:water-unimproved), such as an unprotected dug well or an unprotected spring.
         description_from_producer: Use of unimproved drinking water sources.
         description_key:
           - *drinking_water_rationale
@@ -256,7 +256,7 @@ tables:
         short_unit: "%"
       san_bas:
         title: Share of the {definitions.residence} population using only basic sanitation facilities
-        description_short: Share of people using [improved sanitation facilities](#dod:improved-sanitation), such as toilets or latrines, that are not shared with other households. These do not meet the criteria for safely managed sanitation.
+        description_short: Share of people using [improved sanitation facilities](#dod:improved-sanitation), such as toilets or latrines, that are not shared with other households. These do not meet the criteria for [safely managed sanitation](#dod:sanitation-safely-managed).
         description_from_producer: Use of improved sanitation facilities not shared with other households, but not safely managed.
         description_key:
           - *sanitation_rationale
@@ -331,7 +331,7 @@ tables:
         short_unit: "%"
       san_ns:
         title: Share of the {definitions.residence} population practicing open defecation
-        description_short: Share of people who practice open defecation. This includes defecating in fields, forests, bushes, bodies of water, or other open spaces, not using any sanitation facilities.
+        description_short: Share of people who practice [open defecation](#dod:sanitation-open-defecation). This includes defecating in fields, forests, bushes, bodies of water, or other open spaces, not using any sanitation facilities.
         description_from_producer: Practice of open defecation.
         description_key:
           - *sanitation_rationale
@@ -400,7 +400,7 @@ tables:
         short_unit: "%"
       san_unimp:
         title: Share of the {definitions.residence} population using unimproved sanitation facilities
-        description_short: Share of people using unimproved sanitation facilities. These include pit latrines without a slab or platform, hanging latrines, or bucket latrines.
+        description_short: Share of people using [unimproved sanitation facilities](#dod:sanitation-unimproved). These include pit latrines without a slab or platform, hanging latrines, or bucket latrines.
         description_from_producer: Use of unimproved sanitation facilities.
         description_key:
           - *sanitation_rationale
@@ -412,7 +412,7 @@ tables:
         short_unit: "%"
       hyg_bas:
         title: Share of the {definitions.residence} population with basic handwashing facilities
-        description_short: Share of people with a handwashing facility at home that has soap and water.
+        description_short: Share of people with [basic handwashing facilities](#dod:basic-handwashing), meaning a handwashing facility at home that has soap and water.
         description_from_producer: Availability of a handwashing facility on premises with water and soap.
         description_key:
           - *handwashing_rationale
@@ -423,7 +423,7 @@ tables:
         short_unit: "%"
       hyg_lim:
         title: Share of the {definitions.residence} population with limited handwashing facilities
-        description_short: Share of people with a handwashing facility at home that lacks soap, water, or both.
+        description_short: Share of people with [limited handwashing facilities](#dod:limited-handwashing), meaning a handwashing facility at home that lacks soap, water, or both.
         description_from_producer: Availability of a handwashing facility lacking water and/or soap.
         description_key:
           - *handwashing_rationale
@@ -434,7 +434,7 @@ tables:
         short_unit: "%"
       hyg_nfac:
         title: Share of the {definitions.residence} population with no handwashing facility
-        description_short: Share of people with no handwashing facility at home.
+        description_short: Share of people with [no handwashing facility](#dod:no_handwashing) at home.
         description_from_producer: No handwashing facility on premises.
         description_key:
           - *handwashing_rationale
@@ -534,7 +534,7 @@ tables:
       wat_bas_pop:
         title: |-
           {definitions.residence_pop} using only a basic drinking water source
-        description_short: Number of people who use an [improved drinking water source](#dod:improved-water-source) within a 30-minute round trip, including queuing, but whose water doesn’t meet all the conditions for safely managed drinking water.
+        description_short: Number of people who use an [improved drinking water source](#dod:improved-water-source) within a 30-minute round trip, including queuing, but whose water doesn’t meet all the conditions for [safely managed drinking water](#dod:water-safely-managed).
         description_from_producer: Use of improved drinking water sources no more than 30 mins roundtrip, but not safely managed
         unit: people
         description_key:
@@ -547,7 +547,7 @@ tables:
       wat_basal_pop:
         title: |-
           {definitions.residence_pop} using at least a basic drinking water source
-        description_short: Number of people using an [improved drinking water source](#dod:improved-water-source), that is either on their premises or within a 30-minute round trip, including queuing.
+        description_short: Number of people using an [improved drinking water source](#dod:improved-water-source) that is either on their premises or within a 30-minute round trip, including queuing.
         description_from_producer: Use of improved drinking water sources no more than 30 mins roundtrip, inclusive of safely managed
         unit: people
         display:
@@ -661,7 +661,7 @@ tables:
       wat_ns_pop:
         title: |-
           {definitions.residence_pop} using surface water for drinking
-        description_short: Number of people drinking water taken directly from a river, dam, lake, pond, stream, canal, or irrigation canal.
+        description_short: Number of people drinking [surface water](#dod:water-surface-water) taken directly from a river, dam, lake, pond, stream, canal, or irrigation canal.
         description_from_producer: Use of drinking water directly collected from surface waters
         unit: people
         display:
@@ -675,7 +675,7 @@ tables:
       wat_pip_pop:
         title: |-
           {definitions.residence_pop} using piped drinking water
-        description_short: Number of people using piped drinking water, such as tap water on their own or their neighbor’s premises, or a public tap.
+        description_short: Number of people using [piped drinking water](#dod:piped-water), such as tap water on their own or their neighbor’s premises, or a public tap.
         description_from_producer: Use of piped drinking water sources
         unit: people
         display:
@@ -703,7 +703,7 @@ tables:
       wat_unimp_pop:
         title: |-
           {definitions.residence_pop} using unimproved drinking water sources
-        description_short: Number of people using an unimproved drinking water source, such as an unprotected dug well or an unprotected spring.
+        description_short: Number of people using an [unimproved drinking water source](#dod:water-unimproved), such as an unprotected dug well or an unprotected spring.
         description_from_producer: Use of unimproved drinking water sources
         unit: people
         display:
@@ -717,7 +717,7 @@ tables:
       san_bas_pop:
         title: |-
           {definitions.residence_pop} using only basic sanitation facilities
-        description_short: Number of people using [improved sanitation facilities](#dod:improved-sanitation) that are not shared with other households, but where the facilities do not meet the criteria for safely managed sanitation.
+        description_short: Number of people using [improved sanitation facilities](#dod:improved-sanitation) that are not shared with other households, but where the facilities do not meet the criteria for [safely managed sanitation](#dod:sanitation-safely-managed).
         description_from_producer: Use of improved sanitation facilities not shared with other households, but not safely managed
         unit: people
         display:
@@ -804,7 +804,7 @@ tables:
       san_ns_pop:
         title: |-
           {definitions.residence_pop} practicing open defecation
-        description_short: Number of people who practice open defecation. This includes defecating in fields, forests, bushes, bodies of water, or other open spaces, not using any sanitation facilities.
+        description_short: Number of people who practice [open defecation](#dod:sanitation-open-defecation). This includes defecating in fields, forests, bushes, bodies of water, or other open spaces, not using any sanitation facilities.
         description_from_producer: Practice of open defecation
         unit: people
         display:
@@ -885,7 +885,7 @@ tables:
       san_unimp_pop:
         title: |-
           {definitions.residence_pop} using unimproved sanitation
-        description_short: Number of people using unimproved sanitation facilities. These include pit latrines without a slab or platform, hanging latrines, or bucket latrines.
+        description_short: Number of people using [unimproved sanitation facilities](#dod:sanitation-unimproved). These include pit latrines without a slab or platform, hanging latrines, or bucket latrines.
         description_from_producer: Use of unimproved sanitation facilities
         unit: people
         display:
@@ -899,7 +899,7 @@ tables:
       hyg_bas_pop:
         title: |-
           {definitions.residence_pop} with basic handwashing facilities
-        description_short: Number of people with a handwashing facility at home that has soap and water.
+        description_short: Number of people with [basic handwashing facilities](#dod:basic-handwashing), meaning a handwashing facility at home that has soap and water.
         description_from_producer: Availability of a handwashing facility on premises with water and soap
         unit: people
         display:
@@ -912,7 +912,7 @@ tables:
       hyg_lim_pop:
         title: |-
           {definitions.residence_pop} with limited handwashing facilities
-        description_short: Number of people with a handwashing facility at home that lacks soap, water, or both.
+        description_short: Number of people with [limited handwashing facilities](#dod:limited-handwashing), meaning a handwashing facility at home that lacks soap, water, or both.
         description_from_producer: Availability of a handwashing facility lacking water and/or soap
         unit: people
         display:
@@ -925,7 +925,7 @@ tables:
       hyg_nfac_pop:
         title: |-
           {definitions.residence_pop} with no handwashing facility
-        description_short: Number of people with no handwashing facility at home.
+        description_short: Number of people with [no handwashing facility](#dod:no_handwashing) at home.
         description_from_producer: No handwashing facility on premises
         unit: people
         display:
@@ -1049,7 +1049,7 @@ tables:
           - *reusable_menstruation_materials_desc
       wat_basal_without:
         title: Share of the {definitions.residence} population not using at least basic drinking water sources
-        description_short: Share of people using unimproved drinking water sources and those spending more than 30 minutes collecting water from an improved source.
+        description_short: Share of people using [unimproved drinking water sources](#dod:water-unimproved) and those spending more than 30 minutes collecting water from an improved source.
         description_key:
           - *drinking_water_rationale
           - *water_not_on_premises_desc
@@ -1062,7 +1062,7 @@ tables:
       wat_basal_pop_without:
         title: |-
           {definitions.residence_pop} not using at least basic drinking water sources
-        description_short: Number of people using unimproved drinking water sources or spending more than 30 minutes collecting water from an improved source.
+        description_short: Number of people using [unimproved drinking water sources](#dod:water-unimproved) or spending more than 30 minutes collecting water from an improved source.
         description_key:
           - *drinking_water_rationale
           - *water_not_on_premises_desc
@@ -1075,7 +1075,7 @@ tables:
           numDecimalPlaces: 0
       wat_imp_without:
         title: Share of the {definitions.residence} population not using improved drinking water sources
-        description_short: Share of people not using improved drinking water sources. These people might use surface water sources or unprotected springs or wells, as no safe and reliable improved drinking water source is available to them.
+        description_short: Share of people not using improved drinking water sources. These people might use [surface water](#dod:water-surface-water) sources or unprotected springs or wells, as no safe and reliable improved drinking water source is available to them.
         description_key:
           - *drinking_water_rationale
           - *unimp_drinking_water_desc
@@ -1087,7 +1087,7 @@ tables:
       wat_imp_pop_without:
         title: |-
           {definitions.residence_pop} not using improved drinking water sources
-        description_short: Number of people not using improved drinking water sources. These people might use surface water sources or unprotected springs or wells, as no safe and reliable improved drinking water source is available to them.
+        description_short: Number of people not using improved drinking water sources. These people might use [surface water](#dod:water-surface-water) sources or unprotected springs or wells, as no safe and reliable improved drinking water source is available to them.
         description_key:
           - *drinking_water_rationale
           - *unimp_drinking_water_desc
@@ -1099,7 +1099,7 @@ tables:
           numDecimalPlaces: 0
       wat_sm_without:
         title: Share of the {definitions.residence} population not using safely managed drinking water sources
-        description_short: People not using safely managed drinking water sources either use unimproved drinking water sources or the improved sources they use are not located on their premises, not available when needed, or not free of contamination.
+        description_short: People not using [safely managed drinking water](#dod:water-safely-managed) sources either use [unimproved drinking water sources](#dod:water-unimproved) or the improved sources they use are not located on their premises, not available when needed, or not free of contamination.
         description_key:
           - *drinking_water_rationale
           - *safely_managed_water_desc
@@ -1111,7 +1111,7 @@ tables:
       wat_sm_pop_without:
         title: |-
           {definitions.residence_pop} not using safely managed drinking water sources
-        description_short: People not using safely managed drinking water sources either use unimproved drinking water sources or the improved sources they use are not located on their premises, not available when needed, or not free of contamination.
+        description_short: People not using [safely managed drinking water](#dod:water-safely-managed) sources either use [unimproved drinking water sources](#dod:water-unimproved) or the improved sources they use are not located on their premises, not available when needed, or not free of contamination.
         description_key:
           - *drinking_water_rationale
           - *safely_managed_water_desc
@@ -1176,7 +1176,7 @@ tables:
           numDecimalPlaces: 0
       hyg_bas_without:
         title: Share of the {definitions.residence} population without basic handwashing facilities
-        description_short: Share of people without a handwashing facility at home that has soap and water.
+        description_short: Share of people without [basic handwashing facilities](#dod:basic-handwashing), meaning a handwashing facility at home that has soap and water.
         description_key:
           - *handwashing_rationale
           - *handwashing_without_basic_desc
@@ -1187,7 +1187,7 @@ tables:
       hyg_bas_pop_without:
         title: |-
           {definitions.residence_pop} without basic handwashing facilities
-        description_short: Number of people without a handwashing facility at home that has soap and water.
+        description_short: Number of people without [basic handwashing facilities](#dod:basic-handwashing), meaning a handwashing facility at home that has soap and water.
         description_key:
           - *handwashing_rationale
           - *handwashing_without_basic_desc

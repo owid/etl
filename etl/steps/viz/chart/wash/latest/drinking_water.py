@@ -81,7 +81,7 @@ COMPARISON = {
     },
     "title": {
         "share_of_population": "Drinking water service usage",
-        "number_using": "Number of people by drinking water service level",
+        "number_using": "People by drinking water service level",
     },
     "subtitle": {
         "share_of_population": "Share of the population using five levels of drinking water services: [safely managed](#dod:water-safely-managed), [basic](#dod:water-basic), [limited](#dod:water-limited), [unimproved](#dod:water-unimproved), and [surface water](#dod:water-surface-water).",
