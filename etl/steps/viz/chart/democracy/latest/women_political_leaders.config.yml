@@ -65,6 +65,7 @@ definitions:
     stackMode: relative
     hideRelativeToggle: false
     entityType: region
+    entityTypePlural: regions
     selectedEntityNames:
       - World
   # Share of today's countries that have had a woman in the role, overall and democratically elected.

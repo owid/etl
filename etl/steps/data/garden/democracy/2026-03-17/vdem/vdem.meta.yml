@@ -547,7 +547,7 @@ tables:
           We derive this indicator as follows:
 
           1) Take the gender of the head of state in a given year from V-Dem's `v2exfemhos` indicator, which refers to any point during the year rather than to December 31. A woman who held the office for only part of a year therefore counts.
-          2) Once 1) evaluates to "female", we assign the value 1 to the indicator for the given year and all following years.
+          2) Once 1) evaluates to "female", we assign the value "Yes" to the indicator for the given year and all following years.
 
           {definitions.aux.description_conservative}
 
@@ -565,7 +565,7 @@ tables:
           We derive this indicator as follows:
 
           1) Take the gender of the head of state in a given year from V-Dem's `v2exfemhos` indicator, which refers to any point during the year rather than to December 31.
-          2) If 1) evaluates to "female", the office was filled through multi-party elections, and the country was an electoral or liberal democracy, we assign the value 1 to the indicator for the given year and all following years.
+          2) If 1) evaluates to "female", the office was filled through multi-party elections, and the country was an electoral or liberal democracy, we assign the value "Yes" to the indicator for the given year and all following years.
 
           Both conditions in 2) are required, and for the head of state both do work. Asking only whether the country was a democracy would count hereditary monarchs, since many democracies have an unelected head of state. Asking only whether the office was filled through multi-party elections would count monarchs of countries that had an elected legislature alongside a hereditary throne. The election condition alone rules out 314 country-years across nine countries — the monarchs and governors-general of Australia, Barbados, Canada, Denmark, Luxembourg, the Netherlands, New Zealand, the Philippines and the United Kingdom.
 
@@ -635,7 +635,7 @@ tables:
 
           1) Take the gender of the head of government in a given year from V-Dem's `v2exfemhog` indicator, which refers to any point during the year rather than to December 31. A woman who held the office for only part of a year therefore counts.
           2) Where the head of state was also the head of government, given by V-Dem's `v2exhoshog` indicator, we use the gender of the head of state instead. V-Dem only fills its head-of-government columns when the two offices are held by different people, so without this step the gender of the head of government would be unknown for more than half of all observations. Where V-Dem fills both, the two never disagree.
-          3) Once 1) or 2) evaluates to "female", we assign the value 1 to the indicator for the given year and all following years.
+          3) Once 1) or 2) evaluates to "female", we assign the value "Yes" to the indicator for the given year and all following years.
 
           {definitions.aux.description_conservative}
 
@@ -653,7 +653,7 @@ tables:
           We derive this indicator as follows:
 
           1) Take the gender of the head of government in a given year from V-Dem's `v2exfemhog` indicator, which refers to any point during the year rather than to December 31. Where the head of state was also the head of government, given by V-Dem's `v2exhoshog` indicator, we use the gender of the head of state instead.
-          2) If 1) evaluates to "female", the office was filled through multi-party elections, and the country was an electoral or liberal democracy, we assign the value 1 to the indicator for the given year and all following years.
+          2) If 1) evaluates to "female", the office was filled through multi-party elections, and the country was an electoral or liberal democracy, we assign the value "Yes" to the indicator for the given year and all following years.
 
           Both conditions in 2) are required by the definition, but the election condition rarely binds for the head of government: it rules out three country-years, all in the Philippines, and changes no country's answer. A head of government in a democracy has in practice always come through an elected legislature or a direct election, so this indicator is almost entirely settled by the regime classification. The condition does bite for the head of state, where it rules out monarchs and governors-general.
 
@@ -716,7 +716,7 @@ tables:
           We derive this indicator as follows:
 
           1) Estimate the gender of the chief executive for a given year. We have used the gender of the most powerful chief: either Head of state or Head of government.
-          2) Once 1) evaluates to "female", we assign the value 1 to the indicator for the given year and all following years.
+          2) Once 1) evaluates to "female", we assign the value "Yes" to the indicator for the given year and all following years.
 
           To get the gender of the chief executive for a given year, we have used the gender of the most powerful chief: either Head of state or Head of government.
 
@@ -746,7 +746,7 @@ tables:
           We derive this indicator as follows:
 
           1) Estimate the gender of the chief executive for a given year. We have used the gender of the most powerful chief: either Head of state or Head of government.
-          2) If 1) evaluates to "female", the office was filled through multi-party elections, and the country was an electoral or liberal democracy, we assign the value 1 to the indicator for the given year and all following years.
+          2) If 1) evaluates to "female", the office was filled through multi-party elections, and the country was an electoral or liberal democracy, we assign the value "Yes" to the indicator for the given year and all following years.
 
           To get the gender of the chief executive for a given year, we have used the gender of the most powerful chief: either Head of state or Head of government.
 
