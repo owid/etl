@@ -714,7 +714,13 @@
                       "`text` must start with a capital letter."
                     ],
                     [
-                      "`text` must end with a period."
+                      "`text` must end with a period.",
+                      {
+                        "type": "list",
+                        "value": [
+                          "For a note on some `entities` with no `time`, charts remove the period, since they show it under the entity's name, like a label."
+                        ]
+                      }
                     ],
                     [
                       "`text` of a note on some `entities` with no `time` must be plain text of at most 80 characters, since charts show it under the entity's name, where they can't show Markdown and cut off long text. The step fails otherwise.",
