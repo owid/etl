@@ -35,11 +35,7 @@ steps:
   viz://chart/emissions/latest/air_pollution:
     - data://grapher/emissions/2025-02-12/ceds_air_pollutants
 
-  # CO₂ and greenhouse gas emissions explorer.
-  viz://explorer/emissions/latest/co2:
-    - data://grapher/gcp/2026-11-10/global_carbon_budget
-    - data://grapher/emissions/2025-12-04/national_contributions
-  # CO₂ and greenhouse gas emissions data explorer, as a multidim (replaces the explorer above).
+  # CO₂ and greenhouse gas emissions data explorer (a multidim).
   viz://chart/emissions/latest/co2:
     - data://grapher/gcp/2026-11-10/global_carbon_budget
     - data://grapher/emissions/2025-12-04/national_contributions
