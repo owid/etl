@@ -47,6 +47,10 @@ def run() -> None:
     service_cols = ["wat_basal", "wat_imp", "wat_sm", "san_imp", "san_sm", "hyg_bas"]
     tb = calculate_population_without_service(tb, service_cols)
 
+    # Add "at least basic" where the JMP doesn't split it into safely managed and basic, so the stacked
+    # comparison charts reach 100% for every country.
+    tb = add_at_least_basic_no_split(tb)
+
     # drop population column
     tb = tb.drop(columns=["pop"])
 
@@ -120,6 +124,34 @@ def calculate_population_without_service(tb, service_cols):
         tb[f"{col}_pop_without"].metadata.unit = "people"
         tb[f"{col}_pop_without"].metadata.short_unit = ""
         tb[f"{col}_pop_without"].metadata.update(display={"numDecimalPlaces": 0})
+
+    return tb
+
+
+def add_at_least_basic_no_split(tb):
+    """
+    Add "at least basic" service use only where safely managed (and so basic) is missing.
+
+    For some countries and years, the JMP estimates "at least basic" service use but not its split into safely
+    managed and basic. Stacked with safely managed, basic, limited, unimproved, and the lowest level, this
+    column fills that gap, so each stack adds up to the whole population. For example, if a country has
+    at least basic = 60%, safely managed = NaN, and basic = NaN, the new column is 60%. If safely managed is
+    reported, it is NaN.
+
+    """
+    for resource in ["wat", "san"]:
+        missing_split = tb[f"{resource}_sm"].isna()
+        # Basic is at least basic minus safely managed, so it should be missing exactly where safely managed is.
+        assert (tb[f"{resource}_bas"].isna() == missing_split).all(), (
+            f"{resource}_bas and {resource}_sm are not missing in the same rows."
+        )
+        for suffix in ["", "_pop"]:
+            new_col = f"{resource}_basal_no_split{suffix}"
+            tb[new_col] = tb[f"{resource}_basal{suffix}"].copy()
+            tb.loc[~missing_split, new_col] = None
+            assert (tb[new_col].notna() == (missing_split & tb[f"{resource}_basal{suffix}"].notna())).all(), (
+                f"{new_col} is not filled exactly where the split is missing."
+            )
 
     return tb
 

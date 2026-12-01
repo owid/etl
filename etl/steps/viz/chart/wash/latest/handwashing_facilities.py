@@ -19,9 +19,9 @@ LEVELS = {
 # The comparison view stacks the three rungs of the ladder, which add up to 100%.
 COMPARISON = {
     "stack": {
-        "basic": "Basic (with soap and water)",
-        "limited": "Limited (without soap or water)",
-        "no_facility": "No facility",
+        "basic": ("Basic (with soap and water)", "#91bfdb"),
+        "limited": ("Limited (without soap or water)", "#ffffbf"),
+        "no_facility": ("No facility", "#fc8d59"),
     },
     "title": {
         "share_of_population": "Access to handwashing facilities",
@@ -37,7 +37,6 @@ COMPARISON = {
         "Each person is counted at one level only, so the three levels add up to the whole population.",
         "This data is provided by the WHO/UNICEF Joint Monitoring Programme for Water Supply, Sanitation and Hygiene (JMP). They compile data from nationally representative household surveys and censuses, administrative data, and service provider data. To learn more, see the [JMP Methodology](https://washdata.org/topics/methods/data-sources).",
     ],
-    "color_scheme": "RdYlBu",
 }
 
 
@@ -47,7 +46,9 @@ def run() -> None:
     tb = ds.read("household")
 
     # Check that the stacked levels add up to 100%.
-    sanity_check_stack(tb, LEVELS, list(COMPARISON["stack"]))
+    # NOTE: The JMP doesn't report all three levels for every country (20 countries in 2024), and there is no
+    # combined level to fill the gap with, so gaps are only logged.
+    sanity_check_stack(tb, LEVELS, list(COMPARISON["stack"]), require_complete=False)
 
     # Build all views from the ladder.
     config = paths.load_config()

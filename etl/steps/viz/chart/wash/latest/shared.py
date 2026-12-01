@@ -6,7 +6,10 @@ the JMP service ladder of its resource. So each step only declares its ladder, a
 
 from typing import Any
 
+import structlog
 from owid.catalog import Table
+
+log = structlog.get_logger()
 
 RESIDENCES = ["total", "urban", "rural"]
 
@@ -18,10 +21,14 @@ METRIC_SUFFIXES = {
 }
 
 # Map brackets. Shares of a good level use 0-100% in steps of 10; shares of a bad level use steps of 5,
-# with an open "45% and above" (the trailing value below the last edge opens the top bracket).
+# with an open "45% and above" (the trailing value below the last edge opens the top bracket). Numbers of
+# people use log-like steps (1, 3, 10, ...) with an open "100 million and above", like the charts these replace.
 MAP_SHARE_GOOD = {"binningStrategy": "manual", "customNumericValues": [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100]}
 MAP_SHARE_BAD = {"binningStrategy": "manual", "customNumericValues": [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 0]}
-MAP_NUMBER = {"binningStrategy": "log-10"}
+MAP_NUMBER = {
+    "binningStrategy": "manual",
+    "customNumericValues": [0, 100_000, 300_000, 1_000_000, 3_000_000, 10_000_000, 30_000_000, 100_000_000, 0],
+}
 
 # Palettes for indicators where a higher value is bad.
 PALETTE_BAD = "YlOrRd"
@@ -38,7 +45,10 @@ def build_views(
 
     `levels` maps each service-level choice slug to its JMP indicator code (e.g. "wat_sm"), whether a higher
     value is good, and whether the "number not using" metric exists for it. `comparison` lists the levels
-    stacked in the "Comparison across levels" view (they must add up to 100%), with its FAUST and metadata.
+    stacked in the "Comparison across levels" view (they must add up to 100%), each with its legend name
+    and color, plus the view's FAUST and metadata.
+
+    Each level also gets an "Urban vs. rural" scatter of its share, with one dot per country.
     """
     views = []
     for level, spec in levels.items():
@@ -70,14 +80,54 @@ def build_views(
                     }
                 )
 
+        # Add the "Urban vs. rural" scatter: the urban share against the rural share, one dot per country.
+        urban = f"{spec['code']}__residence_urban"
+        rural = f"{spec['code']}__residence_rural"
+        total = tb[f"{spec['code']}__residence_total"].metadata
+        views.append(
+            {
+                "dimensions": {"service_level": level, "residence": "urban_vs_rural", "metric": "share_of_population"},
+                "indicators": {
+                    "y": [{"catalogPath": f"household#{urban}", "display": {"name": "Urban areas"}}],
+                    "x": {"catalogPath": f"household#{rural}", "display": {"name": "Rural areas"}},
+                    # Color countries by continent.
+                    "color": "regions#owid_region",
+                },
+                "config": {
+                    "title": f"{total.title} in urban vs. rural areas",
+                    "subtitle": f"{total.description_short} Countries above the dashed line have a higher share in urban areas than in rural areas.",
+                    "chartTypes": ["ScatterPlot"],
+                    "hasMapTab": False,
+                    "tab": "chart",
+                    # Show the latest year as dots rather than lines connecting every year.
+                    "minTime": "latest",
+                    # Drop regions and income groups, which belong to no continent. The page's default
+                    # selection holds only those, so select nothing here, or every country turns grey.
+                    "matchingEntitiesOnly": True,
+                    "selectedEntityNames": [],
+                    "xAxis": {"min": 0, "max": 100},
+                    "yAxis": {"min": 0, "max": 100},
+                    "comparisonLines": [{"label": "Urban = Rural", "yEquals": "x"}],
+                },
+            }
+        )
+
     # Add the "Comparison across levels" views, which stack the whole ladder.
     for residence in RESIDENCES:
         for metric in ["share_of_population", "number_using"]:
             y = []
-            for level, name in comparison["stack"].items():
-                column = f"{levels[level]['code']}{METRIC_SUFFIXES[metric]}__residence_{residence}"
+            for level, (name, color) in comparison["stack"].items():
+                column = f"{_stack_code(levels, level)}{METRIC_SUFFIXES[metric]}__residence_{residence}"
                 assert column in tb.columns, f"Indicator {column} is missing from the grapher dataset."
-                y.append({"catalogPath": f"household#{column}", "display": {"name": name}})
+                # Colors are set per level, since the stacked area tab ignores the color scheme. Tolerance is
+                # off, so a level the JMP leaves empty in a year isn't filled from an older year, which would
+                # mix years in one bar and push it past 100%.
+                y.append(
+                    {
+                        "catalogPath": f"household#{column}",
+                        "display": {"name": name, "color": color, "tolerance": 0},
+                    }
+                )
             title = comparison["title"][metric]
             if residence != "total":
                 title = f"{title} in {residence} areas"
@@ -85,16 +135,15 @@ def build_views(
             config: dict[str, Any] = {
                 "title": title,
                 "subtitle": subtitle,
-                "chartTypes": ["StackedDiscreteBar"],
+                "chartTypes": ["StackedDiscreteBar", "StackedArea"],
                 "hasMapTab": False,
-                "tab": "chart",
-                # Inverted, so the best level is blue and the worst is red, as on the charts these replace.
-                "baseColorScheme": comparison.get("color_scheme", "Spectral"),
-                "invertColorScheme": True,
+                "tab": "stacked-discrete-bar",
                 "sortBy": "column",
             }
             if metric == "share_of_population":
                 config["yAxis"] = {"min": 0, "max": 100}
+            if "note" in comparison:
+                config["note"] = comparison["note"]
             views.append(
                 {
                     "dimensions": {"service_level": "comparison", "residence": residence, "metric": metric},
@@ -113,10 +162,38 @@ def build_views(
     return views
 
 
-def sanity_check_stack(tb: Table, levels: dict[str, dict[str, Any]], stack: list[str]) -> None:
-    """Check that the stacked levels of the comparison view add up to 100% where all of them are reported."""
-    columns = [f"{levels[level]['code']}__residence_total" for level in stack]
-    total = tb[columns].dropna().sum(axis=1)
-    assert not total.empty, "No rows with all stacked levels reported."
-    off = total[(total - 100).abs() > 1]
-    assert off.empty, f"Stacked levels {stack} don't add up to 100% in {len(off)} rows (e.g. {off.head().to_dict()})."
+def _stack_code(levels: dict[str, dict[str, Any]], key: str) -> str:
+    """Return the indicator code of a stacked segment: a service level's code, or the key itself for an
+    indicator that is stacked but has no service level of its own (such as "wat_basal_no_split")."""
+    return levels[key]["code"] if key in levels else key
+
+
+def sanity_check_stack(
+    tb: Table,
+    levels: dict[str, dict[str, Any]],
+    stack: list[str],
+    require_complete: bool = True,
+    known_gaps: list[str] | None = None,
+) -> None:
+    """Check that the stacked segments of the comparison view add up to 100% for every country and year.
+
+    Missing segments count as zero, so a stack with a gap fails the check. With `require_complete=False`,
+    gaps are only logged, for ladders the producer doesn't report in full for every country. Entities in
+    `known_gaps` are skipped, for gaps the producer leaves on purpose.
+    """
+    tb = tb.reset_index()
+    tb = tb[~tb["country"].isin(known_gaps or [])]
+    for residence in RESIDENCES:
+        columns = [f"{_stack_code(levels, key)}__residence_{residence}" for key in stack]
+        reported = tb[columns].notna().any(axis=1)
+        total = tb.loc[reported, columns].fillna(0).sum(axis=1)
+        assert not total.empty, f"No rows with any stacked segment reported ({residence})."
+        off = tb.loc[total[(total - 100).abs() > 1].index, "country"]
+        message = (
+            f"Stacked segments {stack} don't add up to 100% in {len(off)} of {len(total)} rows ({residence}), "
+            f"e.g. for {sorted(set(off))[:5]}."
+        )
+        if require_complete:
+            assert off.empty, message
+        elif not off.empty:
+            log.warning(message)

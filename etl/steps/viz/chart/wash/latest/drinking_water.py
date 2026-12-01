@@ -19,14 +19,16 @@ LEVELS = {
     "improved": {"code": "wat_imp", "good": True, "has_without": True},
 }
 
-# The comparison view stacks the five rungs of the ladder, which add up to 100%.
+# The comparison view stacks the five rungs of the ladder, which add up to 100%. Where the JMP doesn't split
+# "at least basic" into safely managed and basic, the "no split" indicator takes the place of both.
 COMPARISON = {
     "stack": {
-        "safely_managed": "Safely managed",
-        "basic": "Basic",
-        "limited": "Limited",
-        "unimproved": "Unimproved",
-        "surface_water": "Surface water",
+        "safely_managed": ("Safely managed", "#2b83ba"),
+        "wat_basal_no_split": ("At least basic*", "#66c2a5"),
+        "basic": ("Basic", "#abdda4"),
+        "limited": ("Limited", "#ffffbf"),
+        "unimproved": ("Unimproved", "#fdae61"),
+        "surface_water": ("Surface water", "#d7191c"),
     },
     "title": {
         "share_of_population": "Drinking water service usage",
@@ -40,9 +42,11 @@ COMPARISON = {
         "Easy and reliable access to drinking water is fundamental to human health and well-being. Improved drinking water sources reduce the risk of contamination and the spread of waterborne diseases.",
         "The JMP ranks drinking water services on a ladder of five levels. Safely managed means water from an [improved source](#dod:improved-water-source) that is on premises, available when needed, and free from contamination. Basic means water from an improved source within a 30-minute round trip, including queuing. Limited means water from an improved source that takes longer than that to collect. Unimproved means water from an unprotected dug well or spring. Surface water means water taken directly from rivers, lakes, ponds, canals, or irrigation channels.",
         "Each person is counted at one level only, so the five levels add up to the whole population.",
+        'For some countries, detailed data for safely managed and basic service use is not available. Where this is the case, "at least basic service use" is recorded instead. This chart uses that data for a comparison between countries.',
         "This data is provided by the WHO/UNICEF Joint Monitoring Programme for Water Supply, Sanitation and Hygiene (JMP). They compile data from nationally representative household surveys and censuses, administrative data, and service provider data. To learn more, see the [JMP Methodology](https://washdata.org/topics/methods/data-sources).",
         'This data reflects actual service use, which is directly linked to health outcomes and can be consistently measured across countries using household surveys. It is possible to have access to water infrastructure but not use it for daily needs. Therefore we refer to "use" or "using" rather than "access" to better reflect the underlying data.',
     ],
+    "note": '*Where detailed safely managed and basic usage data is not available, "at least basic" usage data is shown instead.',
 }
 
 
@@ -52,7 +56,9 @@ def run() -> None:
     tb = ds.read("household")
 
     # Check that the stacked levels add up to 100%.
-    sanity_check_stack(tb, LEVELS, list(COMPARISON["stack"]))
+    # NOTE: The JMP publishes no surface water estimate for Latin America and the Caribbean (UN SDG) from 2018,
+    # so its stack reaches about 98-99% there.
+    sanity_check_stack(tb, LEVELS, list(COMPARISON["stack"]), known_gaps=["Latin America and the Caribbean (UN SDG)"])
 
     # Build all views from the ladder.
     config = paths.load_config()

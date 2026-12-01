@@ -32,35 +32,36 @@ definitions:
 dimensions:
   - slug: service_level
     name: Service level
+    description: Drinking water services are ranked on a ladder of five levels from safely managed (the highest level) to surface water (the lowest level).
     choices:
       - slug: safely_managed
-        name: Safely managed
+        name: Safely managed drinking water
         description: The highest level of service. Drinking water from an improved source on premises, available when needed and free from contamination.
-      - slug: at_least_basic
-        name: At least basic
-        description: Safely managed or basic service. Drinking water from an improved source within a 30-minute round trip, including queuing.
       - slug: basic
-        name: Basic
+        name: Basic drinking water
         description: Drinking water from an improved source within a 30-minute round trip, but not safely managed.
       - slug: limited
-        name: Limited
+        name: Limited drinking water
         description: Drinking water from an improved source more than a 30-minute round trip away.
       - slug: unimproved
-        name: Unimproved
+        name: Unimproved drinking water
         description: Drinking water from an unprotected dug well or spring.
       - slug: surface_water
         name: Surface water
         description: The lowest level. Drinking water taken directly from rivers, lakes, ponds, canals or other surface water.
+      - slug: at_least_basic
+        name: Safely managed or basic (at least basic)
+        description: Drinking water from an improved source within a 30-minute round trip, including queuing.
       - slug: improved
-        name: Improved
-        description: Sources that can deliver safe water by their design, whatever the collection time.
+        name: Improved (at least limited)
+        description: Safely managed, basic, or limited service. Sources that can deliver safe water by their design, whatever the collection time.
       - slug: comparison
         name: Comparison across levels
         description: All five levels of the ladder, from safely managed to surface water, stacked.
     presentation:
       type: dropdown
   - slug: residence
-    name: Residence
+    name: Urban/Rural
     choices:
       - slug: total
         name: Total
@@ -68,8 +69,11 @@ dimensions:
         name: Urban
       - slug: rural
         name: Rural
+      - slug: urban_vs_rural
+        name: Urban vs. rural
+        description: The urban share next to the rural share in one scatter plot. Each dot represents one country.
     presentation:
-      type: toggle-buttons
+      type: dropdown
   - slug: metric
     name: Metric
     choices:
@@ -80,5 +84,5 @@ dimensions:
       - slug: number_not_using
         name: Number of people not using
     presentation:
-      type: toggle-buttons
+      type: dropdown
 views: []

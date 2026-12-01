@@ -67,6 +67,10 @@ definitions:
     This data is provided by the WHO/UNICEF Joint Monitoring Programme for Water Supply, Sanitation and Hygiene (JMP). They compile data from nationally representative household surveys and censuses, administrative data and service provider data. To learn more, see the [JMP Methodology](https://washdata.org/topics/methods/data-sources).
   usage_vs_access: &usage_vs_access |
     This data reflects actual service use, which is directly linked to health outcomes and can be consistently measured across countries using household surveys. It is possible to theoretically have access to some kind of water and sanitation infrastructure, but not use them for daily needs. Therefore we refer to "use" or "using" rather than "access" to better reflect the underlying data.
+  no_split_desc: &no_split_desc |
+    For some countries, detailed data for safely managed and basic service use is not available. Where this is the case, "at least basic service use" is recorded instead. This indicator holds that data, so it can be compared with the other service levels.
+  no_split_processing: &no_split_processing |-
+    We show "at least basic" service use only for countries and years where the JMP doesn't report safely managed and basic service use separately. Everywhere else, this indicator is empty. This way, it can be stacked with the other service levels without counting anyone twice.
 
 
 
@@ -101,6 +105,20 @@ tables:
         description_key:
           - *drinking_water_rationale
           - *water_on_premises_desc
+          - *basic_drinking_water_desc
+          - *improved_drinking_water_desc
+          - *data_sources
+          - *usage_vs_access
+        unit: "%"
+        short_unit: "%"
+      wat_basal_no_split:
+        title: Share of the {definitions.residence} population using at least basic drinking water (no split available)
+        description_short: Proportion of people who use an [improved drinking water source](#dod:improved-water-source) that is on their premises or within a 30-minute round trip, for countries where the JMP doesn't report safely managed and basic drinking water separately.
+        description_from_producer: Use of improved drinking water sources no more than 30 mins roundtrip, inclusive of safely managed.
+        description_processing: *no_split_processing
+        description_key:
+          - *drinking_water_rationale
+          - *no_split_desc
           - *basic_drinking_water_desc
           - *improved_drinking_water_desc
           - *data_sources
@@ -248,6 +266,20 @@ tables:
           - *improved_sanitation_desc
           - *basic_sanitation_desc
           - *safely_managed_sanitation_desc
+          - *data_sources
+          - *usage_vs_access
+        unit: "%"
+        short_unit: "%"
+      san_basal_no_split:
+        title: Share of the {definitions.residence} population using at least basic sanitation (no split available)
+        description_short: Proportion of people using [improved sanitation facilities](#dod:improved-sanitation) that are not shared with other households, for countries where the JMP doesn't report safely managed and basic sanitation separately.
+        description_from_producer: Use of improved sanitation facilities not shared with other households, inclusive of safely managed.
+        description_processing: *no_split_processing
+        description_key:
+          - *sanitation_rationale
+          - *no_split_desc
+          - *improved_sanitation_desc
+          - *basic_sanitation_desc
           - *data_sources
           - *usage_vs_access
         unit: "%"
@@ -507,6 +539,22 @@ tables:
           - *safely_managed_water_desc
           - *data_sources
           - *usage_vs_access
+      wat_basal_no_split_pop:
+        title: |-
+          {definitions.residence_pop} using at least basic drinking water (no split available)
+        description_short: Number of people using an [improved drinking water source](#dod:improved-water-source) that is on their premises or within a 30-minute round trip, for countries where the JMP doesn't report safely managed and basic drinking water separately.
+        description_from_producer: Use of improved drinking water sources no more than 30 mins roundtrip, inclusive of safely managed
+        description_processing: *no_split_processing
+        unit: people
+        display:
+          numDecimalPlaces: 0
+        description_key:
+          - *drinking_water_rationale
+          - *no_split_desc
+          - *basic_drinking_water_desc
+          - *improved_drinking_water_desc
+          - *data_sources
+          - *usage_vs_access
       wat_imp_pop:
         title: |-
           {definitions.residence_pop} using improved drinking water
@@ -673,6 +721,22 @@ tables:
           - *basic_sanitation_desc
           - *improved_sanitation_desc
           - *safely_managed_sanitation_desc
+          - *data_sources
+          - *usage_vs_access
+      san_basal_no_split_pop:
+        title: |-
+          {definitions.residence_pop} using at least basic sanitation (no split available)
+        description_short: Number of people using [improved sanitation facilities](#dod:improved-sanitation) that are not shared with other households, for countries where the JMP doesn't report safely managed and basic sanitation separately.
+        description_from_producer: Use of improved sanitation facilities not shared with other households, inclusive of safely managed
+        description_processing: *no_split_processing
+        unit: people
+        display:
+          numDecimalPlaces: 0
+        description_key:
+          - *sanitation_rationale
+          - *no_split_desc
+          - *basic_sanitation_desc
+          - *improved_sanitation_desc
           - *data_sources
           - *usage_vs_access
       san_fst_sm_pop:
