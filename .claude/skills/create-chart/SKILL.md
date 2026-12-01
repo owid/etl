@@ -216,6 +216,11 @@ STAGING=1 .venv/bin/etlr viz://chart/{namespace}/latest/{short_name} --grapher -
 The staging server must already have the indicators, so push the branch once first. Its build rewrites the
 chart from the committed file on every push, so commit what you want to keep.
 
+**After every edit to a chart or multidim on a branch that has a staging server, publish it there** with the
+command above (with or without `--watch`) before reporting the edit, also after a commit and push: the
+push's build takes minutes, so until it finishes the user reviews the old version. If the edit adds
+indicators, upsert them first with `STAGING=1 .venv/bin/etlr grapher://grapher/<path> --grapher --only`.
+
 On success the step prints where to look:
 
 - single chart: `admin_url=http://staging-site-<branch>/admin/charts/<id>/edit`
