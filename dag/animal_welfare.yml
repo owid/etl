@@ -114,8 +114,8 @@ steps:
   viz://chart/animal_welfare/latest/animals_killed:
     - data://grapher/animal_welfare/2026-11-25/animals_used_for_food
 
-  # Live animals.
-  viz://chart/animal_welfare/latest/live_animals:
+  # Live farmed animals.
+  viz://chart/animal_welfare/latest/live_farmed_animals:
     - data://grapher/animal_welfare/2026-11-25/animals_used_for_food
 
   # Animal welfare laws.

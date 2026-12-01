@@ -1,4 +1,4 @@
-"""Create the multidim of live animals."""
+"""Create the multidim of live farmed animals."""
 
 from etl.helpers import PathFinder
 
