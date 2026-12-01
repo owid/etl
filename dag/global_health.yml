@@ -106,6 +106,46 @@ steps:
   viz://chart/who/latest/universal_health_coverage_index:
     - data://grapher/who/2026-05-22/gho
 
+  # Deaths, DALYs and life expectancy.
+  viz://chart/un/latest/number_of_deaths:
+    - data://grapher/un/2024-07-12/un_wpp
+  viz://chart/who/latest/number_of_deaths_who:
+    - data://grapher/who/2024-07-30/ghe
+  viz://chart/ihme_gbd/latest/number_of_deaths_gbd:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/who/latest/crude_death_rate_the_share_of_the_population_that_dies_each_year_who:
+    - data://grapher/who/2024-07-30/ghe
+  viz://chart/un/latest/crude_death_rate_the_share_of_the_population_that_dies_per_year:
+    - data://grapher/un/2024-07-12/un_wpp
+  viz://chart/ihme_gbd/latest/crude_death_rate_the_share_of_the_population_that_dies_each_year_gbd:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/age_standardized_deaths_from_all_causes:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/who/latest/burden_of_disease_who:
+    - data://grapher/who/2024-07-30/ghe
+  viz://chart/ihme_gbd/latest/burden_of_disease:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_dalys
+  viz://chart/who/latest/total_disease_burden_who:
+    - data://grapher/who/2024-07-30/ghe
+  viz://chart/ihme_gbd/latest/total_disease_burden:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_dalys
+  viz://chart/ihme_gbd/latest/dalys_rate_from_all_causes:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_dalys
+  viz://chart/oecd/latest/life_expectancy_at_birth_oecd:
+    - data://grapher/oecd/2023-10-11/life_expectancy_birth
+  viz://chart/demography/latest/life_expectancy:
+    - data://grapher/demography/2025-10-22/life_expectancy
+  viz://chart/un/latest/life_expectancy_unwpp:
+    - data://grapher/un/2024-07-12/un_wpp
+  viz://chart/who/latest/life_expectancy_at_birth_who_gho:
+    - data://grapher/who/2026-05-22/gho
+  viz://chart/demography/latest/life_expectation_at_birth_by_sex:
+    - data://grapher/demography/2025-10-22/life_expectancy
+  viz://chart/demography/latest/life_expectancy_at_different_ages:
+    - data://grapher/demography/2025-10-22/life_expectancy
+  viz://chart/who/latest/healthy_life_expectancy_at_birth:
+    - data://grapher/who/2026-05-22/gho
+
   # The explorer.
   viz://chart/health/latest/global_health:
     - viz://chart/un/latest/child_mortality_igme
@@ -154,3 +194,22 @@ steps:
     - viz://chart/worldbank_wdi/latest/share_of_out_of_pocket_expenditure_on_healthcare
     - viz://chart/worldbank_wdi/latest/healthcare_access_quality_un
     - viz://chart/who/latest/universal_health_coverage_index
+    - viz://chart/un/latest/number_of_deaths
+    - viz://chart/who/latest/number_of_deaths_who
+    - viz://chart/ihme_gbd/latest/number_of_deaths_gbd
+    - viz://chart/who/latest/crude_death_rate_the_share_of_the_population_that_dies_each_year_who
+    - viz://chart/un/latest/crude_death_rate_the_share_of_the_population_that_dies_per_year
+    - viz://chart/ihme_gbd/latest/crude_death_rate_the_share_of_the_population_that_dies_each_year_gbd
+    - viz://chart/ihme_gbd/latest/age_standardized_deaths_from_all_causes
+    - viz://chart/who/latest/burden_of_disease_who
+    - viz://chart/ihme_gbd/latest/burden_of_disease
+    - viz://chart/who/latest/total_disease_burden_who
+    - viz://chart/ihme_gbd/latest/total_disease_burden
+    - viz://chart/ihme_gbd/latest/dalys_rate_from_all_causes
+    - viz://chart/oecd/latest/life_expectancy_at_birth_oecd
+    - viz://chart/demography/latest/life_expectancy
+    - viz://chart/un/latest/life_expectancy_unwpp
+    - viz://chart/who/latest/life_expectancy_at_birth_who_gho
+    - viz://chart/demography/latest/life_expectation_at_birth_by_sex
+    - viz://chart/demography/latest/life_expectancy_at_different_ages
+    - viz://chart/who/latest/healthy_life_expectancy_at_birth
