@@ -86,12 +86,6 @@ these corrections in the matches.
 
 It writes one **`mapping.json`** per explorer. That is the file you paste in step 4.
 
-A run folder from an older version of the skill also holds an `admin_bulk_payload.json`, and
-its `mapping.json` still has the blank dimension values that a view leaves unset. A blank never
-matches a real URL, so those views would quietly land on the MDIM's default view instead of the
-one you mapped them to. The preflight blocks such a folder: re-run the build step and it writes
-a `mapping.json` you can paste.
-
 The skill also sweeps the site for everything pointing at the explorer, which is step 2.
 
 ### 2. Replace the references in articles
