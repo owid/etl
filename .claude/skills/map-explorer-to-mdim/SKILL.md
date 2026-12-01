@@ -344,7 +344,8 @@ therefore checks it three ways:
 - the **catch-all** against the MDIM `build_mapping.py` would pick from this run's
   `mapping_rules.py` (`DEFAULT_MDIM`, or else the MDIM with the most resolved views in
   `mapping_proposal.csv`). No reviewed file records the catch-all, so a changed `DEFAULT_MDIM`
-  with no rebuild would otherwise go unnoticed.
+  with no rebuild would otherwise go unnoticed. A `mapping.json` with no catch-all at all is
+  blocked too, since the build always writes one.
 
 The reference gate is bound to live state the same way. `audit_references.py` records a
 `referenceDigests` entry per explorer in `references_manifest.json`; preflight re-runs the sweep

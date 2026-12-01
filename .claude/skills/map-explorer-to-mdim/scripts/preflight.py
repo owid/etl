@@ -263,7 +263,12 @@ def catch_all_matches_build(run: dict) -> tuple[str, str]:
     """
     target = (run["payload"].get("catchAll") or {}).get("target")
     if not target:
-        return OK, ""  # a missing catch-all gets its own warning below
+        # build_mapping.py always writes one, so its absence means a hand edit or another run.
+        return BLOCKER, (
+            "MISSING CATCH-ALL — mapping.json has no catchAll target, but build_mapping.py always writes one. "
+            "The bare explorer URL and every unresolved view would keep serving the explorer. Re-run "
+            "build_mapping.py and re-review before applying."
+        )
     rules_path, proposal_path = run["dir"] / "mapping_rules.py", run["dir"] / "mapping_proposal.csv"
     if not (rules_path.exists() and proposal_path.exists()):
         return (
