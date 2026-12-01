@@ -1,5 +1,15 @@
 definitions:
   common:
+    description_key: |-
+      How much greenhouse gas the world will emit in the coming decades is unknown. It depends on what people around the world do now and in the future. The Shared Socioeconomic Pathways (SSPs) are scenarios that cover a range of possible futures, and climate researchers in the Intergovernmental Panel on Climate Change (IPCC) use them in their models. The SSPs don't tell us what the world will look like, but what it could look like.
+
+      The scenarios differ in their assumptions about population growth, economic growth, urbanization, trade, energy, and agriculture in the coming decades. These assumptions determine how much greenhouse gas each scenario emits, which in turn shapes the future climate.
+
+      SSP1 is the most positive scenario for both human development and the environment: education and health keep improving, poverty falls sharply, global inequality shrinks, and the world moves in a much more sustainable direction. SSP5 is similarly optimistic about human development, but achieves it through a large growth in fossil fuels, which keeps harming the environment. SSP3 and SSP4 are pessimistic about development: SSP3 describes a world divided by nationalism, and SSP4 a world of large and growing inequalities. SSP2 sits in the middle: progress is slow and unequal, but not as slow or divided as in SSP3 and SSP4.
+
+      Each SSP has variants built to reach a particular climate target by 2100. The target is a level of radiative forcing, which measures the difference between incoming and outgoing energy in Earth's climate system. The number in a scenario's name is that target, in watts per square meter. For example, "SSP1 - 2.6" has the same population and economic growth as SSP1, but reaches a radiative forcing of 2.6 watts per square meter. "Baseline" scenarios assume no new climate policies beyond those in place when the scenarios were developed.
+
+      Reaching a target under the same socioeconomic conditions means that something else has to change to cut emissions: for example, a global carbon price, lower energy use thanks to better efficiency, more nuclear energy, or much more carbon capture and storage. For some SSPs, these changes would have to be extreme. In SSP5, the path with the most fossil fuels, reaching the targets would need a very high carbon price and a lot of carbon capture and storage.
     display:
       entityAnnotationsMap: |-
         SSP1 - 1.9: Sustainability - Taking the Green Road
@@ -103,7 +113,7 @@ tables:
         unit: tonnes
         short_unit: t
       ch4_per_capita:
-        title: Methane emisisons per capita
+        title: Methane emissions per capita
         unit: tonnes per person
         short_unit: t
       emissions_n2o:
