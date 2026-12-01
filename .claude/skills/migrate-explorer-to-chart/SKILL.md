@@ -255,7 +255,9 @@ they queue goes out:
    - `read_doc` the doc (a large one is saved to a file);
    - `scripts/gdoc_suggestions.py --doc <that file> --references <review>/references_full.json
      --out <requests.json>` builds the requests: a URL written as text is replaced, a link
-     target is restyled to the new URL with its text kept. It lists any reference it can't find;
+     target is restyled to the new URL with its text kept (a guided-chart `#guide:` link keeps its
+     prefix). Unpublished drafts are included, since they publish whatever links they hold. It
+     lists any reference it can't find;
    - `update_doc` with those requests and `writeControl: {"requiredRevisionId": <from the
      file>, "writeMode": "SUGGEST"}`. A revision mismatch means the doc changed since the read:
      read it again. Never send without `"writeMode": "SUGGEST"`: the default edits the doc.
@@ -302,6 +304,11 @@ rebuild the review page with `--stage retire`. Then refresh the count of links t
 corrected (old explorer links that showed the wrong view): run
 `scripts/link_repairs_report.py --root ai` from the worktree whose `ai/` links every review folder,
 and republish `ai/link_repairs_report.html` to the same report page, so its link stays the same.
+Its "Dead links" section lists links that open a view other than the one meant, from a browser check:
+`scripts/check_link_landings.py --review <review> --multidim-url <multidim page>` opens each old
+link on the live explorer and its new link on the multidim, and compares the chart titles. Run it
+before the swap (the multidim's admin preview while it is unpublished): a link it still lists as
+dead after the swap needs a hand-made URL.
 
 ## Report
 

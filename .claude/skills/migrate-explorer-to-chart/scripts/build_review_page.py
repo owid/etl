@@ -119,6 +119,16 @@ def classify(pairs: list[dict], notes: dict) -> None:
         p["verdict"] = "differs" if visible else ("config" if other else "match")
 
 
+def reference_key(r: dict) -> tuple:
+    """What identifies a reference across scans: where it is, the old URL and the link text.
+
+    A repo reference is keyed by its file without the line number (`path:123` -> `path`), so an edit
+    that only moves the line doesn't read as a swap.
+    """
+    where = re.sub(r":\d+$", "", r["where"]) if r["surface"].startswith("Repo:") else r["where"]
+    return (where, r["old_url"], r.get("link_text"))
+
+
 def render_page(review: Path, live: bool = False) -> str:
     """The page for one review folder, from the inputs recorded in its `review.json`."""
     cfg = json.loads((review / "review.json").read_text())
@@ -130,7 +140,7 @@ def render_page(review: Path, live: bool = False) -> str:
     base_path = review / "references_baseline.json"
     if base_path.exists():
         # Keyed without the surface label, so relabelling a row in the scanner doesn't read as a swap.
-        key = lambda r: (r["where"], r["old_url"], r.get("link_text"))  # noqa: E731
+        key = reference_key
         now = {key(r): r for r in refs["references"]}
         base = json.loads(base_path.read_text())["references"]
         for i, r in enumerate(base):

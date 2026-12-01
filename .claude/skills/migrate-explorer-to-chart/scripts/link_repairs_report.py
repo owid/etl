@@ -24,6 +24,9 @@ import re
 from collections import Counter
 from datetime import datetime
 from pathlib import Path
+from urllib.parse import parse_qsl, urlparse
+
+from build_review_page import reference_key
 
 # Surfaces a reader never sees: private WordPress copies, unused blocks, drafts, repo code.
 HIDDEN_SURFACES = (
@@ -50,6 +53,56 @@ CATEGORIES = [
 ]
 
 
+# Query parameters grapher reads itself; any other parameter on a multidim URL that isn't a dimension slug
+# is left over from the explorer URL and ignored.
+GRAPHER_PARAMS = {
+    "tab", "time", "country", "facet", "uniformYAxis", "hideControls", "stackMode", "zoomToSelection", "yScale",
+    "xScale", "endpointsOnly", "showSelectionOnlyInTable", "region", "mapSelect", "globe", "globeRotation",
+    "globeZoom", "overlay", "table", "showNoDataArea", "focus", "year",
+}
+
+
+def bare_title(title: str | None) -> str:
+    """A rendered chart title without the time span grapher appends to it."""
+    return re.sub(r"\s*((Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) )?\d{4}(–\d{4})?$", "", title or "").strip()
+
+
+def leftover_params(new_url: str) -> list[str]:
+    """Explorer-style parameters left on a multidim URL (e.g. when the old URL was cut short): grapher ignores them."""
+    return [k for k, _ in parse_qsl(urlparse(new_url or "").query) if k not in GRAPHER_PARAMS and not re.fullmatch(r"[a-z0-9_]+", k)]
+
+
+def dead_links(refs: list[dict], render: dict) -> list[dict]:
+    """References that show the wrong view: on the live explorer today, or still after the swap.
+
+    `render` maps (where, old_url) to a browser check of the old link on the live explorer and the new one on
+    the multidim (`render_check.json`, written by check_link_landings.py). Without it, only links whose new URL
+    carries leftover explorer parameters are listed.
+    """
+    out = []
+    for r in refs:
+        rc = render.get((r["where"], r["old_url"]))
+        # A catch-all that still carries explorer parameters: the scan couldn't read the old URL (e.g. cut short).
+        left = leftover_params(r.get("new_url")) if r.get("match") == "catch-all (no params)" else []
+        repaired = r.get("match", "").startswith("view, after repairing")
+        differs = bool(rc and rc.get("old_title") and rc.get("new_title") and bare_title(rc["old_title"]) != bare_title(rc["new_title"]))
+        if left:
+            status = "still dead after the swap"
+        elif differs and repaired:
+            status = "dead today, fixed by the swap"
+        elif differs:
+            status = "lands on another view after the swap"
+        else:
+            continue
+        out.append({
+            "where": r["where"], "surface": r["surface"], "how": r.get("how"), "old_url": r["old_url"],
+            "new_url": r.get("new_url"), "status": status, "leftover": left, "repairs": r.get("repairs") or [],
+            "old_title": bare_title(rc.get("old_title")) if rc else None,
+            "new_title": bare_title(rc.get("new_title")) if rc else None,
+        })
+    return out
+
+
 def is_visible(surface: str) -> bool:
     return not surface.startswith(HIDDEN_SURFACES)
 
@@ -63,7 +116,7 @@ def load_refs(folder: Path) -> tuple[list[dict], str | None, datetime | None]:
     base, full = folder / "references_baseline.json", folder / "references_full.json"
     if not base.exists() and not full.exists():
         return [], None, None
-    key = lambda r: (r["where"], r["old_url"], r.get("link_text"))  # noqa: E731
+    key = reference_key
     latest = {key(r): r for r in json.loads(full.read_text())["references"]} if full.exists() else {}
     if base.exists():
         refs = [latest.get(key(r), r) for r in json.loads(base.read_text())["references"]]
@@ -100,6 +153,8 @@ def build(root: Path) -> dict:
         slug = folder.name.removesuffix("-review")
         cfg = json.loads((folder / "review.json").read_text()) if (folder / "review.json").exists() else {}
         refs, source, scanned = load_refs(folder)
+        rc_file = folder / "render_check.json"
+        render_check = {(x["where"], x["old_url"]): x for x in json.loads(rc_file.read_text())} if rc_file.exists() else {}
         visible = [r for r in refs if is_visible(r["surface"])]
         hidden = [r for r in refs if not is_visible(r["surface"])]
         if scanned is None:
@@ -126,12 +181,15 @@ def build(root: Path) -> dict:
                 "visible": summarize(visible),
                 "hidden": summarize(hidden),
                 "examples": examples,
+                "browser_checked": bool(render_check),
+                "dead": dead_links(visible, render_check),
+                "dead_hidden": len(dead_links(hidden, render_check)),
             }
         )
     for m in status.get("migrated_without_review", []):
         explorers.append({"slug": m["slug"], "migrated": True, "stage": "retire", "source": None, "scanned": None,
                           "coverage": "not scanned (migrated before review pages)", "visible": summarize([]),
-                          "hidden": summarize([]), "examples": []})
+                          "hidden": summarize([]), "examples": [], "browser_checked": False, "dead": [], "dead_hidden": 0})
     explorers.sort(key=lambda e: (not e["migrated"], e["slug"]))
 
     def total(group: list[dict], part: str) -> dict:
@@ -158,6 +216,44 @@ def build(root: Path) -> dict:
 
 def pct(a: int, b: int) -> str:
     return f"{100 * a / b:.0f}%" if b else "—"
+
+
+def render_dead(data: dict) -> str:
+    e = html.escape
+    checked = [x for x in data["explorers"] if x["browser_checked"]]
+    if not checked and not any(x["dead"] for x in data["explorers"]):
+        return ""
+    cls = {"still dead after the swap": "bad", "lands on another view after the swap": "bad", "dead today, fixed by the swap": "ok"}
+    blocks = []
+    for x in data["explorers"]:
+        if not x["browser_checked"] and not x["dead"]:
+            continue
+        items = sorted(x["dead"], key=lambda d: (d["status"] == "dead today, fixed by the swap", d["where"]))
+        head = (f"<h3>{e(x['slug'])} <span class='muted'>· {len(x['dead'])} dead of {x['visible']['naming_a_view']} "
+                f"links that name a view{'' if x['browser_checked'] else ' (not checked in a browser)'}"
+                f"{f', plus {x['dead_hidden']} in hidden copies' if x['dead_hidden'] else ''}</span></h3>")
+        if not items:
+            blocks.append(head + "<p class='muted' style='margin:0'>Every link shows the same view on the explorer today and on the multidim.</p>")
+            continue
+        cards = []
+        for d in items:
+            seen = ""
+            if d["old_title"] is not None and not d["leftover"]:
+                seen = (f"<div class='seen'><span>Explorer today</span><b>{e(d['old_title'] or '—')}</b></div>"
+                        f"<div class='seen'><span>After swap</span><b>{e(d['new_title'] or '—')}</b></div>")
+            note = f"<div class='note'>Ignored on the multidim: {e(', '.join(d['leftover']))} (the old URL was cut short)</div>" if d["leftover"] else ""
+            cards.append(
+                f"<div class='ex'><div class='exh'><span class='pill {cls[d['status']]}'>{e(d['status'])}</span> "
+                f"<b>{e(d['where'])}</b> · {e(d['surface'])}</div>{seen}{note}"
+                f"<div class='url old'><span>Old</span><code>{e(d['old_url'])}</code></div>"
+                f"<div class='url new'><span>New</span><code>{e(d['new_url'] or '')}</code></div></div>"
+            )
+        blocks.append(head + "".join(cards))
+    return f"""<section>
+<h2>Dead links</h2>
+<p class="muted" style="margin:0">A link is dead when it opens a view other than the one its author meant. Mostly the explorer misreads a renamed label (“Gas or Warming” after the dimension became “Gas or warming”) and falls back to its default; the swap to the multidim fixes those. Red ones stay wrong after the swap and need a hand-made link. Checked by opening each old link on the live explorer and each new one on the multidim in a browser and comparing the chart titles; published surfaces only.</p>
+{''.join(blocks)}
+</section>"""
 
 
 def render(data: dict) -> str:
@@ -216,15 +312,15 @@ def render(data: dict) -> str:
 :root {{
   --bg: #f6f7f9; --panel: #ffffff; --fg: #1b2330; --muted: #5d6878; --line: #dde2ea;
   --accent: #1f5fbf; --accent-soft: #e3ecfa; --ok: #1d7a4c; --ok-soft: #e1f2e9; --wip: #8a5a00; --wip-soft: #fbefd6;
-  --old: #a3361f; --font-display: "Space Grotesk", "IBM Plex Sans", system-ui, sans-serif;
+  --old: #a3361f; --bad-soft: #f8e1dc; --font-display: "Space Grotesk", "IBM Plex Sans", system-ui, sans-serif;
   --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif; --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }}
 @media (prefers-color-scheme: dark) {{ :root:not([data-theme="light"]) {{
   --bg: #12161d; --panel: #1a2029; --fg: #e3e8ef; --muted: #98a3b3; --line: #2c3542;
-  --accent: #79a8f0; --accent-soft: #1d2b42; --ok: #6fcf9b; --ok-soft: #173326; --wip: #e5b45a; --wip-soft: #3a2d12; --old: #ef8b74; color-scheme: dark; }} }}
+  --accent: #79a8f0; --accent-soft: #1d2b42; --ok: #6fcf9b; --ok-soft: #173326; --wip: #e5b45a; --wip-soft: #3a2d12; --old: #ef8b74; --bad-soft: #3d1f19; color-scheme: dark; }} }}
 :root[data-theme="dark"] {{
   --bg: #12161d; --panel: #1a2029; --fg: #e3e8ef; --muted: #98a3b3; --line: #2c3542;
-  --accent: #79a8f0; --accent-soft: #1d2b42; --ok: #6fcf9b; --ok-soft: #173326; --wip: #e5b45a; --wip-soft: #3a2d12; --old: #ef8b74; color-scheme: dark; }}
+  --accent: #79a8f0; --accent-soft: #1d2b42; --ok: #6fcf9b; --ok-soft: #173326; --wip: #e5b45a; --wip-soft: #3a2d12; --old: #ef8b74; --bad-soft: #3d1f19; color-scheme: dark; }}
 body {{ background: var(--bg); color: var(--fg); font: 15px/1.55 var(--font-body); }}
 .wrap {{ max-width: 980px; margin: 0 auto; padding-block: 32px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 36px; }}
 h1, h2 {{ font-family: var(--font-display); text-wrap: balance; margin: 0; }}
@@ -247,6 +343,10 @@ td.strong {{ font-weight: 600; color: var(--accent); }}
 .note {{ color: var(--wip); font-size: .78rem; }}
 .pill {{ display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: .75rem; white-space: nowrap; }}
 .pill.ok {{ background: var(--ok-soft); color: var(--ok); }} .pill.wip {{ background: var(--wip-soft); color: var(--wip); }}
+.pill.bad {{ background: var(--bad-soft); color: var(--old); }}
+h3 {{ font: 600 1rem var(--font-display); margin: 8px 0 0; }}
+.seen {{ display: grid; grid-template-columns: 7.5em minmax(0, 1fr); gap: 8px; font-size: .86rem; }}
+.seen span {{ font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); padding-top: 2px; }}
 .bar {{ display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(80px, 1fr) 3ch; gap: 12px; align-items: center; }}
 .bl {{ display: grid; min-width: 0; }} .bl span {{ color: var(--muted); font-size: .82rem; }}
 .track {{ height: 10px; background: var(--accent-soft); border-radius: 5px; overflow: hidden; }}
@@ -277,6 +377,7 @@ td.strong {{ font-weight: 600; color: var(--accent); }}
 </div>
 <p class="muted" style="margin:0">Counts only what readers see: published articles, topic pages and data insights, site redirects, chart and indicator text, featured metrics. Private WordPress copies, unpublished drafts and code add another {h['corrected']} corrected references. Including explorers still being migrated: {a['corrected']} corrected of {a['naming_a_view']} references that name a view.</p>
 </section>
+{render_dead(data)}
 <section>
 <h2>By explorer</h2>
 <div class="tablebox"><table>
