@@ -191,6 +191,10 @@ CITATION_FIXES = [(word, word.replace("?", "-")) for word in HYPHENATED] + [
     ("eremita?:", "eremita:"),
 ]
 
+# Populations whose trap-day units the cleaned file turns into trap-nights.
+# NOTE: When the cleaned file is updated, check whether it still does this, and update or drop the relabeling.
+N_TRAP_DAYS_RELABELED = 32
+
 # Values of the species photo table.
 IMAGE_SOURCES = {"inaturalist", "commons"}
 
@@ -270,9 +274,16 @@ def sanity_check_cleaned(tb_populations: Table, tb_cleaned: Table, tb_measures: 
 
 def keep_cleaned(tb_populations: Table, tb_values: Table, tb_cleaned: Table) -> tuple[Table, Table]:
     """Keep the populations in the cleaned file (those in LPR2026), with its units and locations."""
-    # TODO: The cleaned file turns "Individuals per 100 trap-days" into "Individuals per 100 trap-nights" (6
-    #  populations), while other trap-day units stay trap-days. Check with whoever prepared the file whether this is
-    #  deliberate. We keep it as given for now.
+    # The cleaned file turns some of the source's trap-day units into trap-nights, but not others. Keep what the source
+    # says: put back "trap-days" wherever the source's unit has days and no nights.
+    raw_units = tb_cleaned["units_raw"].astype(str).str.lower()
+    says_days = raw_units.str.contains("day") & ~raw_units.str.contains("night")
+    to_days = says_days & tb_cleaned["units"].astype(str).str.contains("trap-nights")
+    assert to_days.sum() == N_TRAP_DAYS_RELABELED, (
+        f"Expected {N_TRAP_DAYS_RELABELED} trap-day units turned into trap-nights, found {to_days.sum()}."
+    )
+    tb_cleaned["units"] = tb_cleaned["units"].astype(str)
+    tb_cleaned.loc[to_days, "units"] = tb_cleaned.loc[to_days, "units"].str.replace("trap-nights", "trap-days")
     tb_cleaned = tb_cleaned[list(CLEANED_COLUMNS)].rename(columns=CLEANED_COLUMNS)
     # Every population kept is in LPR2026 and none is a replicate, so these flags say nothing any more.
     tb_populations = tb_populations.drop(columns=["units", "location", "replicate", "included_in_lpr2026"])
