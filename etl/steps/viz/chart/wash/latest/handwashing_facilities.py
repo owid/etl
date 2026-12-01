@@ -7,13 +7,42 @@ from etl.helpers import PathFinder
 # Get paths and naming conventions for current step.
 paths = PathFinder(__file__)
 
-# Service-level choice slug -> JMP indicator code, whether a higher value is good, and whether the
-# "number of people not using" indicator exists for it. Shares with limited or no facilities go above
-# 90% in some countries, so the bad levels use the full 0-100% scale.
+# Service-level choice slug -> JMP indicator code, whether a higher value is good, whether the "number of
+# people not using" indicator exists for it, and the phrase and definition used in its urban vs. rural WYSK.
+# Shares with limited or no facilities go above 90% in some countries, so the bad levels use the full 0-100%
+# scale. Definitions follow the JMP hygiene ladder (https://washdata.org/topics/hygiene).
 LEVELS = {
-    "basic": {"code": "hyg_bas", "good": True, "has_without": True},
-    "limited": {"code": "hyg_lim", "good": False, "map_share_bad": MAP_SHARE_GOOD},
-    "no_facility": {"code": "hyg_nfac", "good": False, "map_share_bad": MAP_SHARE_GOOD},
+    "basic": {
+        "code": "hyg_bas",
+        "good": True,
+        "has_without": True,
+        "phrase": "have basic handwashing facilities",
+        "definition": "Having basic handwashing facilities means that people have a handwashing facility at home with soap and water.",
+    },
+    "limited": {
+        "code": "hyg_lim",
+        "good": False,
+        "map_share_bad": MAP_SHARE_GOOD,
+        "phrase": "have limited handwashing facilities",
+        "definition": "Having limited handwashing facilities means that people have a handwashing facility at home that lacks soap, water, or both.",
+    },
+    "no_facility": {
+        "code": "hyg_nfac",
+        "good": False,
+        "map_share_bad": MAP_SHARE_GOOD,
+        "phrase": "have no handwashing facility",
+        "definition": "Having no handwashing facility means that there is no handwashing facility at home.",
+    },
+}
+
+# Bullets shared by all urban vs. rural scatter views. There is no use vs. access bullet: the JMP measures
+# handwashing facilities by whether they are available at home.
+SCATTER = {
+    "rationale": "Washing hands with soap and water is one of the most effective ways to prevent the spread of infectious diseases such as diarrhea and respiratory infections.",
+    "service": "hygiene service",
+    "closing": [
+        "This data is provided by the WHO/UNICEF Joint Monitoring Programme for Water Supply, Sanitation and Hygiene (JMP). They compile data from nationally representative household surveys and censuses, administrative data, and service provider data. To learn more, see the [JMP Methodology](https://washdata.org/topics/methods/data-sources).",
+    ],
 }
 
 # The comparison view stacks the three rungs of the ladder, which add up to 100%.
@@ -58,6 +87,7 @@ def run() -> None:
         palette_share_good="GnBu",
         palette_number_good="Purples",
         comparison=COMPARISON,
+        scatter=SCATTER,
     )
 
     # Create the multidim.

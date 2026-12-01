@@ -40,6 +40,7 @@ def build_views(
     palette_share_good: str,
     palette_number_good: str,
     comparison: dict[str, Any],
+    scatter: dict[str, Any],
 ) -> list[dict[str, Any]]:
     """Build every view of a WASH multidim.
 
@@ -48,7 +49,8 @@ def build_views(
     stacked in the "Comparison across levels" view (they must add up to 100%), each with its legend name
     and color, plus the view's FAUST and metadata.
 
-    Each level also gets an "Urban vs. rural" scatter of its share, with one dot per country.
+    Each level also gets an "Urban vs. rural" scatter of its share, with one dot per country. Its WYSK is
+    assembled from `scatter` (the resource's bullets) and the level's `phrase` and `definition` in `levels`.
     """
     views = []
     for level, spec in levels.items():
@@ -84,6 +86,8 @@ def build_views(
         urban = f"{spec['code']}__residence_urban"
         rural = f"{spec['code']}__residence_rural"
         total = tb[f"{spec['code']}__residence_total"].metadata
+        title = f"{total.title} in urban vs. rural areas"
+        subtitle = f"{total.description_short} Countries above the dashed line have a higher share in urban areas than in rural areas."
         views.append(
             {
                 "dimensions": {"service_level": level, "residence": "urban_vs_rural", "metric": "share_of_population"},
@@ -93,9 +97,15 @@ def build_views(
                     # Color countries by continent.
                     "color": "regions#owid_region",
                 },
+                # The data page would otherwise show the urban indicator's metadata alone.
+                "metadata": {
+                    "description_short": subtitle,
+                    "description_key": scatter_description_key(scatter, spec),
+                    "presentation": {"title_public": title},
+                },
                 "config": {
-                    "title": f"{total.title} in urban vs. rural areas",
-                    "subtitle": f"{total.description_short} Countries above the dashed line have a higher share in urban areas than in rural areas.",
+                    "title": title,
+                    "subtitle": subtitle,
                     "chartTypes": ["ScatterPlot"],
                     "hasMapTab": False,
                     "tab": "chart",
@@ -160,6 +170,30 @@ def build_views(
             )
 
     return views
+
+
+def scatter_description_key(scatter: dict[str, Any], spec: dict[str, Any]) -> list[str]:
+    """Assemble the WYSK of an "Urban vs. rural" scatter view.
+
+    For example, for safely managed drinking water, `spec["phrase"]` is "use safely managed drinking water",
+    and the second bullet reads "This chart compares which share of people in rural regions use safely
+    managed drinking water with the share in urban regions."
+
+    The third bullet speaks of "this level of drinking water service" for a good level, and repeats the
+    phrase for a bad one ("practice open defecation"), where "use this level of service" reads oddly.
+    """
+    position = f"use this level of {scatter['service']}" if spec["good"] else spec["phrase"]
+    return [
+        scatter["rationale"],
+        f"This chart compares which share of people in rural regions {spec['phrase']} with the share in urban regions.",
+        "Each dot is a country. Its position on that chart shows which share of people in rural vs urban areas "
+        f"{position}. Countries above the dashed line have a higher share in urban areas than in rural areas. "
+        "Countries below it have a higher share in rural areas.",
+        spec["definition"],
+        f"The data source estimates {scatter['service']} in urban and rural areas separately. For some countries, "
+        "the data doesn't separate urban and rural areas, so these countries are not shown in this chart.",
+        *scatter["closing"],
+    ]
 
 
 def _stack_code(levels: dict[str, dict[str, Any]], key: str) -> str:

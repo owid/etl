@@ -7,16 +7,65 @@ from etl.helpers import PathFinder
 # Get paths and naming conventions for current step.
 paths = PathFinder(__file__)
 
-# Service-level choice slug -> JMP indicator code, whether a higher value is good, and whether the
-# "number of people not using" indicator exists for it.
+# Service-level choice slug -> JMP indicator code, whether a higher value is good, whether the "number of
+# people not using" indicator exists for it, and the phrase and definition used in its urban vs. rural WYSK.
+# Definitions follow the JMP drinking water ladder (https://washdata.org/topics/drinking-water).
 LEVELS = {
-    "safely_managed": {"code": "wat_sm", "good": True, "has_without": True},
-    "at_least_basic": {"code": "wat_basal", "good": True, "has_without": True},
-    "basic": {"code": "wat_bas", "good": True},
-    "limited": {"code": "wat_lim", "good": False},
-    "unimproved": {"code": "wat_unimp", "good": False},
-    "surface_water": {"code": "wat_ns", "good": False},
-    "improved": {"code": "wat_imp", "good": True, "has_without": True},
+    "safely_managed": {
+        "code": "wat_sm",
+        "good": True,
+        "has_without": True,
+        "phrase": "use safely managed drinking water",
+        "definition": "Safely managed drinking water means that water comes from an [improved source](#dod:improved-water-source) on the premises, is available when needed, and is free from fecal and priority chemical contamination.",
+    },
+    "at_least_basic": {
+        "code": "wat_basal",
+        "good": True,
+        "has_without": True,
+        "phrase": "use at least basic drinking water",
+        "definition": "At least basic drinking water means that water comes from an [improved source](#dod:improved-water-source) within a 30-minute round trip, including queuing. This includes safely managed drinking water.",
+    },
+    "basic": {
+        "code": "wat_bas",
+        "good": True,
+        "phrase": "use basic drinking water",
+        "definition": "Basic drinking water means that water comes from an [improved source](#dod:improved-water-source) within a 30-minute round trip, including queuing, but doesn't meet all the conditions for safely managed drinking water.",
+    },
+    "limited": {
+        "code": "wat_lim",
+        "good": False,
+        "phrase": "use limited drinking water",
+        "definition": "Limited drinking water means that water comes from an [improved source](#dod:improved-water-source) that takes more than 30 minutes to collect, there and back, including queuing.",
+    },
+    "unimproved": {
+        "code": "wat_unimp",
+        "good": False,
+        "phrase": "use unimproved drinking water",
+        "definition": "Unimproved drinking water means that water comes from an unprotected dug well or an unprotected spring.",
+    },
+    "surface_water": {
+        "code": "wat_ns",
+        "good": False,
+        "phrase": "use surface water for drinking",
+        "definition": "Surface water means that drinking water is taken directly from a river, dam, lake, pond, stream, canal, or irrigation canal.",
+    },
+    "improved": {
+        "code": "wat_imp",
+        "good": True,
+        "has_without": True,
+        "phrase": "use an improved drinking water source",
+        "definition": "Improved drinking water sources are those that can deliver safe water because of how they are designed and built: piped water, boreholes or tubewells, protected dug wells, protected springs, rainwater, and packaged or delivered water. This includes safely managed, basic, and limited drinking water.",
+    },
+}
+
+# Bullets shared by all urban vs. rural scatter views.
+SCATTER = {
+    "rationale": "Easy and reliable access to drinking water is fundamental to human health and well-being. Improved drinking water sources reduce the risk of contamination and the spread of waterborne diseases.",
+    "service": "drinking water service",
+    "closing": [
+        "This data is provided by the WHO/UNICEF Joint Monitoring Programme for Water Supply, Sanitation and Hygiene (JMP). They compile data from nationally representative household surveys and censuses, administrative data, and service provider data. To learn more, see the [JMP Methodology](https://washdata.org/topics/methods/data-sources).",
+        'This data reflects actual service use, which is directly linked to health outcomes and can be consistently measured across countries using household surveys. It is possible to have access to water and sanitation infrastructure but not use it for daily needs. Therefore we refer to "use" or "using" rather than "access" to better reflect the underlying data.',
+    ],
 }
 
 # The comparison view stacks the five rungs of the ladder, which add up to 100%. Where the JMP doesn't split
@@ -68,6 +117,7 @@ def run() -> None:
         palette_share_good="YlGnBu",
         palette_number_good="PuBuGn",
         comparison=COMPARISON,
+        scatter=SCATTER,
     )
 
     # Create the multidim.
