@@ -44,25 +44,19 @@ definitions:
     colorScale: *gender_colors
     map:
       colorScale: *gender_colors
-  # Whether a woman has ever held the role: the indicator is 0 or 1, so it gets labeled bins on the map.
   yes_no_colors: &yes_no_colors
-    binningStrategy: manual
-    customNumericValues: [0, 0, 1]
-    customNumericColors:
-      - *color_man
-      - *color_woman
-    customNumericColorsActive: true
-    customNumericLabels:
-      - "No"
-      - "Yes"
-  # No timeline (Swimlane) here: it needs categorical values, and these indicators are 0/1 numbers.
+    customCategoryColors:
+      "No": *color_man
+      "Yes": *color_woman
+  # Whether a woman has ever held the role: a map, plus a strip per country showing each year.
   ever_country: &ever_country
     hasMapTab: true
     tab: map
-    chartTypes: []
+    chartTypes:
+      - Swimlane
+    colorScale: *yes_no_colors
     map:
       colorScale: *yes_no_colors
-      tooltipUseCustomLabels: true
   # Share of countries led by a man or a woman, stacked to 100%.
   by_year_region: &by_year_region
     chartTypes:
@@ -131,7 +125,7 @@ views:
     metadata:
       description_key:
         - When the head of state and head of government hold equal power, the head of government is considered the chief executive.
-        - The head of government is often the prime minister. The head of state is often the president or a constitutional monarch.
+        - The head of government is often the prime minister or chancellor (such as Germany's Angela Merkel). The head of state is often the president (such as Argentina's Cristina Fernández de Kirchner) or a constitutional monarch.
         - The appointment and dismissal of cabinet ministers can be an imperfect proxy for who is the most powerful political leader overall. For example, the head of state might have little power over the cabinet, but lots of influence over foreign policy or the passing of laws.
         - Because the gender is recorded on December 31 of each year, this data misses women who served only part of the year and left before then.
         - If the office is held by a group, V-Dem records the gender of who has the most power, or, if no one stands out, whether any member is a woman.
@@ -151,7 +145,7 @@ views:
     metadata:
       description_key:
         - When the head of state and head of government hold equal power, the head of government is considered the chief executive.
-        - The head of government is often the prime minister. The head of state is often the president or a constitutional monarch.
+        - The head of government is often the prime minister or chancellor (such as Germany's Angela Merkel). The head of state is often the president (such as Argentina's Cristina Fernández de Kirchner) or a constitutional monarch.
         - The appointment and dismissal of cabinet ministers can be an imperfect proxy for who is the most powerful political leader overall. For example, the head of state might have little power over the cabinet, but lots of influence over foreign policy or the passing of laws.
         - Because a woman counts if she held the office at any point during a year, this data includes women who served only part of the year.
         - If the office is held by a group, V-Dem records the gender of who has the most power, or, if no one stands out, whether any member is a woman.
@@ -182,7 +176,7 @@ views:
         title_public: Share of countries by gender of the chief executive
       description_key:
         - When the head of state and head of government hold equal power, the head of government is considered the chief executive.
-        - The head of government is often the prime minister. The head of state is often the president or a constitutional monarch.
+        - The head of government is often the prime minister or chancellor (such as Germany's Angela Merkel). The head of state is often the president (such as Argentina's Cristina Fernández de Kirchner) or a constitutional monarch.
         - The appointment and dismissal of cabinet ministers can be an imperfect proxy for who is the most powerful political leader overall. For example, the head of state might have little power over the cabinet, but lots of influence over foreign policy or the passing of laws.
         - Because the gender is recorded on December 31 of each year, this data misses women who served only part of the year and left before then.
         - If the office is held by a group, V-Dem records the gender of who has the most power, or, if no one stands out, whether any member is a woman.
@@ -217,7 +211,7 @@ views:
       description_short: Share of today's countries that have had a woman as chief executive by the end of the given year, and the share that have had one who was elected democratically.
       description_key:
         - When the head of state and head of government hold equal power, the head of government is considered the chief executive.
-        - The head of government is often the prime minister. The head of state is often the president or a constitutional monarch.
+        - The head of government is often the prime minister or chancellor (such as Germany's Angela Merkel). The head of state is often the president (such as Argentina's Cristina Fernández de Kirchner) or a constitutional monarch.
         - The appointment and dismissal of cabinet ministers can be an imperfect proxy for who is the most powerful political leader overall. For example, the head of state might have little power over the cabinet, but lots of influence over foreign policy or the passing of laws.
         - Because a woman counts if she held the office at any point during a year, this data includes women who served only part of the year.
         - If the office is held by a group, V-Dem records the gender of who has the most power, or, if no one stands out, whether any member is a woman.
@@ -241,7 +235,7 @@ views:
       note: Recorded on December 31 of each year.
     metadata:
       description_key:
-        - The head of government is often the prime minister.
+        - The head of government is often the prime minister or chancellor (such as Germany's Angela Merkel).
         - Because the gender is recorded on December 31 of each year, this data misses women who served only part of the year and left before then.
         - If the office is held by a group, V-Dem records the gender of who has the most power, or, if no one stands out, whether any member is a woman.
 
@@ -330,7 +324,7 @@ views:
       note: Recorded on December 31 of each year.
     metadata:
       description_key:
-        - The head of state is often the president or a constitutional monarch.
+        - The head of state is often the president (such as Argentina's Cristina Fernández de Kirchner) or a constitutional monarch.
         - Because the gender is recorded on December 31 of each year, this data misses women who served only part of the year and left before then.
         - If the office is held by a group, V-Dem records the gender of who has the most power, or, if no one stands out, whether any member is a woman.
 
