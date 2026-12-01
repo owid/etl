@@ -335,7 +335,8 @@ fingerprint check none the wiser (it validates the extraction, not the rules). P
 therefore checks it three ways:
 
 - the **source conditions** against `explorer_views.csv` + `_sources.json`, which catches an
-  extraction re-run with no rebuild;
+  extraction re-run with no rebuild. Every source, the catch-all's included, must also name the
+  extracted explorer, and the catch-all must carry no conditions;
 - the **targets** against `mapping_proposal.csv`, the file the review page is built from, which
   catches a hand edit or a file from another run — including one where only the *targets*
   changed, invisible to any source-side check. It compares what the endpoint routes on

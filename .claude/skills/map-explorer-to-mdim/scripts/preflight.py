@@ -149,9 +149,28 @@ def payload_binding(run: dict) -> tuple[str, str]:
     represented.add(())  # the catch-all constrains nothing, so it stands in for an all-empty row
     covered = {e.get("sourceViewId") for e in entries}
     absent = [i for i in sorted(grid) if i not in covered and tuple(sorted(grid[i].items())) not in represented]
-    if not (mismatched or unknown or absent):
+    # The endpoint routes each rule by its own `source.explorerSlug`, while this run is keyed by the
+    # top-level `explorer.slug`, so every source must name the extracted explorer. The catch-all
+    # must also constrain nothing, or the bare explorer URL would not match it.
+    slug = (run["sources"].get("explorer") or {}).get("slug")
+    wrong_slug = [e.get("sourceViewId") for e in entries if (e.get("source") or {}).get("explorerSlug") != slug]
+    catch_all = run["payload"].get("catchAll") or {}
+    bad_catch_all = bool(catch_all) and (
+        (catch_all.get("source") or {}).get("explorerSlug") != slug
+        or bool(strip_empty((catch_all.get("source") or {}).get("dimensions") or {}))
+    )
+    if run["payload"].get("explorer", {}).get("slug") != slug:
+        wrong_slug.insert(0, "explorer.slug")
+    if bad_catch_all:
+        wrong_slug.insert(0, "catchAll")
+    if not (mismatched or unknown or absent or wrong_slug):
         return OK, f"payload matches the {len(grid)}-view extraction beside it"
     parts = []
+    if wrong_slug:
+        parts.append(
+            f"{len(wrong_slug)} source(s) name an explorer other than {slug!r}, or the catch-all carries "
+            f"conditions (e.g. {wrong_slug[:5]})"
+        )
     if mismatched:
         parts.append(f"{len(mismatched)} entry(ies) carry dimensions the extraction does not (e.g. {mismatched[:5]})")
     if unknown:
