@@ -52,6 +52,29 @@ def test_inheritance_off_hides_indicator_config():
     assert masked_etl_edits({}, before, after, inheritance_enabled=True) == []
 
 
+def test_inheritance_off_shows_field_set_by_chart_etl_layer():
+    # An admin chart adopted into ETL: in production the ETL value is the indicator's, on staging the chart's own ETL
+    # layer sets it. That layer applies with inheritance off, so the chart shows the new value.
+    before = _etl({"selectedEntityNames": ["Africa", "Americas"]})
+    after = _etl(
+        {"selectedEntityNames": ["Africa", "Americas"]}, chart_config={"selectedEntityNames": ["World", "Americas"]}
+    )
+    assert masked_etl_edits({}, before, after, inheritance_enabled=False) == []
+    # An admin override of the same field still hides it.
+    assert masked_etl_edits({"selectedEntityNames": ["Asia"]}, before, after, inheritance_enabled=False) == [
+        "`selectedEntityNames` (set in the admin)"
+    ]
+
+
+def test_inheritance_off_still_hides_indicator_only_edit():
+    # The chart has its own ETL layer, but it doesn't set the field the indicator's config changed.
+    before = _etl({"note": "Old."}, chart_config={"title": "Chart title"})
+    after = _etl({"note": "New."}, chart_config={"title": "Chart title"})
+    assert masked_etl_edits({}, before, after, inheritance_enabled=False) == [
+        "`note` (inheritance is off for this chart)"
+    ]
+
+
 def test_admin_value_equal_to_new_etl_value_hides_nothing():
     # The same edit made in the admin and in ETL: the chart shows the new value either way.
     before = _etl({"title": "Old."}, description_short="Old.")
