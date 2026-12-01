@@ -203,10 +203,8 @@ def run() -> None:
             "Species photo": tb_images["image_id"],
         },
         update_period_days=ds.metadata.update_period_days,
+        non_redistributable=ds.metadata.non_redistributable,
     )
-    # Tell readers the data can't be downloaded or reused, as the data use policy forbids republishing it.
-    assert ds.metadata.non_redistributable, "The garden dataset should be marked non-redistributable."
-    feed_metadata["nonRedistributable"] = True
 
     #
     # Process data.
