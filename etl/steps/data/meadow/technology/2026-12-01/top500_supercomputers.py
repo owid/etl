@@ -19,8 +19,7 @@ def run() -> None:
     #
     # Process data.
     #
-    # Clean column names (convert to snake_case)
-
+    # Keep the rank, the list it belongs to, and its Rmax (in Gflop/s).
     tb = tb[["Rank", "list_year", "list_month", "RMax"]]
 
     # Improve tables format.
@@ -29,8 +28,8 @@ def run() -> None:
     #
     # Save outputs.
     #
-    # Initialize a new meadow dataset.
-    ds_meadow = paths.create_dataset(tables=tables, default_metadata=snap.metadata)
+    # Initialize a new meadow dataset, without repacking: float32 would round values like 1.809e9 to 1,808,999,936.
+    ds_meadow = paths.create_dataset(tables=tables, default_metadata=snap.metadata, repack=False)
 
     # Save meadow dataset.
     ds_meadow.save()

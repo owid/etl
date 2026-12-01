@@ -19,8 +19,8 @@ def run() -> None:
     #
     # Save outputs.
     #
-    # Initialize a new grapher dataset.
-    ds_grapher = paths.create_dataset(tables=[tb], default_metadata=ds_garden.metadata)
+    # Initialize a new grapher dataset, without repacking: float32 would round values like 1.809e9 to 1,808,999,936.
+    ds_grapher = paths.create_dataset(tables=[tb], default_metadata=ds_garden.metadata, repack=False)
 
     # Save grapher dataset.
     ds_grapher.save()

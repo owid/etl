@@ -42,8 +42,8 @@ def run() -> None:
     #
     # Save outputs.
     #
-    # Initialize a new garden dataset.
-    ds_garden = paths.create_dataset(tables=[tb_world], default_metadata=ds_meadow.metadata)
+    # Initialize a new garden dataset, without repacking: float32 would round values like 1.809e9 to 1,808,999,936.
+    ds_garden = paths.create_dataset(tables=[tb_world], default_metadata=ds_meadow.metadata, repack=False)
 
     # Save garden dataset.
     ds_garden.save()
