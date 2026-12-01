@@ -111,8 +111,9 @@ tables:
           title_public: *title_farmed_crustaceans
       live_animals: &live_animals
         title: &title_live_animals |-
-          Live <% if animal == "all_land_animals" %>farm animals<% elif animal == "laying_hens" %>laying hens<% elif animal == "milk_cattle" %>dairy cows<% elif animal == "other_rodents" %>rodents<% elif animal == "other_camelids" %>llamas and alpacas<% else %><< animal.replace("_", " ") >><% endif %><% if per_capita == "per_capita" %> per person<% endif %>
-        description_short: Number of animals alive at a given time of the year. This is different from the number of animals killed in a given year.
+          Live <% if animal == "all_land_animals" %>land animals<% elif animal == "laying_hens" %>laying hens<% elif animal == "milk_cattle" %>dairy cows<% elif animal == "other_rodents" %>rodents<% elif animal == "other_camelids" %>llamas and alpacas<% else %><< animal.replace("_", " ") >><% endif %><% if per_capita == "per_capita" %> per person<% endif %>
+        description_short: |-
+          Number of <% if animal == "all_land_animals" %>farmed land animals<% else %>animals<% endif %> alive at a given time of the year. This is different from the number of animals killed in a given year.
         description_processing: |-
           <% if animal == "all_land_animals" %>We add up all live land animals in FAO's data, except laying hens and dairy cows, which are already counted among chickens and cattle.<% endif %>
         processing_level: minor

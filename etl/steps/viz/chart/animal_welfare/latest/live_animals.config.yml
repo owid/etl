@@ -1,9 +1,9 @@
 grapher_schema: "012"
 
 title:
-  title: Live farm animals
+  title: Live farmed animals
   title_variant: ""
-slug: live-farm-animals
+slug: live-farmed-animals
 topic_tags:
   - Animal Welfare
 default_selection:
