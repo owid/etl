@@ -1,0 +1,69 @@
+"""Create the drinking water multidim from the WHO/UNICEF JMP household data."""
+
+from shared import build_views, sanity_check_stack
+
+from etl.helpers import PathFinder
+
+# Get paths and naming conventions for current step.
+paths = PathFinder(__file__)
+
+# Service-level choice slug -> JMP indicator code, whether a higher value is good, and whether the
+# "number of people not using" indicator exists for it.
+LEVELS = {
+    "safely_managed": {"code": "wat_sm", "good": True, "has_without": True},
+    "at_least_basic": {"code": "wat_basal", "good": True, "has_without": True},
+    "basic": {"code": "wat_bas", "good": True},
+    "limited": {"code": "wat_lim", "good": False},
+    "unimproved": {"code": "wat_unimp", "good": False},
+    "surface_water": {"code": "wat_ns", "good": False},
+    "improved": {"code": "wat_imp", "good": True, "has_without": True},
+}
+
+# The comparison view stacks the five rungs of the ladder, which add up to 100%.
+COMPARISON = {
+    "stack": {
+        "safely_managed": "Safely managed",
+        "basic": "Basic",
+        "limited": "Limited",
+        "unimproved": "Unimproved",
+        "surface_water": "Surface water",
+    },
+    "title": {
+        "share_of_population": "Drinking water service usage",
+        "number_using": "Number of people by drinking water service level",
+    },
+    "subtitle": {
+        "share_of_population": "Share of the population using five levels of drinking water services: [safely managed](#dod:water-safely-managed), [basic](#dod:water-basic), [limited](#dod:water-limited), [unimproved](#dod:water-unimproved), and [surface water](#dod:water-surface-water).",
+        "number_using": "Number of people using five levels of drinking water services: [safely managed](#dod:water-safely-managed), [basic](#dod:water-basic), [limited](#dod:water-limited), [unimproved](#dod:water-unimproved), and [surface water](#dod:water-surface-water).",
+    },
+    "description_key": [
+        "Easy and reliable access to drinking water is fundamental to human health and well-being. Improved drinking water sources reduce the risk of contamination and the spread of waterborne diseases.",
+        "The JMP ranks drinking water services on a ladder of five levels. Safely managed means water from an [improved source](#dod:improved-water-source) that is on premises, available when needed, and free from contamination. Basic means water from an improved source within a 30-minute round trip, including queuing. Limited means water from an improved source that takes longer than that to collect. Unimproved means water from an unprotected dug well or spring. Surface water means water taken directly from rivers, lakes, ponds, canals, or irrigation channels.",
+        "Each person is counted at one level only, so the five levels add up to the whole population.",
+        "This data is provided by the WHO/UNICEF Joint Monitoring Programme for Water Supply, Sanitation and Hygiene (JMP). They compile data from nationally representative household surveys and censuses, administrative data, and service provider data. To learn more, see the [JMP Methodology](https://washdata.org/topics/methods/data-sources).",
+        'This data reflects actual service use, which is directly linked to health outcomes and can be consistently measured across countries using household surveys. It is possible to have access to water infrastructure but not use it for daily needs. Therefore we refer to "use" or "using" rather than "access" to better reflect the underlying data.',
+    ],
+}
+
+
+def run() -> None:
+    # Load the grapher dataset.
+    ds = paths.load_dataset("household")
+    tb = ds.read("household")
+
+    # Check that the stacked levels add up to 100%.
+    sanity_check_stack(tb, LEVELS, list(COMPARISON["stack"]))
+
+    # Build all views from the ladder.
+    config = paths.load_config()
+    config["views"] = build_views(
+        tb,
+        levels=LEVELS,
+        palette_share_good="YlGnBu",
+        palette_number_good="PuBuGn",
+        comparison=COMPARISON,
+    )
+
+    # Create the multidim.
+    c = paths.create_chart(config=config)
+    c.save()

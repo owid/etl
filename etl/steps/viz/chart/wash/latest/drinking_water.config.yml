@@ -1,0 +1,84 @@
+grapher_schema: "012"
+title:
+  title: Drinking water
+  title_variant: ""
+slug: drinking-water
+topic_tags:
+  - Clean Water
+  - Clean Water & Sanitation
+default_selection:
+  - World
+  - Low-income countries
+  - Lower-middle-income countries
+  - Upper-middle-income countries
+  - High-income countries
+default_dimensions:
+  service_level: safely_managed
+  residence: total
+  metric: share_of_population
+definitions:
+  common_views:
+    - config:
+        originUrl: /clean-water
+        tab: map
+        hasMapTab: true
+        chartTypes:
+          - LineChart
+          - DiscreteBar
+        yAxis:
+          min: 0
+
+# Views are built in drinking_water.py from the JMP drinking water ladder.
+dimensions:
+  - slug: service_level
+    name: Service level
+    choices:
+      - slug: safely_managed
+        name: Safely managed
+        description: The highest level of service. Drinking water from an improved source on premises, available when needed and free from contamination.
+      - slug: at_least_basic
+        name: At least basic
+        description: Safely managed or basic service. Drinking water from an improved source within a 30-minute round trip, including queuing.
+      - slug: basic
+        name: Basic
+        description: Drinking water from an improved source within a 30-minute round trip, but not safely managed.
+      - slug: limited
+        name: Limited
+        description: Drinking water from an improved source more than a 30-minute round trip away.
+      - slug: unimproved
+        name: Unimproved
+        description: Drinking water from an unprotected dug well or spring.
+      - slug: surface_water
+        name: Surface water
+        description: The lowest level. Drinking water taken directly from rivers, lakes, ponds, canals or other surface water.
+      - slug: improved
+        name: Improved
+        description: Sources that can deliver safe water by their design, whatever the collection time.
+      - slug: comparison
+        name: Comparison across levels
+        description: All five levels of the ladder, from safely managed to surface water, stacked.
+    presentation:
+      type: dropdown
+  - slug: residence
+    name: Residence
+    choices:
+      - slug: total
+        name: Total
+      - slug: urban
+        name: Urban
+      - slug: rural
+        name: Rural
+    presentation:
+      type: toggle-buttons
+  - slug: metric
+    name: Metric
+    choices:
+      - slug: share_of_population
+        name: Share of population
+      - slug: number_using
+        name: Number of people using
+      - slug: number_not_using
+        name: Number of people not using
+    presentation:
+      type: toggle-buttons
+views: []

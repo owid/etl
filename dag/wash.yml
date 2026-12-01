@@ -14,7 +14,14 @@ steps:
   viz://explorer/wash/latest/water_and_sanitation:
     - data://grapher/wash/2025-12-08/household:
       - data://garden/wash/2025-12-08/household
-  viz://chart/wash/latest/water_and_sanitation:
+  #
+  # Drinking water, sanitation, and handwashing facilities — multidims authored in ETL.
+  #
+  viz://chart/wash/latest/drinking_water:
+    - data://grapher/wash/2025-12-08/household
+  viz://chart/wash/latest/sanitation:
+    - data://grapher/wash/2025-12-08/household
+  viz://chart/wash/latest/handwashing_facilities:
     - data://grapher/wash/2025-12-08/household
 
   # European Bathing Water Quality - European Environment Agency

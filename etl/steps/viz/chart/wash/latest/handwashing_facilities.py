@@ -1,0 +1,64 @@
+"""Create the handwashing facilities multidim from the WHO/UNICEF JMP household data."""
+
+from shared import MAP_SHARE_GOOD, build_views, sanity_check_stack
+
+from etl.helpers import PathFinder
+
+# Get paths and naming conventions for current step.
+paths = PathFinder(__file__)
+
+# Service-level choice slug -> JMP indicator code, whether a higher value is good, and whether the
+# "number of people not using" indicator exists for it. Shares with limited or no facilities go above
+# 90% in some countries, so the bad levels use the full 0-100% scale.
+LEVELS = {
+    "basic": {"code": "hyg_bas", "good": True, "has_without": True},
+    "limited": {"code": "hyg_lim", "good": False, "map_share_bad": MAP_SHARE_GOOD},
+    "no_facility": {"code": "hyg_nfac", "good": False, "map_share_bad": MAP_SHARE_GOOD},
+}
+
+# The comparison view stacks the three rungs of the ladder, which add up to 100%.
+COMPARISON = {
+    "stack": {
+        "basic": "Basic (with soap and water)",
+        "limited": "Limited (without soap or water)",
+        "no_facility": "No facility",
+    },
+    "title": {
+        "share_of_population": "Access to handwashing facilities",
+        "number_using": "Number of people by level of handwashing facilities",
+    },
+    "subtitle": {
+        "share_of_population": "Share of the population with [basic handwashing facilities](#dod:basic-handwashing) (with soap and water), [limited handwashing facilities](#dod:limited-handwashing) (without soap or water), or [no handwashing facilities](#dod:no_handwashing) at home.",
+        "number_using": "Number of people with [basic handwashing facilities](#dod:basic-handwashing) (with soap and water), [limited handwashing facilities](#dod:limited-handwashing) (without soap or water), or [no handwashing facilities](#dod:no_handwashing) at home.",
+    },
+    "description_key": [
+        "Washing hands with soap and water is one of the most effective ways to prevent the spread of infectious diseases such as diarrhea and respiratory infections.",
+        "The JMP ranks hygiene services on a ladder of three levels. Basic means a handwashing facility at home with soap and water. Limited means a handwashing facility at home without soap or water. No facility means no handwashing facility at home.",
+        "Each person is counted at one level only, so the three levels add up to the whole population.",
+        "This data is provided by the WHO/UNICEF Joint Monitoring Programme for Water Supply, Sanitation and Hygiene (JMP). They compile data from nationally representative household surveys and censuses, administrative data, and service provider data. To learn more, see the [JMP Methodology](https://washdata.org/topics/methods/data-sources).",
+    ],
+    "color_scheme": "RdYlBu",
+}
+
+
+def run() -> None:
+    # Load the grapher dataset.
+    ds = paths.load_dataset("household")
+    tb = ds.read("household")
+
+    # Check that the stacked levels add up to 100%.
+    sanity_check_stack(tb, LEVELS, list(COMPARISON["stack"]))
+
+    # Build all views from the ladder.
+    config = paths.load_config()
+    config["views"] = build_views(
+        tb,
+        levels=LEVELS,
+        palette_share_good="GnBu",
+        palette_number_good="Purples",
+        comparison=COMPARISON,
+    )
+
+    # Create the multidim.
+    c = paths.create_chart(config=config)
+    c.save()

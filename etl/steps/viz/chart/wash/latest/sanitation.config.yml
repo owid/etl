@@ -1,0 +1,84 @@
+grapher_schema: "012"
+title:
+  title: Sanitation
+  title_variant: ""
+slug: sanitation
+topic_tags:
+  - Sanitation
+  - Clean Water & Sanitation
+default_selection:
+  - World
+  - Low-income countries
+  - Lower-middle-income countries
+  - Upper-middle-income countries
+  - High-income countries
+default_dimensions:
+  service_level: safely_managed
+  residence: total
+  metric: share_of_population
+definitions:
+  common_views:
+    - config:
+        originUrl: /sanitation
+        tab: map
+        hasMapTab: true
+        chartTypes:
+          - LineChart
+          - DiscreteBar
+        yAxis:
+          min: 0
+
+# Views are built in sanitation.py from the JMP sanitation ladder.
+dimensions:
+  - slug: service_level
+    name: Service level
+    choices:
+      - slug: safely_managed
+        name: Safely managed
+        description: The highest level of service. Improved facilities not shared with other households, where excreta are safely disposed of on site or removed and treated elsewhere.
+      - slug: at_least_basic
+        name: At least basic
+        description: Safely managed or basic service. Improved facilities not shared with other households.
+      - slug: basic
+        name: Basic
+        description: Improved facilities not shared with other households, but not safely managed.
+      - slug: limited
+        name: Limited
+        description: Improved facilities shared between two or more households.
+      - slug: unimproved
+        name: Unimproved
+        description: Pit latrines without a slab or platform, hanging latrines, or bucket latrines.
+      - slug: open_defecation
+        name: Open defecation
+        description: The lowest level. Disposal of human feces in fields, forests, bushes, open bodies of water, beaches, or other open spaces.
+      - slug: improved
+        name: Improved
+        description: Facilities designed to separate excreta from human contact, whether or not they are shared.
+      - slug: comparison
+        name: Comparison across levels
+        description: All five levels of the ladder, from safely managed to open defecation, stacked.
+    presentation:
+      type: dropdown
+  - slug: residence
+    name: Residence
+    choices:
+      - slug: total
+        name: Total
+      - slug: urban
+        name: Urban
+      - slug: rural
+        name: Rural
+    presentation:
+      type: toggle-buttons
+  - slug: metric
+    name: Metric
+    choices:
+      - slug: share_of_population
+        name: Share of population
+      - slug: number_using
+        name: Number of people using
+      - slug: number_not_using
+        name: Number of people not using
+    presentation:
+      type: toggle-buttons
+views: []

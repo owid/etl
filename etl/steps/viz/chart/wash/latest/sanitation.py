@@ -1,0 +1,70 @@
+"""Create the sanitation multidim from the WHO/UNICEF JMP household data."""
+
+from shared import MAP_SHARE_GOOD, build_views, sanity_check_stack
+
+from etl.helpers import PathFinder
+
+# Get paths and naming conventions for current step.
+paths = PathFinder(__file__)
+
+# Service-level choice slug -> JMP indicator code, whether a higher value is good, and whether the
+# "number of people not using" indicator exists for it. Open defecation goes above 80% in some
+# countries, so it uses the full 0-100% scale.
+LEVELS = {
+    "safely_managed": {"code": "san_sm", "good": True, "has_without": True},
+    "at_least_basic": {"code": "san_basal", "good": True},
+    "basic": {"code": "san_bas", "good": True},
+    "limited": {"code": "san_lim", "good": False},
+    "unimproved": {"code": "san_unimp", "good": False},
+    "open_defecation": {"code": "san_ns", "good": False, "map_share_bad": MAP_SHARE_GOOD},
+    "improved": {"code": "san_imp", "good": True, "has_without": True},
+}
+
+# The comparison view stacks the five rungs of the ladder, which add up to 100%.
+COMPARISON = {
+    "stack": {
+        "safely_managed": "Safely managed",
+        "basic": "Basic",
+        "limited": "Limited",
+        "unimproved": "Unimproved",
+        "open_defecation": "Open defecation",
+    },
+    "title": {
+        "share_of_population": "Share of population with different levels of sanitation facilities",
+        "number_using": "Number of people with different levels of sanitation facilities",
+    },
+    "subtitle": {
+        "share_of_population": "Share of the population using five levels of sanitation services: [safely managed](#dod:sanitation-safely-managed), [basic](#dod:sanitation-basic), [limited](#dod:sanitation-limited), [unimproved](#dod:sanitation-unimproved), and [open defecation](#dod:sanitation-open-defecation).",
+        "number_using": "Number of people using five levels of sanitation services: [safely managed](#dod:sanitation-safely-managed), [basic](#dod:sanitation-basic), [limited](#dod:sanitation-limited), [unimproved](#dod:sanitation-unimproved), and [open defecation](#dod:sanitation-open-defecation).",
+    },
+    "description_key": [
+        "Having access to safe and comfortable sanitation facilities is essential to a healthy and dignified life. Improved sanitation facilities help prevent the spread of diseases such as cholera, dysentery, and typhoid by providing safe separation from human waste.",
+        "The JMP ranks sanitation services on a ladder of five levels. Safely managed means [improved facilities](#dod:improved-sanitation) not shared with other households, where excreta are safely disposed of on site or removed and treated elsewhere. Basic means improved facilities not shared with other households. Limited means improved facilities shared between two or more households. Unimproved means pit latrines without a slab or platform, hanging latrines, or bucket latrines. Open defecation means disposing of human feces in fields, forests, bushes, open bodies of water, beaches, or other open spaces.",
+        "Each person is counted at one level only, so the five levels add up to the whole population.",
+        "This data is provided by the WHO/UNICEF Joint Monitoring Programme for Water Supply, Sanitation and Hygiene (JMP). They compile data from nationally representative household surveys and censuses, administrative data, and service provider data. To learn more, see the [JMP Methodology](https://washdata.org/topics/methods/data-sources).",
+        'This data reflects actual service use, which is directly linked to health outcomes and can be consistently measured across countries using household surveys. It is possible to have access to sanitation infrastructure but not use it for daily needs. Therefore we refer to "use" or "using" rather than "access" to better reflect the underlying data.',
+    ],
+}
+
+
+def run() -> None:
+    # Load the grapher dataset.
+    ds = paths.load_dataset("household")
+    tb = ds.read("household")
+
+    # Check that the stacked levels add up to 100%.
+    sanity_check_stack(tb, LEVELS, list(COMPARISON["stack"]))
+
+    # Build all views from the ladder.
+    config = paths.load_config()
+    config["views"] = build_views(
+        tb,
+        levels=LEVELS,
+        palette_share_good="YlGnBu",
+        palette_number_good="Greens",
+        comparison=COMPARISON,
+    )
+
+    # Create the multidim.
+    c = paths.create_chart(config=config)
+    c.save()
