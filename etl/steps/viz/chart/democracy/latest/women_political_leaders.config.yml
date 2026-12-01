@@ -149,6 +149,7 @@ views:
         - The appointment and dismissal of cabinet ministers can be an imperfect proxy for who is the most powerful political leader overall. For example, the head of state might have little power over the cabinet, but lots of influence over foreign policy or the passing of laws.
         - Because a woman counts if she held the office at any point during a year, this data includes women who served only part of the year.
         - If the office is held by a group, V-Dem records the gender of who has the most power, or, if no one stands out, whether any member is a woman.
+        - When V-Dem didn't record the gender of a chief executive, we counted them as a man.
 
   - dimensions:
       leader: chief_executive
@@ -204,7 +205,7 @@ views:
       <<: *ever_region
       title: Share of countries that have had a woman as chief executive
       subtitle: Share of current countries that have had a woman as chief executive since 1789.
-      note: '"Chief executive" is defined here as the head of government (such as Germany''s Angela Merkel) or the head of state (such as Argentina''s Cristina Fernández de Kirchner), whoever has more power over the appointment and dismissal of cabinet ministers. A woman counts as democratically elected if she took office through multi-party elections while the country was a democracy, as classified by V-Dem''s "[Regimes of the World](#dod:regimes-of-the-world)".'
+      note: '"Chief executive" is defined here as the head of government (such as Germany''s Angela Merkel) or the head of state (such as Argentina''s Cristina Fernández de Kirchner), whoever has more power over the appointment and dismissal of cabinet ministers. A woman counts as democratically elected if she took office through multi-party elections while the country was a democracy, as classified by [Lührmann et al. (2018)](#dod:regimes-of-the-world).'
     metadata:
       presentation:
         title_public: Share of countries that have had a woman as chief executive
@@ -215,6 +216,7 @@ views:
         - The appointment and dismissal of cabinet ministers can be an imperfect proxy for who is the most powerful political leader overall. For example, the head of state might have little power over the cabinet, but lots of influence over foreign policy or the passing of laws.
         - Because a woman counts if she held the office at any point during a year, this data includes women who served only part of the year.
         - If the office is held by a group, V-Dem records the gender of who has the most power, or, if no one stands out, whether any member is a woman.
+        - When V-Dem didn't record the gender of a chief executive, we counted them as a man.
 
   #
   # Head of government
