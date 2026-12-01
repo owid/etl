@@ -162,8 +162,9 @@ def add_metadata_to_columns(tb, tb_def):
 
     """
     for _, row in tb_def.iterrows():
-        # column name is varname without last _
-        column_name = row["varname"].rsplit("_", 1)[0]
+        # Column name is varname without its trailing "_". Most varnames end in "_" (e.g. "san_sew_"), but a few
+        # don't (e.g. "san_sew_sm"), and splitting those at the last "_" would map them onto another column.
+        column_name = row["varname"].removesuffix("_")
         if column_name in tb.columns:
             tb[column_name].metadata.title = row["label_long"]
             tb[column_name].metadata.description_from_producer = row["definition"]
