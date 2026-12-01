@@ -1,9 +1,9 @@
 """Load the Living Planet Database snapshots.
 
 The database itself is split into a populations table and a long table of yearly values. The cleaned file (the
-populations in the 2026 Living Planet Report, with cleaned units and locations) gives a table of the cleaned fields
-and a table describing each type of measure. The species photos, descriptions and Red List categories shown alongside the populations give
-a table each.
+populations in the 2026 Living Planet Report, with cleaned names, units, locations and citations, and trends calculated
+with the Living Planet Index's method) gives a table of the cleaned fields and a table describing each type of measure.
+The species photos, descriptions and Red List categories shown alongside the populations give a table each.
 """
 
 import json
@@ -39,9 +39,32 @@ CATEGORICAL_COLUMNS = [
     "Units",
 ]
 
-# Fields of the cleaned file to keep (the rest repeat the database), and those stored as an index into its `dicts`.
-CLEANED_FIELDS = ["id", "units_raw", "units", "measure", "unote", "loc", "place", "detail"]
-CLEANED_DICT_FIELDS = ["units_raw", "units", "measure", "unote"]
+# Fields of the cleaned file to keep (the rest repeat the database).
+CLEANED_FIELDS = [
+    "id",
+    "name",
+    "units_raw",
+    "units",
+    "measure",
+    "unote",
+    "loc",
+    "place",
+    "detail",
+    "cite",
+    "cite_short",
+    "annual",
+    "total",
+    "gam",
+]
+# Fields stored as an index into the file's `dicts`, and the name of their dict.
+CLEANED_DICT_FIELDS = {
+    "units_raw": "units_raw",
+    "units": "units",
+    "measure": "measure",
+    "unote": "unote",
+    "cite": "citation",
+    "cite_short": "citation_short",
+}
 
 
 def read_cleaned(snap) -> tuple[Table, Table]:
@@ -52,14 +75,14 @@ def read_cleaned(snap) -> tuple[Table, Table]:
     records = []
     for row in data["rows"]:
         record = {field: row[fields.index(field)] for field in CLEANED_FIELDS}
-        for field in CLEANED_DICT_FIELDS:
-            record[field] = data["dicts"][field][record[field]]
-        # The file uses empty strings for "no note" and "no detail".
-        for field in ["unote", "detail"]:
+        for field, dict_name in CLEANED_DICT_FIELDS.items():
+            record[field] = data["dicts"][dict_name][record[field]]
+        # The file uses empty strings for "no common name", "no units", "no note" and "no detail".
+        for field in ["name", "units", "unote", "detail"]:
             record[field] = record[field] or None
         records.append(record)
     tb_cleaned = snap.read_from_records(records)
-    for column in CLEANED_DICT_FIELDS:
+    for column in ["units_raw", "units", "measure", "unote"]:
         tb_cleaned[column] = tb_cleaned[column].astype("category")
 
     tb_measures = snap.read_from_records(

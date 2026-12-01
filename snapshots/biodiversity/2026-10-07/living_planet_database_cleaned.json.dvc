@@ -10,7 +10,7 @@ meta:
     version_producer: "2026.1"
     title_snapshot: "Living Planet Database - Populations in the 2026 Living Planet Index, with cleaned units and locations"
     description_snapshot: |-
-      The populations of the public Living Planet Database 2026.1 that are included in the 2026 Living Planet Report, prepared by Our World in Data. Units of measurement are grouped into a smaller set of labels, each with a type of measure (such as a count, a density or an index) and an optional note. Location names are tidied and split into a place and a detail.
+      The populations of the public Living Planet Database 2026.1 that are included in the 2026 Living Planet Report, prepared by Our World in Data. Units of measurement are grouped into a smaller set of labels, each with a type of measure (such as a count, a density or an index) and an optional note. Location names are tidied and split into a place and a detail. Common names, units and citations are cleaned, with a shortened version of each citation, and each population's average annual and total change is calculated with the Living Planet Index's method.
 
     # Citation
     producer: "Zoological Society of London and World Wildlife Fund"
@@ -20,7 +20,7 @@ meta:
 
     # Files
     url_main: https://www.livingplanetindex.org/data_portal
-    date_accessed: 2026-11-17
+    date_accessed: 2026-12-01
 
     # License
     license:
@@ -28,6 +28,6 @@ meta:
       url: https://www.livingplanetindex.org/documents/LPI_Data_Use_Policy_2026.pdf
   is_public: false
 outs:
-  - md5: 9753949f141638f16a875b5c660ed25f
-    size: 8660064
+  - md5: 18ee63ed6c107c7f78a45f2c1ae1a2e5
+    size: 9126049
     path: living_planet_database_cleaned.json

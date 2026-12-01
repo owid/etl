@@ -1,6 +1,8 @@
 """Keep the Living Planet Database populations in the 2026 Living Planet Report, with cleaned units and locations, and
-add a long-term trend for each population. Common names and citations are cleaned, and the species photos,
-descriptions and Red List categories are passed through."""
+each population's trend calculated with the Living Planet Index's method, all from the cleaned file. Common names and
+citations are cleaned, and the species photos, descriptions and Red List categories are passed through."""
+
+import re
 
 import numpy as np
 import pandas as pd
@@ -40,7 +42,14 @@ CLEANED_COLUMNS = {
     "loc": "location",
     "place": "place",
     "detail": "place_detail",
+    "annual": "annual_change",
+    "total": "total_change",
+    "gam": "smoothed_trend",
 }
+
+# Fewest values for which the Living Planet Index fits a smoothed trend (a GAM); shorter series get a constant rate of
+# change between their first and last values.
+MIN_VALUES_FOR_SMOOTHED_TREND = 6
 
 # The source's placeholder for a species without a common name, and for units it doesn't know.
 NO_COMMON_NAME = "No common name"
@@ -215,61 +224,34 @@ def sanity_check_inputs(tb_populations: Table, tb_values: Table) -> None:
     assert (tb_populations[BIOME_COLUMNS].notna().sum(axis=1) <= 1).all(), "A population has more than one biome."
 
 
-def add_trends(tb_populations: Table, tb_values: Table) -> Table:
-    """Add each population's log-linear trend, as average annual % change and total % change over its time span.
-
-    The trend is the slope of an ordinary least-squares fit of ln(value) on year. Zeros can't be logged, so a
-    series containing zeros has 1% of its mean non-zero value added to every value first, as in the Living Planet
-    Index. A series with a single value, or with no non-zero values, has no trend.
-
-    NOTE: The LPR 2026 Technical Supplement (section 4.5.3) only says "1% of the population mean". The LPI's own code
-    (`CalcLPI.R` in the rlpi package, default `ZERO_REPLACE_FLAG = 1`) takes the mean of the non-zero values.
-    """
+def add_series_span(tb_populations: Table, tb_values: Table) -> Table:
+    """Add each population's number of years with data, and its first and last year."""
     tb = tb_values.reset_index()
+    tb_span = tb.groupby("id").agg(n_years=("year", "size"), first_year=("year", "min"), last_year=("year", "max"))
+    for column in tb_span.columns:
+        tb_span[column] = tb_span[column].copy_metadata(tb_values["value"])
+    return tb_populations.join(tb_span, how="inner")
 
-    # Shift series that contain zeros.
-    nonzero_mean = tb["value"].where(tb["value"] > 0).groupby(tb["id"]).transform("mean")
-    has_zero = (tb["value"] == 0).groupby(tb["id"]).transform("any")
-    tb["value_adjusted"] = tb["value"]
-    tb.loc[has_zero, "value_adjusted"] = tb.loc[has_zero, "value"] + 0.01 * nonzero_mean[has_zero]
 
-    # Least-squares slope per population: cov(year, ln value) / var(year).
-    tb["log_value"] = np.log(tb["value_adjusted"])
-    tb["year_centered"] = tb["year"] - tb.groupby("id")["year"].transform("mean")
-    tb["log_centered"] = tb["log_value"] - tb.groupby("id")["log_value"].transform("mean")
-    tb["xy"] = tb["year_centered"] * tb["log_centered"]
-    tb["xx"] = tb["year_centered"] ** 2
-    tb_fit = tb.groupby("id").agg(
-        xy=("xy", "sum"),
-        xx=("xx", "sum"),
-        n_years=("year", "size"),
-        first_year=("year", "min"),
-        last_year=("year", "max"),
-    )
-    slope = tb_fit["xy"] / tb_fit["xx"]
-
-    tb_fit["annual_change"] = (np.exp(slope) - 1) * 100
-    tb_fit["total_change"] = (np.exp(slope * (tb_fit["last_year"] - tb_fit["first_year"])) - 1) * 100
-
-    # No trend for series with a single value or with only zeros.
-    all_zero = nonzero_mean.groupby(tb["id"]).first().isna()
-    tb_fit.loc[all_zero | (tb_fit["n_years"] < 2), ["annual_change", "total_change"]] = np.nan
-
-    tb_fit = tb_fit.drop(columns=["xy", "xx"])
-    for column in tb_fit.columns:
-        tb_fit[column] = tb_fit[column].copy_metadata(tb_values["value"])
-
-    return tb_populations.join(tb_fit, how="inner")
+def normalize_units(text: str) -> str:
+    """Units without control characters, runs of spaces or spaces inside brackets, to compare differently tidied
+    versions of them."""
+    text = re.sub(r"[\x00-\x1f]", "", text)
+    text = re.sub(r"\s+", " ", text).strip()
+    return re.sub(r"\(\s+", "(", re.sub(r"\s+\)", ")", text))
 
 
 def sanity_check_cleaned(tb_populations: Table, tb_cleaned: Table, tb_measures: Table) -> None:
     lpr = tb_populations.index[tb_populations["included_in_lpr2026"] == 1]
     assert set(tb_cleaned.index) == set(lpr), "The cleaned file doesn't cover exactly the populations in LPR2026."
-    # The cleaned file must come from the same release: its raw units are the database's.
-    raw_units = tb_populations.loc[tb_cleaned.index, "units"].astype(object).fillna("")
-    assert (tb_cleaned["units_raw"].astype(str) == raw_units.astype(str)).all(), "Cleaned file is from another release."
+    # The cleaned file must come from the same release: its raw units are the database's, apart from tidied spacing
+    # and stray control characters, and restored characters the database lost to "?".
+    raw_units = tb_populations.loc[tb_cleaned.index, "units"].astype(object).fillna("").astype(str)
+    same_units = tb_cleaned["units_raw"].astype(str).map(normalize_units) == raw_units.map(normalize_units)
+    assert (same_units | raw_units.str.contains("?", regex=False)).all(), "Cleaned file is from another release."
     assert set(tb_cleaned["measure"]) <= set(tb_measures.index), "A measure in the cleaned file isn't described."
-    assert tb_cleaned[["units", "measure", "loc", "place"]].notna().all().all(), "Cleaned file has missing fields."
+    # Units can be missing: the cleaned file leaves them empty where the source doesn't know them.
+    assert tb_cleaned[["measure", "loc", "place"]].notna().all().all(), "Cleaned file has missing fields."
 
 
 def keep_cleaned(tb_populations: Table, tb_values: Table, tb_cleaned: Table) -> tuple[Table, Table]:
@@ -351,10 +333,22 @@ def sanity_check_outputs(tb_populations: Table, tb_values: Table, n_cleaned: int
     single = tb_populations["n_years"] == 1
     assert single.sum() < 20, f"Unexpectedly many populations with a single value: {single.sum()}."
     trends = tb_populations["annual_change"].dropna()
-    assert (trends > -100).all(), "A trend is a decline of 100% or more per year, which a log-linear fit can't produce."
+    assert (trends > -100).all(), "A trend is a decline of 100% or more per year, which the LPI method can't produce."
     assert np.isfinite(trends).all(), "A trend is infinite."
-    no_trend = tb_populations["annual_change"].isna() & ~single
-    assert no_trend.sum() < 10, f"Unexpectedly many multi-year populations have no trend: {no_trend.sum()}."
+    has_trend = tb_populations["annual_change"].notna()
+    all_zero = (tb_values["value"] == 0).groupby(level="id").all().reindex(tb_populations.index)
+    assert (has_trend == ~(single | all_zero)).all(), (
+        "Trends must be missing exactly for single-value or all-zero series."
+    )
+    assert (has_trend == tb_populations["total_change"].notna()).all(), (
+        "Annual and total change cover different populations."
+    )
+    assert (has_trend == tb_populations["smoothed_trend"].notna()).all(), (
+        "The smoothed-trend flag doesn't match the trends."
+    )
+    smoothed = tb_populations["smoothed_trend"] == 1
+    too_short = smoothed & (tb_populations["n_years"] < MIN_VALUES_FOR_SMOOTHED_TREND)
+    assert not too_short.any(), f"Smoothed trends for series with fewer than {MIN_VALUES_FOR_SMOOTHED_TREND} values."
     assert set(tb_populations["group"]) == set(GROUPS.values()) | {"Fishes"}, "Unexpected groups."
 
 
@@ -406,8 +400,8 @@ def run() -> None:
     tb_populations = clean_common_names(tb_populations)
     tb_populations["units"] = tb_populations["units"].replace(UNKNOWN_UNITS, np.nan)
 
-    # Add each population's long-term trend.
-    tb_populations = add_trends(tb_populations, tb_values)
+    # Add each population's number of years with data, and first and last year.
+    tb_populations = add_series_span(tb_populations, tb_values)
 
     sanity_check_outputs(tb_populations, tb_values, len(tb_cleaned))
     sanity_check_species(tb_populations, tb_images, tb_descriptions, tb_status)
