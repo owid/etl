@@ -29,7 +29,10 @@ SNAPSHOT_VERSION = Path(__file__).parent.name
 # below), so don't guess the next quarter's URL. Read it off their own
 # investor-site feed, where the file is tagged DocumentCategory "revenue":
 #   https://investor.nvidia.com/feed/FinancialReport.svc/GetFinancialReportList?LanguageId=1&ReportTypeId=&ReportSubTypeId=&Year=<fiscal_year>&PageSize=100
+# Cloudflare answers that feed with a 403 unless the request carries a browser User-Agent.
+# The PDFs themselves (on q4cdn.com) download without one.
 PDF_URLS = {
+    "Q3FY27": "https://s201.q4cdn.com/141608511/files/doc_financials/2027/Q327/Rev-by-Mkt-Qtrly-Trend-Q327.pdf",
     "Q2FY27": "https://s201.q4cdn.com/141608511/files/doc_financials/2027/Q227/Q227-Revenue-by-Market-Platform-Slides.pdf",
     "Q1FY27": "https://s201.q4cdn.com/141608511/files/doc_financials/2027/Q127/Rev_by_Mkt_Qtrly_Trend_Q127-NEW-v3.pdf",
     "Q4FY26": "https://s201.q4cdn.com/141608511/files/doc_financials/2026/Q426/Rev_by_Mkt_Qtrly_Trend_Q426.pdf",
