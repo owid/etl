@@ -35,10 +35,13 @@ LEVELS = {
     },
 }
 
+# Why handwashing matters, after UNICEF (https://www.unicef.org/wash/hygiene, https://www.unicef.org/wash/handwashing).
+RATIONALE = "Handwashing with soap and water protects against a range of diseases, including pneumonia and diarrhea. It is a highly effective public health measure."
+
 # Bullets shared by all urban vs. rural scatter views. There is no use vs. access bullet: the JMP measures
 # handwashing facilities by whether they are available at home.
 SCATTER = {
-    "rationale": "Washing hands with soap and water is one of the most effective ways to prevent the spread of infectious diseases such as diarrhea and respiratory infections.",
+    "rationale": RATIONALE,
     "service": "hygiene service",
     "closing": [
         "This data is provided by the WHO/UNICEF Joint Monitoring Programme for Water Supply, Sanitation and Hygiene (JMP). They compile data from nationally representative household surveys and censuses, administrative data, and service provider data. To learn more, see the [JMP Methodology](https://washdata.org/topics/methods/data-sources).",
@@ -61,9 +64,9 @@ COMPARISON = {
         "number_using": "Number of people with [basic handwashing facilities](#dod:basic-handwashing) (with soap and water), [limited handwashing facilities](#dod:limited-handwashing) (without soap or water), or [no handwashing facilities](#dod:no_handwashing) at home.",
     },
     "description_key": [
-        "Washing hands with soap and water is one of the most effective ways to prevent the spread of infectious diseases such as diarrhea and respiratory infections.",
+        RATIONALE,
         "The JMP ranks hygiene services on a ladder of three levels. Basic means a handwashing facility at home with soap and water. Limited means a handwashing facility at home without soap or water. No facility means no handwashing facility at home.",
-        "Each person is counted at one level only, so the three levels add up to the whole population.",
+        "Handwashing facilities data is not available for all countries and all levels. Where some data is missing, the bars will not add up to 100%.",
         "This data is provided by the WHO/UNICEF Joint Monitoring Programme for Water Supply, Sanitation and Hygiene (JMP). They compile data from nationally representative household surveys and censuses, administrative data, and service provider data. To learn more, see the [JMP Methodology](https://washdata.org/topics/methods/data-sources).",
     ],
 }

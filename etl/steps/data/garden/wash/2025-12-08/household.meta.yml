@@ -67,6 +67,16 @@ definitions:
     This data is provided by the WHO/UNICEF Joint Monitoring Programme for Water Supply, Sanitation and Hygiene (JMP). They compile data from nationally representative household surveys and censuses, administrative data and service provider data. To learn more, see the [JMP Methodology](https://washdata.org/topics/methods/data-sources).
   usage_vs_access: &usage_vs_access |
     This data reflects actual service use, which is directly linked to health outcomes and can be consistently measured across countries using household surveys. It is possible to theoretically have access to some kind of water and sanitation infrastructure, but not use them for daily needs. Therefore we refer to "use" or "using" rather than "access" to better reflect the underlying data.
+  handwashing_rationale: &handwashing_rationale |
+    Handwashing with soap and water protects against a range of diseases, including pneumonia and diarrhea. It is a highly effective public health measure.
+  handwashing_measurement: &handwashing_measurement |
+    In household surveys, the surveyor visits the handwashing facility and checks whether water and soap are there.
+  handwashing_basic_desc: &handwashing_basic_desc |
+    Having basic handwashing facilities means that people have a handwashing facility at home with soap and water.
+  handwashing_limited_desc: &handwashing_limited_desc |
+    Having limited handwashing facilities means that people have a handwashing facility at home that lacks soap, water, or both.
+  handwashing_without_basic_desc: &handwashing_without_basic_desc |
+    People without basic handwashing facilities either have no handwashing facility at home or their handwashing facility lacks soap, water, or both.
   no_split_desc: &no_split_desc |
     For some countries, detailed data for safely managed and basic service use is not available. Where this is the case, "at least basic service use" is recorded instead. This indicator holds that data, so it can be compared with the other service levels.
   no_split_processing: &no_split_processing |-
@@ -406,19 +416,31 @@ tables:
         description_short: Proportion of people with access to a handwashing facility with soap and water available at home.
         description_from_producer: Availability of a handwashing facility on premises with water and soap.
         description_key:
-          - A basic handwashing facility is defined as a facility with soap and water available on premises.
+          - *handwashing_rationale
+          - *handwashing_basic_desc
+          - *data_sources
+          - *handwashing_measurement
         unit: "%"
         short_unit: "%"
       hyg_lim:
         title: Share of the {definitions.residence} population with limited handwashing facilities
         description_short: Proportion of people with access to a handwashing facility at home, which lacks soap or water.
         description_from_producer: Availability of a handwashing facility lacking water and/or soap.
+        description_key:
+          - *handwashing_rationale
+          - *handwashing_limited_desc
+          - *data_sources
+          - *handwashing_measurement
         unit: "%"
         short_unit: "%"
       hyg_nfac:
         title: Share of the {definitions.residence} population with no handwashing facilities
         description_short: Proportion of people with no handwashing facility at home.
         description_from_producer: No handwashing facility on premises.
+        description_key:
+          - *handwashing_rationale
+          - *data_sources
+          - *handwashing_measurement
         unit: "%"
         short_unit: "%"
       hyg_bfac:
@@ -884,7 +906,10 @@ tables:
         display:
           numDecimalPlaces: 0
         description_key:
-          - A basic handwashing facility is defined as a facility with soap and water available on premises.
+          - *handwashing_rationale
+          - *handwashing_basic_desc
+          - *data_sources
+          - *handwashing_measurement
       hyg_lim_pop:
         title: |-
           {definitions.residence_pop} with limited handwashing facilities
@@ -893,6 +918,11 @@ tables:
         unit: people
         display:
           numDecimalPlaces: 0
+        description_key:
+          - *handwashing_rationale
+          - *handwashing_limited_desc
+          - *data_sources
+          - *handwashing_measurement
       hyg_nfac_pop:
         title: |-
           {definitions.residence_pop} with no handwashing facilities
@@ -901,6 +931,10 @@ tables:
         unit: people
         display:
           numDecimalPlaces: 0
+        description_key:
+          - *handwashing_rationale
+          - *data_sources
+          - *handwashing_measurement
       hyg_bfac_pop:
         title: |-
           {definitions.residence_pop} with bathing facilities
@@ -1147,7 +1181,10 @@ tables:
         title: Share of the {definitions.residence} population without basic handwashing facilities
         description_short: Proportion of people without access to a handwashing facility with soap and water available at home.
         description_key:
-          - A basic handwashing facility is defined as a facility with soap and water available on premises.
+          - *handwashing_rationale
+          - *handwashing_without_basic_desc
+          - *data_sources
+          - *handwashing_measurement
         unit: "%"
         short_unit: "%"
       hyg_bas_pop_without:
@@ -1155,7 +1192,10 @@ tables:
           {definitions.residence_pop} without basic handwashing facilities
         description_short: People without access to a handwashing facility with soap and water available at home.
         description_key:
-          - A basic handwashing facility is defined as a facility with soap and water available on premises.
+          - *handwashing_rationale
+          - *handwashing_without_basic_desc
+          - *data_sources
+          - *handwashing_measurement
         unit: people
         display:
           numDecimalPlaces: 0
