@@ -103,8 +103,6 @@ steps:
     - snapshot://fasttrack/2024-04-17/qubits.csv
   data://grapher/fasttrack/latest/pig_production_bartlett:
     - snapshot://fasttrack/latest/pig_production_bartlett.csv
-  data://grapher/fasttrack/2024-04-22/supercomputers:
-    - snapshot://fasttrack/2024-04-22/supercomputers.csv
   data-private://grapher/fasttrack/2024-04-25/joe_phd_short_period:
     - snapshot-private://fasttrack/2024-04-25/joe_phd_short_period.csv
   data://grapher/fasttrack/latest/lives_saved_vaccination_who:
@@ -165,8 +163,6 @@ steps:
     - snapshot://fasttrack/latest/_1__2018_2023_in_donor_costs_dac_countries__sheet1__1.csv
   data://grapher/fasttrack/latest/road_miles_uk:
     - snapshot://fasttrack/latest/road_miles_uk.csv
-  data://grapher/fasttrack/2024-11-18/supercomputers:
-    - snapshot://fasttrack/2024-11-18/supercomputers.csv
   data://grapher/fasttrack/latest/poverty_latam_idb:
     - snapshot://fasttrack/latest/poverty_latam_idb.csv
   data://grapher/fasttrack/latest/foreign_aid_govt_private:
