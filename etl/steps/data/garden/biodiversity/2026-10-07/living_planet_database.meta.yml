@@ -17,6 +17,14 @@ definitions:
 tables:
   populations:
     variables:
+      citation:
+        title: Source
+        unit: ""
+        description_short: Citation of the study or dataset the population's values come from.
+      citation_short:
+        title: Source (short)
+        unit: ""
+        description_short: Shortened citation of the study or dataset the population's values come from.
       units:
         title: Units
         unit: ""

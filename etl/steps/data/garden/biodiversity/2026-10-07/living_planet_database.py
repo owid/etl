@@ -1,6 +1,6 @@
 """Keep the Living Planet Database populations in the 2026 Living Planet Report, with cleaned common names, units and
-locations, and each population's trend calculated with the Living Planet Index's method, all from the cleaned file.
-Citations are cleaned, and the species photos, descriptions and Red List categories are passed through."""
+locations, cleaned and shortened citations, and each population's trend calculated with the Living Planet Index's
+method, all from the cleaned file. The species photos, descriptions and Red List categories are passed through."""
 
 import re
 
@@ -33,8 +33,9 @@ FISH_CLASSES = {
 # Biome columns, one per system. Each population has a biome in (at most) the one matching its system.
 BIOME_COLUMNS = ["t_biome", "fw_biome", "m_biome"]
 
-# Columns taken from the cleaned file, and their names here. They replace the database's units, location and common
-# name, which the file cleans: one common name per species, and no placeholders for unknown names or units.
+# Columns taken from the cleaned file, and their names here. They replace the database's units, location, common name
+# and citation, which the file cleans: one common name per species, no placeholders for unknown names or units, and
+# citations with restored characters, plus a shortened version of each.
 CLEANED_COLUMNS = {
     "units": "units",
     "measure": "measure",
@@ -43,6 +44,8 @@ CLEANED_COLUMNS = {
     "place": "place",
     "detail": "place_detail",
     "name": "common_name",
+    "cite": "citation",
+    "cite_short": "citation_short",
     "annual": "annual_change",
     "total": "total_change",
     "gam": "smoothed_trend",
@@ -51,133 +54,6 @@ CLEANED_COLUMNS = {
 # Fewest values for which the Living Planet Index fits a smoothed trend (a GAM); shorter series get a constant rate of
 # change between their first and last values.
 MIN_VALUES_FOR_SMOOTHED_TREND = 6
-
-# Citations: the source CSV is Windows-1252 and has "?" for every character Windows-1252 can't hold. Each pair restores
-# one broken word, matched exactly. Words whose letter isn't certain are left as they are: "S. G?cel", the initials
-# "K. ?." and "Jankowiak, ?.", and the citations in Cyrillic, which lost every letter.
-# NOTE: If the source is fixed upstream, the pairs stop matching and `fix_citations` fails; then delete them.
-HYPHENATED = [
-    "Anker?Nilssen",
-    "Birnie?Gauvin",
-    "Black?backed",
-    "Bolaños?Jiménez",
-    "Bárcenas?García",
-    "Coastal?Marine",
-    "Fernández?Gil",
-    "Korczak?Abshire",
-    "Lobón?Cerviá",
-    "Long?Term",
-    "Monteiro?Filho",
-    "Multi?faceted",
-    "Santos?Cottin",
-    "blue?sided",
-    "citizen?science",
-    "disease?driven",
-    "high?elevation",
-    "long?lived",
-    "marine?protected",
-    "mark?recapture",
-    "motion?sensitive",
-    "no?take",
-    "north?central",
-    "post?fire",
-    "prescribed?fire",
-    "run?of?river",
-    "sex?related",
-    "south?eastern",
-    "white?nose",
-    "white?tailed",
-    "Climate?Induced",
-    "Hurricane?associated",
-    "Long?term",
-    "Top?down",
-]
-CITATION_FIXES = [(word, word.replace("?", "-")) for word in HYPHENATED] + [
-    ("climate change? and", "climate change- and"),  # "climate change‐ and infectious disease‐driven"
-    ("1973?2003", "1973–2003"),
-    ("after 20?years", "after 20 years"),
-    ("?eld identi?cation", "field identification"),  # the "fi" ligature
-    ("25 years?aec_2024 241.", "25 years?."),  # the title's own "?", then a stray file name
-    ("recupera?ºes", "recuperações"),
-    # Polish
-    ("Bia?owie?a", "Białowieża"),
-    ("Bialowie?a", "Bialowieża"),
-    ("Bia?owieskiej", "Białowieskiej"),
-    ("J?drzejewska", "Jędrzejewska"),
-    ("J?odrzejewska", "Jędrzejewska"),  # Jędrzejewska et al. 1996, Mammal Review
-    ("Gda?sk", "Gdańsk"),
-    ("Brzezi?ski", "Brzeziński"),
-    ("Goszczy?ski", "Goszczyński"),
-    ("Krasi?ski", "Krasiński"),
-    ("Krasi?ska", "Krasińska"),
-    ("Lesi?ski", "Lesiński"),
-    ("Skoczy?ska", "Skoczyńska"),
-    ("Wuczy?ski", "Wuczyński"),
-    ("Zieli?ski", "Zieliński"),
-    ("Strza?kowska", "Strzałkowska"),
-    ("W?grzyn", "Węgrzyn"),
-    ("Wylega?a", "Wylegała"),
-    ("Kr?kowski", "Krąkowski"),
-    ("Mys?ajek", "Mysłajek"),
-    ("?ciborski", "Ściborski"),
-    ("?mihorski", "Żmihorski"),
-    ("?ubrów", "Żubrów"),
-    ("Mi?o?ników", "Miłośników"),
-    ("Liczebno??", "Liczebność"),
-    ("liczebno?ci", "liczebności"),
-    ("g?si", "gęsi"),
-    ("w?drówki", "wędrówki"),
-    ("Materia?y", "Materiały"),
-    ("Le?nej", "Leśnej"),
-    ("Pó?nocnopodlaska", "Północnopodlaska"),
-    # Turkish
-    ("Y?lmaz", "Yılmaz"),
-    ("Mu?la", "Muğla"),
-    ("Ba?kale", "Başkale"),
-    ("Kat?lm??", "Katılmış"),
-    ("Onmu?", "Onmuş"),
-    ("S?k?", "Sıkı"),
-    ("Sar?gül", "Sarıgül"),
-    ("?sfendiyaro?lu", "İsfendiyaroğlu"),
-    ("Ça?layan", "Çağlayan"),
-    ("A?ao?lu", "Ağaoğlu"),
-    ("Gero?lu", "Geroğlu"),
-    ("Karasüleymano?lu", "Karasüleymanoğlu"),
-    ("Balk?z", "Balkız"),
-    # Romanian, Slovenian, Slovak, Serbian, Czech, Lithuanian
-    ("M?cin", "Măcin"),
-    ("B?ncil?", "Băncilă"),
-    ("Pa?ca", "Pașca"),
-    ("Kon?no poro?ilo", "Končno poročilo"),
-    ("Ridzo?", "Ridzoň"),
-    ("s?ítania", "sčítania"),
-    ("spolo?nos?", "spoločnosť"),
-    ("Skori?", "Skorić"),
-    ("gnež?enja", "gnežđenja"),
-    ("Lu?an", "Lučan"),
-    ("Bal?iauskas", "Balčiauskas"),
-    ("Radovi?", "Radović"),
-    ("Mandi?", "Mandić"),
-    ("Trbojevi?", "Trbojević"),
-    ("Simonovi?", "Simonović"),
-    ("Miloševi?", "Milošević"),
-    ("Baši?", "Bašić"),
-    ("Marinkovi?", "Marinković"),
-    ("Janá?", "Janáč"),
-    ("?ervený", "Červený"),
-    ("Grašyt?", "Grašytė"),
-    ("?awicki", "Ławicki"),
-    ("?zmir", "İzmir"),
-    ("Uluda?", "Uludağ"),
-    ("Mamirau?", "Mamirauá"),
-    ("Survey of ?shes", "Survey of fishes"),  # the "fi" ligature
-    ("A. ?C.", "A.-C."),  # Granjon, A.-C.
-    # French spacing (a narrow no-break space) around guillemets and before a colon
-    ("«?Outils", "« Outils"),
-    ("mustélidés?»", "mustélidés »"),
-    ("retour?:", "retour :"),
-    ("eremita?:", "eremita:"),
-]
 
 # Populations whose trap-day units the cleaned file turns into trap-nights.
 # NOTE: When the cleaned file is updated, check whether it still does this, and update or drop the relabeling.
@@ -230,7 +106,9 @@ def sanity_check_cleaned(tb_populations: Table, tb_cleaned: Table, tb_measures: 
     assert (same_units | raw_units.str.contains("?", regex=False)).all(), "Cleaned file is from another release."
     assert set(tb_cleaned["measure"]) <= set(tb_measures.index), "A measure in the cleaned file isn't described."
     # Units can be missing: the cleaned file leaves them empty where the source doesn't know them.
-    assert tb_cleaned[["measure", "loc", "place"]].notna().all().all(), "Cleaned file has missing fields."
+    assert tb_cleaned[["measure", "loc", "place", "cite", "cite_short"]].notna().all().all(), (
+        "Cleaned file has missing fields."
+    )
 
 
 def keep_cleaned(tb_populations: Table, tb_values: Table, tb_cleaned: Table) -> tuple[Table, Table]:
@@ -248,22 +126,11 @@ def keep_cleaned(tb_populations: Table, tb_values: Table, tb_cleaned: Table) -> 
     tb_cleaned = tb_cleaned[list(CLEANED_COLUMNS)].rename(columns=CLEANED_COLUMNS)
     # Every population kept is in LPR2026 and none is a replicate, so these flags say nothing any more.
     tb_populations = tb_populations.drop(
-        columns=["units", "location", "common_name", "replicate", "included_in_lpr2026"]
+        columns=["units", "location", "common_name", "citation", "replicate", "included_in_lpr2026"]
     )
     tb_populations = tb_populations.join(tb_cleaned, how="inner")
     tb_values = tb_values[tb_values.index.get_level_values("id").isin(tb_populations.index)]
     return tb_populations, tb_values
-
-
-def fix_citations(tb_populations: Table) -> Table:
-    """Restore the characters the source's citations lost to "?"."""
-    citations = tb_populations["citation"]
-    for broken, fixed in CITATION_FIXES:
-        has_broken = citations.str.contains(broken, regex=False)
-        assert has_broken.any(), f"Citation fix no longer applies: {broken!r}."
-        citations = citations.str.replace(broken, fixed, regex=False)
-    tb_populations["citation"] = citations.copy_metadata(tb_populations["citation"])
-    return tb_populations
 
 
 def sanity_check_species(tb_populations: Table, tb_images: Table, tb_descriptions: Table, tb_status: Table) -> None:
@@ -352,8 +219,6 @@ def run() -> None:
     tb_populations["binomial"] = (
         tb_populations["binomial"].str.replace("_", " ").copy_metadata(tb_populations["binomial"])
     )
-    tb_populations["citation"] = tb_populations["citation"].str.strip().copy_metadata(tb_populations["citation"])
-    tb_populations = fix_citations(tb_populations)
 
     # Keep the populations in LPR2026, with their cleaned units and locations.
     tb_populations, tb_values = keep_cleaned(tb_populations, tb_values, tb_cleaned)

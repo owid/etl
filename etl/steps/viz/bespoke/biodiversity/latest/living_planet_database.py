@@ -15,8 +15,8 @@ file.
   the map's year ranges before the values file arrives.
 * `living-planet-database.values.json`: each population's yearly values, as a dense array starting at the
   population's first year (`y0`), with null for years without data.
-* `living-planet-database.citations.json`: the source citations, `{"cite": [texts], "rows": [an index per row]}`. They
-  are the largest part of the data, so they're kept out of the file the explorer needs to draw.
+* `living-planet-database.citations.json`: the shortened source citations, `{"cite": [texts], "rows": [an index per
+  row]}`. They are a large part of the data, so they're kept out of the file the explorer needs to draw.
 * `living-planet-database.descriptions.json`: a description of each species, from Wikipedia, as
   `{scientific name: [description, article title]}`. Species without a description are left out.
 """
@@ -164,8 +164,8 @@ def build_values(tb: pd.DataFrame, tb_values: pd.DataFrame) -> list[list]:
 
 
 def build_citations(tb: pd.DataFrame) -> dict:
-    """The distinct citations, and an index into them per population, in the order of `tb`."""
-    citations = tb["citation"].map(text)
+    """The distinct shortened citations, and an index into them per population, in the order of `tb`."""
+    citations = tb["citation_short"].map(text)
     texts = sorted(set(citations))
     index = {cite: i for i, cite in enumerate(texts)}
     return {"cite": texts, "rows": [index[cite] for cite in citations]}
