@@ -52,7 +52,7 @@ definitions:
   safely_managed_water_desc: &safely_managed_water_desc |
     Safely managed drinking water services are defined as an [improved drinking water source](#dod:improved-water-source) that is located on premises, available when needed, and free from fecal and priority chemical contamination.
   piped_water_desc: &piped_water_desc |
-    Piped water refers to drinking water that is delivered through a pipe such as tap water on people's premises, their neighbor's premises, or a public tap/standpipe.
+    Piped water refers to drinking water that is delivered through a pipe such as tap water on people’s premises, their neighbor’s premises, or a public tap/standpipe.
   non_piped_water_desc: &non_piped_water_desc |
     Non-piped improved drinking water sources include boreholes or tubewells, protected dug wells, protected springs, rainwater, and packaged or delivered water, for example bottled water or tanker trucks.
   menstrual_materials_rationale: &menstrual_materials_rationale |
@@ -66,7 +66,7 @@ definitions:
   data_sources: &data_sources |
     This data is provided by the WHO/UNICEF Joint Monitoring Programme for Water Supply, Sanitation and Hygiene (JMP). They compile data from nationally representative household surveys and censuses, administrative data, and service provider data. To learn more, see the [JMP Methodology](https://washdata.org/topics/methods/data-sources).
   usage_vs_access: &usage_vs_access |
-    This data reflects actual service use, which is directly linked to health outcomes and can be consistently measured across countries using household surveys. It is possible to have access to water and sanitation infrastructure but not use it for daily needs. Therefore we refer to "use" or "using" rather than "access" to better reflect the underlying data.
+    This data reflects actual service use, which is directly linked to health outcomes and can be consistently measured across countries using household surveys. It is possible to have access to water and sanitation infrastructure but not use it for daily needs. Therefore we refer to “use” or “using” rather than “access” to better reflect the underlying data.
   handwashing_rationale: &handwashing_rationale |
     Handwashing with soap and water protects against a range of diseases, including pneumonia and diarrhea. It is a highly effective public health measure.
   handwashing_measurement: &handwashing_measurement |
@@ -78,9 +78,9 @@ definitions:
   handwashing_without_basic_desc: &handwashing_without_basic_desc |
     People without basic handwashing facilities either have no handwashing facility at home or their handwashing facility lacks soap, water, or both.
   no_split_desc: &no_split_desc |
-    For some countries, detailed data for safely managed and basic service use is not available. Where this is the case, "at least basic service use" is recorded instead. This indicator holds that data, so it can be compared with the other service levels.
+    For some countries, detailed data for safely managed and basic service use is not available. Where this is the case, “at least basic service use” is recorded instead. This indicator holds that data, so it can be compared with the other service levels.
   no_split_processing: &no_split_processing |-
-    We show "at least basic" service use only for countries and years where the JMP doesn't report safely managed and basic service use separately. Everywhere else, this indicator is empty. This way, it can be stacked with the other service levels without counting anyone twice.
+    We show “at least basic” service use only for countries and years where the JMP doesn’t report safely managed and basic service use separately. Everywhere else, this indicator is empty. This way, it can be stacked with the other service levels without counting anyone twice.
 
 
 
@@ -97,7 +97,7 @@ tables:
     variables:
       wat_bas:
         title: Share of the {definitions.residence} population using a basic drinking water source
-        description_short: Share of people who use an [improved drinking water source](#dod:improved-water-source) within a 30-minute round trip, including queuing, but whose water doesn't meet all the conditions for safely managed drinking water.
+        description_short: Share of people who use an [improved drinking water source](#dod:improved-water-source) within a 30-minute round trip, including queuing, but whose water doesn’t meet all the conditions for safely managed drinking water.
         description_from_producer: Use of improved drinking water sources no more than 30 mins roundtrip, but not safely managed.
         description_key:
           - *drinking_water_rationale
@@ -123,7 +123,7 @@ tables:
         short_unit: "%"
       wat_basal_no_split:
         title: Share of the {definitions.residence} population using at least basic drinking water (no split available)
-        description_short: Share of people who use an [improved drinking water source](#dod:improved-water-source) that is on their premises or within a 30-minute round trip, for countries where the JMP doesn't report safely managed and basic drinking water separately.
+        description_short: Share of people who use an [improved drinking water source](#dod:improved-water-source) that is on their premises or within a 30-minute round trip, for countries where the JMP doesn’t report safely managed and basic drinking water separately.
         description_from_producer: Use of improved drinking water sources no more than 30 mins roundtrip, inclusive of safely managed.
         description_processing: *no_split_processing
         description_key:
@@ -219,7 +219,7 @@ tables:
         short_unit: "%"
       wat_pip:
         title: Share of the {definitions.residence} population using piped drinking water
-        description_short: Share of people using piped drinking water, such as tap water on their own or their neighbor's premises, or a public tap.
+        description_short: Share of people using piped drinking water, such as tap water on their own or their neighbor’s premises, or a public tap.
         description_from_producer: Use of piped drinking water sources.
         description_key:
           - *drinking_water_rationale
@@ -282,7 +282,7 @@ tables:
         short_unit: "%"
       san_basal_no_split:
         title: Share of the {definitions.residence} population using at least basic sanitation (no split available)
-        description_short: Share of people using [improved sanitation facilities](#dod:improved-sanitation) that are not shared with other households, for countries where the JMP doesn't report safely managed and basic sanitation separately.
+        description_short: Share of people using [improved sanitation facilities](#dod:improved-sanitation) that are not shared with other households, for countries where the JMP doesn’t report safely managed and basic sanitation separately.
         description_from_producer: Use of improved sanitation facilities not shared with other households, inclusive of safely managed.
         description_processing: *no_split_processing
         description_key:
@@ -534,7 +534,7 @@ tables:
       wat_bas_pop:
         title: |-
           {definitions.residence_pop} using only a basic drinking water source
-        description_short: Number of people who use an [improved drinking water source](#dod:improved-water-source) within a 30-minute round trip, including queuing, but whose water doesn't meet all the conditions for safely managed drinking water.
+        description_short: Number of people who use an [improved drinking water source](#dod:improved-water-source) within a 30-minute round trip, including queuing, but whose water doesn’t meet all the conditions for safely managed drinking water.
         description_from_producer: Use of improved drinking water sources no more than 30 mins roundtrip, but not safely managed
         unit: people
         description_key:
@@ -563,7 +563,7 @@ tables:
       wat_basal_no_split_pop:
         title: |-
           {definitions.residence_pop} using at least basic drinking water (no split available)
-        description_short: Number of people using an [improved drinking water source](#dod:improved-water-source) that is on their premises or within a 30-minute round trip, for countries where the JMP doesn't report safely managed and basic drinking water separately.
+        description_short: Number of people using an [improved drinking water source](#dod:improved-water-source) that is on their premises or within a 30-minute round trip, for countries where the JMP doesn’t report safely managed and basic drinking water separately.
         description_from_producer: Use of improved drinking water sources no more than 30 mins roundtrip, inclusive of safely managed
         description_processing: *no_split_processing
         unit: people
@@ -675,7 +675,7 @@ tables:
       wat_pip_pop:
         title: |-
           {definitions.residence_pop} using piped drinking water
-        description_short: Number of people using piped drinking water, such as tap water on their own or their neighbor's premises, or a public tap.
+        description_short: Number of people using piped drinking water, such as tap water on their own or their neighbor’s premises, or a public tap.
         description_from_producer: Use of piped drinking water sources
         unit: people
         display:
@@ -747,7 +747,7 @@ tables:
       san_basal_no_split_pop:
         title: |-
           {definitions.residence_pop} using at least basic sanitation (no split available)
-        description_short: Number of people using [improved sanitation facilities](#dod:improved-sanitation) that are not shared with other households, for countries where the JMP doesn't report safely managed and basic sanitation separately.
+        description_short: Number of people using [improved sanitation facilities](#dod:improved-sanitation) that are not shared with other households, for countries where the JMP doesn’t report safely managed and basic sanitation separately.
         description_from_producer: Use of improved sanitation facilities not shared with other households, inclusive of safely managed
         description_processing: *no_split_processing
         unit: people
@@ -976,7 +976,7 @@ tables:
         description_key:
           - *menstrual_materials_rationale
           - *menstruation_materials_desc
-          - The official definition of this indicator is "having enough menstrual materials to change as often as wanted during the last period." However, countries may have used different definitions in their surveys, such as "never having problems affording menstrual materials" or "menstrual materials being easily accessible".
+          - The official definition of this indicator is “having enough menstrual materials to change as often as wanted during the last period.” However, countries may have used different definitions in their surveys, such as “never having problems affording menstrual materials” or “menstrual materials being easily accessible”.
       mh_mat_pop:
         title: |-
           Number of {definitions.residence} women and girls using menstrual materials

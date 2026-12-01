@@ -191,7 +191,7 @@ def scatter_description_key(scatter: dict[str, Any], spec: dict[str, Any]) -> li
         "Countries below it have a higher share in rural areas.",
         spec["definition"],
         f"The data source estimates {scatter['service']} in urban and rural areas separately. For some countries, "
-        "the data doesn't separate urban and rural areas, so these countries are not shown in this chart.",
+        "the data doesn’t separate urban and rural areas, so these countries are not shown in this chart.",
         *scatter["closing"],
     ]
 
