@@ -10,13 +10,14 @@ presentation:
 topic_tags:
   - Poverty
 
+# Sorted from the poorest to the richest country, by the share in extreme poverty in the latest year.
 default_selection:
   - Mozambique
   - Nigeria
   - Bangladesh
+  - Indonesia
   - Bolivia
   - Romania
-  - Indonesia
 
 default_dimensions:
   indicator: headcount_ratio
