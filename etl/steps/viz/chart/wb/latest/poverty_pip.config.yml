@@ -30,13 +30,7 @@ definitions:
     - config:
         originUrl: ourworldindata.org/poverty
 
-  # Colors of the bands between poverty lines, from the poorest to the richest:
-  color_0_to_300: &color_0_to_300 "#D7191C"
-  color_300_to_420: &color_300_to_420 "#FDAE61"
-  color_420_to_830: &color_420_to_830 "#FFFFBF"
-  color_830_to_1000: &color_830_to_1000 "#ABD9E9"
-  color_1000_to_inf: &color_1000_to_inf "#2C7BB6"
-
+  # Subtitle and note of the views that combine several poverty lines (built in the .py).
   ppp_adjustment_subtitle: This data is adjusted for inflation and differences in living costs between countries.
 
   # Copied from `note_ppp` in the garden metadata of world_bank_pip (the note of the consolidated series).
@@ -90,12 +84,12 @@ dimensions:
         group: Individual poverty lines
 
       - slug: multiple_lines
-        name: Several poverty lines
-        description: See how poverty has changed over time using four different poverty lines
+        name: Multiple poverty lines
+        description: See how poverty has changed over time at $3, $4.20, $8.30, and $30 a day
         group: Compare poverty lines
       - slug: distribution
         name: Distribution between poverty lines
-        description: See how the distribution of incomes has changed over time, or compare it between countries
+        description: See how people are spread between these same lines, over time or across countries
         group: Compare poverty lines
   - name: Breaks in data
     slug: survey_comparability
@@ -108,176 +102,5 @@ dimensions:
         name: Show
         description: One line per comparable period, better for understanding trends within individual countries
 
-# The views of the individual poverty lines are generated from the table in the .py.
-# The views below combine several indicators, so each sets the text of its data page in `metadata`: the page would
-# otherwise show only the text of the first indicator. Their `description_key` is built in the .py from the
-# indicators' own key information.
-# NOTE: Update the catalog paths when the poverty lines or the PPP version change.
-views:
-  # SHARE IN POVERTY - SEVERAL POVERTY LINES
-  - dimensions:
-      indicator: headcount_ratio
-      poverty_line: multiple_lines
-      table: Income or consumption consolidated
-      survey_comparability: No spells
-    indicators:
-      y:
-        - catalogPath: poverty#headcount_ratio__ppp_version_2021__poverty_line_300__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells
-          display:
-            name: "Below $3 a day"
-        - catalogPath: poverty#headcount_ratio__ppp_version_2021__poverty_line_420__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells
-          display:
-            name: "Below $4.20 a day"
-        - catalogPath: poverty#headcount_ratio__ppp_version_2021__poverty_line_830__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells
-          display:
-            name: "Below $8.30 a day"
-        - catalogPath: poverty#headcount_ratio__ppp_version_2021__poverty_line_3000__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells
-          display:
-            name: "Below $30 a day"
-    config:
-      title: Share of population living below a range of poverty lines
-      subtitle: "{definitions.ppp_adjustment_subtitle}"
-      note: "{definitions.note}"
-      hasMapTab: false
-      tab: chart
-      chartTypes: ["LineChart"]
-      selectedFacetStrategy: entity
-      yAxis:
-        max: 100
-    metadata:
-      presentation:
-        title_public: Share of population living below a range of poverty lines
-      description_short: "Percentage of population living in households with an income or consumption below each of four poverty lines: $3, $4.20, $8.30, and $30 per day."
-
-  # SHARE IN POVERTY - DISTRIBUTION BETWEEN POVERTY LINES
-  - dimensions:
-      indicator: headcount_ratio
-      poverty_line: distribution
-      table: Income or consumption consolidated
-      survey_comparability: No spells
-    indicators:
-      y:
-        - catalogPath: poverty#headcount_ratio_above__ppp_version_2021__poverty_line_1000__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells
-          display:
-            name: "Above $10 a day"
-            color: *color_1000_to_inf
-        - catalogPath: poverty#headcount_ratio_between__ppp_version_2021__poverty_line_830_and_1000__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells
-          display:
-            name: "$8.30–$10 a day"
-            color: *color_830_to_1000
-        - catalogPath: poverty#headcount_ratio_between__ppp_version_2021__poverty_line_420_and_830__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells
-          display:
-            name: "$4.20–$8.30 a day"
-            color: *color_420_to_830
-        - catalogPath: poverty#headcount_ratio_between__ppp_version_2021__poverty_line_300_and_420__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells
-          display:
-            name: "$3–$4.20 a day"
-            color: *color_300_to_420
-        - catalogPath: poverty#headcount_ratio__ppp_version_2021__poverty_line_300__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells
-          display:
-            name: "Below $3 a day"
-            color: *color_0_to_300
-    config:
-      title: Distribution of population between different poverty lines
-      subtitle: "{definitions.ppp_adjustment_subtitle}"
-      note: "{definitions.note}"
-      hasMapTab: false
-      tab: chart
-      chartTypes: ["StackedArea", "StackedDiscreteBar"]
-      selectedFacetStrategy: entity
-      baseColorScheme: RdYlBu
-      hideRelativeToggle: true
-      stackMode: absolute
-      hideTotalValueLabel: true
-      sortBy: column
-      sortColumnSlug: poverty#headcount_ratio__ppp_version_2021__poverty_line_300__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells
-      yAxis:
-        facetDomain: independent
-    metadata:
-      presentation:
-        title_public: Distribution of population between different poverty lines
-      description_short: "Percentage of population living in households with an income or consumption in each of five bands: below $3, $3–$4.20, $4.20–$8.30, $8.30–$10, and above $10 per day."
-
-  # NUMBER IN POVERTY - SEVERAL POVERTY LINES
-  - dimensions:
-      indicator: headcount
-      poverty_line: multiple_lines
-      table: Income or consumption consolidated
-      survey_comparability: No spells
-    indicators:
-      y:
-        - catalogPath: poverty#headcount__ppp_version_2021__poverty_line_300__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells
-          display:
-            name: "Below $3 a day"
-        - catalogPath: poverty#headcount__ppp_version_2021__poverty_line_420__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells
-          display:
-            name: "Below $4.20 a day"
-        - catalogPath: poverty#headcount__ppp_version_2021__poverty_line_830__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells
-          display:
-            name: "Below $8.30 a day"
-        - catalogPath: poverty#headcount__ppp_version_2021__poverty_line_3000__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells
-          display:
-            name: "Below $30 a day"
-    config:
-      title: Number of people living below a range of poverty lines
-      subtitle: "{definitions.ppp_adjustment_subtitle}"
-      note: "{definitions.note}"
-      hasMapTab: false
-      tab: chart
-      chartTypes: ["LineChart"]
-      selectedFacetStrategy: entity
-      # Countries differ in population by orders of magnitude, so each panel gets its own axis.
-      yAxis:
-        facetDomain: independent
-    metadata:
-      presentation:
-        title_public: Number of people living below a range of poverty lines
-      description_short: "Number of people living in households with an income or consumption below each of four poverty lines: $3, $4.20, $8.30, and $30 per day."
-
-  # NUMBER IN POVERTY - DISTRIBUTION BETWEEN POVERTY LINES
-  - dimensions:
-      indicator: headcount
-      poverty_line: distribution
-      table: Income or consumption consolidated
-      survey_comparability: No spells
-    indicators:
-      y:
-        - catalogPath: poverty#headcount_above__ppp_version_2021__poverty_line_1000__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells
-          display:
-            name: "Above $10 a day"
-            color: *color_1000_to_inf
-        - catalogPath: poverty#headcount_between__ppp_version_2021__poverty_line_830_and_1000__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells
-          display:
-            name: "$8.30–$10 a day"
-            color: *color_830_to_1000
-        - catalogPath: poverty#headcount_between__ppp_version_2021__poverty_line_420_and_830__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells
-          display:
-            name: "$4.20–$8.30 a day"
-            color: *color_420_to_830
-        - catalogPath: poverty#headcount_between__ppp_version_2021__poverty_line_300_and_420__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells
-          display:
-            name: "$3–$4.20 a day"
-            color: *color_300_to_420
-        - catalogPath: poverty#headcount__ppp_version_2021__poverty_line_300__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells
-          display:
-            name: "Below $3 a day"
-            color: *color_0_to_300
-    config:
-      title: Number of people between different poverty lines
-      subtitle: "{definitions.ppp_adjustment_subtitle}"
-      note: "{definitions.note}"
-      hasMapTab: false
-      tab: chart
-      chartTypes: ["StackedArea", "StackedDiscreteBar"]
-      selectedFacetStrategy: entity
-      baseColorScheme: RdYlBu
-      hideRelativeToggle: false
-      stackMode: absolute
-      hideTotalValueLabel: false
-      sortBy: total
-      yAxis:
-        facetDomain: independent
-    metadata:
-      presentation:
-        title_public: Number of people between different poverty lines
-      description_short: "Number of people living in households with an income or consumption in each of five bands: below $3, $3–$4.20, $4.20–$8.30, $8.30–$10, and above $10 per day."
+# All views are built in the .py: those of the individual poverty lines from the table, and those that combine
+# several poverty lines (the "Compare poverty lines" choices) in `_combined_view`.

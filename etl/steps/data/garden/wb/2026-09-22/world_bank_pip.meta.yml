@@ -134,6 +134,10 @@ definitions:
     $30 and $40
     <%- elif poverty_line == "1000 and 3000" %>
     $10 and $30
+    <%- elif poverty_line == "685 and 3000" %>
+    $6.85 and $30
+    <%- elif poverty_line == "830 and 3000" %>
+    $8.30 and $30
     <%- else %>
     <<poverty_line>>
     <%- endif %>

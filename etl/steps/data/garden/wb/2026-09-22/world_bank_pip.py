@@ -613,6 +613,15 @@ def create_stacked_variables(tb: Table) -> tuple[Table, list, list]:
             tb_pivot[("headcount_ratio", ppp_year, povlines[6])] - tb_pivot[("headcount_ratio", ppp_year, povlines[4])]
         )
 
+        # Between the upper-middle-income and the high-income poverty lines ($8.30 and $30 at 2021 prices), so that the
+        # bands of the poverty MDim's distribution view match the lines of its multiple-lines view.
+        tb_pivot[("headcount_between", ppp_year, f"{povlines[3]} and {povlines[6]}")] = (
+            tb_pivot[("headcount", ppp_year, povlines[6])] - tb_pivot[("headcount", ppp_year, povlines[3])]
+        )
+        tb_pivot[("headcount_ratio_between", ppp_year, f"{povlines[3]} and {povlines[6]}")] = (
+            tb_pivot[("headcount_ratio", ppp_year, povlines[6])] - tb_pivot[("headcount_ratio", ppp_year, povlines[3])]
+        )
+
         # Calculate stacked for indicators with 500 and 700 poverty lines
         tb_pivot[("headcount_between", ppp_year, f"{povlines[1]} and 500")] = (
             tb_pivot[("headcount", ppp_year, "500")] - tb_pivot[("headcount", ppp_year, povlines[1])]
@@ -824,6 +833,16 @@ def sanity_checks(
         col_stacked_pct_dict[ppp_year]["reduced"] = col_stacked_pct_reduced
         col_stacked_n_dict[ppp_year]["reduced"] = col_stacked_n_reduced
 
+        # Define the stacked columns of the bands between the international, lower-middle-income, upper-middle-income
+        # and high-income poverty lines
+        col_stacked_pct_dict[ppp_year]["income_groups"] = [
+            ("headcount_ratio", ppp_year, povlines_stacked[1]),
+            ("headcount_ratio_between", ppp_year, f"{povlines_stacked[1]} and {povlines_stacked[2]}"),
+            ("headcount_ratio_between", ppp_year, f"{povlines_stacked[2]} and {povlines_stacked[3]}"),
+            ("headcount_ratio_between", ppp_year, f"{povlines_stacked[3]} and {povlines_stacked[6]}"),
+            ("headcount_ratio_above", ppp_year, povlines_stacked[6]),
+        ]
+
         # Calculate and check the sum of the stacked values
         tb_pivot["sum_pct"] = tb_pivot[col_stacked_pct_dict[ppp_year]["all"]].sum(axis=1)
         mask = (tb_pivot["sum_pct"] >= 100 + PRECISION_PERCENTAGE) | (tb_pivot["sum_pct"] <= 100 - PRECISION_PERCENTAGE)
@@ -849,6 +868,14 @@ def sanity_checks(
                     {tabulate(tb_error[index + ["sum_pct"]], headers="keys", tablefmt=TABLEFMT, floatfmt=".1f")}"""
                 )
             tb_pivot = tb_pivot[~mask].reset_index(drop=True)
+
+        # For the bands between the poverty lines of income groups. They are differences of the same headcount ratios
+        # as the full set above, so they must add up to 100% wherever that set does.
+        sum_pct = tb_pivot[col_stacked_pct_dict[ppp_year]["income_groups"]].sum(axis=1)
+        mask = (sum_pct >= 100 + PRECISION_PERCENTAGE) | (sum_pct <= 100 - PRECISION_PERCENTAGE)
+        assert not mask.any(), (
+            f"{mask.sum()} observations of the bands between income-group poverty lines ({ppp_year} prices) don't add up to 100%."
+        )
 
         ############################
         # missing poverty values (headcount, poverty gap, total shortfall)

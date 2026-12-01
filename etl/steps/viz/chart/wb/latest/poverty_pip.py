@@ -29,12 +29,29 @@ ALL_VIEWS_CONFIG = {
     "originUrl": "ourworldindata.org/poverty",
 }
 
-# Poverty lines shown in the views that combine several of them (defined in the config).
+# Views that combine several poverty lines, by choice of the "Poverty line" dropdown: a line chart of the share or
+# number below each line ("lines"), or a stacked chart of the bands between them ("bands").
 # NOTE: Update lines when prices change
-POVERTY_LINES_COMBINED = {
-    "multiple_lines": ["300", "420", "830", "3000"],
-    "distribution": ["300", "420", "830", "1000"],
+COMBINED_VIEWS = {
+    "multiple_lines": {"kind": "lines", "lines": ["300", "420", "830", "3000"]},
+    # The same lines as "multiple_lines", so that both views use the same poverty lines.
+    "distribution": {"kind": "bands", "lines": ["300", "420", "830", "3000"]},
 }
+
+# Colors of the bands, by number of bands, from the poorest to the richest.
+BAND_COLORS = {
+    5: ["#D7191C", "#FDAE61", "#FFFFBF", "#ABD9E9", "#2C7BB6"],
+}
+
+# Chart titles of the combined views, by indicator and kind of view.
+COMBINED_TITLES = {
+    ("headcount_ratio", "lines"): "Share of population living below a range of poverty lines",
+    ("headcount", "lines"): "Number of people living below a range of poverty lines",
+    ("headcount_ratio", "bands"): "Distribution of population between different poverty lines",
+    ("headcount", "bands"): "Number of people between different poverty lines",
+}
+COMBINED_SUBJECTS = {"headcount_ratio": "Percentage of population", "headcount": "Number of people"}
+NUMBER_WORDS = {4: "four", 5: "five"}
 
 # Combined views exist only in the "No spells" variant, with no "show breaks in the data" toggle. So two of the
 # garden bullets are edited: the show-breaks bullet is dropped, and the income/consumption bullet loses its "you can
@@ -75,6 +92,13 @@ def run() -> None:
     survey_comp_spells = sorted(
         (v for v in survey_comp_values if v != "No spells"), key=lambda v: (len(str(v)), str(v))
     )
+
+    # Add the views that combine several poverty lines.
+    config["views"] = config.get("views", []) + [
+        _combined_view(indicator=indicator, choice=choice, definitions=config["definitions"])
+        for indicator in INDICATORS
+        for choice in COMBINED_VIEWS
+    ]
 
     #
     # Create chart object
@@ -137,10 +161,10 @@ def run() -> None:
 
     # Build the key information of the views that combine several poverty lines.
     for view in c.views:
-        poverty_lines = POVERTY_LINES_COMBINED.get(view.dimensions["poverty_line"])
-        if poverty_lines:
+        combined = COMBINED_VIEWS.get(view.dimensions["poverty_line"])
+        if combined:
             columns = [
-                _column_name(indicator=view.dimensions["indicator"], poverty_line=line) for line in poverty_lines
+                _column_name(indicator=view.dimensions["indicator"], poverty_line=line) for line in combined["lines"]
             ]
             view.metadata = view.metadata or {}
             view.metadata["description_key"] = _combined_description_key(tb, columns)
@@ -152,8 +176,99 @@ def run() -> None:
 
 
 def _column_name(indicator: str, poverty_line: str) -> str:
-    """Return the column of the consolidated series of an indicator at a poverty line."""
+    """Return the column of the consolidated series of an indicator at a poverty line (or between two, "300_and_420")."""
     return f"{indicator}__ppp_version_{PPP_YEAR}__poverty_line_{poverty_line}__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells"
+
+
+def _combined_view(indicator: str, choice: str, definitions: dict) -> dict:
+    """Return the view of a choice that combines several poverty lines, for one indicator.
+
+    A "lines" view shows the share or number below each line, e.g. below $3, $4.20, $8.30 and $30 a day. A "bands"
+    view stacks the share or number between consecutive lines, from the richest band to the poorest, e.g. above $10,
+    $8.30–$10, $4.20–$8.30, $3–$4.20, and below $3 a day.
+    """
+    kind = COMBINED_VIEWS[choice]["kind"]
+    lines = COMBINED_VIEWS[choice]["lines"]
+    labels = [_dollars(line) for line in lines]
+    is_share = indicator == "headcount_ratio"
+    title = COMBINED_TITLES[(indicator, kind)]
+    config = {
+        "title": title,
+        "subtitle": definitions["ppp_adjustment_subtitle"],
+        "note": definitions["note"],
+        "hasMapTab": False,
+        "tab": "chart",
+        "selectedFacetStrategy": "entity",
+    }
+
+    if kind == "lines":
+        y = [
+            {"catalogPath": f"poverty#{_column_name(indicator, line)}", "display": {"name": f"Below {label} a day"}}
+            for line, label in zip(lines, labels)
+        ]
+        config["chartTypes"] = ["LineChart"]
+        # Shares share the 0–100% axis; numbers get one axis per country, since populations differ by orders of magnitude.
+        config["yAxis"] = {"max": 100} if is_share else {"facetDomain": "independent"}
+        description_short = f"{COMBINED_SUBJECTS[indicator]} living in households with an income or consumption below each of {NUMBER_WORDS[len(lines)]} poverty lines: {_list_text(labels)} per day."
+    else:
+        # Bands from the poorest to the richest: below the first line, between consecutive lines, above the last one.
+        bands = (
+            [(lines[0], f"Below {labels[0]}")]
+            + [
+                (f"{low}_and_{high}", f"{label_low}–{label_high}")
+                for low, high, label_low, label_high in zip(lines, lines[1:], labels, labels[1:])
+            ]
+            + [(lines[-1], f"Above {labels[-1]}")]
+        )
+        prefixes = [indicator] + [f"{indicator}_between"] * (len(bands) - 2) + [f"{indicator}_above"]
+        colors = BAND_COLORS[len(bands)]
+        # Stack from the richest band to the poorest, so that the poorest is at the bottom of the area chart.
+        y = [
+            {
+                "catalogPath": f"poverty#{_column_name(prefix, line)}",
+                "display": {"name": f"{name} a day", "color": color},
+            }
+            for prefix, (line, name), color in reversed(list(zip(prefixes, bands, colors)))
+        ]
+        config.update(
+            {
+                "chartTypes": ["StackedArea", "StackedDiscreteBar"],
+                "baseColorScheme": "RdYlBu",
+                "stackMode": "absolute",
+                "hideRelativeToggle": is_share,
+                "hideTotalValueLabel": is_share,
+                "yAxis": {"facetDomain": "independent"},
+            }
+        )
+        # Sort the bars of shares by the poorest band, and those of numbers by the total population.
+        if is_share:
+            config.update({"sortBy": "column", "sortColumnSlug": f"poverty#{_column_name(indicator, lines[0])}"})
+        else:
+            config["sortBy"] = "total"
+        band_names = [name[0].lower() + name[1:] if name.startswith(("Below", "Above")) else name for _, name in bands]
+        description_short = f"{COMBINED_SUBJECTS[indicator]} living in households with an income or consumption in each of {NUMBER_WORDS[len(bands)]} bands: {_list_text(band_names)} per day."
+
+    return {
+        "dimensions": {
+            "indicator": indicator,
+            "poverty_line": choice,
+            "table": "Income or consumption consolidated",
+            "survey_comparability": "No spells",
+        },
+        "indicators": {"y": y},
+        "config": config,
+        "metadata": {"presentation": {"title_public": title}, "description_short": description_short},
+    }
+
+
+def _dollars(poverty_line: str) -> str:
+    """Return a poverty line in cents per day ("420") as dollars ("$4.20"), dropping zero cents ("1000" -> "$10")."""
+    return f"${int(poverty_line) / 100:.2f}".removesuffix(".00")
+
+
+def _list_text(items: list[str]) -> str:
+    """Join items as in a sentence, with an Oxford comma: "a, b, and c"."""
+    return ", ".join(items[:-1]) + ", and " + items[-1]
 
 
 def _combined_description_key(tb, columns: list[str]) -> list[str]:
