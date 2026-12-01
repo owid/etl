@@ -1,18 +1,23 @@
 """Bespoke viz step writing the JSON files read by the wildlife population explorer.
 
 The explorer shows the populations in the 2026 Living Planet Report, with their cleaned units and locations. The files
-keep the compact layout of the explorer's original `populations_raw.json`: a list of `fields`, lookup
-lists in `dicts`, and one array per population in `rows`. Fields named like a `dicts` entry hold an index into it;
-`species` points to a `[scientific name, common name]` pair, since many populations share a species.
+use a compact layout: a list of `fields`, lookup lists in `dicts`, and one array per population in `rows`. Fields
+named like a `dicts` entry hold an index into it. Rows are sorted by population ID and are in the same order in every
+file.
 
-* `living-planet-database.metadata.json`: everything the explorer needs on load (filters, search, list, map and
-  stats), one summary row per population, a label and description for each type of `measure` in `measures`, plus
-  provenance derived from the garden metadata (see `etl.viz.bespoke`).
+* `living-planet-database.metadata.json`: everything the explorer needs to draw (filters, search, list, map and
+  stats), one row per population, plus provenance derived from the garden metadata (see `etl.viz.bespoke`).
+  `species` points to a `[scientific name, common name, photo]` entry, since many populations share a species. The
+  photo is `[photo ID, creator, license]` for an iNaturalist photo, `[photo ID, creator, license, "commons", file
+  name]` for a Wikimedia Commons one, or null. The photos are served from owid-public, at
+  `bespoke/living-planet-database/images/<photo ID>.webp`. `y1`, each population's last year, lets the explorer draw
+  the map's year ranges before the values file arrives.
 * `living-planet-database.values.json`: each population's yearly values, as a dense array starting at the
-  population's first year (`y0`), with null for years without data. Rows are in the same order as the summary rows.
-* `living-planet-database.details.<bucket>.json`: units, notes on units and source citations, fetched when a
-  population is opened.
-  Population `id` is in bucket `id // DETAILS_BUCKET_SIZE`.
+  population's first year (`y0`), with null for years without data.
+* `living-planet-database.citations.json`: the source citations, `{"cite": [texts], "rows": [an index per row]}`. They
+  are the largest part of the data, so they're kept out of the file the explorer needs to draw.
+* `living-planet-database.descriptions.json`: a description of each species, from Wikipedia, as
+  `{scientific name: [description, article title]}`. Species without a description are left out.
 """
 
 import math
@@ -28,40 +33,43 @@ paths = PathFinder(__file__)
 FILE_SLUG = "living-planet-database"
 JSON_KWARGS = {"separators": (",", ":"), "ensure_ascii": False}
 
-# Populations per details file. About 40 files, so opening a population fetches a few kB.
-DETAILS_BUCKET_SIZE = 1000
-
 # Rounding, to keep the files small. Values keep 4 significant digits, as in the explorer's original prep script.
 VALUE_SIGNIFICANT_DIGITS = 4
 # Two decimals of a degree is about 1 km, more than enough for dots on a world map.
 COORDINATE_DECIMALS = 2
-# Trends at the precision the explorer displays: annual change to one decimal, total change as a whole number.
+# Annual change at the precision the explorer displays.
 ANNUAL_CHANGE_DECIMALS = 1
-TOTAL_CHANGE_DECIMALS = 0
 
-# Summary fields, in order. Fields stored as an index into `dicts` share its name.
-DICT_FIELDS = ["group", "order", "family", "country", "region", "system", "loc", "place", "detail", "measure"]
-SUMMARY_FIELDS = [
+# OWID's country name -> the source's, where OWID's name misleads: 9 of the 10 "Saint Helena" populations are on
+# Ascension, Tristan da Cunha, Inaccessible or Gough Island.
+COUNTRY_NAMES = {"Saint Helena": "St Helena, Ascension and Tristan da Cunha"}
+
+# Fields stored as an index into `dicts`, and the garden column each comes from.
+DICT_COLUMNS = {
+    "group": "group",
+    "country": "country",
+    "region": "region",
+    "place": "place",
+    "detail": "place_detail",
+    "units": "units",
+    "unote": "units_note",
+}
+FIELDS = [
     "id",
     "species",
-    "sub",
     "group",
-    "order",
-    "family",
     "country",
     "region",
-    "system",
-    "loc",
     "place",
     "detail",
-    "measure",
     "lat",
     "lon",
-    "native",
     "annual",
-    "total",
     "n",
     "y0",
+    "y1",
+    "units",
+    "unote",
 ]
 
 
@@ -77,26 +85,33 @@ def text(value) -> str:
     return "" if pd.isna(value) else str(value)
 
 
-def most_used_name(names: pd.Series) -> str:
-    """The common name most populations of a species use; the source capitalises it inconsistently."""
-    counts = names.map(text).value_counts()
-    return min(counts[counts == counts.max()].index)
+def number(value, decimals: int) -> float | None:
+    return None if pd.isna(value) else round(float(value), decimals)
 
 
-def number(value, decimals: int) -> float | int | None:
-    if pd.isna(value):
+def photo(image) -> list | None:
+    """A species' photo entry, in the explorer's format."""
+    if image is None:
         return None
-    return round(float(value)) if decimals == 0 else round(float(value), decimals)
+    if image.source == "commons":
+        return [image.image_id, image.author, image.license, "commons", image.commons_file]
+    return [int(image.image_id), image.author, image.license]
 
 
-def build_summary(tb: pd.DataFrame) -> dict:
-    tb = tb.assign(loc=tb["location"].map(text), detail=tb["place_detail"].map(text), measure=tb["measure"].map(text))
-    dicts: dict[str, list] = {field: sorted(set(tb[field].dropna().astype(str))) for field in DICT_FIELDS}
-    lookup = {field: {name: i for i, name in enumerate(names)} for field, names in dicts.items()}
+def build_species(tb: pd.DataFrame, tb_images: pd.DataFrame) -> list[list]:
+    """One `[scientific name, common name, photo]` entry per species, sorted by scientific name."""
+    common_names = tb.groupby("binomial", observed=True)["common_name"].first()
+    images = {image.binomial: image for image in tb_images.itertuples(index=False)}
+    return [[binomial, text(name), photo(images.get(binomial))] for binomial, name in sorted(common_names.items())]
 
-    common_names = tb.groupby("binomial", observed=True)["common_name"].agg(most_used_name)
-    dicts["species"] = [[binomial, name] for binomial, name in sorted(common_names.items())]
-    lookup["species"] = {binomial: i for i, (binomial, _) in enumerate(dicts["species"])}
+
+def build_metadata(tb: pd.DataFrame, tb_images: pd.DataFrame) -> dict:
+    tb = tb.assign(country=tb["country"].astype(str).replace(COUNTRY_NAMES))
+    dicts: dict[str, list] = {"species": build_species(tb, tb_images)}
+    for field, column in DICT_COLUMNS.items():
+        dicts[field] = sorted(set(tb[column].map(text)))
+    lookup = {field: {name: i for i, name in enumerate(names)} for field, names in dicts.items() if field != "species"}
+    lookup["species"] = {entry[0]: i for i, entry in enumerate(dicts["species"])}
 
     rows = []
     for p in tb.itertuples(index=False):
@@ -104,27 +119,22 @@ def build_summary(tb: pd.DataFrame) -> dict:
             [
                 int(p.id),
                 lookup["species"][p.binomial],
-                text(p.subspecies),
-                lookup["group"][p.group],
-                lookup["order"][p.order],
-                lookup["family"][p.family],
-                lookup["country"][p.country],
-                lookup["region"][p.region],
-                lookup["system"][p.system],
-                lookup["loc"][p.loc],
-                lookup["place"][p.place],
-                lookup["detail"][p.detail],
-                lookup["measure"][p.measure],
+                lookup["group"][text(p.group)],
+                lookup["country"][text(p.country)],
+                lookup["region"][text(p.region)],
+                lookup["place"][text(p.place)],
+                lookup["detail"][text(p.place_detail)],
                 number(p.latitude, COORDINATE_DECIMALS),
                 number(p.longitude, COORDINATE_DECIMALS),
-                int(p.native),
                 number(p.annual_change, ANNUAL_CHANGE_DECIMALS),
-                number(p.total_change, TOTAL_CHANGE_DECIMALS),
                 int(p.n_years),
                 int(p.first_year),
+                int(p.last_year),
+                lookup["units"][text(p.units)],
+                lookup["unote"][text(p.units_note)],
             ]
         )
-    return {"fields": SUMMARY_FIELDS, "dicts": dicts, "rows": rows}
+    return {"fields": FIELDS, "dicts": dicts, "rows": rows}
 
 
 def build_values(tb: pd.DataFrame, tb_values: pd.DataFrame) -> list[list]:
@@ -141,25 +151,35 @@ def build_values(tb: pd.DataFrame, tb_values: pd.DataFrame) -> list[list]:
     return values
 
 
-def build_details(tb: pd.DataFrame) -> dict[int, dict]:
-    """Units, notes on units and citations, split into buckets of population IDs."""
-    buckets: dict[int, dict] = {}
-    for p in tb.itertuples(index=False):
-        bucket = int(p.id) // DETAILS_BUCKET_SIZE
-        buckets.setdefault(bucket, {"fields": ["units", "unote", "cite"], "rows": {}})
-        buckets[bucket]["rows"][str(int(p.id))] = [text(p.units), text(p.units_note), text(p.citation)]
-    return buckets
+def build_citations(tb: pd.DataFrame) -> dict:
+    """The distinct citations, and an index into them per population, in the order of `tb`."""
+    citations = tb["citation"].map(text)
+    texts = sorted(set(citations))
+    index = {cite: i for i, cite in enumerate(texts)}
+    return {"cite": texts, "rows": [index[cite] for cite in citations]}
 
 
-def sanity_check_outputs(tb: pd.DataFrame, summary: dict, values: list[list], details: dict[int, dict]) -> None:
+def build_descriptions(tb_descriptions: pd.DataFrame) -> dict[str, list[str]]:
+    return {
+        d.binomial: [d.description, d.wikipedia_title]
+        for d in tb_descriptions.sort_values("binomial").itertuples(index=False)
+    }
+
+
+def sanity_check_outputs(
+    tb: pd.DataFrame, metadata: dict, values: list[list], citations: dict, descriptions: dict
+) -> None:
     n = len(tb)
-    assert len(summary["rows"]) == len(values) == n, "Summary and values have different numbers of populations."
-    assert sum(len(b["rows"]) for b in details.values()) == n, "Details don't cover every population exactly once."
-    assert all(summary["dicts"]["place"]), "A population has no place."
-    i_n = SUMMARY_FIELDS.index("n")
-    for row, v in zip(summary["rows"], values):
-        assert sum(x is not None for x in v) == row[i_n], f"Population {row[0]}: value count doesn't match n."
+    assert len(metadata["rows"]) == len(values) == len(citations["rows"]) == n, "Files have different row counts."
+    assert all(metadata["dicts"]["place"]), "A population has no place."
+    assert set(COUNTRY_NAMES.values()) <= set(metadata["dicts"]["country"]), "A country to rename isn't in the data."
+    species_names = {entry[0] for entry in metadata["dicts"]["species"]}
+    assert set(descriptions) <= species_names, "A description is for a species not in the explorer."
+    field = {name: i for i, name in enumerate(FIELDS)}
+    for row, v in zip(metadata["rows"], values):
+        assert sum(x is not None for x in v) == row[field["n"]], f"Population {row[0]}: value count doesn't match n."
         assert v[0] is not None and v[-1] is not None, f"Population {row[0]}: series doesn't start and end with data."
+        assert row[field["y1"]] == row[field["y0"]] + len(v) - 1, f"Population {row[0]}: y1 doesn't match its values."
     assert all(math.isfinite(x) for v in values for x in v if x is not None), "Non-finite value in the feed."
 
 
@@ -170,39 +190,40 @@ def run() -> None:
     ds = paths.load_dataset("living_planet_database")
     tb_populations = ds.read("populations")
     tb_values = ds.read("population_values")
-    tb_measures = ds.read("measures")
+    tb_images = ds.read("species_images")
+    tb_descriptions = ds.read("species_descriptions")
 
-    metadata = build_feed_metadata(
+    feed_metadata = build_feed_metadata(
         title="Living Planet Database",
         columns={
             "Population abundance": tb_values["value"],
             "Average annual change in population": tb_populations["annual_change"],
             "Units": tb_populations["units"],
+            "Species description": tb_descriptions["description"],
+            "Species photo": tb_images["image_id"],
         },
         update_period_days=ds.metadata.update_period_days,
     )
+    # Tell readers the data can't be downloaded or reused, as the data use policy forbids republishing it.
+    assert ds.metadata.non_redistributable, "The garden dataset should be marked non-redistributable."
+    feed_metadata["nonRedistributable"] = True
 
     #
     # Process data.
     #
     tb = tb_populations.sort_values("id").reset_index(drop=True)
-    measures = {m.measure: {"label": m.label, "about": m.about} for m in tb_measures.itertuples(index=False)}
-    summary = build_summary(tb)
+    metadata = build_metadata(tb, tb_images)
     values = build_values(tb, tb_values)
-    details = build_details(tb)
-    sanity_check_outputs(tb, summary, values, details)
+    citations = build_citations(tb)
+    descriptions = build_descriptions(tb_descriptions)
+    sanity_check_outputs(tb, metadata, values, citations, descriptions)
 
     #
     # Save outputs.
     #
-    manifest = {
-        **summary,
-        "measures": measures,
-        "valuesFile": f"{FILE_SLUG}.values.json",
-        "detailsFile": f"{FILE_SLUG}.details.{{bucket}}.json",
-        "detailsBucketSize": DETAILS_BUCKET_SIZE,
-    }
-    save_json(add_feed_metadata(manifest, metadata), paths.output_dir / f"{FILE_SLUG}.metadata.json", **JSON_KWARGS)
+    save_json(
+        add_feed_metadata(metadata, feed_metadata), paths.output_dir / f"{FILE_SLUG}.metadata.json", **JSON_KWARGS
+    )
     save_json({"v": values}, paths.output_dir / f"{FILE_SLUG}.values.json", **JSON_KWARGS)
-    for bucket, content in details.items():
-        save_json(content, paths.output_dir / f"{FILE_SLUG}.details.{bucket}.json", **JSON_KWARGS)
+    save_json(citations, paths.output_dir / f"{FILE_SLUG}.citations.json", **JSON_KWARGS)
+    save_json(descriptions, paths.output_dir / f"{FILE_SLUG}.descriptions.json", **JSON_KWARGS)

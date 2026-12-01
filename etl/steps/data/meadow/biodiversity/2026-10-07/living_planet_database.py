@@ -2,7 +2,8 @@
 
 The database itself is split into a populations table and a long table of yearly values. The cleaned file (the
 populations in the 2026 Living Planet Report, with cleaned units and locations) gives a table of the cleaned fields
-and a table describing each type of measure.
+and a table describing each type of measure. The species photos and descriptions shown alongside the populations give
+a table each.
 """
 
 import json
@@ -67,6 +68,18 @@ def read_cleaned(snap) -> tuple[Table, Table]:
     return tb_cleaned, tb_measures
 
 
+def read_descriptions(snap) -> Table:
+    """Turn the descriptions file, a mapping of scientific name to [description, article title], into a table."""
+    with open(snap.path) as f:
+        data = json.load(f)
+    return snap.read_from_records(
+        [
+            {"binomial": binomial, "description": description, "wikipedia_title": title}
+            for binomial, (description, title) in data.items()
+        ]
+    )
+
+
 def run() -> None:
     #
     # Load inputs.
@@ -74,10 +87,14 @@ def run() -> None:
     # Retrieve snapshot.
     snap = paths.load_snapshot("living_planet_database.csv")
     snap_cleaned = paths.load_snapshot("living_planet_database_cleaned.json")
+    snap_images = paths.load_snapshot("living_planet_database_species_images.json")
+    snap_descriptions = paths.load_snapshot("living_planet_database_species_descriptions.json")
 
     # Load data from snapshot (cp1252-encoded, with "NULL" for missing values).
     tb = snap.read_csv(encoding="cp1252", na_values="NULL", keep_default_na=False, low_memory=False)
     tb_cleaned, tb_measures = read_cleaned(snap_cleaned)
+    tb_images = snap_images.read_json().rename(columns={"species": "binomial"})
+    tb_descriptions = read_descriptions(snap_descriptions)
 
     #
     # Process data.
@@ -101,6 +118,8 @@ def run() -> None:
         tb_values.format(["ID", "year"], short_name="population_values"),
         tb_cleaned.format(["id"], short_name="cleaned_populations"),
         tb_measures.format(["measure"], short_name="measures"),
+        tb_images.format(["binomial"], short_name="species_images"),
+        tb_descriptions.format(["binomial"], short_name="species_descriptions"),
     ]
 
     #

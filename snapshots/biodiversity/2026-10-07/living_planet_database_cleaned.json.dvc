@@ -27,3 +27,7 @@ meta:
       name: "© ZSL/WWF (2026)"
       url: https://www.livingplanetindex.org/documents/LPI_Data_Use_Policy_2026.pdf
   is_public: false
+outs:
+  - md5: 9753949f141638f16a875b5c660ed25f
+    size: 8660064
+    path: living_planet_database_cleaned.json

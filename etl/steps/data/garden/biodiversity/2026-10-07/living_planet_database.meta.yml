@@ -84,3 +84,41 @@ tables:
       about:
         title: Description of the type of measure
         unit: ""
+  species_images:
+    common:
+      processing_level: minor
+      description_key: []
+    variables:
+      source:
+        title: Photo source
+        unit: ""
+        description_short: Where the species' photo comes from, iNaturalist or Wikimedia Commons.
+      image_id:
+        title: Photo ID
+        unit: ""
+        description_short: ID of the species' photo, also the name of its file.
+      author:
+        title: Photo creator
+        unit: ""
+        description_short: Name of the person who took the species' photo, as used in its credit line.
+      license:
+        title: Photo license
+        unit: ""
+        description_short: License of the species' photo, as a short code such as `cc-by-nc`.
+      commons_file:
+        title: Wikimedia Commons file name
+        unit: ""
+        description_short: File name of the species' photo on Wikimedia Commons.
+  species_descriptions:
+    common:
+      processing_level: minor
+      description_key: []
+    variables:
+      description:
+        title: Species description
+        unit: ""
+        description_short: Short description of the species, from the lead section of its English Wikipedia article.
+      wikipedia_title:
+        title: Wikipedia article title
+        unit: ""
+        description_short: Title of the species' English Wikipedia article.

@@ -1,7 +1,9 @@
 """Keep the Living Planet Database populations in the 2026 Living Planet Report, with cleaned units and locations, and
-add a long-term trend for each population."""
+add a long-term trend for each population. Common names and citations are cleaned, and the species photos and
+descriptions are passed through."""
 
 import numpy as np
+import pandas as pd
 from owid.catalog import Table
 
 from etl.helpers import PathFinder
@@ -39,6 +41,158 @@ CLEANED_COLUMNS = {
     "place": "place",
     "detail": "place_detail",
 }
+
+# The source's placeholder for a species without a common name, and for units it doesn't know.
+NO_COMMON_NAME = "No common name"
+UNKNOWN_UNITS = "Unknown"
+
+# The source spells some species' common names several ways, differing only in capitals. Each species gets the spelling
+# most of its populations use, except these, where that spelling is in Title Case; they get the source's
+# sentence-case spelling instead, the style of almost all other names.
+SENTENCE_CASE_NAMES = {
+    "Neophema chrysogaster": "Orange-bellied parrot",
+    "Tringa nebularia": "Common greenshank",
+    "Limosa limosa": "Black-tailed godwit",
+    "Thalassarche cauta": "Shy albatross",
+    "Lasiorhinus krefftii": "Northern hairy-nosed wombat",
+    "Numenius madagascariensis": "Far eastern curlew",
+    "Sarcophilus harrisii": "Tasmanian devil",
+    "Hypotaenidia sylvestris": "Lord Howe woodhen",
+    "Arctocephalus tropicalis": "Subantarctic fur seal",
+    "Dasyurus hallucatus": "Northern quoll",
+    "Carollia perspicillata": "Seba's short-tailed bat",
+    "Sturnira lilium": "Little yellow-shouldered bat",
+}
+
+# Citations: the source CSV is Windows-1252 and has "?" for every character Windows-1252 can't hold. Each pair restores
+# one broken word, matched exactly. Words whose letter isn't certain are left as they are: "S. G?cel", the initials
+# "K. ?." and "Jankowiak, ?.", and the citations in Cyrillic, which lost every letter.
+# NOTE: If the source is fixed upstream, the pairs stop matching and `fix_citations` fails; then delete them.
+HYPHENATED = [
+    "Anker?Nilssen",
+    "Birnie?Gauvin",
+    "Black?backed",
+    "Bolaños?Jiménez",
+    "Bárcenas?García",
+    "Coastal?Marine",
+    "Fernández?Gil",
+    "Korczak?Abshire",
+    "Lobón?Cerviá",
+    "Long?Term",
+    "Monteiro?Filho",
+    "Multi?faceted",
+    "Santos?Cottin",
+    "blue?sided",
+    "citizen?science",
+    "disease?driven",
+    "high?elevation",
+    "long?lived",
+    "marine?protected",
+    "mark?recapture",
+    "motion?sensitive",
+    "no?take",
+    "north?central",
+    "post?fire",
+    "prescribed?fire",
+    "run?of?river",
+    "sex?related",
+    "south?eastern",
+    "white?nose",
+    "white?tailed",
+    "Climate?Induced",
+    "Hurricane?associated",
+    "Long?term",
+    "Top?down",
+]
+CITATION_FIXES = [(word, word.replace("?", "-")) for word in HYPHENATED] + [
+    ("climate change? and", "climate change- and"),  # "climate change‐ and infectious disease‐driven"
+    ("1973?2003", "1973–2003"),
+    ("after 20?years", "after 20 years"),
+    ("?eld identi?cation", "field identification"),  # the "fi" ligature
+    ("25 years?aec_2024 241.", "25 years?."),  # the title's own "?", then a stray file name
+    ("recupera?ºes", "recuperações"),
+    # Polish
+    ("Bia?owie?a", "Białowieża"),
+    ("Bialowie?a", "Bialowieża"),
+    ("Bia?owieskiej", "Białowieskiej"),
+    ("J?drzejewska", "Jędrzejewska"),
+    ("J?odrzejewska", "Jędrzejewska"),  # Jędrzejewska et al. 1996, Mammal Review
+    ("Gda?sk", "Gdańsk"),
+    ("Brzezi?ski", "Brzeziński"),
+    ("Goszczy?ski", "Goszczyński"),
+    ("Krasi?ski", "Krasiński"),
+    ("Krasi?ska", "Krasińska"),
+    ("Lesi?ski", "Lesiński"),
+    ("Skoczy?ska", "Skoczyńska"),
+    ("Wuczy?ski", "Wuczyński"),
+    ("Zieli?ski", "Zieliński"),
+    ("Strza?kowska", "Strzałkowska"),
+    ("W?grzyn", "Węgrzyn"),
+    ("Wylega?a", "Wylegała"),
+    ("Kr?kowski", "Krąkowski"),
+    ("Mys?ajek", "Mysłajek"),
+    ("?ciborski", "Ściborski"),
+    ("?mihorski", "Żmihorski"),
+    ("?ubrów", "Żubrów"),
+    ("Mi?o?ników", "Miłośników"),
+    ("Liczebno??", "Liczebność"),
+    ("liczebno?ci", "liczebności"),
+    ("g?si", "gęsi"),
+    ("w?drówki", "wędrówki"),
+    ("Materia?y", "Materiały"),
+    ("Le?nej", "Leśnej"),
+    ("Pó?nocnopodlaska", "Północnopodlaska"),
+    # Turkish
+    ("Y?lmaz", "Yılmaz"),
+    ("Mu?la", "Muğla"),
+    ("Ba?kale", "Başkale"),
+    ("Kat?lm??", "Katılmış"),
+    ("Onmu?", "Onmuş"),
+    ("S?k?", "Sıkı"),
+    ("Sar?gül", "Sarıgül"),
+    ("?sfendiyaro?lu", "İsfendiyaroğlu"),
+    ("Ça?layan", "Çağlayan"),
+    ("A?ao?lu", "Ağaoğlu"),
+    ("Gero?lu", "Geroğlu"),
+    ("Karasüleymano?lu", "Karasüleymanoğlu"),
+    ("Balk?z", "Balkız"),
+    # Romanian, Slovenian, Slovak, Serbian, Czech, Lithuanian
+    ("M?cin", "Măcin"),
+    ("B?ncil?", "Băncilă"),
+    ("Pa?ca", "Pașca"),
+    ("Kon?no poro?ilo", "Končno poročilo"),
+    ("Ridzo?", "Ridzoň"),
+    ("s?ítania", "sčítania"),
+    ("spolo?nos?", "spoločnosť"),
+    ("Skori?", "Skorić"),
+    ("gnež?enja", "gnežđenja"),
+    ("Lu?an", "Lučan"),
+    ("Bal?iauskas", "Balčiauskas"),
+    ("Radovi?", "Radović"),
+    ("Mandi?", "Mandić"),
+    ("Trbojevi?", "Trbojević"),
+    ("Simonovi?", "Simonović"),
+    ("Miloševi?", "Milošević"),
+    ("Baši?", "Bašić"),
+    ("Marinkovi?", "Marinković"),
+    ("Janá?", "Janáč"),
+    ("?ervený", "Červený"),
+    ("Grašyt?", "Grašytė"),
+    ("?awicki", "Ławicki"),
+    ("?zmir", "İzmir"),
+    ("Uluda?", "Uludağ"),
+    ("Mamirau?", "Mamirauá"),
+    ("Survey of ?shes", "Survey of fishes"),  # the "fi" ligature
+    ("A. ?C.", "A.-C."),  # Granjon, A.-C.
+    # French spacing (a narrow no-break space) around guillemets and before a colon
+    ("«?Outils", "« Outils"),
+    ("mustélidés?»", "mustélidés »"),
+    ("retour?:", "retour :"),
+    ("eremita?:", "eremita:"),
+]
+
+# Values of the species photo table.
+IMAGE_SOURCES = {"inaturalist", "commons"}
 
 
 def sanity_check_inputs(tb_populations: Table, tb_values: Table) -> None:
@@ -127,6 +281,51 @@ def keep_cleaned(tb_populations: Table, tb_values: Table, tb_cleaned: Table) -> 
     return tb_populations, tb_values
 
 
+def most_used_name(names: Table) -> str:
+    """The common name most populations of a species use (the alphabetically first one, if tied)."""
+    counts = names.value_counts()
+    return min(counts[counts == counts.max()].index)
+
+
+def clean_common_names(tb_populations: Table) -> Table:
+    """Give each species one common name, and leave species without one with no name."""
+    tb_populations["common_name"] = tb_populations["common_name"].replace(NO_COMMON_NAME, np.nan)
+    names = tb_populations.dropna(subset=["common_name"]).groupby("binomial")["common_name"].agg(most_used_name)
+    for binomial, name in SENTENCE_CASE_NAMES.items():
+        assert names[binomial] != name and names[binomial].lower() == name.lower(), (
+            f"{binomial}: the most used name is {names[binomial]!r}, not a Title Case spelling of {name!r}."
+        )
+    names.update(pd.Series(SENTENCE_CASE_NAMES))
+    tb_populations["common_name"] = (
+        tb_populations["binomial"].map(names).astype("string").copy_metadata(tb_populations["common_name"])
+    )
+    return tb_populations
+
+
+def fix_citations(tb_populations: Table) -> Table:
+    """Restore the characters the source's citations lost to "?"."""
+    citations = tb_populations["citation"]
+    for broken, fixed in CITATION_FIXES:
+        has_broken = citations.str.contains(broken, regex=False)
+        assert has_broken.any(), f"Citation fix no longer applies: {broken!r}."
+        citations = citations.str.replace(broken, fixed, regex=False)
+    tb_populations["citation"] = citations.copy_metadata(tb_populations["citation"])
+    return tb_populations
+
+
+def sanity_check_species(tb_populations: Table, tb_images: Table, tb_descriptions: Table) -> None:
+    binomials = set(tb_populations["binomial"])
+    assert set(tb_images.index) <= binomials, "A species photo is for a species with no populations."
+    assert set(tb_descriptions.index) <= binomials, "A species description is for a species with no populations."
+    assert set(tb_images["source"]) <= IMAGE_SOURCES, "Unexpected photo sources."
+    is_commons = tb_images["source"] == "commons"
+    assert tb_images.loc[is_commons, "commons_file"].notna().all(), "A Wikimedia Commons photo has no file name."
+    assert tb_images.loc[~is_commons, "commons_file"].isna().all(), "An iNaturalist photo has a Commons file name."
+    assert tb_images.loc[~is_commons, "image_id"].str.isdigit().all(), "An iNaturalist photo ID isn't a number."
+    assert not tb_images["license"].str.contains("nd").any(), "A photo has a no-derivatives license."
+    assert tb_descriptions[["description", "wikipedia_title"]].notna().all().all(), "A description has missing fields."
+
+
 def sanity_check_outputs(tb_populations: Table, tb_values: Table, n_cleaned: int) -> None:
     n_with_values = tb_values.index.get_level_values("id").nunique()
     assert len(tb_populations) == n_with_values, "Populations and value series don't match one to one."
@@ -152,6 +351,8 @@ def run() -> None:
     tb_values = ds_meadow.read("population_values").set_index(["id", "year"])
     tb_cleaned = ds_meadow.read("cleaned_populations").set_index("id")
     tb_measures = ds_meadow.read("measures").set_index("measure")
+    tb_images = ds_meadow.read("species_images").set_index("binomial")
+    tb_descriptions = ds_meadow.read("species_descriptions").set_index("binomial")
     sanity_check_inputs(tb_populations, tb_values)
     sanity_check_cleaned(tb_populations, tb_cleaned, tb_measures)
 
@@ -179,25 +380,35 @@ def run() -> None:
         tb_populations["binomial"].str.replace("_", " ").copy_metadata(tb_populations["binomial"])
     )
     tb_populations["citation"] = tb_populations["citation"].str.strip().copy_metadata(tb_populations["citation"])
+    tb_populations = fix_citations(tb_populations)
 
     # Keep the populations in LPR2026, with their cleaned units and locations.
     tb_populations, tb_values = keep_cleaned(tb_populations, tb_values, tb_cleaned)
+
+    # Give each species one common name, and drop the source's placeholder for unknown units.
+    tb_populations = clean_common_names(tb_populations)
+    tb_populations["units"] = tb_populations["units"].replace(UNKNOWN_UNITS, np.nan)
 
     # Add each population's long-term trend.
     tb_populations = add_trends(tb_populations, tb_values)
 
     sanity_check_outputs(tb_populations, tb_values, len(tb_cleaned))
+    sanity_check_species(tb_populations, tb_images, tb_descriptions)
 
     # Improve tables format.
     tb_populations = tb_populations.reset_index().format(["id"], short_name="populations")
     tb_values = tb_values.reset_index().format(["id", "year"], short_name="population_values")
     tb_measures = tb_measures.reset_index().format(["measure"], short_name="measures")
+    tb_images = tb_images.reset_index().format(["binomial"], short_name="species_images")
+    tb_descriptions = tb_descriptions.reset_index().format(["binomial"], short_name="species_descriptions")
 
     #
     # Save outputs.
     #
     # Don't repack: it stores values as 32-bit floats, which would round a value like 140693.9947 to 140694.
     ds_garden = paths.create_dataset(
-        tables=[tb_populations, tb_values, tb_measures], default_metadata=ds_meadow.metadata, repack=False
+        tables=[tb_populations, tb_values, tb_measures, tb_images, tb_descriptions],
+        default_metadata=ds_meadow.metadata,
+        repack=False,
     )
     ds_garden.save()
