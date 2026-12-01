@@ -83,7 +83,9 @@ def build_views(
                             # people …" shortened to "People …" in the multidims.
                             "title": people_title(tb[column].metadata.title),
                             "subtitle": tb[column].metadata.description_short,
-                            "map": {"colorScale": {"baseColorScheme": palette, **color_scale}},
+                            # Maps fill a missing year with data from up to 5 years earlier or later (the indicators
+                            # themselves allow 10, which the line and bar charts keep).
+                            "map": {"timeTolerance": 5, "colorScale": {"baseColorScheme": palette, **color_scale}},
                         },
                     }
                 )
@@ -98,8 +100,8 @@ def build_views(
             {
                 "dimensions": {"service_level": level, "residence": "urban_vs_rural", "metric": "share_of_population"},
                 "indicators": {
-                    "y": [{"catalogPath": f"household#{urban}", "display": {"name": "Urban areas"}}],
-                    "x": {"catalogPath": f"household#{rural}", "display": {"name": "Rural areas"}},
+                    "y": [{"catalogPath": f"household#{urban}", "display": {"name": "Urban share"}}],
+                    "x": {"catalogPath": f"household#{rural}", "display": {"name": "Rural share"}},
                     # Color countries by continent.
                     "color": "regions#owid_region",
                 },
