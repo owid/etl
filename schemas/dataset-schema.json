@@ -714,12 +714,14 @@
                       "`text` must start with a capital letter."
                     ],
                     [
-                      "`text` must end with a period, unless the note is on some `entities` and has no `time`.",
+                      "`text` must end with a period."
+                    ],
+                    [
+                      "`text` of a note on some `entities` with no `time` must be plain text of at most 60 characters, since charts show it under the entity's name, where they can't show Markdown and cut off long text. The step fails otherwise.",
                       {
                         "type": "list",
                         "value": [
-                          "A note on some `entities` with no `time` must not end with a period, since charts show it next to the entity's name, like a label.",
-                          "NOTE: This is a temporary solution until we find a more convenient solution."
+                          "A note with a `time` can use Markdown, including links, since charts show it in a popup."
                         ]
                       }
                     ],
@@ -749,7 +751,7 @@
                     "properties": {
                       "text": {
                         "type": "string",
-                        "description": "Text of the note, in markdown (links are allowed)."
+                        "description": "Text of the note, in markdown (links are allowed), except for a note on some `entities` with no `time`, which must be plain text."
                       },
                       "entities": {
                         "type": "array",

@@ -1,4 +1,5 @@
 import json
+import re
 from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
 from pathlib import Path
@@ -963,6 +964,8 @@ def _validate_annotations(tab: Table, col: str, entity_times: pd.DataFrame) -> N
         )
         missing = sorted(set(annotation.entities) - entities)
         assert not missing, f"Annotation of column `{col}` names entities without data {missing}: {annotation.text!r}"
+        if annotation.entities and annotation.time is None:
+            _check_entity_annotation_text(annotation.text, col)
         times = [t for t in (annotation.time, annotation.time_end) if t not in (None, "latest")]
         if times:
             first, last = _time_range(rows, display)
@@ -980,6 +983,29 @@ def _validate_annotations(tab: Table, col: str, entity_times: pd.DataFrame) -> N
                     f"Annotation of column `{col}` has time {times} outside {scope} ({first} to {last}): "
                     f"{annotation.text!r}"
                 )
+
+
+def _check_entity_annotation_text(text: str, col: str) -> None:
+    """Check that a note on some entities with no `time` is short plain text.
+
+    Charts print it under the entity's name, where Markdown can't be shown and long text is cut off.
+    """
+    markdown_patterns = {
+        "a link": r"\[[^\]]*\]\([^)]*\)|https?://|www\.",
+        "bold text": r"\*\*|__",
+        "italic text": r"\*[^*\s][^*]*\*|(?<!\w)_[^_\s][^_]*_(?!\w)",
+        "code": r"`",
+    }
+    for kind, pattern in markdown_patterns.items():
+        assert not re.search(pattern, text), (
+            f"Annotation of column `{col}` has {kind}, but it is on some entities with no `time`, so charts show it "
+            f"as plain text under the entity's name: {text!r}. Remove the Markdown, or give the annotation a `time` "
+            f"(a point or range annotation), which charts show with Markdown."
+        )
+    assert len(text) <= 60, (
+        f"Annotation of column `{col}` has {len(text)} characters, but it is on some entities with no `time`, so "
+        f"charts show it under the entity's name, where it must have at most 60: {text!r}"
+    )
 
 
 def _time_range(rows: pd.DataFrame, display: dict[str, Any]) -> tuple[Any, Any]:
