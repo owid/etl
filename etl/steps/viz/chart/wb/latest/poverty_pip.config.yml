@@ -17,7 +17,7 @@ default_selection:
   - Bangladesh
   - Indonesia
   - Bolivia
-  - Romania
+  - Poland
 
 default_dimensions:
   indicator: headcount_ratio
