@@ -220,6 +220,8 @@ chart from the committed file on every push, so commit what you want to keep.
 command above (with or without `--watch`) before reporting the edit, also after a commit and push: the
 push's build takes minutes, so until it finishes the user reviews the old version. If the edit adds
 indicators, upsert them first with `STAGING=1 .venv/bin/etlr grapher://grapher/<path> --grapher --only`.
+In a cloud sandbox (`CLAUDE_CODE_REMOTE=true`) staging can't be reached, so skip this: push, wait for the
+staging build and report once the preview is ready (`.claude/docs/cloud-sandbox.md`).
 
 On success the step prints where to look:
 
