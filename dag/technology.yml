@@ -29,3 +29,7 @@ steps:
     - data://garden/technology/2026-02-01/top500_supercomputers:
       - data://meadow/technology/2026-02-01/top500_supercomputers:
         - snapshot://technology/2026-02-01/top500_supercomputers.csv
+  data://grapher/technology/2026-12-01/top500_supercomputers:
+    - data://garden/technology/2026-12-01/top500_supercomputers:
+      - data://meadow/technology/2026-12-01/top500_supercomputers:
+        - snapshot://technology/2026-12-01/top500_supercomputers.csv
