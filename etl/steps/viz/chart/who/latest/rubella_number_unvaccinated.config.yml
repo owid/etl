@@ -1,0 +1,24 @@
+chart_config_id: 0191b6c7-494c-7f13-915b-32c64d99cb86
+grapher_schema: "012"
+slug: rubella-number-unvaccinated
+topic_tags:
+  - "Vaccination"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale: {}
+        timeTolerance: 3
+      tab: "map"
+      title: "Number of one-year-olds who are not vaccinated against rubella"
+      yAxis:
+        min: 0
+      subtitle: "Number of one-year-olds who haven't received the first dose of the rubella vaccine (RCV1)."
+      originUrl: "/vaccination"
+      hideAnnotationFieldsInTitle:
+        entity: true
+        changeInPrefix: true
+    indicators:
+      y:
+        - "vaccination_coverage#unvaccinated__antigen_rcv1"

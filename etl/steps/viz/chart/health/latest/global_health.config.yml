@@ -767,3 +767,123 @@ chart_views:
       indicator: healthy_life_expectancy
       metric: years
       source: who_gho
+  - chart: share_of_children_immunized_dtp3
+    dimensions:
+      health_area: vaccination_coverage
+      indicator: diphtheria_pertussis_and_tetanus
+      metric: share_of_one_year_olds_vaccinated
+      source: who_unicef
+  - chart: dtp3_children_unvaccinated
+    dimensions:
+      health_area: vaccination_coverage
+      indicator: diphtheria_pertussis_and_tetanus
+      metric: number_of_one_year_olds_not_vaccinated
+      source: who_unicef
+  - chart: hib_vaccine
+    dimensions:
+      health_area: vaccination_coverage
+      indicator: haemophilus_influenzae_type_b
+      metric: share_of_one_year_olds_vaccinated
+      source: who_unicef
+  - chart: hib3_number_unvaccinated
+    dimensions:
+      health_area: vaccination_coverage
+      indicator: haemophilus_influenzae_type_b
+      metric: number_of_one_year_olds_not_vaccinated
+      source: who_unicef
+  - chart: immunization_hepb3_of_one_year_old_children
+    dimensions:
+      health_area: vaccination_coverage
+      indicator: hepatitis_b
+      metric: share_of_one_year_olds_vaccinated
+      source: who_unicef
+  - chart: hepb3_number_unvaccinated
+    dimensions:
+      health_area: vaccination_coverage
+      indicator: hepatitis_b
+      metric: number_of_one_year_olds_not_vaccinated
+      source: who_unicef
+  - chart: share_of_children_vaccinated_against_measles
+    dimensions:
+      health_area: vaccination_coverage
+      indicator: measles_first_dose
+      metric: share_of_one_year_olds_vaccinated
+      source: who_unicef
+  - chart: measles_number_unvaccinated
+    dimensions:
+      health_area: vaccination_coverage
+      indicator: measles_first_dose
+      metric: number_of_one_year_olds_not_vaccinated
+      source: who_unicef
+  - chart: share_of_children_vaccinated_with_mcv2
+    dimensions:
+      health_area: vaccination_coverage
+      indicator: measles_second_dose
+      metric: share_of_children_vaccinated
+      source: who_unicef
+  - chart: ipv_vaccine_coverage
+    dimensions:
+      health_area: vaccination_coverage
+      indicator: polio_inactivated_first_dose
+      metric: share_of_one_year_olds_vaccinated
+      source: who_unicef
+  - chart: ipv1_number_unvaccinated
+    dimensions:
+      health_area: vaccination_coverage
+      indicator: polio_inactivated_first_dose
+      metric: number_of_one_year_olds_not_vaccinated
+      source: who_unicef
+  - chart: polio_vaccine_coverage_of_one_year_olds
+    dimensions:
+      health_area: vaccination_coverage
+      indicator: polio_third_dose
+      metric: share_of_one_year_olds_vaccinated
+      source: who_unicef
+  - chart: polio_number_unvaccinated
+    dimensions:
+      health_area: vaccination_coverage
+      indicator: polio_third_dose
+      metric: number_of_one_year_olds_not_vaccinated
+      source: who_unicef
+  - chart: share_of_one_year_olds_who_received_the_rotavirus_vaccine
+    dimensions:
+      health_area: vaccination_coverage
+      indicator: rotavirus
+      metric: share_of_one_year_olds_vaccinated
+      source: who_unicef
+  - chart: rotavirus_number_unvaccinated
+    dimensions:
+      health_area: vaccination_coverage
+      indicator: rotavirus
+      metric: number_of_one_year_olds_not_vaccinated
+      source: who_unicef
+  - chart: rubella_vaccination_coverage
+    dimensions:
+      health_area: vaccination_coverage
+      indicator: rubella
+      metric: share_of_one_year_olds_vaccinated
+      source: who_unicef
+  - chart: rubella_number_unvaccinated
+    dimensions:
+      health_area: vaccination_coverage
+      indicator: rubella
+      metric: number_of_one_year_olds_not_vaccinated
+      source: who_unicef
+  - chart: share_of_one_year_olds_who_received_the_final_dose_of_pneumococcal_vaccine
+    dimensions:
+      health_area: vaccination_coverage
+      indicator: streptococcus_pneumoniae
+      metric: share_of_one_year_olds_vaccinated
+      source: who_unicef
+  - chart: pcv3_number_unvaccinated
+    dimensions:
+      health_area: vaccination_coverage
+      indicator: streptococcus_pneumoniae
+      metric: number_of_one_year_olds_not_vaccinated
+      source: who_unicef
+  - chart: bcg_immunization_coverage_for_tb_among_1_year_olds
+    dimensions:
+      health_area: vaccination_coverage
+      indicator: tuberculosis_bcg
+      metric: share_of_newborns_vaccinated
+      source: who_unicef
