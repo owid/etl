@@ -157,6 +157,33 @@ tables:
           numDecimalPlaces: 1
         presentation:
           attribution: "{definitions.regions.attribution}"
+  long_run_child_mortality_with_un_wpp:
+    title: Long-run child mortality (including UN WPP)
+    variables:
+      child_mortality_rate:
+        title: Long-run child mortality (including UN WPP)
+        unit: deaths per 100 live births
+        short_unit: "%"
+        description_short: Estimated share of newborns who die before reaching the age of five.
+        description_processing: |-
+          This indicator starts from our long-run child mortality series, which combines estimates from the UN Inter-agency Group for Child Mortality Estimation (UN IGME) and Gapminder. Where that series has no value for a country and year, we use the estimate from the UN World Population Prospects (WPP) instead. This fills gaps from 1950 onwards, the first year with WPP data, and adds countries and territories that UN IGME doesn't cover.
+
+          WPP's estimates for years without UN IGME data are largely extrapolated backwards, so they can differ noticeably from the other sources, and the series can jump where the sources meet. The "Source used" indicator shows where each value comes from.
+
+          We calculate regional figures from 1950 onwards from these country values, including the WPP ones. Each country's rate counts in proportion to its population under age five, from the UN World Population Prospects. We only calculate an average for a region and year if the countries with data are home to at least 80% of the region's population. For the world before 1950, we use Gapminder's estimates.
+        display:
+          name: Long-run child mortality (including UN WPP)
+          numDecimalPlaces: 1
+        presentation:
+          attribution: Gapminder (2015); UN Inter-agency Group for Child Mortality Estimation (2025); UN, World Population Prospects (2024)
+          attribution_short: Gapminder; UN IGME; UN WPP
+      source:
+        title: Source used (long-run child mortality, including UN WPP)
+        description_short: The source of each value in our long-run child mortality series that includes UN WPP estimates.
+        unit: ""
+      source_url:
+        title: Source URL (long-run child mortality, including UN WPP)
+        unit: ""
   un_wpp_child_mortality:
     title: Child mortality rate – UN World Population Prospects
     variables:
