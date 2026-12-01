@@ -23,4 +23,5 @@ def run() -> None:
         # The views read the charts' datasets, which this step doesn't list itself.
         c.dependencies |= chart.dependencies
 
-    c.save()
+    # Keep the dropdowns that have a single choice so far, so the layout matches the explorer.
+    c.save(prune_dimensions=False)
