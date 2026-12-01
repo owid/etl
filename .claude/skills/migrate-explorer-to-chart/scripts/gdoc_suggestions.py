@@ -8,7 +8,8 @@ or rejects. Nothing here writes to the doc.
 Two kinds of occurrence:
 - the URL as visible text (chart blocks, prominent links, `url:` lines): the new URL is inserted
   right after the old one, then the old one is deleted, which shows as a single replacement;
-- the URL as a link target (span links): the link is restyled to the new URL, keeping its text.
+- the URL as a link target (span links): the link is restyled to the new URL, keeping its text. A
+  guided-chart link (`#guide:<url>`) keeps its prefix.
 
 Requests are ordered from the end of the doc backwards, so no request shifts the indices of the
 ones after it.
@@ -77,6 +78,18 @@ def text_occurrences(run: dict, url: str) -> list[int]:
     return found
 
 
+# Link targets that wrap a chart URL: a guided-chart link is `#guide:<url>`. The prefix stays on the new link.
+LINK_PREFIXES = ("#guide:",)
+
+
+def split_link(link: str | None) -> tuple[str, str | None]:
+    """A link target as (prefix, URL): ("#guide:", "https://...") for a guided-chart link, ("", link) otherwise."""
+    for prefix in LINK_PREFIXES:
+        if link and link.startswith(prefix):
+            return prefix, link[len(prefix) :]
+    return "", link
+
+
 def without_scheme(url: str) -> str:
     """A URL as docs often write it in text: `ourworldindata.org/...`, without `https://`."""
     return url.split("://", 1)[1] if "://" in url else url
@@ -93,10 +106,11 @@ def build_requests(doc: dict, swaps: dict[str, str]) -> tuple[list[dict], list[d
             # As text, a URL may be written with or without its scheme; keep the doc's form.
             forms = {(old, new), (without_scheme(old), without_scheme(new))}
             occurrences = [(o, n, off) for o, n in forms for off in text_occurrences(run, o)]
-            if run["link"] == old and not occurrences:
+            prefix, link_url = split_link(run["link"])
+            if link_url == old and not occurrences:
                 rng = {"startIndex": run["start"], "endIndex": run["end"], "tabId": run["tab"]}
-                req = {"updateTextStyle": {"range": rng, "textStyle": {"link": {"url": new}}, "fields": "link"}}
-                edits.append((run["start"], [req], {"kind": "link", "text": run["text"], "old": old, "new": new}))
+                req = {"updateTextStyle": {"range": rng, "textStyle": {"link": {"url": prefix + new}}, "fields": "link"}}
+                edits.append((run["start"], [req], {"kind": "link", "text": run["text"], "old": prefix + old, "new": prefix + new}))
             for old_text, new_text, off in occurrences:
                 start = run["start"] + off
                 end = start + len(old_text)
@@ -126,7 +140,7 @@ def main() -> None:
     swaps = {
         r["old_url"]: r["new_url"]
         for r in refs
-        if r["surface"] == "Google Doc" and r.get("edit_url") and doc["documentId"] in r["edit_url"]
+        if r["surface"].startswith("Google Doc") and r.get("edit_url") and doc["documentId"] in r["edit_url"]
     }
     requests, log = build_requests(doc, swaps)
     args.out.write_text(json.dumps({"documentId": doc["documentId"], "requiredRevisionId": doc["revisionId"], "requests": requests}, indent=1))

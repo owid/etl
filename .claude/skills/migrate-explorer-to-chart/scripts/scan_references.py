@@ -54,8 +54,13 @@ TEXT_TYPES = ("text", "mediumtext", "longtext", "tinytext", "json", "varchar")
 
 
 def url_pattern(slug: str) -> re.Pattern:
-    # Stop at the slug's end so `/explorers/<slug>` doesn't match `/explorers/<slug>-and-more`.
-    return re.compile(r"(?:https?://[^\s\"'<>()\[\]]*)?/explorers/" + re.escape(slug) + r"(?![\w-])[^\s\"'<>()\[\]\\]*")
+    # Stop at the slug's end so `/explorers/<slug>` doesn't match `/explorers/<slug>-and-more`. A query value
+    # can hold a balanced pair of parentheses (`Gas=All GHGs (CO₂eq)` in an old link), so keep those; an unmatched `)`
+    # still ends the URL, as in a markdown link `[text](url)`.
+    char = r"[^\s\"'<>()\[\]\\]"
+    return re.compile(
+        r"(?:https?://[^\s\"'<>()\[\]]*)?/explorers/" + re.escape(slug) + rf"(?![\w-])(?:{char}|\({char}*\))*"
+    )
 
 
 def plain_text(node) -> str:
