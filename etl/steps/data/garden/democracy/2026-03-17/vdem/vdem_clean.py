@@ -29,9 +29,8 @@ def run(tb: Table, country_mapping_path) -> Table:
 
     # While the head-of-government indicators generally should refer to the one in office on December 31, v2exfemhog seems to (occasionally?) refer to other points during the year. For most purposes, it makes sense to consistently refer to December 31, so I am recoding here.
     # NOTE: one can double check these here at https://worldstatesmen.org/
+    # V-Dem's errors in `v2exfemhog` and `v2exfemhos` are corrected before this, from vdem.corrections.yml.
     tb = add_female_flag_31d(tb)
-    # There are some errors in `v2exfemhog` and `v2exfemhos`.
-    tb = correct_female_flag(tb)
 
     # Harmonize country names
     tb = geo.harmonize_countries(df=tb, countries_file=country_mapping_path)
@@ -158,64 +157,6 @@ def add_female_flag_31d(tb: Table) -> Table:
     tb.loc[tb["v2exnamhos"] == "Prince Zaifeng", col] = 0
     tb.loc[tb["v2exnamhos"] == "Rajkeswur Purryag", col] = 0
     tb.loc[tb["v2exnamhos"] == "Shimon Peres", col] = 0
-
-    return tb
-
-
-def correct_female_flag(tb: Table) -> Table:
-    """v2exfemhos and v2exfemhog refer to whether the country had a female hog/hos during the year. There are some errors in V-Dem, so we correct them here."""
-    ## HOG
-    # Moldova: 2019: Female
-    # Canada: 1993: Female
-    # Norway:: 1981 Female
-    # Ukraine:: 2005 Female
-    ###########
-    # HOS
-    # Gabon: 2009
-    # China: 1908 Female
-    # Mauritius: 2012 Female
-    # Israel: 2007 Female
-    # Thailand: 1873-1909 Male, 1897 Female
-    # Lesotho: 1990, 1996, 1960, 1970 Female
-    # Ivory Coast: 1932 male (for "Dieudonné François Joseph Marie Reste")
-
-    # NOTE: Mali 2012 is not corrected here: V-Dem's 1 is right for "at any point in the year" (Cissé Mariam Kaïdama Sidibé was prime minister until March 2012). Only the December 31 flag (add_female_flag_31d) sets it to 0.
-    ## HOS
-    tb.loc[(tb["year"] == 1990) & (tb["country"] == "Lesotho"), "v2exfemhos"] = 1
-    tb.loc[(tb["year"] == 1932) & (tb["country"] == "Ivory Coast"), "v2exfemhos"] = 0
-
-    # Women V-Dem codes as men. Each was in office on December 31, so both the any-point and the December 31 flags change.
-    women_coded_as_men = [
-        # V-Dem names her as head of government.
-        ("v2exfemhog", "Latvia", [2014, 2015]),  # Laimdota Straujuma
-        # V-Dem names her as head of state.
-        ("v2exfemhos", "Moldova", [2020]),  # Maia Sandu, from December 24
-        ("v2exfemhos", "Mongolia", [1953]),  # Sükhbaataryn Yanjmaa, acting
-        # V-Dem codes the Swiss president's gender in every other year.
-        ("v2exfemhos", "Switzerland", [2024]),  # Viola Amherd
-        # Collective heads of state with women members and no single most powerful member, which V-Dem's codebook codes as female.
-        ("v2exfemhos", "Bosnia and Herzegovina", [2022, 2023, 2024, 2025]),  # Željka Cvijanović
-        ("v2exfemhos", "China", [1968, 1969, 1970, 1971, 1976, 1977]),  # Soong Ching-ling
-        ("v2exfemhos", "Sudan", [2019, 2020]),  # Sovereignty Council
-    ]
-    for column, country, years in women_coded_as_men:
-        mask = (tb["country"] == country) & tb["year"].isin(years)
-        assert mask.sum() == len(years), f"Expected {len(years)} rows for {country} {years}, found {mask.sum()}."
-        # Fails once V-Dem fixes the error, so the correction can be dropped.
-        assert (tb.loc[mask, [column, f"{column}_31d"]] == 0).all().all(), (
-            f"V-Dem no longer codes {country} {years} ({column}) as a man: remove the correction."
-        )
-        tb.loc[mask, [column, f"{column}_31d"]] = 1
-
-    # Philippines 1986: V-Dem keeps Cesar Virata (prime minister until February) as head of government, but from March Corazon Aquino held both offices. Code her as both, as V-Dem does from 1987: the head-of-government columns are left empty and filled from the head of state downstream.
-    mask = (tb["country"] == "Philippines") & (tb["year"] == 1986)
-    assert (
-        (mask.sum() == 1)
-        and (tb.loc[mask, "v2exhoshog"] == 0).all()
-        and (tb.loc[mask, "v2exnamhog"] == "Cesar Enrique Aguinaldo Virata").all()
-    ), "V-Dem no longer codes Cesar Virata as head of government of the Philippines in 1986: remove the correction."
-    tb.loc[mask, "v2exhoshog"] = 1
-    tb.loc[mask, ["v2exnamhog", "v2exfemhog", "v2exfemhog_31d"]] = None
 
     return tb
 
