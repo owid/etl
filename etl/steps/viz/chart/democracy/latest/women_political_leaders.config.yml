@@ -133,7 +133,7 @@ views:
       note: Recorded on December 31 of each year.
     metadata:
       description_key:
-        - The head of government is often the prime minister or chancellor (such as Germany's Angela Merkel). The head of state is often the president (such as Argentina's Cristina Fernández de Kirchner) or a constitutional monarch.
+        - The head of government is the chief officer of the executive branch of their country, often the prime minister (such as Germany's Angela Merkel). The head of state is the chief public representative of their country, often the president (such as Mexico's Claudia Sheinbaum) or a constitutional monarch. In many countries, they are the same person.
         - When the head of state and head of government hold equal power, the head of government is considered the chief executive.
         - The appointment and dismissal of cabinet ministers can be an imperfect proxy for who is the most powerful political leader overall. For example, the head of state might have little power over the cabinet, but lots of influence over foreign policy or the passing of laws.
         - Because the gender is recorded on December 31 of each year, this data misses women who served only part of the year and left before then.
@@ -151,7 +151,7 @@ views:
       subtitle: 'Denotes whether a country had a woman chief executive at least once since 1789. "Chief executive" is defined here as the head of state or the head of government, whoever has more power over the appointment and dismissal of cabinet ministers.'
     metadata:
       description_key:
-        - The head of government is often the prime minister or chancellor (such as Germany's Angela Merkel). The head of state is often the president (such as Argentina's Cristina Fernández de Kirchner) or a constitutional monarch.
+        - The head of government is the chief officer of the executive branch of their country, often the prime minister (such as Germany's Angela Merkel). The head of state is the chief public representative of their country, often the president (such as Mexico's Claudia Sheinbaum) or a constitutional monarch. In many countries, they are the same person.
         - When the head of state and head of government hold equal power, the head of government is considered the chief executive.
         - The appointment and dismissal of cabinet ministers can be an imperfect proxy for who is the most powerful political leader overall. For example, the head of state might have little power over the cabinet, but lots of influence over foreign policy or the passing of laws.
         - This data includes women who served only part of the year.
@@ -182,7 +182,7 @@ views:
       presentation:
         title_public: Share of countries by gender of the chief executive
       description_key:
-        - The head of government is often the prime minister or chancellor (such as Germany's Angela Merkel). The head of state is often the president (such as Argentina's Cristina Fernández de Kirchner) or a constitutional monarch.
+        - The head of government is the chief officer of the executive branch of their country, often the prime minister (such as Germany's Angela Merkel). The head of state is the chief public representative of their country, often the president (such as Mexico's Claudia Sheinbaum) or a constitutional monarch. In many countries, they are the same person.
         - When the head of state and head of government hold equal power, the head of government is considered the chief executive.
         - The appointment and dismissal of cabinet ministers can be an imperfect proxy for who is the most powerful political leader overall. For example, the head of state might have little power over the cabinet, but lots of influence over foreign policy or the passing of laws.
         - Because the gender is recorded on December 31 of each year, this data misses women who served only part of the year and left before then.
@@ -209,14 +209,20 @@ views:
     config:
       <<: *ever_region
       title: Share of countries that have had a woman as chief executive
+      # Vertical lines marking milestones on the democratically elected (blue) line.
+      comparisonLines:
+        - xEquals: 1960
+          label: Sirimavo Bandaranaike of Sri Lanka becomes the first woman to be democratically elected
+        - xEquals: 1990
+          label: Violeta Chamorro of Nicaragua becomes the first woman elected president in the Americas
       subtitle: Share of current countries that have had a woman as chief executive since 1789.
-      note: '"Chief executive" is defined here as the head of government (such as Germany''s Angela Merkel) or the head of state (such as Argentina''s Cristina Fernández de Kirchner), whoever has more power over the appointment and dismissal of cabinet ministers. A woman counts as democratically elected if she took office through multi-party elections while the country was a democracy, as classified by [Lührmann et al. (2018)](#dod:regimes-of-the-world).'
+      note: '"Chief executive" is defined here as the head of government (such as Germany''s Angela Merkel) or the head of state (such as Mexico''s Claudia Sheinbaum), whoever has more power over the appointment and dismissal of cabinet ministers. A woman counts as democratically elected if she took office through multi-party elections while the country was a democracy, as classified by [Lührmann et al. (2018)](#dod:regimes-of-the-world).'
     metadata:
       presentation:
         title_public: Share of countries that have had a woman as chief executive
       description_short: Share of today's countries that have had a woman as chief executive by the end of the given year, and the share that have had one who was elected democratically.
       description_key:
-        - The head of government is often the prime minister or chancellor (such as Germany's Angela Merkel). The head of state is often the president (such as Argentina's Cristina Fernández de Kirchner) or a constitutional monarch.
+        - The head of government is the chief officer of the executive branch of their country, often the prime minister (such as Germany's Angela Merkel). The head of state is the chief public representative of their country, often the president (such as Mexico's Claudia Sheinbaum) or a constitutional monarch. In many countries, they are the same person.
         - When the head of state and head of government hold equal power, the head of government is considered the chief executive.
         - The appointment and dismissal of cabinet ministers can be an imperfect proxy for who is the most powerful political leader overall. For example, the head of state might have little power over the cabinet, but lots of influence over foreign policy or the passing of laws.
         - This data includes women who served only part of the year.
