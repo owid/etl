@@ -14,12 +14,12 @@ meta:
     # Citation
     producer: "Zoological Society of London and World Wildlife Fund"
     citation_full: |-
-      ZSL/WWF 2026. Living Planet Database 2026.1 <www.livingplanetindex.org/data_portal>. Downloaded on 10/07/2026.
+      ZSL/WWF 2026. Living Planet Database 2026.1, https://www.livingplanetindex.org/data_portal. Downloaded on November 3, 2026.
     attribution_short: "ZSL/WWF"
 
     # Files
     url_main: https://www.livingplanetindex.org/data_portal
-    date_accessed: 2026-10-07
+    date_accessed: 2026-11-03
 
     # License
     license:
