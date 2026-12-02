@@ -106,7 +106,7 @@ dimensions:
         name: Ever
         description: Whether a woman has held the office at least once since 1789.
   - slug: aggregation
-    name: Country or region
+    name: Show
     choices:
       - slug: country
         name: By country
