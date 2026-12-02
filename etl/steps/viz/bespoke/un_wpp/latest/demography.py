@@ -288,6 +288,7 @@ def run() -> None:
             "Net migration rate": metadata_column(tb_migration, "net_migration_rate"),
         },
         update_period_days=ds_garden.metadata.update_period_days,
+        non_redistributable=ds_garden.metadata.non_redistributable,
     )
     feed_metadata["descriptionKey"] = DESCRIPTION_KEY
 

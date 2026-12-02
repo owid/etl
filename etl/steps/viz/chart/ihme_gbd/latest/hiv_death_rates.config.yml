@@ -1,0 +1,47 @@
+chart_config_id: 0191b6c7-3c9b-7229-96f8-032242da16e1
+grapher_schema: "012"
+slug: hiv-death-rates
+topic_tags:
+  - "HIV/AIDS"
+  - "Sexual & Reproductive Health"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "YlOrRd"
+          binningStrategy: "manual"
+          legendDescription: "Age-standardized death rate from HIV/AIDS (per 100,000)"
+          customNumericValues:
+            - 0
+            - 1
+            - 5
+            - 10
+            - 50
+            - 100
+            - 500
+            - 1000
+            - 5000
+      tab: "map"
+      note: "To allow for comparisons between countries and over time, this metric is [age-standardized](#dod:age_standardized)."
+      title: "Death rate from HIV/AIDS"
+      yAxis:
+        min: 0
+      subtitle: "The number of deaths from [HIV/AIDS](#dod:hiv_aids) per 100,000 people."
+      hasMapTab: true
+      originUrl: "/hiv-aids"
+      variantName: "IHME, age-standardized"
+      selectedEntityNames:
+        - "Pakistan"
+        - "World"
+        - "Malawi"
+        - "Zimbabwe"
+        - "Rwanda"
+      hideAnnotationFieldsInTitle:
+        time: true
+        entity: true
+        changeInPrefix: true
+    indicators:
+      y:
+        - catalogPath: "gbd_cause_deaths#value__metric_rate__age_age_standardized__cause_hiv_aids"

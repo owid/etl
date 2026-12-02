@@ -80,8 +80,8 @@ steps:
       - data://meadow/democracy/2024-05-22/claassen_satisfaction:
         - snapshot://democracy/2024-05-22/claassen_satisfaction.csv
 
-  # Democracy explorer
-  viz://explorer/democracy/latest/democracy:
+  # Democracy data explorer, as a multidim
+  viz://chart/democracy/latest/democracy:
     - data://grapher/democracy/2026-03-17/vdem
     - data://grapher/democracy/2026-03-23/fh
     - data://grapher/democracy/2026-03-27/bti

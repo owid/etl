@@ -1,0 +1,19 @@
+meta:
+  origin:
+    producer: Strohmaier et al.
+    title: TOP500 Supercomputer Lists (1993–2026)
+    description: |-
+      The TOP500 project ranks the 500 most powerful computer systems known to it, based on benchmark results submitted by system owners and manufacturers. Started in 1993, it publishes an updated list twice a year, in June and November. Each list gives every system's speed on a standard test (the Linpack benchmark), its technical specifications, and its rank. This dataset combines all TOP500 lists from 1993 to 2026.
+    citation_full: |-
+      Strohmaier, E., Dongarra, J., Simon, H., and Meuer, M. TOP500 Supercomputer Sites, lists from June 1993 to November 2026. https://www.top500.org/
+    attribution_short: TOP500
+    url_main: https://www.top500.org/
+    date_accessed: '2026-12-01'
+    date_published: '2026-11-16'
+    license:
+      name: © TOP500.org 1993–2026
+      url: https://www.top500.org/
+outs:
+  - md5: 056f02ba9cd76d230007fef0b5a70014
+    size: 12014824
+    path: top500_supercomputers.csv
