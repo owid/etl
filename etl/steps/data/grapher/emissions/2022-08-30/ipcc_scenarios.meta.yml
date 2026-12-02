@@ -10,34 +10,17 @@ definitions:
       Each SSP has variants built to reach a particular climate target by 2100. The target is a level of radiative forcing, which measures the difference between incoming and outgoing energy in Earth's climate system. The number in a scenario's name is that target, in watts per square meter. For example, "SSP1 - 2.6" has the same population and economic growth as SSP1, but reaches a radiative forcing of 2.6 watts per square meter. "Baseline" scenarios assume no new climate policies beyond those in place when the scenarios were developed.
 
       Reaching a target under the same socioeconomic conditions means that something else has to change to cut emissions: for example, a global carbon price, lower energy use thanks to better efficiency, more nuclear energy, or much more carbon capture and storage. For some SSPs, these changes would have to be extreme. In SSP5, the path with the most fossil fuels, reaching the targets would need a very high carbon price and a lot of carbon capture and storage.
-    display:
-      entityAnnotationsMap: |-
-        SSP1 - 1.9: Sustainability - Taking the Green Road
-        SSP1 - 2.6: Sustainability - Taking the Green Road
-        SSP1 - 3.4: Sustainability - Taking the Green Road
-        SSP1 - 4.5: Sustainability - Taking the Green Road
-        SSP1 - Baseline: Sustainability - Taking the Green Road
-        SSP2 - 1.9: Middle of the Road
-        SSP2 - 2.6: Middle of the Road
-        SSP2 - 3.4: Middle of the Road
-        SSP2 - 4.5: Middle of the Road
-        SSP2 - 6.0: Middle of the Road
-        SSP2 - Baseline: Middle of the Road
-        SSP3 - 3.4: Regional Rivalry - A Rocky Road
-        SSP3 - 4.5: Regional Rivalry - A Rocky Road
-        SSP3 - 6.0: Regional Rivalry - A Rocky Road
-        SSP3 - Baseline: Regional Rivalry - A Rocky Road
-        SSP4 - 2.6: Inequality - A Road Divided
-        SSP4 - 3.4: Inequality - A Road Divided
-        SSP4 - 4.5: Inequality - A Road Divided
-        SSP4 - 6.0: Inequality - A Road Divided
-        SSP4 - Baseline: Inequality - A Road Divided
-        SSP5 - 1.9: Fossil-fueled Development - Taking the Highway
-        SSP5 - 2.6: Fossil-fueled Development - Taking the Highway
-        SSP5 - 3.4: Fossil-fueled Development - Taking the Highway
-        SSP5 - 4.5: Fossil-fueled Development - Taking the Highway
-        SSP5 - 6.0: Fossil-fueled Development - Taking the Highway
-        SSP5 - Baseline: Fossil-fueled Development - Taking the Highway
+    annotations:
+      - entities: ["SSP1 - 1.9", "SSP1 - 2.6", "SSP1 - 3.4", "SSP1 - 4.5", "SSP1 - Baseline"]
+        text: Sustainability - Taking the Green Road.
+      - entities: ["SSP2 - 1.9", "SSP2 - 2.6", "SSP2 - 3.4", "SSP2 - 4.5", "SSP2 - 6.0", "SSP2 - Baseline"]
+        text: Middle of the Road.
+      - entities: ["SSP3 - 3.4", "SSP3 - 4.5", "SSP3 - 6.0", "SSP3 - Baseline"]
+        text: Regional Rivalry - A Rocky Road.
+      - entities: ["SSP4 - 2.6", "SSP4 - 3.4", "SSP4 - 4.5", "SSP4 - 6.0", "SSP4 - Baseline"]
+        text: Inequality - A Road Divided.
+      - entities: ["SSP5 - 1.9", "SSP5 - 2.6", "SSP5 - 3.4", "SSP5 - 4.5", "SSP5 - 6.0", "SSP5 - Baseline"]
+        text: Fossil-fueled Development - Taking the Highway.
 tables:
   ipcc_scenarios:
     variables:
