@@ -887,3 +887,123 @@ chart_views:
       indicator: tuberculosis_bcg
       metric: share_of_newborns_vaccinated
       source: who_unicef
+  - chart: status_of_buruli_ulcer_endemicity
+    dimensions:
+      health_area: neglected_tropical_diseases
+      indicator: buruli_ulcer
+      metric: endemicity
+      source: who
+  - chart: dengue_fever_deaths
+    dimensions:
+      health_area: neglected_tropical_diseases
+      indicator: dengue_fever
+      metric: deaths
+      source: who_ghe
+  - chart: dengue_incidence
+    dimensions:
+      health_area: neglected_tropical_diseases
+      indicator: dengue_fever
+      metric: incidence
+      source: ihme
+  - chart: progress_towards_guinea_worm_disease_eradication
+    dimensions:
+      health_area: neglected_tropical_diseases
+      indicator: guinea_worm_disease
+      metric: endemicity
+      source: who
+  - chart: number_of_reported_guinea_worm_dracunculiasis_cases
+    dimensions:
+      health_area: neglected_tropical_diseases
+      indicator: guinea_worm_disease
+      metric: reported_cases
+      source: who
+  - chart: status_of_endemicity_of_cutaneous_leishmaniasis
+    dimensions:
+      health_area: neglected_tropical_diseases
+      indicator: leishmaniasis_cutaneous
+      metric: endemicity
+      source: who
+  - chart: status_of_endemicity_of_visceral_leishmaniasis
+    dimensions:
+      health_area: neglected_tropical_diseases
+      indicator: leishmaniasis_visceral
+      metric: endemicity
+      source: who
+  - chart: reported_cases_of_leprosy
+    dimensions:
+      health_area: neglected_tropical_diseases
+      indicator: leprosy
+      metric: reported_cases
+      source: who
+  - chart: prevalence_of_lymphatic_filariasis
+    dimensions:
+      health_area: neglected_tropical_diseases
+      indicator: lymphatic_filiarisis
+      metric: prevalence
+      source: ihme
+  - chart: prevalence_of_onchocerciasis
+    dimensions:
+      health_area: neglected_tropical_diseases
+      indicator: onchocerciasis
+      metric: prevalence_rate
+      source: ihme
+  - chart: status_of_endemicity_of_onchocerciasis
+    dimensions:
+      health_area: neglected_tropical_diseases
+      indicator: onchocerciasis
+      metric: endemicity
+      source: who
+  - chart: reported_rabies_deaths
+    dimensions:
+      health_area: neglected_tropical_diseases
+      indicator: rabies
+      metric: reported_deaths
+      source: who
+  - chart: deaths_from_snakebite_envenoming
+    dimensions:
+      health_area: neglected_tropical_diseases
+      indicator: snakebite_envenoming
+      metric: deaths
+      source: ihme
+  - chart: death_rate_from_snakebite_envenoming
+    dimensions:
+      health_area: neglected_tropical_diseases
+      indicator: snakebite_envenoming
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: trachoma_prevalence_age_standardized_ihme
+    dimensions:
+      health_area: neglected_tropical_diseases
+      indicator: trachoma
+      metric: age_standardized_prevalence_rate
+      source: ihme
+  - chart: status_of_trachoma_as_a_public_health_problem
+    dimensions:
+      health_area: neglected_tropical_diseases
+      indicator: trachoma
+      metric: elimination_status
+      source: who
+  - chart: reported_cases_of_acute_african_trypanosomiasis
+    dimensions:
+      health_area: neglected_tropical_diseases
+      indicator: trypanosomiasis_human_african_acute
+      metric: reported_cases
+      source: who
+  - chart: reported_cases_of_human_african_trypanosomiasis_t_b_gambiense
+    dimensions:
+      health_area: neglected_tropical_diseases
+      indicator: trypanosomiasis_human_african_chronic
+      metric: reported_cases
+      source: who
+  - chart: status_of_yaws_endemicity
+    dimensions:
+      health_area: neglected_tropical_diseases
+      indicator: yaws
+      metric: endemicity
+      source: who
+  - chart: number_of_reported_yaws_cases
+    dimensions:
+      health_area: neglected_tropical_diseases
+      indicator: yaws
+      metric: reported_cases
+      source: who
