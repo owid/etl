@@ -504,6 +504,8 @@ tables:
 
           Indicator name: `v2exfemhos`
         description_processing: |-
+          {definitions.aux.description_gender_corrections}
+
           {definitions.aux.description_no_imputes}
         unit: ""
 
@@ -608,6 +610,8 @@ tables:
 
           Indicator name: `v2exfemhog`
         description_processing: |-
+          {definitions.aux.description_gender_corrections}
+
           {definitions.aux.description_no_imputes}
         unit: ""
 
@@ -703,6 +707,8 @@ tables:
             - If head of state is less powerful than head of government
 
           We derive this indicator from V-Dem indicators: `v2exfemhos`, `v2exfemhog`, `v2ex_hosw`, and `v2ex_hogw`.
+
+          {definitions.aux.description_gender_corrections}
 
           {definitions.aux.description_no_imputes}
         unit: ""
