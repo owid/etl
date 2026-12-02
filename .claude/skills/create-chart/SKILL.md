@@ -477,7 +477,8 @@ Inheritance is from `grapher_config` only — there is no fallback to the indica
 everywhere, so check its other charts first (`/edit-faust-metadata`'s blast radius). A `grapher_config`
 field reaches only a chart whose single y-indicator it is, with `isInheritanceEnabled` on and without the
 field set in the chart itself; a chart with several y-indicators, a scatter, or one using the indicator only
-as x, color or size keeps its own. Its `display` reaches every chart that shows it. Rebuild
+as x, color or size keeps its own. Its `display` reaches every chart that shows it, except where the chart
+sets that dimension's `display` itself. Rebuild
 the grapher step, then compare the resolved per-view config (`multi_dim_x_chart_configs` → `chart_configs`)
 and each line's display between the branch's staging DB and the base branch's.
 
