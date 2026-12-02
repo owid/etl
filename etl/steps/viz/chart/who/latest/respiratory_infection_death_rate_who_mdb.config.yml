@@ -1,0 +1,43 @@
+chart_config_id: 0191b6c7-5556-766b-a723-ef6cfdae65d9
+grapher_schema: "012"
+slug: respiratory-infection-death-rate-who-mdb
+topic_tags:
+  - "Causes of Death"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "PuBu"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 10
+            - 20
+            - 50
+            - 100
+            - 200
+            - 500
+        timeTolerance: 5
+      note: "To allow for comparisons between countries and over time, this metric is [age-standardized](#dod:age_standardized). All deaths in a country may not have been registered with a [cause of death](#dod:underlying-cause-of-death)."
+      title: "Respiratory infection death rate"
+      yAxis:
+        min: 0
+      subtitle: "The reported annual death rate from [respiratory infections](#dod:respiratory-infections) per 100,000 people, based on the [underlying cause](#dod:underlying-cause-of-death) listed on death certificates."
+      hasMapTab: true
+      originUrl: "/causes-of-death"
+      variantName: "WHO Mortality Database, age-standardized"
+      selectedEntityNames:
+        - "United States"
+        - "Brazil"
+        - "Jordan"
+        - "Hungary"
+        - "Egypt"
+        - "France"
+        - "Australia"
+    indicators:
+      y:
+        - catalogPath: "mortality_database#death_rate_age_standardized__sex_both_sexes__age_group_all_ages__cause_respiratory_infections"
+          display:
+            name: "Age-standardized deaths that are from respiratory infections per 100,000 people, in both sexes aged all ages"

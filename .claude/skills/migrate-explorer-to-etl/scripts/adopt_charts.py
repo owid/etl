@@ -20,6 +20,7 @@ are skipped. Run from the repo root:
 """
 
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -198,6 +199,9 @@ def main(chart_ids: tuple[int, ...], dag_file: Path) -> None:
         add_dag_entry(dag_file, step, chart["datasets"])
         run([ETL, "chart-config-id", "lookup", str(config_path), "--chart-id", str(chart_id), "--env", ENV_FILE_PROD])
         run([ETL, "chart-pull", str(config_path), "--chart-id", str(chart_id), "--apply"])
+        # YAML reads `1e-09` as text: a number in exponent form needs a decimal point.
+        text = config_path.read_text()
+        config_path.write_text(re.sub(r"^(\s*(?:- |\w+: )-?\d+)(e[-+]?\d+)\s*$", r"\1.0\2", text, flags=re.M))
         stale_pin = copy_unpulled_map(config_path, chart["admin_map"])
         dropped = prune(config_path, chart["displays"]) + (["map.columnSlug"] if stale_pin else [])
         click.echo(f"{chart_id} {chart['slug']}: {config_path.relative_to(BASE_DIR)}  pruned: {dropped or '-'}")

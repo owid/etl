@@ -1,0 +1,37 @@
+chart_config_id: 0191b6c7-5146-78c9-81ca-8d23b8b7b886
+grapher_schema: "012"
+slug: death-rate-from-pneumonia-ghe
+topic_tags:
+  - "Pneumonia"
+  - "Causes of Death"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: GnBu
+          binningStrategy: manual
+          customNumericValues:
+            - 0
+            - 10
+            - 25
+            - 50
+            - 100
+            - 250
+            - 500
+      tab: "map"
+      title: "Death rate from pneumonia"
+      yAxis:
+        min: 0
+      subtitle: "The annual number of deaths from pneumonia and other lower respiratory infections per 100,000 people."
+      hasMapTab: true
+      originUrl: "/pneumonia"
+      variantName: "WHO"
+      selectedEntityNames:
+        - "Somalia"
+        - "Central African Republic"
+        - "Chad"
+    indicators:
+      y:
+        - catalogPath: "ghe#death_rate100k__age_group_allages__sex_both_sexes__cause_lower_respiratory_infections"

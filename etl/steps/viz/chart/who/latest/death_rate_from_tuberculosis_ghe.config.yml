@@ -1,0 +1,42 @@
+chart_config_id: 0191b6c7-5115-77b8-8007-4dfd54acb1fe
+grapher_schema: "012"
+slug: death-rate-from-tuberculosis-ghe
+topic_tags:
+  - "Tuberculosis"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: OrRd
+          binningStrategy: manual
+          customNumericValues:
+            - 0
+            - 1
+            - 2.5
+            - 5
+            - 10
+            - 25
+            - 50
+            - 100
+            - 250
+      tab: "map"
+      note: "Data includes tuberculosis deaths in HIV-negative people. Tuberculosis deaths among people with HIV are classified under HIV/AIDS related deaths."
+      title: "Tuberculosis death rate"
+      yAxis:
+        min: 0
+      subtitle: "The estimated number of deaths from [tuberculosis](#dod:tuberculosis) per 100,000 people."
+      hasMapTab: true
+      originUrl: "/causes-of-death"
+      variantName: "WHO"
+      selectedEntityNames:
+        - "South Africa"
+        - "India"
+        - "China"
+        - "Brazil"
+        - "Nigeria"
+        - "Philippines"
+    indicators:
+      y:
+        - catalogPath: "ghe#death_rate100k__age_group_allages__sex_both_sexes__cause_tuberculosis"

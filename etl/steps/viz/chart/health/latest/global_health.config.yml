@@ -373,6 +373,8 @@ dimensions:
         name: "International Diabetes Federation"
 
 # The views are not written here: each one is taken from a single chart authored in ETL (see `chart_views`).
+      - slug: na
+        name: Not applicable
 views: []
 
 # One entry per view: the chart step it is taken from, and where it sits in the dropdowns.
@@ -1187,3 +1189,159 @@ chart_views:
       indicator: tuberculosis
       metric: death_rate
       source: ihme
+  - chart: excess_deaths_cumulative_economist_who
+    dimensions:
+      health_area: infectious_diseases
+      indicator: covid_19
+      metric: excess_deaths
+      source: na
+  - chart: deaths_from_diarrheal_diseases_who
+    dimensions:
+      health_area: infectious_diseases
+      indicator: diarrheal_diseases
+      metric: number_of_deaths
+      source: who_ghe
+  - chart: death_rate_from_diarrheal_diseases_who
+    dimensions:
+      health_area: infectious_diseases
+      indicator: diarrheal_diseases
+      metric: death_rate
+      source: who_ghe
+  - chart: share_of_the_population_infected_with_hiv
+    dimensions:
+      health_area: infectious_diseases
+      indicator: hiv_aids
+      metric: prevalence_rate
+      source: unaids
+  - chart: incidence_of_hiv_the_share_of_new_infections_among_the_previously_uninfected_population_ages_15_49
+    dimensions:
+      health_area: infectious_diseases
+      indicator: hiv_aids
+      metric: incidence_rate
+      source: unaids
+  - chart: death_rate_from_hivaids_who
+    dimensions:
+      health_area: infectious_diseases
+      indicator: hiv_aids
+      metric: death_rate
+      source: who_ghe
+  - chart: number_of_new_hivaids_infections_who
+    dimensions:
+      health_area: infectious_diseases
+      indicator: hiv_aids
+      metric: new_infections
+      source: who_gho
+  - chart: deaths_from_aids_un
+    dimensions:
+      health_area: infectious_diseases
+      indicator: hiv_aids
+      metric: number_of_deaths
+      source: who_gho
+  - chart: number_of_deaths_from_hivaids_who
+    dimensions:
+      health_area: infectious_diseases
+      indicator: hiv_aids
+      metric: number_of_deaths
+      source: who_ghe
+  - chart: incidence_of_malaria
+    dimensions:
+      health_area: infectious_diseases
+      indicator: malaria
+      metric: new_infections
+      source: who_gho
+  - chart: death_rate_from_malaria
+    dimensions:
+      health_area: infectious_diseases
+      indicator: malaria
+      metric: death_rate
+      source: who_gho
+  - chart: number_of_deaths_from_malaria_who
+    dimensions:
+      health_area: infectious_diseases
+      indicator: malaria
+      metric: number_of_deaths
+      source: who_gho
+  - chart: number_of_deaths_from_malaria_ghe
+    dimensions:
+      health_area: infectious_diseases
+      indicator: malaria
+      metric: number_of_deaths
+      source: who_ghe
+  - chart: death_rate_from_malaria_ghe
+    dimensions:
+      health_area: infectious_diseases
+      indicator: malaria
+      metric: death_rate
+      source: who_ghe
+  - chart: deaths_from_meningitis_ghe
+    dimensions:
+      health_area: infectious_diseases
+      indicator: meningitis
+      metric: number_of_deaths
+      source: who_ghe
+  - chart: death_rate_from_meningitis_who
+    dimensions:
+      health_area: infectious_diseases
+      indicator: meningitis
+      metric: death_rate
+      source: who_ghe
+  - chart: the_number_of_reported_paralytic_polio_cases
+    dimensions:
+      health_area: infectious_diseases
+      indicator: polio
+      metric: reported_cases
+      source: who
+  - chart: reported_paralytic_polio_cases_per_1_million_people
+    dimensions:
+      health_area: infectious_diseases
+      indicator: polio
+      metric: reported_cases_per_million
+      source: who
+  - chart: deaths_from_lower_respiratory_infections_ghe
+    dimensions:
+      health_area: infectious_diseases
+      indicator: pneumonia
+      metric: number_of_deaths
+      source: who_ghe
+  - chart: death_rate_from_pneumonia_ghe
+    dimensions:
+      health_area: infectious_diseases
+      indicator: pneumonia
+      metric: death_rate
+      source: who_ghe
+  - chart: respiratory_infection_death_rate_who_mdb
+    dimensions:
+      health_area: infectious_diseases
+      indicator: respiratory_infections
+      metric: age_standardized_death_rate
+      source: who_md
+  - chart: tuberculosis_mortality_rates_excludes_people_who_are_also_infected_with_hiv
+    dimensions:
+      health_area: infectious_diseases
+      indicator: tuberculosis
+      metric: death_rate
+      source: who_gho
+  - chart: number_of_tuberculosis_cases
+    dimensions:
+      health_area: infectious_diseases
+      indicator: tuberculosis
+      metric: incidence
+      source: who
+  - chart: incidence_of_tuberculosis_sdgs
+    dimensions:
+      health_area: infectious_diseases
+      indicator: tuberculosis
+      metric: incidence_rate
+      source: who
+  - chart: number_of_deaths_from_tuberculosis_ghe
+    dimensions:
+      health_area: infectious_diseases
+      indicator: tuberculosis
+      metric: number_of_deaths
+      source: who_ghe
+  - chart: death_rate_from_tuberculosis_ghe
+    dimensions:
+      health_area: infectious_diseases
+      indicator: tuberculosis
+      metric: death_rate
+      source: who_ghe
