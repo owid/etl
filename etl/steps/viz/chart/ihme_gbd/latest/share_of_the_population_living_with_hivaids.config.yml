@@ -1,0 +1,37 @@
+chart_config_id: 019473fc-9917-71cd-82df-c08b7ba66e8b
+grapher_schema: "012"
+slug: share-of-the-population-living-with-hivaids
+topic_tags:
+  - "HIV/AIDS"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "OrRd"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 0.1
+            - 0.3
+            - 1
+            - 3
+            - 10
+            - 3
+      tab: "map"
+      title: "Share of the population living with HIV/AIDS"
+      subtitle: "Estimated share of the total population with [HIV/AIDS](dod:hiv_aids)."
+      hasMapTab: true
+      originUrl: "/hiv-aids"
+      selectedEntityNames:
+        - "South Africa"
+        - "World"
+        - "Botswana"
+        - "Lesotho"
+        - "Eswatini"
+        - "Namibia"
+        - "Mozambique"
+    indicators:
+      y:
+        - catalogPath: "gbd_prevalence#value__metric_share__age_all_ages__cause_hiv_aids"
