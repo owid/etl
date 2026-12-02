@@ -128,8 +128,13 @@ def _yield_wide_table(
                 tab[short_name].metadata, dim_dict, column, dim_names
             )
 
-            # Replace `time_end: latest` with the last time of the indicator's data
+            # Drop the annotated entities that have no data in this indicator
             meta = tab[short_name].metadata
+            if any(annotation.entities for annotation in meta.annotations):
+                entities_with_data = set(tab.index.get_level_values("entityName")[tab[short_name].notna()])
+                meta.annotations = _drop_entities_without_data(meta.annotations, entities_with_data)
+
+            # Replace `time_end: latest` with the last time of the indicator's data
             if any(annotation.time_end == "latest" for annotation in meta.annotations):
                 rows = tab.index.to_frame(index=False).rename(columns={"entityName": "country"})
                 meta.annotations = _resolve_latest_times(meta.annotations, rows, meta.display or {})
@@ -206,6 +211,23 @@ def _annotations_for_dimensions(
         _check_annotation_dimension_names(annotation, dim_names, column)
         if _annotation_in_scope(annotation, dim_dict):
             kept.append(replace(annotation, dimensions=None))
+    return kept
+
+
+def _drop_entities_without_data(
+    annotations: list[catalog.Annotation], entities_with_data: set[str]
+) -> list[catalog.Annotation]:
+    """Remove the entities that have no data in an indicator from its annotations, and drop the annotations left empty.
+
+    An annotation is often shared by indicators that don't all have data for the same entities.
+    """
+    kept = []
+    for annotation in annotations:
+        entities = [entity for entity in annotation.entities if entity in entities_with_data]
+        if not annotation.entities:
+            kept.append(annotation)
+        elif entities:
+            kept.append(replace(annotation, entities=entities))
     return kept
 
 
@@ -945,7 +967,10 @@ def _entity_times(tab: Table) -> pd.DataFrame:
 
 
 def _validate_annotations(tab: Table, col: str, entity_times: pd.DataFrame) -> None:
-    """Check that the annotations of a column point to entities and years for which it has data."""
+    """Check that the annotations of a column point to entities in the table, and to years for which they have data.
+
+    Annotated entities without data in the column are dropped from its annotations when it is upserted.
+    """
     meta = tab[col].m
     display = meta.display or {}
     assert "entityAnnotationsMap" not in display, (
@@ -962,12 +987,16 @@ def _validate_annotations(tab: Table, col: str, entity_times: pd.DataFrame) -> N
             f"{annotation.text!r}. If it comes from another dataset this step is built from, set `annotations` in "
             f"this step's metadata, which replaces the inherited ones."
         )
-        missing = sorted(set(annotation.entities) - entities)
-        assert not missing, f"Annotation of column `{col}` names entities without data {missing}: {annotation.text!r}"
+        unknown = sorted(set(annotation.entities) - set(entity_times["country"]))
+        assert not unknown, (
+            f"Annotation of column `{col}` names entities not in the table {unknown}: {annotation.text!r}"
+        )
         if annotation.entities and annotation.time is None:
             _check_entity_annotation_text(annotation.text, col)
+        entities_with_data = [entity for entity in annotation.entities if entity in entities]
         times = [t for t in (annotation.time, annotation.time_end) if t not in (None, "latest")]
-        if times:
+        # Skip the time checks of an annotation that will be dropped from this column
+        if times and (entities_with_data or not annotation.entities):
             first, last = _time_range(rows, display)
             yearly = not isinstance(first, str)
             assert all(isinstance(t, str) != yearly for t in times), (
@@ -975,7 +1004,7 @@ def _validate_annotations(tab: Table, col: str, entity_times: pd.DataFrame) -> N
                 f"like the column's data: {annotation.text!r}"
             )
             # Check the times against the data of each annotated entity, or of the whole column
-            for entity in annotation.entities or [None]:
+            for entity in entities_with_data or [None]:
                 if entity is not None:
                     first, last = _time_range(rows[rows["country"] == entity], display)
                 scope = "the column's data" if entity is None else f"the data of {entity}"
