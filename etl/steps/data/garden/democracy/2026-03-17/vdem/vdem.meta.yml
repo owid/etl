@@ -160,6 +160,14 @@ definitions:
       For more details on the imputation methodology and which countries are affected, refer to [this file](https://github.com/owid/etl/blob/master/etl/steps/data/garden/democracy/2026-03-17/vdem/vdem.countries_impute.yml).
     description_conservative: |-
       Wherever the record is unclear, we read it the conservative way: an unrecorded gender as a man, an unrecorded political regime as non-democratic, and an unrecorded way of filling the office as not elected. Unclear genders sit almost entirely in the nineteenth century, where V-Dem either names the officeholder but leaves the gender field empty, or faced a collective body or a succession of short-lived officeholders it could not code. Every country-year therefore comes out as either yes or no, and these indicators can only understate how many countries had a woman leader.
+    description_gender_corrections: |-
+      We correct V-Dem's data where it codes a woman as a man:
+
+      - Heads of state: Moldova in 2020 (Maia Sandu), Mongolia in 1953 (Sükhbaataryn Yanjmaa), and Switzerland in 2024 (Viola Amherd). V-Dem names the first two women itself, and codes the gender of the Swiss president in every other year.
+      - Heads of government: Latvia in 2014–2015 (Laimdota Straujuma), whom V-Dem names itself, and the Philippines in 1986, where V-Dem keeps the outgoing prime minister for the whole year although Corazon Aquino held both offices from March.
+      - Collective heads of state with women members and no single member holding the most power, which V-Dem's coding rules count as a woman: the Presidency of Bosnia and Herzegovina in 2022–2025, China in 1968–1971 and 1976–1977, and Sudan's Sovereignty Council in 2019–2020.
+
+      We also correct one case where V-Dem codes a man as a woman: the head of state of Côte d'Ivoire in 1932, Dieudonné Reste, the colonial governor.
     description_only_current: |-
       This indicator is only estimated for countries that V-Dem lists in the most recent year of the data.
     description_no_imputes: |-
@@ -490,12 +498,14 @@ tables:
       v2exfemhos: # wom_hos_vdem_owid
         title: Woman head of state
         description_short: |-
-          Denotes whether the head of state in office is a woman at any time during the year.
+          Denotes whether the head of state is a woman. V-Dem records the gender on the dates a leader takes office and on December 31.
         description_from_producer: |-
           If the head of state is a collective body, provide the gender of the person executing the most effective power over this body, or, if no such person exists, answer if any persons in the body are female.
 
           Indicator name: `v2exfemhos`
         description_processing: |-
+          {definitions.aux.description_gender_corrections}
+
           {definitions.aux.description_no_imputes}
         unit: ""
 
@@ -508,7 +518,7 @@ tables:
 
           Indicator name: `v2exfemhos`
         description_processing: |-
-          Equivalent to V-Dem's `v2exfemhos` indicator, but it is modified to reflect the gender of the head of state by the end of the year, December 31. V-Dem, instead, seems to refer to other points during the year.
+          Equivalent to V-Dem's `v2exfemhos` indicator, but it is modified to reflect the gender of the head of state by the end of the year, December 31. V-Dem's indicator also records the gender on the dates a leader takes office, so it counts a woman who took office during the year even if she no longer held it on December 31.
 
           Affected by change are:
 
@@ -535,6 +545,8 @@ tables:
           - Shimon Peres:
             - 2007-2013 Israel
 
+          {definitions.aux.description_gender_corrections}
+
           {definitions.aux.description_no_imputes}
         unit: ""
 
@@ -546,12 +558,14 @@ tables:
         description_processing: |-
           We derive this indicator as follows:
 
-          1) Take the gender of the head of state in a given year from V-Dem's `v2exfemhos` indicator, which refers to any point during the year rather than to December 31. A woman who held the office for only part of a year therefore counts.
+          1) Take the gender of the head of state in a given year from V-Dem's `v2exfemhos` indicator. V-Dem records the gender on the dates a leader takes office and on December 31, and leaves out leaders who held the office for less than 100 days in total. A woman therefore counts from the year she took office, even if she left before the end of that year.
           2) Once 1) evaluates to "female", we assign the value "Yes" to the indicator for the given year and all following years.
 
           {definitions.aux.description_conservative}
 
           {definitions.aux.description_only_current}
+
+          {definitions.aux.description_gender_corrections}
 
           {definitions.aux.description_no_imputes}
         unit: ""
@@ -564,7 +578,7 @@ tables:
         description_processing: |-
           We derive this indicator as follows:
 
-          1) Take the gender of the head of state in a given year from V-Dem's `v2exfemhos` indicator, which refers to any point during the year rather than to December 31.
+          1) Take the gender of the head of state in a given year from V-Dem's `v2exfemhos` indicator, which V-Dem records on the dates a leader takes office and on December 31, leaving out leaders who held the office for less than 100 days in total.
           2) If 1) evaluates to "female", the office was filled through multi-party elections, and the country was an electoral or liberal democracy, we assign the value "Yes" to the indicator for the given year and all following years.
 
           Both conditions in 2) are required, and for the head of state both do work. Asking only whether the country was a democracy would count hereditary monarchs, since many democracies have an unelected head of state. Asking only whether the office was filled through multi-party elections would count monarchs of countries that had an elected legislature alongside a hereditary throne. The election condition alone rules out 314 country-years across nine countries — the monarchs and governors-general of Australia, Barbados, Canada, Denmark, Luxembourg, the Netherlands, New Zealand, the Philippines and the United Kingdom.
@@ -575,6 +589,8 @@ tables:
 
           {definitions.aux.description_only_current}
 
+          {definitions.aux.description_gender_corrections}
+
           {definitions.aux.description_no_imputes}
         unit: ""
 
@@ -582,7 +598,7 @@ tables:
       v2exfemhog:
         title: Woman head of government
         description_short: |-
-          Denotes whether the head of government in office is a woman at any time during the year.
+          Denotes whether the head of government is a woman. V-Dem records the gender on the dates a leader takes office and on December 31.
         description_from_producer: |-
           Question: What is the gender of the head of government?
 
@@ -594,6 +610,8 @@ tables:
 
           Indicator name: `v2exfemhog`
         description_processing: |-
+          {definitions.aux.description_gender_corrections}
+
           {definitions.aux.description_no_imputes}
         unit: ""
 
@@ -612,7 +630,7 @@ tables:
 
           Indicator name: `v2exfemhog`
         description_processing: |-
-          Equivalent to V-Dem's `v2exfemhog` indicator, but it is modified to reflect the gender of the head of government by the end of the year, December 31. V-Dem, instead, seems to refer to other points during the year.
+          Equivalent to V-Dem's `v2exfemhog` indicator, but it is modified to reflect the gender of the head of government by the end of the year, December 31. V-Dem's indicator also records the gender on the dates a leader takes office, so it counts a woman who took office during the year even if she no longer held it on December 31.
 
           Affected by change are:
 
@@ -621,6 +639,8 @@ tables:
           Joseph Jacques Jean Chrétien: 1993-2002 Canada
           KåreIsaachsen Willoch: 1981-1985 Norway
           YuriiIvanovych Yekhanurov: 2005 Ukraine
+
+          {definitions.aux.description_gender_corrections}
 
           {definitions.aux.description_no_imputes}
         unit: ""
@@ -633,13 +653,15 @@ tables:
         description_processing: |-
           We derive this indicator as follows:
 
-          1) Take the gender of the head of government in a given year from V-Dem's `v2exfemhog` indicator, which refers to any point during the year rather than to December 31. A woman who held the office for only part of a year therefore counts.
+          1) Take the gender of the head of government in a given year from V-Dem's `v2exfemhog` indicator. V-Dem records the gender on the dates a leader takes office and on December 31, and leaves out leaders who held the office for less than 100 days in total. A woman therefore counts from the year she took office, even if she left before the end of that year.
           2) Where the head of state was also the head of government, given by V-Dem's `v2exhoshog` indicator, we use the gender of the head of state instead. V-Dem only fills its head-of-government columns when the two offices are held by different people, so without this step the gender of the head of government would be unknown for more than half of all observations. Where V-Dem fills both, the two never disagree.
           3) Once 1) or 2) evaluates to "female", we assign the value "Yes" to the indicator for the given year and all following years.
 
           {definitions.aux.description_conservative}
 
           {definitions.aux.description_only_current}
+
+          {definitions.aux.description_gender_corrections}
 
           {definitions.aux.description_no_imputes}
         unit: ""
@@ -652,7 +674,7 @@ tables:
         description_processing: |-
           We derive this indicator as follows:
 
-          1) Take the gender of the head of government in a given year from V-Dem's `v2exfemhog` indicator, which refers to any point during the year rather than to December 31. Where the head of state was also the head of government, given by V-Dem's `v2exhoshog` indicator, we use the gender of the head of state instead.
+          1) Take the gender of the head of government in a given year from V-Dem's `v2exfemhog` indicator, which V-Dem records on the dates a leader takes office and on December 31, leaving out leaders who held the office for less than 100 days in total. Where the head of state was also the head of government, given by V-Dem's `v2exhoshog` indicator, we use the gender of the head of state instead.
           2) If 1) evaluates to "female", the office was filled through multi-party elections, and the country was an electoral or liberal democracy, we assign the value "Yes" to the indicator for the given year and all following years.
 
           Both conditions in 2) are required by the definition, but the election condition rarely binds for the head of government: it rules out three country-years, all in the Philippines, and changes no country's answer. A head of government in a democracy has in practice always come through an elected legislature or a direct election, so this indicator is almost entirely settled by the regime classification. The condition does bite for the head of state, where it rules out monarchs and governors-general.
@@ -663,6 +685,8 @@ tables:
 
           {definitions.aux.description_only_current}
 
+          {definitions.aux.description_gender_corrections}
+
           {definitions.aux.description_no_imputes}
         unit: ""
 
@@ -670,7 +694,7 @@ tables:
       femhoe_owid:
         title: Woman chief executive
         description_short: |-
-          The variable denotes whether the chief executive of government in office is a woman at any time during the year.
+          Denotes whether the chief executive is a woman. V-Dem records the gender on the dates a leader takes office and on December 31.
         description_processing: |-
           Assigns the value based on the gender of the most powerful chief: either Head of state or Head of government.
 
@@ -683,6 +707,8 @@ tables:
             - If head of state is less powerful than head of government
 
           We derive this indicator from V-Dem indicators: `v2exfemhos`, `v2exfemhog`, `v2ex_hosw`, and `v2ex_hogw`.
+
+          {definitions.aux.description_gender_corrections}
 
           {definitions.aux.description_no_imputes}
         unit: ""
@@ -703,6 +729,8 @@ tables:
             - If head of state is less powerful than head of government
 
           We derive this indicator from V-Dem indicators: `v2exfemhos`, `v2exfemhog`, `v2ex_hosw`, and `v2ex_hogw`.
+
+          {definitions.aux.description_gender_corrections}
 
           {definitions.aux.description_no_imputes}
         unit: ""
@@ -733,6 +761,8 @@ tables:
           {definitions.aux.description_conservative}
 
           {definitions.aux.description_only_current}
+
+          {definitions.aux.description_gender_corrections}
 
           {definitions.aux.description_no_imputes}
         unit: ""
@@ -767,6 +797,8 @@ tables:
           {definitions.aux.description_conservative}
 
           {definitions.aux.description_only_current}
+
+          {definitions.aux.description_gender_corrections}
 
           {definitions.aux.description_no_imputes}
         unit: ""
@@ -3073,7 +3105,7 @@ tables:
           <%- if category == '-1' -%>
           Countries for which we do not know whether they had ever had a woman chief executive by the end of the given year.
           <%- elif category == "yes" %>
-          Countries that had ever had a woman chief executive by the end of the given year. A woman counts for a given year if she held the office at any point during that year.
+          Countries that had ever had a woman chief executive by the end of the given year. This data includes most women who served only part of the year.
           <%- elif category == "no" %>
           Countries that had never had a woman chief executive by the end of the given year.
           <%- endif -%>
@@ -3091,7 +3123,7 @@ tables:
           <%- if category == '-1' -%>
           Countries for which we do not know whether they had ever had a woman chief executive who took office through multi-party elections while the country was a democracy, by the end of the given year.
           <%- elif category == "yes" %>
-          Countries that had ever had a woman chief executive who took office through multi-party elections while the country was an electoral or a liberal democracy, by the end of the given year. A woman counts for a given year if she held the office at any point during that year.
+          Countries that had ever had a woman chief executive who took office through multi-party elections while the country was an electoral or a liberal democracy, by the end of the given year. This data includes most women who served only part of the year.
           <%- elif category == "no" %>
           Countries that had never had a woman chief executive who took office through multi-party elections while the country was an electoral or a liberal democracy, by the end of the given year.
           <%- endif -%>
@@ -3109,7 +3141,7 @@ tables:
           <%- if category == '-1' -%>
           Countries for which we do not know whether they had ever had a woman head of state by the end of the given year.
           <%- elif category == "yes" %>
-          Countries that had ever had a woman head of state by the end of the given year. A woman counts for a given year if she held the office at any point during that year.
+          Countries that had ever had a woman head of state by the end of the given year. This data includes most women who served only part of the year.
           <%- elif category == "no" %>
           Countries that had never had a woman head of state by the end of the given year.
           <%- endif -%>
@@ -3127,7 +3159,7 @@ tables:
           <%- if category == '-1' -%>
           Countries for which we do not know whether they had ever had a woman head of state who took office through multi-party elections while the country was a democracy, by the end of the given year.
           <%- elif category == "yes" %>
-          Countries that had ever had a woman head of state who took office through multi-party elections while the country was an electoral or a liberal democracy, by the end of the given year. A woman counts for a given year if she held the office at any point during that year.
+          Countries that had ever had a woman head of state who took office through multi-party elections while the country was an electoral or a liberal democracy, by the end of the given year. This data includes most women who served only part of the year.
           <%- elif category == "no" %>
           Countries that had never had a woman head of state who took office through multi-party elections while the country was an electoral or a liberal democracy, by the end of the given year.
           <%- endif -%>
@@ -3145,7 +3177,7 @@ tables:
           <%- if category == '-1' -%>
           Countries for which we do not know whether they had ever had a woman head of government by the end of the given year.
           <%- elif category == "yes" %>
-          Countries that had ever had a woman head of government by the end of the given year. A woman counts for a given year if she held the office at any point during that year.
+          Countries that had ever had a woman head of government by the end of the given year. This data includes most women who served only part of the year.
           <%- elif category == "no" %>
           Countries that had never had a woman head of government by the end of the given year.
           <%- endif -%>
@@ -3163,7 +3195,7 @@ tables:
           <%- if category == '-1' -%>
           Countries for which we do not know whether they had ever had a woman head of government who took office through multi-party elections while the country was a democracy, by the end of the given year.
           <%- elif category == "yes" %>
-          Countries that had ever had a woman head of government who took office through multi-party elections while the country was an electoral or a liberal democracy, by the end of the given year. A woman counts for a given year if she held the office at any point during that year.
+          Countries that had ever had a woman head of government who took office through multi-party elections while the country was an electoral or a liberal democracy, by the end of the given year. This data includes most women who served only part of the year.
           <%- elif category == "no" %>
           Countries that had never had a woman head of government who took office through multi-party elections while the country was an electoral or a liberal democracy, by the end of the given year.
           <%- endif -%>
@@ -3181,37 +3213,37 @@ tables:
         title: |-
           Share of countries that had a woman chief executive
         description_short: |-
-          Share of today's countries that had ever had a woman chief executive by the end of the given year. A woman counts for a given year if she held the office at any point during that year.
+          Share of today's countries that had ever had a woman chief executive by the end of the given year. This data includes most women who served only part of the year.
 
       share_countries_wom_hoe_ever_demelect:
         title: |-
           Share of countries that had a woman chief executive elected democratically
         description_short: |-
-          Share of today's countries that had ever had a woman chief executive who took office through multi-party elections while the country was an electoral or a liberal democracy, by the end of the given year. A woman counts for a given year if she held the office at any point during that year.
+          Share of today's countries that had ever had a woman chief executive who took office through multi-party elections while the country was an electoral or a liberal democracy, by the end of the given year. This data includes most women who served only part of the year.
 
       share_countries_wom_hos_ever:
         title: |-
           Share of countries that had a woman head of state
         description_short: |-
-          Share of today's countries that had ever had a woman head of state by the end of the given year. A woman counts for a given year if she held the office at any point during that year.
+          Share of today's countries that had ever had a woman head of state by the end of the given year. This data includes most women who served only part of the year.
 
       share_countries_wom_hos_ever_demelect:
         title: |-
           Share of countries that had a woman head of state elected democratically
         description_short: |-
-          Share of today's countries that had ever had a woman head of state who took office through multi-party elections while the country was an electoral or a liberal democracy, by the end of the given year. A woman counts for a given year if she held the office at any point during that year.
+          Share of today's countries that had ever had a woman head of state who took office through multi-party elections while the country was an electoral or a liberal democracy, by the end of the given year. This data includes most women who served only part of the year.
 
       share_countries_wom_hog_ever:
         title: |-
           Share of countries that had a woman head of government
         description_short: |-
-          Share of today's countries that had ever had a woman head of government by the end of the given year. A woman counts for a given year if she held the office at any point during that year.
+          Share of today's countries that had ever had a woman head of government by the end of the given year. This data includes most women who served only part of the year.
 
       share_countries_wom_hog_ever_demelect:
         title: |-
           Share of countries that had a woman head of government elected democratically
         description_short: |-
-          Share of today's countries that had ever had a woman head of government who took office through multi-party elections while the country was an electoral or a liberal democracy, by the end of the given year. A woman counts for a given year if she held the office at any point during that year.
+          Share of today's countries that had ever had a woman head of government who took office through multi-party elections while the country was an electoral or a liberal democracy, by the end of the given year. This data includes most women who served only part of the year.
 
   ##################################################################################################
   ##################################################################################################
