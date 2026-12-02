@@ -410,6 +410,25 @@ def test_yield_wide_table_fills_in_latest_time_end():
     ]
 
 
+def test_yield_wide_table_skips_latest_time_end_of_entities_without_data():
+    df = pd.DataFrame(
+        {"entityId": [1, 2], "entityName": ["France", "Spain"], "year": [2010, 2010], "value": [1.0, None]}
+    )
+    tb = Table(df.set_index(["entityId", "entityName", "year"]))
+    tb["value"].metadata = VariableMeta(  # ty: ignore[unresolved-attribute]
+        title="Value",
+        unit="",
+        annotations=[
+            Annotation(text="Both.", entities=["France", "Spain"], time=2000, time_end="latest"),
+            Annotation(text="Only Spain.", entities=["Spain"], time=2000, time_end="latest"),
+        ],
+    )
+    (wide,) = gh._yield_wide_table(tb, na_action="drop")
+    assert wide["value"].m.annotations == [
+        Annotation(text="Both.", entities=["France"], time=2000, time_end=2010),
+    ]
+
+
 @pytest.mark.parametrize(
     "annotation, display, error",
     [

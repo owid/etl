@@ -213,7 +213,8 @@ def _resolve_latest_times(
 ) -> list[catalog.Annotation]:
     """Replace `time_end: latest` with the last time of each annotated entity's data.
 
-    Entities whose data end at different times get one annotation each.
+    Entities whose data end at different times get one annotation each. Entities without data are left out, since
+    Grapher shows an entity's annotation only where it plots the entity.
     """
     resolved = []
     for annotation in annotations:
@@ -222,7 +223,10 @@ def _resolve_latest_times(
             continue
         entities_by_last_time = {}
         for entity in annotation.entities or [None]:
-            last = _time_range(rows if entity is None else rows[rows["country"] == entity], display)[1]
+            entity_rows = rows if entity is None else rows[rows["country"] == entity]
+            if entity_rows.empty:
+                continue
+            last = _time_range(entity_rows, display)[1]
             entities_by_last_time.setdefault(last if isinstance(last, str) else int(last), []).append(entity)
         for last, entities in entities_by_last_time.items():
             entities = [] if entities == [None] else entities
