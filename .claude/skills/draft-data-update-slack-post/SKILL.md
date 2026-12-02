@@ -339,7 +339,7 @@ Covers <year_min>–<year_max>, <n_countries> countries<, plus OWID regions if a
 
 **When.** Post once the PR is merged, so readers who click through see the new data. Write the draft and get the user's approval earlier (for `/update-dataset`, right after the QA sign-off), so posting is only sending. Post only the text the user approved.
 
-**No attribution line.** These posts carry no "Written by … at the wheel" line: the user approves the text and sends the main post themselves, so the post is theirs.
+**No attribution line, on either part.** The main post and the thread reply never carry the "Written by … at the wheel" line, whatever CLAUDE.md's "Team" section says about Slack posts in general. That rule exists so readers don't take an agent's words for a human's. Here the user reads both parts, approves them, and sends the main post themselves, so the words are theirs, as with the /latest post. The main post is a single short message for colleagues to skim, and a bot disclaimer would only make it look busy and cluttered. Don't add the line back, not even to the thread reply the agent posts.
 
 **Check access first.** Call `slack_search_channels` with the query `data-updates-comms` (the channel ID is `C0A8P7H0HC2`). If the Slack tools aren't available, or the call fails because the connector isn't signed in, use the fallback below.
 
