@@ -32,6 +32,8 @@ CLEARABLE = (
     "map.colorScale.customNumericLabels",
     "map.colorScale.customNumericColors",
 )
+# Pruned only when empty: an empty `note` that hides nothing.
+CLEARABLE_IF_EMPTY = ("note",)
 
 
 def flat(config: dict, prefix: str = "") -> dict:
@@ -72,8 +74,8 @@ def main(branch: str, chart_ids: tuple[int, ...], clear: bool, apply: bool) -> N
             if not chart["etl"]:
                 raise click.ClickException(f"Chart {chart_id} is not in ETL on staging yet: push its step first.")
             left = [k for k in chart["admin"] if k not in BOOKKEEPING]
-            other = [k for k in left if k not in CLEARABLE]
-            fields = [k for k in left if k in CLEARABLE]
+            fields = [k for k in left if k in CLEARABLE or (k in CLEARABLE_IF_EMPTY and chart["admin"][k] == "")]
+            other = [k for k in left if k not in fields]
             if other:
                 click.secho(f"{chart_id}: left alone, not a pruned field: {other}", fg="red")
             if not fields:
@@ -95,7 +97,8 @@ def main(branch: str, chart_ids: tuple[int, ...], clear: bool, apply: bool) -> N
         s, p = staging[chart_id], prod[chart_id]
         diff = sorted(k for k in set(s["full"]) | set(p["full"]) if s["full"].get(k) != p["full"].get(k) and k != "version")
         admin = sorted(k for k in s["admin"] if k not in BOOKKEEPING)
-        unexpected = [k for k in diff if k not in CLEARABLE]
+        pruned_empty = [k for k in CLEARABLE_IF_EMPTY if p["full"].get(k) == "" and k not in s["full"]]
+        unexpected = [k for k in diff if k not in CLEARABLE and k not in pruned_empty]
         status = "ok" if s["etl"] and not admin and not unexpected else "CHECK"
         click.secho(
             f"{chart_id}: {status} | in ETL: {bool(s['etl'])} | left in admin: {admin or '-'} | "

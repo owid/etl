@@ -1507,3 +1507,129 @@ chart_views:
       indicator: suicides
       metric: death_rate
       source: ihme
+  - chart: deaths_in_armed_conflicts_by_country
+    dimensions:
+      health_area: injuries
+      indicator: conflict_and_terrorism
+      metric: number_of_deaths
+      source: ucdp
+  - chart: death_rate_in_armed_conflicts
+    dimensions:
+      health_area: injuries
+      indicator: conflict_and_terrorism
+      metric: death_rate
+      source: ucdp
+  - chart: deaths_from_drowning_ghe
+    dimensions:
+      health_area: injuries
+      indicator: drowning
+      metric: number_of_deaths
+      source: who_ghe
+  - chart: death_rate_from_drowning_ghe
+    dimensions:
+      health_area: injuries
+      indicator: drowning
+      metric: death_rate
+      source: who_ghe
+  - chart: deaths_from_falls
+    dimensions:
+      health_area: injuries
+      indicator: falls
+      metric: number_of_deaths
+      source: who_ghe
+  - chart: death_rate_from_falls
+    dimensions:
+      health_area: injuries
+      indicator: falls
+      metric: death_rate
+      source: who_ghe
+  - chart: deaths_from_fires_and_burns_who
+    dimensions:
+      health_area: injuries
+      indicator: fires
+      metric: number_of_deaths
+      source: who_ghe
+  - chart: death_rate_from_fires_and_burns_who
+    dimensions:
+      health_area: injuries
+      indicator: fires
+      metric: death_rate
+      source: who_ghe
+  - chart: homicidesghe
+    dimensions:
+      health_area: injuries
+      indicator: homicides
+      metric: number_of_deaths
+      source: who_ghe
+  - chart: homicide_rate_ghe
+    dimensions:
+      health_area: injuries
+      indicator: homicides
+      metric: death_rate
+      source: who_ghe
+  - chart: homicides_unodc
+    dimensions:
+      health_area: injuries
+      indicator: homicides
+      metric: number_of_deaths
+      source: unodc
+  - chart: homicide_rate_unodc
+    dimensions:
+      health_area: injuries
+      indicator: homicides
+      metric: death_rate
+      source: unodc
+  - chart: death_rate_from_natural_disasters
+    dimensions:
+      health_area: injuries
+      indicator: natural_disasters
+      metric: death_rate
+      source: who_ghe
+  - chart: deaths_from_natural_disasters
+    dimensions:
+      health_area: injuries
+      indicator: natural_disasters
+      metric: number_of_deaths
+      source: who_ghe
+  - chart: deaths_from_poisonings_ghe
+    dimensions:
+      health_area: injuries
+      indicator: poisoning
+      metric: number_of_deaths
+      source: who_ghe
+  - chart: death_rate_from_poisoning_ghe
+    dimensions:
+      health_area: injuries
+      indicator: poisoning
+      metric: death_rate
+      source: who_ghe
+  - chart: deaths_from_road_injuries
+    dimensions:
+      health_area: injuries
+      indicator: road_injuries
+      metric: number_of_deaths
+      source: who_ghe
+  - chart: death_rate_from_road_accidents_ghe
+    dimensions:
+      health_area: injuries
+      indicator: road_injuries
+      metric: death_rate
+      source: who_ghe
+  - chart: number_of_deaths_from_suicide_ghe
+    dimensions:
+      health_area: injuries
+      indicator: suicides
+      metric: number_of_deaths
+      source: who_ghe
+  - chart: death_rate_from_suicides_ghe
+    dimensions:
+      health_area: injuries
+      indicator: suicides
+      metric: death_rate
+      source: who_ghe
+  - chart: death_rate_from_suicides_gho
+    dimensions:
+      health_area: injuries
+      indicator: suicides
+      metric: age_standardized_death_rate
+      source: who_gho
