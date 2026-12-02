@@ -12,7 +12,7 @@ Use this skill to run a complete dataset update with Claude Code subagents, keep
 
 > **Paired skill — keep in sync.** [`/review-data-pr`](../review-data-pr/SKILL.md) is the reviewer-side counterpart of this skill: it verifies the *outcomes* of the author-side steps defined here. Whenever you add, remove, or change a workflow step in this file, check whether `review-data-pr/SKILL.md` needs a matching reviewer-side check (and add it in the same commit if so). The reverse also holds — see the mirror note there. The creation-side skills [`/create-dataset`](../create-dataset/SKILL.md) and [`/create-snapshot`](../create-snapshot/SKILL.md) belong to the same family: they point into this file's canonical sections (§5b-bis sanity bounds, §5c harmonization audit, §6b metadata quality, §6c metadata checklist + link verification, §6d scheduled issues, and the snapshot-related Guardrails), so when one of those sections changes, check whether the create skills need a matching edit in the same commit too.
 >
-> **The two announcements are owned elsewhere.** [`/draft-data-update-slack-post`](../draft-data-update-slack-post/SKILL.md) owns the internal Slack form (step 9) and `/owid-staff:draft-data-update-post` (from the `owid-staff` plugin, owid/skills-private) owns the public `/latest` post (step 9b). Both steps here are delegation stubs on purpose — put wording, format, and style guidance in those skills, never back into this file.
+> **The two announcements are owned elsewhere.** [`/draft-data-update-slack-post`](../draft-data-update-slack-post/SKILL.md) owns the internal Slack post (step 9) and `/owid-staff:draft-data-update-post` (from the `owid-staff` plugin, owid/skills-private) owns the optional public `/latest` post (step 9b). Both steps here are delegation stubs on purpose — put wording, format, and style guidance in those skills, never back into this file.
 
 ## Inputs
 
@@ -76,12 +76,12 @@ Assumptions:
 <!-- checkpoint: handoff -->
 - [ ] Hand off the QA links to the user (Anomalist + Chart Diff + Metadata Diff on the staging branch, plus the data-diff report) together with the staging links to the 5 most-viewed data pages, and **wait for the user's sign-off** — they read those pages themselves, and the announcements below wait for it (see "Final QA hand-off")
 - [ ] Update `update-context.yml` with published chart count and 1–3 chart views for the public announcement
-- [ ] Render Slack announcement via `draft-data-update-slack-post` (only after the QA sign-off), save to workbench, and notify user to post it to #data-updates-comms
-- [ ] Draft the public-facing "Data update" post for OWID /latest via `/owid-staff:draft-data-update-post` (Mode A) — two versions, user picks, then the Google Doc in /Data updates, and hand the user the link (not added to the PR). The skill declines when we posted about this data less than six months ago; a declined post is a **completed** item — record the eligible date, don't override
+- [ ] Draft the Slack announcement via `draft-data-update-slack-post` (only after the QA sign-off): a summary under 280 characters with 1–3 chart PNGs from staging, and the detailed form for its thread. Get the user's approval, and save it to workbench (see step 9)
+- [ ] Optional: suggest the public-facing "Data update" post for OWID /latest (`/owid-staff:draft-data-update-post`, Mode A) with one yes/no question, after checking we haven't posted about this data in the last six months. A no, or a post the cooldown rules out, completes the item (see step 9b)
 - [ ] After the QA sign-off, run `producer_issues.py check`; when entries are ready, look for earlier reports, find the contact, and offer the draft message to the producer (the user picks the entries; Claude never sends it). An empty log completes this item (see "Producer issues")
 - [ ] Right before merging, check the producer hasn't published a newer release since the snapshot (see "Final QA hand-off")
 <!-- checkpoint: merge -->
-- [ ] After the merge, show both announcements again in the session: the Slack text in full, and the /latest Doc link (or, when the post was declined, its eligible date), with any number the merged data changed corrected (see step 8)
+- [ ] After the merge, post the approved Slack announcement to #data-updates-comms: the main post as a Slack draft the user sends with the PNGs, then the form as a thread reply (or, without the Slack connector, hand over the text to post by hand). See step 9
 - [ ] After the merge, close the tracking issue in owid-issues (the one the PR body's `Tracks:` line links), so the update doesn't stay open there (see step 8)
 
 Persistence:
@@ -126,7 +126,7 @@ Some updates carry structural changes that make the standard rename-only flow th
 3. **Decide on naming convention upfront.** Ask the user whether to preserve v1 short_names where they map cleanly, or to adopt the source's fresh naming scheme. Fresh naming is cleaner but means the auto-Indicator-Upgrader can't help.
 4. **Hand-curate the v1 → v2 indicator mapping.** When short_names change entirely, the auto-upgrader has nothing to match on, but the Indicator Upgrader also matches on **`title`** — so if v2 titles are descriptive (full sentences rather than the bare short_name), you can hand the user a table of v1 title → v2 title pairs and they can drive the chart remap from there. Generate this table from the v1 meta.yml + the v2 grapher catalog.
 5. **Before remapping a chart onto a successor indicator, diff the chart's config against the new indicator's shape.** Three things silently break on a v1 → v2 remap and none of them fails a build: (a) the chart's pinned `selectedEntityNames` may not exist in the successor (v1 steps often computed regional aggregates the producer doesn't publish — check the retired step's aggregation method via `git show <archive-marker-sha>:<path>` and rebuild the aggregates in garden the same way, e.g. population-weighted means); (b) pinned `yAxis` min/max sized to the old index's range can clip the new one; (c) the subtitle/FAUST may describe the old construction ("combines 18 policies") and become factually wrong. When the producer publishes several related successor indices, their codebook usually says which is the primary measure and which is a transparency baseline — cite that framing when picking the chart's indicator.
-6. **Defer the Slack and `/latest` announcements until charts have been remapped.** Both posts depend on `charts.published_count` and `charts.selected_views` from the v2 chain. Drafting them before the remap gives the wrong count (zero) and no representative views. Tell the user to ping you when the chart remap is done, then run steps 8 / 9 / 9b.
+6. **Defer the Slack and `/latest` announcements until charts have been remapped.** Both depend on `charts.published_count` and `charts.selected_views` from the v2 chain. Drafting them before the remap gives the wrong count (zero) and no representative views. Tell the user to ping you when the chart remap is done, then run steps 8 / 9 / 9b.
 
 For the **long-format with dimensions** sub-case specifically (e.g. one row per `(country, year, <dim1>, <dim2>)`), use the modern OWID pattern:
 - Meadow + garden: `tb.format(["country", "year", <dim1>, <dim2>, ...], sort_columns=True)`.
@@ -869,7 +869,7 @@ For the **long-format with dimensions** sub-case specifically (e.g. one row per 
 
 8) Update context for public announcement
    - **Steps 8, 9 and 9b run only after the user has signed off the final QA hand-off.** An announcement describes the data, and the review can still change it.
-   - **After the merge, show both announcements again in the session**, since the drafts were handed over many turns earlier: the Slack text in full in the reply (not only the file link), and the /latest Doc link with its open steps, or, when 9b declined the post, its eligible date instead. First recheck their numbers against the merged data, because changes after the drafts (review fixes, a decision on suspect source values, a late metadata edit) can move them; update the saved drafts (`slack-announcement.md`, `data-update.md`) where they moved. Correct the Doc in place with the Google Docs connector (`update_doc`, per `/owid-staff:draft-data-update-post`'s `references/gdoc-format.md`) and say which numbers changed, old and new; without that connector, list them next to the link for the user to fix by hand.
+   - **After the merge, post the Slack announcement** (step 9).
    - **After the merge, close the tracking issue in owid-issues** — the `Tracks:` link in the PR body doesn't close it, and an open issue reads as a pending update until the next one is scheduled. Check it's still open, then offer to close it with `gh issue close <N> -R owid/owid-issues --reason completed --comment "<body>"`, where the body is the attribution line (CLAUDE.md, "Team"), a blank line, and `Updated in owid/etl#<pr_number>.` If the PR had no tracking issue, the item is N/A with that reason.
    - In `workbench/<short_name>/update-context.yml` (kept up to date as facts are discovered, see Assumptions), record at minimum:
      ```yaml
@@ -906,7 +906,7 @@ For the **long-format with dimensions** sub-case specifically (e.g. one row per 
        prior_posts: <list of {slug, type, published} for OWID posts already covering this data, or []>
        last_public_post: <date of the most recent announcement or data-insight, or null>
        eligible_from: <last_public_post + 6 months, or null if never posted>
-       decision: <drafted | declined (cooldown) | n/a>
+       decision: <drafted | declined (cooldown) | skipped (user) | n/a>
      update_summary:
        pipeline_structure: <"unchanged" | "changed — <what and why>"> (from 0b, re-confirmed at step 4)
        snapshot_diff: <short summary or artifact path>
@@ -957,18 +957,20 @@ For the **long-format with dimensions** sub-case specifically (e.g. one row per 
    - Add snippets for the editorial prompts from source metadata, garden/grapher metadata, resolved sanity-check/workaround notes, and non-routine PR changes. Keep these as snippets/facts, not polished Slack prose.
 
 9) Slack announcement
-   - Run the `draft-data-update-slack-post` skill with `workbench/<short_name>/update-context.yml` as input. `draft-data-update-slack-post` is the canonical owner of the Slack form wording, copy-paste format, editorial framing, search URL, and any standalone fallback gathering. Do not duplicate that rendering logic here.
-   - Save the rendered draft to `workbench/<short_name>/slack-announcement.md`.
+   - Run the `draft-data-update-slack-post` skill with `workbench/<short_name>/update-context.yml` as input. `draft-data-update-slack-post` is the canonical owner of the post's format (the short main post and the form in its thread), the editorial framing, the chart PNGs, the search URL, the posting procedure, and any standalone fallback gathering. Do not duplicate that logic here.
+   - Save the rendered draft to `workbench/<short_name>/slack-announcement.md`, with the PNGs next to it. Download them from staging while drafting, since production shows the new data only after merge.
    - If `draft-data-update-slack-post` reports missing mechanical fields, gather them, update `update-context.yml`, and re-render rather than inventing values. Ask the user if a missing field requires judgment.
-   - **Do not put the announcement in the PR at all** — no embed and no pointer. The draft stays as the `workbench/<short_name>/slack-announcement.md` file (the user copies from there); comms drafts are internal and are kept out of the public data-update PR.
-   - At the end of the update, tell the user, with a **markdown link to the saved file** so they can click through to open it: `"Slack announcement drafted at [workbench/<short_name>/slack-announcement.md](workbench/<short_name>/slack-announcement.md). Please review and post it to #data-updates-comms."` Always render the path as a markdown link `[…](…)`, not as inline-code — the chat UI renders it as clickable that way. (Slack can't be auto-posted — the user posts it.) **In a git worktree, link by absolute path** (`/…/.claude/worktrees/<name>/workbench/<short_name>/slack-announcement.md`): a relative link resolves against the editor's workspace root, i.e. the main checkout, whose gitignored `workbench/` can still hold the previous update's draft, so the user reads stale text. The same goes for every workbench or `ai/` artifact you hand over, including 9b's draft.
+   - Show the draft to the user and get their approval right after the QA sign-off, so that posting after merge is only sending.
+   - **Post after the merge**, following the skill's "Posting" section: first check that the Slack connector works; with it, save the main post as a draft in #data-updates-comms for the user to add the PNGs and send, then post the form as a thread reply. Without it, hand over the file for the user to post by hand.
+   - **Do not put the announcement in the PR at all** — no embed and no pointer. Comms drafts are internal and are kept out of the public data-update PR.
+   - When you hand the draft over, give a **markdown link to the saved file**, so the user can click through to open it: `"Slack announcement drafted at [workbench/<short_name>/slack-announcement.md](workbench/<short_name>/slack-announcement.md)."` Always render the path as a markdown link `[…](…)`, not as inline-code — the chat UI renders it as clickable that way. **In a git worktree, link by absolute path** (`/…/.claude/worktrees/<name>/workbench/<short_name>/slack-announcement.md`): a relative link resolves against the editor's workspace root, i.e. the main checkout, whose gitignored `workbench/` can still hold the previous update's draft, so the user reads stale text. The same goes for every workbench or `ai/` artifact you hand over, including the PNGs and 9b's draft.
 
-9b) Data update post (for OWID /latest)
-   - Run the `/owid-staff:draft-data-update-post` skill in **Mode A**, with `workbench/<short_name>/update-context.yml` and `workbench/<short_name>/slack-announcement.md` as input. That skill is the canonical owner of the CMS format, the house style, the CTA link rules, the Google Doc creation and styling, and the handoff wording. Do not duplicate any of it here.
-   - This is **separate from the Slack announcement** (step 9) — that one is a 10-field form for the internal channel; this one is a mini-blog-post for OWID readers, published on [https://ourworldindata.org/latest](https://ourworldindata.org/latest).
+9b) Data update post (for OWID /latest), optional
+   - **This post is optional.** Suggest it to the user; don't draft it unasked. First run the prior-coverage check of `/owid-staff:draft-data-update-post` (its step 2), which looks at what OWID has already published about this data. When the last announcement or data insight is less than six months old, don't suggest the post: say so in one line with the date it becomes eligible, and record the prior post(s) and that date under `announcement:` in `update-context.yml`.
+   - Otherwise, ask once, with a yes/no question (`AskUserQuestion`), whether to draft a /latest post, with one line on what it is: a short post for OWID readers on [https://ourworldindata.org/latest](https://ourworldindata.org/latest), separate from the internal Slack post of step 9. When the user says no, or doesn't answer, record `decision: skipped (user)` under `announcement:` and move on. A skipped or ruled-out post is a finished item, not an open one: leave it out of the PR's open items and the closing report.
+   - When the user says yes, run the skill in **Mode A**, with `workbench/<short_name>/update-context.yml` and `workbench/<short_name>/slack-announcement.md` as input. That skill is the canonical owner of the CMS format, the house style, the CTA link rules, the Google Doc creation and styling, and the handoff wording. Do not duplicate any of it here.
    - The skill drafts **two versions** for the user to choose between, saves the chosen one to `workbench/<short_name>/data-update.md`, and only then creates the Google Doc. Don't create the Doc yourself, and don't shortcut the sign-off: the Drive API can't edit or delete a Doc once created. Later fixes to the text go in place through the Google Docs connector when it is available.
    - If the skill reports a missing fact, gather it (snapshot `.dvc`, garden `.meta.yml`, `url_main`), **persist it back** to `update-context.yml`, and re-run rather than inventing a value.
-   - **"No post" is a valid outcome, not a blocked task.** The skill checks what OWID has already published about this data and stops when the last announcement or data insight is less than six months old — a routine refresh of a frequently-updated dataset often lands inside that window. When it declines, record the prior post(s) and the eligible date under `announcement:` in `update-context.yml` and in the PR's open items, and move on; don't override it to get a draft. The Slack post (step 9) is unaffected — that one runs every update.
    - **Do not put the post in the PR at all** — no embed and no pointer. Like the Slack draft, it stays in `workbench/`.
 
 10) Codex review: trigger, address comments and resolve threads
@@ -1327,8 +1329,8 @@ When the update is review-heavy and you need iterative back-and-forth with a top
 - `workbench/<short_name>/producer-issues.yml` and, when a message is drafted, `producer-message.md` (see "Producer issues")
 - `workbench/<short_name>/indicator_upgrade.json` (if indicator-upgrader was used)
 - `workbench/<short_name>/update-context.yml` (canonical facts gathered during the update; consumed by `draft-data-update-slack-post`)
-- `workbench/<short_name>/slack-announcement.md`
-- `workbench/<short_name>/data-update.md` (public-facing post draft for OWID /latest, from step 9b)
+- `workbench/<short_name>/slack-announcement.md` and its chart PNGs (`slack-chart-<n>.png`)
+- `workbench/<short_name>/data-update.md` (public-facing post draft for OWID /latest, from the optional step 9b)
 
 ## Example usage
 

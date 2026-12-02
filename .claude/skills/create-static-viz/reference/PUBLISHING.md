@@ -168,9 +168,9 @@ is repointed.
 ## 5. Announce it in #data-updates-comms
 
 Once the pages show the new viz and their text matches it, announce it. **When the refresh brought
-new data**, the dataset update's form is the announcement (`/update-dataset` hands it to
-`/draft-data-update-slack-post`): name the viz among the charts it affected, and attach the images
-below. **When the data is the same**, the refresh is a redesign, and the form's dataset fields have
+new data**, the dataset update's post is the announcement (`/update-dataset` hands it to
+`/draft-data-update-slack-post`): name the viz among the charts it affected in the form in its
+thread, and attach the images below to its main post. **When the data is the same**, the refresh is a redesign, and the form's dataset fields have
 nothing to say: draft a short message instead, at `ai/<slug>_slack_announcement.md`, comparing the
 old version with the new one. A brand-new viz replaces nothing: its message has the same shape, with
 the bullets on what the chart shows and only the new images attached.
