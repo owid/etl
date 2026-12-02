@@ -1,4 +1,5 @@
 import json
+import re
 from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
 from pathlib import Path
@@ -972,6 +973,8 @@ def _validate_annotations(tab: Table, col: str, entity_times: pd.DataFrame, tabl
         assert not unknown, (
             f"Annotation of column `{col}` names entities not in the table {unknown}: {annotation.text!r}"
         )
+        if annotation.entities and annotation.time is None:
+            _check_entity_annotation_text(annotation.text, col)
         times = [t for t in (annotation.time, annotation.time_end) if t not in (None, "latest")]
         if not times:
             continue
@@ -997,6 +1000,29 @@ def _validate_annotations(tab: Table, col: str, entity_times: pd.DataFrame, tabl
                 f"Annotation of column `{col}` has time {times} outside {scope} ({first} to {last}): "
                 f"{annotation.text!r}"
             )
+
+
+def _check_entity_annotation_text(text: str, col: str) -> None:
+    """Check that the text of an entity annotation (an annotation with `entities` and no `time`) is short plain text.
+
+    Grapher shows an entity annotation under the entity's name, where Grapher cannot show Markdown and cuts off long text.
+    """
+    markdown_patterns = {
+        "a link": r"\[[^\]]*\]\([^)]*\)|https?://|www\.",
+        "bold text": r"\*\*|__",
+        "italic text": r"\*[^*\s][^*]*\*|(?<!\w)_[^_\s][^_]*_(?!\w)",
+        "code": r"`",
+    }
+    for kind, pattern in markdown_patterns.items():
+        assert not re.search(pattern, text), (
+            f"Entity annotation (an annotation with `entities` and no `time`) of column `{col}` has {kind}, but Grapher "
+            f"shows an entity annotation as plain text under the entity's name: {text!r}. Remove the Markdown, or give "
+            f"the annotation a `time` to make it a point or range annotation, which Grapher shows with Markdown."
+        )
+    assert len(text) <= 80, (
+        f"Entity annotation (an annotation with `entities` and no `time`) of column `{col}` has {len(text)} characters, "
+        f"but Grapher shows an entity annotation under the entity's name, where it must have at most 80: {text!r}"
+    )
 
 
 def _time_range(rows: pd.DataFrame, display: dict[str, Any]) -> tuple[Any, Any]:

@@ -709,3 +709,7 @@ steps:
   # archived; last active in 136af1827da2 on 2026-11-26
   viz://explorer/emissions/latest/air_pollution:
     - data://grapher/emissions/2025-02-12/ceds_air_pollutants
+  # archived; last active in 0fa8f0cadc32 on 2026-11-30
+  viz://explorer/emissions/latest/co2:
+    - data://grapher/gcp/2026-11-10/global_carbon_budget
+    - data://grapher/emissions/2025-12-04/national_contributions

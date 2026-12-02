@@ -1,0 +1,40 @@
+chart_config_id: 0191b6c7-5030-7d15-ba91-d42267384c71
+grapher_schema: "012"
+slug: number-of-deaths
+topic_tags:
+  - "Causes of Death"
+  - "Global Health"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "Blues"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 100000
+            - 250000
+            - 500000
+            - 1000000
+            - 2500000
+            - 5000000
+            - 10000000
+            - 25000000
+      tab: "map"
+      title: "Number of deaths"
+      yAxis:
+        min: 0
+      hasMapTab: true
+      originUrl: "/causes-of-death"
+      variantName: "UN"
+      selectedEntityNames:
+        - "Bermuda"
+        - "Bolivia"
+        - "Eswatini"
+    indicators:
+      y:
+        - catalogPath: "deaths#deaths__sex_all__age_all__variant_estimates"
+          display:
+            shortUnit: ""

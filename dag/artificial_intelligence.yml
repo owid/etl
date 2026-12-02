@@ -36,6 +36,11 @@ steps:
   #
   viz://chart/artificial_intelligence/latest/notable_ai_models:
     - data://grapher/artificial_intelligence/2025-03-12/epoch
+  #
+  # Training compute of notable AI models — data feed of owid-grapher's ai-training-compute bespoke viz.
+  #
+  viz://bespoke/artificial_intelligence/latest/ai_training_compute:
+    - data://garden/artificial_intelligence/2025-03-12/epoch
 
   # Main EPOCH dataset regression lines
   data://grapher/artificial_intelligence/2025-03-12/epoch_regressions:
@@ -125,10 +130,10 @@ steps:
         - snapshot://artificial_intelligence/2026-11-20/robotaxis.csv
 
   # NVIDIA quarterly revenue dataset
-  data://grapher/artificial_intelligence/2026-09-02/nvidia_revenue:
-    - data://garden/artificial_intelligence/2026-09-02/nvidia_revenue:
-      - data://meadow/artificial_intelligence/2026-09-02/nvidia_revenue:
-        - snapshot://artificial_intelligence/2026-09-02/nvidia_revenue.csv
+  data://grapher/artificial_intelligence/2026-12-01/nvidia_revenue:
+    - data://garden/artificial_intelligence/2026-12-01/nvidia_revenue:
+      - data://meadow/artificial_intelligence/2026-12-01/nvidia_revenue:
+        - snapshot://artificial_intelligence/2026-12-01/nvidia_revenue.csv
 
   # Microsoft AI Diffusion — Global AI adoption estimates
   data://grapher/artificial_intelligence/2026-06-12/ai_diffusion_msft:

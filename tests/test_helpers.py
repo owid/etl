@@ -149,6 +149,24 @@ def test_PathFinder_viz_step_names():
     )
 
 
+def test_PathFinder_dependency_prefers_the_exact_short_name(monkeypatch):
+    """A short name that is the start of another dependency's still resolves to its own step."""
+    deps = {
+        "viz://chart/ihme_gbd/latest/infant_mortality_rate",
+        "viz://chart/un/latest/infant_mortality_rates",
+    }
+    monkeypatch.setattr(PathFinder, "dependencies", property(lambda self: deps))
+    pf = PathFinder(str(paths.STEP_DIR / "viz/chart/animal_welfare/latest/banning_of_chick_culling.py"))
+    assert (
+        pf.get_dependency_step_name("infant_mortality_rate", step_type="viz", channel="chart")
+        == "viz://chart/ihme_gbd/latest/infant_mortality_rate"
+    )
+    assert (
+        pf.get_dependency_step_name("infant_mortality_rates", step_type="viz", channel="chart")
+        == "viz://chart/un/latest/infant_mortality_rates"
+    )
+
+
 def test_create_dataset_does_not_inherit_another_datasets_changelog(tmp_path):
     parent = catalog.DatasetMeta(
         short_name="owid_energy",

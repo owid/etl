@@ -387,7 +387,7 @@ After `paths.create_explorer()` returns the explorer `c`, you can mutate it befo
 
 - **`choice_renames={dim: {slug: display_name, ...}}`** (passed directly to `create_explorer`) — map slug → display name when you need to derive the display label programmatically. Model: `chart/minerals/latest/minerals.py`.
 
-- **Sidecar `<short>.dims.yaml`** — when the column → dimensions map exceeds ~50 entries, lift it out of the Python step into a sidecar YAML loaded at module-import time. Keeps `<short>.py` focused on logic and turns dim-tagging changes into a 1-line YAML edit. Model: `etl/steps/viz/explorer/emissions/latest/co2.{py,dims.yaml}`:
+- **Sidecar `<short>.dims.yaml`** — when the column → dimensions map exceeds ~50 entries, lift it out of the Python step into a sidecar YAML loaded at module-import time. Keeps `<short>.py` focused on logic and turns dim-tagging changes into a 1-line YAML edit. Model: `etl/steps/viz/chart/emissions/latest/co2.{py,dims.yaml}` (a multidim; explorers load it the same way):
 
     ```python
     from pathlib import Path
@@ -419,7 +419,7 @@ Hand off to the user:
    - map tab (if applicable)
    - country/entity picker
    - default selection
-3. **For migrations:** diff the resulting TSV against the legacy `owid-grapher/explorers/<slug>.explorer.tsv`. Cosmetic differences (column ordering, whitespace) are acceptable; structural differences (missing views, swapped dimension orderings) are not. Chart Diff's explorer section (`apps/wizard/app_pages/chart_diff/explorer_diff.py`) does this comparison interactively for staging vs production.
+3. **For migrations:** diff the resulting TSV against the legacy `owid-grapher/explorers/<slug>.explorer.tsv`. Cosmetic differences (column ordering, whitespace) are acceptable; structural differences (missing views, swapped dimension orderings) are not.
 
 Hand the user the exact `etlr` command — don't run it yourself.
 
@@ -442,7 +442,7 @@ Full-YAML (each view hand-listed):
 
 Table-driven (views auto-expanded from a dimensional table):
 
-- `etl/steps/viz/explorer/emissions/latest/co2.{py,dims.yaml,config.yml}` — sidecar `.dims.yaml` for the 54-entry column→dimensions map; uses `c.edit_views([...])` with both an unscoped default and a 4-dim-filtered override; uses a `c.views` loop with `view.matches(...)` for per-indicator `numDecimalPlaces` overrides.
+- `etl/steps/viz/chart/emissions/latest/co2.{py,dims.yaml,config.yml}` — a multidim ported from an explorer; sidecar `.dims.yaml` for the 54-entry column→dimensions map; uses `c.edit_views([...])` with both an unscoped default and a 4-dim-filtered override; uses a `c.views` loop with `view.matches(...)` for per-indicator `numDecimalPlaces` overrides; explorers take the same calls.
 - `etl/steps/viz/chart/emissions/latest/air_pollution.{py,config.yml}` — a multidim ported from an explorer, table-driven with `c.group_views(...)` to add facet views and `c.drop_views(...)` to prune cross-products; explorers take the same calls.
 - `etl/steps/viz/chart/minerals/latest/minerals.py` — same APIs in the multidim channel; useful read for `choice_renames`.
 

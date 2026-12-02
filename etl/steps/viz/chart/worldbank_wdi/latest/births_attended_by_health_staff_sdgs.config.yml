@@ -1,0 +1,50 @@
+chart_config_id: 0191b6c7-3bde-705b-815a-2dbab8d982f6
+grapher_schema: "012"
+slug: births-attended-by-health-staff-sdgs
+topic_tags:
+  - "Maternal Mortality"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "OrRd"
+          binningStrategy: "manual"
+          colorSchemeInvert: true
+          customNumericValues:
+            - 40
+            - 50
+            - 60
+            - 70
+            - 80
+            - 90
+            - 100
+        timeTolerance: 5
+      tab: "map"
+      title: "Share of births attended by skilled health staff"
+      yAxis:
+        max: 0
+        min: 0
+      subtitle: "Skilled health staff refers to professionals trained to give the necessary supervision, care, and advice to women during pregnancy, labor, and the postpartum period; to conduct deliveries on their own; and to care for newborns."
+      hasMapTab: true
+      originUrl: "/maternal-mortality"
+      internalNotes: "For SDG Tracker"
+      selectedEntityNames:
+        - "United States"
+        - "Brazil"
+        - "Germany"
+        - "Nigeria"
+        - "India"
+        - "China"
+        - "Pakistan"
+      hideAnnotationFieldsInTitle:
+        time: true
+        entity: true
+        changeInPrefix: true
+    indicators:
+      y:
+        - catalogPath: "wdi#sh_sta_brtc_zs"
+          display:
+            unit: "% of births"
+            numDecimalPlaces: 0

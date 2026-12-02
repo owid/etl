@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 from structlog import get_logger
 
 from apps.anomalist.anomalist_api import get_anomalies_for_chart_ids
+from apps.wizard.app_pages.chart_diff.masked_edits import load_chart_layers, masked_etl_edits
 from apps.wizard.app_pages.chart_diff.utils import ANALYTICS_NUM_DAYS
 from apps.wizard.utils import get_staging_creation_time
 from apps.wizard.utils.components import st_cache_data
@@ -222,6 +223,7 @@ class ChartDiff:
         score_indicators_anomalies: float | None = None,
         article_refs: list[ArticleRef] | None = None,
         staging_created_at: dt.datetime | None = None,
+        masked_etl_edits: list[str] | None = None,
     ):
         """Constructor of ChartDiff.
 
@@ -240,6 +242,8 @@ class ChartDiff:
         self.modified_checksum = modified_checksum
         self.edited_in_staging = edited_in_staging
         self.tags_edited = tags_edited
+        # ETL edits this chart won't show, because its admin config overrides them (see `masked_etl_edits`)
+        self.masked_etl_edits = masked_etl_edits or []
         # Creation time of the staging server (used to detect edits in production)
         self._staging_created_at = staging_created_at
 
@@ -418,14 +422,14 @@ class ChartDiff:
         ignore_conflicts: bool = False,
         skip_analytics: bool = False,
         source_env: OWIDEnv | None = None,
-        check_selected_entities: bool = True,
+        review_checks: bool = True,
     ) -> list["ChartDiff"]:
         """Get chart diffs from chart ids.
 
         source_env: Environment of `source_session`, used to fetch its indicators' entities. Defaults to this
             process's own environment.
-        check_selected_entities: Flag pinned entities with no data as errors. Callers that never read `error` (chart-sync)
-            skip the metadata fetches it takes.
+        review_checks: Run the checks that only a reviewer reads: pinned entities with no data (`error`) and ETL
+            edits hidden by admin overrides (`masked_etl_edits`). Chart-sync skips them and the queries they take.
         """
 
         # Return empty list if no chart difference is found
@@ -460,7 +464,14 @@ class ChartDiff:
         # Get pinned entities with no data
         dead_entities = (
             cls._get_dead_selected_entities(df_charts, source_charts, target_charts, source_env)
-            if check_selected_entities
+            if review_checks
+            else {}
+        )
+
+        # Get ETL edits hidden by admin overrides
+        masked_edits = (
+            cls._get_masked_etl_edits(source_session, target_session, source_charts, target_charts)
+            if review_checks
             else {}
         )
 
@@ -549,6 +560,7 @@ class ChartDiff:
                 score_indicators_anomalies=chart_anomalies_score,
                 article_refs=article_refs,
                 staging_created_at=staging_created_at,
+                masked_etl_edits=masked_edits.get(chart_id),
             )
 
             chart_diffs.append(chart_diff)
@@ -823,6 +835,29 @@ class ChartDiff:
         return dead_entities
 
     @staticmethod
+    def _get_masked_etl_edits(
+        source_session: Session,
+        target_session: Session,
+        source_charts: dict[int, gm.Chart],
+        target_charts: dict[int, gm.Chart | None],
+    ) -> dict[int, list[str]]:
+        """ETL edits each chart won't show, keyed by (source) chart id. See `masked_etl_edits`."""
+        # Production ids can differ from staging ones (charts created on staging get a fresh id there)
+        target_ids = {chart_id: chart.id for chart_id, chart in target_charts.items() if chart is not None}
+        layers_staging = load_chart_layers(source_session, list(source_charts))
+        layers_prod = load_chart_layers(target_session, list(target_ids.values()))
+
+        masked = {}
+        for chart_id, staging in layers_staging.items():
+            prod = layers_prod.get(target_ids[chart_id]) if chart_id in target_ids else None
+            edits = masked_etl_edits(
+                staging.admin_patch, prod.etl if prod else None, staging.etl, staging.inheritance_enabled
+            )
+            if edits:
+                masked[chart_id] = edits
+        return masked
+
+    @staticmethod
     def _get_checksums(source_session, target_session, chart_ids) -> pd.DataFrame:
         checksums_source = gm.Chart.load_variables_checksums(source_session, chart_ids)
         checksums_target = gm.Chart.load_variables_checksums(target_session, chart_ids)
@@ -892,7 +927,7 @@ class ChartDiffsLoader:
         target_session: Session | None = None,
         ignore_conflicts: bool = False,
         skip_analytics: bool = False,
-        check_selected_entities: bool = True,
+        review_checks: bool = True,
     ) -> list[ChartDiff]:
         """Get chart diffs with the selected change types."""
         if chart_ids:
@@ -910,7 +945,7 @@ class ChartDiffsLoader:
                 ignore_conflicts=ignore_conflicts,
                 skip_analytics=skip_analytics,
                 source_env=self.source_env,
-                check_selected_entities=check_selected_entities,
+                review_checks=review_checks,
             )
         else:
             with Session(self.source_engine) as source_session, Session(self.target_engine) as target_session:
@@ -921,7 +956,7 @@ class ChartDiffsLoader:
                     ignore_conflicts=ignore_conflicts,
                     skip_analytics=skip_analytics,
                     source_env=self.source_env,
-                    check_selected_entities=check_selected_entities,
+                    review_checks=review_checks,
                 )
 
         self._diffs = chart_diffs
@@ -944,6 +979,19 @@ class ChartDiffsLoader:
         for diff in chart_diffs:
             summary.append(diff.details)
         return pd.DataFrame(summary)
+
+
+def get_changed_dataset_paths() -> set[str] | None:
+    """Catalog paths of the datasets this branch changes, including downstream dependencies.
+
+    Used to filter out spurious data/metadata changes from a staging server lagging behind master.
+    Returns None if git can't tell (e.g. `git merge-base` fails), in which case nothing is filtered.
+    """
+    try:
+        return set(get_all_changed_catalog_paths(get_changed_files()))
+    except git.exc.GitCommandError as e:
+        log.warning(f"Could not get changed files from git, skipping spurious change filtering: {e}")
+        return None
 
 
 # @log_time
@@ -997,19 +1045,12 @@ def _modified_data_metadata_on_staging(
     if source_df.empty:
         return pd.DataFrame(columns=["chartId", "dataEdited", "metadataEdited"]).set_index("chartId")
 
-    # Get all changed files and their catalog paths, including downstream dependencies.
-    # This is used to filter out spurious changes from lagging behind master.
-    try:
-        files_changed = get_changed_files()
-        catalog_paths = get_all_changed_catalog_paths(files_changed)
-
-        # Exclude variables that haven't been changed by updating the files. This is to prevent showing
-        # spurious changes from lagging behind master.
+    # Exclude variables that haven't been changed by updating the files. This is to prevent showing
+    # spurious changes from lagging behind master.
+    catalog_paths = get_changed_dataset_paths()
+    if catalog_paths is not None:
         dataset_paths = source_df.catalogPath.str.split("/").str[:4].str.join("/")
         source_df = source_df[dataset_paths.isin(catalog_paths)]
-    except git.exc.GitCommandError as e:
-        # If git merge-base fails (e.g., exit code -11), skip filtering and show a warning
-        log.warning(f"Could not get changed files from git, skipping spurious change filtering: {e}")
 
     # no charts, return empty dataframe
     if source_df.empty:

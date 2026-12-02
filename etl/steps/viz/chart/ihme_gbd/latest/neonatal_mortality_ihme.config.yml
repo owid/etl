@@ -1,0 +1,43 @@
+chart_config_id: 0191b6c7-4465-7dcb-8325-5117ff93abcc
+grapher_schema: "012"
+slug: neonatal-mortality-ihme
+topic_tags:
+  - "Child & Infant Mortality"
+  - "Global Health"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: OrRd
+          binningStrategy: manual
+          customNumericValues:
+            - 0
+            - 0.5
+            - 1
+            - 2.5
+            - 5
+            - 10
+            - 25
+      tab: "map"
+      title: "Neonatal mortality rate"
+      yAxis:
+        max: 0
+        min: 0
+      subtitle: "The share of newborns who die before reaching 28 days of age."
+      hasMapTab: true
+      originUrl: "/child-mortality"
+      variantName: "IHME"
+      selectedEntityNames:
+        - "Uzbekistan"
+        - "Qatar"
+        - "Ethiopia"
+        - "Afghanistan"
+      hideAnnotationFieldsInTitle:
+        time: true
+        entity: true
+        changeInPrefix: true
+    indicators:
+      y:
+        - "child_mortality#probability_of_death_neonatal"

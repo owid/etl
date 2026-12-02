@@ -54,8 +54,13 @@ TEXT_TYPES = ("text", "mediumtext", "longtext", "tinytext", "json", "varchar")
 
 
 def url_pattern(slug: str) -> re.Pattern:
-    # Stop at the slug's end so `/explorers/co2` doesn't match `/explorers/co2-and-more`.
-    return re.compile(r"(?:https?://[^\s\"'<>()\[\]]*)?/explorers/" + re.escape(slug) + r"(?![\w-])[^\s\"'<>()\[\]\\]*")
+    # Stop at the slug's end so `/explorers/<slug>` doesn't match `/explorers/<slug>-and-more`. A query value
+    # can hold a balanced pair of parentheses (`Gas=All GHGs (CO₂eq)` in an old link), so keep those; an unmatched `)`
+    # still ends the URL, as in a markdown link `[text](url)`.
+    char = r"[^\s\"'<>()\[\]\\]"
+    return re.compile(
+        r"(?:https?://[^\s\"'<>()\[\]]*)?/explorers/" + re.escape(slug) + rf"(?![\w-])(?:{char}|\({char}*\))*"
+    )
 
 
 def plain_text(node) -> str:
@@ -163,6 +168,11 @@ def main(mapping_dir: Path, prod_env_file: str, out: Path, grapher_repo: Path | 
     prod = OWIDEnv.from_env_file(prod_env_file)
     default = explorer_default_view(prod, slug, dim_names)
 
+    def _loose(name: str) -> str:
+        """A choice name lowercased, with British spellings and bracketed parts removed."""
+        name = re.sub(r"\s*\([^)]*\)", "", name.lower()).replace("sulph", "sulf")
+        return re.sub(r"\s+", " ", name).strip()
+
     def repair(q: dict) -> tuple[dict, list[str]]:
         """Fix the usual damage in old explorer links, so they can land on the view they meant.
 
@@ -203,6 +213,11 @@ def main(mapping_dir: Path, prod_env_file: str, out: Path, grapher_repo: Path | 
                 named = [c for c in choices[k] if c and v.lower() in c.lower()]
                 if len(named) > 1:
                     named = [c for c in named if c.lower().startswith(v.lower())]
+                if len(named) != 1:
+                    # Compare without spelling variants and bracketed suffixes
+                    # ("Sulphur dioxide (SO₂)" → "Sulfur dioxide").
+                    nv = _loose(v)
+                    named = [c for c in choices[k] if c and (nv in _loose(c) or _loose(c) in nv)]
                 if len(named) == 1:
                     out[k] = named[0]
                     notes.append(f"renamed choice “{v}” to “{named[0]}”")
@@ -223,6 +238,10 @@ def main(mapping_dir: Path, prod_env_file: str, out: Path, grapher_repo: Path | 
                 if len(owners) == 1 and v.lower() not in {"true", "false"}:
                     out[owners[0]] = v
                     notes.append(f"renamed “{k}” to “{owners[0]}”")
+                    continue
+                if not owners and k[:1].isupper():
+                    # A dimension the explorer no longer has ("Fuel"): the explorer ignores it.
+                    notes.append(f"dropped “{k}”, which the explorer no longer has")
                     continue
             out.setdefault(k, v)
         return out, notes
@@ -399,19 +418,24 @@ def main(mapping_dir: Path, prod_env_file: str, out: Path, grapher_repo: Path | 
                 f"""SELECT cc.id, cc.slug, ch.id AS chart_id, nc.id AS narrative_id, nc.name AS narrative_name,
                            mx.multiDimId AS mdim_id, cc.`{c}` AS txt
                     FROM chart_configs cc
-                    LEFT JOIN charts ch ON ch.configId = cc.id
+                    LEFT JOIN charts ch ON cc.id IN (ch.configId, ch.patchConfigId)
                     LEFT JOIN narrative_charts nc ON nc.chartConfigId = cc.id
                     LEFT JOIN multi_dim_x_chart_configs mx ON mx.chartConfigId = cc.id
                     WHERE cc.`{c}` LIKE %s""",
                 params=(like,),
             )
+            # Missing joins come back as NaN, which is truthy: turn them into None.
+            rows = rows.astype(object).where(rows.notna(), None)
             for r in rows.to_dict("records"):
+                # Narrative charts always render with `hideRelatedQuestion` (article and slideshow
+                # embeds), so a link there reaches no reader; it sits in their stored full config.
+                related = {q.get("url") for q in json.loads(r["txt"]).get("relatedQuestions") or []}
                 for m in pat.finditer(r["txt"]):
                     if r["chart_id"]:
                         add(
                             "Chart config",
-                            f"chart {r['chart_id']} ({r['slug']})",
-                            f"{ADMIN}/charts/{r['chart_id']}/edit",
+                            f"chart {int(r['chart_id'])} ({r['slug']})",
+                            f"{ADMIN}/charts/{int(r['chart_id'])}/edit",
                             m.group(0),
                             "config text",
                         )
@@ -419,9 +443,9 @@ def main(mapping_dir: Path, prod_env_file: str, out: Path, grapher_repo: Path | 
                         add(
                             "Narrative chart",
                             r["narrative_name"],
-                            f"{ADMIN}/narrative-charts/{r['narrative_id']}/edit",
+                            f"{ADMIN}/narrative-charts/{int(r['narrative_id'])}/edit",
                             m.group(0),
-                            "config text",
+                            "hidden related question" if m.group(0) in related else "config text",
                         )
                     elif r["mdim_id"]:
                         add(

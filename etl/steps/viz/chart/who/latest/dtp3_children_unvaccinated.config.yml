@@ -1,0 +1,32 @@
+chart_config_id: 0191b6c7-4938-71f3-9621-215ce1bf576f
+grapher_schema: "012"
+slug: dtp3-children-unvaccinated
+topic_tags:
+  - "Vaccination"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          customNumericValues:
+            - 0
+            - 10000
+            - 30000
+            - 100000
+            - 300000
+            - 1000000
+            - 3000000
+            - 10000000
+      tab: "map"
+      title: "Number of one-year-olds who are not fully vaccinated against diphtheria, pertussis and tetanus"
+      yAxis:
+        min: 0
+      subtitle: "Number of one-year-olds who haven't received all three recommended doses of the [diphtheria](#dod:diphtheria), [pertussis](#dod:pertussis) and [tetanus](#dod:tetanus) vaccine (DTP). This includes children who have received one or two doses of the three dose course of the DTP vaccine."
+      originUrl: "/vaccination"
+      hideAnnotationFieldsInTitle:
+        entity: true
+        changeInPrefix: true
+    indicators:
+      y:
+        - "vaccination_coverage#unvaccinated__antigen_dtpcv3"

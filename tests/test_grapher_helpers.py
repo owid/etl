@@ -383,6 +383,19 @@ def test_grapher_checks_accepts_valid_annotations(time_end):
     gh.grapher_checks(_FakeDataset([_annotated_table(annotation)]))
 
 
+@pytest.mark.parametrize(
+    "annotation",
+    [
+        Annotation(text="Includes the U.S. and co2_emissions data.", entities=["France"]),
+        # Point and range annotations are shown with Markdown, and have no length limit
+        Annotation(text="A [change](https://a.org) " + "A" * 80 + ".", entities=["France"], time=2000),
+        Annotation(text="A [change](https://a.org).", entities=["France"], time=2000, time_end=2010),
+    ],
+)
+def test_grapher_checks_accepts_valid_annotation_texts(annotation):
+    gh.grapher_checks(_FakeDataset([_annotated_table(annotation)]))
+
+
 def test_yield_wide_table_fills_in_latest_time_end():
     df = pd.DataFrame(
         {
@@ -441,6 +454,14 @@ def test_yield_wide_table_skips_latest_time_end_of_entities_without_data():
         (Annotation(text="Note.", entities=["Spain"], time="2000-01-01"), None, "must give its time as a year"),
         (Annotation(text="Note."), {"entityAnnotationsMap": "France: Note."}, "sets both"),
         (Annotation(text="Note.", dimensions={"cause": "A"}), None, "but the column has none"),
+        # Grapher shows an entity annotation (with entities and no time) as plain text under the entity's name
+        (Annotation(text="A [change](https://a.org).", entities=["France"]), None, "has a link"),
+        (Annotation(text="See https://a.org.", entities=["France"]), None, "has a link"),
+        (Annotation(text="A **big** change.", entities=["France"]), None, "has bold text"),
+        (Annotation(text="A *big* change.", entities=["France"]), None, "has italic text"),
+        (Annotation(text="A _big_ change.", entities=["France"]), None, "has italic text"),
+        (Annotation(text="A `big` change.", entities=["France"]), None, "has code"),
+        (Annotation(text="A" * 80 + ".", entities=["France"]), None, "has 81 characters"),
     ],
 )
 def test_grapher_checks_rejects_invalid_annotations(annotation, display, error):

@@ -573,7 +573,7 @@ class TablesAPI:
             matches["namespace"] + "/" + matches["version"].astype(str) + "/" + matches["dataset"]
         ).tolist()
 
-        return self._client._datasette.fetch_popularity(
+        return self._client._popularity.fetch_popularity(
             sorted(set(dataset_slugs)),
             type="dataset",
             timeout=timeout or self._client.timeout,
