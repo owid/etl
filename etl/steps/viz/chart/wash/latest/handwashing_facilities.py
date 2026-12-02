@@ -56,8 +56,8 @@ COMPARISON = {
         "no_facility": ("No facility", "#fc8d59"),
     },
     "title": {
-        "share_of_population": "Access to handwashing facilities",
-        "number_using": "People by level of handwashing facilities",
+        "share_of_population": "Share of population using different levels of handwashing facilities",
+        "number_using": "People using different levels of handwashing facilities",
     },
     "subtitle": {
         "share_of_population": "Share of the population with [basic handwashing facilities](#dod:basic-handwashing) (with soap and water), [limited handwashing facilities](#dod:limited-handwashing) (without soap or water), or [no handwashing facilities](#dod:no_handwashing) at home.",
