@@ -146,6 +146,48 @@ steps:
   viz://chart/who/latest/healthy_life_expectancy_at_birth:
     - data://grapher/who/2026-05-22/gho
 
+  # Vaccination coverage.
+  viz://chart/who/latest/share_of_children_immunized_dtp3:
+    - data://grapher/who/2026-10-05/vaccination_coverage
+  viz://chart/who/latest/dtp3_children_unvaccinated:
+    - data://grapher/who/2026-10-05/vaccination_coverage
+  viz://chart/who/latest/hib_vaccine:
+    - data://grapher/who/2026-10-05/vaccination_coverage
+  viz://chart/who/latest/hib3_number_unvaccinated:
+    - data://grapher/who/2026-10-05/vaccination_coverage
+  viz://chart/who/latest/immunization_hepb3_of_one_year_old_children:
+    - data://grapher/who/2026-10-05/vaccination_coverage
+  viz://chart/who/latest/hepb3_number_unvaccinated:
+    - data://grapher/who/2026-10-05/vaccination_coverage
+  viz://chart/who/latest/share_of_children_vaccinated_against_measles:
+    - data://grapher/who/2026-10-05/vaccination_coverage
+  viz://chart/who/latest/measles_number_unvaccinated:
+    - data://grapher/who/2026-10-05/vaccination_coverage
+  viz://chart/who/latest/share_of_children_vaccinated_with_mcv2:
+    - data://grapher/who/2026-10-05/vaccination_coverage
+  viz://chart/who/latest/ipv_vaccine_coverage:
+    - data://grapher/who/2026-10-05/vaccination_coverage
+  viz://chart/who/latest/ipv1_number_unvaccinated:
+    - data://grapher/who/2026-10-05/vaccination_coverage
+  viz://chart/who/latest/polio_vaccine_coverage_of_one_year_olds:
+    - data://grapher/who/2026-10-05/vaccination_coverage
+  viz://chart/who/latest/polio_number_unvaccinated:
+    - data://grapher/who/2026-10-05/vaccination_coverage
+  viz://chart/who/latest/share_of_one_year_olds_who_received_the_rotavirus_vaccine:
+    - data://grapher/who/2026-10-05/vaccination_coverage
+  viz://chart/who/latest/rotavirus_number_unvaccinated:
+    - data://grapher/who/2026-10-05/vaccination_coverage
+  viz://chart/who/latest/rubella_vaccination_coverage:
+    - data://grapher/who/2026-10-05/vaccination_coverage
+  viz://chart/who/latest/rubella_number_unvaccinated:
+    - data://grapher/who/2026-10-05/vaccination_coverage
+  viz://chart/who/latest/share_of_one_year_olds_who_received_the_final_dose_of_pneumococcal_vaccine:
+    - data://grapher/who/2026-10-05/vaccination_coverage
+  viz://chart/who/latest/pcv3_number_unvaccinated:
+    - data://grapher/who/2026-10-05/vaccination_coverage
+  viz://chart/who/latest/bcg_immunization_coverage_for_tb_among_1_year_olds:
+    - data://grapher/who/2026-10-05/vaccination_coverage
+
   # The explorer.
   viz://chart/health/latest/global_health:
     - viz://chart/un/latest/child_mortality_igme
@@ -213,3 +255,23 @@ steps:
     - viz://chart/demography/latest/life_expectation_at_birth_by_sex
     - viz://chart/demography/latest/life_expectancy_at_different_ages
     - viz://chart/who/latest/healthy_life_expectancy_at_birth
+    - viz://chart/who/latest/share_of_children_immunized_dtp3
+    - viz://chart/who/latest/dtp3_children_unvaccinated
+    - viz://chart/who/latest/hib_vaccine
+    - viz://chart/who/latest/hib3_number_unvaccinated
+    - viz://chart/who/latest/immunization_hepb3_of_one_year_old_children
+    - viz://chart/who/latest/hepb3_number_unvaccinated
+    - viz://chart/who/latest/share_of_children_vaccinated_against_measles
+    - viz://chart/who/latest/measles_number_unvaccinated
+    - viz://chart/who/latest/share_of_children_vaccinated_with_mcv2
+    - viz://chart/who/latest/ipv_vaccine_coverage
+    - viz://chart/who/latest/ipv1_number_unvaccinated
+    - viz://chart/who/latest/polio_vaccine_coverage_of_one_year_olds
+    - viz://chart/who/latest/polio_number_unvaccinated
+    - viz://chart/who/latest/share_of_one_year_olds_who_received_the_rotavirus_vaccine
+    - viz://chart/who/latest/rotavirus_number_unvaccinated
+    - viz://chart/who/latest/rubella_vaccination_coverage
+    - viz://chart/who/latest/rubella_number_unvaccinated
+    - viz://chart/who/latest/share_of_one_year_olds_who_received_the_final_dose_of_pneumococcal_vaccine
+    - viz://chart/who/latest/pcv3_number_unvaccinated
+    - viz://chart/who/latest/bcg_immunization_coverage_for_tb_among_1_year_olds

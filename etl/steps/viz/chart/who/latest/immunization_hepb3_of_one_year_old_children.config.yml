@@ -1,0 +1,40 @@
+chart_config_id: 0191b6c7-3bba-7756-a3fa-0ae552ba8a74
+grapher_schema: "012"
+slug: immunization-hepb3-of-one-year-old-children
+topic_tags:
+  - "Vaccination"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          customNumericValues:
+            - 0
+            - 50
+            - 80
+            - 90
+            - 95
+            - 98
+            - 99
+            - 100
+      title: "Share of one-year-olds vaccinated against hepatitis B"
+      yAxis:
+        max: 100
+        min: 0
+      subtitle: "Share of one-year-olds who have received the third and final dose of the hepatitis B vaccine (HepB3)."
+      selectedEntityNames:
+        - "Africa (WHO)"
+        - "Europe (WHO)"
+        - "Western Pacific (WHO)"
+        - "South-East Asia (WHO)"
+        - "Eastern Mediterranean (WHO)"
+        - "Americas (WHO)"
+      hideAnnotationFieldsInTitle:
+        entity: true
+        changeInPrefix: true
+    indicators:
+      y:
+        - catalogPath: "vaccination_coverage#coverage__antigen_hepb3"
+          display:
+            numDecimalPlaces: 0
