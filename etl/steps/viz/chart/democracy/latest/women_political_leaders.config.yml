@@ -214,7 +214,7 @@ views:
         - xEquals: 1960
           label: Sirimavo Bandaranaike of Sri Lanka becomes the first woman to be democratically elected
         - xEquals: 1990
-          label: Violeta Chamorro of Nicaragua becomes the first woman elected president in the Americas
+          label: Violeta Chamorro of Nicaragua becomes the first woman to be democratically and directly elected
       subtitle: Share of current countries that have had a woman as chief executive since 1789.
       note: '"Chief executive" is defined here as the head of government (such as Germany''s Angela Merkel) or the head of state (such as Mexico''s Claudia Sheinbaum), whoever has more power over the appointment and dismissal of cabinet ministers. A woman counts as democratically elected if she took office through multi-party elections while the country was a democracy, as classified by [Lührmann et al. (2018)](#dod:regimes-of-the-world).'
     metadata:
