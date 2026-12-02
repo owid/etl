@@ -1,4 +1,5 @@
 import json
+import re
 from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
 from pathlib import Path
@@ -213,7 +214,8 @@ def _resolve_latest_times(
 ) -> list[catalog.Annotation]:
     """Replace `time_end: latest` with the last time of each annotated entity's data.
 
-    Entities whose data end at different times get one annotation each.
+    Entities whose data end at different times get one annotation each. Entities without data are left out, since
+    Grapher shows an entity's annotation only where it plots the entity.
     """
     resolved = []
     for annotation in annotations:
@@ -222,7 +224,10 @@ def _resolve_latest_times(
             continue
         entities_by_last_time = {}
         for entity in annotation.entities or [None]:
-            last = _time_range(rows if entity is None else rows[rows["country"] == entity], display)[1]
+            entity_rows = rows if entity is None else rows[rows["country"] == entity]
+            if entity_rows.empty:
+                continue
+            last = _time_range(entity_rows, display)[1]
             entities_by_last_time.setdefault(last if isinstance(last, str) else int(last), []).append(entity)
         for last, entities in entities_by_last_time.items():
             entities = [] if entities == [None] else entities
@@ -856,8 +861,9 @@ def grapher_checks(ds: catalog.Dataset, warn_title_public: bool = True) -> None:
             raise AssertionError("Table must have columns country and year or date.")
 
         cols_missing_title_public = []
-        # Country and time of each row, built only if a column has annotations
+        # Country and time of each row, and all countries, built only if a column has annotations
         entity_times = None
+        table_entities: set[str] = set()
         for col in tab:
             if col in ("year", "country"):
                 continue
@@ -871,7 +877,8 @@ def grapher_checks(ds: catalog.Dataset, warn_title_public: bool = True) -> None:
             if tab[col].m.annotations:
                 if entity_times is None:
                     entity_times = _entity_times(tab)
-                _validate_annotations(tab, col, entity_times)
+                    table_entities = set(entity_times["country"].unique())
+                _validate_annotations(tab, col, entity_times, table_entities)
 
             # Data Page title uses the following fallback
             # [title_public > grapher_config.title > display.name > title] - [attribution_short] - [title_variant]
@@ -943,8 +950,8 @@ def _entity_times(tab: Table) -> pd.DataFrame:
     return entity_times
 
 
-def _validate_annotations(tab: Table, col: str, entity_times: pd.DataFrame) -> None:
-    """Check that the annotations of a column point to entities and years for which it has data."""
+def _validate_annotations(tab: Table, col: str, entity_times: pd.DataFrame, table_entities: set[str]) -> None:
+    """Check that the annotations of a column point to entities in the table, and to times within their data."""
     meta = tab[col].m
     display = meta.display or {}
     assert "entityAnnotationsMap" not in display, (
@@ -952,34 +959,70 @@ def _validate_annotations(tab: Table, col: str, entity_times: pd.DataFrame) -> N
         f"`annotations`. If they come from another dataset this step is built from, set `annotations` in this step's "
         f"metadata, which replaces the inherited ones."
     )
-    rows = entity_times[tab[col].notna().to_numpy()]
-    entities = set(rows["country"])
     flattened = not set(tab.index.names) - {"country", "year", "date", None}
+    # Rows with data in this column, and their entities, built only if an annotation has a time to check
+    rows = None
+    entities: set[str] = set()
     for annotation in meta.annotations:
         assert not (annotation.dimensions and flattened), (
             f"Annotation of column `{col}` is scoped to dimensions {annotation.dimensions}, but the column has none: "
             f"{annotation.text!r}. If it comes from another dataset this step is built from, set `annotations` in "
             f"this step's metadata, which replaces the inherited ones."
         )
-        missing = sorted(set(annotation.entities) - entities)
-        assert not missing, f"Annotation of column `{col}` names entities without data {missing}: {annotation.text!r}"
+        unknown = sorted(set(annotation.entities) - table_entities)
+        assert not unknown, (
+            f"Annotation of column `{col}` names entities not in the table {unknown}: {annotation.text!r}"
+        )
+        if annotation.entities and annotation.time is None:
+            _check_entity_annotation_text(annotation.text, col)
         times = [t for t in (annotation.time, annotation.time_end) if t not in (None, "latest")]
-        if times:
-            first, last = _time_range(rows, display)
-            yearly = not isinstance(first, str)
-            assert all(isinstance(t, str) != yearly for t in times), (
-                f"Annotation of column `{col}` must give its time as a {'year' if yearly else 'YYYY-MM-DD date'}, "
-                f"like the column's data: {annotation.text!r}"
+        if not times:
+            continue
+        if rows is None:
+            rows = entity_times[tab[col].notna().to_numpy()]
+            entities = set(rows["country"].unique())
+        first, last = _time_range(rows, display)
+        yearly = not isinstance(first, str)
+        assert all(isinstance(t, str) != yearly for t in times), (
+            f"Annotation of column `{col}` must give its time as a {'year' if yearly else 'YYYY-MM-DD date'}, "
+            f"like the column's data: {annotation.text!r}"
+        )
+        # Grapher shows an entity's annotation only where it plots the entity, so skip the entities without data here
+        entities_with_data = [entity for entity in annotation.entities if entity in entities]
+        if annotation.entities and not entities_with_data:
+            continue
+        # Check the times against the data of each annotated entity, or of the whole column
+        for entity in entities_with_data or [None]:
+            if entity is not None:
+                first, last = _time_range(rows[rows["country"] == entity], display)
+            scope = "the column's data" if entity is None else f"the data of {entity}"
+            assert all(first <= t <= last for t in times), (
+                f"Annotation of column `{col}` has time {times} outside {scope} ({first} to {last}): "
+                f"{annotation.text!r}"
             )
-            # Check the times against the data of each annotated entity, or of the whole column
-            for entity in annotation.entities or [None]:
-                if entity is not None:
-                    first, last = _time_range(rows[rows["country"] == entity], display)
-                scope = "the column's data" if entity is None else f"the data of {entity}"
-                assert all(first <= t <= last for t in times), (
-                    f"Annotation of column `{col}` has time {times} outside {scope} ({first} to {last}): "
-                    f"{annotation.text!r}"
-                )
+
+
+def _check_entity_annotation_text(text: str, col: str) -> None:
+    """Check that the text of an entity annotation (an annotation with `entities` and no `time`) is short plain text.
+
+    Grapher shows an entity annotation under the entity's name, where Grapher cannot show Markdown and cuts off long text.
+    """
+    markdown_patterns = {
+        "a link": r"\[[^\]]*\]\([^)]*\)|https?://|www\.",
+        "bold text": r"\*\*|__",
+        "italic text": r"\*[^*\s][^*]*\*|(?<!\w)_[^_\s][^_]*_(?!\w)",
+        "code": r"`",
+    }
+    for kind, pattern in markdown_patterns.items():
+        assert not re.search(pattern, text), (
+            f"Entity annotation (an annotation with `entities` and no `time`) of column `{col}` has {kind}, but Grapher "
+            f"shows an entity annotation as plain text under the entity's name: {text!r}. Remove the Markdown, or give "
+            f"the annotation a `time` to make it a point or range annotation, which Grapher shows with Markdown."
+        )
+    assert len(text) <= 80, (
+        f"Entity annotation (an annotation with `entities` and no `time`) of column `{col}` has {len(text)} characters, "
+        f"but Grapher shows an entity annotation under the entity's name, where it must have at most 80: {text!r}"
+    )
 
 
 def _time_range(rows: pd.DataFrame, display: dict[str, Any]) -> tuple[Any, Any]:

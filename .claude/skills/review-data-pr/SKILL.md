@@ -66,7 +66,7 @@ When it's a restructure:
 - **Don't expect the auto-Indicator-Upgrader to have remapped charts.** When short_names differ entirely, the upgrader has nothing to match on. Look for a hand-curated v1 title → v2 title mapping table in the PR description (or a follow-up PR thread). 🟡 if charts on the old chain are still published but no mapping plan exists.
 - **Don't expect a `.py` step copy from the old version.** Step files should be authored from scratch, not produced by `etl update` rename. If the new step files look mechanically renamed (same logic, just version-bumped strings), flag 🟡 — the author may have skipped restructure-specific decisions.
 - **A chart remapped onto a successor indicator needs a config-vs-shape check.** Verify its pinned `selectedEntityNames` exist in the successor's data (v1 regional aggregates often don't — expect the garden step to rebuild them, mirroring the retired step's method), that pinned `yAxis` bounds don't clip the new range, and that the subtitle doesn't still describe the old construction. Any of the three broken: 🔴 (the default view renders empty, clipped, or mislabeled).
-- **Slack + `/latest` drafts are not expected in the PR body at all.** `/update-dataset` keeps them in the author's `workbench/` (steps 9 / 9b, owned by `/draft-data-update-slack-post` and `/owid-staff:draft-data-update-post`), so their absence from the PR is correct — don't flag it.
+- **Slack + `/latest` drafts are not expected in the PR body at all.** `/update-dataset` keeps them in the author's `workbench/` (steps 9 / 9b, owned by `/draft-data-update-slack-post` and `/owid-staff:draft-data-update-post`), so their absence from the PR is correct — don't flag it. The Slack post goes out after merge, and the `/latest` post is optional, so a missing one isn't a gap either.
 
 ### 4. Run the full pipeline end-to-end
 
@@ -116,7 +116,7 @@ Run the HEAD-check loop from `/update-dataset` § 6c on every URL in the new `.d
 ### 7. Code clarity & docs
 
 For each step file, check:
-- **Snapshot script (if present)**: docstring explains source choice; no hidden hardcoded year/date constants without a clear update comment. Note: a `.py` upload script is optional — many snapshots ship with only the `.dvc` and a `url_download` or a local file path. Don't flag the absence of a script.
+- **Snapshot script (if present)**: docstring explains source choice; no hidden hardcoded year/date constants without a clear update comment; raw passthrough only, per CLAUDE.md (a unit conversion, a column or category rename, a merge or sum of the source's rows or columns, or a period-to-date conversion belongs in meadow or garden). `/check-outdated-practices` doesn't detect these, so read the script, carried-over ones included; each is 🟡 (author side: `/update-dataset` step 1b). Note: a `.py` upload script is optional — many snapshots ship with only the `.dvc` and a `url_download` or a local file path. Don't flag the absence of a script.
 - **Meadow / garden / grapher**: clear top-level docstrings; no commented-out code; no silent exception handlers
 - **Garden**: harmonization uses `paths.regions.harmonize_names(tb, ...)` (the new API), not the legacy `geo.harmonize_countries`
 - **Garden assertions**: sanity checks present when the step does non-trivial logic (harmonization, renames, aggregations, derivations) and not overly brittle (e.g. avoid hard-coded "X must always exceed Y" if it's not a true invariant). Check value-bound coverage per indicator type (shares in [0,1], percentages-of-a-whole in [0,100], non-negativity for level indicators, mutually exclusive share categories summing to 100 within rounding tolerance, exception sets for documented outliers) — but verify any bound against the actual data before suggesting it: "% of GDP" indicators legitimately exceed 100 (see `/update-dataset` §5b-bis)
@@ -249,6 +249,8 @@ Five further prose checks from `/update-dataset` § 6b that the skills don't aut
 
 When the PR body (or `workbench/<short_name>/update-context.yml`) does reference an `ai/adversarial-review-<short_name>-<date>.md` report, verify the **outcome**: its 🔴 findings must be resolved — metadata edited, or a `<short_name>.corrections.yml` added with `reason`/`producer`/`status` filled in. Then spot-check independently — don't take the report's word for it: re-verify 2–3 of its findings and 2–3 anchor values (World total + one major country, latest year) against an independent source yourself (`.venv/bin/python .claude/skills/fact-check-dataset/scripts/prepare.py <ns>/<version>/<short_name>` puts the producer's documentation, the ranking and the anomaly candidates on disk in one command), following that skill's independence rules (a different producer measuring the same quantity; never OWID republishers or mirrors of the same producer). A value you confirm wrong that the report missed or waved through is 🔴.
 
+The report also carries the **Anomalist pass** of `/update-dataset` step 7 (findings marked _(anomalist lane)_ and a *Values checked: Anomalist candidates* table). It is mandatory once the indicators are on staging: a report without it, and without a PR note on Anomalist's coverage (no new candidate, or detectors missing), is 🟡. Spot-check one of its `upgrade_change` verdicts against the two raw snapshots.
+
 ### 10c. Referencing-prose check
 
 `/update-dataset` step 7 asks the author to read the prose of every surface citing the dataset — articles, data
@@ -356,7 +358,7 @@ A **clean Codex review has a different shape**: no inline comments and zero revi
 
 **Out of scope for review:** Slack announcement and the QA hand-off (Anomalist, Chart Diff, data-diff report) are author-side concerns, not reviewer checks.
 
-**Producer-docs vs. data consistency.** If the PR description notes a discrepancy between the producer's documentation (codebook, methodology page, README, release notes — whatever is available) and the actual file shipped, that's a 🟢 informational item — the author has surfaced it for producer follow-up. **Don't ask them to "fix" the data to match the docs**; the PR should preserve what the source shipped and flag the discrepancy.
+**Producer-docs vs. data consistency.** If the PR description notes a discrepancy between the producer's documentation (codebook, methodology page, README, release notes — whatever is available) and the actual file shipped, that's a 🟢 informational item — the author has surfaced it for producer follow-up. **Don't ask them to "fix" the data to match the docs**; the PR should preserve what the source shipped and flag the discrepancy. The same holds for any problem the author attributes to the producer: `/update-dataset` collects them in its producer-issue log and offers a message to the producer before merge, so the PR's open items should say for each one whether it was reported (and when), explained by the producer's own documentation, or held back with a reason. A source problem in the report or the PR body that none of those covers is a 🟢 to raise.
 
 ### 14. Final report
 

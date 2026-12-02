@@ -197,6 +197,14 @@ class Chart(MDIMBase):
             data["_default_dimensions"] = data["default_dimensions"]
             del data["default_dimensions"]
 
+        # A single chart's only view has no dimensions, and saving drops empty values: restore
+        # them, so a saved single chart can be read back (e.g. by a multidim built from it).
+        if "views" in data:
+            data["views"] = [
+                {"dimensions": {}, **view} if isinstance(view, dict) and "dimensions" not in view else view
+                for view in data["views"]
+            ]
+
         # Now that data is in the expected shape, let the parent class handle the rest
         return super().from_dict(data)
 

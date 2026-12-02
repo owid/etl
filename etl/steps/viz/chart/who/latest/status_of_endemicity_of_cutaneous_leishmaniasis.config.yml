@@ -1,0 +1,34 @@
+chart_config_id: 0191b6c7-56eb-754b-b66a-c4b3f8ee5941
+grapher_schema: "012"
+slug: status-of-endemicity-of-cutaneous-leishmaniasis
+topic_tags:
+  - "Neglected Tropical Diseases"
+  - "Burden of Disease"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "Accent"
+          binningStrategy: "manual"
+          customCategoryColors:
+            Endemic: "#ed6c2d"
+            Previously reported cases: "#beaed4"
+            No autochthonous cases reported: "#e4f3da"
+          customCategoryLabels:
+            No autochthonous cases reported: "Non-endemic"
+          customNumericColorsActive: true
+        tooltipUseCustomLabels: true
+      tab: "map"
+      note: "A disease outbreak is endemic in a country if it is consistently present in the country. \"Previously reported cases\" means that at least one locally transmitted case has been reported, but the whole transmission cycle has not been demonstrated in the country."
+      title: "Countries where cutaneous leishmaniasis is endemic"
+      yAxis:
+        min: "auto"
+      subtitle: "[Leishmaniasis](#dod:leishmaniasis) is a disease caused by parasites. In the cutaneous form, people develop skin ulcers."
+      hasMapTab: true
+      originUrl: "/neglected-tropical-diseases"
+      chartTypes: []
+    indicators:
+      y:
+        - "status_of_endemicity_of_cutaneous_leishmaniasis#status_of_endemicity_of_cutaneous_leishmaniasis"

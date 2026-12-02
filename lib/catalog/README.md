@@ -88,6 +88,14 @@ Maintainer notes — how the version is bumped, how a release reaches PyPI, and 
 
 ## Changelog
 
+### `v1.5.1`
+- Docstrings and error messages use the poverty explorer as their example explorer URL, since the CO₂ explorer they used is being retired. No change in behavior
+
+### `v1.5.0`
+- `Client.charts.search`, `Client.indicators.search` and `Client.tables.search` rank results by popularity again. The scores now come from `https://files.ourworldindata.org/analytics_popularity.parquet`, downloaded once per process (~0.4 MB). The public Datasette they were read from has been retired, so in earlier versions every result has `popularity` 0.0
+- If the file can't be downloaded, a search warns and returns its results unranked, where it used to fail silently
+- **Removed `owid.catalog.api.datasette`** (`DatasetteAPI`, `DatasetteTable`), the client for that Datasette. To query the same tables with SQL, attach `https://files.ourworldindata.org/public.duckdb` with DuckDB
+
 ### `v1.4.3`
 - **Indicator annotations:** new `VariableMeta.annotations`, a list of `Annotation(text, entities, time, time_end, dimensions)` set from `annotations` in `.meta.yml`. Each annotation is a short note shown on charts, optionally tied to some entities and to a point or range in time
   - `time` and `time_end` are years for yearly data, and `YYYY-MM-DD` dates for daily, weekly, monthly or quarterly data. YAML dates and years given as strings are normalized to these forms
@@ -112,7 +120,7 @@ Maintainer notes — how the version is bumped, how a release reaches PyPI, and 
 ### `v1.3.0`
 - **`Dataset.read()` returns strings as pandas' default `str` dtype** (pyarrow-backed, `NaN` for missing values) instead of `string[pyarrow]` (`pd.NA` for missing values), through `owid-repack>=0.2.0`. Strings read from a dataset now behave like strings pandas 3 creates: merging on them no longer turns the key into `object`, and comparisons give `False` rather than `<NA>` for missing values. Check for missing values with `pd.isna()`, not `is pd.NA`. `ds[...]` and `read(safe_types=False)` are unchanged
 - `description_key` items that YAML parses as mappings (a plain item containing `: `) raise a `ValueError` that names the indicator and says to quote the item, instead of a bare assertion
-- Tests that call live services (the catalog, ourworldindata.org, Datasette) are marked `integration`: `make unittest` skips them and `make test-integration` runs them
+- Tests that call live services (the catalog, ourworldindata.org, files.ourworldindata.org) are marked `integration`: `make unittest` skips them and `make test-integration` runs them
 
 ### `v1.2.9`
 - `ResponseSet(_ui_advanced=True)` keeps the flag: Pydantic dropped constructor arguments for private attributes, so search results never got the advanced display

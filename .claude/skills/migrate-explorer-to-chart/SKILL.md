@@ -191,6 +191,10 @@ R=ai/<slug>-review M=ai/<slug>-mdim-mapping P=<prod env file>
   passes can be explained in `notes.json` (`{"config:<field>": "why"}`); a rendered, indicator,
   data or metadata difference gets fixed in the multidim, never explained away. Re-run until every
   view is "Match".
+  Explorer features no view check covers (a text block, a picker, a related question) go in
+  `notes.json` as `carried:<feature>` or `dropped:<feature>`; the page lists them under "What
+  changes from the explorer". An unpublished multidim is compared on its admin preview
+  (`/admin/grapher/<catalogPath>`), since grapher serves `/grapher/<slug>` only once published.
   It stops early if the multidim page or a view config isn't served yet: wait for the bake, or
   (config 404 right after a fresh staging server came up) re-run the upload with `--force --only`.
   After the merge, `--staging production` re-checks the multidim on production.
@@ -219,6 +223,9 @@ R=ai/<slug>-review M=ai/<slug>-mdim-mapping P=<prod env file>
   to the screenshots. It rebuilds the page on every request, so re-running a script shows on
   reload. `build_review_page.py` also writes a static `index.html` with screenshots, for sharing
   with someone who can't reach staging. Rebuild with the new `--stage` at every later stage.
+  The hub also lists explorers with no review folder yet, from `ai/migration_status.json`:
+  `in_progress` entries (`status`: `queued`, `porting` or `awaiting-review`, plus `prs`, `views`,
+  `note`), `on_hold` (`reason`, `link`) and `migrated_without_review`.
 
 The page has: the checks summary, the explorer and multidim side by side with one set of
 dimension controls, a matrix of every view, the links to replace, the dimension-by-dimension
@@ -248,7 +255,12 @@ they queue goes out:
    - `read_doc` the doc (a large one is saved to a file);
    - `scripts/gdoc_suggestions.py --doc <that file> --references <review>/references_full.json
      --out <requests.json>` builds the requests: a URL written as text is replaced, a link
-     target is restyled to the new URL with its text kept. It lists any reference it can't find;
+     target is restyled to the new URL with its text kept (a guided-chart `#guide:` link keeps its
+     prefix). Unpublished drafts are included, since they publish whatever links they hold. It
+     searches every tab with its footnotes, and lists what it can't swap: NOT FOUND (a reference
+     not in the doc), SKIPPED (inside an open suggestion) and UNMATCHED (an explorer link the
+     references don't cover, e.g. in a tab the site's copy lacks). Tell the user about every
+     SKIPPED and UNMATCHED line: those links stay on the explorer until someone swaps them by hand;
    - `update_doc` with those requests and `writeControl: {"requiredRevisionId": <from the
      file>, "writeMode": "SUGGEST"}`. A revision mismatch means the doc changed since the read:
      read it again. Never send without `"writeMode": "SUGGEST"`: the default edits the doc.
@@ -288,10 +300,18 @@ archives the explorer and any data only it used, following CLAUDE.md's archive r
 3. Delete the explorer's `.py` and `.config.yml`, and the files of the archived datasets. Commit.
 4. Delete orphaned backport mirrors in `snapshots/backport/latest/` of the grapher dataset the
    explorer used before it moved into ETL, if that dataset is archived in the DB and no chart uses
-   its variables (`chart_dimensions`). Commit.
+   its variables (`chart_dimensions`), and no file in the repo still reads it (`git grep` the file name: a snapshot script can load a mirror to build a live dataset). Commit.
 
 Then tick the explorer in owid/etl#6014, pointing the line at `/grapher/<slug>` and the PRs, and
-rebuild the review page with `--stage retire`.
+rebuild the review page with `--stage retire`. Then refresh the count of links the migrations
+corrected (old explorer links that showed the wrong view): run
+`scripts/link_repairs_report.py --root ai` from the worktree whose `ai/` links every review folder,
+and republish `ai/link_repairs_report.html` to the same report page, so its link stays the same.
+Its "Dead links" section lists links that open a view other than the one meant, from a browser check:
+`scripts/check_link_landings.py --review <review> --multidim-url <multidim page>` opens each old
+link on the live explorer and its new link on the multidim, and compares the chart titles. Run it
+before the swap (the multidim's admin preview while it is unpublished): a link it still lists as
+dead after the swap needs a hand-made URL.
 
 ## Report
 

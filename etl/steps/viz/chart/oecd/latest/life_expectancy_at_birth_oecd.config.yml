@@ -1,0 +1,47 @@
+chart_config_id: 0191b6c7-3fa9-7cdc-b34c-c82c1cbc67a8
+grapher_schema: "012"
+slug: life-expectancy-at-birth-oecd
+topic_tags:
+  - "Life Expectancy"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: YlGnBu
+          binningStrategy: manual
+          customNumericValues:
+            - 54
+            - 40
+            - 45
+            - 50
+            - 55
+            - 60
+            - 65
+            - 70
+            - 75
+            - 80
+            - 85
+            - -1
+        timeTolerance: 5
+      tab: "map"
+      title: "Life expectancy"
+      yAxis:
+        min: 60
+      subtitle: "The [period life expectancy](#dod:period-life-expectancy) at birth, in a given year."
+      hasMapTab: true
+      originUrl: "/life-expectancy"
+      variantName: "OECD data"
+      selectedEntityNames:
+        - "United Kingdom"
+        - "United States"
+        - "France"
+        - "Germany"
+        - "Switzerland"
+        - "Belgium"
+        - "Portugal"
+        - "Austria"
+    indicators:
+      y:
+        - "life_expectancy_birth#life_expectancy_birth__sex_all"

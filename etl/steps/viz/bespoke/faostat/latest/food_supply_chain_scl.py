@@ -88,6 +88,7 @@ def run() -> None:
             for key, name, _ in STAGES
         },
         update_period_days=ds.metadata.update_period_days,
+        non_redistributable=ds.metadata.non_redistributable,
     )
 
     # Metadata: entities get 1-based alphabetical ids, as in the other bespoke exports.

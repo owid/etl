@@ -121,13 +121,16 @@ PY
 
 Do not trust type labels in old issues; check the columns.
 
+A chart-based explorer whose charts are also used on their own (embedded, linked, key charts) keeps one
+definition per chart: author each chart in ETL and build the explorer from those charts, in chunks.
+That route is `reference/charts-as-dependencies.md`; it replaces steps 5 to 8.
+
 ## Step 4: invisible-character prefixes on choice names
 
 Some production TSVs carry invisible Unicode prefixes on dropdown display names, almost always SOFT
 HYPHEN (`\xad`), occasionally ZWSP or ZWNJ: a curator's hack to coerce Grapher's first-appearance
-dropdown ordering when sub-collections share choice names. Democracy is the canonical case;
-the prefixes are preserved in
-`etl/steps/viz/explorer/democracy/latest/democracy.*.config.yml`.
+dropdown ordering when sub-collections share choice names. Democracy is the canonical case: its
+`Metric` and `Sub-metric` choices carry up to five soft hyphens each.
 
 **Preserve them byte for byte.** Grapher uses the choice's display name, not its slug, as the URL
 query parameter, so stripping a prefix silently breaks every shared link that targeted the value.
@@ -240,6 +243,8 @@ committing the generated files to the user unless asked; `etl pr` already pushed
 ## Reference
 
 - Tracking: #6513 (global-health, the last explorer outside ETL).
+- Chart-based explorer built from its charts: `reference/charts-as-dependencies.md`, with
+  `scripts/adopt_charts.py` and `scripts/check_adopted_charts.py`.
 - PRs to model the body on: #6029, #6031, #6032.
 - Example explorer steps built this way: `food_footprints`, `democracy` (with soft-hyphen prefixes).
 - After the explorer is in ETL it is a candidate for the port to an MDIM (`viz://chart`), umbrella #6014.

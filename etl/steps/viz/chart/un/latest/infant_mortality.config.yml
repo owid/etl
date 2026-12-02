@@ -1,0 +1,53 @@
+chart_config_id: 0191b6c7-3732-72a7-8764-550ab910d95e
+grapher_schema: "012"
+slug: infant-mortality
+topic_tags:
+  - "Child & Infant Mortality"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "YlOrRd"
+          binningStrategy: "manual"
+          legendDescription: "Infant mortality"
+          customNumericValues:
+            - 0
+            - 0.2
+            - 0.5
+            - 1
+            - 2
+            - 5
+            - 10
+            - 20
+            - 20
+        timeTolerance: 5
+      tab: "map"
+      title: "Infant mortality rate"
+      yAxis:
+        max: 0
+        min: 0
+      subtitle: "Estimated share of newborns who die before their first birthday. A rate of 1% means one death for every 100 live births."
+      hasMapTab: true
+      originUrl: "/child-mortality/"
+      variantName: "UN IGME"
+      selectedEntityNames:
+        - "United States"
+        - "Mexico"
+        - "Germany"
+        - "South Africa"
+        - "Nigeria"
+        - "India"
+        - "Japan"
+        - "Malaysia"
+      hideAnnotationFieldsInTitle:
+        time: true
+        entity: true
+        changeInPrefix: true
+    indicators:
+      y:
+        - catalogPath: "igme#observation_value__indicator_infant_mortality_rate__sex_total__wealth_quintile_total__unit_of_measure_deaths_per_100_live_births"
+          display:
+            roundingMode: "significantFigures"
+            numSignificantFigures: 2

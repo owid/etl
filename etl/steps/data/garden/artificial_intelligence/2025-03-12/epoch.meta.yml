@@ -82,6 +82,20 @@ tables:
           grapher_config:
             title: Training computation
 
+      training_compute_confidence:
+        title: Confidence in training compute
+        unit: ''
+        short_unit: ''
+        description_short: Epoch AI’s confidence in the training compute figure for a notable AI model, labeled “Confident”, “Likely”, or “Speculative”.
+        type: ordinal
+        sort:
+          - Confident
+          - Likely
+          - Speculative
+        display:
+          zeroDay: '1949-01-01'
+          timeInterval: day
+
       training_compute_reporting:
         title: Source of training compute
         unit: ''

@@ -1,0 +1,38 @@
+chart_config_id: 0191b6c7-56fd-78c6-83f8-106e8c7f8de9
+grapher_schema: "012"
+slug: status-of-endemicity-of-onchocerciasis
+topic_tags:
+  - "Neglected Tropical Diseases"
+  - "Eradication of Diseases"
+  - "Global Health"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "Accent"
+          binningStrategy: "manual"
+          customCategoryColors:
+            Endemic: "#ed6c2d"
+            Surveillance: "#ffd53e"
+            Elimination verified: "#8fdbe7"
+            Thought not requiring PC: "#aec1e7"
+          customCategoryLabels:
+            Surveillance: "Post-treatment surveillance"
+            Elimination verified: "Certified disease-free"
+            Thought not requiring PC: "Low prevalence"
+          customNumericColorsActive: true
+        tooltipUseCustomLabels: true
+      tab: "map"
+      note: "A disease outbreak is endemic in a country if it is consistently present in the country."
+      title: "Countries where river blindness is endemic"
+      yAxis:
+        min: "auto"
+      subtitle: "[River blindness](#dod:onchocerciasis) is an eye infection caused by parasitic worm that can lead to blindness."
+      hasMapTab: true
+      originUrl: "/neglected-tropical-diseases"
+      chartTypes: []
+    indicators:
+      y:
+        - "status_of_endemicity_of_onchocerciasis#status_of_endemicity_of_onchocerciasis"
