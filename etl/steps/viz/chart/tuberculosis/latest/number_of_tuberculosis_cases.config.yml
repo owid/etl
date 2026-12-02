@@ -1,0 +1,40 @@
+chart_config_id: 0191b6c7-4575-7d0e-ac29-00918edaa02d
+grapher_schema: "012"
+slug: number-of-tuberculosis-cases
+topic_tags:
+  - "Tuberculosis"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "OrRd"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 10000
+            - 30000
+            - 100000
+            - 300000
+            - 1000000
+            - 3000000
+      tab: "map"
+      title: "Tuberculosis cases"
+      yAxis:
+        max: 0
+        min: 0
+      minTime: 2000
+      subtitle: "The estimated number of new and relapse [tuberculosis](#dod:tuberculosis) cases arising in a given year. All forms of the disease are included, including cases in people living with HIV."
+      hasMapTab: true
+      originUrl: "/tuberculosis"
+      selectedEntityNames:
+        - "Africa"
+        - "Asia"
+        - "Europe"
+        - "Oceania"
+        - "North America"
+        - "South America"
+    indicators:
+      y:
+        - "burden_estimates#e_inc_num"
