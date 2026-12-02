@@ -82,8 +82,8 @@ COMPARISON = {
         "surface_water": ("Surface water", "#d7191c"),
     },
     "title": {
-        "share_of_population": "Drinking water service usage",
-        "number_using": "People by drinking water service level",
+        "share_of_population": "Share of population using different levels of drinking water services",
+        "number_using": "People using different levels of drinking water services",
     },
     "subtitle": {
         "share_of_population": "Share of the population using five levels of drinking water services: [safely managed](#dod:water-safely-managed), [basic](#dod:water-basic), [limited](#dod:water-limited), [unimproved](#dod:water-unimproved), and [surface water](#dod:water-surface-water).",
