@@ -87,7 +87,11 @@ tables:
         unit: ''
         short_unit: ''
         description_short: Epoch AI’s confidence in the training compute figure for a notable AI model, labeled “Confident”, “Likely”, or “Speculative”.
-        type: string
+        type: ordinal
+        sort:
+          - Confident
+          - Likely
+          - Speculative
         display:
           zeroDay: '1949-01-01'
           timeInterval: day
