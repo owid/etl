@@ -1861,3 +1861,147 @@ chart_views:
       indicator: stroke
       metric: number_of_deaths
       source: ihme
+  - chart: deaths_from_alcohol_use_disorders_ghe
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: alcohol_use_disorders
+      metric: number_of_deaths
+      source: who_ghe
+  - chart: death_rates_from_alcohol_use_disorders_ghe
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: alcohol_use_disorders
+      metric: death_rate
+      source: who_ghe
+  - chart: deaths_from_alzheimers_other_dementias
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: alzheimer_s
+      metric: number_of_deaths
+      source: who_ghe
+  - chart: death_rate_from_alzheimers_other_dementias_ghe
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: alzheimer_s
+      metric: death_rate
+      source: who_ghe
+  - chart: deaths_from_cancer_who
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: cancer
+      metric: number_of_deaths
+      source: who_ghe
+  - chart: death_rate_from_cancer
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: cancer
+      metric: death_rate
+      source: who_ghe
+  - chart: cancer_death_rate_who_mdb
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: cancer
+      metric: age_standardized_death_rate
+      source: who_md
+  - chart: deaths_from_cardiovascular_disease_ghe
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: cardiovascular_diseases
+      metric: number_of_deaths
+      source: who_ghe
+  - chart: death_rate_from_cardiovascular_disease_ghe
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: cardiovascular_diseases
+      metric: death_rate
+      source: who_ghe
+  - chart: cardiovascular_disease_death_rate_who_mdb
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: cardiovascular_diseases
+      metric: age_standardized_death_rate
+      source: who_md
+  - chart: chronic_respiratory_diseases_death_rate_who_mdb
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: chronic_respiratory_diseases
+      metric: age_standardized_death_rate
+      source: who_md
+  - chart: diabetes_prevalence
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: diabetes
+      metric: prevalence_rate
+      source: international_diabetes_federation
+  - chart: deaths_from_diabetes_ghe
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: diabetes
+      metric: number_of_deaths
+      source: who_ghe
+  - chart: death_rate_from_diabetes_ghe
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: diabetes
+      metric: death_rate
+      source: who_ghe
+  - chart: death_rate_from_diabetes_who_mdb
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: diabetes
+      metric: age_standardized_death_rate
+      source: who_md
+  - chart: death_rate_from_digestive_diseases_who_mdb
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: digestive_diseases
+      metric: age_standardized_death_rate
+      source: who_md
+  - chart: deaths_from_drug_use_disorders_ghe
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: drug_use_disorders
+      metric: number_of_deaths
+      source: who_ghe
+  - chart: death_rates_from_drug_use_disorders_who
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: drug_use_disorders
+      metric: death_rate
+      source: who_ghe
+  - chart: deaths_from_malnutrition_ghe
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: malnutrition
+      metric: number_of_deaths
+      source: who_ghe
+  - chart: death_rate_from_malnutrition_ghe
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: malnutrition
+      metric: death_rate
+      source: who_ghe
+  - chart: deaths_from_parkinsons_disease_ghe
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: parkinson_s_disease
+      metric: number_of_deaths
+      source: who_ghe
+  - chart: death_rate_from_parkinsons_disease_ghe
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: parkinson_s_disease
+      metric: death_rate
+      source: who_ghe
+  - chart: deaths_from_strokes_ghe
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: stroke
+      metric: number_of_deaths
+      source: who_ghe
+  - chart: death_rate_from_strokes_who
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: stroke
+      metric: death_rate
+      source: who_ghe

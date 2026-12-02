@@ -1,0 +1,35 @@
+chart_config_id: 0191b6c7-511a-71a6-9386-2156acdc12c5
+grapher_schema: "012"
+slug: deaths-from-strokes-ghe
+topic_tags:
+  - "Cardiovascular Diseases"
+  - "Causes of Death"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: PuBu
+          binningStrategy: manual
+          customNumericValues:
+            - 0
+            - 10000
+            - 100000
+            - 1000000
+            - 1000000
+      tab: "map"
+      title: "Number of deaths from stroke"
+      yAxis:
+        min: 0
+      subtitle: "The estimated annual number of deaths from [stroke](#dod:stroke)."
+      hasMapTab: true
+      originUrl: "/cardiovascular-diseases"
+      variantName: "WHO"
+      selectedEntityNames:
+        - "China"
+        - "Russia"
+        - "India"
+    indicators:
+      y:
+        - catalogPath: "ghe#death_count__age_group_allages__sex_both_sexes__cause_stroke"
