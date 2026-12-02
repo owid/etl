@@ -730,6 +730,9 @@
                       "`entities` must be omitted for a note on the whole indicator."
                     ],
                     [
+                      "`entities` must exist in the indicator's table. The grapher step fails otherwise. An indicator drops from its annotations the entities it has no data for, so one annotation can be shared by indicators that cover different entities."
+                    ],
+                    [
                       "`time` alone must be used for a note on one year, `time` with `time_end` for a range of years, and neither for a note on all years."
                     ],
                     [
