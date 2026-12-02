@@ -15,7 +15,7 @@ default_selection:
   - United Kingdom
   - Spain
 default_dimensions:
-  metric: fur_farming_status
+  issue: fur_farming
 
 definitions:
   common_views:
@@ -25,23 +25,23 @@ definitions:
         hasMapTab: true
 
 dimensions:
-  - slug: metric
+  - slug: issue
     name: Issue
     presentation:
       type: dropdown
     choices:
-      - slug: fur_farming_status
+      - slug: fur_farming
         name: Fur farming
-      - slug: fur_trading_status
+      - slug: fur_trading
         name: Fur trading
-      - slug: bullfighting_status
+      - slug: bullfighting
         name: Bullfighting
-      - slug: chick_culling_status
+      - slug: chick_culling
         name: Chick culling
 
 views:
   - dimensions:
-      metric: fur_farming_status
+      issue: fur_farming
     indicators:
       y:
         - catalogPath: fur_laws#fur_farming_status
@@ -52,7 +52,7 @@ views:
       # NOTE: The map colors come from the indicator, which gives each status-year value (e.g. "Banned (2005)") the
       # color of its status.
   - dimensions:
-      metric: fur_trading_status
+      issue: fur_trading
     indicators:
       y:
         - catalogPath: fur_laws#fur_trading_status
@@ -69,7 +69,7 @@ views:
             Not banned: "#AE2E3F"
             Partially banned: "#A46F49"
   - dimensions:
-      metric: bullfighting_status
+      issue: bullfighting
     indicators:
       y:
         - catalogPath: bullfighting_laws#status
@@ -81,7 +81,7 @@ views:
       # color of its status.
   # The step expands these colors into one entry per status-year value found in the data (see the step).
   - dimensions:
-      metric: chick_culling_status
+      issue: chick_culling
     indicators:
       y:
         - catalogPath: chick_culling_laws#status

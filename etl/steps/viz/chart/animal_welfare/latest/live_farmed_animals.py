@@ -5,11 +5,11 @@ from etl.helpers import PathFinder
 # Get paths and naming conventions for current step.
 paths = PathFinder(__file__)
 
-# Indicators of live animals, in total and per person.
-INDICATORS = ["live_animals", "live_animals_per_capita"]
+# Indicator of live animals, for each choice of "Per capita" (one view per animal).
+LIVE_ANIMALS = {"false": "live_animals", "true": "live_animals_per_capita"}
 
-# Dimensions, in the order of the selectors.
-DIMENSIONS = {"animal": "*", "metric": "*", "per_capita": "*", "estimate": "*"}
+# Other land animals have no view of their own (they are only needed to build the stacked view).
+ANIMALS_WITHOUT_VIEW = ["other_land_animals"]
 
 # Live land animals stacked, from bottom to top (from the most to the least numerous).
 LAND_ANIMALS_STACKED = [
@@ -26,24 +26,28 @@ LAND_ANIMALS_STACKED = [
     "other_land_animals",
 ]
 
-# Settings of the views that show several areas for one country at a time (views created by grouping do not inherit
-# those of the config).
-ONE_COUNTRY = {
-    "originUrl": "https://ourworldindata.org/animal-welfare",
-    "entityType": "country",
-    "addCountryMode": "change-country",
-    "selectedEntityNames": ["World"],
+# Settings shared by all views.
+COMMON = {"originUrl": "https://ourworldindata.org/animal-welfare", "entityType": "country"}
+# Settings of the views of a single animal.
+ONE_ANIMAL = {
+    **COMMON,
+    "hasMapTab": True,
+    "chartTypes": ["LineChart", "DiscreteBar", "SlopeChart"],
+    "hideRelativeToggle": False,
 }
+# Settings of the views that show several areas for one country at a time.
+ONE_COUNTRY = {**COMMON, "addCountryMode": "change-country", "selectedEntityNames": ["World"]}
 
-# Subtitle of the stacked view (as in the indicator of all land animals).
-SUBTITLE = (
+# Title and subtitle of the stacked view (the subtitle is that of the indicator of all land animals).
+TITLE_STACKED = "Live land animals"
+SUBTITLE_STACKED = (
     "Number of farmed land animals alive at a given time of the year. This is different from the number of animals "
     "killed in a given year."
 )
 
 
-def per_person(view) -> str:
-    return " per person" if view.dimensions["per_capita"] == "per_capita" else ""
+def live_animal(indicator: str, animal: str) -> str:
+    return f"live_animals#{indicator}__animal_{animal}"
 
 
 def run() -> None:
@@ -53,56 +57,61 @@ def run() -> None:
     # Load configuration from adjacent yaml file.
     config = paths.load_config()
 
-    # Load grapher dataset of animals used for food.
-    tb = paths.load_dataset("animals_used_for_food").read("animals_used_for_food", load_data=False)
+    # Load grapher dataset of animals used for food, and read the metadata of its table of live animals.
+    tb = paths.load_dataset("animals_used_for_food").read("live_animals", load_data=False)
 
     #
     # Process data.
     #
-    # Create one view for each live animal, in total and per person, with one sub-chart per indicator.
-    c = paths.create_chart(
-        config=config,
-        tb=[tb] * len(INDICATORS),
-        indicator_names=[[indicator] for indicator in INDICATORS],
-        dimensions=DIMENSIONS,
-    )
-    # All live animals have the same metric and a single estimate, so those selectors are not needed.
-    c.dimensions = [dimension for dimension in c.dimensions if dimension.slug not in ["metric", "estimate"]]
-    for view in c.views:
-        del view.dimensions["metric"]
-        del view.dimensions["estimate"]
+    views = []
 
-    # Add a view that stacks land animals.
-    c.group_views(
-        groups=[
+    # Views of each live animal.
+    for per_capita, indicator in LIVE_ANIMALS.items():
+        for column in tb.columns:
+            if tb[column].metadata.original_short_name != indicator:
+                continue
+            animal = tb[column].metadata.dimensions["animal"]
+            if animal in ANIMALS_WITHOUT_VIEW:
+                continue
+            views.append(
+                {
+                    "dimensions": {"animal": animal, "per_capita": per_capita},
+                    "indicators": {"y": [{"catalogPath": live_animal(indicator, animal)}]},
+                    "config": ONE_ANIMAL,
+                }
+            )
+
+    # Views that stack land animals.
+    for per_capita, indicator in LIVE_ANIMALS.items():
+        title = f"{TITLE_STACKED}{' per person' if per_capita == 'true' else ''}"
+        views.append(
             {
-                "dimension": "animal",
-                "choices": LAND_ANIMALS_STACKED,
-                "choice_new_slug": "land_animals_stacked",
-                "view_config": {
+                "dimensions": {"animal": "land_animals_stacked", "per_capita": per_capita},
+                "indicators": {
+                    "y": [{"catalogPath": live_animal(indicator, animal)} for animal in LAND_ANIMALS_STACKED]
+                },
+                "config": {
                     **ONE_COUNTRY,
-                    "title": "Live land animals{per_person}",
-                    "subtitle": SUBTITLE,
+                    "title": title,
+                    "subtitle": SUBTITLE_STACKED,
                     "chartTypes": ["StackedArea"],
                     "hasMapTab": False,
                     "hideRelativeToggle": False,
                     # By default, a stacked chart only shows the years when every animal has data.
                     "missingDataStrategy": "show",
                 },
-                "view_metadata": {
-                    "presentation": {"title_public": "Live land animals{per_person}"},
-                    "description_short": SUBTITLE,
+                "metadata": {
+                    "presentation": {"title_public": title},
+                    "description_short": SUBTITLE_STACKED,
                     "description_from_producer": "",
                 },
-            },
-        ],
-        params={"per_person": per_person},
-    )
+            }
+        )
 
-    # Remove the view that is only needed to build the stacked view.
-    c.drop_views([{"animal": "other_land_animals"}])
+    config["views"] = views
 
     #
     # Save outputs.
     #
+    c = paths.create_chart(config=config)
     c.save()

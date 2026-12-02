@@ -10,13 +10,13 @@ def run() -> None:
     #
     # Load inputs.
     #
-    # Load garden dataset and read its main table.
+    # Load garden dataset and read its tables.
     ds_garden = paths.load_dataset("animals_used_for_food")
-    tb = ds_garden.read("animals_used_for_food", reset_index=False)
+    tables = [ds_garden.read(table_name, reset_index=False) for table_name in ds_garden.table_names]
 
     #
     # Save outputs.
     #
     # Create a new grapher dataset.
-    ds_grapher = paths.create_dataset(tables=[tb])
+    ds_grapher = paths.create_dataset(tables=tables, default_metadata=ds_garden.metadata)
     ds_grapher.save()

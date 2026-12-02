@@ -547,9 +547,9 @@ def run() -> None:
     tb = tb[["country", "year", "animal", "killed_for_domestic_supply"]].dropna().reset_index(drop=True)
     sanity_check_outputs(tb=tb, tb_rates=tb_rates)
 
-    # Add all land animals, as the sum of all animals.
+    # Add land animals, as the sum of all animals.
     tb_all = tb.groupby(["country", "year"], observed=True, as_index=False).agg({"killed_for_domestic_supply": "sum"})
-    tb = pr.concat([tb, tb_all.assign(**{"animal": "all land animals"})], ignore_index=True)
+    tb = pr.concat([tb, tb_all.assign(**{"animal": "land animals"})], ignore_index=True)
 
     # Add regions (as sums of their countries), and values per person.
     tb = paths.regions.add_aggregates(tb=tb, regions=REGIONS, index_columns=["country", "year", "animal"])

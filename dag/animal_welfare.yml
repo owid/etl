@@ -111,7 +111,7 @@ steps:
         - data://garden/animal_welfare/2026-09-14/chickens_killed_for_eggs
 
   # Animals killed for food, counted where they are killed or where their meat is consumed.
-  viz://chart/animal_welfare/latest/animals_killed:
+  viz://chart/animal_welfare/latest/animals_killed_for_food:
     - data://grapher/animal_welfare/2026-11-25/animals_used_for_food
 
   # Live farmed animals.

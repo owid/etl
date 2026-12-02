@@ -3,7 +3,7 @@ grapher_schema: "012"
 title:
   title: Animals killed for food
   title_variant: ""
-slug: animals-killed
+slug: animals-killed-for-food
 topic_tags:
   - Animal Welfare
 default_selection:
@@ -16,27 +16,17 @@ default_selection:
   - Spain
 default_dimensions:
   animal: land_animals_stacked
-  metric: animals_killed
-  per_capita: total
+  based_on: production
+  per_capita: "false"
 
-definitions:
-  common_views:
-    - config:
-        originUrl: https://ourworldindata.org/animal-welfare
-        entityType: country
-        hasMapTab: true
-        # Views of a single animal (views that combine several animals have their own chart types).
-        chartTypes: ["LineChart", "DiscreteBar", "SlopeChart"]
-        hideRelativeToggle: false
-
-# The step creates the views from the dimensions of the indicators, and adds those that combine several animals.
+# The step creates the views.
 dimensions:
   - slug: animal
     name: Animal
     presentation:
       type: dropdown-with-search
     choices:
-      - slug: all_land_animals
+      - slug: land_animals
         name: Land animals
         group: Aggregates
       - slug: land_animals_stacked
@@ -54,10 +44,10 @@ dimensions:
       - slug: cattle
         name: Cattle
         group: Land animals
-      - slug: chickens_killed_for_eggs
+      - slug: chickens_eggs
         name: Chickens (eggs)
         group: Land animals
-      - slug: chickens
+      - slug: chickens_meat
         name: Chickens (meat)
         group: Land animals
       - slug: donkeys
@@ -108,19 +98,19 @@ dimensions:
       - slug: wild_caught_fish
         name: Wild-caught fish
         group: Aquatic animals
-      - slug: wild_caught_fish_for_fishmeal_and_fish_oil
+      - slug: fish_for_fishmeal_and_oil
         name: Fish for fishmeal and oil
         group: Aquatic animals
   # Only the animals with consumption-based numbers can switch to them (the toggle is disabled for the others).
-  - slug: metric
+  - slug: based_on
     name: Based on
     presentation:
       type: toggle-buttons
     choices:
-      - slug: animals_killed
+      - slug: production
         name: Production
         description: Counted in the country where the animals are killed
-      - slug: animals_killed_for_consumption
+      - slug: consumption
         name: Consumption
         description: Counted in the country where the food is consumed
   - slug: per_capita
@@ -128,9 +118,9 @@ dimensions:
     presentation:
       type: toggle-buttons
     choices:
-      - slug: total
+      - slug: "false"
         name: Total
-      - slug: per_capita
+      - slug: "true"
         name: Per person
 
 views: []

@@ -1,18 +1,15 @@
-"""Combine the numbers of animals killed for food, and of live animals, into one table.
+"""Numbers of animals killed for food, and of live farmed animals, for the animal welfare multidims.
 
-The animal welfare multidims build their views from this table, so every indicator shares the same dimensions: metric
-(animals killed where they are killed, animals killed for each country's consumption, or live animals), animal, per
-capita, and estimate (only fish and crustaceans are estimated as a range).
+Each table holds the indicators that share the same dimension:
+- land_animals_killed (by animal): land animals killed for meat, counted where they are killed (FAOSTAT QCL) or where
+  their meat is consumed (our estimate in animals_killed_for_domestic_consumption).
+- chickens_killed_for_eggs: chickens killed in egg production, counted where they are killed (our estimate in
+  chickens_killed_for_eggs) or where the eggs are consumed (our estimate in animals_killed_for_domestic_consumption).
+- fish_and_crustaceans_killed (by estimate: midpoint, lower limit, and upper limit): Fishcount.
+- live_animals (by animal): FAOSTAT QCL.
 
-Each indicator comes from a single source, so that it keeps its own origins:
-- land_animals_killed and live_animals: FAOSTAT (QCL).
-- land_animals_killed_for_consumption: our estimate in animals_killed_for_domestic_consumption.
-- chickens_killed_for_eggs: our estimate in chickens_killed_for_eggs.
-- chickens_killed_for_eggs_for_consumption: our estimate in animals_killed_for_domestic_consumption.
-- wild_caught_fish, wild_caught_fish_for_fishmeal_and_fish_oil, farmed_fish and farmed_crustaceans: Fishcount.
-
-Values per person are in indicators of their own (ending in "_per_capita"), since only they also come from population
-data.
+Each indicator comes from a single source, so that it keeps its own origins. For the same reason, values per person
+are indicators of their own (ending in "_per_capita"), since only they also come from population data.
 """
 
 from owid.catalog import Table
@@ -25,17 +22,11 @@ from etl.helpers import PathFinder
 # Get paths and naming conventions for current step.
 paths = PathFinder(__file__)
 
-# Dimensions of all indicators (besides country and year).
-DIMENSIONS = ["metric", "animal", "per_capita", "estimate"]
-
-# Value of the estimate dimension for animals that are not estimated as a range.
-ESTIMATE_NOT_APPLICABLE = "not_applicable"
-
-# FAOSTAT QCL items of animals slaughtered for meat. "Meat, Total" (all land animals) is the sum of all other items.
+# FAOSTAT QCL items of animals slaughtered for meat. "Meat, Total" (land animals) is the sum of all other items.
 # NOTE: Poultry is not included, since it is mostly chickens.
 SLAUGHTERED_ITEM_CODES = {
     # 'Meat, Total'.
-    "00001765": "all_land_animals",
+    "00001765": "land_animals",
     # 'Meat of chickens, fresh or chilled'.
     "00001058": "chickens",
     # 'Meat of ducks, fresh or chilled'.
@@ -75,7 +66,7 @@ SLAUGHTERED_ITEM_CODES = {
 }
 # FAOSTAT QCL elements of animals slaughtered ("Producing or slaughtered animals", which have different items), in
 # total and per person.
-SLAUGHTERED_ELEMENT_CODES = {"005320": "total", "005321": "total", "5320pc": "per_capita", "5321pc": "per_capita"}
+SLAUGHTERED_ELEMENT_CODES = {"total": ["005320", "005321"], "per_capita": ["5320pc", "5321pc"]}
 
 # FAOSTAT QCL items of live animals.
 LIVE_ITEM_CODES = {
@@ -113,20 +104,13 @@ LIVE_ITEM_CODES = {
     "00001157": "other_camelids",
 }
 # FAOSTAT QCL elements of live animals ("Stocks", in different units), in total and per person.
-LIVE_ELEMENT_CODES = {
-    "005111": "total",
-    "005112": "total",
-    "005114": "total",
-    "5111pc": "per_capita",
-    "5112pc": "per_capita",
-    "5114pc": "per_capita",
-}
+LIVE_ELEMENT_CODES = {"total": ["005111", "005112", "005114"], "per_capita": ["5111pc", "5112pc", "5114pc"]}
 # FAOSTAT QCL items and elements of live animals that produce eggs or milk.
 LIVE_PRODUCING_ANIMALS = {
     # 'Eggs from hens', 'Laying'.
-    "laying_hens": ("00001062", {"005313": "total", "5313pc": "per_capita"}),
+    "laying_hens": ("00001062", {"total": ["005313"], "per_capita": ["5313pc"]}),
     # 'Raw milk of cattle', 'Milk Animals'.
-    "milk_cattle": ("00000882", {"005318": "total", "5318pc": "per_capita"}),
+    "dairy_cows": ("00000882", {"total": ["005318"], "per_capita": ["5318pc"]}),
 }
 
 # Land animals shown on their own when stacked. All other land animals are added up as "other_land_animals".
@@ -145,9 +129,10 @@ MAIN_LIVE_ANIMALS = [
     "rabbits",
 ]
 OTHER_LAND_ANIMALS = "other_land_animals"
-ALL_LAND_ANIMALS = "all_land_animals"
+# All land animals added up.
+LAND_ANIMALS = "land_animals"
 
-# Fishcount estimates: for each animal, its dataset, table, and the prefix of its columns.
+# Fishcount estimates: for each indicator, its dataset, table, and the prefix of its columns.
 FISH_AND_CRUSTACEANS = {
     "wild_caught_fish": ("number_of_wild_fish_killed_for_food", "number_of_wild_fish_killed_for_food", "n_wild_fish"),
     # NOTE: These fish are also included in wild-caught fish. Only world totals, and no values per person.
@@ -163,36 +148,30 @@ FISH_AND_CRUSTACEANS = {
 ESTIMATE_SUFFIXES = {"midpoint": "", "lower_limit": "_low", "upper_limit": "_high"}
 
 
-def split_per_capita(tb: Table, column: str) -> Table:
-    # Keep values per person in an indicator of their own, since only they also come from population data.
-    tb_total = tb[tb["per_capita"] == "total"]
-    tb_per_capita = tb[tb["per_capita"] == "per_capita"].rename(
-        columns={column: f"{column}_per_capita"}, errors="raise"
-    )
-
-    return pr.concat([tb_total, tb_per_capita], ignore_index=True)
-
-
-def prepare_qcl(tb_qcl: Table, item_codes: dict[str, str], element_codes: dict[str, str], metric: str, column: str):
-    tb = tb_qcl[tb_qcl["item_code"].isin(item_codes) & tb_qcl["element_code"].isin(element_codes)].reset_index(
-        drop=True
-    )
+def prepare_qcl(tb_qcl: Table, item_codes: dict[str, str], element_codes: dict[str, list[str]], column: str) -> Table:
+    """Number of animals of each item, in total (in the given column) and per person (in a column of its own)."""
+    keys = ["country", "year", "animal"]
+    tb = tb_qcl[tb_qcl["item_code"].isin(item_codes)].reset_index(drop=True)
     tb["animal"] = map_series(tb["item_code"].astype(str), item_codes, warn_on_missing_mappings=True)
-    tb["per_capita"] = map_series(tb["element_code"].astype(str), element_codes, warn_on_missing_mappings=True)
-    tb = tb.assign(**{"metric": metric, "estimate": ESTIMATE_NOT_APPLICABLE})
-    tb = tb[["country", "year"] + DIMENSIONS + ["value"]].rename(columns={"value": column}, errors="raise")
     tb["country"] = tb["country"].astype(str)
+    tb_total = tb[tb["element_code"].isin(element_codes["total"])][keys + ["value"]]
+    tb_per_capita = tb[tb["element_code"].isin(element_codes["per_capita"])][keys + ["value"]]
 
-    return split_per_capita(tb, column=column)
+    return pr.merge(
+        tb_total.rename(columns={"value": column}, errors="raise"),
+        tb_per_capita.rename(columns={"value": f"{column}_per_capita"}, errors="raise"),
+        on=keys,
+        how="outer",
+    )
 
 
-def add_all_land_animals(tb: Table, column: str) -> Table:
+def add_land_animals(tb: Table, column: str) -> Table:
     # FAOSTAT gives no total of live animals, so add up all of them.
     columns = [column, f"{column}_per_capita"]
     tb_all = (
-        tb.groupby(["country", "year", "metric", "per_capita", "estimate"], observed=True, as_index=False)
+        tb.groupby(["country", "year"], observed=True, as_index=False)
         .agg({name: lambda values: values.sum(min_count=1) for name in columns})
-        .assign(**{"animal": ALL_LAND_ANIMALS})
+        .assign(**{"animal": LAND_ANIMALS})
     )
 
     return pr.concat([tb, tb_all], ignore_index=True)
@@ -201,9 +180,9 @@ def add_all_land_animals(tb: Table, column: str) -> Table:
 def add_other_land_animals(tb: Table, column: str, main_animals: list[str] = MAIN_LAND_ANIMALS) -> Table:
     # Add up all land animals other than the main ones (and other than their total).
     columns = [column, f"{column}_per_capita"]
-    others = tb[~tb["animal"].isin(main_animals + [ALL_LAND_ANIMALS])]
+    others = tb[~tb["animal"].isin(main_animals + [LAND_ANIMALS])]
     tb_other = (
-        others.groupby(["country", "year", "metric", "per_capita", "estimate"], observed=True, as_index=False)
+        others.groupby(["country", "year"], observed=True, as_index=False)
         .agg({name: lambda values: values.sum(min_count=1) for name in columns})
         .assign(**{"animal": OTHER_LAND_ANIMALS})
     )
@@ -212,86 +191,81 @@ def add_other_land_animals(tb: Table, column: str, main_animals: list[str] = MAI
 
 
 def prepare_consumption(tb_consumption: Table) -> Table:
-    column = "land_animals_killed_for_consumption"
-    tables = []
-    for per_capita, source_column, new_column in [
-        ("total", "killed_for_domestic_supply", column),
-        ("per_capita", "killed_for_domestic_supply_per_capita", f"{column}_per_capita"),
-    ]:
-        tb = tb_consumption[["country", "year", "animal", source_column]].rename(
-            columns={source_column: new_column}, errors="raise"
-        )
-        tables.append(tb.assign(**{"per_capita": per_capita}).dropna(subset=[new_column]))
-    tb = pr.concat(tables, ignore_index=True)
+    column = "land_animals_killed_based_on_consumption"
+    tb = tb_consumption[
+        ["country", "year", "animal", "killed_for_domestic_supply", "killed_for_domestic_supply_per_capita"]
+    ].rename(
+        columns={
+            "killed_for_domestic_supply": column,
+            "killed_for_domestic_supply_per_capita": f"{column}_per_capita",
+        },
+        errors="raise",
+    )
     tb["animal"] = tb["animal"].astype(str).map(underscore)
-    tb = tb.assign(**{"metric": "animals_killed_for_consumption", "estimate": ESTIMATE_NOT_APPLICABLE})
 
-    return add_other_land_animals(tb[["country", "year"] + DIMENSIONS + [column, f"{column}_per_capita"]], column)
-
-
-def prepare_chickens_killed_for_eggs(tb_eggs: Table, source_column: str, metric: str, column: str) -> Table:
-    tables = []
-    for per_capita, suffix in [("total", ""), ("per_capita", "_per_capita")]:
-        tb = tb_eggs[["country", "year", f"{source_column}{suffix}"]].rename(
-            columns={f"{source_column}{suffix}": f"{column}{suffix}"}, errors="raise"
-        )
-        tables.append(tb.assign(**{"per_capita": per_capita}).dropna(subset=[f"{column}{suffix}"]))
-    tb = pr.concat(tables, ignore_index=True)
-    tb = tb.assign(**{"metric": metric, "animal": "chickens_killed_for_eggs", "estimate": ESTIMATE_NOT_APPLICABLE})
-
-    return tb[["country", "year"] + DIMENSIONS + [column, f"{column}_per_capita"]].reset_index(drop=True)
+    return add_other_land_animals(tb, column)
 
 
-def prepare_fish_and_crustaceans(tb: Table, animal: str, prefix: str) -> Table:
-    # Values per person, where the source has them.
-    suffixes_per_capita = {"total": ""}
-    if f"{prefix}_per_capita" in tb.columns:
-        suffixes_per_capita["per_capita"] = "_per_capita"
-    tables = []
-    for estimate, suffix in ESTIMATE_SUFFIXES.items():
-        for per_capita, suffix_per_capita in suffixes_per_capita.items():
-            source_column = f"{prefix}{suffix}{suffix_per_capita}"
-            new_column = f"{animal}{suffix_per_capita}"
-            tb_estimate = tb[["country", "year", source_column]].rename(
-                columns={source_column: new_column}, errors="raise"
-            )
-            tb_estimate = tb_estimate.assign(**{"per_capita": per_capita, "estimate": estimate})
-            tables.append(tb_estimate.dropna(subset=[new_column]))
-    tb = pr.concat(tables, ignore_index=True)
-    tb = tb.assign(**{"metric": "animals_killed", "animal": animal})
+def prepare_chickens_killed_for_eggs(tb_eggs: Table, tb_eggs_consumption: Table) -> Table:
+    column = "chickens_killed_for_eggs"
 
-    return tb[
-        ["country", "year"] + DIMENSIONS + [f"{animal}{suffix}" for suffix in suffixes_per_capita.values()]
-    ].reset_index(drop=True)
+    return pr.merge(
+        tb_eggs[["country", "year", "chickens_killed", "chickens_killed_per_capita"]].rename(
+            columns={"chickens_killed": column, "chickens_killed_per_capita": f"{column}_per_capita"}, errors="raise"
+        ),
+        tb_eggs_consumption[
+            ["country", "year", "killed_for_domestic_supply", "killed_for_domestic_supply_per_capita"]
+        ].rename(
+            columns={
+                "killed_for_domestic_supply": f"{column}_based_on_consumption",
+                "killed_for_domestic_supply_per_capita": f"{column}_based_on_consumption_per_capita",
+            },
+            errors="raise",
+        ),
+        on=["country", "year"],
+        how="outer",
+    )
 
 
-def add_descriptions_from_producer(tb: Table, tb_qcl_flat: Table) -> None:
+def prepare_fish_and_crustaceans(tables_fish: dict[str, Table]) -> Table:
+    """Number of fish and crustaceans, with one row for each estimate (midpoint, lower limit, and upper limit)."""
+    tb = None
+    for indicator, (_, _, prefix) in FISH_AND_CRUSTACEANS.items():
+        tb_source = tables_fish[indicator]
+        tables = []
+        for estimate, suffix in ESTIMATE_SUFFIXES.items():
+            columns = {f"{prefix}{suffix}": indicator}
+            # Values per person, where the source has them.
+            if f"{prefix}{suffix}_per_capita" in tb_source.columns:
+                columns[f"{prefix}{suffix}_per_capita"] = f"{indicator}_per_capita"
+            tb_estimate = tb_source[["country", "year", *columns]].rename(columns=columns, errors="raise")
+            tables.append(tb_estimate.assign(**{"estimate": estimate}))
+        tb_indicator = pr.concat(tables, ignore_index=True)
+        if tb is None:
+            tb = tb_indicator
+        else:
+            tb = pr.merge(tb, tb_indicator, on=["country", "year", "estimate"], how="outer")
+    assert tb is not None
+
+    return tb
+
+
+def add_descriptions_from_producer(
+    tb: Table, tb_qcl_flat: Table, column: str, items: dict[str, tuple[str, list[str]]]
+) -> None:
     # Take FAOSTAT's description of each item (from the wide table, where each column is an item and element).
-    for column, item_codes, element_codes in [
-        ("land_animals_killed", SLAUGHTERED_ITEM_CODES, SLAUGHTERED_ELEMENT_CODES),
-        ("live_animals", LIVE_ITEM_CODES, LIVE_ELEMENT_CODES),
-    ]:
-        descriptions = {}
+    descriptions = {}
+    for animal, (item_code, element_codes) in items.items():
         for flat_column in tb_qcl_flat.columns:
-            for item_code, animal in item_codes.items():
-                if any(
-                    f"__{item_code}__" in flat_column and f"__{element}__" in flat_column for element in element_codes
-                ):
-                    descriptions[animal] = tb_qcl_flat[flat_column].metadata.description_from_producer
-        if column == "live_animals":
-            for animal, (item_code, elements) in LIVE_PRODUCING_ANIMALS.items():
-                for flat_column in tb_qcl_flat.columns:
-                    if any(
-                        f"__{item_code}__" in flat_column and f"__{element}__" in flat_column for element in elements
-                    ):
-                        descriptions[animal] = tb_qcl_flat[flat_column].metadata.description_from_producer
-        template = "".join(
-            f'<% {"if" if i == 0 else "elif"} animal == "{animal}" %>{description}'
-            for i, (animal, description) in enumerate(descriptions.items())
-            if description
-        )
-        for variable in [column, f"{column}_per_capita"]:
-            tb[variable].metadata.description_from_producer = f"{template}<% endif %>" if template else None
+            if f"__{item_code}__" in flat_column and any(f"__{element}__" in flat_column for element in element_codes):
+                descriptions[animal] = tb_qcl_flat[flat_column].metadata.description_from_producer
+    template = "".join(
+        f'<% {"if" if i == 0 else "elif"} animal == "{animal}" %>{description}'
+        for i, (animal, description) in enumerate(descriptions.items())
+        if description
+    )
+    for variable in [column, f"{column}_per_capita"]:
+        tb[variable].metadata.description_from_producer = f"{template}<% endif %>" if template else None
 
 
 def add_descriptions_processing(tb: Table, sources: dict[str, tuple[Table, str]]) -> None:
@@ -309,7 +283,7 @@ def sanity_check_inputs(tb_qcl: Table) -> None:
     # NOTE: If this fails, FAOSTAT reports other mammals for more countries or years: consider adding them as an animal.
     other_mammals = tb_qcl[
         (tb_qcl["item_code"] == "00001166")
-        & tb_qcl["element_code"].isin(list(SLAUGHTERED_ELEMENT_CODES))
+        & tb_qcl["element_code"].isin(SLAUGHTERED_ELEMENT_CODES["total"] + SLAUGHTERED_ELEMENT_CODES["per_capita"])
         & tb_qcl["value"].notna()
     ]
     error = "Other mammals slaughtered for meat are now reported by more countries, or after 2017."
@@ -326,23 +300,29 @@ def sanity_check_inputs(tb_qcl: Table) -> None:
     assert other_mammals["year"].max() == 2017, error
 
 
-def sanity_check_outputs(tb: Table) -> None:
+def sanity_check_outputs(tb_killed: Table, tb_eggs: Table, tb_fish: Table, tb_live: Table) -> None:
     error = "Negative numbers of animals."
-    assert (tb.drop(columns=["country", "year"] + DIMENSIONS).fillna(0) >= 0).all().all(), error
+    for tb, keys in [
+        (tb_killed, ["country", "year", "animal"]),
+        (tb_eggs, ["country", "year"]),
+        (tb_fish, ["country", "year", "estimate"]),
+        (tb_live, ["country", "year", "animal"]),
+    ]:
+        assert (tb.drop(columns=keys).fillna(0) >= 0).all().all(), error
 
     # The main land animals and the other land animals must add up to all land animals, so that they can be stacked.
-    for metric, column, main_animals in [
-        ("animals_killed", "land_animals_killed", MAIN_LAND_ANIMALS),
-        ("animals_killed_for_consumption", "land_animals_killed_for_consumption", MAIN_LAND_ANIMALS),
-        ("animals_alive", "live_animals", MAIN_LIVE_ANIMALS),
+    for tb, column, main_animals in [
+        (tb_killed, "land_animals_killed", MAIN_LAND_ANIMALS),
+        (tb_killed, "land_animals_killed_based_on_consumption", MAIN_LAND_ANIMALS),
+        (tb_live, "live_animals", MAIN_LIVE_ANIMALS),
     ]:
-        world = tb[(tb["country"] == "World") & (tb["metric"] == metric) & (tb["per_capita"] == "total")]
+        world = tb[tb["country"] == "World"]
         stacked = (
             world[world["animal"].isin(main_animals + [OTHER_LAND_ANIMALS])]
             .groupby("year", as_index=False)
             .agg({column: "sum"})
         )
-        total = world[world["animal"] == ALL_LAND_ANIMALS][["year", column]]
+        total = world[world["animal"] == LAND_ANIMALS][["year", column]]
         compared = pr.merge(stacked, total, on="year", suffixes=("_stacked", "_total")).dropna()
         assert len(compared) > 0, f"No world data to compare for {column}."
         difference = (compared[f"{column}_stacked"] - compared[f"{column}_total"]).abs()
@@ -352,7 +332,7 @@ def sanity_check_outputs(tb: Table) -> None:
     # Only Austria reports game animals, and only until 2017. So their world total would be misleading, and the multidim
     # of animals killed does not show them on their own.
     # NOTE: If this fails, FAOSTAT reports game animals for more countries or years: consider showing them on their own.
-    game = tb[(tb["animal"] == "game_animals") & tb["land_animals_killed"].notna()]
+    game = tb_killed[(tb_killed["animal"] == "game_animals") & tb_killed["land_animals_killed"].notna()]
     error = "Game animals are now reported by more countries, or after 2017."
     assert set(game["country"]) == {
         "Austria",
@@ -367,14 +347,10 @@ def sanity_check_outputs(tb: Table) -> None:
     assert game["year"].max() == 2017, error
 
     # The lower and upper estimates of fish and crustaceans must enclose the midpoint.
-    for animal in FISH_AND_CRUSTACEANS:
-        estimates = (
-            tb[tb["animal"] == animal]
-            .pivot(index=["country", "year", "per_capita"], columns="estimate", values=animal)
-            .dropna()
-        )
-        assert len(estimates) > 0, f"No estimates for {animal}."
-        error = f"Midpoint of {animal} outside of its range."
+    for indicator in FISH_AND_CRUSTACEANS:
+        estimates = tb_fish.pivot(index=["country", "year"], columns="estimate", values=indicator).dropna()
+        assert len(estimates) > 0, f"No estimates for {indicator}."
+        error = f"Midpoint of {indicator} outside of its range."
         assert (estimates["lower_limit"] <= estimates["midpoint"] * (1 + 1e-6)).all(), error
         assert (estimates["midpoint"] <= estimates["upper_limit"] * (1 + 1e-6)).all(), error
 
@@ -393,7 +369,8 @@ def run() -> None:
     tb_eggs_consumption = ds_consumption.read("chickens_killed_for_eggs")
     tb_eggs = paths.load_dataset("chickens_killed_for_eggs").read("chickens_killed_for_eggs")
     tables_fish = {
-        animal: paths.load_dataset(dataset).read(table) for animal, (dataset, table, _) in FISH_AND_CRUSTACEANS.items()
+        indicator: paths.load_dataset(dataset).read(table)
+        for indicator, (dataset, table, _) in FISH_AND_CRUSTACEANS.items()
     }
 
     #
@@ -402,81 +379,86 @@ def run() -> None:
     # Sanity checks on inputs.
     sanity_check_inputs(tb_qcl)
 
-    # Land animals slaughtered in each country, including the other land animals added up.
+    # Land animals killed for meat, counted where they are killed and where their meat is consumed, including the
+    # other land animals added up.
     tb_killed = prepare_qcl(
         tb_qcl,
         item_codes=SLAUGHTERED_ITEM_CODES,
         element_codes=SLAUGHTERED_ELEMENT_CODES,
-        metric="animals_killed",
         column="land_animals_killed",
     )
     tb_killed = add_other_land_animals(tb_killed, column="land_animals_killed")
+    tb_killed = pr.merge(tb_killed, prepare_consumption(tb_consumption), on=["country", "year", "animal"], how="outer")
+
+    # Chickens killed in egg production, counted where they are killed and where the eggs are consumed.
+    tb_eggs_killed = prepare_chickens_killed_for_eggs(tb_eggs=tb_eggs, tb_eggs_consumption=tb_eggs_consumption)
+
+    # Fish and crustaceans killed.
+    tb_fish = prepare_fish_and_crustaceans(tables_fish)
 
     # Live animals, including their total and the other land animals added up.
-    tb_live = prepare_qcl(
-        tb_qcl,
-        item_codes=LIVE_ITEM_CODES,
-        element_codes=LIVE_ELEMENT_CODES,
-        metric="animals_alive",
-        column="live_animals",
-    )
-    tb_live = add_all_land_animals(tb_live, column="live_animals")
+    tb_live = prepare_qcl(tb_qcl, item_codes=LIVE_ITEM_CODES, element_codes=LIVE_ELEMENT_CODES, column="live_animals")
+    tb_live = add_land_animals(tb_live, column="live_animals")
     tb_live = add_other_land_animals(tb_live, column="live_animals", main_animals=MAIN_LIVE_ANIMALS)
-
-    # Laying hens and cattle used for milk (added after the total, since they are already counted among chickens and
-    # cattle).
+    # Laying hens and dairy cows (added after the total, since they are already counted among chickens and cattle).
     tables_live = [tb_live]
     for animal, (item_code, element_codes) in LIVE_PRODUCING_ANIMALS.items():
         tables_live.append(
-            prepare_qcl(
-                tb_qcl,
-                item_codes={item_code: animal},
-                element_codes=element_codes,
-                metric="animals_alive",
-                column="live_animals",
-            )
+            prepare_qcl(tb_qcl, item_codes={item_code: animal}, element_codes=element_codes, column="live_animals")
         )
+    tb_live = pr.concat(tables_live, ignore_index=True)
 
-    # Combine all animals.
-    tb = pr.concat(
-        [
-            tb_killed,
-            *tables_live,
-            prepare_consumption(tb_consumption),
-            prepare_chickens_killed_for_eggs(
-                tb_eggs, source_column="chickens_killed", metric="animals_killed", column="chickens_killed_for_eggs"
-            ),
-            prepare_chickens_killed_for_eggs(
-                tb_eggs_consumption,
-                source_column="killed_for_domestic_supply",
-                metric="animals_killed_for_consumption",
-                column="chickens_killed_for_eggs_for_consumption",
-            ),
-            *[
-                prepare_fish_and_crustaceans(tables_fish[animal], animal=animal, prefix=prefix)
-                for animal, (_, _, prefix) in FISH_AND_CRUSTACEANS.items()
-            ],
-        ],
-        ignore_index=True,
-    )
-    sanity_check_outputs(tb)
+    sanity_check_outputs(tb_killed=tb_killed, tb_eggs=tb_eggs_killed, tb_fish=tb_fish, tb_live=tb_live)
 
-    # Improve table format.
-    tb = tb.format(keys=["country", "year"] + DIMENSIONS, short_name=paths.short_name)
-    add_descriptions_from_producer(tb, tb_qcl_flat=tb_qcl_flat)
-    add_descriptions_processing(
-        tb,
-        sources={
-            "land_animals_killed_for_consumption": (tb_consumption, "killed_for_domestic_supply"),
-            "chickens_killed_for_eggs": (tb_eggs, "chickens_killed"),
-            "chickens_killed_for_eggs_for_consumption": (tb_eggs_consumption, "killed_for_domestic_supply"),
-            "wild_caught_fish": (tables_fish["wild_caught_fish"], "n_wild_fish"),
+    # Improve table formats.
+    tb_killed = tb_killed.format(keys=["country", "year", "animal"], short_name="land_animals_killed")
+    tb_eggs_killed = tb_eggs_killed.format(keys=["country", "year"], short_name="chickens_killed_for_eggs")
+    tb_fish = tb_fish.format(keys=["country", "year", "estimate"], short_name="fish_and_crustaceans_killed")
+    tb_live = tb_live.format(keys=["country", "year", "animal"], short_name="live_animals")
+
+    # Add FAOSTAT's description of each animal.
+    add_descriptions_from_producer(
+        tb_killed,
+        tb_qcl_flat=tb_qcl_flat,
+        column="land_animals_killed",
+        items={
+            animal: (item_code, SLAUGHTERED_ELEMENT_CODES["total"] + SLAUGHTERED_ELEMENT_CODES["per_capita"])
+            for item_code, animal in SLAUGHTERED_ITEM_CODES.items()
         },
     )
+    add_descriptions_from_producer(
+        tb_live,
+        tb_qcl_flat=tb_qcl_flat,
+        column="live_animals",
+        items={
+            **{
+                animal: (item_code, LIVE_ELEMENT_CODES["total"] + LIVE_ELEMENT_CODES["per_capita"])
+                for item_code, animal in LIVE_ITEM_CODES.items()
+            },
+            **{
+                animal: (item_code, element_codes["total"] + element_codes["per_capita"])
+                for animal, (item_code, element_codes) in LIVE_PRODUCING_ANIMALS.items()
+            },
+        },
+    )
+
+    # Add our description of how each estimate is made.
+    add_descriptions_processing(
+        tb_killed,
+        sources={"land_animals_killed_based_on_consumption": (tb_consumption, "killed_for_domestic_supply")},
+    )
+    add_descriptions_processing(
+        tb_eggs_killed,
+        sources={
+            "chickens_killed_for_eggs": (tb_eggs, "chickens_killed"),
+            "chickens_killed_for_eggs_based_on_consumption": (tb_eggs_consumption, "killed_for_domestic_supply"),
+        },
+    )
+    add_descriptions_processing(tb_fish, sources={"wild_caught_fish": (tables_fish["wild_caught_fish"], "n_wild_fish")})
 
     #
     # Save outputs.
     #
     # Create a new garden dataset.
-    ds_garden = paths.create_dataset(tables=[tb])
+    ds_garden = paths.create_dataset(tables=[tb_killed, tb_eggs_killed, tb_fish, tb_live])
     ds_garden.save()
