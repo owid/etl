@@ -1,0 +1,42 @@
+chart_config_id: 0191b6c7-509d-7f5a-9f5e-9bb5251f34bb
+grapher_schema: "012"
+slug: deaths-from-diabetes
+topic_tags:
+  - "Causes of Death"
+  - "Global Health"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "OrRd"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 1000
+            - 3000
+            - 10000
+            - 30000
+            - 100000
+            - 300000
+      tab: "map"
+      title: "Deaths from diabetes"
+      yAxis:
+        min: 0
+      subtitle: "Estimated annual number of deaths from [diabetes](#dod:diabetes)."
+      hasMapTab: true
+      originUrl: "/causes-of-death"
+      variantName: "IHME"
+      selectedEntityNames:
+        - "Low-income countries"
+        - "Upper-middle-income countries"
+        - "High-income countries"
+        - "Lower-middle-income countries"
+      hideAnnotationFieldsInTitle:
+        time: true
+    indicators:
+      y:
+        - catalogPath: "gbd_cause_deaths#value__metric_number__age_all_ages__cause_diabetes_mellitus"
+          display:
+            name: "Deaths from diabetes"

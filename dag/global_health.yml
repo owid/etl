@@ -457,6 +457,46 @@ steps:
   viz://chart/who/latest/death_rate_from_suicides_gho:
     - data://grapher/who/2024-07-30/ghe
 
+  # Non-communicable diseases · IHME, alcohol use disorders to diabetes.
+  viz://chart/ihme_gbd/latest/death_rates_from_alcohol_use_disorders:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/deaths_from_alcohol_use_disorders:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/death_rates_from_alcohol_use_disorders_gbd:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/dementia_death_rates:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/deaths_from_alzheimers:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/death_rate_from_alzheimers_other_dementias_gbd:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/alzheimers_parkinsons_prevalence:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_prevalence
+  viz://chart/ihme_gbd/latest/cancer_death_rates:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/deaths_from_cancer_gbd:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/death_rate_from_cancer_gbd:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/cardiovascular_disease_death_rates:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/death_rate_from_cardiovascular_diseases:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/deaths_from_cardiovascular_disease:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/respiratory_disease_death_rate:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/respiratory_disease_death_rate_gbd:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/deaths_from_respiratory_disease:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/death_rate_from_diabetes:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/deaths_from_diabetes:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/death_rate_from_diabetes_gbd:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+
   # The explorer.
   viz://chart/health/latest/global_health:
     - viz://chart/un/latest/child_mortality_igme
@@ -667,4 +707,23 @@ steps:
     - viz://chart/who/latest/number_of_deaths_from_suicide_ghe
     - viz://chart/who/latest/death_rate_from_suicides_ghe
     - viz://chart/who/latest/death_rate_from_suicides_gho
+    - viz://chart/ihme_gbd/latest/death_rates_from_alcohol_use_disorders
+    - viz://chart/ihme_gbd/latest/deaths_from_alcohol_use_disorders
+    - viz://chart/ihme_gbd/latest/death_rates_from_alcohol_use_disorders_gbd
+    - viz://chart/ihme_gbd/latest/dementia_death_rates
+    - viz://chart/ihme_gbd/latest/deaths_from_alzheimers
+    - viz://chart/ihme_gbd/latest/death_rate_from_alzheimers_other_dementias_gbd
+    - viz://chart/ihme_gbd/latest/alzheimers_parkinsons_prevalence
+    - viz://chart/ihme_gbd/latest/cancer_death_rates
+    - viz://chart/ihme_gbd/latest/deaths_from_cancer_gbd
+    - viz://chart/ihme_gbd/latest/death_rate_from_cancer_gbd
+    - viz://chart/ihme_gbd/latest/cardiovascular_disease_death_rates
+    - viz://chart/ihme_gbd/latest/death_rate_from_cardiovascular_diseases
+    - viz://chart/ihme_gbd/latest/deaths_from_cardiovascular_disease
+    - viz://chart/ihme_gbd/latest/respiratory_disease_death_rate
+    - viz://chart/ihme_gbd/latest/respiratory_disease_death_rate_gbd
+    - viz://chart/ihme_gbd/latest/deaths_from_respiratory_disease
+    - viz://chart/ihme_gbd/latest/death_rate_from_diabetes
+    - viz://chart/ihme_gbd/latest/deaths_from_diabetes
+    - viz://chart/ihme_gbd/latest/death_rate_from_diabetes_gbd
     - viz://chart/war/latest/deaths_in_armed_conflicts_by_country

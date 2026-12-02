@@ -1633,3 +1633,117 @@ chart_views:
       indicator: suicides
       metric: age_standardized_death_rate
       source: who_gho
+  - chart: death_rates_from_alcohol_use_disorders
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: alcohol_use_disorders
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: deaths_from_alcohol_use_disorders
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: alcohol_use_disorders
+      metric: number_of_deaths
+      source: ihme
+  - chart: death_rates_from_alcohol_use_disorders_gbd
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: alcohol_use_disorders
+      metric: death_rate
+      source: ihme
+  - chart: dementia_death_rates
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: alzheimer_s
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: deaths_from_alzheimers
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: alzheimer_s
+      metric: number_of_deaths
+      source: ihme
+  - chart: death_rate_from_alzheimers_other_dementias_gbd
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: alzheimer_s
+      metric: death_rate
+      source: ihme
+  - chart: alzheimers_parkinsons_prevalence
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: alzheimer_s
+      metric: prevalence_rate
+      source: ihme
+  - chart: cancer_death_rates
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: cancer
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: deaths_from_cancer_gbd
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: cancer
+      metric: number_of_deaths
+      source: ihme
+  - chart: death_rate_from_cancer_gbd
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: cancer
+      metric: death_rate
+      source: ihme
+  - chart: cardiovascular_disease_death_rates
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: cardiovascular_diseases
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: death_rate_from_cardiovascular_diseases
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: cardiovascular_diseases
+      metric: death_rate
+      source: ihme
+  - chart: deaths_from_cardiovascular_disease
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: cardiovascular_diseases
+      metric: number_of_deaths
+      source: ihme
+  - chart: respiratory_disease_death_rate
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: chronic_respiratory_diseases
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: respiratory_disease_death_rate_gbd
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: chronic_respiratory_diseases
+      metric: death_rate
+      source: ihme
+  - chart: deaths_from_respiratory_disease
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: chronic_respiratory_diseases
+      metric: number_of_deaths
+      source: ihme
+  - chart: death_rate_from_diabetes
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: diabetes
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: deaths_from_diabetes
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: diabetes
+      metric: number_of_deaths
+      source: ihme
+  - chart: death_rate_from_diabetes_gbd
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: diabetes
+      metric: death_rate
+      source: ihme
