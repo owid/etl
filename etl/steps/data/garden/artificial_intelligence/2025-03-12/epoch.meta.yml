@@ -1,5 +1,30 @@
 # NOTE: To learn more about the fields, hover over their names.
 definitions:
+  # Quoted from Epoch AI's documentation (epoch.ai/data/ai-models-documentation, "Records" and "Estimation").
+  confidence_from_producer: |-
+    The confidence statuses specify the following bounds as 90% confidence intervals:
+
+    - Confident - ±3x (~0.5 orders of magnitude).
+    - Likely - ±10x (1 order of magnitude).
+    - Speculative - ±31x (~1.5 orders of magnitude).
+
+    Confidence applies to the recorded values for Training compute, Parameters, and Training dataset size. It describes confidence for the most uncertain of these values, for the ones that have a non-empty entry.
+
+    **Confident:** This is based on primary or reliable sources who are providing specific technical details that allow us to make this estimate using a methodology we are confident is correct. If a lab discloses in a technical paper that a model was trained on 30,000 H100s for 45 days, we would make a confident estimate.
+
+    **Likely:** Similar to confident in terms of methodology, but the inputs to the methodology are not as reliable. For instance, we might base an estimate of how many GPUs were used for a training run on a detailed leak, a less reliable source (ie, what an engineer discusses on a podcast), the size of a datacenter we are tracking, or a vague but trustworthy source.
+
+    **Speculative:** Our best guess, based on methodologies or sources we think are informative but don’t have confidence in. For instance, we might base an estimate on the compute used to train other models with similar capabilities. Speculative estimates may change substantially as more information comes to light.
+  compute_from_producer: |-
+    Quantity of compute used to train the model, in FLOP. This is the total training compute for a given model, i.e. pretrain + finetune. It should be filled in here when directly reported, or calculated via GPU-hours or backpropagation gradient updates.
+
+    Compute is measured in units of floating point operations (FLOP). For older models, sometimes the relevant operations were integer operations - in this case we report these instead. We do not apply any multiplier to adjust for operations potentially being more valuable under different tensor formats or precisions, for example FP16 versus FP32 or BF16. Some sources report compute in multiplications-and-addition operations, fused multiply-adds (FMAs), or similar. We treat one multadd/FMA as being equivalent to two FLOP to match typical reporting of chip performance.
+
+    In the simplest case, training compute is directly reported in a paper, and we enter this figure into the database. When compute is not reported, we use two main methods to estimate it: hardware details and usage, and counting the operations based on model architecture and data. When there is enough information to count the operations, this is preferred in our dataset, because typically hardware-based estimates require assumptions about utilization, which may reduce the estimates’ accuracy.
+
+    When details about model architecture, training data, hardware, and development time are scarce, it may be informative to compare the model’s performance on benchmarks to that of other models.
+
+    {definitions.confidence_from_producer}
   common:
     processing_level: major
     presentation:
@@ -44,7 +69,12 @@ tables:
         title: Number of parameters
         unit: ''
         description_short: Number of values, also called weights, that an AI model adjusts during training to learn from its data.
-        description_from_producer: Number of learnable parameters in the model. For neural networks, these are the weights and biases.
+        description_from_producer: |-
+          Number of learnable parameters in the model. For neural networks, these are the weights and biases.
+
+          Parameter counts are often reported by the model developer, but if parameter count is not stated, it can sometimes be estimated based on provided architectural details. Similar to estimating compute, estimating parameter count requires finding a description of the architecture, i.e. type, number, and configuration of the layers, then calculating the parameters in each layer and summing them. Alternatively, if an architecture implementation is available in code, it can be simpler to load an architecture in code and count the number of parameters.
+
+          {definitions.confidence_from_producer}
         display:
           numDecimalPlaces: 0
           zeroDay: '1949-01-01'
@@ -54,6 +84,8 @@ tables:
         title: Training dataset size
         unit: 'data points'
         description_short: Number of data points used to train an AI model.
+        description_from_producer: |-
+          {definitions.confidence_from_producer}
         display:
           numDecimalPlaces: 0
           zeroDay: '1949-01-01'
@@ -64,6 +96,8 @@ tables:
         unit: FLOP
         short_unit: ''
         description_short: Total number of [floating-point operations](#dod:flop) used to train an AI model.
+        description_from_producer: |-
+          {definitions.compute_from_producer}
         display:
           numDecimalPlaces: 0
           zeroDay: '1949-01-01'
@@ -74,6 +108,8 @@ tables:
         unit: 'petaFLOP'
         description_short: Total number of [floating-point operations](#dod:flop) used to train an AI model, in petaFLOP. One petaFLOP is 10¹⁵ (1 quadrillion) FLOP.
         description_processing: We converted Epoch AI’s training compute from FLOP to petaFLOP by dividing it by 10¹⁵.
+        description_from_producer: |-
+          {definitions.compute_from_producer}
         display:
           numDecimalPlaces: 0
           zeroDay: '1949-01-01'
@@ -87,6 +123,8 @@ tables:
         unit: ''
         short_unit: ''
         description_short: Epoch AI’s confidence in the training compute figure for a notable AI model, labeled “Confident”, “Likely”, or “Speculative”.
+        description_from_producer: |-
+          {definitions.confidence_from_producer}
         type: ordinal
         sort:
           - Confident
@@ -118,6 +156,8 @@ tables:
         unit: ''
         short_unit: ''
         description_short: Company that developed an AI model.
+        description_from_producer: |-
+          Organization(s) who created the model. Organizations may have multiple different names, but we aim to standardize organization names where they refer to the same organization. Therefore, organizations are periodically reviewed in Airtable and standardized to the most common name for them. For example, “University of California, Berkeley” and “Berkeley” have been changed to “UC Berkeley”. Note that some organizations have similar names but genuinely are different organizations, for example Google Brain versus Google versus Google DeepMind.
         description_processing: |-
           We show OpenAI, Google, Anthropic, xAI, and Meta separately, and group all other developers as “Other”. A model counts toward one of these companies when it is among the organizations that developed it, even alongside universities or other organizations. Google includes the AI labs that Epoch AI lists separately, such as DeepMind and Google Brain, and Meta includes Facebook AI Research. Models developed by several of these companies count as “Other”.
         # Order of the categories in chart legends.
@@ -160,6 +200,10 @@ tables:
         unit: ''
         short_unit: ''
         description_short: Whether the weights of an AI model are openly available, whether the model can only be used through an API or another hosted service, or whether it was not released.
+        description_from_producer: |-
+          The accessibility of the model in terms of whether the model weights can be downloaded or, if the model weights are not accessible, whether the model can be used in an API or product.
+
+          “Open weights (unrestricted)”, “Open weights (restricted use)” and “Open weights (non-commercial)” all mean that the model weights are downloadable by the public, but with different restrictions on use. “API access” means the model can only be interacted with via an application programming interface, and possibly also a hosted service. “Hosted access (no API)” means the model can only be interacted with via a hosted service. “Unreleased” means there is no way for the public to access the model.
         description_processing: |-
           We group Epoch AI’s categories as follows: “Open weights” covers open weights with unrestricted, non-commercial, or restricted use; “API or hosted access only” covers API access, hosted access without an API, and limited access; and “Not released” covers unreleased models. Models whose accessibility Epoch AI has not recorded have no value.
         type: ordinal
