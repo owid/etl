@@ -26,12 +26,9 @@ from typing import Any
 
 from owid.catalog import Table
 from owid.catalog import processing as pr
-from structlog import get_logger
 
 from etl.data_helpers import geo
 from etl.helpers import PathFinder
-
-log = get_logger()
 
 paths = PathFinder(__file__)
 
@@ -186,31 +183,19 @@ ANIMALS: dict[str, dict[str, Any]] = {
 # FBS item codes of meat.
 FBS_MEAT_ITEM_CODES = sorted({info["fbs_item_code"] for info in ANIMALS.values() if info["fbs_item_code"]})
 
-# Groups reported as sums of their animals (pigs is both an animal and an FBS item).
-GROUPS = {
-    "poultry": ["chickens", "ducks", "geese", "turkeys", "pigeons"],
-    "all land animals": list(ANIMALS),
-}
-
-# FBS elements giving the meat supplied to a country, in tonnes, and the name of the resulting number of animals.
-# "Domestic supply" is production + imports - exports - stock variation, and includes waste and non-food uses.
-# "Food" is the part of that supply that reaches people.
-FBS_ELEMENTS = {"005301": "killed_for_domestic_supply", "005142": "killed_for_food"}
-
-# FBS element code for meat (or egg) production, in tonnes.
-FBS_PRODUCTION = "005511"
-
 # FBS item code of eggs (of all birds, mostly hens), including processed eggs converted back to eggs in their shell.
 FBS_EGGS = "00002949"
 
+# FBS element codes of the domestic supply and the production of meat (or eggs), in tonnes.
+# The domestic supply is production + imports - exports - stock variation, and includes waste and non-food uses.
+FBS_DOMESTIC_SUPPLY = "005301"
+FBS_PRODUCTION = "005511"
+
 # SCL element codes, in tonnes.
-SCL_PRODUCTION, SCL_IMPORTS, SCL_EXPORTS, SCL_STOCK_VARIATION, SCL_FOOD = (
-    "005510",
-    "005610",
-    "005910",
-    "005071",
-    "005141",
-)
+SCL_PRODUCTION = "005510"
+SCL_IMPORTS = "005610"
+SCL_EXPORTS = "005910"
+SCL_STOCK_VARIATION = "005071"
 
 # QCL element codes for "Producing or slaughtered animals" (mammals and poultry have different codes assigned).
 SLAUGHTERED_ANIMALS_ELEMENT_CODES = ["005320", "005321"]
@@ -227,9 +212,6 @@ COUNTRIES_WITHOUT_SCL = [
     "South Sudan",
     "Sudan (former)",
 ]
-
-# Countries in FAOSTAT that have no population data.
-COUNTRIES_WITHOUT_POPULATION = ["Sudan (former)"]
 
 
 def prepare_animals_per_tonne(tb_qcl: Table) -> Table:
@@ -253,39 +235,23 @@ def prepare_animals_per_tonne(tb_qcl: Table) -> Table:
     return tb
 
 
-def scale_to_qcl_production(tb: Table, production_column: str, qcl_production_column: str) -> Table:
-    """Scale the supply (domestic supply and food) by QCL production / the production reported with that supply.
+def scale_to_qcl_production(tb: Table, production_column: str) -> Table:
+    """Scale the meat supplied by QCL production / the production reported with that supply.
 
     FBS and SCL sometimes report a different meat production than QCL (e.g. Brazil's beef). Since the animals per
     tonne come from QCL, this keeps the share of production supplied to the country (from FBS or SCL) instead of the
     tonnes, so that animals killed for consumption = animals killed in the country * supplied / produced.
     """
-    produced = (tb[production_column] > 0) & (tb[qcl_production_column] > 0)
-    for column in FBS_ELEMENTS.values():
-        tb.loc[produced, column] = (
-            tb.loc[produced, column] * tb.loc[produced, qcl_production_column] / tb.loc[produced, production_column]
-        )
+    produced = (tb[production_column] > 0) & (tb["qcl_production"] > 0)
+    tb.loc[produced, "supply"] = (
+        tb.loc[produced, "supply"] * tb.loc[produced, "qcl_production"] / tb.loc[produced, production_column]
+    )
 
     return tb
 
 
-def warn_on_production_mismatch(tb_fbs: Table) -> None:
-    # Soft signal: list where FBS and QCL disagree on the meat production of an FBS item in the latest year, since
-    # there the estimates rest on FBS's share of production supplied to the country, and the two cannot both be right.
-    latest = tb_fbs[
-        (tb_fbs["year"] == tb_fbs["year"].max())
-        & ~tb_fbs["country"].isin(paths.regions.regions_all)
-        & ~tb_fbs["country"].str.contains("(FAO)", regex=False)
-    ]
-    ratio = latest["fbs_production"] / latest["qcl_production"]
-    mismatched = latest[(latest["qcl_production"] > 1e4) & ~ratio.between(0.8, 1.25)]
-    if len(mismatched) > 0:
-        listed = ", ".join(f"{row.country} ({row.fbs_item})" for row in mismatched.itertuples())
-        log.warning(f"FBS and QCL meat production differ by over 25% in {latest['year'].max()}: {listed}")
-
-
 def prepare_scl_supply(tb_scl: Table, tb_rates: Table) -> Table:
-    """Tonnes of meat of each animal supplied to each country (domestic supply and food), according to SCL."""
+    """Tonnes of meat of each animal supplied to each country, according to SCL."""
     scl_item_code_to_animal = {
         item_code: animal for animal, info in ANIMALS.items() for item_code in info["scl_item_codes"]
     }
@@ -297,21 +263,19 @@ def prepare_scl_supply(tb_scl: Table, tb_rates: Table) -> Table:
     tb_supply = tb[tb["element_code"].isin(signs)].reset_index(drop=True)
     tb_supply["value"] = tb_supply["value"] * tb_supply["element_code"].map(signs)
     tb_supply = tb_supply.groupby(keys, observed=True, as_index=False).agg({"value": "sum"})
-    tb_food = tb[tb["element_code"] == SCL_FOOD].groupby(keys, observed=True, as_index=False).agg({"value": "sum"})
     tb_production = (
         tb[tb["element_code"] == SCL_PRODUCTION].groupby(keys, observed=True, as_index=False).agg({"value": "sum"})
     )
     tb = pr.merge(
-        tb_supply.rename(columns={"value": "killed_for_domestic_supply"}, errors="raise"),
-        tb_food.rename(columns={"value": "killed_for_food"}, errors="raise"),
+        tb_supply.rename(columns={"value": "supply"}, errors="raise"),
+        tb_production.rename(columns={"value": "scl_production"}, errors="raise"),
         on=keys,
-        how="outer",
+        how="left",
     )
-    tb = pr.merge(tb, tb_production.rename(columns={"value": "scl_production"}, errors="raise"), on=keys, how="left")
     tb = pr.merge(
         tb, tb_rates[keys + ["production"]].rename(columns={"production": "qcl_production"}), on=keys, how="left"
     )
-    tb = scale_to_qcl_production(tb=tb, production_column="scl_production", qcl_production_column="qcl_production")
+    tb = scale_to_qcl_production(tb=tb, production_column="scl_production")
     tb = tb.drop(columns=["scl_production", "qcl_production"], errors="raise")
 
     # Where SCL covers a country-year but has no data on an animal (e.g. rabbits in North Korea, or other camelids,
@@ -326,41 +290,32 @@ def prepare_scl_supply(tb_scl: Table, tb_rates: Table) -> Table:
     tb_production = (
         tb_production[tb_production["_merge"] == "left_only"].drop(columns=["_merge"]).reset_index(drop=True)
     )
-    tb_production["killed_for_domestic_supply"] = tb_production["production"]
-    tb_production["killed_for_food"] = tb_production["production"]
-    tb = pr.concat([tb, tb_production.drop(columns=["production"])], ignore_index=True)
+    tb = pr.concat([tb, tb_production.rename(columns={"production": "supply"}, errors="raise")], ignore_index=True)
 
     # A negative supply means a country exported more than it produced and imported (e.g. by re-exporting meat from
     # stocks), so it supplied none of that meat to itself.
-    for column in FBS_ELEMENTS.values():
-        tb[column] = tb[column].clip(lower=0)
+    tb["supply"] = tb["supply"].clip(lower=0)
 
     return tb
 
 
 def prepare_meat_supply(tb_fbsc: Table, tb_scl_supply: Table, tb_rates: Table) -> Table:
-    """Tonnes of meat of each animal supplied to each country (domestic supply and food), from SCL's first year."""
+    """Tonnes of meat of each animal supplied to each country, from SCL's first year."""
     # Supply and production of each FBS item.
-    elements = {**FBS_ELEMENTS, FBS_PRODUCTION: "fbs_production"}
+    elements = {FBS_DOMESTIC_SUPPLY: "supply", FBS_PRODUCTION: "fbs_production"}
     tb_fbs = tb_fbsc[
         tb_fbsc["item_code"].isin(FBS_MEAT_ITEM_CODES)
         & tb_fbsc["element_code"].isin(elements)
         & (tb_fbsc["year"] >= tb_scl_supply["year"].min())
     ].reset_index(drop=True)
     tb_fbs["fbs_item_code"] = tb_fbs["item_code"].astype(str)
-    # The name of each FBS item is only used to list mismatches in production (see warn_on_production_mismatch).
-    tb_fbs["fbs_item"] = tb_fbs["item"].astype(str)
     tb_fbs["element"] = tb_fbs["element_code"].map(elements)
     tb_fbs = tb_fbs.pivot(
-        index=["country", "year", "fbs_item_code", "fbs_item"],
-        columns="element",
-        values="value",
-        join_column_levels_with="_",
+        index=["country", "year", "fbs_item_code"], columns="element", values="value", join_column_levels_with="_"
     )
     # A few country-years report a negative supply, because FAOSTAT's exports exceed production plus imports minus
     # stock variation. A negative supply cannot be turned into a number of animals.
-    for column in FBS_ELEMENTS.values():
-        tb_fbs.loc[tb_fbs[column] < 0, column] = float("nan")
+    tb_fbs.loc[tb_fbs["supply"] < 0, "supply"] = float("nan")
 
     # Scale the supply of each FBS item by QCL production / FBS production (see scale_to_qcl_production).
     animal_to_fbs_item_code = {
@@ -377,21 +332,14 @@ def prepare_meat_supply(tb_fbsc: Table, tb_scl_supply: Table, tb_rates: Table) -
         on=["country", "year", "fbs_item_code"],
         how="left",
     )
-    warn_on_production_mismatch(tb_fbs=tb_fbs)
-    tb_fbs = scale_to_qcl_production(
-        tb=tb_fbs, production_column="fbs_production", qcl_production_column="qcl_production"
-    )
-    tb_fbs = tb_fbs.drop(columns=["fbs_item", "fbs_production", "qcl_production"], errors="raise")
+    tb_fbs = scale_to_qcl_production(tb=tb_fbs, production_column="fbs_production")
+    tb_fbs = tb_fbs.drop(columns=["fbs_production", "qcl_production"], errors="raise")
 
-    # Share of each animal in the domestic supply of its FBS item, according to SCL.
-    tb_shares = tb_scl_supply[tb_scl_supply["animal"].isin(animal_to_fbs_item_code)][
-        ["country", "year", "animal", "killed_for_domestic_supply"]
-    ].reset_index(drop=True)
+    # Share of each animal in the supply of its FBS item, according to SCL.
+    tb_shares = tb_scl_supply[tb_scl_supply["animal"].isin(animal_to_fbs_item_code)].reset_index(drop=True)
     tb_shares["fbs_item_code"] = tb_shares["animal"].map(animal_to_fbs_item_code)
-    item_supply = tb_shares.groupby(["country", "year", "fbs_item_code"], observed=True)[
-        "killed_for_domestic_supply"
-    ].transform("sum")
-    tb_shares["share"] = tb_shares["killed_for_domestic_supply"] / item_supply.replace(0, float("nan"))
+    item_supply = tb_shares.groupby(["country", "year", "fbs_item_code"], observed=True)["supply"].transform("sum")
+    tb_shares["share"] = tb_shares["supply"] / item_supply.replace(0, float("nan"))
 
     # Split the supply of each FBS item into its animals.
     tb = pr.merge(
@@ -400,8 +348,7 @@ def prepare_meat_supply(tb_fbsc: Table, tb_scl_supply: Table, tb_rates: Table) -
         on=["country", "year", "fbs_item_code"],
         how="inner",
     )
-    for column in FBS_ELEMENTS.values():
-        tb[column] = tb[column] * tb["share"]
+    tb["supply"] = tb["supply"] * tb["share"]
     tb = tb.drop(columns=["fbs_item_code", "share"], errors="raise")
 
     # Animals with no FBS item take their supply from SCL directly.
@@ -418,7 +365,7 @@ def prepare_chickens_killed_for_eggs(tb_fbsc: Table, tb_eggs: Table, first_year:
     Eggs of a country that produces none are converted at the world's number of chickens killed per tonne of eggs.
     """
     # Eggs supplied and produced, from FBS.
-    elements = {**FBS_ELEMENTS, FBS_PRODUCTION: "production"}
+    elements = {FBS_DOMESTIC_SUPPLY: "supply", FBS_PRODUCTION: "production"}
     tb = tb_fbsc[
         (tb_fbsc["item_code"] == FBS_EGGS) & tb_fbsc["element_code"].isin(elements) & (tb_fbsc["year"] >= first_year)
     ].reset_index(drop=True)
@@ -426,17 +373,16 @@ def prepare_chickens_killed_for_eggs(tb_fbsc: Table, tb_eggs: Table, first_year:
     tb["country"] = tb["country"].astype(str)
     tb = tb.pivot(index=["country", "year"], columns="element", values="value", join_column_levels_with="_")
     # As for meat, a negative supply cannot be turned into a number of animals.
-    for column in FBS_ELEMENTS.values():
-        tb.loc[tb[column] < 0, column] = float("nan")
+    tb.loc[tb["supply"] < 0, "supply"] = float("nan")
 
     # Chickens killed in egg production in each country.
     tb = pr.merge(
         tb,
-        tb_eggs[tb_eggs["year"] >= first_year][["country", "year", "chickens_killed"]].rename(
+        tb_eggs[["country", "year", "chickens_killed"]].rename(
             columns={"chickens_killed": "killed_in_country"}, errors="raise"
         ),
         on=["country", "year"],
-        how="outer",
+        how="left",
     )
 
     # Keep only countries (aggregates are built later as sums of countries).
@@ -450,21 +396,19 @@ def prepare_chickens_killed_for_eggs(tb_fbsc: Table, tb_eggs: Table, first_year:
     world["world_chickens_per_tonne"] = world["killed_in_country"] / world["production"]
     tb = pr.merge(tb, world[["year", "world_chickens_per_tonne"]], on="year", how="left")
     tb["chickens_per_tonne"] = tb["chickens_per_tonne"].fillna(tb["world_chickens_per_tonne"])
-    for column in FBS_ELEMENTS.values():
-        tb[column] = tb[column] * tb["chickens_per_tonne"]
+    tb["killed_for_domestic_supply"] = tb["supply"] * tb["chickens_per_tonne"]
+    tb = tb.dropna(subset=["killed_for_domestic_supply"]).reset_index(drop=True)
 
-    tb = tb.dropna(how="all", subset=["killed_in_country"] + list(FBS_ELEMENTS.values())).reset_index(drop=True)
-
-    return tb[["country", "year", "killed_in_country"] + list(FBS_ELEMENTS.values())]
+    return tb[["country", "year", "killed_in_country", "killed_for_domestic_supply"]]
 
 
 def sanity_check_chickens_killed_for_eggs(tb: Table) -> None:
     error = "Negative numbers of chickens killed for eggs."
-    assert (tb[list(FBS_ELEMENTS.values())].fillna(0) >= 0).all().all(), error
+    assert (tb["killed_for_domestic_supply"] >= 0).all(), error
 
     # The chickens killed for the consumption of all countries should roughly match those killed in the same countries
     # (as for meat, see sanity_check_outputs).
-    covered = tb.dropna(subset=["killed_for_domestic_supply", "killed_in_country"])
+    covered = tb.dropna(subset=["killed_in_country"])
     compared = covered.groupby("year", as_index=False).agg(
         {"killed_for_domestic_supply": "sum", "killed_in_country": "sum"}
     )
@@ -474,21 +418,18 @@ def sanity_check_chickens_killed_for_eggs(tb: Table) -> None:
 
 
 def sanity_check_inputs(tb_fbsc: Table, tb_scl: Table, tb_qcl: Table) -> None:
-    tb_meat = tb_fbsc[tb_fbsc["item_code"].isin(FBS_MEAT_ITEM_CODES) & tb_fbsc["element_code"].isin(FBS_ELEMENTS)]
-    assert set(tb_meat["unit"]) == {"tonnes"}, "Unexpected units in FAOSTAT FBS meat supply."
-    tb_eggs = tb_fbsc[
-        (tb_fbsc["item_code"] == FBS_EGGS) & tb_fbsc["element_code"].isin([*FBS_ELEMENTS, FBS_PRODUCTION])
+    tb_fbs = tb_fbsc[
+        tb_fbsc["item_code"].isin([*FBS_MEAT_ITEM_CODES, FBS_EGGS])
+        & tb_fbsc["element_code"].isin([FBS_DOMESTIC_SUPPLY, FBS_PRODUCTION])
     ]
-    assert set(tb_eggs["unit"]) == {"tonnes"}, "Unexpected units in FAOSTAT FBS egg supply or production."
+    assert set(tb_fbs["unit"]) == {"tonnes"}, "Unexpected units in FBS."
+    assert set(tb_fbs["item_code"]) == {*FBS_MEAT_ITEM_CODES, FBS_EGGS}, "FBS items not found."
     scl_item_codes = {item_code for info in ANIMALS.values() for item_code in info["scl_item_codes"]}
     error = f"SCL items not found: {scl_item_codes - set(tb_scl['item_code'])}"
     assert scl_item_codes <= set(tb_scl["item_code"]), error
-    error = "Unexpected units in SCL."
-    assert set(
-        tb_scl[tb_scl["item_code"].isin(scl_item_codes) & tb_scl["element_code"].isin([SCL_PRODUCTION, SCL_FOOD])][
-            "unit"
-        ]
-    ) == {"Tonnes"}, error
+    scl_element_codes = [SCL_PRODUCTION, SCL_IMPORTS, SCL_EXPORTS, SCL_STOCK_VARIATION]
+    tb_scl_meat = tb_scl[tb_scl["item_code"].isin(scl_item_codes) & tb_scl["element_code"].isin(scl_element_codes)]
+    assert set(tb_scl_meat["unit"]) == {"Tonnes"}, "Unexpected units in SCL."
     qcl_item_codes = {info["qcl_item_code"] for info in ANIMALS.values()}
     error = f"QCL items not found: {qcl_item_codes - set(tb_qcl['item_code'])}"
     assert qcl_item_codes <= set(tb_qcl["item_code"]), error
@@ -499,7 +440,7 @@ def sanity_check_inputs(tb_fbsc: Table, tb_scl: Table, tb_qcl: Table) -> None:
         tb_fbsc[
             (tb_fbsc["year"] >= first_year)
             & tb_fbsc["item_code"].isin(FBS_MEAT_ITEM_CODES)
-            & (tb_fbsc["element_code"] == "005301")
+            & (tb_fbsc["element_code"] == FBS_DOMESTIC_SUPPLY)
         ]["country"]
     )
     fbs_countries = {c for c in fbs_countries if c not in paths.regions.regions_all and "(FAO)" not in c}
@@ -526,15 +467,17 @@ def sanity_check_outputs(tb: Table, tb_rates: Table) -> None:
         assert weights.between(minimum, maximum).all(), error
 
     error = "Negative numbers of animals killed."
-    assert (tb[list(FBS_ELEMENTS.values())].fillna(0) >= 0).all().all(), error
+    assert (tb["killed_for_domestic_supply"] >= 0).all(), error
 
     # Main correctness check: for each animal, the animals killed for the consumption of all countries should roughly
     # match the animals killed in those same countries. They differ by stock changes, FBS residuals, and processed
     # meat of unknown species. Only countries with estimates in a given year are compared (e.g. FBS stop covering North
     # Korea in 2018, while QCL keeps counting its animals).
-    covered = tb.groupby(["country", "year"], observed=True)["killed_for_domestic_supply"].transform("count") > 0
+    keys = ["country", "year", "animal"]
+    compared = pr.merge(tb_rates[keys + ["killed_in_country"]], tb, on=keys, how="outer")
+    covered = compared.groupby(["country", "year"], observed=True)["killed_for_domestic_supply"].transform("count") > 0
     compared = (
-        tb[covered]
+        compared[covered]
         .groupby(["year", "animal"], observed=True, as_index=False)
         .agg(
             {
@@ -577,7 +520,8 @@ def run() -> None:
     tb_scl_supply = prepare_scl_supply(tb_scl=tb_scl, tb_rates=tb_rates)
     tb = prepare_meat_supply(tb_fbsc=tb_fbsc, tb_scl_supply=tb_scl_supply, tb_rates=tb_rates)
 
-    # Meat of an animal that a country does not produce itself is converted at the world's number of animals per tonne.
+    # Convert the meat supplied into animals. Meat of an animal that a country does not produce itself is converted
+    # at the world's number of animals per tonne.
     world_rates = tb_rates[tb_rates["country"] == "World"][["year", "animal", "animals_per_tonne"]].rename(
         columns={"animals_per_tonne": "world_animals_per_tonne"}, errors="raise"
     )
@@ -587,9 +531,7 @@ def run() -> None:
     tb = pr.merge(tb, world_rates, on=["year", "animal"], how="left")
     uses_world_rate = tb["animals_per_tonne"].isna()
     tb["animals_per_tonne"] = tb["animals_per_tonne"].fillna(tb["world_animals_per_tonne"])
-    for column in FBS_ELEMENTS.values():
-        tb[column] = tb[column] * tb["animals_per_tonne"]
-    tb = tb.drop(columns=["animals_per_tonne", "world_animals_per_tonne"], errors="raise")
+    tb["killed_for_domestic_supply"] = tb["supply"] * tb["animals_per_tonne"]
 
     # Canary: if a future FAOSTAT release stopped publishing slaughter counts, most animals would quietly be
     # converted at the world rate and nothing else in this step would notice.
@@ -599,67 +541,33 @@ def run() -> None:
     error = f"{share_world_rate:.1%} of animals are converted at the world rate; FAOSTAT coverage may have changed."
     assert share_world_rate <= 0.05, error
 
-    # Add the animals killed in each country (for all years, not only those with estimates).
-    tb = pr.merge(
-        tb_rates[["country", "year", "animal", "killed_in_country", "production"]],
-        tb,
-        on=["country", "year", "animal"],
-        how="outer",
-    )
-
     # FAOSTAT already includes aggregates (OWID regions, and FAO's own). Keep only countries, and build our own
     # aggregates as sums of member countries, so that a region's total is the sum of what its members consume.
-    tb_countries = tb[
-        ~tb["country"].isin(paths.regions.regions_all) & ~tb["country"].str.contains("(FAO)", regex=False)
-    ].reset_index(drop=True)
-    sanity_check_outputs(tb=tb_countries, tb_rates=tb_rates)
-    tb = tb_countries
+    tb = tb[~tb["country"].isin(paths.regions.regions_all) & ~tb["country"].str.contains("(FAO)", regex=False)]
+    tb = tb[["country", "year", "animal", "killed_for_domestic_supply"]].dropna().reset_index(drop=True)
+    sanity_check_outputs(tb=tb, tb_rates=tb_rates)
 
-    # Add groups of animals, as sums of their animals.
-    # NOTE: A country's number of animals killed in a group is left empty if any of its animals producing meat has
-    # no slaughter count (Estonia reports 23,000 tonnes of chicken meat but no chicken slaughter count), since a
-    # partial sum understates the group. Estimates sum the animals that are informed.
-    tb["incomplete"] = tb["killed_in_country"].isna() & (tb["production"].fillna(0) > 0)
-    tb = tb.drop(columns=["production"], errors="raise")
-    metrics = ["killed_in_country"] + list(FBS_ELEMENTS.values())
-    tb_groups = []
-    for group, animals in GROUPS.items():
-        tb_group = (
-            tb[tb["animal"].isin(animals)]
-            .groupby(["country", "year"], observed=True, as_index=False)
-            .agg({**{metric: lambda values: values.sum(min_count=1) for metric in metrics}, "incomplete": "any"})
-        )
-        tb_group.loc[tb_group["incomplete"], "killed_in_country"] = float("nan")
-        tb_group["animal"] = group
-        tb_groups.append(tb_group)
-    tb = pr.concat([tb, *tb_groups], ignore_index=True).drop(columns=["incomplete"], errors="raise")
-    tb = tb.dropna(how="all", subset=metrics).reset_index(drop=True)
+    # Add all land animals, as the sum of all animals.
+    tb_all = tb.groupby(["country", "year"], observed=True, as_index=False).agg({"killed_for_domestic_supply": "sum"})
+    tb = pr.concat([tb, tb_all.assign(**{"animal": "all land animals"})], ignore_index=True)
 
-    # NOTE: Require at least one informed country per year, otherwise a year that FBS has not published yet would
-    # sum to a hard zero and the curves would plunge in the final year.
-    tb = paths.regions.add_aggregates(
-        tb=tb, regions=REGIONS, index_columns=["country", "year", "animal"], min_num_values_per_year=1
-    )
-    tb = paths.regions.add_per_capita(
-        tb=tb,
-        regions=REGIONS,
-        index_columns=["country", "year", "animal"],
-        expected_countries_without_population=COUNTRIES_WITHOUT_POPULATION,
-    )
+    # Add regions (as sums of their countries), and values per person.
+    tb = paths.regions.add_aggregates(tb=tb, regions=REGIONS, index_columns=["country", "year", "animal"])
+    tb = paths.regions.add_per_capita(tb=tb, regions=REGIONS, index_columns=["country", "year", "animal"])
     tb = tb.format(keys=["country", "year", "animal"], short_name=paths.short_name)
 
     # Chickens killed in egg production, for each country's own consumption of eggs (in a table of their own, so that
     # their sources are not mixed with those of meat).
     tb_eggs = prepare_chickens_killed_for_eggs(tb_fbsc=tb_fbsc, tb_eggs=tb_eggs, first_year=tb_scl["year"].min())
     sanity_check_chickens_killed_for_eggs(tb=tb_eggs)
-    tb_eggs = paths.regions.add_aggregates(
-        tb=tb_eggs, regions=REGIONS, index_columns=["country", "year"], min_num_values_per_year=1
-    )
+    tb_eggs = tb_eggs.drop(columns=["killed_in_country"], errors="raise")
+    tb_eggs = paths.regions.add_aggregates(tb=tb_eggs, regions=REGIONS, index_columns=["country", "year"])
+    # NOTE: Sudan (former) has no population data.
     tb_eggs = paths.regions.add_per_capita(
         tb=tb_eggs,
         regions=REGIONS,
         index_columns=["country", "year"],
-        expected_countries_without_population=COUNTRIES_WITHOUT_POPULATION,
+        expected_countries_without_population=["Sudan (former)"],
     )
     tb_eggs = tb_eggs.format(keys=["country", "year"], short_name="chickens_killed_for_eggs")
 

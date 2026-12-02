@@ -1,29 +1,10 @@
 definitions:
-  common:
-    presentation:
-      topic_tags:
-        - Animal Welfare
   total: &total
     unit: animals
     short_unit: ''
-    display:
-      name: |-
-        <% if animal == "all land animals" %>Land animals<% else %><< animal | capitalize >><% endif %>
-      numDecimalPlaces: 0
   per_capita: &per_capita
     unit: animals per person
     short_unit: ''
-    display:
-      name: |-
-        <% if animal == "all land animals" %>Land animals<% else %><< animal | capitalize >><% endif %>
-      numDecimalPlaces: 2
-  in_country: &in_country
-    description_short: Based on the country of production, not consumption.
-    processing_level: minor
-    description_processing: |-
-      <% if animal == "poultry" %>FAO reports each species separately; the numbers for chickens, ducks, geese and guinea fowl, turkeys, and pigeons and other birds are summed.
-      <%- elif animal == "all land animals" %>FAO reports each species separately; the numbers for cattle, buffaloes, sheep, goats, pigs, chickens, ducks, geese and guinea fowl, turkeys, pigeons and other birds, horses, donkeys, mules, camels, other camelids, rabbits, and other rodents are summed.
-      <%- endif %>
   consumption: &consumption
     description_short: Based on the country of consumption, not production.
     processing_level: major
@@ -35,23 +16,6 @@ definitions:
       - For horses, donkeys, mules, camels, other camelids, rabbits, and other rodents, we take the meat supplied and produced from the Supply Utilization Accounts directly, because the Food Balance Sheets group them with processed meat of unknown species.
       - We count imported meat as if it came from the importing country's own animals. So if a country's animals are much bigger or smaller than those of the countries it imports from, its number is too low or too high.
       - We leave out processed meat of unknown species, and meat from game animals.
-  eggs: &eggs
-    unit: animals
-    short_unit: ''
-    display:
-      name: Chickens killed for eggs
-      numDecimalPlaces: 0
-  eggs_per_capita: &eggs_per_capita
-    unit: animals per person
-    short_unit: ''
-    display:
-      name: Chickens killed for eggs
-      numDecimalPlaces: 2
-  eggs_in_country: &eggs_in_country
-    description_short: Based on the country of production, not consumption.
-    processing_level: major
-    description_processing: |-
-      We estimate the number of hens killed each year following [a methodology by Faunalytics](https://faunalytics.org/global-chick-culling-2019-2024/), assuming that each of FAOSTAT's laying hens is killed after 65 weeks of laying, so that 80% of them are killed and replaced every year. We also assume that one male chick is killed for each hen.
   eggs_consumption: &eggs_consumption
     description_short: Based on the country of consumption, not production.
     processing_level: major
@@ -71,47 +35,17 @@ dataset:
 tables:
   animals_killed_for_domestic_consumption:
     variables:
-      killed_in_country:
-        <<: [*in_country, *total]
-        title: |-
-          <% if animal == "all land animals" %>Land animals<% else %><< animal | capitalize >><% endif %> slaughtered for meat
-      killed_in_country_per_capita:
-        <<: [*in_country, *per_capita]
-        title: |-
-          <% if animal == "all land animals" %>Land animals<% else %><< animal | capitalize >><% endif %> slaughtered for meat per person
       killed_for_domestic_supply:
         <<: [*consumption, *total]
-        title: |-
-          <% if animal == "all land animals" %>Land animals<% else %><< animal | capitalize >><% endif %> slaughtered for meat supplied to the country
+        title: Land animals slaughtered for meat supplied to the country
       killed_for_domestic_supply_per_capita:
         <<: [*consumption, *per_capita]
-        title: |-
-          <% if animal == "all land animals" %>Land animals<% else %><< animal | capitalize >><% endif %> slaughtered for meat supplied to the country per person
-      killed_for_food:
-        <<: [*consumption, *total]
-        title: |-
-          <% if animal == "all land animals" %>Land animals<% else %><< animal | capitalize >><% endif %> slaughtered for meat eaten in the country
-      killed_for_food_per_capita:
-        <<: [*consumption, *per_capita]
-        title: |-
-          <% if animal == "all land animals" %>Land animals<% else %><< animal | capitalize >><% endif %> slaughtered for meat eaten in the country per person
+        title: Land animals slaughtered for meat supplied to the country per person
   chickens_killed_for_eggs:
     variables:
-      killed_in_country:
-        <<: [*eggs_in_country, *eggs]
-        title: Estimated number of chickens killed in egg production
-      killed_in_country_per_capita:
-        <<: [*eggs_in_country, *eggs_per_capita]
-        title: Estimated number of chickens killed in egg production per person
       killed_for_domestic_supply:
-        <<: [*eggs_consumption, *eggs]
+        <<: [*eggs_consumption, *total]
         title: Estimated number of chickens killed in egg production, based on consumption
       killed_for_domestic_supply_per_capita:
-        <<: [*eggs_consumption, *eggs_per_capita]
+        <<: [*eggs_consumption, *per_capita]
         title: Estimated number of chickens killed in egg production, based on consumption, per person
-      killed_for_food:
-        <<: [*eggs_consumption, *eggs]
-        title: Chickens killed for eggs eaten in the country
-      killed_for_food_per_capita:
-        <<: [*eggs_consumption, *eggs_per_capita]
-        title: Chickens killed for eggs eaten in the country per person

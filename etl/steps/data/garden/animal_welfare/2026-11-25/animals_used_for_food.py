@@ -34,25 +34,44 @@ ESTIMATE_NOT_APPLICABLE = "not_applicable"
 # FAOSTAT QCL items of animals slaughtered for meat. "Meat, Total" (all land animals) is the sum of all other items.
 # NOTE: Poultry is not included, since it is mostly chickens.
 SLAUGHTERED_ITEM_CODES = {
-    "00001765": "all_land_animals",  # 'Meat, Total'.
-    "00001058": "chickens",  # 'Meat of chickens, fresh or chilled'.
-    "00001069": "ducks",  # 'Meat of ducks, fresh or chilled'.
-    "00001035": "pigs",  # 'Meat of pig with the bone, fresh or chilled'.
-    "00001073": "geese",  # 'Meat of geese, fresh or chilled'.
-    "00000977": "sheep",  # 'Meat of sheep, fresh or chilled'.
-    "00001141": "rabbits",  # 'Meat of rabbits and hares, fresh or chilled'.
-    "00001080": "turkeys",  # 'Meat of turkeys, fresh or chilled'.
-    "00001017": "goats",  # 'Meat of goat, fresh or chilled'.
-    "00000867": "cattle",  # 'Meat of cattle with the bone, fresh or chilled'.
-    "00001151": "other_rodents",  # 'Meat of other domestic rodents, fresh or chilled'.
-    "00001089": "pigeons",  # 'Meat of pigeons and other birds n.e.c., fresh, chilled or frozen'.
-    "00000947": "buffaloes",  # 'Meat of buffalo, fresh or chilled'.
-    "00001097": "horses",  # 'Horse meat, fresh or chilled'.
-    "00001127": "camels",  # 'Meat of camels, fresh or chilled'.
-    "00001108": "donkeys",  # 'Meat of asses, fresh or chilled'.
-    "00001158": "other_camelids",  # 'Meat of other domestic camelids, fresh or chilled'.
-    "00001111": "mules",  # 'Meat of mules, fresh or chilled'.
-    "00001163": "game_animals",  # 'Game meat, fresh, chilled or frozen'.
+    # 'Meat, Total'.
+    "00001765": "all_land_animals",
+    # 'Meat of chickens, fresh or chilled'.
+    "00001058": "chickens",
+    # 'Meat of ducks, fresh or chilled'.
+    "00001069": "ducks",
+    # 'Meat of pig with the bone, fresh or chilled'.
+    "00001035": "pigs",
+    # 'Meat of geese, fresh or chilled'.
+    "00001073": "geese",
+    # 'Meat of sheep, fresh or chilled'.
+    "00000977": "sheep",
+    # 'Meat of rabbits and hares, fresh or chilled'.
+    "00001141": "rabbits",
+    # 'Meat of turkeys, fresh or chilled'.
+    "00001080": "turkeys",
+    # 'Meat of goat, fresh or chilled'.
+    "00001017": "goats",
+    # 'Meat of cattle with the bone, fresh or chilled'.
+    "00000867": "cattle",
+    # 'Meat of other domestic rodents, fresh or chilled'.
+    "00001151": "other_rodents",
+    # 'Meat of pigeons and other birds n.e.c., fresh, chilled or frozen'.
+    "00001089": "pigeons",
+    # 'Meat of buffalo, fresh or chilled'.
+    "00000947": "buffaloes",
+    # 'Horse meat, fresh or chilled'.
+    "00001097": "horses",
+    # 'Meat of camels, fresh or chilled'.
+    "00001127": "camels",
+    # 'Meat of asses, fresh or chilled'.
+    "00001108": "donkeys",
+    # 'Meat of other domestic camelids, fresh or chilled'.
+    "00001158": "other_camelids",
+    # 'Meat of mules, fresh or chilled'.
+    "00001111": "mules",
+    # 'Game meat, fresh, chilled or frozen'.
+    "00001163": "game_animals",
 }
 # FAOSTAT QCL elements of animals slaughtered ("Producing or slaughtered animals", which have different items), in
 # total and per person.
@@ -60,22 +79,38 @@ SLAUGHTERED_ELEMENT_CODES = {"005320": "total", "005321": "total", "5320pc": "pe
 
 # FAOSTAT QCL items of live animals.
 LIVE_ITEM_CODES = {
-    "00000866": "cattle",  # 'Cattle'.
-    "00000946": "buffaloes",  # 'Buffalo'.
-    "00001057": "chickens",  # 'Chickens'.
-    "00001068": "ducks",  # 'Ducks'.
-    "00001079": "turkeys",  # 'Turkeys'.
-    "00000976": "sheep",  # 'Sheep'.
-    "00001016": "goats",  # 'Goats'.
-    "00001034": "pigs",  # 'Swine / pigs'.
-    "00001096": "horses",  # 'Horses'.
-    "00001107": "donkeys",  # 'Asses'.
-    "00001110": "mules",  # 'Mules and hinnies'.
-    "00001140": "rabbits",  # 'Rabbits'.
-    "00001126": "camels",  # 'Camels'.
-    "00001072": "geese",  # 'Geese'.
-    "00001150": "other_rodents",  # 'Other rodents'.
-    "00001157": "other_camelids",  # 'Other camelids'.
+    # 'Cattle'.
+    "00000866": "cattle",
+    # 'Buffalo'.
+    "00000946": "buffaloes",
+    # 'Chickens'.
+    "00001057": "chickens",
+    # 'Ducks'.
+    "00001068": "ducks",
+    # 'Turkeys'.
+    "00001079": "turkeys",
+    # 'Sheep'.
+    "00000976": "sheep",
+    # 'Goats'.
+    "00001016": "goats",
+    # 'Swine / pigs'.
+    "00001034": "pigs",
+    # 'Horses'.
+    "00001096": "horses",
+    # 'Asses'.
+    "00001107": "donkeys",
+    # 'Mules and hinnies'.
+    "00001110": "mules",
+    # 'Rabbits'.
+    "00001140": "rabbits",
+    # 'Camels'.
+    "00001126": "camels",
+    # 'Geese'.
+    "00001072": "geese",
+    # 'Other rodents'.
+    "00001150": "other_rodents",
+    # 'Other camelids'.
+    "00001157": "other_camelids",
 }
 # FAOSTAT QCL elements of live animals ("Stocks", in different units), in total and per person.
 LIVE_ELEMENT_CODES = {
@@ -88,8 +123,10 @@ LIVE_ELEMENT_CODES = {
 }
 # FAOSTAT QCL items and elements of live animals that produce eggs or milk.
 LIVE_PRODUCING_ANIMALS = {
-    "laying_hens": ("00001062", {"005313": "total", "5313pc": "per_capita"}),  # 'Eggs from hens', 'Laying'.
-    "milk_cattle": ("00000882", {"005318": "total", "5318pc": "per_capita"}),  # 'Raw milk of cattle', 'Milk Animals'.
+    # 'Eggs from hens', 'Laying'.
+    "laying_hens": ("00001062", {"005313": "total", "5313pc": "per_capita"}),
+    # 'Raw milk of cattle', 'Milk Animals'.
+    "milk_cattle": ("00000882", {"005318": "total", "5318pc": "per_capita"}),
 }
 
 # Land animals shown on their own when stacked. All other land animals are added up as "other_land_animals".
@@ -187,8 +224,6 @@ def prepare_consumption(tb_consumption: Table) -> Table:
         tables.append(tb.assign(**{"per_capita": per_capita}).dropna(subset=[new_column]))
     tb = pr.concat(tables, ignore_index=True)
     tb["animal"] = tb["animal"].astype(str).map(underscore)
-    # Poultry is not included, since it is mostly chickens.
-    tb = tb[tb["animal"] != "poultry"].reset_index(drop=True)
     tb = tb.assign(**{"metric": "animals_killed_for_consumption", "estimate": ESTIMATE_NOT_APPLICABLE})
 
     return add_other_land_animals(tb[["country", "year"] + DIMENSIONS + [column, f"{column}_per_capita"]], column)
