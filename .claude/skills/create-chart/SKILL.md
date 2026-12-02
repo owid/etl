@@ -474,8 +474,10 @@ stale or ends up contradicting it. Keep in the MDim config only what can't live 
 
 Inheritance is from `grapher_config` only — there is no fallback to the indicator
 `title`/`description_short`/`display.name`. What moves to garden becomes the indicator's default
-everywhere, so check its other charts first (`/edit-faust-metadata`'s blast radius): a chart that sets the
-field itself, or has `isInheritanceEnabled` off, keeps its own; any other chart picks the change up. Rebuild
+everywhere, so check its other charts first (`/edit-faust-metadata`'s blast radius). A `grapher_config`
+field reaches only a chart whose single y-indicator it is, with `isInheritanceEnabled` on and without the
+field set in the chart itself; a chart with several y-indicators, a scatter, or one using the indicator only
+as x, color or size keeps its own. Its `display` reaches every chart that shows it. Rebuild
 the grapher step, then compare the resolved per-view config (`multi_dim_x_chart_configs` → `chart_configs`)
 and each line's display between the branch's staging DB and the base branch's.
 
