@@ -269,7 +269,7 @@ def add_descriptions_from_producer(
 
 
 def add_descriptions_processing(tb: Table, sources: dict[str, tuple[Table, str]]) -> None:
-    # pr.concat drops description_processing, so take it from the column each indicator comes from.
+    # pr.merge and pr.concat drop description_processing, so take it from the column each indicator comes from.
     for column, (tb_source, source_column) in sources.items():
         for suffix in ["", "_per_capita"]:
             description = tb_source[f"{source_column}{suffix}"].metadata.description_processing

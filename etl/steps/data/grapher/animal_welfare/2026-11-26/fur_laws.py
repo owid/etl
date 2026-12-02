@@ -14,9 +14,6 @@ from etl.helpers import PathFinder
 # Get paths and naming conventions for current step.
 paths = PathFinder(__file__)
 
-# Get current year from this step's version.
-CURRENT_YEAR = int(paths.version.split("-")[0])
-
 # Fur farming statuses whose year is the year of a ban (or a phase-out).
 # NOTE: The data has a single effective year per country. For a country with no fur farms but a ban on fur trading
 # (Israel), that year is the year of the ban on fur trading, so it is not added to the fur farming status.
