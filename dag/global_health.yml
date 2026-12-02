@@ -636,6 +636,56 @@ steps:
   viz://chart/ihme_gbd/latest/death_rates_from_unsafe_water_sources_gbd:
     - data-private://grapher/ihme_gbd/2026-02-07/gbd_risk_deaths
 
+  # Risk factors · behavior and metabolism.
+  viz://chart/ihme_gbd/latest/rate_of_premature_deaths_due_to_alcohol:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_risk_deaths
+  viz://chart/ihme_gbd/latest/deaths_due_to_alcohol_use:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_risk_deaths
+  viz://chart/ihme_gbd/latest/rate_of_premature_deaths_due_to_alcohol_gbd:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_risk_deaths
+  viz://chart/ihme_gbd/latest/deaths_due_to_drug_use:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_risk_deaths
+  viz://chart/ihme_gbd/latest/death_rates_from_drug_use:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_risk_deaths
+  viz://chart/ihme_gbd/latest/death_rates_from_drug_use_gbd:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_risk_deaths
+  viz://chart/ihme_gbd/latest/deaths_due_to_high_blood_pressure:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_risk_deaths
+  viz://chart/ihme_gbd/latest/death_rates_from_high_blood_pressure:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_risk_deaths
+  viz://chart/ihme_gbd/latest/death_rates_from_high_blood_pressure_gbd:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_risk_deaths
+  viz://chart/ihme_gbd/latest/deaths_due_to_high_blood_sugar:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_risk_deaths
+  viz://chart/ihme_gbd/latest/death_rates_from_high_blood_sugar:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_risk_deaths
+  viz://chart/ihme_gbd/latest/death_rates_from_high_blood_sugar_gbd:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_risk_deaths
+  viz://chart/ihme_gbd/latest/deaths_due_to_low_physical_activity:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_risk_deaths
+  viz://chart/ihme_gbd/latest/death_rates_due_to_low_physical_activity:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_risk_deaths
+  viz://chart/ihme_gbd/latest/death_rates_due_to_low_physical_activity_gbd:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_risk_deaths
+  viz://chart/ihme_gbd/latest/death_rate_from_obesity:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_risk_deaths
+  viz://chart/ihme_gbd/latest/death_rate_from_obesity_gbd:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_risk_deaths
+  viz://chart/ihme_gbd/latest/deaths_due_to_obesity:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_risk_deaths
+  viz://chart/ihme_gbd/latest/number_of_deaths_from_tobacco_smoking:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_risk_deaths
+  viz://chart/ihme_gbd/latest/death_rate_smoking:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_risk_deaths
+  viz://chart/ihme_gbd/latest/death_rate_from_smoking:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_risk_deaths
+  viz://chart/ihme_gbd/latest/deaths_due_to_unsafe_sex:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_risk_deaths
+  viz://chart/ihme_gbd/latest/death_rates_from_unsafe_sex:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_risk_deaths
+  viz://chart/ihme_gbd/latest/death_rates_from_unsafe_sex_gbd:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_risk_deaths
+
   # The explorer.
   viz://chart/health/latest/global_health:
     - viz://chart/un/latest/child_mortality_igme
@@ -931,4 +981,28 @@ steps:
     - viz://chart/ihme_gbd/latest/death_rates_unsafe_water
     - viz://chart/ihme_gbd/latest/deaths_due_to_unsafe_water_sources
     - viz://chart/ihme_gbd/latest/death_rates_from_unsafe_water_sources_gbd
+    - viz://chart/ihme_gbd/latest/rate_of_premature_deaths_due_to_alcohol
+    - viz://chart/ihme_gbd/latest/deaths_due_to_alcohol_use
+    - viz://chart/ihme_gbd/latest/rate_of_premature_deaths_due_to_alcohol_gbd
+    - viz://chart/ihme_gbd/latest/deaths_due_to_drug_use
+    - viz://chart/ihme_gbd/latest/death_rates_from_drug_use
+    - viz://chart/ihme_gbd/latest/death_rates_from_drug_use_gbd
+    - viz://chart/ihme_gbd/latest/deaths_due_to_high_blood_pressure
+    - viz://chart/ihme_gbd/latest/death_rates_from_high_blood_pressure
+    - viz://chart/ihme_gbd/latest/death_rates_from_high_blood_pressure_gbd
+    - viz://chart/ihme_gbd/latest/deaths_due_to_high_blood_sugar
+    - viz://chart/ihme_gbd/latest/death_rates_from_high_blood_sugar
+    - viz://chart/ihme_gbd/latest/death_rates_from_high_blood_sugar_gbd
+    - viz://chart/ihme_gbd/latest/deaths_due_to_low_physical_activity
+    - viz://chart/ihme_gbd/latest/death_rates_due_to_low_physical_activity
+    - viz://chart/ihme_gbd/latest/death_rates_due_to_low_physical_activity_gbd
+    - viz://chart/ihme_gbd/latest/death_rate_from_obesity
+    - viz://chart/ihme_gbd/latest/death_rate_from_obesity_gbd
+    - viz://chart/ihme_gbd/latest/deaths_due_to_obesity
+    - viz://chart/ihme_gbd/latest/number_of_deaths_from_tobacco_smoking
+    - viz://chart/ihme_gbd/latest/death_rate_smoking
+    - viz://chart/ihme_gbd/latest/death_rate_from_smoking
+    - viz://chart/ihme_gbd/latest/deaths_due_to_unsafe_sex
+    - viz://chart/ihme_gbd/latest/death_rates_from_unsafe_sex
+    - viz://chart/ihme_gbd/latest/death_rates_from_unsafe_sex_gbd
     - viz://chart/war/latest/deaths_in_armed_conflicts_by_country

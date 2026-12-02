@@ -1,0 +1,43 @@
+chart_config_id: 0191b6c7-504a-75e6-901a-401df682f737
+grapher_schema: "012"
+slug: deaths-due-to-unsafe-sex
+topic_tags:
+  - "Causes of Death"
+  - "HIV/AIDS"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "OrRd"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 1000
+            - 3000
+            - 10000
+            - 30000
+            - 100000
+            - 300000
+      tab: "map"
+      title: "Deaths due to unsafe sex"
+      yAxis:
+        min: 0
+      maxTime: 2021
+      subtitle: "Estimated annual number of deaths attributed to [unsafe sex](#dod:unsafe_sex). Unsafe sex is defined as the risk of disease due to sexual transmission. Unsafe sex is an important risk factor in cervical cancer, HIV and sexually-transmitted infections."
+      hasMapTab: true
+      originUrl: "/causes-of-death"
+      selectedEntityNames:
+        - "World"
+        - "Low-income countries"
+        - "High-income countries"
+        - "Lower-middle-income countries"
+        - "Upper-middle-income countries"
+      hideAnnotationFieldsInTitle:
+        time: true
+    indicators:
+      y:
+        - catalogPath: "gbd_risk_deaths#value__metric_number__measure_deaths__rei_unsafe_sex__age_all_ages__cause_all_causes"
+          display:
+            roundingMode: "significantFigures"

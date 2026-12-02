@@ -1,0 +1,34 @@
+chart_config_id: 0191b6c7-5048-7c7f-992b-dad842edad0d
+grapher_schema: "012"
+slug: deaths-due-to-high-blood-sugar
+topic_tags:
+  - "Burden of Disease"
+  - "Causes of Death"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "OrRd"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 10000
+            - 30000
+            - 100000
+            - 300000
+            - 1000000
+            - 3000000
+      tab: "map"
+      title: "Deaths due to high blood sugar"
+      yAxis:
+        min: 0
+      subtitle: "Estimated annual number of deaths attributed to [high blood sugar](#dod:hyperglycaemia)."
+      hasMapTab: true
+      originUrl: "/causes-of-death"
+      selectedEntityNames:
+        - "World"
+    indicators:
+      y:
+        - catalogPath: "gbd_risk_deaths#value__metric_number__measure_deaths__rei_high_fasting_plasma_glucose__age_all_ages__cause_all_causes"

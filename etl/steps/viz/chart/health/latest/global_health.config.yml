@@ -2143,3 +2143,147 @@ chart_views:
       indicator: unsafe_water
       metric: death_rate
       source: ihme
+  - chart: rate_of_premature_deaths_due_to_alcohol
+    dimensions:
+      health_area: risk_factors
+      indicator: alcohol_use
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: deaths_due_to_alcohol_use
+    dimensions:
+      health_area: risk_factors
+      indicator: alcohol_use
+      metric: number_of_deaths
+      source: ihme
+  - chart: rate_of_premature_deaths_due_to_alcohol_gbd
+    dimensions:
+      health_area: risk_factors
+      indicator: alcohol_use
+      metric: death_rate
+      source: ihme
+  - chart: deaths_due_to_drug_use
+    dimensions:
+      health_area: risk_factors
+      indicator: drug_use
+      metric: number_of_deaths
+      source: ihme
+  - chart: death_rates_from_drug_use
+    dimensions:
+      health_area: risk_factors
+      indicator: drug_use
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: death_rates_from_drug_use_gbd
+    dimensions:
+      health_area: risk_factors
+      indicator: drug_use
+      metric: death_rate
+      source: ihme
+  - chart: deaths_due_to_high_blood_pressure
+    dimensions:
+      health_area: risk_factors
+      indicator: high_blood_pressure
+      metric: number_of_deaths
+      source: ihme
+  - chart: death_rates_from_high_blood_pressure
+    dimensions:
+      health_area: risk_factors
+      indicator: high_blood_pressure
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: death_rates_from_high_blood_pressure_gbd
+    dimensions:
+      health_area: risk_factors
+      indicator: high_blood_pressure
+      metric: death_rate
+      source: ihme
+  - chart: deaths_due_to_high_blood_sugar
+    dimensions:
+      health_area: risk_factors
+      indicator: high_blood_sugar
+      metric: number_of_deaths
+      source: ihme
+  - chart: death_rates_from_high_blood_sugar
+    dimensions:
+      health_area: risk_factors
+      indicator: high_blood_sugar
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: death_rates_from_high_blood_sugar_gbd
+    dimensions:
+      health_area: risk_factors
+      indicator: high_blood_sugar
+      metric: death_rate
+      source: ihme
+  - chart: deaths_due_to_low_physical_activity
+    dimensions:
+      health_area: risk_factors
+      indicator: low_physical_activity
+      metric: number_of_deaths
+      source: ihme
+  - chart: death_rates_due_to_low_physical_activity
+    dimensions:
+      health_area: risk_factors
+      indicator: low_physical_activity
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: death_rates_due_to_low_physical_activity_gbd
+    dimensions:
+      health_area: risk_factors
+      indicator: low_physical_activity
+      metric: death_rate
+      source: ihme
+  - chart: death_rate_from_obesity
+    dimensions:
+      health_area: risk_factors
+      indicator: obesity
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: death_rate_from_obesity_gbd
+    dimensions:
+      health_area: risk_factors
+      indicator: obesity
+      metric: death_rate
+      source: ihme
+  - chart: deaths_due_to_obesity
+    dimensions:
+      health_area: risk_factors
+      indicator: obesity
+      metric: number_of_deaths
+      source: ihme
+  - chart: number_of_deaths_from_tobacco_smoking
+    dimensions:
+      health_area: risk_factors
+      indicator: smoking
+      metric: number_of_deaths
+      source: ihme
+  - chart: death_rate_smoking
+    dimensions:
+      health_area: risk_factors
+      indicator: smoking
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: death_rate_from_smoking
+    dimensions:
+      health_area: risk_factors
+      indicator: smoking
+      metric: death_rate
+      source: ihme
+  - chart: deaths_due_to_unsafe_sex
+    dimensions:
+      health_area: risk_factors
+      indicator: unsafe_sex
+      metric: number_of_deaths
+      source: ihme
+  - chart: death_rates_from_unsafe_sex
+    dimensions:
+      health_area: risk_factors
+      indicator: unsafe_sex
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: death_rates_from_unsafe_sex_gbd
+    dimensions:
+      health_area: risk_factors
+      indicator: unsafe_sex
+      metric: death_rate
+      source: ihme
