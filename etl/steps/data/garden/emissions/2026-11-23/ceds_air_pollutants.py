@@ -839,6 +839,8 @@ def run() -> None:
         f"Subsectors have been mapped into broader sectors as follows (using CEDS codes):\n{mapping_codes}\n\n"
         "We remove NMVOC emissions from international shipping before 1960, because the source has no emissions from oil tanker loading before that year. "
         "World totals include emissions that cannot be assigned to any country."
+        # NOTE: CEDS v_2024_07_08 recorded US black and organic carbon from commercial cooking under oil tanker loading (CEDS issue #54); v_2025_03_18 moved them to 2L_Other-process-emissions (Industry).
+        '<% if pollutant == "BC" or pollutant == "OC" %> In a previous release, black carbon and organic carbon emissions from commercial cooking were recorded under “International shipping”. The producer has fixed this in this version.<% endif %>'
     )
     for column in ["emissions", "emissions_per_capita"]:
         tb[column].metadata.description_processing = description_processing
