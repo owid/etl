@@ -128,9 +128,6 @@ views:
             name: ""
     config:
       <<: *by_year_country
-      title: Gender of the chief executive
-      subtitle: '"Chief executive" is defined here as the head of state or the head of government, whoever has more power over the appointment and dismissal of cabinet ministers.'
-      note: Recorded on December 31 of each year.
 
   - dimensions:
       leader: chief_executive
@@ -141,8 +138,6 @@ views:
         - catalogPath: vdem_uni_without_regions#wom_hoe_ever
     config:
       <<: *ever_country
-      title: Country has ever had a woman as chief executive
-      subtitle: 'Denotes whether a country had a woman chief executive at least once since 1789. "Chief executive" is defined here as the head of state or the head of government, whoever has more power over the appointment and dismissal of cabinet ministers.'
 
   - dimensions:
       leader: chief_executive
@@ -212,9 +207,6 @@ views:
             name: ""
     config:
       <<: *by_year_country
-      title: Gender of the head of government
-      subtitle: The head of government is the chief officer of the executive branch of their country, often the prime minister.
-      note: Recorded on December 31 of each year.
 
   - dimensions:
       leader: head_of_government
@@ -225,8 +217,6 @@ views:
         - catalogPath: vdem_uni_without_regions#wom_hog_ever
     config:
       <<: *ever_country
-      title: Country has ever had a woman as head of government
-      subtitle: Denotes whether a country had a woman head of government at least once since 1789. The head of government is the chief officer of the executive branch of their country, often the prime minister.
 
   - dimensions:
       leader: head_of_government
@@ -296,9 +286,6 @@ views:
             name: ""
     config:
       <<: *by_year_country
-      title: Gender of the head of state
-      subtitle: The head of state is the chief public representative of their country, often the president or a constitutional monarch.
-      note: Recorded on December 31 of each year.
 
   - dimensions:
       leader: head_of_state
@@ -309,8 +296,6 @@ views:
         - catalogPath: vdem_uni_without_regions#wom_hos_ever
     config:
       <<: *ever_country
-      title: Country has ever had a woman as head of state
-      subtitle: Denotes whether a country had a woman head of state at least once since 1789. The head of state is the chief public representative of their country, often the president or a constitutional monarch.
 
   - dimensions:
       leader: head_of_state

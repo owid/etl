@@ -547,6 +547,11 @@ tables:
         description_short: |-
           Denotes whether the head of state in office on December 31 is a woman.
         description_key: *description_key_hos_december_31
+        presentation:
+          grapher_config:
+            title: Gender of the head of state
+            subtitle: The head of state is the chief public representative of their country, often the president or a constitutional monarch.
+            note: Recorded on December 31 of each year.
         description_from_producer: |-
           If the head of state is a collective body, provide the gender of the person executing the most effective power over this body, or, if no such person exists, answer if any persons in the body are female.
 
@@ -590,6 +595,10 @@ tables:
         description_short: |-
           Denotes whether a country ever had a woman head of state.
         description_key: *description_key_hos_ever
+        presentation:
+          grapher_config:
+            title: Country has ever had a woman as head of state
+            subtitle: Denotes whether a country had a woman head of state at least once since 1789. The head of state is the chief public representative of their country, often the president or a constitutional monarch.
         description_processing: |-
           We derive this indicator as follows:
 
@@ -656,6 +665,11 @@ tables:
         description_short: |-
           Denotes whether the head of government in office on December 31 is a woman.
         description_key: *description_key_hog_december_31
+        presentation:
+          grapher_config:
+            title: Gender of the head of government
+            subtitle: The head of government is the chief officer of the executive branch of their country, often the prime minister.
+            note: Recorded on December 31 of each year.
         description_from_producer: |-
           Question: What is the gender of the head of government?
 
@@ -688,6 +702,10 @@ tables:
         description_short: |-
           Denotes whether a country ever had a woman head of government.
         description_key: *description_key_hog_ever
+        presentation:
+          grapher_config:
+            title: Country has ever had a woman as head of government
+            subtitle: Denotes whether a country had a woman head of government at least once since 1789. The head of government is the chief officer of the executive branch of their country, often the prime minister.
         description_processing: |-
           We derive this indicator as follows:
 
@@ -757,6 +775,11 @@ tables:
         description_short: |-
           The variable denotes whether the chief executive of government in office on December 31 is a woman.
         description_key: *description_key_hoe_december_31
+        presentation:
+          grapher_config:
+            title: Gender of the chief executive
+            subtitle: '"Chief executive" is defined here as the head of state or the head of government, whoever has more power over the appointment and dismissal of cabinet ministers.'
+            note: Recorded on December 31 of each year.
         description_processing: |-
           Assigns the value based on the gender of the most powerful chief: either Head of state or Head of government.
 
@@ -781,6 +804,10 @@ tables:
         description_short: |-
           Denotes whether a country ever had a woman chief executive.
         description_key: *description_key_hoe_ever
+        presentation:
+          grapher_config:
+            title: Country has ever had a woman as chief executive
+            subtitle: Denotes whether a country had a woman chief executive at least once since 1789. "Chief executive" is defined here as the head of state or the head of government, whoever has more power over the appointment and dismissal of cabinet ministers.
         description_processing: |-
           We derive this indicator as follows:
 
