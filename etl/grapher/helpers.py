@@ -127,10 +127,10 @@ def _yield_wide_table(
                 tab[short_name].metadata, dim_dict, column, dim_names
             )
 
-            # Drop the annotated entities that have no data in this indicator
+            # Drop the annotated entities that have no data in this indicator (its rows without data are already gone)
             meta = tab[short_name].metadata
             if any(annotation.entities for annotation in meta.annotations):
-                entities_with_data = set(tab.index.get_level_values("entityName")[tab[short_name].notna()])
+                entities_with_data = set(tab.index.unique(level="entityName"))
                 meta.annotations = _drop_entities_without_data(meta.annotations, entities_with_data)
 
             # Replace `time_end: latest` with the last time of the indicator's data
@@ -878,8 +878,9 @@ def grapher_checks(ds: catalog.Dataset, warn_title_public: bool = True) -> None:
             raise AssertionError("Table must have columns country and year or date.")
 
         cols_missing_title_public = []
-        # Country and time of each row, built only if a column has annotations
+        # Country and time of each row, and all countries, built only if a column has annotations
         entity_times = None
+        table_entities: set[str] = set()
         for col in tab:
             if col in ("year", "country"):
                 continue
@@ -893,7 +894,8 @@ def grapher_checks(ds: catalog.Dataset, warn_title_public: bool = True) -> None:
             if tab[col].m.annotations:
                 if entity_times is None:
                     entity_times = _entity_times(tab)
-                _validate_annotations(tab, col, entity_times)
+                    table_entities = set(entity_times["country"].unique())
+                _validate_annotations(tab, col, entity_times, table_entities)
 
             # Data Page title uses the following fallback
             # [title_public > grapher_config.title > display.name > title] - [attribution_short] - [title_variant]
@@ -965,7 +967,7 @@ def _entity_times(tab: Table) -> pd.DataFrame:
     return entity_times
 
 
-def _validate_annotations(tab: Table, col: str, entity_times: pd.DataFrame) -> None:
+def _validate_annotations(tab: Table, col: str, entity_times: pd.DataFrame, table_entities: set[str]) -> None:
     """Check that the annotations of a column point to entities in the table, and to years for which they have data.
 
     Annotated entities without data in the column are dropped from its annotations when it is upserted.
@@ -986,7 +988,7 @@ def _validate_annotations(tab: Table, col: str, entity_times: pd.DataFrame) -> N
             f"{annotation.text!r}. If it comes from another dataset this step is built from, set `annotations` in "
             f"this step's metadata, which replaces the inherited ones."
         )
-        unknown = sorted(set(annotation.entities) - set(entity_times["country"]))
+        unknown = sorted(set(annotation.entities) - table_entities)
         assert not unknown, (
             f"Annotation of column `{col}` names entities not in the table {unknown}: {annotation.text!r}"
         )
