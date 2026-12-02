@@ -35,7 +35,6 @@ definitions:
       - For horses, donkeys, mules, camels, other camelids, rabbits, and other rodents, we take the meat supplied and produced from the Supply Utilization Accounts directly, because the Food Balance Sheets group them with processed meat of unknown species.
       - We count imported meat as if it came from the importing country's own animals. So if a country's animals are much bigger or smaller than those of the countries it imports from, its number is too low or too high.
       - We leave out processed meat of unknown species, and meat from game animals.
-      - We follow the method of [van der Laan, Breeman, and Scherer (2024)](https://doi.org/10.3390/ani14111662), "Animal Lives Affected by Meat Consumption Trends in the G20 Countries". They covered the G20 countries and groups of animals, and we extend their method to all countries and to each animal.
   eggs: &eggs
     unit: animals
     short_unit: ''

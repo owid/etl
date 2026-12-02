@@ -20,10 +20,6 @@ All quantities come from FAOSTAT:
 
 A second table does the same for chickens killed in egg production (from our chickens_killed_for_eggs dataset), with
 the eggs supplied and produced from FBS.
-
-This builds on van der Laan, S., Breeman, G., & Scherer, L. (2024). Animal Lives Affected by Meat Consumption Trends in
-the G20 Countries. Animals, 14(11), 1662. https://doi.org/10.3390/ani14111662, extended from the G20 to all
-countries, and from groups of animals to each animal.
 """
 
 from typing import Any
@@ -42,79 +38,155 @@ paths = PathFinder(__file__)
 # Regions to create aggregates for.
 REGIONS = list(geo.REGIONS) + ["World"]
 
-# FBS item code of each group of animals whose supply is split among its animals.
-FBS_GROUPS = {
-    "cattle and buffaloes": "00002731",  # Meat, beef and buffalo.
-    "sheep and goats": "00002732",  # Meat, sheep and goat.
-    "pigs": "00002733",  # Meat, pig.
-    "poultry": "00002734",  # Meat, poultry.
-}
-
-# For each animal: its FBS group (None if its supply comes from SCL directly), its QCL item code (for the animals
-# killed and the meat produced), and its SCL items (for its supply). The animals and their QCL items are those of
+# For each animal: its FBS item code (None if its supply comes from SCL directly), its QCL item code (for the animals
+# killed and the meat produced), and its SCL item codes (for its supply). The animals and their QCL items are those of
 # animals_used_for_food, except game animals, which FAOSTAT does not count.
+# Several animals can share one FBS item (e.g. "Meat, poultry"), whose supply is then split among them.
+# NOTE: The comment above each item code is the name of that item in that dataset.
 ANIMALS: dict[str, dict[str, Any]] = {
     "cattle": {
-        "fbs_group": "cattle and buffaloes",
+        # Meat, beef and buffalo.
+        "fbs_item_code": "00002731",
+        # Meat of cattle with the bone, fresh or chilled.
         "qcl_item_code": "00000867",
-        "scl_items": ["Meat of cattle with the bone, fresh or chilled", "Meat of cattle boneless, fresh or chilled"],
+        "scl_item_codes": [
+            # Meat of cattle with the bone, fresh or chilled.
+            "00000867",
+            # Meat of cattle boneless, fresh or chilled.
+            "00000870",
+        ],
     },
     "buffaloes": {
-        "fbs_group": "cattle and buffaloes",
+        # Meat, beef and buffalo.
+        "fbs_item_code": "00002731",
+        # Meat, buffalo.
         "qcl_item_code": "00000947",
-        "scl_items": ["Meat of buffalo, fresh or chilled"],
+        # Meat of buffalo, fresh or chilled.
+        "scl_item_codes": ["00000947"],
     },
     "sheep": {
-        "fbs_group": "sheep and goats",
+        # Meat, sheep and goat.
+        "fbs_item_code": "00002732",
+        # Meat, lamb and mutton.
         "qcl_item_code": "00000977",
-        "scl_items": ["Meat of sheep, fresh or chilled"],
+        # Meat of sheep, fresh or chilled.
+        "scl_item_codes": ["00000977"],
     },
     "goats": {
-        "fbs_group": "sheep and goats",
+        # Meat, sheep and goat.
+        "fbs_item_code": "00002732",
+        # Meat, goat.
         "qcl_item_code": "00001017",
-        "scl_items": ["Meat of goat, fresh or chilled"],
+        # Meat of goat, fresh or chilled.
+        "scl_item_codes": ["00001017"],
     },
     "pigs": {
-        "fbs_group": "pigs",
+        # Meat, pig.
+        "fbs_item_code": "00002733",
+        # Meat, pig.
         "qcl_item_code": "00001035",
-        "scl_items": ["Meat of pig with the bone, fresh or chilled", "Meat of pig boneless, fresh or chilled"],
+        "scl_item_codes": [
+            # Meat of pig with the bone, fresh or chilled.
+            "00001035",
+            # Meat of pig boneless, fresh or chilled.
+            "00001038",
+        ],
     },
     "chickens": {
-        "fbs_group": "poultry",
+        # Meat, poultry.
+        "fbs_item_code": "00002734",
+        # Meat, chicken.
         "qcl_item_code": "00001058",
-        "scl_items": ["Meat of chickens, fresh or chilled"],
+        # Meat of chickens, fresh or chilled.
+        "scl_item_codes": ["00001058"],
     },
-    "ducks": {"fbs_group": "poultry", "qcl_item_code": "00001069", "scl_items": ["Meat of ducks, fresh or chilled"]},
-    "geese": {"fbs_group": "poultry", "qcl_item_code": "00001073", "scl_items": ["Meat of geese, fresh or chilled"]},
+    "ducks": {
+        # Meat, poultry.
+        "fbs_item_code": "00002734",
+        # Meat, duck.
+        "qcl_item_code": "00001069",
+        # Meat of ducks, fresh or chilled.
+        "scl_item_codes": ["00001069"],
+    },
+    "geese": {
+        # Meat, poultry.
+        "fbs_item_code": "00002734",
+        # Meat, goose and guinea fowl.
+        "qcl_item_code": "00001073",
+        # Meat of geese, fresh or chilled.
+        "scl_item_codes": ["00001073"],
+    },
     "turkeys": {
-        "fbs_group": "poultry",
+        # Meat, poultry.
+        "fbs_item_code": "00002734",
+        # Meat, turkey.
         "qcl_item_code": "00001080",
-        "scl_items": ["Meat of turkeys, fresh or chilled"],
+        # Meat of turkeys, fresh or chilled.
+        "scl_item_codes": ["00001080"],
     },
     "pigeons": {
-        "fbs_group": "poultry",
+        # Meat, poultry.
+        "fbs_item_code": "00002734",
+        # Meat of pigeons and other birds n.e.c., fresh, chilled or frozen.
         "qcl_item_code": "00001089",
-        "scl_items": ["Meat of pigeons and other birds n.e.c., fresh, chilled or frozen"],
+        # Meat of pigeons and other birds n.e.c., fresh, chilled or frozen.
+        "scl_item_codes": ["00001089"],
     },
-    "horses": {"fbs_group": None, "qcl_item_code": "00001097", "scl_items": ["Horse meat, fresh or chilled"]},
-    "donkeys": {"fbs_group": None, "qcl_item_code": "00001108", "scl_items": ["Meat of asses, fresh or chilled"]},
-    "mules": {"fbs_group": None, "qcl_item_code": "00001111", "scl_items": ["Meat of mules, fresh or chilled"]},
-    "camels": {"fbs_group": None, "qcl_item_code": "00001127", "scl_items": ["Meat of camels, fresh or chilled"]},
+    "horses": {
+        "fbs_item_code": None,
+        # Meat, horse.
+        "qcl_item_code": "00001097",
+        # Horse meat, fresh or chilled.
+        "scl_item_codes": ["00001097"],
+    },
+    "donkeys": {
+        "fbs_item_code": None,
+        # Meat, ass.
+        "qcl_item_code": "00001108",
+        # Meat of asses, fresh or chilled.
+        "scl_item_codes": ["00001108"],
+    },
+    "mules": {
+        "fbs_item_code": None,
+        # Meat, mule.
+        "qcl_item_code": "00001111",
+        # Meat of mules, fresh or chilled.
+        "scl_item_codes": ["00001111"],
+    },
+    "camels": {
+        "fbs_item_code": None,
+        # Meat, camel.
+        "qcl_item_code": "00001127",
+        # Meat of camels, fresh or chilled.
+        "scl_item_codes": ["00001127"],
+    },
     # NOTE: SCL has no item for other camelids (llamas and alpacas); their supply is taken as their production.
-    "other camelids": {"fbs_group": None, "qcl_item_code": "00001158", "scl_items": []},
+    "other camelids": {
+        "fbs_item_code": None,
+        # Meat of other domestic camelids, fresh or chilled.
+        "qcl_item_code": "00001158",
+        "scl_item_codes": [],
+    },
     "rabbits": {
-        "fbs_group": None,
+        "fbs_item_code": None,
+        # Meat, rabbit.
         "qcl_item_code": "00001141",
-        "scl_items": ["Meat of rabbits and hares, fresh or chilled"],
+        # Meat of rabbits and hares, fresh or chilled.
+        "scl_item_codes": ["00001141"],
     },
     "other rodents": {
-        "fbs_group": None,
+        "fbs_item_code": None,
+        # Meat of other domestic rodents, fresh or chilled.
         "qcl_item_code": "00001151",
-        "scl_items": ["Meat of other domestic rodents, fresh or chilled"],
+        # Meat of other domestic rodents, fresh or chilled.
+        "scl_item_codes": ["00001151"],
     },
 }
 
-# Groups reported as sums of their animals (pigs is both an animal and an FBS group).
+# FBS item codes of meat.
+FBS_MEAT_ITEM_CODES = sorted({info["fbs_item_code"] for info in ANIMALS.values() if info["fbs_item_code"]})
+
+# Groups reported as sums of their animals (pigs is both an animal and an FBS item).
 GROUPS = {
     "poultry": ["chickens", "ducks", "geese", "turkeys", "pigeons"],
     "all land animals": list(ANIMALS),
@@ -198,8 +270,8 @@ def scale_to_qcl_production(tb: Table, production_column: str, qcl_production_co
 
 
 def warn_on_production_mismatch(tb_fbs: Table) -> None:
-    # Soft signal: list where FBS and QCL disagree on a group's meat production in the latest year, since there the
-    # estimates rest on FBS's share of production supplied to the country, and the two cannot both be right.
+    # Soft signal: list where FBS and QCL disagree on the meat production of an FBS item in the latest year, since
+    # there the estimates rest on FBS's share of production supplied to the country, and the two cannot both be right.
     latest = tb_fbs[
         (tb_fbs["year"] == tb_fbs["year"].max())
         & ~tb_fbs["country"].isin(paths.regions.regions_all)
@@ -208,15 +280,17 @@ def warn_on_production_mismatch(tb_fbs: Table) -> None:
     ratio = latest["fbs_production"] / latest["qcl_production"]
     mismatched = latest[(latest["qcl_production"] > 1e4) & ~ratio.between(0.8, 1.25)]
     if len(mismatched) > 0:
-        listed = ", ".join(f"{row.country} ({row.fbs_group})" for row in mismatched.itertuples())
+        listed = ", ".join(f"{row.country} ({row.fbs_item})" for row in mismatched.itertuples())
         log.warning(f"FBS and QCL meat production differ by over 25% in {latest['year'].max()}: {listed}")
 
 
 def prepare_scl_supply(tb_scl: Table, tb_rates: Table) -> Table:
     """Tonnes of meat of each animal supplied to each country (domestic supply and food), according to SCL."""
-    scl_item_to_animal = {item: animal for animal, info in ANIMALS.items() for item in info["scl_items"]}
-    tb = tb_scl[tb_scl["item"].isin(scl_item_to_animal)].reset_index(drop=True)
-    tb["animal"] = tb["item"].map(scl_item_to_animal)
+    scl_item_code_to_animal = {
+        item_code: animal for animal, info in ANIMALS.items() for item_code in info["scl_item_codes"]
+    }
+    tb = tb_scl[tb_scl["item_code"].isin(scl_item_code_to_animal)].reset_index(drop=True)
+    tb["animal"] = tb["item_code"].map(scl_item_code_to_animal)
     keys = ["country", "year", "animal"]
     # Domestic supply is production + imports - exports - stock variation (as in FBS).
     signs = {SCL_PRODUCTION: 1, SCL_IMPORTS: 1, SCL_EXPORTS: -1, SCL_STOCK_VARIATION: -1}
@@ -266,66 +340,72 @@ def prepare_scl_supply(tb_scl: Table, tb_rates: Table) -> Table:
 
 def prepare_meat_supply(tb_fbsc: Table, tb_scl_supply: Table, tb_rates: Table) -> Table:
     """Tonnes of meat of each animal supplied to each country (domestic supply and food), from SCL's first year."""
-    # Supply and production of each FBS group.
-    fbs_item_code_to_group = {item_code: group for group, item_code in FBS_GROUPS.items()}
+    # Supply and production of each FBS item.
     elements = {**FBS_ELEMENTS, FBS_PRODUCTION: "fbs_production"}
     tb_fbs = tb_fbsc[
-        tb_fbsc["item_code"].isin(fbs_item_code_to_group)
+        tb_fbsc["item_code"].isin(FBS_MEAT_ITEM_CODES)
         & tb_fbsc["element_code"].isin(elements)
         & (tb_fbsc["year"] >= tb_scl_supply["year"].min())
     ].reset_index(drop=True)
-    tb_fbs["fbs_group"] = tb_fbs["item_code"].map(fbs_item_code_to_group)
+    tb_fbs["fbs_item_code"] = tb_fbs["item_code"].astype(str)
+    # The name of each FBS item is only used to list mismatches in production (see warn_on_production_mismatch).
+    tb_fbs["fbs_item"] = tb_fbs["item"].astype(str)
     tb_fbs["element"] = tb_fbs["element_code"].map(elements)
     tb_fbs = tb_fbs.pivot(
-        index=["country", "year", "fbs_group"], columns="element", values="value", join_column_levels_with="_"
+        index=["country", "year", "fbs_item_code", "fbs_item"],
+        columns="element",
+        values="value",
+        join_column_levels_with="_",
     )
     # A few country-years report a negative supply, because FAOSTAT's exports exceed production plus imports minus
     # stock variation. A negative supply cannot be turned into a number of animals.
     for column in FBS_ELEMENTS.values():
         tb_fbs.loc[tb_fbs[column] < 0, column] = float("nan")
 
-    # Scale each group's supply by QCL production / FBS production (see scale_to_qcl_production).
-    animal_to_group = {animal: info["fbs_group"] for animal, info in ANIMALS.items() if info["fbs_group"]}
-    tb_qcl_production = tb_rates[tb_rates["animal"].isin(animal_to_group)].reset_index(drop=True)
-    tb_qcl_production["fbs_group"] = tb_qcl_production["animal"].map(animal_to_group)
-    tb_qcl_production = tb_qcl_production.groupby(["country", "year", "fbs_group"], observed=True, as_index=False).agg(
-        {"production": lambda values: values.sum(min_count=1)}
-    )
+    # Scale the supply of each FBS item by QCL production / FBS production (see scale_to_qcl_production).
+    animal_to_fbs_item_code = {
+        animal: info["fbs_item_code"] for animal, info in ANIMALS.items() if info["fbs_item_code"]
+    }
+    tb_qcl_production = tb_rates[tb_rates["animal"].isin(animal_to_fbs_item_code)].reset_index(drop=True)
+    tb_qcl_production["fbs_item_code"] = tb_qcl_production["animal"].map(animal_to_fbs_item_code)
+    tb_qcl_production = tb_qcl_production.groupby(
+        ["country", "year", "fbs_item_code"], observed=True, as_index=False
+    ).agg({"production": lambda values: values.sum(min_count=1)})
     tb_fbs = pr.merge(
         tb_fbs,
         tb_qcl_production.rename(columns={"production": "qcl_production"}),
-        on=["country", "year", "fbs_group"],
+        on=["country", "year", "fbs_item_code"],
         how="left",
     )
     warn_on_production_mismatch(tb_fbs=tb_fbs)
     tb_fbs = scale_to_qcl_production(
         tb=tb_fbs, production_column="fbs_production", qcl_production_column="qcl_production"
     )
-    tb_fbs = tb_fbs.drop(columns=["fbs_production", "qcl_production"], errors="raise")
+    tb_fbs = tb_fbs.drop(columns=["fbs_item", "fbs_production", "qcl_production"], errors="raise")
 
-    # Share of each animal in the domestic supply of its group, according to SCL.
-    tb_shares = tb_scl_supply[tb_scl_supply["animal"].isin(animal_to_group)][
+    # Share of each animal in the domestic supply of its FBS item, according to SCL.
+    tb_shares = tb_scl_supply[tb_scl_supply["animal"].isin(animal_to_fbs_item_code)][
         ["country", "year", "animal", "killed_for_domestic_supply"]
     ].reset_index(drop=True)
-    tb_shares["fbs_group"] = tb_shares["animal"].map(animal_to_group)
-    group_supply = tb_shares.groupby(["country", "year", "fbs_group"], observed=True)[
+    tb_shares["fbs_item_code"] = tb_shares["animal"].map(animal_to_fbs_item_code)
+    item_supply = tb_shares.groupby(["country", "year", "fbs_item_code"], observed=True)[
         "killed_for_domestic_supply"
     ].transform("sum")
-    tb_shares["share"] = tb_shares["killed_for_domestic_supply"] / group_supply.replace(0, float("nan"))
+    tb_shares["share"] = tb_shares["killed_for_domestic_supply"] / item_supply.replace(0, float("nan"))
 
-    # Split each group's FBS supply into its animals.
+    # Split the supply of each FBS item into its animals.
     tb = pr.merge(
-        tb_shares[["country", "year", "animal", "fbs_group", "share"]],
+        tb_shares[["country", "year", "animal", "fbs_item_code", "share"]],
         tb_fbs,
-        on=["country", "year", "fbs_group"],
+        on=["country", "year", "fbs_item_code"],
         how="inner",
     )
     for column in FBS_ELEMENTS.values():
         tb[column] = tb[column] * tb["share"]
-    tb = tb.drop(columns=["fbs_group", "share"], errors="raise")
+    tb = tb.drop(columns=["fbs_item_code", "share"], errors="raise")
 
-    # Animals outside the FBS groups take their supply from SCL directly.
-    tb_others = tb_scl_supply[~tb_scl_supply["animal"].isin(animal_to_group)].reset_index(drop=True)
+    # Animals with no FBS item take their supply from SCL directly.
+    tb_others = tb_scl_supply[~tb_scl_supply["animal"].isin(animal_to_fbs_item_code)].reset_index(drop=True)
     tb = pr.concat([tb, tb_others], ignore_index=True)
 
     return tb
@@ -394,18 +474,20 @@ def sanity_check_chickens_killed_for_eggs(tb: Table) -> None:
 
 
 def sanity_check_inputs(tb_fbsc: Table, tb_scl: Table, tb_qcl: Table) -> None:
-    tb_meat = tb_fbsc[tb_fbsc["item_code"].isin(FBS_GROUPS.values()) & tb_fbsc["element_code"].isin(FBS_ELEMENTS)]
+    tb_meat = tb_fbsc[tb_fbsc["item_code"].isin(FBS_MEAT_ITEM_CODES) & tb_fbsc["element_code"].isin(FBS_ELEMENTS)]
     assert set(tb_meat["unit"]) == {"tonnes"}, "Unexpected units in FAOSTAT FBS meat supply."
     tb_eggs = tb_fbsc[
         (tb_fbsc["item_code"] == FBS_EGGS) & tb_fbsc["element_code"].isin([*FBS_ELEMENTS, FBS_PRODUCTION])
     ]
     assert set(tb_eggs["unit"]) == {"tonnes"}, "Unexpected units in FAOSTAT FBS egg supply or production."
-    scl_items = {item for info in ANIMALS.values() for item in info["scl_items"]}
-    error = f"SCL items not found: {scl_items - set(tb_scl['item'])}"
-    assert scl_items <= set(tb_scl["item"]), error
+    scl_item_codes = {item_code for info in ANIMALS.values() for item_code in info["scl_item_codes"]}
+    error = f"SCL items not found: {scl_item_codes - set(tb_scl['item_code'])}"
+    assert scl_item_codes <= set(tb_scl["item_code"]), error
     error = "Unexpected units in SCL."
     assert set(
-        tb_scl[tb_scl["item"].isin(scl_items) & tb_scl["element_code"].isin([SCL_PRODUCTION, SCL_FOOD])]["unit"]
+        tb_scl[tb_scl["item_code"].isin(scl_item_codes) & tb_scl["element_code"].isin([SCL_PRODUCTION, SCL_FOOD])][
+            "unit"
+        ]
     ) == {"Tonnes"}, error
     qcl_item_codes = {info["qcl_item_code"] for info in ANIMALS.values()}
     error = f"QCL items not found: {qcl_item_codes - set(tb_qcl['item_code'])}"
@@ -416,7 +498,7 @@ def sanity_check_inputs(tb_fbsc: Table, tb_scl: Table, tb_qcl: Table) -> None:
     fbs_countries = set(
         tb_fbsc[
             (tb_fbsc["year"] >= first_year)
-            & tb_fbsc["item_code"].isin(FBS_GROUPS.values())
+            & tb_fbsc["item_code"].isin(FBS_MEAT_ITEM_CODES)
             & (tb_fbsc["element_code"] == "005301")
         ]["country"]
     )
