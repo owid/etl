@@ -348,6 +348,68 @@ steps:
   viz://chart/who/latest/death_rate_from_tuberculosis_ghe:
     - data://grapher/who/2024-07-30/ghe
 
+  # Injuries · IHME.
+  viz://chart/ihme_gbd/latest/deaths_from_conflict_and_terrorism:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+    - data://grapher/regions/2023-01-01/regions
+  viz://chart/ihme_gbd/latest/deaths_conflict_terrorism_per_100000:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+    - data://grapher/regions/2023-01-01/regions
+  viz://chart/ihme_gbd/latest/death_rates_from_conflict_and_terrorism_gbd:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+    - data://grapher/regions/2023-01-01/regions
+  viz://chart/ihme_gbd/latest/drowning_death_rates:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/death_rate_from_drowning:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/deaths_from_drowning:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/death_rate_from_falls_gbd:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/deaths_from_falls_gbd:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/death_rate_from_falls_gbd_rate:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/fire_death_rates:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/deaths_from_fires_and_burns:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/death_rate_from_fires_and_burns_ihme:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/homicide_rate:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+    - data://grapher/regions/2023-01-01/regions
+  viz://chart/ihme_gbd/latest/homicides_ihme:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+    - data://grapher/regions/2023-01-01/regions
+  viz://chart/ihme_gbd/latest/homicide_rate_age_standardized:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+    - data://grapher/regions/2023-01-01/regions
+  viz://chart/ihme_gbd/latest/natural_disaster_deaths_ihme:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/death_rates_from_disasters:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/death_rate_from_natural_disasters_gbd:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/deaths_from_poisoning:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/death_rate_from_poisoning:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/death_rate_from_poisoning_gbd:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/death_rates_road_incidents:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/death_rate_from_road_accidents:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/number_of_deaths_from_road_injuries:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/suicide_death_rates:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/number_suicide_deaths:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/death_rate_from_suicides:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+
   # The explorer.
   viz://chart/health/latest/global_health:
     - viz://chart/un/latest/child_mortality_igme
@@ -511,3 +573,30 @@ steps:
     - viz://chart/tuberculosis/latest/incidence_of_tuberculosis_sdgs
     - viz://chart/who/latest/number_of_deaths_from_tuberculosis_ghe
     - viz://chart/who/latest/death_rate_from_tuberculosis_ghe
+    - viz://chart/ihme_gbd/latest/deaths_from_conflict_and_terrorism
+    - viz://chart/ihme_gbd/latest/deaths_conflict_terrorism_per_100000
+    - viz://chart/ihme_gbd/latest/death_rates_from_conflict_and_terrorism_gbd
+    - viz://chart/ihme_gbd/latest/drowning_death_rates
+    - viz://chart/ihme_gbd/latest/death_rate_from_drowning
+    - viz://chart/ihme_gbd/latest/deaths_from_drowning
+    - viz://chart/ihme_gbd/latest/death_rate_from_falls_gbd
+    - viz://chart/ihme_gbd/latest/deaths_from_falls_gbd
+    - viz://chart/ihme_gbd/latest/death_rate_from_falls_gbd_rate
+    - viz://chart/ihme_gbd/latest/fire_death_rates
+    - viz://chart/ihme_gbd/latest/deaths_from_fires_and_burns
+    - viz://chart/ihme_gbd/latest/death_rate_from_fires_and_burns_ihme
+    - viz://chart/ihme_gbd/latest/homicide_rate
+    - viz://chart/ihme_gbd/latest/homicides_ihme
+    - viz://chart/ihme_gbd/latest/homicide_rate_age_standardized
+    - viz://chart/ihme_gbd/latest/natural_disaster_deaths_ihme
+    - viz://chart/ihme_gbd/latest/death_rates_from_disasters
+    - viz://chart/ihme_gbd/latest/death_rate_from_natural_disasters_gbd
+    - viz://chart/ihme_gbd/latest/deaths_from_poisoning
+    - viz://chart/ihme_gbd/latest/death_rate_from_poisoning
+    - viz://chart/ihme_gbd/latest/death_rate_from_poisoning_gbd
+    - viz://chart/ihme_gbd/latest/death_rates_road_incidents
+    - viz://chart/ihme_gbd/latest/death_rate_from_road_accidents
+    - viz://chart/ihme_gbd/latest/number_of_deaths_from_road_injuries
+    - viz://chart/ihme_gbd/latest/suicide_death_rates
+    - viz://chart/ihme_gbd/latest/number_suicide_deaths
+    - viz://chart/ihme_gbd/latest/death_rate_from_suicides
