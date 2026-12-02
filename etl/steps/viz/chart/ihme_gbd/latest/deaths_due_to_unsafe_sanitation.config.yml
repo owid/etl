@@ -1,0 +1,43 @@
+chart_config_id: 0191b6c7-503e-7de7-8b02-b5708ac291f4
+grapher_schema: "012"
+slug: deaths-due-to-unsafe-sanitation
+topic_tags:
+  - "Clean Water & Sanitation"
+  - "Diarrheal Diseases"
+  - "Sanitation"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "BuPu"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 10
+            - 100
+            - 1000
+            - 10000
+            - 100000
+            - 1000000
+      tab: "map"
+      title: "Deaths attributed to unsafe sanitation"
+      yAxis:
+        min: 0
+      subtitle: "Estimated annual number of deaths attributed to [unsafe sanitation](#dod:unsafe_sanitation). Here the attributable burden is the number of deaths that would no longer occur if the entire population had access to high-quality piped water."
+      hasMapTab: true
+      originUrl: "/hygiene"
+      selectedEntityNames:
+        - "South Asia (WB)"
+        - "North America (WB)"
+        - "Sub-Saharan Africa (WB)"
+        - "East Asia and Pacific (WB)"
+        - "Latin America and Caribbean (WB)"
+        - "Middle East and North Africa (WB)"
+        - "Europe and Central Asia (WB)"
+      hideAnnotationFieldsInTitle:
+        time: true
+    indicators:
+      y:
+        - catalogPath: "gbd_risk_deaths#value__metric_number__measure_deaths__rei_unsafe_sanitation__age_all_ages__cause_all_causes"

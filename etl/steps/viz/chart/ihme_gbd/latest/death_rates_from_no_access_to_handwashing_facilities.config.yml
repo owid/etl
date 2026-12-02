@@ -1,0 +1,45 @@
+chart_config_id: 0191b6c7-50cc-79f4-864c-e7c58fac1f1c
+grapher_schema: "012"
+slug: death-rates-from-no-access-to-handwashing-facilities
+topic_tags:
+  - "Clean Water & Sanitation"
+  - "Diarrheal Diseases"
+  - "Hygiene"
+  - "Sanitation"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "OrRd"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 1
+            - 3
+            - 10
+            - 30
+            - 100
+            - -1
+      tab: "map"
+      note: "To allow for comparisons between countries and over time, this metric is [age-standardized](#dod:age_standardized)."
+      title: "Rate of deaths attributed to no access to handwashing facilities"
+      yAxis:
+        min: 0
+      subtitle: "Estimated annual number of deaths attributed to [a lack of access to handwashing](#dod:no_handwashing) facilities per 100,000 people."
+      hasMapTab: true
+      originUrl: "/hygiene"
+      variantName: "IHME, age-standardized"
+      selectedEntityNames:
+        - "China"
+        - "India"
+        - "Indonesia"
+        - "Brazil"
+        - "Russia"
+        - "United States"
+      hideAnnotationFieldsInTitle:
+        time: true
+    indicators:
+      y:
+        - "gbd_risk_deaths#value__metric_rate__measure_deaths__rei_no_access_to_handwashing_facility__age_age_standardized__cause_all_causes"

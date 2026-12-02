@@ -588,6 +588,54 @@ steps:
   viz://chart/who/latest/death_rate_from_strokes_who:
     - data://grapher/who/2024-07-30/ghe
 
+  # Risk factors · environment and sanitation.
+  viz://chart/ihme_gbd/latest/death_rate_from_air_pollution_per_100000:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_risk_deaths
+  viz://chart/ihme_gbd/latest/air_pollution_deaths_country:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_risk_deaths
+  viz://chart/ihme_gbd/latest/absolute_number_of_deaths_from_household_air_pollution:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_risk_deaths
+  viz://chart/ihme_gbd/latest/death_rate_by_source_from_indoor_air_pollution:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_risk_deaths
+  viz://chart/ihme_gbd/latest/death_rates_from_indoor_air_pollution_gbd:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_risk_deaths
+  viz://chart/ihme_gbd/latest/death_rates_no_handwashing:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_risk_deaths
+  viz://chart/ihme_gbd/latest/deaths_due_to_lack_of_access_to_hand_washing_facilities:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_risk_deaths
+  viz://chart/ihme_gbd/latest/death_rates_from_no_access_to_handwashing_facilities:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_risk_deaths
+  viz://chart/ihme_gbd/latest/deaths_from_ozone_pollution:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_risk_deaths
+  viz://chart/ihme_gbd/latest/death_rate_from_ozone_pollution:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_risk_deaths
+  viz://chart/ihme_gbd/latest/death_rate_from_ozone_pollution_gbd:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_risk_deaths
+  viz://chart/ihme_gbd/latest/outdoor_pollution_death_rate:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_risk_deaths
+  viz://chart/ihme_gbd/latest/absolute_number_of_deaths_from_outdoor_air_pollution:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_risk_deaths
+  viz://chart/ihme_gbd/latest/death_rate_from_ambient_particulate_air_pollution:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_risk_deaths
+  viz://chart/ihme_gbd/latest/deaths_from_secondhand_smoke:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_risk_deaths
+  viz://chart/ihme_gbd/latest/death_rate_from_secondhand_smoke:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_risk_deaths
+  viz://chart/ihme_gbd/latest/death_rate_from_secondhand_smoke_gbd:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_risk_deaths
+  viz://chart/ihme_gbd/latest/death_rate_from_unsafe_sanitation:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_risk_deaths
+  viz://chart/ihme_gbd/latest/deaths_due_to_unsafe_sanitation:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_risk_deaths
+  viz://chart/ihme_gbd/latest/death_rate_from_unsafe_sanitation_gbd:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_risk_deaths
+  viz://chart/ihme_gbd/latest/death_rates_unsafe_water:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_risk_deaths
+  viz://chart/ihme_gbd/latest/deaths_due_to_unsafe_water_sources:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_risk_deaths
+  viz://chart/ihme_gbd/latest/death_rates_from_unsafe_water_sources_gbd:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_risk_deaths
+
   # The explorer.
   viz://chart/health/latest/global_health:
     - viz://chart/un/latest/child_mortality_igme
@@ -860,4 +908,27 @@ steps:
     - viz://chart/who/latest/death_rate_from_parkinsons_disease_ghe
     - viz://chart/who/latest/deaths_from_strokes_ghe
     - viz://chart/who/latest/death_rate_from_strokes_who
+    - viz://chart/ihme_gbd/latest/death_rate_from_air_pollution_per_100000
+    - viz://chart/ihme_gbd/latest/air_pollution_deaths_country
+    - viz://chart/ihme_gbd/latest/absolute_number_of_deaths_from_household_air_pollution
+    - viz://chart/ihme_gbd/latest/death_rate_by_source_from_indoor_air_pollution
+    - viz://chart/ihme_gbd/latest/death_rates_from_indoor_air_pollution_gbd
+    - viz://chart/ihme_gbd/latest/death_rates_no_handwashing
+    - viz://chart/ihme_gbd/latest/deaths_due_to_lack_of_access_to_hand_washing_facilities
+    - viz://chart/ihme_gbd/latest/death_rates_from_no_access_to_handwashing_facilities
+    - viz://chart/ihme_gbd/latest/deaths_from_ozone_pollution
+    - viz://chart/ihme_gbd/latest/death_rate_from_ozone_pollution
+    - viz://chart/ihme_gbd/latest/death_rate_from_ozone_pollution_gbd
+    - viz://chart/ihme_gbd/latest/outdoor_pollution_death_rate
+    - viz://chart/ihme_gbd/latest/absolute_number_of_deaths_from_outdoor_air_pollution
+    - viz://chart/ihme_gbd/latest/death_rate_from_ambient_particulate_air_pollution
+    - viz://chart/ihme_gbd/latest/deaths_from_secondhand_smoke
+    - viz://chart/ihme_gbd/latest/death_rate_from_secondhand_smoke
+    - viz://chart/ihme_gbd/latest/death_rate_from_secondhand_smoke_gbd
+    - viz://chart/ihme_gbd/latest/death_rate_from_unsafe_sanitation
+    - viz://chart/ihme_gbd/latest/deaths_due_to_unsafe_sanitation
+    - viz://chart/ihme_gbd/latest/death_rate_from_unsafe_sanitation_gbd
+    - viz://chart/ihme_gbd/latest/death_rates_unsafe_water
+    - viz://chart/ihme_gbd/latest/deaths_due_to_unsafe_water_sources
+    - viz://chart/ihme_gbd/latest/death_rates_from_unsafe_water_sources_gbd
     - viz://chart/war/latest/deaths_in_armed_conflicts_by_country
