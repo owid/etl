@@ -164,7 +164,7 @@ definitions:
       We correct V-Dem's data where it codes a woman as a man:
 
       - Heads of state: Moldova in 2020 (Maia Sandu), Mongolia in 1953 (Sükhbaataryn Yanjmaa), and Switzerland in 2024 (Viola Amherd). V-Dem names the first two women itself, and codes the gender of the Swiss president in every other year.
-      - Head of government: Latvia in 2014–2015 (Laimdota Straujuma), whom V-Dem names itself.
+      - Heads of government: Latvia in 2014–2015 (Laimdota Straujuma), whom V-Dem names itself, and the Philippines in 1986, where V-Dem keeps the outgoing prime minister for the whole year although Corazon Aquino held both offices from March.
       - Collective heads of state with women members and no single member holding the most power, which V-Dem's coding rules count as a woman: the Presidency of Bosnia and Herzegovina in 2022–2025, China in 1968–1971 and 1976–1977, and Sudan's Sovereignty Council in 2019–2020.
     description_only_current: |-
       This indicator is only estimated for countries that V-Dem lists in the most recent year of the data.

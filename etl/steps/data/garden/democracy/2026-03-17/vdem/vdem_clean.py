@@ -207,6 +207,16 @@ def correct_female_flag(tb: Table) -> Table:
         )
         tb.loc[mask, [column, f"{column}_31d"]] = 1
 
+    # Philippines 1986: V-Dem keeps Cesar Virata (prime minister until February) as head of government, but from March Corazon Aquino held both offices. Code her as both, as V-Dem does from 1987: the head-of-government columns are left empty and filled from the head of state downstream.
+    mask = (tb["country"] == "Philippines") & (tb["year"] == 1986)
+    assert (
+        (mask.sum() == 1)
+        and (tb.loc[mask, "v2exhoshog"] == 0).all()
+        and (tb.loc[mask, "v2exnamhog"] == "Cesar Enrique Aguinaldo Virata").all()
+    ), "V-Dem no longer codes Cesar Virata as head of government of the Philippines in 1986: remove the correction."
+    tb.loc[mask, "v2exhoshog"] = 1
+    tb.loc[mask, ["v2exnamhog", "v2exfemhog", "v2exfemhog_31d"]] = None
+
     return tb
 
 
