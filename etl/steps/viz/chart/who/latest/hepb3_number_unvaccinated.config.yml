@@ -1,0 +1,20 @@
+chart_config_id: 0191b6c7-493b-7a46-9b76-901f6571c1fa
+grapher_schema: "012"
+slug: hepb3-number-unvaccinated
+topic_tags:
+  - "Vaccination"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      title: "Number of one-year-olds who are not fully vaccinated against hepatitis B"
+      yAxis:
+        min: 0
+      subtitle: "Number of one-year-olds who haven't received the third dose of the hepatitis B vaccine."
+      originUrl: "/vaccination"
+      hideAnnotationFieldsInTitle:
+        entity: true
+        changeInPrefix: true
+    indicators:
+      y:
+        - "vaccination_coverage#unvaccinated__antigen_hepb3"

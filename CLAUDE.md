@@ -35,8 +35,8 @@ Most recurring work here has a skill that runs it end to end. Reach for it **bef
 | Sketch a small MDim visually, with the real Grapher, and take it to a live MDim (for non-ETL users) | `/sketch-mdim` — uses `/create-chart` for the step itself |
 | Bring admin edits of an ETL-authored chart back into ETL (the admin's "ETL" badge shows it drifted) | `/pull-chart` — wraps `etl chart-pull` |
 | Review a dataset-update PR | `/review-data-pr` |
-| Announce a finished update, internally | `/draft-data-update-slack-post` — the #data-updates-comms Slack form |
-| Announce a finished update, to readers | `/owid-staff:draft-data-update-post` — the "Data update" post on ourworldindata.org/latest; from the `owid-staff` plugin (owid/skills-private), auto-installed here |
+| Announce a finished update, internally | `/draft-data-update-slack-post` — the #data-updates-comms Slack post (a short summary with charts, and the form in its thread) |
+| Announce a finished update, to readers (optional) | `/owid-staff:draft-data-update-post` — the "Data update" post on ourworldindata.org/latest; from the `owid-staff` plugin (owid/skills-private), auto-installed here |
 | Log the analytics reports sent to data producers, and their replies, in the shared Notion log | `/owid-staff:log-producer-interactions` — incremental, from your own Gmail, reports only; from the `owid-staff` plugin (owid/skills-private) |
 | Make a designed static chart in the Charts Figma file, or its Instagram/Reddit version | `/owid-staff:create-figma-chart`, `/owid-staff:create-insta-reddit-chart` — from the `owid-staff` plugin (`owid/skills-private`), auto-installed here via `.claude/settings.json` |
 
@@ -178,6 +178,10 @@ catalog. `✅ No differences found` is itself a result worth reporting.
 ## Git Workflow
 
 **Always use `etl pr`** - never use `git checkout -b` + `gh pr create` manually. `etl pr` carries uncommitted changes onto the new branch: if `git status` shows changes that aren't yours, add `-t` to start in a worktree of its own.
+
+PRs an agent opens must be assigned to the human directing the work. `etl pr` does this by itself under Claude Code (it detects `CLAUDECODE`/`AI_AGENT`); any other agent passes `--auto-assign`.
+
+**Changes spanning etl and owid-grapher share one staging server when both PRs use the same branch name.** `staging-site-<branch>` checks out the etl branch of the same name when one exists, so pick the name explicitly (`etl pr "..." <category> -w <branch>`) to test both together. That covers staging only: on production, merge the owid-grapher PR first when the ETL change depends on its migration.
 
 ```bash
 # 1. Create PR (creates new branch, does NOT commit)

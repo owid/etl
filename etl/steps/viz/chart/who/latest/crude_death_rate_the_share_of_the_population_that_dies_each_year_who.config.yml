@@ -1,0 +1,44 @@
+chart_config_id: 0191b6c7-5074-72f4-9e80-3116890b9d5f
+grapher_schema: "012"
+slug: crude-death-rate-the-share-of-the-population-that-dies-each-year-who
+topic_tags:
+  - "Causes of Death"
+  - "Population Growth"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: OrRd
+          binningStrategy: manual
+          customNumericValues:
+            - 0
+            - 0.3
+            - 0.6
+            - 0.9
+            - 1.2
+            - 1.5
+            - 1.8
+            - 2.1
+      tab: "map"
+      title: "Crude death rate: the share of the population that dies each year"
+      yAxis:
+        min: 0
+      hasMapTab: true
+      originUrl: "/causes-of-death"
+      variantName: "WHO"
+      selectedEntityNames:
+        - "Afghanistan"
+        - "Mexico"
+        - "Bangladesh"
+        - "China"
+    indicators:
+      y:
+        - catalogPath: "ghe#death_rate100k__age_group_allages__sex_both_sexes__cause_all_causes"
+          display:
+            name: "Crude death rate: the share of the population that dies each year"
+            unit: "%"
+            shortUnit: "%"
+            includeInTable: true
+            conversionFactor: 0.001

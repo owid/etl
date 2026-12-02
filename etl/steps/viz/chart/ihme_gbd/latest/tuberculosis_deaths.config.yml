@@ -1,0 +1,47 @@
+chart_config_id: 0191b6c7-4529-7ec9-aa31-da535047909d
+grapher_schema: "012"
+slug: tuberculosis-deaths
+topic_tags:
+  - "Tuberculosis"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "YlOrRd"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 100
+            - 300
+            - 1000
+            - 3000
+            - 10000
+            - 30000
+            - 100000
+            - 300000
+      tab: "map"
+      note: "Data includes tuberculosis deaths in HIV-negative people. Tuberculosis deaths among people with HIV are classified under HIV/AIDS related deaths."
+      title: "Number of deaths from tuberculosis"
+      yAxis:
+        max: 0
+        min: 0
+      subtitle: "The estimated annual number of deaths from [tuberculosis](#dod:tuberculosis)."
+      hasMapTab: true
+      originUrl: "/burden-of-disease"
+      variantName: "IHME"
+      selectedEntityNames:
+        - "African Region (WHO)"
+        - "European Region (WHO)"
+        - "Americas (WHO)"
+        - "South-East Asia (WHO)"
+        - "Western Pacific (WHO)"
+        - "Eastern Mediterranean (WHO)"
+      hideAnnotationFieldsInTitle:
+        time: true
+        entity: true
+        changeInPrefix: true
+    indicators:
+      y:
+        - catalogPath: "gbd_cause_deaths#value__metric_number__age_all_ages__cause_tuberculosis"

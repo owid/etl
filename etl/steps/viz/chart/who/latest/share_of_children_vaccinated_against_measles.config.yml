@@ -1,0 +1,39 @@
+chart_config_id: 0191b6c7-36d3-78b2-9a2e-046d90868615
+grapher_schema: "012"
+slug: share-of-children-vaccinated-against-measles
+topic_tags:
+  - "Measles"
+  - "Vaccination"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          legendDescription: "Share of children vaccinated against measles"
+          customNumericValues:
+            - 0
+            - 20
+            - 40
+            - 60
+            - 70
+            - 80
+            - 90
+            - 95
+            - 100
+        timeTolerance: 1
+      tab: "map"
+      title: "Share of one-year-olds vaccinated against measles"
+      yAxis:
+        max: 100
+        min: 0
+      subtitle: "Share of one-year-olds who have received the first dose of the measles vaccine (MCV1)."
+      hideAnnotationFieldsInTitle:
+        entity: true
+        changeInPrefix: true
+    indicators:
+      y:
+        - catalogPath: "vaccination_coverage#coverage__antigen_mcv1"
+          display:
+            includeInTable: true
+            numDecimalPlaces: 0

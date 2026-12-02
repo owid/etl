@@ -42,6 +42,13 @@ STATUS = {
     "retire": ("Migrated", "Redirects live, explorer unpublished and retired."),
 }
 
+# Statuses for explorers in migration_status.json's "in_progress" (no review folder yet): label, hint, sort key.
+PENDING = {
+    "awaiting-review": ("Awaiting review", "Ported or scoped in a PR or issue; waiting for its reviewer.", -3),
+    "porting": ("Porting", "Being ported in a PR; no review page yet.", -2),
+    "queued": ("Queued", "Not started yet.", -1),
+}
+
 
 def hub(root: Path) -> str:
     # Optional overrides: explorers on hold, and migrations done before review folders existed.
@@ -53,7 +60,10 @@ def hub(root: Path) -> str:
         ev = json.loads((d / "eval.json").read_text())
         cfg = json.loads((d / "review.json").read_text())
         pairs = ev["pairs"]
-        same = sum(1 for p in pairs if not [c for c in p["checks"] if c["check"].split(":")[0] != "config"])
+        # A view matches when every difference readers could see is explained in the review's notes.
+        notes = json.loads(Path(cfg["notes"]).read_text()) if cfg.get("notes") else {}
+        build_review_page.classify(pairs, notes)
+        same = sum(1 for p in pairs if p["verdict"] != "differs")
         stage = cfg["stage"]
         label, hint = STATUS.get(stage, (stage, ""))
         note = ""
@@ -63,7 +73,7 @@ def hub(root: Path) -> str:
             note = f"<div class='note'>{html.escape(hint)}" + (f" <a href='{html.escape(link)}'>Thread</a>" if link else "") + "</div>"
         rows.append(
             (
-                -2 if stage == "hold" else (list(STATUS).index(stage) if stage in STATUS else -1),
+                -4 if stage == "hold" else (list(STATUS).index(stage) if stage in STATUS else -1),
                 slug,
                 f"<tr class='{html.escape(stage)}'><td><a href='/{html.escape(slug)}/'>{html.escape(slug)}</a>{note}</td>"
                 f"<td><span class='badge' title='{html.escape(hint)}'>{html.escape(label)}</span></td><td>{len(pairs)}</td>"
@@ -71,16 +81,18 @@ def hub(root: Path) -> str:
             )
         )
     for m in status.get("in_progress", []):
-        # An explorer being ported shows here until its review folder exists.
+        # An explorer not yet in review shows here until its review folder exists.
         if m["slug"] in reviews(root):
             continue
         prs = ", ".join(f"<a href='https://github.com/owid/etl/pull/{n}'>#{n}</a>" for n in m.get("prs", []))
+        kind = m.get("status", "porting")
+        label, hint, order = PENDING[kind]
         rows.append(
             (
-                -1,
+                order,
                 m["slug"],
-                f"<tr class='porting'><td>{html.escape(m['slug'])}<div class='note'>{html.escape(m.get('note', ''))} {prs}</div></td>"
-                f"<td><span class='badge' title='Ported in a PR; no review page yet.'>Porting</span></td>"
+                f"<tr class='{kind}'><td>{html.escape(m['slug'])}<div class='note'>{html.escape(m.get('note', ''))} {prs}</div></td>"
+                f"<td><span class='badge' title='{html.escape(hint)}'>{html.escape(label)}</span></td>"
                 f"<td>{m.get('views') or '—'}</td><td>—</td><td>—</td></tr>",
             )
         )
@@ -107,10 +119,10 @@ th{{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:#5d6775}}
 tr.links .badge,tr.redirects .badge{{background:#fdf0d5;color:#8a5a00}}
 tr.retire{{background:#eef8f0}}tr.retire .badge{{background:#2e7d4f;color:#fff}}tr.retire a{{color:#1f6b40}}
 p.sum{{color:#5d6775}}.note{{font-size:12px;color:#5d6775;max-width:46em;margin-top:3px}}
-tr.hold .badge{{background:#f6dede;color:#8f2d2d}}tr.porting .badge{{background:#e3eefc;color:#1d4f91}}</style>
+tr.hold .badge{{background:#f6dede;color:#8f2d2d}}tr.porting .badge{{background:#e3eefc;color:#1d4f91}}tr.awaiting-review .badge{{background:#efe6fb;color:#5b2d91}}tr.queued .badge{{background:#eef0f3;color:#6b7480}}</style>
 <h1>Explorer migration reviews</h1>
 <p class="sum">{done} of {len(rows)} migrated. Hover a status for what it means.</p>
-<table><tr><th>Explorer</th><th>Status</th><th>Views</th><th>Match on what readers see</th><th>Redirect JSON built on</th></tr>{body}</table>"""
+<table><tr><th>Explorer</th><th>Status</th><th>Views</th><th>Match on what readers see (differences explained)</th><th>Redirect JSON built on</th></tr>{body}</table>"""
 
 
 def make_handler(root: Path):

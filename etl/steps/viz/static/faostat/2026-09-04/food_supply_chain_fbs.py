@@ -103,6 +103,7 @@ def run() -> None:
             for key, name, _ in STAGES
         },
         update_period_days=ds.metadata.update_period_days,
+        non_redistributable=ds.metadata.non_redistributable,
     )
     metadata = {
         "method": METHOD,

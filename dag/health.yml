@@ -26,7 +26,7 @@ steps:
   data://garden/who/latest/flunet:
     - data://meadow/who/latest/flunet:
       - snapshot://who/latest/flunet.csv
-  viz://explorer/who/latest/influenza:
+  viz://chart/who/latest/influenza:
     - data://grapher/who/latest/flu:
       - data://garden/who/latest/fluid:
         - data://meadow/who/latest/fluid:
@@ -260,7 +260,7 @@ steps:
     - data://garden/health/latest/global_health_mpox:
       - data://meadow/health/latest/global_health_mpox:
         - snapshot://health/latest/global_health_mpox.csv
-  viz://explorer/who/latest/monkeypox:
+  viz://chart/who/latest/monkeypox:
     - data://grapher/who/latest/monkeypox:
       - data://garden/who/latest/monkeypox
   export://github/who/latest/monkeypox:
@@ -800,13 +800,13 @@ steps:
         - snapshot://neglected_tropical_diseases/2026-06-25/soil_transmitted_helminthiases.xlsx
 
   # GBD 2023 data for bespoke treemap project
-  data://garden/ihme_gbd/2025-10-13/gbd_treemap:
-    - data://meadow/ihme_gbd/2025-10-13/gbd_treemap:
+  data-private://garden/ihme_gbd/2025-10-13/gbd_treemap:
+    - data-private://meadow/ihme_gbd/2025-10-13/gbd_treemap:
       - snapshot-private://ihme_gbd/2025-10-13/gbd_treemap.feather
-  data://grapher/ihme_gbd/2025-10-13/gbd_treemap:
-    - data://garden/ihme_gbd/2025-10-13/gbd_treemap
+  data-private://grapher/ihme_gbd/2025-10-13/gbd_treemap:
+    - data-private://garden/ihme_gbd/2025-10-13/gbd_treemap
   viz://bespoke/ihme_gbd/latest/gbd_treemap_json:
-    - data://garden/ihme_gbd/2025-10-13/gbd_treemap
+    - data-private://garden/ihme_gbd/2025-10-13/gbd_treemap
     - data-private://garden/ihme_gbd/2025-11-18/gbd_child_treemap
 
   # Under-fives mortality treemap

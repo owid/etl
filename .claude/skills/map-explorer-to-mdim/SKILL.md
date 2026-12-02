@@ -132,8 +132,7 @@ Writes `mapping_proposal.csv`, one row per explorer view:
 | `<mdim>_<dimslug>` … | wide block; only the **target** MDIM's columns are filled with the translated slugs |
 | `shared_target_explorer_ids` | when >1 explorer view lands on the same MDIM view, the comma-joined list of all those explorer ids (e.g. `1,12`); empty when the target is unique |
 
-It also writes **`mapping.json`** — the machine record — and
-**`admin_bulk_payload.json`**, which is what you actually apply. The API exists:
+It also writes **`mapping.json`**, the file you apply (one per explorer). The API exists:
 `POST {admin}/api/multi-dim-redirects/bulk` (`handleBulkCreateMultiDimRedirects`), also
 reachable from the *Bulk-create redirects from JSON* button on `/admin/multi-dim-redirects`.
 This endpoint is the **only** way to apply an explorer redirect: the CSV CLI that
@@ -144,12 +143,13 @@ per-view routing gone.
 Its Zod schema deliberately mirrors this file's `catchAll` + `redirects` shape, ignores keys
 it doesn't know (`sourceViewId`, `viewId`, `mdim`, `stats`, `targets`).
 
-> **Post `admin_bulk_payload.json`, never `mapping.json`.** The payload has empty-valued
-> source dimensions stripped out. That is mandatory, not cosmetic: a condition is matched
-> against the incoming URL's params, and an absent param is not an empty string — so a
-> condition of `{"Period": ""}` can never match, and every view carrying one silently falls
-> through to the catch-all instead of its intended target. `mapping.json` keeps them because
-> it is the faithful record of the view grid.
+> **`mapping.json` has empty-valued source dimensions stripped out.** That is mandatory, not
+> cosmetic: a condition is matched against the incoming URL's params, and an absent param is not
+> an empty string — so a condition of `{"Period": ""}` can never match, and every view carrying
+> one silently falls through to the catch-all instead of its intended target. The full view
+> grid, blanks included, stays in `explorer_views.csv`. A `mapping.json` written by an older
+> version of the skill kept the blanks (it came with a separate `admin_bulk_payload.json`);
+> preflight blocks it until `build_mapping.py` is re-run.
 
 Unlike the CSV (positional `dimension_N` columns, meant for a spreadsheet), the JSON carries
 every identifier a redirect needs:
@@ -327,18 +327,26 @@ exist that differ from the payload; or embedded references are outstanding. A **
 `references.csv` is a blocker too — "never looked" must not read like "looked and found
 nothing".
 
-Two of those checks exist because **nothing else ties the payload to the run that produced it**,
-and an aborted or skipped rebuild leaves a stale one in place. `build_mapping.py` writes
-`mapping_proposal.csv` and `mapping.json` *before* `admin_bulk_payload.json`, and aborts between
-them on duplicate conditions — so the artifacts a human reviews can describe one build while the
-payload about to be posted comes from another, with the fingerprint check none the wiser (it
-validates the extraction, not the rules). Preflight therefore checks both ends:
+These checks exist because **nothing else ties `mapping.json` to the run that produced
+it**, and a skipped or aborted rebuild leaves a stale one in place. `build_mapping.py` checks
+for duplicate conditions before writing anything, so an abort leaves the previous
+`mapping_proposal.csv` and `mapping.json` together — but beside a newer extraction, with the
+fingerprint check none the wiser (it validates the extraction, not the rules). Preflight
+therefore checks it three ways:
 
-- the payload's **source conditions** against `explorer_views.csv` + `_sources.json`, which
-  catches an extraction re-run with no rebuild at all;
-- the payload **as a whole** against the transform of the `mapping.json` beside it, which is
-  what catches a rebuild that aborted in between — including one where only the *targets*
-  changed, invisible to any source-side check.
+- the **source conditions** against `explorer_views.csv` + `_sources.json`, which catches an
+  extraction re-run with no rebuild. Every source, the catch-all's included, must also name the
+  extracted explorer, and the catch-all must carry no conditions;
+- the **targets** against `mapping_proposal.csv`, the file the review page is built from, which
+  catches a hand edit or a file from another run — including one where only the *targets*
+  changed, invisible to any source-side check. It compares what the endpoint routes on
+  (`catalogPath` and the target dimensions), not just the MDIM and view id: view ids are
+  positional, so another build can reuse one for a different view;
+- the **catch-all** against the MDIM `build_mapping.py` would pick from this run's
+  `mapping_rules.py` (`DEFAULT_MDIM`, or else the MDIM with the most resolved views in
+  `mapping_proposal.csv`). No reviewed file records the catch-all, so a changed `DEFAULT_MDIM`
+  with no rebuild would otherwise go unnoticed. A `mapping.json` with no catch-all at all is
+  blocked too, since the build always writes one.
 
 The reference gate is bound to live state the same way. `audit_references.py` records a
 `referenceDigests` entry per explorer in `references_manifest.json`; preflight re-runs the sweep
@@ -358,8 +366,8 @@ sweep can ever surface the mistake. Preflight blocks on it before the reference 
     every recorded `referenceDigests`**. Preflight blocks on an audit folder from before such a
     change, which is correct: it really is missing rows. Re-run `audit_references.py` rather than reading it as a bug.
 
-**Unverifiable is a blocker, not a warning**, in all three cases — no extraction pair, no
-`mapping.json`, no reference digest. A warning does not reach the exit code, so `Ready` would
+**Unverifiable is a blocker, not a warning**, in every case — no extraction pair, no
+`mapping_proposal.csv` or `mapping_rules.py`, no reference digest. A warning does not reach the exit code, so `Ready` would
 print over a report stating in plain words that the payload's provenance is unknown. Re-running
 `extract_views.py` / `build_mapping.py` / `audit_references.py` is the cheap way to clear any of
 them; posting an artifact nothing backs is not.
@@ -385,7 +393,7 @@ Preflight reads the DB, not the site: first confirm `curl -s -o /dev/null -w '%{
 https://ourworldindata.org/grapher/<mdim slug>` returns 200. A multidim published moments ago can
 still 404 until the bake, and redirects created then send every explorer URL to a 404.
 
-Paste each `admin_bulk_payload.json` into *Bulk-create redirects from JSON* at
+Paste each `mapping.json` into *Bulk-create redirects from JSON* at
 `{admin}/multi-dim-redirects`, **one explorer at a time**. Read the response
 **positionally**: every `results[i].source` is the same `/explorers/<slug>` string, so index 0
 is the catch-all when present and index `i` is `redirects[i-1]`. Expect
@@ -435,8 +443,7 @@ handoff, since the same operator pastes the payload.
 | `_sources.json` | extract | slugs, catalogPaths, MDIM ids/slugs/published, **`viewsFingerprint`**, `configMd5` — don't hand-edit |
 | `mapping_rules.py` | **you** | routing + value translation |
 | `mapping_proposal.csv` | build | one row per explorer view, wide target block |
-| `mapping.json` | build | faithful machine record (empty source dims **kept**) |
-| **`admin_bulk_payload.json`** | build | **the apply unit** — one per explorer, paste into the admin modal |
+| **`mapping.json`** | build | **the apply unit** — one per explorer, paste into the admin modal (empty source dims stripped) |
 | `references.csv` / `references.md` | audit | combined across explorers, in `--out` |
 | `bulk_redirects.json` | preflight `--record` | combined record; **not postable** |
 | `ai/<slug>_view_review.html` | review | self-contained side-by-side HTML with approve/flag controls, for the topic owner |

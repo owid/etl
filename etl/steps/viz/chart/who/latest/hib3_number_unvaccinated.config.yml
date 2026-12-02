@@ -1,0 +1,22 @@
+chart_config_id: 0191b6c7-493d-7afd-930f-73fc659b6c98
+grapher_schema: "012"
+slug: hib3-number-unvaccinated
+topic_tags:
+  - "Vaccination"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      tab: "map"
+      note: ""
+      title: "Number of one-year-olds who are not vaccinated against Haemophilus influenzae type B"
+      yAxis:
+        min: 0
+      subtitle: "Number of one-year-olds who haven't received the third dose of the _Haemophilus influenzae_ type B vaccination. Haemophilus influenzae type B is a bacterium responsible for severe pneumonia, meningitis and other invasive diseases almost exclusively in children younger than five years."
+      originUrl: "/vaccination"
+      hideAnnotationFieldsInTitle:
+        entity: true
+        changeInPrefix: true
+    indicators:
+      y:
+        - "vaccination_coverage#unvaccinated__antigen_hib3"

@@ -713,7 +713,7 @@ class ChartDiffShow:
         # `show_all` is off; without this gate the block would still render here when
         # the user toggles narrative-charts off but also has "Show all charts" enabled.
         # Mirrors the same pattern in `_show_citations`.
-        if not st.session_state.get("show-narrative-charts", True):
+        if not st.session_state.get("show-narrative-charts", False):
             return
 
         # Load narrative charts for this parent chart
@@ -800,6 +800,14 @@ class ChartDiffShow:
 
         if self.diff.error:
             st.error(f"⚠️ Error: {self.diff.error}")
+
+        if self.diff.masked_etl_edits:
+            st.warning(
+                "**This chart won't show some ETL edits:** "
+                + ", ".join(self.diff.masked_etl_edits)
+                + f". To show the ETL value, fix it in the [chart editor]({SOURCE.chart_admin_site(self.diff.chart_id)}).",
+                icon=":material/visibility_off:",
+            )
 
         # Show header: approval/reject controls, scores, action buttons
         self._show_chart_diff_header()

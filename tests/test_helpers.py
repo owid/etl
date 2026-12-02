@@ -149,6 +149,24 @@ def test_PathFinder_viz_step_names():
     )
 
 
+def test_PathFinder_dependency_prefers_the_exact_short_name(monkeypatch):
+    """A short name that is the start of another dependency's still resolves to its own step."""
+    deps = {
+        "viz://chart/ihme_gbd/latest/infant_mortality_rate",
+        "viz://chart/un/latest/infant_mortality_rates",
+    }
+    monkeypatch.setattr(PathFinder, "dependencies", property(lambda self: deps))
+    pf = PathFinder(str(paths.STEP_DIR / "viz/chart/animal_welfare/latest/banning_of_chick_culling.py"))
+    assert (
+        pf.get_dependency_step_name("infant_mortality_rate", step_type="viz", channel="chart")
+        == "viz://chart/ihme_gbd/latest/infant_mortality_rate"
+    )
+    assert (
+        pf.get_dependency_step_name("infant_mortality_rates", step_type="viz", channel="chart")
+        == "viz://chart/un/latest/infant_mortality_rates"
+    )
+
+
 def test_create_dataset_does_not_inherit_another_datasets_changelog(tmp_path):
     parent = catalog.DatasetMeta(
         short_name="owid_energy",
@@ -164,6 +182,31 @@ def test_create_dataset_does_not_inherit_another_datasets_changelog(tmp_path):
     # A step that keeps the short name (like the dataset's own grapher step) keeps it.
     ds = create_dataset(tmp_path / "garden/example/2026-09-10/owid_energy", [tb], default_metadata=parent)
     assert [entry.date for entry in ds.metadata.changelog] == ["2026-09-10"]
+
+
+def _long_table(short_name: str, causes: list[str], annotation: catalog.Annotation) -> catalog.Table:
+    tb = catalog.Table(
+        {"country": ["Spain"] * len(causes), "year": [2020] * len(causes), "cause": causes, "deaths": 1.0},
+        short_name=short_name,
+    ).format(["country", "year", "cause"])
+    tb["deaths"].metadata = catalog.VariableMeta(title="Deaths", unit="deaths", annotations=[annotation])  # ty: ignore[unresolved-attribute]
+    return tb
+
+
+def test_create_dataset_checks_annotation_scopes_across_tables(tmp_path):
+    meta = catalog.DatasetMeta(short_name="deaths", version="2026-11-20")
+    dest_dir = tmp_path / "garden/example/2026-11-20/deaths"
+    # Only one of the tables that share the annotation has data for its values
+    annotation = catalog.Annotation(text="Note.", dimensions={"cause": "B"})
+    create_dataset(dest_dir, [_long_table("a", ["A"], annotation), _long_table("b", ["B"], annotation)], meta)
+    # None has data for a value with a typo
+    annotation = catalog.Annotation(text="Note.", dimensions={"cause": "Typo"})
+    with pytest.raises(ValueError, match="no data in any table of the dataset"):
+        create_dataset(dest_dir, [_long_table("a", ["A"], annotation), _long_table("b", ["B"], annotation)], meta)
+    # Also when a grapher dataset is flattened before it is saved
+    dest_dir = tmp_path / "grapher/example/2026-11-20/deaths"
+    with pytest.raises(ValueError, match="no data in any table of the dataset"):
+        create_dataset(dest_dir, [_long_table("a", ["A"], annotation)], meta, run_grapher_checks=False)
 
 
 def test_create_dataset_does_not_inherit_another_datasets_page_opt_in(tmp_path):
