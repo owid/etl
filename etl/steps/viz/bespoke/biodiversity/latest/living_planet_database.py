@@ -45,6 +45,13 @@ ANNUAL_CHANGE_DECIMALS = 1
 # Ascension, Tristan da Cunha, Inaccessible or Gough Island.
 COUNTRY_NAMES = {"Saint Helena": "St Helena, Ascension and Tristan da Cunha"}
 
+# Shown in the explorer in place of the snapshot's full origin description.
+ORIGIN_DESCRIPTION = (
+    "The Living Planet Database, maintained by ZSL and WWF, collects tens of thousands of records of how vertebrate "
+    "populations around the world have changed since 1970. Each record follows one population of a species, using "
+    "yearly counts or other measures of abundance from scientific studies and monitoring programs."
+)
+
 # Fields stored as an index into `dicts`, and the garden column each comes from.
 DICT_COLUMNS = {
     "group": "group",
@@ -219,6 +226,16 @@ def run() -> None:
         update_period_days=ds.metadata.update_period_days,
         non_redistributable=ds.metadata.non_redistributable,
     )
+    # Show only the database download as the source, i.e. the origin of the yearly values. The cleaned file is the
+    # same data product with OWID's processing, and the other origins stay in the garden dataset.
+    feed_metadata["origins"] = build_feed_metadata(
+        title="Living Planet Database",
+        columns={"Population abundance": tb_values["value"]},
+        non_redistributable=ds.metadata.non_redistributable,
+    )["origins"]
+    assert len(feed_metadata["origins"]) == 1, "The yearly values should have only the database download as origin."
+    # The explorer shows the description, so it gets a short version of the snapshot's.
+    feed_metadata["origins"][0]["description"] = ORIGIN_DESCRIPTION
 
     #
     # Process data.
