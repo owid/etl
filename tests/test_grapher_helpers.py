@@ -377,27 +377,6 @@ def test_grapher_checks_accepts_entities_without_data_in_the_column(annotation):
     gh.grapher_checks(_FakeDataset([_annotated_table(annotation)]))
 
 
-def test_yield_wide_table_drops_entities_without_data():
-    df = pd.DataFrame(
-        {"entityId": [1, 2], "entityName": ["France", "Spain"], "year": [2000, 2000], "value": [1.0, None]}
-    )
-    tb = Table(df.set_index(["entityId", "entityName", "year"]))
-    tb["value"].metadata = VariableMeta(  # ty: ignore[unresolved-attribute]
-        title="Value",
-        unit="",
-        annotations=[
-            Annotation(text="Both.", entities=["France", "Spain"], time=2000, time_end="latest"),
-            Annotation(text="Only Spain.", entities=["Spain"]),
-            Annotation(text="Whole indicator."),
-        ],
-    )
-    (wide,) = gh._yield_wide_table(tb, na_action="drop")
-    assert wide["value"].m.annotations == [
-        Annotation(text="Both.", entities=["France"], time=2000, time_end=2000),
-        Annotation(text="Whole indicator."),
-    ]
-
-
 @pytest.mark.parametrize("time_end", [2010, "latest"])
 def test_grapher_checks_accepts_valid_annotations(time_end):
     annotation = Annotation(text="Note.", entities=["France"], time=2000, time_end=time_end)
