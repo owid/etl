@@ -437,6 +437,8 @@ def test_yield_wide_table_skips_latest_time_end_of_entities_without_data():
         # France has data in 2010, but Italy doesn't
         (Annotation(text="Note.", entities=["Italy"], time=2010), None, "outside the data of Italy \\(2000 to 2000\\)"),
         (Annotation(text="Note.", time="2000-01-01"), None, "must give its time as a year"),
+        # Checked even for an entity without data in the column (Spain)
+        (Annotation(text="Note.", entities=["Spain"], time="2000-01-01"), None, "must give its time as a year"),
         (Annotation(text="Note."), {"entityAnnotationsMap": "France: Note."}, "sets both"),
         (Annotation(text="Note.", dimensions={"cause": "A"}), None, "but the column has none"),
     ],

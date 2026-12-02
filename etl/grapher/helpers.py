@@ -978,16 +978,16 @@ def _validate_annotations(tab: Table, col: str, entity_times: pd.DataFrame, tabl
         if rows is None:
             rows = entity_times[tab[col].notna().to_numpy()]
             entities = set(rows["country"].unique())
-        # Grapher shows an entity's annotation only where it plots the entity, so skip the entities without data here
-        entities_with_data = [entity for entity in annotation.entities if entity in entities]
-        if annotation.entities and not entities_with_data:
-            continue
         first, last = _time_range(rows, display)
         yearly = not isinstance(first, str)
         assert all(isinstance(t, str) != yearly for t in times), (
             f"Annotation of column `{col}` must give its time as a {'year' if yearly else 'YYYY-MM-DD date'}, "
             f"like the column's data: {annotation.text!r}"
         )
+        # Grapher shows an entity's annotation only where it plots the entity, so skip the entities without data here
+        entities_with_data = [entity for entity in annotation.entities if entity in entities]
+        if annotation.entities and not entities_with_data:
+            continue
         # Check the times against the data of each annotated entity, or of the whole column
         for entity in entities_with_data or [None]:
             if entity is not None:
