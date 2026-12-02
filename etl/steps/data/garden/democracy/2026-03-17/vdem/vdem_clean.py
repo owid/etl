@@ -184,6 +184,29 @@ def correct_female_flag(tb: Table) -> Table:
     tb.loc[(tb["year"] == 1990) & (tb["country"] == "Lesotho"), "v2exfemhos"] = 1
     tb.loc[(tb["year"] == 1932) & (tb["country"] == "Ivory Coast"), "v2exfemhos"] = 0
 
+    # Women V-Dem codes as men. Each was in office on December 31, so both the any-point and the December 31 flags change.
+    women_coded_as_men = [
+        # V-Dem names her as head of government.
+        ("v2exfemhog", "Latvia", [2014, 2015]),  # Laimdota Straujuma
+        # V-Dem names her as head of state.
+        ("v2exfemhos", "Moldova", [2020]),  # Maia Sandu, from December 24
+        ("v2exfemhos", "Mongolia", [1953]),  # Sükhbaataryn Yanjmaa, acting
+        # V-Dem codes the Swiss president's gender in every other year.
+        ("v2exfemhos", "Switzerland", [2024]),  # Viola Amherd
+        # Collective heads of state with women members and no single most powerful member, which V-Dem's codebook codes as female.
+        ("v2exfemhos", "Bosnia and Herzegovina", [2022, 2023, 2024, 2025]),  # Željka Cvijanović
+        ("v2exfemhos", "China", [1968, 1969, 1970, 1971, 1976, 1977]),  # Soong Ching-ling
+        ("v2exfemhos", "Sudan", [2019, 2020]),  # Sovereignty Council
+    ]
+    for column, country, years in women_coded_as_men:
+        mask = (tb["country"] == country) & tb["year"].isin(years)
+        assert mask.sum() == len(years), f"Expected {len(years)} rows for {country} {years}, found {mask.sum()}."
+        # Fails once V-Dem fixes the error, so the correction can be dropped.
+        assert (tb.loc[mask, [column, f"{column}_31d"]] == 0).all().all(), (
+            f"V-Dem no longer codes {country} {years} ({column}) as a man: remove the correction."
+        )
+        tb.loc[mask, [column, f"{column}_31d"]] = 1
+
     return tb
 
 
