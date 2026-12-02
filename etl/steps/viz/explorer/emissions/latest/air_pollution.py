@@ -1,7 +1,7 @@
 """Build the Air Pollution explorer.
 
 Single upstream table backs the explorer:
-- CEDS air pollutants (`grapher/emissions/2025-02-12/ceds_air_pollutants`) — 198 columns
+- CEDS air pollutants (`grapher/emissions/2026-11-23/ceds_air_pollutants`) — 198 columns
   covering 9 pollutants × 11 sectors × 2 metrics (absolute, per capita).
 
 The grapher step already tags each column with `m.dimensions = {pollutant, sector}` using
