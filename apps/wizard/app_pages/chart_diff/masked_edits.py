@@ -72,8 +72,10 @@ def masked_etl_edits(
 
     An edit is a field whose ETL value differs between production (`etl_before`) and staging (`etl_after`). The chart
     hides it when its admin patch sets the same field to another value, since that layer wins over ETL, or when
-    inheritance is off, so the indicator's config doesn't apply at all. Fields the admin patch sets but ETL didn't
-    change aren't reported: they are old overrides, not something this PR's work is lost to.
+    inheritance is off and the field comes from the indicator's config, which then doesn't apply at all. Inheritance
+    only governs the indicator's config: the chart's own ETL layer applies either way, so a field that layer sets on
+    staging is shown and isn't reported as lost to inheritance. Fields the admin patch sets but ETL didn't change
+    aren't reported: they are old overrides, not something this PR's work is lost to.
 
     A new chart (`etl_before` None) was never shown, so only its own ETL layer counts as an edit: its indicator's
     config and `description_short` are compared as unchanged, or every new admin chart with its own subtitle would
@@ -85,6 +87,8 @@ def masked_etl_edits(
     after = etl_after.leaves()
     admin = override_leaves(admin_patch)
     indicator_paths = set(etl_after.indicator_leaves()) | set(etl_before.indicator_leaves())
+    # Fields the staging chart's own ETL layer sets: shown whether or not inheritance is on
+    chart_paths = set(override_leaves(etl_after.chart_config))
 
     masked = []
     for path in sorted(before.keys() | after.keys()):
@@ -99,7 +103,7 @@ def masked_etl_edits(
                     if shown_in == path
                     else f"`{path}` (the chart sets its own `{shown_in}` in the admin)"
                 )
-        elif not inheritance_enabled and path in indicator_paths:
+        elif not inheritance_enabled and path in indicator_paths and path not in chart_paths:
             masked.append(f"`{path}` (inheritance is off for this chart)")
     return masked
 
