@@ -450,15 +450,37 @@ definitions:
             binningStrategy: manual
 ```
 
-### Per-view FAUST: inherit from garden, don't re-type it
+### Per-view metadata: put it in garden, override only in the view
 
-A view's chart config can omit `title`/`subtitle`/`note` — each view then inherits FAUST from the
-indicator's `presentation.grapher_config` in the **garden** `.meta.yml` (templated by dimension).
+Put a multidim's text and settings in the **garden** `.meta.yml` of the indicators they describe, so all
+the metadata of an indicator lives in one place and every surface showing it gets the same text. Text kept
+in two places drifts apart: an update edits one copy without knowing the other exists, and the other goes
+stale or ends up contradicting it. Keep in the MDim config only what can't live there:
+
+- **Views that combine several indicators.** Grapher inherits chart config only from a single y-indicator,
+  so their `title`/`subtitle`/`note` and chart settings stay in the view's `config`, and their data-page text
+  in its `metadata` (next section).
+- **Bespoke text or settings for one view**, deliberately different from the indicator's own, e.g. because
+  the indicator is shared with other charts that need its current wording.
+- **MDim-level settings**: dimensions and choices, `default_selection`, `default_dimensions`, `topic_tags`,
+  and layout settings of a combined view (stacking, entity type, axis range).
+
+| In the MDim config | Goes in the garden `.meta.yml` |
+|---|---|
+| A single-indicator view's `config`: `title`, `subtitle`, `note`, `hasMapTab`, `tab`, `chartTypes`, `map`, `colorScale` | the indicator's `presentation.grapher_config`, templated by dimension with Jinja `<% if %>` where views differ |
+| A view's `metadata`: `description_key`, `description_short`, `title_public`… | the indicator's own fields |
+| A line's `display` under `indicators` (`name`, `color`, rounding) | the indicator's `display`. It is read from the indicator, not inherited, so it also reaches combined views; Jinja over a dimension gives each category its own name and color |
+| Text repeated across views | anchors in the garden `definitions` |
+
 Inheritance is from `grapher_config` only — there is no fallback to the indicator
-`title`/`description_short`/`display.name`. So to replicate an existing chart's FAUST across many views, set
-`grapher_config.title`/`subtitle`/`note` once in the garden metadata (e.g. age-aware via a Jinja `<% if %>`
-template), rebuild the grapher step, and leave the view configs thin. To verify what will actually render,
-read the resolved per-view config from `multi_dim_x_chart_configs` → `chart_configs` in the staging DB.
+`title`/`description_short`/`display.name`. What moves to garden becomes the indicator's default
+everywhere, so check its other charts first (`/edit-faust-metadata`'s blast radius). A `grapher_config`
+field reaches only a chart whose single y-indicator it is, with `isInheritanceEnabled` on and without the
+field set in the chart itself; a chart with several y-indicators, a scatter, or one using the indicator only
+as x, color or size keeps its own. Its `display` reaches every chart that shows it, except where the chart
+sets that dimension's `display` itself. Rebuild
+the grapher step, then compare the resolved per-view config (`multi_dim_x_chart_configs` → `chart_configs`)
+and each line's display between the branch's staging DB and the base branch's.
 
 Write FAUST, wherever it lives, from the producer's documentation (`.claude/rules/producer-documentation.md`): show the user its links before you write, check each claim against it, and when you hand the chart over, say which passage each title, subtitle and note rests on, or that it is inferred.
 
@@ -467,7 +489,8 @@ Write FAUST, wherever it lives, from the producer's documentation (`.claude/rule
 A multidim view's data page shows the metadata of its **first y indicator only**, with the view's
 `metadata:` merged on top. So a view that combines different indicators (a scatter's y and x; a dumbbell or
 line chart of gross vs. net rates or past vs. projected spending; a stacked bar of several components) needs
-its own `metadata:` block (not `config:`) whose text covers all of them. Set at least
+its own `metadata:` block (not `config:`) whose text covers all of them, except a field the first indicator's
+garden metadata already writes for all of them (e.g. `description_key` bullets that apply to every line). Set at least
 `presentation.title_public`, `description_short` and `description_key`, and check `presentation.attribution_short`
 and `presentation.title_variant` (they render with the title), `description_processing`,
 `description_from_producer`, the unit and the origins on the rendered page. A view comparing one indicator
