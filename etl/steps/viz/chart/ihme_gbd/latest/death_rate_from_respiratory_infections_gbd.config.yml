@@ -1,0 +1,48 @@
+chart_config_id: 0191b6c7-50f6-7cd5-af76-588f27abd120
+grapher_schema: "012"
+slug: death-rate-from-respiratory-infections-gbd
+topic_tags:
+  - "Causes of Death"
+  - "Tuberculosis"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "OrRd"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 50
+            - 100
+            - 150
+            - 200
+            - 250
+            - 300
+            - 350
+            - 400
+      title: "Death rate from respiratory infections"
+      yAxis:
+        min: 0
+      subtitle: "The estimated death rate from respiratory infections, including [tuberculosis](#dod:tuberculosis) and COVID-19, per 100,000 people."
+      hasMapTab: true
+      originUrl: "/causes-of-death"
+      variantName: "IHME, crude"
+      selectedEntityNames:
+        - "South-East Asia (WHO)"
+        - "Americas (WHO)"
+        - "Eastern Mediterranean (WHO)"
+        - "Western Pacific (WHO)"
+        - "World"
+        - "Africa"
+        - "Asia"
+        - "Europe"
+        - "Oceania"
+        - "North America"
+        - "South America"
+      hideAnnotationFieldsInTitle:
+        time: true
+    indicators:
+      y:
+        - "gbd_cause_deaths#value__metric_rate__age_all_ages__cause_respiratory_infections_and_tuberculosis"

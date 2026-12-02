@@ -1,0 +1,44 @@
+chart_config_id: 0191b6c7-5105-7058-ad94-fdc8f0012f3a
+grapher_schema: "012"
+slug: incidence-of-hivaids
+topic_tags:
+  - "HIV/AIDS"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "OrRd"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 0.1
+            - 0.3
+            - 1
+            - 3
+            - 10
+            - -1
+      tab: "map"
+      title: "New cases of HIV/AIDS"
+      yAxis:
+        min: 0
+      subtitle: "Number of new [HIV/AIDS](#dod:hiv_aids) infections per 1,000 people."
+      hasMapTab: true
+      originUrl: "/hiv-aids"
+      selectedEntityNames:
+        - "Low-income countries"
+        - "Botswana"
+        - "Mozambique"
+        - "South Africa"
+        - "Namibia"
+        - "Democratic Republic of Congo"
+      hideAnnotationFieldsInTitle:
+        time: true
+    indicators:
+      y:
+        - catalogPath: "gbd_incidence#value__metric_share__age_all_ages__cause_hiv_aids"
+          display:
+            unit: "cases per 1,000 people"
+            shortUnit: ""
+            conversionFactor: 10

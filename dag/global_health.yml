@@ -230,6 +230,68 @@ steps:
   viz://chart/who/latest/number_of_reported_yaws_cases:
     - data://grapher/who/2026-05-22/gho
 
+  # Infectious diseases · IHME.
+  viz://chart/ihme_gbd/latest/infectious_disease_death_rates:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/infectious_disease_death_rates_gbd:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/deaths_from_infectious_diseases:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/deaths_from_diarrheal_diseases:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/death_rate_from_diarrheal_diseases:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/diarrheal_disease_death_rates:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/incidence_of_diarrheal_diseases:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_incidence
+  viz://chart/ihme_gbd/latest/share_of_the_population_living_with_hivaids:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_prevalence
+  viz://chart/ihme_gbd/latest/hiv_death_rates:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/death_rate_from_hivaids:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/deaths_from_aids_ihme:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/incidence_of_hivaids:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_incidence
+  viz://chart/ihme_gbd/latest/the_incidence_of_malaria_per_1000_population:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_incidence
+  viz://chart/ihme_gbd/latest/malaria_death_rates:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/death_rate_from_malaria_ihme:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/malaria_deaths_ihme:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/death_rate_from_meningitis:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/deaths_from_meningitis:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/death_rate_from_meningitis_gbd:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/incidence_of_meningitis:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_incidence
+  viz://chart/ihme_gbd/latest/pneumonia_death_rates_age_standardized:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/deaths_from_pneumonia:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/death_rate_from_pneumonia_gbd:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/death_rate_from_respiratory_infections:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/deaths_from_respiratory_infections:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/death_rate_from_respiratory_infections_gbd:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/tuberculosis_death_rates:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/tuberculosis_deaths:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/incidence_of_tuberculosis:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_incidence
+  viz://chart/ihme_gbd/latest/death_rate_from_tuberculosis_gbd:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+
   # The explorer.
   viz://chart/health/latest/global_health:
     - viz://chart/un/latest/child_mortality_igme
@@ -337,3 +399,33 @@ steps:
     - viz://chart/who/latest/reported_cases_of_human_african_trypanosomiasis_t_b_gambiense
     - viz://chart/who/latest/status_of_yaws_endemicity
     - viz://chart/who/latest/number_of_reported_yaws_cases
+    - viz://chart/ihme_gbd/latest/infectious_disease_death_rates
+    - viz://chart/ihme_gbd/latest/infectious_disease_death_rates_gbd
+    - viz://chart/ihme_gbd/latest/deaths_from_infectious_diseases
+    - viz://chart/ihme_gbd/latest/deaths_from_diarrheal_diseases
+    - viz://chart/ihme_gbd/latest/death_rate_from_diarrheal_diseases
+    - viz://chart/ihme_gbd/latest/diarrheal_disease_death_rates
+    - viz://chart/ihme_gbd/latest/incidence_of_diarrheal_diseases
+    - viz://chart/ihme_gbd/latest/share_of_the_population_living_with_hivaids
+    - viz://chart/ihme_gbd/latest/hiv_death_rates
+    - viz://chart/ihme_gbd/latest/death_rate_from_hivaids
+    - viz://chart/ihme_gbd/latest/deaths_from_aids_ihme
+    - viz://chart/ihme_gbd/latest/incidence_of_hivaids
+    - viz://chart/ihme_gbd/latest/the_incidence_of_malaria_per_1000_population
+    - viz://chart/ihme_gbd/latest/malaria_death_rates
+    - viz://chart/ihme_gbd/latest/death_rate_from_malaria_ihme
+    - viz://chart/ihme_gbd/latest/malaria_deaths_ihme
+    - viz://chart/ihme_gbd/latest/death_rate_from_meningitis
+    - viz://chart/ihme_gbd/latest/deaths_from_meningitis
+    - viz://chart/ihme_gbd/latest/death_rate_from_meningitis_gbd
+    - viz://chart/ihme_gbd/latest/incidence_of_meningitis
+    - viz://chart/ihme_gbd/latest/pneumonia_death_rates_age_standardized
+    - viz://chart/ihme_gbd/latest/deaths_from_pneumonia
+    - viz://chart/ihme_gbd/latest/death_rate_from_pneumonia_gbd
+    - viz://chart/ihme_gbd/latest/death_rate_from_respiratory_infections
+    - viz://chart/ihme_gbd/latest/deaths_from_respiratory_infections
+    - viz://chart/ihme_gbd/latest/death_rate_from_respiratory_infections_gbd
+    - viz://chart/ihme_gbd/latest/tuberculosis_death_rates
+    - viz://chart/ihme_gbd/latest/tuberculosis_deaths
+    - viz://chart/ihme_gbd/latest/incidence_of_tuberculosis
+    - viz://chart/ihme_gbd/latest/death_rate_from_tuberculosis_gbd
