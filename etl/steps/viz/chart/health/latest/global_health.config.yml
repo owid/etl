@@ -1747,3 +1747,117 @@ chart_views:
       indicator: diabetes
       metric: death_rate
       source: ihme
+  - chart: death_rate_from_digestive_diseases
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: digestive_diseases
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: deaths_from_digestive_diseases
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: digestive_diseases
+      metric: number_of_deaths
+      source: ihme
+  - chart: death_rate_from_digestive_diseases_gbd
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: digestive_diseases
+      metric: death_rate
+      source: ihme
+  - chart: death_rates_from_drug_use_disorders
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: drug_use_disorders
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: deaths_from_drug_use_disorders
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: drug_use_disorders
+      metric: number_of_deaths
+      source: ihme
+  - chart: death_rates_from_drug_use_disorders_gbd
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: drug_use_disorders
+      metric: death_rate
+      source: ihme
+  - chart: death_rate_from_liver_disease
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: liver_disease
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: deaths_from_liver_disease
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: liver_disease
+      metric: number_of_deaths
+      source: ihme
+  - chart: death_rate_from_liver_disease_gbd
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: liver_disease
+      metric: death_rate
+      source: ihme
+  - chart: malnutrition_death_rates
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: malnutrition
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: death_rate_from_malnutrition
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: malnutrition
+      metric: death_rate
+      source: ihme
+  - chart: deaths_from_malnutrition
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: malnutrition
+      metric: number_of_deaths
+      source: ihme
+  - chart: death_rate_from_parkinsons_disease
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: parkinson_s_disease
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: deaths_from_parkinsons_disease
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: parkinson_s_disease
+      metric: number_of_deaths
+      source: ihme
+  - chart: death_rate_from_parkinsons_disease_gbd
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: parkinson_s_disease
+      metric: death_rate
+      source: ihme
+  - chart: parkinsons_disease_prevalence_ihme
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: parkinson_s_disease
+      metric: prevalence_rate
+      source: ihme
+  - chart: death_rate_from_strokes
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: stroke
+      metric: death_rate
+      source: ihme
+  - chart: stroke_death_rates
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: stroke
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: deaths_from_strokes
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: stroke
+      metric: number_of_deaths
+      source: ihme

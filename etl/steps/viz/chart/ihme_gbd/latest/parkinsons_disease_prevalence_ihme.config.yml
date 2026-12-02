@@ -1,0 +1,42 @@
+chart_config_id: 0191b6c7-518d-73a9-945d-4ae18040fca5
+grapher_schema: "012"
+slug: parkinsons-disease-prevalence-ihme
+topic_tags:
+  - "Burden of Disease"
+  - "Causes of Death"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "OrRd"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 50
+            - 100
+            - 150
+            - 200
+            - 250
+            - 300
+            - 350
+      tab: "map"
+      title: "Parkinson's disease prevalence"
+      yAxis:
+        min: 0
+      subtitle: "Estimated number of people with [Parkinson's disease](#dod:parkinsons) per 100,000 people."
+      hasMapTab: true
+      originUrl: "/causes-of-death"
+      selectedEntityNames:
+        - "Americas (WHO)"
+        - "African Region (WHO)"
+        - "European Region (WHO)"
+        - "South-East Asia (WHO)"
+        - "Western Pacific (WHO)"
+        - "Eastern Mediterranean (WHO)"
+      hideAnnotationFieldsInTitle:
+        time: true
+    indicators:
+      y:
+        - "gbd_prevalence#value__metric_rate__age_all_ages__cause_parkinsons_disease"

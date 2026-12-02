@@ -1,0 +1,41 @@
+chart_config_id: 0191b6c7-50c1-7640-a271-c038e3561673
+grapher_schema: "012"
+slug: death-rates-from-drug-use-disorders-gbd
+topic_tags:
+  - "Illicit Drug Use"
+  - "Substance Use"
+  - "Burden of Disease"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "GnBu"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 0.1
+            - 0.3
+            - 1
+            - 3
+            - 10
+            - -1
+      tab: "map"
+      title: "Drug use disorder death rate"
+      yAxis:
+        min: 0
+      subtitle: "Estimated annual number of deaths from [drug use disorders](#dod:drug_use_disorder) per 100,000 people. This includes opioids, cocaine, amphetamine, and cannabis. Figures do not include suicide deaths which may otherwise be related to drug use disorders."
+      hasMapTab: true
+      originUrl: "/illicit-drug-use"
+      variantName: "IHME"
+      selectedEntityNames:
+        - "United States"
+        - "United Kingdom"
+        - "Nigeria"
+        - "China"
+        - "Indonesia"
+        - "Russia"
+    indicators:
+      y:
+        - "gbd_cause_deaths#value__metric_rate__age_all_ages__cause_drug_use_disorders"
