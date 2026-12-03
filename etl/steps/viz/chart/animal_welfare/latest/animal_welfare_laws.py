@@ -27,7 +27,7 @@ def run() -> None:
     # Process data.
     #
     # Expand the colors of each plain status into one entry per status-year value found in the data.
-    view = next(view for view in config["views"] if view["dimensions"]["issue"] == "chick_culling")
+    view = next(view for view in config["views"] if view["dimensions"]["policy"] == "chick_culling")
     color_scale = view["config"]["map"]["colorScale"]
     status_colors = color_scale["customCategoryColors"]
     plain_statuses = {value: re.sub(r" \(\d{4}\)$", "", value) for value in sorted(set(tb_chick["status"]))}
