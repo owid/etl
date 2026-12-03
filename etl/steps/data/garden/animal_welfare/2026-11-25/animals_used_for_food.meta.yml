@@ -38,7 +38,7 @@ tables:
         description_short: *description_short_meat_production
         description_key:
           - Additional deaths that happen during meat and dairy production prior to the slaughter, for example due to disease or accidents, are not included.
-          - <% if animal == "chickens" %>Male baby chickens slaughtered in the egg industry are not included.<% endif %>
+          - <% if animal == "chickens" %>This data does not include male chicks killed soon after hatching in the egg industry, or laying hens that are killed but not used for meat.<% endif %>
         processing_level: minor
         display: &display_land_animals_killed
           # Numbers are estimates, so they are shown rounded to three significant figures.
