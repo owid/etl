@@ -1,0 +1,39 @@
+chart_config_id: 0191b6c7-5111-7dcf-b099-bd2aee55f6af
+grapher_schema: "012"
+slug: death-rate-from-ambient-particulate-air-pollution
+topic_tags:
+  - "Air Pollution"
+  - "Causes of Death"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "YlOrRd"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 20
+            - 40
+            - 60
+            - 80
+            - 100
+            - 300
+      tab: "map"
+      title: "Death rate from ambient particulate air pollution"
+      yAxis:
+        min: 0
+      subtitle: "Estimated annual number of deaths attributed to [particulate matter air pollution](#dod:particulate_matter_pollution) per 100,000 people."
+      hasMapTab: true
+      originUrl: "/air-pollution"
+      variantName: "Crude"
+      selectedEntityNames:
+        - "China"
+        - "India"
+        - "Russia"
+        - "United States"
+        - "Indonesia"
+    indicators:
+      y:
+        - "gbd_risk_deaths#value__metric_rate__measure_deaths__rei_ambient_particulate_matter_pollution__age_all_ages__cause_all_causes"

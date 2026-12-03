@@ -1,0 +1,37 @@
+chart_config_id: 0191b6c7-510f-7bc1-90e2-0df151c025b2
+grapher_schema: "012"
+slug: death-rate-from-ozone-pollution-gbd
+topic_tags:
+  - "Air Pollution"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "YlGnBu"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 1
+            - 2
+            - 3
+            - 4
+            - 5
+            - 6
+            - -1
+      tab: "map"
+      title: "Death rate from ozone pollution"
+      yAxis:
+        min: 0
+      subtitle: "Estimated annual number of deaths attributed to [ozone pollution](#dod:ozone_pollution) per 100,000 people."
+      hasMapTab: true
+      originUrl: "/outdoor-air-pollution"
+      selectedEntityNames:
+        - "India"
+        - "China"
+        - "United States"
+        - "Indonesia"
+    indicators:
+      y:
+        - "gbd_risk_deaths#value__metric_rate__measure_deaths__rei_ambient_ozone_pollution__age_all_ages__cause_all_causes"

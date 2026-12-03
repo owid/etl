@@ -1,0 +1,39 @@
+chart_config_id: 0191b6c7-45bc-7dc5-9c2c-006e894b9e00
+grapher_schema: "012"
+slug: air-pollution-deaths-country
+topic_tags:
+  - "Air Pollution"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "PuBuGn"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 10000
+            - 30000
+            - 100000
+            - 300000
+            - 1000000
+            - 3000000
+      tab: "map"
+      title: "Deaths from air pollution"
+      yAxis:
+        max: 0
+        min: 0
+      subtitle: "Estimated annual number of deaths attributed to air pollution.  This includes three categories of air pollution: indoor household, outdoor particulate matter and ozone."
+      hasMapTab: true
+      originUrl: "/air-pollution"
+      selectedEntityNames:
+        - "Low-income countries"
+        - "High-income countries"
+        - "Lower-middle-income countries"
+        - "Upper-middle-income countries"
+      hideAnnotationFieldsInTitle:
+        time: true
+    indicators:
+      y:
+        - catalogPath: "gbd_risk_deaths#value__metric_number__measure_deaths__rei_air_pollution__age_all_ages__cause_all_causes"

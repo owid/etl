@@ -1,0 +1,38 @@
+chart_config_id: 0191b6c7-5039-7fc9-92ac-3549cf06a773
+grapher_schema: "012"
+slug: deaths-from-secondhand-smoke
+topic_tags:
+  - "Smoking"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "Oranges"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 1000
+            - 3000
+            - 10000
+            - 30000
+            - 100000
+            - 300000
+      tab: "map"
+      title: "Deaths from secondhand smoke"
+      yAxis:
+        min: 0
+      subtitle: "Estimated annual number of deaths attributed to [secondhand smoke](#dod:secondhand_smoke). Secondhand smoke is also termed \"passive smoking\", which is the inhalation of smoke by someone other than the \"active\" smoker."
+      hasMapTab: true
+      originUrl: "/smoking"
+      selectedEntityNames:
+        - "Asia"
+        - "Europe"
+        - "North America"
+        - "South America"
+        - "Oceania"
+        - "Africa"
+    indicators:
+      y:
+        - catalogPath: "gbd_risk_deaths#value__metric_number__measure_deaths__rei_secondhand_smoke__age_all_ages__cause_all_causes"

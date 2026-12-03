@@ -1,0 +1,47 @@
+chart_config_id: 0191b6c7-3b74-73d2-9cc8-42102a550eb2
+grapher_schema: "012"
+slug: absolute-number-of-deaths-from-outdoor-air-pollution
+topic_tags:
+  - "Air Pollution"
+  - "Outdoor Air Pollution"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "YlOrBr"
+          binningStrategy: "manual"
+          legendDescription: "Deaths attributable to outdoor air pollution"
+          customNumericValues:
+            - 0
+            - 1000
+            - 3000
+            - 10000
+            - 30000
+            - 100000
+            - 300000
+            - 1000000
+      tab: "map"
+      title: "Deaths from outdoor air pollution"
+      yAxis:
+        max: 0
+        min: 0
+      subtitle: "Estimated annual deaths from outdoor [particulate matter air pollution](#dod:particulate_matter_pollution)."
+      hasMapTab: true
+      originUrl: "/outdoor-air-pollution"
+      selectedEntityNames:
+        - "High-income countries"
+        - "Low-income countries"
+        - "Lower-middle-income countries"
+        - "Europe"
+        - "Africa"
+        - "Oceania"
+        - "North America"
+        - "South America"
+        - "Asia"
+      hideAnnotationFieldsInTitle:
+        time: true
+    indicators:
+      y:
+        - "gbd_risk_deaths#value__metric_number__measure_deaths__rei_ambient_particulate_matter_pollution__age_all_ages__cause_all_causes"

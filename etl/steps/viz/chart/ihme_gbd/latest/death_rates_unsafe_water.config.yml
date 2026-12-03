@@ -1,0 +1,41 @@
+chart_config_id: 0191b6c7-4681-75be-9efc-3015fb4052f5
+grapher_schema: "012"
+slug: death-rates-unsafe-water
+topic_tags:
+  - "Clean Water & Sanitation"
+  - "Clean Water"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "YlOrBr"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 10
+            - 30
+            - 100
+            - 300
+            - 1000
+      tab: "map"
+      note: "To allow for comparisons between countries and over time, this metric is [age-standardized](#dod:age_standardized)."
+      title: "Death rate from unsafe water sources"
+      yAxis:
+        max: 0
+        min: 0
+      subtitle: "Estimated annual number of deaths attributed to [unsafe water](#dod:unsafe_water) sources per 100,000 people."
+      hasMapTab: true
+      originUrl: "/clean-water"
+      variantName: "IHME, age-standardized"
+      selectedEntityNames:
+        - "Low-income countries"
+        - "High-income countries"
+        - "Lower-middle-income countries"
+        - "Upper-middle-income countries"
+      hideAnnotationFieldsInTitle:
+        time: true
+    indicators:
+      y:
+        - "gbd_risk_deaths#value__metric_rate__measure_deaths__rei_unsafe_water_source__age_age_standardized__cause_all_causes"

@@ -30,7 +30,7 @@ dimensions:
   - slug: health_area
     name: "Health Area"
     presentation:
-      type: dropdown
+      type: dropdown-with-search
     choices:
       - slug: child_health
         name: "Child health"
@@ -57,7 +57,7 @@ dimensions:
   - slug: indicator
     name: "Indicator"
     presentation:
-      type: dropdown
+      type: dropdown-with-search
     choices:
       - slug: child_mortality
         name: "Child mortality"
@@ -2005,3 +2005,141 @@ chart_views:
       indicator: stroke
       metric: death_rate
       source: who_ghe
+  - chart: death_rate_from_air_pollution_per_100000
+    dimensions:
+      health_area: risk_factors
+      indicator: air_pollution
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: air_pollution_deaths_country
+    dimensions:
+      health_area: risk_factors
+      indicator: air_pollution
+      metric: number_of_deaths
+      source: ihme
+  - chart: absolute_number_of_deaths_from_household_air_pollution
+    dimensions:
+      health_area: risk_factors
+      indicator: indoor_air_pollution
+      metric: number_of_deaths
+      source: ihme
+  - chart: death_rate_by_source_from_indoor_air_pollution
+    dimensions:
+      health_area: risk_factors
+      indicator: indoor_air_pollution
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: death_rates_from_indoor_air_pollution_gbd
+    dimensions:
+      health_area: risk_factors
+      indicator: indoor_air_pollution
+      metric: death_rate
+      source: ihme
+  - chart: death_rates_no_handwashing
+    dimensions:
+      health_area: risk_factors
+      indicator: no_access_to_hand_washing_facilities
+      metric: death_rate
+      source: ihme
+  - chart: deaths_due_to_lack_of_access_to_hand_washing_facilities
+    dimensions:
+      health_area: risk_factors
+      indicator: no_access_to_hand_washing_facilities
+      metric: number_of_deaths
+      source: ihme
+  - chart: death_rates_from_no_access_to_handwashing_facilities
+    dimensions:
+      health_area: risk_factors
+      indicator: no_access_to_hand_washing_facilities
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: deaths_from_ozone_pollution
+    dimensions:
+      health_area: risk_factors
+      indicator: ozone_pollution
+      metric: number_of_deaths
+      source: ihme
+  - chart: death_rate_from_ozone_pollution
+    dimensions:
+      health_area: risk_factors
+      indicator: ozone_pollution
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: death_rate_from_ozone_pollution_gbd
+    dimensions:
+      health_area: risk_factors
+      indicator: ozone_pollution
+      metric: death_rate
+      source: ihme
+  - chart: outdoor_pollution_death_rate
+    dimensions:
+      health_area: risk_factors
+      indicator: particulate_matter_pollution
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: absolute_number_of_deaths_from_outdoor_air_pollution
+    dimensions:
+      health_area: risk_factors
+      indicator: particulate_matter_pollution
+      metric: number_of_deaths
+      source: ihme
+  - chart: death_rate_from_ambient_particulate_air_pollution
+    dimensions:
+      health_area: risk_factors
+      indicator: particulate_matter_pollution
+      metric: death_rate
+      source: ihme
+  - chart: deaths_from_secondhand_smoke
+    dimensions:
+      health_area: risk_factors
+      indicator: secondhand_smoke
+      metric: number_of_deaths
+      source: ihme
+  - chart: death_rate_from_secondhand_smoke
+    dimensions:
+      health_area: risk_factors
+      indicator: secondhand_smoke
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: death_rate_from_secondhand_smoke_gbd
+    dimensions:
+      health_area: risk_factors
+      indicator: secondhand_smoke
+      metric: death_rate
+      source: ihme
+  - chart: death_rate_from_unsafe_sanitation
+    dimensions:
+      health_area: risk_factors
+      indicator: unsafe_sanitation
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: deaths_due_to_unsafe_sanitation
+    dimensions:
+      health_area: risk_factors
+      indicator: unsafe_sanitation
+      metric: number_of_deaths
+      source: ihme
+  - chart: death_rate_from_unsafe_sanitation_gbd
+    dimensions:
+      health_area: risk_factors
+      indicator: unsafe_sanitation
+      metric: death_rate
+      source: ihme
+  - chart: death_rates_unsafe_water
+    dimensions:
+      health_area: risk_factors
+      indicator: unsafe_water
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: deaths_due_to_unsafe_water_sources
+    dimensions:
+      health_area: risk_factors
+      indicator: unsafe_water
+      metric: number_of_deaths
+      source: ihme
+  - chart: death_rates_from_unsafe_water_sources_gbd
+    dimensions:
+      health_area: risk_factors
+      indicator: unsafe_water
+      metric: death_rate
+      source: ihme
