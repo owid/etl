@@ -520,6 +520,11 @@ def run() -> None:
     tb_scl_supply = prepare_scl_supply(tb_scl=tb_scl, tb_rates=tb_rates)
     tb = prepare_meat_supply(tb_fbsc=tb_fbsc, tb_scl_supply=tb_scl_supply, tb_rates=tb_rates)
 
+    # FAOSTAT already includes aggregates (OWID regions, and FAO's own). Keep only countries, and build our own
+    # aggregates as sums of member countries, so that a region's total is the sum of what its members consume.
+    tb = tb[~tb["country"].isin(paths.regions.regions_all) & ~tb["country"].str.contains("(FAO)", regex=False)]
+    tb = tb.reset_index(drop=True)
+
     # Convert the meat supplied into animals. Meat of an animal that a country does not produce itself is converted
     # at the world's number of animals per tonne.
     world_rates = tb_rates[tb_rates["country"] == "World"][["year", "animal", "animals_per_tonne"]].rename(
@@ -541,9 +546,6 @@ def run() -> None:
     error = f"{share_world_rate:.1%} of animals are converted at the world rate; FAOSTAT coverage may have changed."
     assert share_world_rate <= 0.05, error
 
-    # FAOSTAT already includes aggregates (OWID regions, and FAO's own). Keep only countries, and build our own
-    # aggregates as sums of member countries, so that a region's total is the sum of what its members consume.
-    tb = tb[~tb["country"].isin(paths.regions.regions_all) & ~tb["country"].str.contains("(FAO)", regex=False)]
     tb = tb[["country", "year", "animal", "killed_for_domestic_supply"]].dropna().reset_index(drop=True)
     sanity_check_outputs(tb=tb, tb_rates=tb_rates)
 
