@@ -114,7 +114,7 @@ tables:
           roundingMode: significantFigures
           numSignificantFigures: 3
           name: |-
-            <% if estimate == "upper_limit" %>Upper estimate<% elif estimate == "lower_limit" %>Lower estimate<% else %>Wild-caught fish<% endif %>
+            <% if estimate == "upper_limit" %>Upper estimate<% elif estimate == "lower_limit" %>Lower estimate<% else %>Midpoint estimate<% endif %>
         presentation:
           title_public: *title_wild_caught_fish
       wild_caught_fish_per_capita:
@@ -134,7 +134,7 @@ tables:
           roundingMode: significantFigures
           numSignificantFigures: 3
           name: |-
-            <% if estimate == "upper_limit" %>Upper estimate<% elif estimate == "lower_limit" %>Lower estimate<% else %>Fish for fishmeal and oil<% endif %>
+            <% if estimate == "upper_limit" %>Upper estimate<% elif estimate == "lower_limit" %>Lower estimate<% else %>Midpoint estimate<% endif %>
         presentation:
           title_public: *title_wild_caught_fish_for_fishmeal_and_fish_oil
       farmed_fish: &farmed_fish
@@ -146,7 +146,7 @@ tables:
           roundingMode: significantFigures
           numSignificantFigures: 3
           name: |-
-            <% if estimate == "upper_limit" %>Upper estimate<% elif estimate == "lower_limit" %>Lower estimate<% else %>Farmed fish<% endif %>
+            <% if estimate == "upper_limit" %>Upper estimate<% elif estimate == "lower_limit" %>Lower estimate<% else %>Midpoint estimate<% endif %>
         presentation:
           title_public: *title_farmed_fish
       farmed_fish_per_capita:
@@ -165,7 +165,7 @@ tables:
           roundingMode: significantFigures
           numSignificantFigures: 3
           name: |-
-            <% if estimate == "upper_limit" %>Upper estimate<% elif estimate == "lower_limit" %>Lower estimate<% else %>Farmed crustaceans<% endif %>
+            <% if estimate == "upper_limit" %>Upper estimate<% elif estimate == "lower_limit" %>Lower estimate<% else %>Midpoint estimate<% endif %>
         presentation:
           title_public: *title_farmed_crustaceans
       farmed_crustaceans_per_capita:

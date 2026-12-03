@@ -169,6 +169,13 @@ DESCRIPTION_KEY_LAND_AND_AQUATIC = [
 ]
 # Names of the two bars of chickens in the view of land and aquatic animals (elsewhere, each appears on its own).
 CHICKEN_BAR_NAMES = {"meat": "Chickens (meat)", "eggs": "Chickens (eggs)"}
+# Names of the bars of fish and crustaceans in the view of land and aquatic animals (elsewhere, their midpoint is shown
+# next to its upper and lower estimates, and named as an estimate too).
+FISH_BAR_NAMES = {
+    "wild_caught_fish": "Wild-caught fish",
+    "farmed_fish": "Farmed fish",
+    "farmed_crustaceans": "Farmed crustaceans",
+}
 
 
 def source_line(tb: Table, column: str, methodology: str = "") -> str:
@@ -344,10 +351,15 @@ def run() -> None:
             ],
         ]
         # Let each bar show the latest value of up to 5 years earlier, since fish and crustaceans have no data for the
-        # latest years. And tell the two bars of chickens apart, as in the animal dropdown.
+        # latest years. And tell the two bars of chickens apart, as in the animal dropdown, and name each bar of fish
+        # and crustaceans after its animal.
         displays = {
             land_animal(indicator, "chickens"): {"name": CHICKEN_BAR_NAMES["meat"]},
             eggs(CHICKENS_KILLED_FOR_EGGS["production"][per_capita]): {"name": CHICKEN_BAR_NAMES["eggs"]},
+            **{
+                fish(FISH_AND_CRUSTACEANS[animal][per_capita], "midpoint"): {"name": FISH_BAR_NAMES[animal]}
+                for animal in FISH_AND_CRUSTACEANS_NEXT_TO_LAND_ANIMALS
+            },
         }
         # NOTE: A data page lists only the sources of the first indicator of its view (chickens), so list those of
         # all indicators, once each (some come in several snapshots of the same data product).
