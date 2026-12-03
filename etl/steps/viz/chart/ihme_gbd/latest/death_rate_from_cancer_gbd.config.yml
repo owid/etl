@@ -1,0 +1,42 @@
+chart_config_id: 0191b6c7-5159-77dc-a4e8-a6ee88a08f79
+grapher_schema: "012"
+slug: death-rate-from-cancer-gbd
+topic_tags:
+  - "Cancer"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "OrRd"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 50
+            - 100
+            - 150
+            - 200
+            - 250
+            - 300
+            - 350
+      tab: "map"
+      title: "Death rate from cancer"
+      yAxis:
+        min: 0
+      subtitle: "Estimated annual number of deaths from all types of [cancer](#dod:cancer) per 100,000 people. This is given as the [crude death rate](#dod:crude-death-rate)."
+      hasMapTab: true
+      originUrl: "/cancer"
+      variantName: "IHME, crude, estimated"
+      selectedEntityNames:
+        - "Low-income countries"
+        - "High-income countries"
+        - "Upper-middle-income countries"
+        - "Lower-middle-income countries"
+      hideAnnotationFieldsInTitle:
+        time: true
+    indicators:
+      y:
+        - catalogPath: "gbd_cause_deaths#value__metric_rate__age_all_ages__cause_total_cancers"
+          display:
+            numDecimalPlaces: 0
