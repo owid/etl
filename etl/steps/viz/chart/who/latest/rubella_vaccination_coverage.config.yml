@@ -1,0 +1,44 @@
+chart_config_id: 0191b6c7-494a-7269-bddc-511e64362a7f
+grapher_schema: "012"
+slug: rubella-vaccination-coverage
+topic_tags:
+  - "Vaccination"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          customNumericValues:
+            - 0
+            - 20
+            - 40
+            - 60
+            - 70
+            - 80
+            - 90
+            - 95
+            - 100
+      tab: "map"
+      note: "One dose of the rubella vaccine offers effective protection (≥95%) against rubella. In practice, many children receive it as part of the MMR (measles, mumps, rubella) vaccine, which required two doses in total."
+      title: "Share of one-year-olds vaccinated against rubella"
+      yAxis:
+        max: 100
+        min: 0
+      subtitle: "Share of one-year-olds who received at least one dose of the rubella vaccine. Rubella is a contagious viral infection that occurs most often in children and young adults. A rubella infection in pregnant women may cause fetal death or congenital defects known as congenital rubella syndrome."
+      originUrl: "/vaccination"
+      selectedEntityNames:
+        - "Eastern Mediterranean (WHO)"
+        - "World"
+        - "Low-income countries"
+        - "High-income countries"
+        - "Lower-middle-income countries"
+        - "Upper-middle-income countries"
+      hideAnnotationFieldsInTitle:
+        entity: true
+        changeInPrefix: true
+    indicators:
+      y:
+        - catalogPath: "vaccination_coverage#coverage__antigen_rcv1"
+          display:
+            numDecimalPlaces: 0

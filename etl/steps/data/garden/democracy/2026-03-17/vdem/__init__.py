@@ -150,6 +150,9 @@ def run() -> None:
     # Read table from meadow dataset.
     tb = ds_meadow.read("vdem").astype({"v2exnamhos": "string"})
 
+    # Correct known errors in V-Dem's gender of leaders.
+    tb = paths.apply_corrections(tb)
+
     #
     # Process data.
     #

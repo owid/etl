@@ -3,7 +3,7 @@
 Inputs, all from earlier steps of the migration:
 - `<review>/eval.json` and `<review>/shots/` from `compare_views.py`;
 - `<review>/references_full.json` from `scan_references.py`;
-- `<mapping-dir>/mapping.json` and `admin_bulk_payload.json` from `map-explorer-to-mdim`;
+- `<mapping-dir>/mapping.json` from `map-explorer-to-mdim` (the file pasted into the admin);
 - optional `--notes notes.json`: `{"<check>:<field prefix>": "why this difference is expected"}`.
   The key `rendered:footer-link` explains a footer that differs only by the multidim's originUrl link.
   A difference with a note counts as explained, not as a mismatch. Write one only after checking
@@ -119,6 +119,16 @@ def classify(pairs: list[dict], notes: dict) -> None:
         p["verdict"] = "differs" if visible else ("config" if other else "match")
 
 
+def reference_key(r: dict) -> tuple:
+    """What identifies a reference across scans: where it is, the old URL and the link text.
+
+    A repo reference is keyed by its file without the line number (`path:123` -> `path`), so an edit
+    that only moves the line doesn't read as a swap.
+    """
+    where = re.sub(r":\d+$", "", r["where"]) if r["surface"].startswith("Repo:") else r["where"]
+    return (where, r["old_url"], r.get("link_text"))
+
+
 def render_page(review: Path, live: bool = False) -> str:
     """The page for one review folder, from the inputs recorded in its `review.json`."""
     cfg = json.loads((review / "review.json").read_text())
@@ -130,28 +140,46 @@ def render_page(review: Path, live: bool = False) -> str:
     base_path = review / "references_baseline.json"
     if base_path.exists():
         # Keyed without the surface label, so relabelling a row in the scanner doesn't read as a swap.
-        key = lambda r: (r["where"], r["old_url"], r.get("link_text"))  # noqa: E731
+        key = reference_key
         now = {key(r): r for r in refs["references"]}
         base = json.loads(base_path.read_text())["references"]
         for i, r in enumerate(base):
             base[i] = dict(now[key(r)], status="pending") if key(r) in now else dict(r, status="done")
         extra = [dict(r, status="new") for r in refs["references"] if key(r) not in {key(b) for b in base}]
         refs = dict(refs, references=base + extra)
+    # A swap that landed on the wrong view is re-opened by hand: `link_overrides.json` lists
+    # {where, old_url, new_url, note}, and the row goes back to "to do" with the right URL.
+    over_path = review / "link_overrides.json"
+    if over_path.exists():
+        over = {(o["where"], o["old_url"]): o for o in json.loads(over_path.read_text())}
+        for r in refs["references"]:
+            o = over.get((r["where"], r["old_url"]))
+            if o:
+                # A correction made before the swap only changes the URL to paste; `reopen` marks a
+                # swap that already landed on the wrong view as to do again.
+                r.update(new_url=o["new_url"], match=o["note"], repairs=[], stale_params={})
+                if o.get("reopen") or r.get("status") not in ("done", "new"):
+                    r["status"] = "pending"
     preflight = (review / "preflight.txt").read_text() if (review / "preflight.txt").exists() else None
     mapping = json.loads((mapping_dir / "mapping.json").read_text())
-    payload = json.loads((mapping_dir / "admin_bulk_payload.json").read_text())
     notes = json.loads(notes_path.read_text()) if notes_path else {}
     classify(ev["pairs"], notes)
     data = {
         "eval": ev,
         "refs": refs,
         "dims": dimension_summary(mapping),
-        "payload": payload,
+        "payload": mapping,
         "payloadEnv": payload_env,
         "stage": stage,
         "catchAll": mapping["catchAll"],
         "live": live,
         "preflight": preflight,
+        # Explorer features with no view-level check: notes keyed `carried:<feature>` or `dropped:<feature>`.
+        "changes": [
+            {"kind": k.split(":", 1)[0], "feature": k.split(":", 1)[1], "note": v}
+            for k, v in notes.items()
+            if k.split(":", 1)[0] in ("carried", "dropped")
+        ],
     }
     title = f"{ev['explorer']['slug']} migration"
     return TEMPLATE.replace("__TITLE__", title).replace("__DATA__", json.dumps(data).replace("</", "<\\/"))
@@ -282,6 +310,11 @@ ol.next{margin:0;padding-left:1.3em;display:flex;flex-direction:column;gap:6px;m
     <div class="checks" id="checks"></div>
   </section>
 
+  <section id="changes" hidden>
+    <div class="sec-head"><h2>What changes from the explorer</h2><p>Explorer features no view check covers: what the multidim carries over in another form, and what it drops.</p></div>
+    <ul id="changelist"></ul>
+  </section>
+
   <section id="compare">
     <div class="sec-head"><h2>Side by side</h2><p>Production explorer on the left, the multidim on the right (staging before the merge, production after). The controls pick the explorer view; the right side shows the multidim view it redirects to. Live pages need the staging server reachable (Tailscale); screenshots are from a headless browser at 1280px.</p></div>
     <div class="nav" id="nav"></div>
@@ -295,7 +328,7 @@ ol.next{margin:0;padding-left:1.3em;display:flex;flex-direction:column;gap:6px;m
   </section>
 
   <section id="links">
-    <div class="sec-head"><h2>Links to replace</h2><p id="linkscope"></p></div>
+    <div class="sec-head"><h2>Links to replace</h2><p id="linkscope"></p><label id="hideDoneBox" class="small" hidden><input type="checkbox" id="hideDone"> Hide links already swapped</label></div>
     <div id="linkgroups" class="group"></div>
   </section>
 
@@ -330,6 +363,12 @@ $("h1").textContent = `${E.explorer.slug} → /grapher/${E.multidim.slug}`;
 $("lede").innerHTML = `Live explorer: <a href="${E.explorer.url}" target="_blank" rel="noopener">${esc(E.explorer.url)}</a>. ${MD}: <a href="${E.multidim.staging_url}" target="_blank" rel="noopener">${esc(E.multidim.staging_url)}</a> (<a href="${E.multidim.staging_admin}" target="_blank" rel="noopener">admin preview</a>). Catalog path <code>${esc(E.multidim.catalogPath)}</code>.`;
 const STAGES = [["review","1. Review the multidim, merge the PR"],["links","2. Replace links in docs"],["redirects","3. Create the redirects"],["retire","4. Unpublish and archive"]];
 const si = STAGES.findIndex(s => s[0] === D.stage);
+if (D.changes.length) {
+  $("changes").hidden = false;
+  const esc = t => t.replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+  $("changelist").innerHTML = [...D.changes].sort((a,b) => a.kind.localeCompare(b.kind)).map(c =>
+    `<li><span class="pill ${c.kind==="carried"?"ok":"warn"}">${c.kind==="carried"?"carried over":"dropped"}</span> <b class="mono">${esc(c.feature)}</b>: ${esc(c.note)}</li>`).join("");
+}
 $("stages").innerHTML = STAGES.map((s,i) => `<span class="stage ${i===si?"now":i<si?"done":""}">${i<si?"✓ ":""}${s[1]}</span>`).join("");
 
 // Summary of checks.
@@ -420,9 +459,10 @@ $("mtable").innerHTML = `<thead><tr><th>#</th>${dimNames.map(d=>`<th>${esc(d)}</
 document.querySelectorAll("#mtable tr.pick").forEach(tr => { tr.onclick = () => { go(+tr.dataset.id); $("compare").scrollIntoView({behavior:"smooth"}); }; tr.onkeydown = e => { if (e.key==="Enter") tr.click(); }; });
 
 // Links to replace.
-// WordPress rows need no edit: legacy posts and unused blocks reach no reader, and a block still
-// shown on another explorer only holds plain links, which the redirect covers.
-const isInfo = r => r.how==="legacy copy" || r.surface.startsWith("WordPress");
+// Rows that need no edit: legacy WordPress posts and unused blocks reach no reader, a block still
+// shown on another explorer only holds plain links (the redirect covers them), and narrative charts
+// always hide their related question.
+const isInfo = r => r.how==="legacy copy" || r.how==="hidden related question" || r.surface.startsWith("WordPress");
 const RA = D.refs.references, R = RA.filter(r=>!isInfo(r)), RI = RA.filter(isInfo);
 const breaks = R.filter(r=>r.breaks_on_redirect).length;
 const nDone = R.filter(r=>r.status==="done").length, pendBreak = R.filter(r=>r.status!=="done" && r.breaks_on_redirect).length;
@@ -436,7 +476,7 @@ const findCell = r => {
   return `${what}${r.context?`<div class="small">…${esc(r.context.trim())}</div>`:""}`;
 };
 const statusLabel = r => r.status==="done" ? '<span class="pill ok">✓ swapped</span> ' : r.status==="pending" ? '<span class="pill warn">to do</span> ' : r.status==="new" ? '<span class="pill bad">new since first scan</span> ' : "";
-const howLabel = r => r.breaks_on_redirect ? `<span class="pill bad">${esc(r.how)} · breaks</span>` : r.how==="docs example" ? `<span class="pill neutral">docs example</span>` : r.how==="legacy copy" ? `<span class="pill neutral">legacy copy · no reader sees it</span>` : `<span class="pill neutral">${esc(r.how)} · redirect covers it</span>`;
+const howLabel = r => r.breaks_on_redirect ? `<span class="pill bad">${esc(r.how)} · breaks</span>` : r.how==="docs example" ? `<span class="pill neutral">docs example</span>` : r.how==="legacy copy" ? `<span class="pill neutral">legacy copy · no reader sees it</span>` : r.how==="hidden related question" ? `<span class="pill neutral">related question · narrative charts never show it</span>` : `<span class="pill neutral">${esc(r.how)} · redirect covers it</span>`;
 const renderGroups = (rows, empty) => {
 const groups = {};
 rows.forEach(r => { const k = r.surface + "|" + r.where.replace(/:\d+$/,""); (groups[k] = groups[k] || []).push(r); });
@@ -448,9 +488,18 @@ return order.length ? order.map(([k, rs]) => {
     <div class="tablebox"><table><thead><tr><th>Use</th><th>Find in the doc</th><th>Old URL</th><th>New URL</th><th>Lands on</th><th></th></tr></thead><tbody>${rs.map((r,i)=>`<tr><td>${statusLabel(r)}${howLabel(r)}${r.where.match(/:\d+$/)?`<div class="small mono">line ${r.where.split(":").pop()}</div>`:""}</td><td class="find">${findCell(r)}</td><td class="url">${urlLink(r.old_url)}</td><td class="url">${urlLink(r.new_url)}</td><td>${esc(r.match)}${(r.repairs||[]).length?`<div class="small">${r.repairs.map(esc).join("; ")}</div>`:""}${Object.keys(r.stale_params||{}).length&&!(r.repairs||[]).length?` <span class="pill warn">stale params</span>`:""}</td><td><button data-copy="${esc(r.new_url)}">Copy new</button></td></tr>`).join("")}</tbody></table></div></div>`;
 }).join("") : empty;
 };
-$("linkgroups").innerHTML = renderGroups(R, `<div class="okline">✓ Nothing to replace.</div>`)
-  + (RI.length ? `<details class="info"><summary>WordPress: ${RI.length} link${RI.length===1?"":"s"}, nothing to do</summary><p class="small">Legacy WordPress posts are private copies of pages now served from Google Docs, and unused reusable blocks render nowhere, so no reader sees these. A block still shown on another explorer holds only plain links, which the redirect covers.</p>${renderGroups(RI, "")}</details>` : "");
-document.querySelectorAll("button[data-copy]").forEach(b => b.onclick = async () => { try{ await navigator.clipboard.writeText(b.dataset.copy); b.textContent="Copied"; }catch(e){ b.textContent="Copy failed"; } });
+// "Hide links already swapped" filters the list down to what is left to do (remembered per browser).
+const drawLinks = () => {
+  const hide = $("hideDone").checked, shown = hide ? R.filter(r=>r.status!=="done") : R;
+  $("linkgroups").innerHTML = renderGroups(shown, `<div class="okline">✓ Nothing ${hide && nDone ? "left " : ""}to replace.</div>`)
+    + (RI.length ? `<details class="info"><summary>Nothing to do: ${RI.length} link${RI.length===1?"":"s"} no reader sees</summary><p class="small">Legacy WordPress posts are private copies of pages now served from Google Docs, and unused reusable blocks render nowhere. A block still shown on another explorer holds only plain links, which the redirect covers. Narrative charts keep their parent's related question in their stored config, but always render with it hidden.</p>${renderGroups(RI, "")}</details>` : "");
+  document.querySelectorAll("#linkgroups button[data-copy]").forEach(b => b.onclick = async () => { try{ await navigator.clipboard.writeText(b.dataset.copy); b.textContent="Copied"; }catch(e){ b.textContent="Copy failed"; } });
+};
+$("hideDoneBox").hidden = !nDone;
+try{ $("hideDone").checked = !!nDone && localStorage.getItem("hideDone")==="1"; }catch(e){}
+$("hideDone").onchange = () => { try{ localStorage.setItem("hideDone", $("hideDone").checked ? "1" : "0"); }catch(e){} drawLinks(); };
+drawLinks();
+document.querySelectorAll("button[data-copy]:not(#linkgroups button)").forEach(b => b.onclick = async () => { try{ await navigator.clipboard.writeText(b.dataset.copy); b.textContent="Copied"; }catch(e){ b.textContent="Copy failed"; } });
 
 // Dimension mapping.
 $("dimtext").innerHTML = `Explorer URLs name dimensions and choices by their labels (<code>?Measure=Conflict+deaths</code>); multidim URLs by slug (<code>?measure=deaths</code>). Each redirect rewrites one into the other and keeps every other parameter (<code>country</code>, <code>time</code>, <code>tab</code>). A bare <code>/explorers/${esc(E.explorer.slug)}</code> goes to the multidim's default view.`;

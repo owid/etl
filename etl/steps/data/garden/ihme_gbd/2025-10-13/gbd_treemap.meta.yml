@@ -12,6 +12,7 @@ definitions:
     <% if cause == 'Maternal disorders' %>United States: Values from 2003–2017 affected by measurement change<%- endif -%>
 
 dataset:
+  non_redistributable: true
   update_period_days: 1460
   owners:
     - Fiona Spooner

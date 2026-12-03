@@ -1,0 +1,40 @@
+chart_config_id: 0191b6c7-4a91-7fcb-83b6-4997befad3ec
+grapher_schema: "012"
+slug: maternal-mortality-ratio-who-gho
+topic_tags:
+  - "Maternal Mortality"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "OrRd"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 10
+            - 50
+            - 100
+            - 500
+            - 1000
+            - 2500
+      tab: "map"
+      title: "Maternal mortality ratio"
+      yAxis:
+        max: 0
+        min: 0
+      subtitle: "Estimated number of women who die from [maternal conditions](#dod:maternal-mortality) per 100,000 live births."
+      hasMapTab: true
+      originUrl: "/maternal-mortality"
+      variantName: "WHO GHO data"
+      selectedEntityNames:
+        - "Papua New Guinea"
+        - "World"
+        - "Suriname"
+    indicators:
+      y:
+        - catalogPath: "maternal_mortality_ratio__per_100_000_live_births#maternal_mortality_ratio__per_100_000_live_births"
+          display:
+            unit: "deaths per 100,000 live births"
+            numDecimalPlaces: 0

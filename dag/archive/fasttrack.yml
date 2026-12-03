@@ -251,3 +251,9 @@ steps:
   # archived; last active in 9abb8154211e on 2026-10-12
   data://grapher/fasttrack/latest/cumulative_conflict_deaths_ucdp:
     - snapshot://fasttrack/latest/cumulative_conflict_deaths_ucdp.csv
+  # archived; last active in 6e131d155544 on 2026-11-30
+  data://grapher/fasttrack/2024-04-22/supercomputers:
+    - snapshot://fasttrack/2024-04-22/supercomputers.csv
+  # archived; last active in 6e131d155544 on 2026-11-30
+  data://grapher/fasttrack/2024-11-18/supercomputers:
+    - snapshot://fasttrack/2024-11-18/supercomputers.csv

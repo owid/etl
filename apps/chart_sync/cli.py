@@ -186,8 +186,8 @@ def cli(
                 source_session=source_session,
                 target_session=target_session,
                 ignore_conflicts=ignore_conflicts,
-                # chart-sync never reads `error`, so skip the metadata fetches behind it
-                check_selected_entities=False,
+                # chart-sync never reads `error` or `masked_etl_edits`, so skip the queries behind them
+                review_checks=False,
             )
 
             if chart_id:

@@ -132,8 +132,9 @@ graphers, `climate_change_impacts_annual`/`_monthly`, and `yearly_burned_area`.
    full batch). **Remind the user of this step** at the end of every hand-off; it is easy to
    forget and the PR must not merge with both versions active.
 7. **One** announcement: run [`/draft-data-update-slack-post`](../draft-data-update-slack-post/SKILL.md) for the
-   combined batch, post to #data-updates-comms, and draft the single `/latest` post. Do not
-   produce per-dataset announcements.
+   combined batch and post it to #data-updates-comms after merge, then suggest a single
+   `/latest` post, which is optional (as in `/update-dataset` step 9b). Do not produce
+   per-dataset announcements.
 
 ## One-off migrations (only on the first run after the refactor)
 

@@ -25,38 +25,6 @@ default_dimensions:
   aggregation: country
 
 definitions:
-  # Colors of the old charts: purple for women, beige for men.
-  color_woman: &color_woman "#863d8c"
-  color_man: &color_man "#e2b99c"
-  # Whether a woman held the role on December 31: a map, plus a strip per country showing each year.
-  gender_colors: &gender_colors
-    baseColorScheme: BinaryMapPaletteE
-    colorSchemeInvert: true
-    customCategoryColors:
-      Man: *color_man
-      Woman: *color_woman
-  # The timeline (Swimlane) takes its colors from the chart's own colorScale, not the map's.
-  by_year_country: &by_year_country
-    hasMapTab: true
-    tab: map
-    chartTypes:
-      - Swimlane
-    colorScale: *gender_colors
-    map:
-      colorScale: *gender_colors
-  yes_no_colors: &yes_no_colors
-    customCategoryColors:
-      "No": *color_man
-      "Yes": *color_woman
-  # Whether a woman has ever held the role: a map, plus a strip per country showing each year.
-  ever_country: &ever_country
-    hasMapTab: true
-    tab: map
-    chartTypes:
-      - Swimlane
-    colorScale: *yes_no_colors
-    map:
-      colorScale: *yes_no_colors
   # Share of countries led by a man or a woman, stacked to 100%.
   by_year_region: &by_year_region
     chartTypes:
@@ -126,17 +94,6 @@ views:
         - catalogPath: vdem_uni_without_regions#wom_hoe_vdem
           display:
             name: ""
-    config:
-      <<: *by_year_country
-      title: Gender of the chief executive
-      subtitle: '"Chief executive" is defined here as the head of state or the head of government, whoever has more power over the appointment and dismissal of cabinet ministers.'
-      note: Recorded on December 31 of each year.
-    metadata:
-      description_key:
-        - The head of government is the chief officer of the executive branch of their country, often the prime minister (such as Germany's Angela Merkel). The head of state is the chief public representative of their country, often the president (such as Mexico's Claudia Sheinbaum) or a constitutional monarch. In many countries, they are the same person.
-        - When the head of state and head of government hold equal power, the head of government is considered the chief executive.
-        - The appointment and dismissal of cabinet ministers can be an imperfect proxy for who is the most powerful political leader overall. For example, the head of state might have little power over the cabinet, but lots of influence over foreign policy or the passing of laws.
-        - Because the gender is recorded on December 31 of each year, this data misses women who served only part of the year and left before then.
 
   - dimensions:
       leader: chief_executive
@@ -145,17 +102,6 @@ views:
     indicators:
       y:
         - catalogPath: vdem_uni_without_regions#wom_hoe_ever
-    config:
-      <<: *ever_country
-      title: Country has ever had a woman as chief executive
-      subtitle: 'Denotes whether a country had a woman chief executive at least once since 1789. "Chief executive" is defined here as the head of state or the head of government, whoever has more power over the appointment and dismissal of cabinet ministers.'
-    metadata:
-      description_key:
-        - The head of government is the chief officer of the executive branch of their country, often the prime minister (such as Germany's Angela Merkel). The head of state is the chief public representative of their country, often the president (such as Mexico's Claudia Sheinbaum) or a constitutional monarch. In many countries, they are the same person.
-        - When the head of state and head of government hold equal power, the head of government is considered the chief executive.
-        - The appointment and dismissal of cabinet ministers can be an imperfect proxy for who is the most powerful political leader overall. For example, the head of state might have little power over the cabinet, but lots of influence over foreign policy or the passing of laws.
-        - This data includes most women who served only part of the year. V-Dem doesn't include leaders who were in office for less than 100 days.
-        - When V-Dem didn't record the gender of a chief executive, we counted them as a man.
 
   - dimensions:
       leader: chief_executive
@@ -164,15 +110,7 @@ views:
     indicators:
       y:
         - catalogPath: vdem_num_countries#num_countries_hoe__category_man
-          display:
-            name: Man is chief executive
-            color: *color_man
-            numDecimalPlaces: 0
         - catalogPath: vdem_num_countries#num_countries_hoe__category_woman
-          display:
-            name: Woman is chief executive
-            color: *color_woman
-            numDecimalPlaces: 0
     config:
       <<: *by_year_region
       title: Share of countries with a woman as chief executive
@@ -181,11 +119,6 @@ views:
     metadata:
       presentation:
         title_public: Share of countries by gender of the chief executive
-      description_key:
-        - The head of government is the chief officer of the executive branch of their country, often the prime minister (such as Germany's Angela Merkel). The head of state is the chief public representative of their country, often the president (such as Mexico's Claudia Sheinbaum) or a constitutional monarch. In many countries, they are the same person.
-        - When the head of state and head of government hold equal power, the head of government is considered the chief executive.
-        - The appointment and dismissal of cabinet ministers can be an imperfect proxy for who is the most powerful political leader overall. For example, the head of state might have little power over the cabinet, but lots of influence over foreign policy or the passing of laws.
-        - Because the gender is recorded on December 31 of each year, this data misses women who served only part of the year and left before then.
       description_short: Share of countries in which the chief executive in office on December 31 is a man or a woman.
 
   - dimensions:
@@ -195,17 +128,7 @@ views:
     indicators:
       y:
         - catalogPath: vdem_share_countries#share_countries_wom_hoe_ever
-          display:
-            name: Any woman chief executive
-            color: "#b13507"
-            roundingMode: significantFigures
-            numSignificantFigures: 2
         - catalogPath: vdem_share_countries#share_countries_wom_hoe_ever_demelect
-          display:
-            name: Democratically elected woman chief executive
-            color: "#4c6a9c"
-            roundingMode: significantFigures
-            numSignificantFigures: 2
     config:
       <<: *ever_region
       title: Share of countries that have had a woman as chief executive
@@ -215,12 +138,6 @@ views:
       presentation:
         title_public: Share of countries that have had a woman as chief executive
       description_short: Share of today's countries that have had a woman as chief executive by the end of the given year, and the share that have had one who was elected democratically.
-      description_key:
-        - The head of government is the chief officer of the executive branch of their country, often the prime minister (such as Germany's Angela Merkel). The head of state is the chief public representative of their country, often the president (such as Mexico's Claudia Sheinbaum) or a constitutional monarch. In many countries, they are the same person.
-        - When the head of state and head of government hold equal power, the head of government is considered the chief executive.
-        - The appointment and dismissal of cabinet ministers can be an imperfect proxy for who is the most powerful political leader overall. For example, the head of state might have little power over the cabinet, but lots of influence over foreign policy or the passing of laws.
-        - This data includes most women who served only part of the year. V-Dem doesn't include leaders who were in office for less than 100 days.
-        - When V-Dem didn't record the gender of a chief executive, we counted them as a man.
 
   #
   # Head of government
@@ -234,14 +151,6 @@ views:
         - catalogPath: vdem_uni_without_regions#wom_hog_vdem
           display:
             name: ""
-    config:
-      <<: *by_year_country
-      title: Gender of the head of government
-      subtitle: The head of government is the chief officer of the executive branch of their country, often the prime minister.
-      note: Recorded on December 31 of each year.
-    metadata:
-      description_key:
-        - Because the gender is recorded on December 31 of each year, this data misses women who served only part of the year and left before then.
 
   - dimensions:
       leader: head_of_government
@@ -250,14 +159,6 @@ views:
     indicators:
       y:
         - catalogPath: vdem_uni_without_regions#wom_hog_ever
-    config:
-      <<: *ever_country
-      title: Country has ever had a woman as head of government
-      subtitle: Denotes whether a country had a woman head of government at least once since 1789. The head of government is the chief officer of the executive branch of their country, often the prime minister.
-    metadata:
-      description_key:
-        - This data includes most women who served only part of the year. V-Dem doesn't include leaders who were in office for less than 100 days.
-        - When V-Dem didn't record the gender of a head of government, we counted them as a man.
 
   - dimensions:
       leader: head_of_government
@@ -266,15 +167,7 @@ views:
     indicators:
       y:
         - catalogPath: vdem_num_countries#num_countries_hog__category_man
-          display:
-            name: Man is head of government
-            color: *color_man
-            numDecimalPlaces: 0
         - catalogPath: vdem_num_countries#num_countries_hog__category_woman
-          display:
-            name: Woman is head of government
-            color: *color_woman
-            numDecimalPlaces: 0
     config:
       <<: *by_year_region
       title: Share of countries with a woman as head of government
@@ -284,8 +177,6 @@ views:
       presentation:
         title_public: Share of countries by gender of the head of government
       description_short: Share of countries in which the head of government in office on December 31 is a man or a woman.
-      description_key:
-        - Because the gender is recorded on December 31 of each year, this data misses women who served only part of the year and left before then.
 
   - dimensions:
       leader: head_of_government
@@ -294,17 +185,7 @@ views:
     indicators:
       y:
         - catalogPath: vdem_share_countries#share_countries_wom_hog_ever
-          display:
-            name: Any woman head of government
-            color: "#b13507"
-            roundingMode: significantFigures
-            numSignificantFigures: 2
         - catalogPath: vdem_share_countries#share_countries_wom_hog_ever_demelect
-          display:
-            name: Democratically elected woman head of government
-            color: "#4c6a9c"
-            roundingMode: significantFigures
-            numSignificantFigures: 2
     config:
       <<: *ever_region
       title: Share of countries that have had a woman as head of government
@@ -314,9 +195,6 @@ views:
       presentation:
         title_public: Share of countries that have had a woman as head of government
       description_short: Share of today's countries that have had a woman as head of government by the end of the given year, and the share that have had one who was elected democratically.
-      description_key:
-        - This data includes most women who served only part of the year. V-Dem doesn't include leaders who were in office for less than 100 days.
-        - When V-Dem didn't record the gender of a head of government, we counted them as a man.
 
   #
   # Head of state
@@ -330,14 +208,6 @@ views:
         - catalogPath: vdem_uni_without_regions#wom_hos_vdem
           display:
             name: ""
-    config:
-      <<: *by_year_country
-      title: Gender of the head of state
-      subtitle: The head of state is the chief public representative of their country, often the president or a constitutional monarch.
-      note: Recorded on December 31 of each year.
-    metadata:
-      description_key:
-        - Because the gender is recorded on December 31 of each year, this data misses women who served only part of the year and left before then.
 
   - dimensions:
       leader: head_of_state
@@ -346,14 +216,6 @@ views:
     indicators:
       y:
         - catalogPath: vdem_uni_without_regions#wom_hos_ever
-    config:
-      <<: *ever_country
-      title: Country has ever had a woman as head of state
-      subtitle: Denotes whether a country had a woman head of state at least once since 1789. The head of state is the chief public representative of their country, often the president or a constitutional monarch.
-    metadata:
-      description_key:
-        - This data includes most women who served only part of the year. V-Dem doesn't include leaders who were in office for less than 100 days.
-        - When V-Dem didn't record the gender of a head of state, we counted them as a man.
 
   - dimensions:
       leader: head_of_state
@@ -362,15 +224,7 @@ views:
     indicators:
       y:
         - catalogPath: vdem_num_countries#num_countries_hos__category_man
-          display:
-            name: Man is head of state
-            color: *color_man
-            numDecimalPlaces: 0
         - catalogPath: vdem_num_countries#num_countries_hos__category_woman
-          display:
-            name: Woman is head of state
-            color: *color_woman
-            numDecimalPlaces: 0
     config:
       <<: *by_year_region
       title: Share of countries with a woman as head of state
@@ -380,8 +234,6 @@ views:
       presentation:
         title_public: Share of countries by gender of the head of state
       description_short: Share of countries in which the head of state in office on December 31 is a man or a woman.
-      description_key:
-        - Because the gender is recorded on December 31 of each year, this data misses women who served only part of the year and left before then.
 
   - dimensions:
       leader: head_of_state
@@ -390,17 +242,7 @@ views:
     indicators:
       y:
         - catalogPath: vdem_share_countries#share_countries_wom_hos_ever
-          display:
-            name: Any woman head of state
-            color: "#b13507"
-            roundingMode: significantFigures
-            numSignificantFigures: 2
         - catalogPath: vdem_share_countries#share_countries_wom_hos_ever_demelect
-          display:
-            name: Democratically elected woman head of state
-            color: "#4c6a9c"
-            roundingMode: significantFigures
-            numSignificantFigures: 2
     config:
       <<: *ever_region
       title: Share of countries that have had a woman as head of state
@@ -410,6 +252,3 @@ views:
       presentation:
         title_public: Share of countries that have had a woman as head of state
       description_short: Share of today's countries that have had a woman as head of state by the end of the given year, and the share that have had one who was elected democratically.
-      description_key:
-        - This data includes most women who served only part of the year. V-Dem doesn't include leaders who were in office for less than 100 days.
-        - When V-Dem didn't record the gender of a head of state, we counted them as a man.

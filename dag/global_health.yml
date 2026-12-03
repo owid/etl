@@ -1,0 +1,431 @@
+steps:
+  #
+  # Global Health explorer: the charts it is built from, authored in ETL, and the multidim that combines them.
+  #
+
+  # UN IGME.
+  viz://chart/un/latest/child_mortality_igme:
+    - data://grapher/un/2026-06-09/igme
+  viz://chart/un/latest/number_of_child_deaths_igme:
+    - data://grapher/un/2026-06-09/igme
+  viz://chart/un/latest/infant_mortality:
+    - data://grapher/un/2026-06-09/igme
+  viz://chart/un/latest/number_of_infant_deaths:
+    - data://grapher/un/2026-06-09/igme
+  viz://chart/un/latest/neonatal_mortality_wdi:
+    - data://grapher/un/2026-06-09/igme
+  viz://chart/un/latest/number_of_neonatal_deaths_igme:
+    - data://grapher/un/2026-06-09/igme
+  viz://chart/un/latest/youth_mortality_rate:
+    - data://grapher/un/2026-06-09/igme
+  viz://chart/un/latest/number_of_youth_deaths:
+    - data://grapher/un/2026-06-09/igme
+
+  # Child health, other sources.
+  viz://chart/un/latest/child_mortality_around_the_world:
+    - data://grapher/un/2024-07-12/un_wpp
+  viz://chart/ihme_gbd/latest/child_mortality_rate_ihme:
+    - data://grapher/ihme_gbd/2020-12-19/child_mortality
+  viz://chart/un/latest/child_mortality:
+    - data://grapher/un/2026-06-09/long_run_child_mortality
+  viz://chart/un/latest/number_of_child_deaths_unwpp:
+    - data://grapher/un/2024-07-12/un_wpp
+  viz://chart/ihme_gbd/latest/number_of_child_deaths:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/number_of_infant_deaths_ihme:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_child_mortality
+  viz://chart/ihme_gbd/latest/infant_mortality_rate:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_child_mortality
+  viz://chart/un/latest/number_of_infant_deaths_unwpp:
+    - data://grapher/un/2024-07-12/un_wpp
+  viz://chart/un/latest/infant_mortality_rates:
+    - data://grapher/un/2024-07-12/un_wpp
+  viz://chart/ihme_gbd/latest/number_of_neonatal_deaths_ihme:
+    - data://grapher/ihme_gbd/2020-12-19/child_mortality
+  viz://chart/ihme_gbd/latest/neonatal_mortality_ihme:
+    - data://grapher/ihme_gbd/2020-12-19/child_mortality
+  viz://chart/who/latest/share_of_children_younger_than_5_who_suffer_from_stunting:
+    - data://grapher/who/2026-05-22/gho
+    - data://grapher/worldbank_wdi/2026-07-27/wdi
+    - data://grapher/demography/2024-07-15/population
+    - data://grapher/regions/2023-01-01/regions
+  viz://chart/who/latest/number_children_stunted_who:
+    - data://grapher/who/2026-05-22/gho
+  viz://chart/worldbank_wdi/latest/share_of_children_with_a_weight_too_low_for_their_height_wasting:
+    - data://grapher/worldbank_wdi/2026-07-27/wdi
+  viz://chart/who/latest/number_children_wasted_who:
+    - data://grapher/who/2026-05-22/gho
+  viz://chart/worldbank_wdi/latest/share_of_children_underweight:
+    - data://grapher/worldbank_wdi/2026-07-27/wdi
+  viz://chart/malnutrition/latest/number_of_children_who_are_underweight:
+    - data://grapher/malnutrition/2024-12-16/malnutrition
+  viz://chart/worldbank_wdi/latest/exclusive_breastfeeding_rate:
+    - data://grapher/worldbank_wdi/2026-07-27/wdi
+
+  # Maternal health and health systems.
+  viz://chart/who/latest/maternal_mortality_ratio_who_gho:
+    - data://grapher/who/2026-05-22/gho
+  viz://chart/maternal_mortality/latest/maternal_mortality:
+    - data://grapher/maternal_mortality/2026-10-13/maternal_mortality
+    - data://grapher/regions/2023-01-01/regions
+  viz://chart/ihme_gbd/latest/death_rate_from_maternal_disorders_ihme:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/who/latest/death_rate_from_maternal_disorders:
+    - data://grapher/who/2026-10-13/mortality_database
+  viz://chart/who/latest/number_of_maternal_deaths:
+    - data://grapher/who/2026-05-22/gho
+  viz://chart/un/latest/maternal_deaths_ihme:
+    - data://grapher/un/2024-07-08/maternal_mortality
+  viz://chart/worldbank_wdi/latest/lifetime_risk_of_maternal_death:
+    - data://grapher/worldbank_wdi/2026-07-27/wdi
+  viz://chart/worldbank_wdi/latest/share_of_mothers_receiving_at_least_one_antenatal_visit_during_pregnancy:
+    - data://grapher/worldbank_wdi/2026-07-27/wdi
+  viz://chart/who/latest/share_of_mothers_receiving_at_least_four_antenatal_visits_during_pregnancy:
+    - data://grapher/who/2026-05-22/gho
+  viz://chart/worldbank_wdi/latest/births_attended_by_health_staff_sdgs:
+    - data://grapher/worldbank_wdi/2026-07-27/wdi
+  viz://chart/postnatal_care/latest/postnatal_care:
+    - data://grapher/postnatal_care/2022-09-19/postnatal_care
+  viz://chart/worldbank_wdi/latest/art_coverage_for_pregnant_women:
+    - data://grapher/worldbank_wdi/2026-07-27/wdi
+  viz://chart/un/latest/share_of_married_women_ages_15_49_years_whose_need_for_family_planning_is_satisfied:
+    - data://grapher/un/2026-07-31/un_sdg
+  viz://chart/worldbank_wdi/latest/share_of_women_using_modern_contraceptive_methods:
+    - data://grapher/worldbank_wdi/2026-07-27/wdi
+    - data://grapher/regions/2023-01-01/regions
+  viz://chart/who/latest/total_healthcare_expenditure_gdp:
+    - data://grapher/who/2026-05-22/gho
+  viz://chart/worldbank_wdi/latest/public_healthcare_spending_share_gdp:
+    - data://grapher/worldbank_wdi/2026-07-27/wdi
+  viz://chart/worldbank_wdi/latest/share_of_public_expenditure_on_healthcare_by_country:
+    - data://grapher/worldbank_wdi/2026-07-27/wdi
+  viz://chart/worldbank_wdi/latest/share_of_out_of_pocket_expenditure_on_healthcare:
+    - data://grapher/worldbank_wdi/2026-07-27/wdi
+  viz://chart/worldbank_wdi/latest/healthcare_access_quality_un:
+    - data://grapher/worldbank_wdi/2026-07-27/wdi
+  viz://chart/who/latest/universal_health_coverage_index:
+    - data://grapher/who/2026-05-22/gho
+
+  # Deaths, DALYs and life expectancy.
+  viz://chart/un/latest/number_of_deaths:
+    - data://grapher/un/2024-07-12/un_wpp
+  viz://chart/who/latest/number_of_deaths_who:
+    - data://grapher/who/2024-07-30/ghe
+  viz://chart/ihme_gbd/latest/number_of_deaths_gbd:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/who/latest/crude_death_rate_the_share_of_the_population_that_dies_each_year_who:
+    - data://grapher/who/2024-07-30/ghe
+  viz://chart/un/latest/crude_death_rate_the_share_of_the_population_that_dies_per_year:
+    - data://grapher/un/2024-07-12/un_wpp
+  viz://chart/ihme_gbd/latest/crude_death_rate_the_share_of_the_population_that_dies_each_year_gbd:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/age_standardized_deaths_from_all_causes:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/who/latest/burden_of_disease_who:
+    - data://grapher/who/2024-07-30/ghe
+  viz://chart/ihme_gbd/latest/burden_of_disease:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_dalys
+  viz://chart/who/latest/total_disease_burden_who:
+    - data://grapher/who/2024-07-30/ghe
+  viz://chart/ihme_gbd/latest/total_disease_burden:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_dalys
+  viz://chart/ihme_gbd/latest/dalys_rate_from_all_causes:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_dalys
+  viz://chart/oecd/latest/life_expectancy_at_birth_oecd:
+    - data://grapher/oecd/2023-10-11/life_expectancy_birth
+  viz://chart/demography/latest/life_expectancy:
+    - data://grapher/demography/2025-10-22/life_expectancy
+  viz://chart/un/latest/life_expectancy_unwpp:
+    - data://grapher/un/2024-07-12/un_wpp
+  viz://chart/who/latest/life_expectancy_at_birth_who_gho:
+    - data://grapher/who/2026-05-22/gho
+  viz://chart/demography/latest/life_expectation_at_birth_by_sex:
+    - data://grapher/demography/2025-10-22/life_expectancy
+  viz://chart/demography/latest/life_expectancy_at_different_ages:
+    - data://grapher/demography/2025-10-22/life_expectancy
+  viz://chart/who/latest/healthy_life_expectancy_at_birth:
+    - data://grapher/who/2026-05-22/gho
+
+  # Vaccination coverage.
+  viz://chart/who/latest/share_of_children_immunized_dtp3:
+    - data://grapher/who/2026-10-05/vaccination_coverage
+  viz://chart/who/latest/dtp3_children_unvaccinated:
+    - data://grapher/who/2026-10-05/vaccination_coverage
+  viz://chart/who/latest/hib_vaccine:
+    - data://grapher/who/2026-10-05/vaccination_coverage
+  viz://chart/who/latest/hib3_number_unvaccinated:
+    - data://grapher/who/2026-10-05/vaccination_coverage
+  viz://chart/who/latest/immunization_hepb3_of_one_year_old_children:
+    - data://grapher/who/2026-10-05/vaccination_coverage
+  viz://chart/who/latest/hepb3_number_unvaccinated:
+    - data://grapher/who/2026-10-05/vaccination_coverage
+  viz://chart/who/latest/share_of_children_vaccinated_against_measles:
+    - data://grapher/who/2026-10-05/vaccination_coverage
+  viz://chart/who/latest/measles_number_unvaccinated:
+    - data://grapher/who/2026-10-05/vaccination_coverage
+  viz://chart/who/latest/share_of_children_vaccinated_with_mcv2:
+    - data://grapher/who/2026-10-05/vaccination_coverage
+  viz://chart/who/latest/ipv_vaccine_coverage:
+    - data://grapher/who/2026-10-05/vaccination_coverage
+  viz://chart/who/latest/ipv1_number_unvaccinated:
+    - data://grapher/who/2026-10-05/vaccination_coverage
+  viz://chart/who/latest/polio_vaccine_coverage_of_one_year_olds:
+    - data://grapher/who/2026-10-05/vaccination_coverage
+  viz://chart/who/latest/polio_number_unvaccinated:
+    - data://grapher/who/2026-10-05/vaccination_coverage
+  viz://chart/who/latest/share_of_one_year_olds_who_received_the_rotavirus_vaccine:
+    - data://grapher/who/2026-10-05/vaccination_coverage
+  viz://chart/who/latest/rotavirus_number_unvaccinated:
+    - data://grapher/who/2026-10-05/vaccination_coverage
+  viz://chart/who/latest/rubella_vaccination_coverage:
+    - data://grapher/who/2026-10-05/vaccination_coverage
+  viz://chart/who/latest/rubella_number_unvaccinated:
+    - data://grapher/who/2026-10-05/vaccination_coverage
+  viz://chart/who/latest/share_of_one_year_olds_who_received_the_final_dose_of_pneumococcal_vaccine:
+    - data://grapher/who/2026-10-05/vaccination_coverage
+  viz://chart/who/latest/pcv3_number_unvaccinated:
+    - data://grapher/who/2026-10-05/vaccination_coverage
+  viz://chart/who/latest/bcg_immunization_coverage_for_tb_among_1_year_olds:
+    - data://grapher/who/2026-10-05/vaccination_coverage
+
+  # Neglected tropical diseases.
+  viz://chart/who/latest/status_of_buruli_ulcer_endemicity:
+    - data://grapher/who/2026-05-22/gho
+  viz://chart/ihme_gbd/latest/dengue_fever_deaths:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/dengue_incidence:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_incidence
+  viz://chart/who/latest/progress_towards_guinea_worm_disease_eradication:
+    - data://grapher/who/2026-03-17/guinea_worm
+  viz://chart/who/latest/number_of_reported_guinea_worm_dracunculiasis_cases:
+    - data://grapher/who/2026-03-17/guinea_worm
+  viz://chart/who/latest/status_of_endemicity_of_cutaneous_leishmaniasis:
+    - data://grapher/who/2026-05-22/gho
+  viz://chart/who/latest/status_of_endemicity_of_visceral_leishmaniasis:
+    - data://grapher/who/2026-05-22/gho
+  viz://chart/who/latest/reported_cases_of_leprosy:
+    - data://grapher/who/2026-05-22/gho
+  viz://chart/ihme_gbd/latest/prevalence_of_lymphatic_filariasis:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_prevalence
+  viz://chart/ihme_gbd/latest/prevalence_of_onchocerciasis:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_prevalence
+  viz://chart/who/latest/status_of_endemicity_of_onchocerciasis:
+    - data://grapher/who/2026-05-22/gho
+  viz://chart/who/latest/reported_rabies_deaths:
+    - data://grapher/who/2026-05-22/gho
+  viz://chart/papers/latest/deaths_from_snakebite_envenoming:
+    - data://grapher/papers/2023-11-21/snakebite
+  viz://chart/papers/latest/death_rate_from_snakebite_envenoming:
+    - data://grapher/papers/2023-11-21/snakebite
+  viz://chart/ihme_gbd/latest/trachoma_prevalence_age_standardized_ihme:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_prevalence
+  viz://chart/who/latest/status_of_trachoma_as_a_public_health_problem:
+    - data://grapher/who/2026-05-22/gho
+  viz://chart/who/latest/reported_cases_of_acute_african_trypanosomiasis:
+    - data://grapher/who/2026-05-22/gho
+  viz://chart/who/latest/reported_cases_of_human_african_trypanosomiasis_t_b_gambiense:
+    - data://grapher/who/2026-05-22/gho
+  viz://chart/who/latest/status_of_yaws_endemicity:
+    - data://grapher/who/2026-05-22/gho
+  viz://chart/who/latest/number_of_reported_yaws_cases:
+    - data://grapher/who/2026-05-22/gho
+
+  # Infectious diseases · IHME.
+  viz://chart/ihme_gbd/latest/infectious_disease_death_rates:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/infectious_disease_death_rates_gbd:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/deaths_from_infectious_diseases:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/deaths_from_diarrheal_diseases:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/death_rate_from_diarrheal_diseases:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/diarrheal_disease_death_rates:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/incidence_of_diarrheal_diseases:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_incidence
+  viz://chart/ihme_gbd/latest/share_of_the_population_living_with_hivaids:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_prevalence
+  viz://chart/ihme_gbd/latest/hiv_death_rates:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/death_rate_from_hivaids:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/deaths_from_aids_ihme:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/incidence_of_hivaids:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_incidence
+  viz://chart/ihme_gbd/latest/the_incidence_of_malaria_per_1000_population:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_incidence
+  viz://chart/ihme_gbd/latest/malaria_death_rates:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/death_rate_from_malaria_ihme:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/malaria_deaths_ihme:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/death_rate_from_meningitis:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/deaths_from_meningitis:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/death_rate_from_meningitis_gbd:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/incidence_of_meningitis:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_incidence
+  viz://chart/ihme_gbd/latest/pneumonia_death_rates_age_standardized:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/deaths_from_pneumonia:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/death_rate_from_pneumonia_gbd:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/death_rate_from_respiratory_infections:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/deaths_from_respiratory_infections:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/death_rate_from_respiratory_infections_gbd:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/tuberculosis_death_rates:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/tuberculosis_deaths:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+  viz://chart/ihme_gbd/latest/incidence_of_tuberculosis:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_incidence
+  viz://chart/ihme_gbd/latest/death_rate_from_tuberculosis_gbd:
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
+
+  # The explorer.
+  viz://chart/health/latest/global_health:
+    - viz://chart/un/latest/child_mortality_igme
+    - viz://chart/un/latest/number_of_child_deaths_igme
+    - viz://chart/un/latest/infant_mortality
+    - viz://chart/un/latest/number_of_infant_deaths
+    - viz://chart/un/latest/neonatal_mortality_wdi
+    - viz://chart/un/latest/number_of_neonatal_deaths_igme
+    - viz://chart/un/latest/youth_mortality_rate
+    - viz://chart/un/latest/number_of_youth_deaths
+    - viz://chart/un/latest/child_mortality_around_the_world
+    - viz://chart/ihme_gbd/latest/child_mortality_rate_ihme
+    - viz://chart/un/latest/child_mortality
+    - viz://chart/un/latest/number_of_child_deaths_unwpp
+    - viz://chart/ihme_gbd/latest/number_of_child_deaths
+    - viz://chart/ihme_gbd/latest/number_of_infant_deaths_ihme
+    - viz://chart/ihme_gbd/latest/infant_mortality_rate
+    - viz://chart/un/latest/number_of_infant_deaths_unwpp
+    - viz://chart/un/latest/infant_mortality_rates
+    - viz://chart/ihme_gbd/latest/number_of_neonatal_deaths_ihme
+    - viz://chart/ihme_gbd/latest/neonatal_mortality_ihme
+    - viz://chart/who/latest/share_of_children_younger_than_5_who_suffer_from_stunting
+    - viz://chart/who/latest/number_children_stunted_who
+    - viz://chart/worldbank_wdi/latest/share_of_children_with_a_weight_too_low_for_their_height_wasting
+    - viz://chart/who/latest/number_children_wasted_who
+    - viz://chart/worldbank_wdi/latest/share_of_children_underweight
+    - viz://chart/malnutrition/latest/number_of_children_who_are_underweight
+    - viz://chart/worldbank_wdi/latest/exclusive_breastfeeding_rate
+    - viz://chart/who/latest/maternal_mortality_ratio_who_gho
+    - viz://chart/maternal_mortality/latest/maternal_mortality
+    - viz://chart/ihme_gbd/latest/death_rate_from_maternal_disorders_ihme
+    - viz://chart/who/latest/death_rate_from_maternal_disorders
+    - viz://chart/who/latest/number_of_maternal_deaths
+    - viz://chart/un/latest/maternal_deaths_ihme
+    - viz://chart/worldbank_wdi/latest/lifetime_risk_of_maternal_death
+    - viz://chart/worldbank_wdi/latest/share_of_mothers_receiving_at_least_one_antenatal_visit_during_pregnancy
+    - viz://chart/who/latest/share_of_mothers_receiving_at_least_four_antenatal_visits_during_pregnancy
+    - viz://chart/worldbank_wdi/latest/births_attended_by_health_staff_sdgs
+    - viz://chart/postnatal_care/latest/postnatal_care
+    - viz://chart/worldbank_wdi/latest/art_coverage_for_pregnant_women
+    - viz://chart/un/latest/share_of_married_women_ages_15_49_years_whose_need_for_family_planning_is_satisfied
+    - viz://chart/worldbank_wdi/latest/share_of_women_using_modern_contraceptive_methods
+    - viz://chart/who/latest/total_healthcare_expenditure_gdp
+    - viz://chart/worldbank_wdi/latest/public_healthcare_spending_share_gdp
+    - viz://chart/worldbank_wdi/latest/share_of_public_expenditure_on_healthcare_by_country
+    - viz://chart/worldbank_wdi/latest/share_of_out_of_pocket_expenditure_on_healthcare
+    - viz://chart/worldbank_wdi/latest/healthcare_access_quality_un
+    - viz://chart/who/latest/universal_health_coverage_index
+    - viz://chart/un/latest/number_of_deaths
+    - viz://chart/who/latest/number_of_deaths_who
+    - viz://chart/ihme_gbd/latest/number_of_deaths_gbd
+    - viz://chart/who/latest/crude_death_rate_the_share_of_the_population_that_dies_each_year_who
+    - viz://chart/un/latest/crude_death_rate_the_share_of_the_population_that_dies_per_year
+    - viz://chart/ihme_gbd/latest/crude_death_rate_the_share_of_the_population_that_dies_each_year_gbd
+    - viz://chart/ihme_gbd/latest/age_standardized_deaths_from_all_causes
+    - viz://chart/who/latest/burden_of_disease_who
+    - viz://chart/ihme_gbd/latest/burden_of_disease
+    - viz://chart/who/latest/total_disease_burden_who
+    - viz://chart/ihme_gbd/latest/total_disease_burden
+    - viz://chart/ihme_gbd/latest/dalys_rate_from_all_causes
+    - viz://chart/oecd/latest/life_expectancy_at_birth_oecd
+    - viz://chart/demography/latest/life_expectancy
+    - viz://chart/un/latest/life_expectancy_unwpp
+    - viz://chart/who/latest/life_expectancy_at_birth_who_gho
+    - viz://chart/demography/latest/life_expectation_at_birth_by_sex
+    - viz://chart/demography/latest/life_expectancy_at_different_ages
+    - viz://chart/who/latest/healthy_life_expectancy_at_birth
+    - viz://chart/who/latest/share_of_children_immunized_dtp3
+    - viz://chart/who/latest/dtp3_children_unvaccinated
+    - viz://chart/who/latest/hib_vaccine
+    - viz://chart/who/latest/hib3_number_unvaccinated
+    - viz://chart/who/latest/immunization_hepb3_of_one_year_old_children
+    - viz://chart/who/latest/hepb3_number_unvaccinated
+    - viz://chart/who/latest/share_of_children_vaccinated_against_measles
+    - viz://chart/who/latest/measles_number_unvaccinated
+    - viz://chart/who/latest/share_of_children_vaccinated_with_mcv2
+    - viz://chart/who/latest/ipv_vaccine_coverage
+    - viz://chart/who/latest/ipv1_number_unvaccinated
+    - viz://chart/who/latest/polio_vaccine_coverage_of_one_year_olds
+    - viz://chart/who/latest/polio_number_unvaccinated
+    - viz://chart/who/latest/share_of_one_year_olds_who_received_the_rotavirus_vaccine
+    - viz://chart/who/latest/rotavirus_number_unvaccinated
+    - viz://chart/who/latest/rubella_vaccination_coverage
+    - viz://chart/who/latest/rubella_number_unvaccinated
+    - viz://chart/who/latest/share_of_one_year_olds_who_received_the_final_dose_of_pneumococcal_vaccine
+    - viz://chart/who/latest/pcv3_number_unvaccinated
+    - viz://chart/who/latest/bcg_immunization_coverage_for_tb_among_1_year_olds
+    - viz://chart/who/latest/status_of_buruli_ulcer_endemicity
+    - viz://chart/ihme_gbd/latest/dengue_fever_deaths
+    - viz://chart/ihme_gbd/latest/dengue_incidence
+    - viz://chart/who/latest/progress_towards_guinea_worm_disease_eradication
+    - viz://chart/who/latest/number_of_reported_guinea_worm_dracunculiasis_cases
+    - viz://chart/who/latest/status_of_endemicity_of_cutaneous_leishmaniasis
+    - viz://chart/who/latest/status_of_endemicity_of_visceral_leishmaniasis
+    - viz://chart/who/latest/reported_cases_of_leprosy
+    - viz://chart/ihme_gbd/latest/prevalence_of_lymphatic_filariasis
+    - viz://chart/ihme_gbd/latest/prevalence_of_onchocerciasis
+    - viz://chart/who/latest/status_of_endemicity_of_onchocerciasis
+    - viz://chart/who/latest/reported_rabies_deaths
+    - viz://chart/papers/latest/deaths_from_snakebite_envenoming
+    - viz://chart/papers/latest/death_rate_from_snakebite_envenoming
+    - viz://chart/ihme_gbd/latest/trachoma_prevalence_age_standardized_ihme
+    - viz://chart/who/latest/status_of_trachoma_as_a_public_health_problem
+    - viz://chart/who/latest/reported_cases_of_acute_african_trypanosomiasis
+    - viz://chart/who/latest/reported_cases_of_human_african_trypanosomiasis_t_b_gambiense
+    - viz://chart/who/latest/status_of_yaws_endemicity
+    - viz://chart/who/latest/number_of_reported_yaws_cases
+    - viz://chart/ihme_gbd/latest/infectious_disease_death_rates
+    - viz://chart/ihme_gbd/latest/infectious_disease_death_rates_gbd
+    - viz://chart/ihme_gbd/latest/deaths_from_infectious_diseases
+    - viz://chart/ihme_gbd/latest/deaths_from_diarrheal_diseases
+    - viz://chart/ihme_gbd/latest/death_rate_from_diarrheal_diseases
+    - viz://chart/ihme_gbd/latest/diarrheal_disease_death_rates
+    - viz://chart/ihme_gbd/latest/incidence_of_diarrheal_diseases
+    - viz://chart/ihme_gbd/latest/share_of_the_population_living_with_hivaids
+    - viz://chart/ihme_gbd/latest/hiv_death_rates
+    - viz://chart/ihme_gbd/latest/death_rate_from_hivaids
+    - viz://chart/ihme_gbd/latest/deaths_from_aids_ihme
+    - viz://chart/ihme_gbd/latest/incidence_of_hivaids
+    - viz://chart/ihme_gbd/latest/the_incidence_of_malaria_per_1000_population
+    - viz://chart/ihme_gbd/latest/malaria_death_rates
+    - viz://chart/ihme_gbd/latest/death_rate_from_malaria_ihme
+    - viz://chart/ihme_gbd/latest/malaria_deaths_ihme
+    - viz://chart/ihme_gbd/latest/death_rate_from_meningitis
+    - viz://chart/ihme_gbd/latest/deaths_from_meningitis
+    - viz://chart/ihme_gbd/latest/death_rate_from_meningitis_gbd
+    - viz://chart/ihme_gbd/latest/incidence_of_meningitis
+    - viz://chart/ihme_gbd/latest/pneumonia_death_rates_age_standardized
+    - viz://chart/ihme_gbd/latest/deaths_from_pneumonia
+    - viz://chart/ihme_gbd/latest/death_rate_from_pneumonia_gbd
+    - viz://chart/ihme_gbd/latest/death_rate_from_respiratory_infections
+    - viz://chart/ihme_gbd/latest/deaths_from_respiratory_infections
+    - viz://chart/ihme_gbd/latest/death_rate_from_respiratory_infections_gbd
+    - viz://chart/ihme_gbd/latest/tuberculosis_death_rates
+    - viz://chart/ihme_gbd/latest/tuberculosis_deaths
+    - viz://chart/ihme_gbd/latest/incidence_of_tuberculosis
+    - viz://chart/ihme_gbd/latest/death_rate_from_tuberculosis_gbd
