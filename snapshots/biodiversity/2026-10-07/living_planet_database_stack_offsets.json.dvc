@@ -28,6 +28,6 @@ meta:
       url: https://www.livingplanetindex.org/documents/LPI_Data_Use_Policy_2026.pdf
   is_public: false
 outs:
-  - md5: 55fc936051c60df466ea65fa5cc87d17
-    size: 388021
+  - md5: 7538aab6a61854ec40c4549676428514
+    size: 380399
     path: living_planet_database_stack_offsets.json
