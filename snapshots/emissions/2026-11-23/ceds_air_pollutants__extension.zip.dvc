@@ -3,7 +3,7 @@ meta:
     producer: Hoesly et al.
     title: Community Earth atmospheric Data System
     description: |-
-      The Community Earth atmospheric Data System (CEDS), formerly the Community Emissions Data System, estimates emissions of air pollutants for each country, by sector and fuel. It covers black carbon (BC), carbon monoxide (CO), carbon dioxide (CO₂), ammonia (NH₃), non-methane volatile organic compounds (NMVOCs), nitrogen oxides (NOₓ), organic carbon (OC), and sulfur dioxide (SO₂) from 1750 to 2023, and methane (CH₄) and nitrous oxide (N₂O) from 1970 to 2023.
+      The Community Earth atmospheric Data System (CEDS), formerly the Community Emissions Data System, estimates emissions of air pollutants for each country, by sector and fuel. It covers black carbon (BC), carbon monoxide (CO), carbon dioxide (CO₂), ammonia (NH₃), non-methane volatile organic compounds (NMVOCs), nitrogen oxides (NOₓ), organic carbon (OC), and sulfur dioxide (SO₂) from 1750 to 2023, and methane (CH₄) and nitrous oxide (N₂O) from 1970 to 2023. A separate file extends global methane and nitrous oxide emissions back to 1750.
     title_snapshot: Community Earth atmospheric Data System – Global extension of methane and nitrous oxide
     description_snapshot: Global data on emissions of methane and nitrous oxide by year, sector, and fuel, starting in 1750.
     citation_full: |-
