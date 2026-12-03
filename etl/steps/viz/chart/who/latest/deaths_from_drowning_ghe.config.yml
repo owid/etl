@@ -1,0 +1,36 @@
+chart_config_id: 0191b6c7-5134-7e67-bea9-b4fc721c1936
+grapher_schema: "012"
+slug: deaths-from-drowning-ghe
+topic_tags:
+  - "Causes of Death"
+  - "Global Health"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: YlGnBu
+          binningStrategy: manual
+          customNumericValues:
+            - 0
+            - 100
+            - 500
+            - 1000
+            - 5000
+            - 10000
+            - 50000
+            - 100000
+      tab: "map"
+      title: "Deaths from drowning"
+      yAxis:
+        min: 0
+      subtitle: "Total annual number of deaths from drowning."
+      hasMapTab: true
+      originUrl: "/causes-of-death"
+      variantName: "WHO"
+      selectedEntityNames:
+        - "China"
+    indicators:
+      y:
+        - catalogPath: "ghe#death_count__age_group_allages__sex_both_sexes__cause_drowning"

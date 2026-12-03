@@ -1,0 +1,36 @@
+chart_config_id: 0191b6c7-507d-7172-824e-50b57b6720f8
+grapher_schema: "012"
+slug: deaths-from-fires-and-burns-who
+topic_tags:
+  - "Burden of Disease"
+  - "Causes of Death"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: Reds
+          binningStrategy: manual
+          customNumericValues:
+            - 0
+            - 100
+            - 300
+            - 1000
+            - 3000
+            - 10000
+            - 30000
+      tab: "map"
+      title: "Deaths from fires and burns"
+      yAxis:
+        min: 0
+      subtitle: "Annual number of deaths due to fire, heat and hot substances."
+      hasMapTab: true
+      originUrl: "/causes-of-death"
+      variantName: "WHO"
+      selectedEntityNames:
+        - "China"
+        - "India"
+    indicators:
+      y:
+        - catalogPath: "ghe#death_count__age_group_allages__sex_both_sexes__cause_fire__heat_and_hot_substances"

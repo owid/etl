@@ -42,7 +42,7 @@ def chart_info(env: OWIDEnv, chart_ids: list[int]) -> dict[int, dict]:
     """Slug, schema version, topic tags, grapher datasets and existing ETL step of each chart."""
     ids = ",".join(str(i) for i in chart_ids)
     charts = env.read_sql(
-        f"""SELECT c.id, c.etlConfigCatalogPath, cc.config, pc.config AS patch
+        f"""SELECT c.id, c.etlConfigCatalogPath, c.isInheritanceEnabled, cc.config, pc.config AS patch
             FROM charts c JOIN chart_configs cc ON cc.id = c.configId
             JOIN chart_configs pc ON pc.id = c.patchConfigId WHERE c.id IN ({ids})"""
     )
@@ -63,6 +63,14 @@ def chart_info(env: OWIDEnv, chart_ids: list[int]) -> dict[int, dict]:
             for path, display in zip(paths["catalogPath"], paths["display"])
         }
         missing = [d["variableId"] for d in dims if not path_by_id.get(d["variableId"])]
+        # Footnotes the chart's indicators set: with inheritance on, an empty `note` on the chart hides them.
+        indicator_configs = env.read_sql(
+            f"""SELECT cc.config FROM variables v JOIN chart_configs cc ON cc.id = v.patchConfigIdETL
+                WHERE v.id IN ({variable_ids})"""
+        )
+        inherits_note = bool(row.isInheritanceEnabled) and any(
+            json.loads(c).get("note") for c in indicator_configs["config"]
+        )
         if missing:
             raise click.ClickException(f"Chart {row.id}: variables without a catalog path: {missing}")
         # grapher/<ns>/<version>/<dataset>/<table>#<short> -> data://grapher/<ns>/<version>/<dataset>
@@ -77,8 +85,10 @@ def chart_info(env: OWIDEnv, chart_ids: list[int]) -> dict[int, dict]:
             "tags": tags.loc[tags["chartId"] == row.id, "name"].tolist(),
             "datasets": datasets,
             "namespace": datasets[0].split("/")[1],
-            "etl_step": row.etlConfigCatalogPath,
+            # A missing value comes back as None or NaN depending on the other rows: keep only a real path.
+            "etl_step": row.etlConfigCatalogPath if isinstance(row.etlConfigCatalogPath, str) else None,
             "displays": displays,
+            "inherits_note": inherits_note,
             # Fields the chart sets in the admin, to check that the pull brought each of them over.
             "admin_fields": sorted(set(json.loads(row.patch)) - NOT_CHART_FIELDS),
             "admin_map": json.loads(row.patch).get("map"),
@@ -86,17 +96,22 @@ def chart_info(env: OWIDEnv, chart_ids: list[int]) -> dict[int, dict]:
     return info
 
 
-def prune(config_path: Path, displays: dict[str, dict]) -> list[str]:
+def prune(config_path: Path, displays: dict[str, dict], inherits_note: bool) -> list[str]:
     """Drop fields from the pulled YAML that carry no information. Returns what was dropped.
 
     - `map.columnSlug` naming the chart's only y indicator: grapher falls back to it anyway.
     - `map.colorScale.customNumericLabels` and `customNumericColors` made only of empty entries.
     - `display` values of an indicator that equal the ones the indicator already has.
+    - An empty `note`, unless it hides a footnote the chart would inherit from its indicator.
     """
     doc = ruamel_load(config_path)
     view = doc["views"][0]
     config = view.get("config") or {}
     dropped = []
+
+    if config.get("note") == "" and not inherits_note:
+        del config["note"]
+        dropped.append("note")
 
     y = view.get("indicators", {}).get("y", [])
     y_paths = [i["catalogPath"] if isinstance(i, dict) else i for i in y]
@@ -203,7 +218,7 @@ def main(chart_ids: tuple[int, ...], dag_file: Path) -> None:
         text = config_path.read_text()
         config_path.write_text(re.sub(r"^(\s*(?:- |\w+: )-?\d+)(e[-+]?\d+)\s*$", r"\1.0\2", text, flags=re.M))
         stale_pin = copy_unpulled_map(config_path, chart["admin_map"])
-        dropped = prune(config_path, chart["displays"]) + (["map.columnSlug"] if stale_pin else [])
+        dropped = prune(config_path, chart["displays"], chart["inherits_note"]) + (["map.columnSlug"] if stale_pin else [])
         click.echo(f"{chart_id} {chart['slug']}: {config_path.relative_to(BASE_DIR)}  pruned: {dropped or '-'}")
         # `chart-pull` leaves out a field it can't translate. Copy such a field by hand from the admin config.
         pulled = ruamel_load(config_path)["views"][0].get("config") or {}

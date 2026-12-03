@@ -410,6 +410,53 @@ steps:
   viz://chart/ihme_gbd/latest/death_rate_from_suicides:
     - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
 
+  # Injuries · other sources.
+  viz://chart/war/latest/death_rate_in_armed_conflicts:
+    - data://grapher/war/2026-06-10/ucdp
+    - data://grapher/regions/2023-01-01/regions
+  viz://chart/who/latest/deaths_from_drowning_ghe:
+    - data://grapher/who/2024-07-30/ghe
+  viz://chart/who/latest/death_rate_from_drowning_ghe:
+    - data://grapher/who/2024-07-30/ghe
+  viz://chart/who/latest/deaths_from_falls:
+    - data://grapher/who/2024-07-30/ghe
+  viz://chart/who/latest/death_rate_from_falls:
+    - data://grapher/who/2024-07-30/ghe
+  viz://chart/who/latest/deaths_from_fires_and_burns_who:
+    - data://grapher/who/2024-07-30/ghe
+  viz://chart/who/latest/death_rate_from_fires_and_burns_who:
+    - data://grapher/who/2024-07-30/ghe
+  viz://chart/who/latest/homicidesghe:
+    - data://grapher/who/2024-07-30/ghe
+    - data://grapher/regions/2023-01-01/regions
+  viz://chart/who/latest/homicide_rate_ghe:
+    - data://grapher/who/2024-07-30/ghe
+    - data://grapher/regions/2023-01-01/regions
+  viz://chart/unodc/latest/homicides_unodc:
+    - data://grapher/unodc/2026-06-12/homicide
+    - data://grapher/regions/2023-01-01/regions
+  viz://chart/unodc/latest/homicide_rate_unodc:
+    - data://grapher/unodc/2026-06-12/homicide
+    - data://grapher/regions/2023-01-01/regions
+  viz://chart/who/latest/death_rate_from_natural_disasters:
+    - data://grapher/who/2024-07-30/ghe
+  viz://chart/who/latest/deaths_from_natural_disasters:
+    - data://grapher/who/2024-07-30/ghe
+  viz://chart/who/latest/deaths_from_poisonings_ghe:
+    - data://grapher/who/2024-07-30/ghe
+  viz://chart/who/latest/death_rate_from_poisoning_ghe:
+    - data://grapher/who/2024-07-30/ghe
+  viz://chart/who/latest/deaths_from_road_injuries:
+    - data://grapher/who/2024-07-30/ghe
+  viz://chart/who/latest/death_rate_from_road_accidents_ghe:
+    - data://grapher/who/2024-07-30/ghe
+  viz://chart/who/latest/number_of_deaths_from_suicide_ghe:
+    - data://grapher/who/2024-07-30/ghe
+  viz://chart/who/latest/death_rate_from_suicides_ghe:
+    - data://grapher/who/2024-07-30/ghe
+  viz://chart/who/latest/death_rate_from_suicides_gho:
+    - data://grapher/who/2024-07-30/ghe
+
   # The explorer.
   viz://chart/health/latest/global_health:
     - viz://chart/un/latest/child_mortality_igme
@@ -600,3 +647,24 @@ steps:
     - viz://chart/ihme_gbd/latest/suicide_death_rates
     - viz://chart/ihme_gbd/latest/number_suicide_deaths
     - viz://chart/ihme_gbd/latest/death_rate_from_suicides
+    - viz://chart/war/latest/death_rate_in_armed_conflicts
+    - viz://chart/who/latest/deaths_from_drowning_ghe
+    - viz://chart/who/latest/death_rate_from_drowning_ghe
+    - viz://chart/who/latest/deaths_from_falls
+    - viz://chart/who/latest/death_rate_from_falls
+    - viz://chart/who/latest/deaths_from_fires_and_burns_who
+    - viz://chart/who/latest/death_rate_from_fires_and_burns_who
+    - viz://chart/who/latest/homicidesghe
+    - viz://chart/who/latest/homicide_rate_ghe
+    - viz://chart/unodc/latest/homicides_unodc
+    - viz://chart/unodc/latest/homicide_rate_unodc
+    - viz://chart/who/latest/death_rate_from_natural_disasters
+    - viz://chart/who/latest/deaths_from_natural_disasters
+    - viz://chart/who/latest/deaths_from_poisonings_ghe
+    - viz://chart/who/latest/death_rate_from_poisoning_ghe
+    - viz://chart/who/latest/deaths_from_road_injuries
+    - viz://chart/who/latest/death_rate_from_road_accidents_ghe
+    - viz://chart/who/latest/number_of_deaths_from_suicide_ghe
+    - viz://chart/who/latest/death_rate_from_suicides_ghe
+    - viz://chart/who/latest/death_rate_from_suicides_gho
+    - viz://chart/war/latest/deaths_in_armed_conflicts_by_country
