@@ -424,7 +424,7 @@ def _export_scope_names(export_uri: str) -> set[str]:
 
     A recipe URI is `viz://explorer/<ns>/<version>/<short>`, whose tail is the recipe's **file
     name**. That is usually also the explorer slug or the MDim catalogPath tail, but not always:
-    `explorer/emissions/latest/ipcc_scenarios.py` publishes `ipcc-scenarios`, and
+    an explorer step `ipcc_scenarios.py` can publish `ipcc-scenarios`, and
     `chart/un/latest/un_wpp.py` publishes `population-and-demography`. Matching on the file name
     alone files a recipe edit of those as baseline lag and drops it from the review, so read the names
     the recipe emits and accept either.

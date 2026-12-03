@@ -3495,3 +3495,6 @@ steps:
   viz://explorer/climate/latest/climate_change:
     - data://grapher/climate/2026-11-11/climate_change_impacts_monthly
     - data://grapher/climate/2026-11-11/climate_change_impacts_annual
+  # archived; last active in 423f18efe993 on 2026-12-03
+  viz://explorer/emissions/latest/ipcc_scenarios:
+    - data://grapher/emissions/2022-08-30/ipcc_scenarios

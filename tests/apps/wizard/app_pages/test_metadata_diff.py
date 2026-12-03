@@ -606,7 +606,7 @@ def test_explorer_changes_split_branch_from_lag():
 def test_export_recipe_scope_reads_the_name_it_publishes():
     """A recipe's file name is not always the collection it publishes, and the slug is what we match on.
 
-    `explorers/emissions/latest/ipcc_scenarios.py` publishes `ipcc-scenarios`; `multidim/un/latest/
+    An explorer step `ipcc_scenarios.py` can publish `ipcc-scenarios`; `multidim/un/latest/
     un_wpp.py` publishes `population-and-demography`. Matching the file name alone would file a recipe
     edit of either as baseline lag and drop it from the review.
     """
