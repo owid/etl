@@ -1,0 +1,38 @@
+chart_config_id: 0191b6c7-507a-73b3-af83-b5c82009dd7d
+grapher_schema: "012"
+slug: deaths-from-fires-and-burns
+topic_tags:
+  - "Causes of Death"
+  - "Global Health"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "OrRd"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 100
+            - 300
+            - 1000
+            - 3000
+            - 10000
+            - 30000
+      tab: "map"
+      title: "Deaths from fires and burns"
+      yAxis:
+        min: 0
+      subtitle: "Estimated annual number of deaths due to fire, heat, and hot substances."
+      hasMapTab: true
+      originUrl: "/causes-of-death"
+      variantName: "IHME"
+      selectedEntityNames:
+        - "Low-income countries"
+        - "High-income countries"
+        - "Upper-middle-income countries"
+        - "Lower-middle-income countries"
+    indicators:
+      y:
+        - catalogPath: "gbd_cause_deaths#value__metric_number__age_all_ages__cause_fire__heat__and_hot_substances"

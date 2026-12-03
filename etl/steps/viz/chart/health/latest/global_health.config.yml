@@ -1345,3 +1345,165 @@ chart_views:
       indicator: tuberculosis
       metric: death_rate
       source: who_ghe
+  - chart: deaths_from_conflict_and_terrorism
+    dimensions:
+      health_area: injuries
+      indicator: conflict_and_terrorism
+      metric: number_of_deaths
+      source: ihme
+  - chart: deaths_conflict_terrorism_per_100000
+    dimensions:
+      health_area: injuries
+      indicator: conflict_and_terrorism
+      metric: death_rate
+      source: ihme
+  - chart: death_rates_from_conflict_and_terrorism_gbd
+    dimensions:
+      health_area: injuries
+      indicator: conflict_and_terrorism
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: drowning_death_rates
+    dimensions:
+      health_area: injuries
+      indicator: drowning
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: death_rate_from_drowning
+    dimensions:
+      health_area: injuries
+      indicator: drowning
+      metric: death_rate
+      source: ihme
+  - chart: deaths_from_drowning
+    dimensions:
+      health_area: injuries
+      indicator: drowning
+      metric: number_of_deaths
+      source: ihme
+  - chart: death_rate_from_falls_gbd
+    dimensions:
+      health_area: injuries
+      indicator: falls
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: deaths_from_falls_gbd
+    dimensions:
+      health_area: injuries
+      indicator: falls
+      metric: number_of_deaths
+      source: ihme
+  - chart: death_rate_from_falls_gbd_rate
+    dimensions:
+      health_area: injuries
+      indicator: falls
+      metric: death_rate
+      source: ihme
+  - chart: fire_death_rates
+    dimensions:
+      health_area: injuries
+      indicator: fires
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: deaths_from_fires_and_burns
+    dimensions:
+      health_area: injuries
+      indicator: fires
+      metric: number_of_deaths
+      source: ihme
+  - chart: death_rate_from_fires_and_burns_ihme
+    dimensions:
+      health_area: injuries
+      indicator: fires
+      metric: death_rate
+      source: ihme
+  - chart: homicide_rate
+    dimensions:
+      health_area: injuries
+      indicator: homicides
+      metric: death_rate
+      source: ihme
+  - chart: homicides_ihme
+    dimensions:
+      health_area: injuries
+      indicator: homicides
+      metric: number_of_deaths
+      source: ihme
+  - chart: homicide_rate_age_standardized
+    dimensions:
+      health_area: injuries
+      indicator: homicides
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: natural_disaster_deaths_ihme
+    dimensions:
+      health_area: injuries
+      indicator: natural_disasters
+      metric: number_of_deaths
+      source: ihme
+  - chart: death_rates_from_disasters
+    dimensions:
+      health_area: injuries
+      indicator: natural_disasters
+      metric: death_rate
+      source: ihme
+  - chart: death_rate_from_natural_disasters_gbd
+    dimensions:
+      health_area: injuries
+      indicator: natural_disasters
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: deaths_from_poisoning
+    dimensions:
+      health_area: injuries
+      indicator: poisoning
+      metric: number_of_deaths
+      source: ihme
+  - chart: death_rate_from_poisoning
+    dimensions:
+      health_area: injuries
+      indicator: poisoning
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: death_rate_from_poisoning_gbd
+    dimensions:
+      health_area: injuries
+      indicator: poisoning
+      metric: death_rate
+      source: ihme
+  - chart: death_rates_road_incidents
+    dimensions:
+      health_area: injuries
+      indicator: road_injuries
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: death_rate_from_road_accidents
+    dimensions:
+      health_area: injuries
+      indicator: road_injuries
+      metric: death_rate
+      source: ihme
+  - chart: number_of_deaths_from_road_injuries
+    dimensions:
+      health_area: injuries
+      indicator: road_injuries
+      metric: number_of_deaths
+      source: ihme
+  - chart: suicide_death_rates
+    dimensions:
+      health_area: injuries
+      indicator: suicides
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: number_suicide_deaths
+    dimensions:
+      health_area: injuries
+      indicator: suicides
+      metric: number_of_deaths
+      source: ihme
+  - chart: death_rate_from_suicides
+    dimensions:
+      health_area: injuries
+      indicator: suicides
+      metric: death_rate
+      source: ihme

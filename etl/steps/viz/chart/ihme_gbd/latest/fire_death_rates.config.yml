@@ -1,0 +1,45 @@
+chart_config_id: 0191b6c7-3c4c-79fe-b466-04be9072ec30
+grapher_schema: "012"
+slug: fire-death-rates
+topic_tags:
+  - "Causes of Death"
+  - "Global Health"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "Oranges"
+          binningStrategy: "manual"
+          legendDescription: "Age-standardized death rate from fire (per 100,000)"
+          customNumericValues:
+            - 0
+            - 1
+            - 2
+            - 3
+            - 4
+            - 5
+            - 6
+            - 25
+      tab: "map"
+      note: "To allow for comparisons between countries and over time, this metric is [age-standardized](#dod:age_standardized)."
+      title: "Death rate from fires and burns"
+      yAxis:
+        max: 0
+        min: 0
+      subtitle: "Estimated annual number of deaths due to fire, heat and hot substances per 100,000 people."
+      hasMapTab: true
+      originUrl: "/causes-of-death"
+      variantName: "IHME, age-standardized"
+      selectedEntityNames:
+        - "World"
+        - "Low-income countries"
+        - "High-income countries"
+        - "Upper-middle-income countries"
+        - "Lower-middle-income countries"
+      hideAnnotationFieldsInTitle:
+        time: true
+    indicators:
+      y:
+        - catalogPath: "gbd_cause_deaths#value__metric_rate__age_age_standardized__cause_fire__heat__and_hot_substances"
