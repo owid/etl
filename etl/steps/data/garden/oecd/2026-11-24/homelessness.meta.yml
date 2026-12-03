@@ -135,44 +135,68 @@ definitions:
         - Poverty
       attribution_short: OECD
 
-  ethos_1: This data has been categorized within the European Typology of Homelessness and Housing Exclusion (ETHOS) typology as _ETHOS Light 1_. ETHOS Light 1 is defined as people living rough, living in the streets or public spaces without a shelter that can be defined as living quarters.
-  ethos_2_3: This data has been categorized within the European Typology of Homelessness and Housing Exclusion (ETHOS) typology as _ETHOS Light 2 and 3_. ETHOS Light 2 is defined as people living in emergency accommodation, people with no place of usual residence who move frequently between various types of accommodation. ETHOS Light 3 is defined as people living in accommodation for the homeless, including hostels, temporary and transitional accommodation, and women’s shelters or refuge accommodation.
-  ethos_1_2_3: This data has been categorized within the European Typology of Homelessness and Housing Exclusion (ETHOS) typology as _ETHOS Light 1, 2, and 3_. It includes people living in the streets or public spaces, in emergency accommodation, and in accommodation for the homeless, but it has not been disaggregated.
-  ethos_total: This data adds up people living rough (ETHOS Light 1) and people in emergency accommodation or accommodation for the homeless (ETHOS Light 2 and 3), including countries that report only the combined number.
-  ethos_broad_women: This data covers countries whose definition of homelessness goes beyond people living rough (ETHOS Light 1) or beyond people staying in emergency accommodation and accommodation for the homeless (ETHOS Light 2 and 3). Depending on the country, it can also include people living in institutions, in non-conventional dwellings, or temporarily with family or friends due to a lack of housing (ETHOS Light 4, 5, and 6).
+  description_key_ethos_1: This data has been categorized within the European Typology of Homelessness and Housing Exclusion (ETHOS) typology as _ETHOS Light 1_. ETHOS Light 1 is defined as people living rough, living in the streets or public spaces without a shelter that can be defined as living quarters.
+  description_key_ethos_2_3: This data has been categorized within the European Typology of Homelessness and Housing Exclusion (ETHOS) typology as _ETHOS Light 2 and 3_. ETHOS Light 2 is defined as people living in emergency accommodation, people with no place of usual residence who move frequently between various types of accommodation. ETHOS Light 3 is defined as people living in accommodation for the homeless, including hostels, temporary and transitional accommodation, and women’s shelters or refuge accommodation.
+  description_key_ethos_1_2_3: This data has been categorized within the European Typology of Homelessness and Housing Exclusion (ETHOS) typology as _ETHOS Light 1, 2, and 3_. It includes people living in the streets or public spaces, in emergency accommodation, and in accommodation for the homeless, but it has not been disaggregated.
+  description_key_ethos_total: This data adds up people living rough (ETHOS Light 1) and people in emergency accommodation or accommodation for the homeless (ETHOS Light 2 and 3), including countries that report only the combined number.
+  description_key_ethos_broad_women: This data covers countries whose definition of homelessness goes beyond people living rough (ETHOS Light 1) or beyond people staying in emergency accommodation and accommodation for the homeless (ETHOS Light 2 and 3). Depending on the country, it can also include people living in institutions, in non-conventional dwellings, or temporarily with family or friends due to a lack of housing (ETHOS Light 4, 5, and 6).
 
-  point_in_time_count: This data is collected with a _point-in-time count_, in which data is collected at a single point in time, generally through a coordinated street count or an enumeration of people staying in shelters for people experiencing homelessness on a given night. Point-in-time counts thus present a “snapshot” of homelessness at a single time and place.
-  flow_count: This data is collected with a _flow count_, in which data is collected over a given period of time, such as the enumeration of all people who have stayed in a shelter over the course of the year.
+  description_key_point_in_time_count: This data is collected with a _point-in-time count_, in which data is collected at a single point in time, generally through a coordinated street count or an enumeration of people staying in shelters for people experiencing homelessness on a given night. Point-in-time counts thus present a “snapshot” of homelessness at a single time and place.
+  description_key_flow_count: This data is collected with a _flow count_, in which data is collected over a given period of time, such as the enumeration of all people who have stayed in a shelter over the course of the year.
 
-  gender_breakdown: The gender breakdown refers to the headline estimate of homelessness in each country, along the statistical definition of each country.
-  women_undercount: The OECD notes that these statistics likely undercount women. Women are less likely to sleep rough or use homeless shelters, and more likely to stay with family or friends. In 20 countries, shelters for victims of domestic violence aren’t counted.
+  description_key_gender_breakdown: The gender breakdown refers to the headline estimate of homelessness in each country, along the statistical definition of each country.
+  description_key_women_undercount: The OECD notes that these statistics likely undercount women. Women are less likely to sleep rough or use homeless shelters, and more likely to stay with family or friends. In 20 countries, shelters for victims of domestic violence aren’t counted.
 
-  harmonization: Definitions and data collection methods differ across countries and are harmonized to the extent possible.
-  undercount: These are numbers reported in national statistics, which likely undercount the people experiencing homelessness. Some people are hard to count, such as those staying temporarily with family or friends, or not in contact with support services.
-  methodology_issues: More details about definitions, methodology, and comparability issues can be found in the [OECD documentation, People experiencing homelessness and housing exclusion](https://webfs.oecd.org/Els-com/Affordable_Housing_Database/HC3-1-Population-experiencing-homelessness.pdf).
-  country_notes: For more information on the statistical definitions for each country, please check the [OECD’s Country Notes on Homelessness data](https://www.oecd.org/en/topics/sub-issues/affordable-housing/homelessness.html).
-  unconventional_dwellings: Data for Australia, Canada, Germany, Italy, South Korea, Norway, and the United States includes people living in unconventional dwellings (e.g. tents).
-  united_kingdom_rates: Data for the United Kingdom only considers England. For ETHOS Light 2 and 3, it refers to the number of households experiencing homelessness per 100,000 households.
+  description_key_harmonization: Definitions and data collection methods differ across countries and are harmonized to the extent possible.
+  description_key_undercount: These are numbers reported in national statistics, which likely undercount the people experiencing homelessness. Some people are hard to count, such as those staying temporarily with family or friends, or not in contact with support services.
+  description_key_methodology_issues: More details about definitions, methodology, and comparability issues can be found in the [OECD documentation, People experiencing homelessness and housing exclusion](https://webfs.oecd.org/Els-com/Affordable_Housing_Database/HC3-1-Population-experiencing-homelessness.pdf).
+  description_key_country_notes: For more information on the statistical definitions for each country, please check the [OECD’s Country Notes on Homelessness data](https://www.oecd.org/en/topics/sub-issues/affordable-housing/homelessness.html).
+  description_key_unconventional_dwellings: Data for Australia, Canada, Germany, Italy, South Korea, Norway, and the United States includes people living in unconventional dwellings (e.g. tents).
+  description_key_united_kingdom_england: Data for the United Kingdom only considers England.
+  description_key_united_kingdom_households: For ETHOS Light 2 and 3, it refers to the number of households experiencing homelessness per 100,000 households.
+  description_key_united_kingdom_total: Its total adds people living rough per 100,000 people to households in emergency or temporary accommodation per 100,000 households.
 
-  description_short_ethos_1: Includes people living in the streets or public spaces without a shelter that can be defined as living quarters.
-  description_short_ethos_2_3: Includes people living in emergency accommodation, people with no place of usual residence who move frequently between various types of accommodation, and people living in accommodation for the homeless.
-  description_short_ethos_1_2_3: Includes people living in the streets or public spaces, in emergency accommodation, and in accommodation for the homeless.
-  description_short_broad_women: Includes countries whose definition of homelessness covers more than people living rough or more than people in emergency accommodation and accommodation for the homeless.
+  description_key_israel_flow_total: For Israel, the OECD gives a total that is higher than the sum of its parts, because it covers the whole national estimate of homelessness. This includes about 2,800 people that Israel doesn’t split by category.
 
-  description_short_point_in_time: This data is collected at a single point in time, generally through a street count or a count of people staying in shelters on a given night.
-  description_short_flow: This data is collected over a given period of time, such as the enumeration of all people who have stayed in a shelter over the course of the year.
+  description_key_share_headline_estimate: The share uses each country’s headline estimate of homelessness, following its own statistical definition, as a percentage of its total population. The OECD reports it rounded, so very small shares are approximate.
+  description_key_share_versus_rate: This share differs from the rate of homelessness per 100,000 people in our other charts. The rate only counts people living rough or staying in emergency or temporary accommodation (ETHOS Light 1, 2, and 3), so that countries can be compared on a similar basis. The share counts everyone in the national estimate, which in some countries also includes people living in institutions or non-conventional dwellings, or staying temporarily with family or friends because they lack housing (ETHOS Light 4, 5, and 6).
+  description_key_share_count_types: Most countries count people at a single point in time (point-in-time count). Austria, Chile, Cyprus, Israel, Latvia, Lithuania, Romania, Slovenia, and Turkey instead count everyone who experienced homelessness over a period of time, such as a year (flow count).
+
+  description_key_housing_first_models: Housing First models aim to provide tailored, intensive support for people experiencing homelessness who have high and complex needs by providing them with long-term, immediate housing and enabling them to exercise control over their support services.
+  description_key_housing_led_solutions: Housing-led solutions are based on access to immediate, long-term housing solutions for people experiencing homelessness.
+
+  description_short_ethos_1: Includes people living in the streets or other public spaces, with no shelter they could live in.
+  description_short_ethos_2_3: Includes people staying in emergency shelters or in accommodation for the homeless, and people with no usual home who often move between different kinds of accommodation.
+  description_short_ethos_1_2_3: Includes people living in the streets or other public spaces, staying in emergency shelters, or living in accommodation for the homeless.
+  description_short_broad_women: Includes countries whose count covers more than only people living rough or only people in shelters.
+
+  description_short_point_in_time: The data is collected at a single point in time, usually by counting the people living on the street or staying in shelters on one night of the year.
+  description_short_flow: The data is collected over a period of time, for example by counting everyone who stayed in a shelter at any point during the year.
+
+  description_short_share: Each country's own estimate of the number of people experiencing homelessness, as a share of its population. Countries use different definitions and data collection methods, so the shares can't be directly compared between countries.
+  description_short_number: Number of people that each country reports as experiencing homelessness, following its own definition. Countries use different definitions and data collection methods, so the numbers can't be directly compared between countries.
+  description_short_number_comparable: Number of people that each country reports as experiencing homelessness, following its own definition, shown only where the OECD considers a country's values comparable over time. Countries use different definitions and data collection methods, so the numbers can't be directly compared between countries.
+  description_short_type_of_strategy: Whether the country has a national Housing First or housing-led approach to homelessness, another national homelessness strategy, or neither. A Housing First approach can exist without a formal national strategy.
 
   description_processing_years: The OECD reports the latest data available for each country, and the year of that data differs between countries. We assign each value to the year the OECD gives for that country in its notes and in Table HC3.1.A1. Whenever the data was captured over several years, we use the latest year.
 
   description_processing_belgium: The OECD reports data for Belgium only for each of its three regions (Brussels, Flanders, and Wallonia), because they can’t be combined into a national estimate. We don’t include them.
 
-  description_processing_number_uk: As the data for the United Kingdom includes a count of households experiencing homelessness (instead of individuals), we have removed it to facilitate cross-country comparison.
+  description_processing_uk: The OECD reports data for the United Kingdom separately for England, Northern Ireland, Scotland, and Wales, and counts households instead of people, except for people living rough in England. We don’t include it.
 
   description_processing_number_comparable: The OECD presents the data for three periods (around 2018, around 2023, and 2026 or the latest year available) and marks breaks in each country's series, where changes in definitions, data collection methods, or geographic coverage mean that its values can't be compared over time. We keep only the values after a country's latest break, and only for countries with at least two of them.
 
   description_processing_men: We have estimated the share of people experiencing homelessness who are men by subtracting the share of people experiencing homelessness who are women from 100%.
 
   description_processing_10000_to_100000: We have transformed the data from homelessness per 10,000 population to homeless per 100,000 population.
+
+  description_processing_share_percentage: The OECD reports the share as a fraction of the population. We convert it to a percentage.
+  description_processing_number_periods: "The OECD presents the data for three periods: around 2018, around 2023, and 2026 or the latest year available. Some of a country's values can't be compared over time, because its definitions, data collection methods, or geographic coverage changed in between. We keep all of them. A separate version of this indicator keeps only the values that the OECD considers comparable over time. For more detail, see Table HC3.1.A2 on the [OECD Affordable Housing Database website](https://www.oecd.org/en/data/datasets/oecd-affordable-housing-database.html) (HC3.1 People experiencing homelessness and housing exclusion)."
+  description_processing_strategy_classification: "The data is originally presented as two different classifications: whether countries have an active national strategy to combat homelessness, and whether they follow a Housing First or housing-led approach at the national level. The OECD treats them as different things: a country can follow a Housing First approach without a formal national strategy. We combine them: a country has a “Housing First or housing-led approach” when it has a Housing First or housing-led approach at the national level. When it doesn’t, but it has an active national homelessness strategy, we classify it as “Other strategy”. Countries with neither are classified as “No national strategy”, even if they have regional or local strategies, or address homelessness in other national strategies."
+  description_processing_strategy_sources: The data reflects the strategies reported to the OECD Questionnaire on Affordable and Social Housing (most recently in 2025) and OECD desk research, as published in September 2026. For more information about these two classifications, please refer to the OECD report [National strategies for combating homelessness](https://webfs.oecd.org/Els-com/Affordable_Housing_Database/HC3-2-Homeless-strategies.pdf).
+
+  subtitle_number_comparable: Number of people reported as experiencing homelessness, shown only where the OECD considers a country's values comparable over time. The data can't be directly compared between countries because they use different definitions and data collection methods.
+  note_number_comparable: The OECD reports data for around 2018, around 2023, and the latest year available. Values from before a change in a country's definitions, data collection methods, or coverage are not shown.
 
 # Learn more about the available fields:
 # http://docs.owid.io/projects/etl/architecture/metadata/reference/
@@ -205,14 +229,14 @@ tables:
 
           {definitions.description_processing_belgium}
         description_key:
-          - "{definitions.ethos_1}"
-          - "{definitions.point_in_time_count}"
-          - "{definitions.harmonization}"
-          - "{definitions.undercount}"
-          - "{definitions.unconventional_dwellings}"
-          - "{definitions.united_kingdom_rates}"
-          - "{definitions.methodology_issues}"
-          - "{definitions.country_notes}"
+          - "{definitions.description_key_ethos_1}"
+          - "{definitions.description_key_point_in_time_count}"
+          - "{definitions.description_key_harmonization}"
+          - "{definitions.description_key_undercount}"
+          - "{definitions.description_key_unconventional_dwellings}"
+          - "{definitions.description_key_united_kingdom_england}"
+          - "{definitions.description_key_methodology_issues}"
+          - "{definitions.description_key_country_notes}"
         presentation:
           title_public: Rate of people experiencing homelessness (ETHOS 1)
         display:
@@ -232,14 +256,14 @@ tables:
 
           {definitions.description_processing_belgium}
         description_key:
-          - "{definitions.ethos_2_3}"
-          - "{definitions.point_in_time_count}"
-          - "{definitions.harmonization}"
-          - "{definitions.undercount}"
-          - "{definitions.unconventional_dwellings}"
-          - "{definitions.united_kingdom_rates}"
-          - "{definitions.methodology_issues}"
-          - "{definitions.country_notes}"
+          - "{definitions.description_key_ethos_2_3}"
+          - "{definitions.description_key_point_in_time_count}"
+          - "{definitions.description_key_harmonization}"
+          - "{definitions.description_key_undercount}"
+          - "{definitions.description_key_unconventional_dwellings}"
+          - "{definitions.description_key_united_kingdom_england} {definitions.description_key_united_kingdom_households}"
+          - "{definitions.description_key_methodology_issues}"
+          - "{definitions.description_key_country_notes}"
         presentation:
           title_public: Rate of people experiencing homelessness (ETHOS 2 and 3)
         display:
@@ -259,14 +283,13 @@ tables:
 
           {definitions.description_processing_belgium}
         description_key:
-          - "{definitions.ethos_1_2_3}"
-          - "{definitions.point_in_time_count}"
-          - "{definitions.harmonization}"
-          - "{definitions.undercount}"
-          - "{definitions.unconventional_dwellings}"
-          - "{definitions.united_kingdom_rates}"
-          - "{definitions.methodology_issues}"
-          - "{definitions.country_notes}"
+          - "{definitions.description_key_ethos_1_2_3}"
+          - "{definitions.description_key_point_in_time_count}"
+          - "{definitions.description_key_harmonization}"
+          - "{definitions.description_key_undercount}"
+          - "{definitions.description_key_unconventional_dwellings}"
+          - "{definitions.description_key_methodology_issues}"
+          - "{definitions.description_key_country_notes}"
         presentation:
           title_public: Rate of people experiencing homelessness (ETHOS 1, 2 and 3)
         display:
@@ -286,14 +309,14 @@ tables:
 
           {definitions.description_processing_belgium}
         description_key:
-          - "{definitions.ethos_total}"
-          - "{definitions.point_in_time_count}"
-          - "{definitions.harmonization}"
-          - "{definitions.undercount}"
-          - "{definitions.unconventional_dwellings}"
-          - "{definitions.united_kingdom_rates}"
-          - "{definitions.methodology_issues}"
-          - "{definitions.country_notes}"
+          - "{definitions.description_key_ethos_total}"
+          - "{definitions.description_key_point_in_time_count}"
+          - "{definitions.description_key_harmonization}"
+          - "{definitions.description_key_undercount}"
+          - "{definitions.description_key_unconventional_dwellings}"
+          - "{definitions.description_key_united_kingdom_england} {definitions.description_key_united_kingdom_households} {definitions.description_key_united_kingdom_total}"
+          - "{definitions.description_key_methodology_issues}"
+          - "{definitions.description_key_country_notes}"
         presentation:
           title_public: Rate of people experiencing homelessness (ETHOS 1, 2 and 3, total)
         display:
@@ -311,12 +334,12 @@ tables:
 
           {definitions.description_processing_years}
         description_key:
-          - "{definitions.ethos_1}"
-          - "{definitions.flow_count}"
-          - "{definitions.harmonization}"
-          - "{definitions.undercount}"
-          - "{definitions.methodology_issues}"
-          - "{definitions.country_notes}"
+          - "{definitions.description_key_ethos_1}"
+          - "{definitions.description_key_flow_count}"
+          - "{definitions.description_key_harmonization}"
+          - "{definitions.description_key_undercount}"
+          - "{definitions.description_key_methodology_issues}"
+          - "{definitions.description_key_country_notes}"
         presentation:
           title_public: Rate of people experiencing homelessness (ETHOS 1)
         display:
@@ -334,12 +357,12 @@ tables:
 
           {definitions.description_processing_years}
         description_key:
-          - "{definitions.ethos_2_3}"
-          - "{definitions.flow_count}"
-          - "{definitions.harmonization}"
-          - "{definitions.undercount}"
-          - "{definitions.methodology_issues}"
-          - "{definitions.country_notes}"
+          - "{definitions.description_key_ethos_2_3}"
+          - "{definitions.description_key_flow_count}"
+          - "{definitions.description_key_harmonization}"
+          - "{definitions.description_key_undercount}"
+          - "{definitions.description_key_methodology_issues}"
+          - "{definitions.description_key_country_notes}"
         presentation:
           title_public: Rate of people experiencing homelessness (ETHOS 2 and 3)
         display:
@@ -357,13 +380,13 @@ tables:
 
           {definitions.description_processing_years}
         description_key:
-          - "{definitions.ethos_total}"
-          - "{definitions.flow_count}"
-          - "{definitions.harmonization}"
-          - "{definitions.undercount}"
-          - For Israel, the OECD gives a total that is higher than the sum of its parts, because it covers the whole national estimate of homelessness. This includes about 2,800 people that Israel doesn’t split by category.
-          - "{definitions.methodology_issues}"
-          - "{definitions.country_notes}"
+          - "{definitions.description_key_ethos_total}"
+          - "{definitions.description_key_flow_count}"
+          - "{definitions.description_key_harmonization}"
+          - "{definitions.description_key_undercount}"
+          - "{definitions.description_key_israel_flow_total}"
+          - "{definitions.description_key_methodology_issues}"
+          - "{definitions.description_key_country_notes}"
         presentation:
           title_public: Rate of people experiencing homelessness (ETHOS 1, 2 and 3, total)
         display:
@@ -381,14 +404,14 @@ tables:
 
           {definitions.description_processing_belgium}
         description_key:
-          - "{definitions.ethos_broad_women}"
-          - "{definitions.point_in_time_count}"
-          - "{definitions.harmonization}"
-          - "{definitions.undercount}"
-          - "{definitions.gender_breakdown}"
-          - "{definitions.women_undercount}"
-          - "{definitions.methodology_issues}"
-          - "{definitions.country_notes}"
+          - "{definitions.description_key_ethos_broad_women}"
+          - "{definitions.description_key_point_in_time_count}"
+          - "{definitions.description_key_harmonization}"
+          - "{definitions.description_key_undercount}"
+          - "{definitions.description_key_gender_breakdown}"
+          - "{definitions.description_key_women_undercount}"
+          - "{definitions.description_key_methodology_issues}"
+          - "{definitions.description_key_country_notes}"
         presentation:
           title_public: Share of women as a percentage of people experiencing homelessness (broad definitions)
         display:
@@ -404,14 +427,14 @@ tables:
         description_processing: |-
           {definitions.description_processing_years}
         description_key:
-          - "{definitions.ethos_2_3}"
-          - "{definitions.point_in_time_count}"
-          - "{definitions.harmonization}"
-          - "{definitions.undercount}"
-          - "{definitions.gender_breakdown}"
-          - "{definitions.women_undercount}"
-          - "{definitions.methodology_issues}"
-          - "{definitions.country_notes}"
+          - "{definitions.description_key_ethos_2_3}"
+          - "{definitions.description_key_point_in_time_count}"
+          - "{definitions.description_key_harmonization}"
+          - "{definitions.description_key_undercount}"
+          - "{definitions.description_key_gender_breakdown}"
+          - "{definitions.description_key_women_undercount}"
+          - "{definitions.description_key_methodology_issues}"
+          - "{definitions.description_key_country_notes}"
         presentation:
           title_public: Share of women as a percentage of people experiencing homelessness (ETHOS 2 and 3)
         display:
@@ -427,14 +450,14 @@ tables:
         description_processing: |-
           {definitions.description_processing_years}
         description_key:
-          - "{definitions.ethos_1}"
-          - "{definitions.point_in_time_count}"
-          - "{definitions.harmonization}"
-          - "{definitions.undercount}"
-          - "{definitions.gender_breakdown}"
-          - "{definitions.women_undercount}"
-          - "{definitions.methodology_issues}"
-          - "{definitions.country_notes}"
+          - "{definitions.description_key_ethos_1}"
+          - "{definitions.description_key_point_in_time_count}"
+          - "{definitions.description_key_harmonization}"
+          - "{definitions.description_key_undercount}"
+          - "{definitions.description_key_gender_breakdown}"
+          - "{definitions.description_key_women_undercount}"
+          - "{definitions.description_key_methodology_issues}"
+          - "{definitions.description_key_country_notes}"
         presentation:
           title_public: Share of women as a percentage of people experiencing homelessness (ETHOS 1)
         display:
@@ -450,14 +473,14 @@ tables:
         description_processing: |-
           {definitions.description_processing_years}
         description_key:
-          - "{definitions.ethos_broad_women}"
-          - "{definitions.flow_count}"
-          - "{definitions.harmonization}"
-          - "{definitions.undercount}"
-          - "{definitions.gender_breakdown}"
-          - "{definitions.women_undercount}"
-          - "{definitions.methodology_issues}"
-          - "{definitions.country_notes}"
+          - "{definitions.description_key_ethos_broad_women}"
+          - "{definitions.description_key_flow_count}"
+          - "{definitions.description_key_harmonization}"
+          - "{definitions.description_key_undercount}"
+          - "{definitions.description_key_gender_breakdown}"
+          - "{definitions.description_key_women_undercount}"
+          - "{definitions.description_key_methodology_issues}"
+          - "{definitions.description_key_country_notes}"
         presentation:
           title_public: Share of women as a percentage of people experiencing homelessness (broad definitions)
         display:
@@ -473,14 +496,14 @@ tables:
         description_processing: |-
           {definitions.description_processing_years}
         description_key:
-          - "{definitions.ethos_2_3}"
-          - "{definitions.flow_count}"
-          - "{definitions.harmonization}"
-          - "{definitions.undercount}"
-          - "{definitions.gender_breakdown}"
-          - "{definitions.women_undercount}"
-          - "{definitions.methodology_issues}"
-          - "{definitions.country_notes}"
+          - "{definitions.description_key_ethos_2_3}"
+          - "{definitions.description_key_flow_count}"
+          - "{definitions.description_key_harmonization}"
+          - "{definitions.description_key_undercount}"
+          - "{definitions.description_key_gender_breakdown}"
+          - "{definitions.description_key_women_undercount}"
+          - "{definitions.description_key_methodology_issues}"
+          - "{definitions.description_key_country_notes}"
         presentation:
           title_public: Share of women as a percentage of people experiencing homelessness (ETHOS 2 and 3)
         display:
@@ -500,14 +523,14 @@ tables:
 
           {definitions.description_processing_belgium}
         description_key:
-          - "{definitions.ethos_broad_women}"
-          - "{definitions.point_in_time_count}"
-          - "{definitions.harmonization}"
-          - "{definitions.undercount}"
-          - "{definitions.gender_breakdown}"
-          - "{definitions.women_undercount}"
-          - "{definitions.methodology_issues}"
-          - "{definitions.country_notes}"
+          - "{definitions.description_key_ethos_broad_women}"
+          - "{definitions.description_key_point_in_time_count}"
+          - "{definitions.description_key_harmonization}"
+          - "{definitions.description_key_undercount}"
+          - "{definitions.description_key_gender_breakdown}"
+          - "{definitions.description_key_women_undercount}"
+          - "{definitions.description_key_methodology_issues}"
+          - "{definitions.description_key_country_notes}"
         presentation:
           title_public: Share of men as a percentage of people experiencing homelessness (broad definitions)
         display:
@@ -525,14 +548,14 @@ tables:
 
           {definitions.description_processing_years}
         description_key:
-          - "{definitions.ethos_2_3}"
-          - "{definitions.point_in_time_count}"
-          - "{definitions.harmonization}"
-          - "{definitions.undercount}"
-          - "{definitions.gender_breakdown}"
-          - "{definitions.women_undercount}"
-          - "{definitions.methodology_issues}"
-          - "{definitions.country_notes}"
+          - "{definitions.description_key_ethos_2_3}"
+          - "{definitions.description_key_point_in_time_count}"
+          - "{definitions.description_key_harmonization}"
+          - "{definitions.description_key_undercount}"
+          - "{definitions.description_key_gender_breakdown}"
+          - "{definitions.description_key_women_undercount}"
+          - "{definitions.description_key_methodology_issues}"
+          - "{definitions.description_key_country_notes}"
         presentation:
           title_public: Share of men as a percentage of people experiencing homelessness (point-in-time, ETHOS 2 and 3)
         display:
@@ -550,14 +573,14 @@ tables:
 
           {definitions.description_processing_years}
         description_key:
-          - "{definitions.ethos_1}"
-          - "{definitions.point_in_time_count}"
-          - "{definitions.harmonization}"
-          - "{definitions.undercount}"
-          - "{definitions.gender_breakdown}"
-          - "{definitions.women_undercount}"
-          - "{definitions.methodology_issues}"
-          - "{definitions.country_notes}"
+          - "{definitions.description_key_ethos_1}"
+          - "{definitions.description_key_point_in_time_count}"
+          - "{definitions.description_key_harmonization}"
+          - "{definitions.description_key_undercount}"
+          - "{definitions.description_key_gender_breakdown}"
+          - "{definitions.description_key_women_undercount}"
+          - "{definitions.description_key_methodology_issues}"
+          - "{definitions.description_key_country_notes}"
         presentation:
           title_public: Share of men as a percentage of people experiencing homelessness (point-in-time, ETHOS 1)
         display:
@@ -575,14 +598,14 @@ tables:
 
           {definitions.description_processing_years}
         description_key:
-          - "{definitions.ethos_broad_women}"
-          - "{definitions.flow_count}"
-          - "{definitions.harmonization}"
-          - "{definitions.undercount}"
-          - "{definitions.gender_breakdown}"
-          - "{definitions.women_undercount}"
-          - "{definitions.methodology_issues}"
-          - "{definitions.country_notes}"
+          - "{definitions.description_key_ethos_broad_women}"
+          - "{definitions.description_key_flow_count}"
+          - "{definitions.description_key_harmonization}"
+          - "{definitions.description_key_undercount}"
+          - "{definitions.description_key_gender_breakdown}"
+          - "{definitions.description_key_women_undercount}"
+          - "{definitions.description_key_methodology_issues}"
+          - "{definitions.description_key_country_notes}"
         presentation:
           title_public: Share of men as a percentage of people experiencing homelessness (flow, broad definitions)
         display:
@@ -600,14 +623,14 @@ tables:
 
           {definitions.description_processing_years}
         description_key:
-          - "{definitions.ethos_2_3}"
-          - "{definitions.flow_count}"
-          - "{definitions.harmonization}"
-          - "{definitions.undercount}"
-          - "{definitions.gender_breakdown}"
-          - "{definitions.women_undercount}"
-          - "{definitions.methodology_issues}"
-          - "{definitions.country_notes}"
+          - "{definitions.description_key_ethos_2_3}"
+          - "{definitions.description_key_flow_count}"
+          - "{definitions.description_key_harmonization}"
+          - "{definitions.description_key_undercount}"
+          - "{definitions.description_key_gender_breakdown}"
+          - "{definitions.description_key_women_undercount}"
+          - "{definitions.description_key_methodology_issues}"
+          - "{definitions.description_key_country_notes}"
         presentation:
           title_public: Share of men as a percentage of people experiencing homelessness (flow, ETHOS 2 and 3)
         display:
@@ -619,23 +642,23 @@ tables:
         title: Share of people experiencing homelessness
         unit: "%"
         short_unit: "%"
-        description_short: Due to different definitions and data collection methods, the share of people experiencing homelessness is not directly comparable across countries.
+        description_short: "{definitions.description_short_share}"
         description_key:
-          - "{definitions.harmonization}"
-          - "{definitions.undercount}"
-          - The share uses each country’s headline estimate of homelessness, following its own statistical definition, as a percentage of its total population. The OECD reports it rounded, so very small shares are approximate.
-          - This share differs from the rate of homelessness per 100,000 people in our other charts. The rate only counts people living rough or staying in emergency or temporary accommodation (ETHOS Light 1, 2, and 3), so that countries can be compared on a similar basis. The share counts everyone in the national estimate, which in some countries also includes people living in institutions or non-conventional dwellings, or staying temporarily with family or friends because they lack housing (ETHOS Light 4, 5, and 6).
-          - Most countries count people at a single point in time (point-in-time count). Austria, Chile, Cyprus, Israel, Latvia, Lithuania, Romania, Slovenia, and Turkey instead count everyone who experienced homelessness over a period of time, such as a year (flow count).
-          - "{definitions.methodology_issues}"
-          - "{definitions.country_notes}"
+          - "{definitions.description_key_harmonization}"
+          - "{definitions.description_key_undercount}"
+          - "{definitions.description_key_share_headline_estimate}"
+          - "{definitions.description_key_share_versus_rate}"
+          - "{definitions.description_key_share_count_types}"
+          - "{definitions.description_key_methodology_issues}"
+          - "{definitions.description_key_country_notes}"
         description_processing: |-
-          The OECD reports the share as a fraction of the population. We convert it to a percentage.
+          {definitions.description_processing_share_percentage}
 
           {definitions.description_processing_years}
 
           {definitions.description_processing_belgium}
 
-          We don’t include the United Kingdom, as its data counts households instead of individuals.
+          {definitions.description_processing_uk}
         processing_level: minor
         presentation:
           title_public: Share of people experiencing homelessness
@@ -648,20 +671,20 @@ tables:
         title: Reported number of people experiencing homelessness
         unit: people
         short_unit: ""
-        description_short: Due to different definitions and data collection methods, the estimated number of people experiencing homelessness is not directly comparable across countries.
+        description_short: "{definitions.description_short_number}"
         description_key:
-          - "{definitions.harmonization}"
-          - "{definitions.undercount}"
-          - "{definitions.methodology_issues}"
-          - "{definitions.country_notes}"
+          - "{definitions.description_key_harmonization}"
+          - "{definitions.description_key_undercount}"
+          - "{definitions.description_key_methodology_issues}"
+          - "{definitions.description_key_country_notes}"
         description_processing: |-
           {definitions.description_processing_years}
 
           {definitions.description_processing_belgium}
 
-          {definitions.description_processing_number_uk}
+          {definitions.description_processing_uk}
 
-          The OECD presents the data for three periods: around 2018, around 2023, and 2026 or the latest year available. Changes in definitions, data collection methods, or geographic coverage mean that the values of a country are not always comparable over time. Due to visualization limitations, we have connected the values of each country. For more detail, you can check Table HC3.1.A2 on the [OECD Affordable Housing Database website](https://www.oecd.org/en/data/datasets/oecd-affordable-housing-database.html) (HC3.1 People experiencing homelessness and housing exclusion).
+          {definitions.description_processing_number_periods}
         presentation:
           title_public: Reported number of people experiencing homelessness
         display:
@@ -673,18 +696,18 @@ tables:
         title: Reported number of people experiencing homelessness (comparable over time)
         unit: people
         short_unit: ""
-        description_short: Only values that the OECD considers comparable over time within each country. Due to different definitions and data collection methods, the estimated number of people experiencing homelessness is not directly comparable across countries.
+        description_short: "{definitions.description_short_number_comparable}"
         description_key:
-          - "{definitions.harmonization}"
-          - "{definitions.undercount}"
-          - "{definitions.methodology_issues}"
-          - "{definitions.country_notes}"
+          - "{definitions.description_key_harmonization}"
+          - "{definitions.description_key_undercount}"
+          - "{definitions.description_key_methodology_issues}"
+          - "{definitions.description_key_country_notes}"
         description_processing: |-
           {definitions.description_processing_years}
 
           {definitions.description_processing_belgium}
 
-          {definitions.description_processing_number_uk}
+          {definitions.description_processing_uk}
 
           {definitions.description_processing_number_comparable}
         # The OECD considers Germany's values comparable across years, but notes that its 2024 count includes these refugees.
@@ -696,8 +719,8 @@ tables:
           title_variant: Comparable over time
           grapher_config:
             title: Reported number of people experiencing homelessness
-            subtitle: Number of people reported as experiencing homelessness, shown only where the OECD considers a country's values comparable over time. The data can't be directly compared between countries because they use different definitions and data collection methods.
-            note: The OECD reports data for around 2018, around 2023, and the latest year available. Values from before a change in a country's definitions, data collection methods, or coverage are not shown.
+            subtitle: "{definitions.subtitle_number_comparable}"
+            note: "{definitions.note_number_comparable}"
             originUrl: /homelessness
             tab: chart
             chartTypes:
@@ -717,7 +740,7 @@ tables:
         title: Type of strategy to address homelessness
         unit: ""
         short_unit: ""
-        description_short: Whether the country has a national Housing First or housing-led approach to homelessness, another national homelessness strategy, or neither. A Housing First approach can exist without a formal national strategy.
+        description_short: "{definitions.description_short_type_of_strategy}"
         # From indicator HC3.2, not HC3.1: overrides the common description_from_producer.
         description_from_producer: >-
           This indicator presents an overview of strategies to tackle homelessness at the national and regional
@@ -732,13 +755,13 @@ tables:
           experiencing homelessness, as distinct from a “staircase model” that makes access to housing contingent on
           the completion of counseling or treatment programs.
         description_key:
-          - Housing First models aim to provide tailored, intensive support for people experiencing homelessness who have high and complex needs by providing them with long-term, immediate housing and enabling them to exercise control over their support services.
-          - Housing-led solutions are based on access to immediate, long-term housing solutions for people experiencing homelessness.
+          - "{definitions.description_key_housing_first_models}"
+          - "{definitions.description_key_housing_led_solutions}"
         processing_level: major
         description_processing: |-
-          The data is originally presented as two different classifications: whether countries have an active national strategy to combat homelessness, and whether they follow a Housing First or housing-led approach at the national level. The OECD treats them as different things: a country can follow a Housing First approach without a formal national strategy. We combine them: a country has a “Housing First or housing-led approach” when it has a Housing First or housing-led approach at the national level. When it doesn’t, but it has an active national homelessness strategy, we classify it as “Other strategy”. Countries with neither are classified as “No national strategy”, even if they have regional or local strategies, or address homelessness in other national strategies.
+          {definitions.description_processing_strategy_classification}
 
-          The data reflects the strategies reported to the OECD Questionnaire on Affordable and Social Housing (most recently in 2025) and OECD desk research, as published in September 2026. For more information about these two classifications, please refer to the OECD report [National strategies for combating homelessness](https://webfs.oecd.org/Els-com/Affordable_Housing_Database/HC3-2-Homeless-strategies.pdf).
+          {definitions.description_processing_strategy_sources}
         presentation:
           title_public: Type of strategy to address homelessness
         display:
