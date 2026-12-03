@@ -12,7 +12,6 @@ definitions:
       - To estimate the number of animals slaughtered for the meat each country consumes, we first work out how many animals are slaughtered per tonne of meat the country produces. We then multiply that number by the tonnes of meat supplied to the country. Both the meat produced and the meat supplied come from the Food Balance Sheets of the Food and Agriculture Organization of the United Nations (FAO).
       - Our estimate assumes that imported meat comes from animals that yield as much meat as those in the importing country. When a country imports all the meat of an animal, we use the world average number of those animals slaughtered per tonne of their meat.
       - The Food Balance Sheets group some animals together, such as poultry. We split each group into its animals, such as chickens and turkeys, in proportion to their supply in FAO's Supply Utilization Accounts. Those accounts start in 2010, so our estimates do too.
-      - The Food Balance Sheets also count processed meat, such as ham and sausages, converted back to the weight of the carcass.
       - For horses, donkeys, mules, camels, rabbits, and other rodents, we take the meat supplied and produced from the Supply Utilization Accounts directly, because the Food Balance Sheets group them with processed meat of unknown species. When those accounts have no data on an animal, such as llamas and alpacas, we assume the country consumes all the meat of that animal it produces.
       - We leave out processed meat of unknown species, and meat from game animals.
   eggs_consumption: &eggs_consumption
@@ -23,7 +22,7 @@ definitions:
       - FAOSTAT has no data for some countries in some years. Those gaps are filled by repeating the latest reported value, for at most five years.
       - To estimate the number of chickens killed for the eggs each country consumes, we first work out how many chickens are killed per tonne of eggs the country produces. We then multiply that number by the tonnes of eggs supplied to the country. Both the eggs produced and the eggs supplied come from the Food Balance Sheets of the Food and Agriculture Organization of the United Nations (FAO).
       - Our estimate assumes that imported eggs come from hens that lay as many eggs as those in the importing country. When a country imports all the eggs it consumes, we use the world average number of chickens killed per tonne of eggs.
-      - The Food Balance Sheets count the eggs of all birds, not only hens, although most are hens' eggs. They also count processed eggs, converted back to the weight of eggs in their shell.
+      - The Food Balance Sheets count the eggs of all birds, not only hens, although most are hens' eggs.
 
 dataset:
   title: Land animals killed for domestic consumption

@@ -9,10 +9,9 @@ better. Here we instead attribute animals to the country that consumes the meat,
 All quantities come from FAOSTAT:
 - The animals killed come from QCL. Meat of an animal that the country does not produce itself is converted at the
   world's number of animals killed per tonne produced.
-- The meat supplied and produced come from the Food Balances (FBS), which report groups of animals (e.g. poultry), and
-  include processed meat (e.g. ham and sausages) converted back to carcass weight. Each group is split into its
-  animals (e.g. chickens and turkeys) in proportion to their supply in the Supply Utilization Accounts (SCL), which
-  start in 2010.
+- The meat supplied and produced come from the Food Balances (FBS), which report groups of animals (e.g. poultry).
+  Each group is split into its animals (e.g. chickens and turkeys) in proportion to their supply in the Supply
+  Utilization Accounts (SCL), which start in 2010.
 - FBS report the remaining animals (horses, rabbits, camels...) as "Meat, Other", together with processed meat of
   unknown species. So, for those animals, the meat supplied and produced come from SCL directly.
 - FBS and SCL often report a different meat production than QCL, so the meat supplied and produced must come from
