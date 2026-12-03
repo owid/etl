@@ -182,7 +182,7 @@ ANIMALS: dict[str, dict[str, Any]] = {
 # FBS item codes of meat.
 FBS_MEAT_ITEM_CODES = sorted({info["fbs_item_code"] for info in ANIMALS.values() if info["fbs_item_code"]})
 
-# FBS item code of eggs (of all birds, mostly hens), including processed eggs converted back to eggs in their shell.
+# FBS item code of eggs.
 FBS_EGGS = "00002949"
 
 # FBS element codes of the domestic supply and the production of meat (or eggs), in tonnes.

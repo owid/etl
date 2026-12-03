@@ -22,7 +22,6 @@ definitions:
       - FAOSTAT has no data for some countries in some years. Those gaps are filled by repeating the latest reported value, for at most five years.
       - To estimate the number of chickens killed for the eggs each country consumes, we first work out how many chickens are killed per tonne of eggs the country produces. We then multiply that number by the tonnes of eggs supplied to the country. Both the eggs produced and the eggs supplied come from the Food Balance Sheets of the Food and Agriculture Organization of the United Nations (FAO).
       - Our estimate assumes that imported eggs come from hens that lay as many eggs as those in the importing country. When a country imports all the eggs it consumes, we use the world average number of chickens killed per tonne of eggs.
-      - The Food Balance Sheets count the eggs of all birds, not only hens, although most are hens' eggs.
 
 dataset:
   title: Land animals killed for domestic consumption
