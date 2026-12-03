@@ -19,17 +19,24 @@ file.
   row]}`. They are a large part of the data, so they're kept out of the file the explorer needs to draw.
 * `living-planet-database.descriptions.json`: a description of each species, from Wikipedia, as
   `{scientific name: [description, article title]}`. Species without a description are left out.
+* `living-planet-database.stack-offsets.json`: map offsets that spread out populations sharing an exact position, as
+  `{"ids": [...], "east": [...], "north": [...]}`, in units of 100 m. owid-grapher generates it from the published
+  metadata file, and this step copies it through unchanged (see the snapshot script for how to regenerate it).
 """
 
+import json
 import math
+import shutil
 
 import pandas as pd
 from owid.datautils.io.json import save_json
+from structlog import get_logger
 
 from etl.helpers import PathFinder
 from etl.viz.bespoke import add_feed_metadata, build_feed_metadata
 
 paths = PathFinder(__file__)
+log = get_logger()
 
 FILE_SLUG = "living-planet-database"
 JSON_KWARGS = {"separators": (",", ":"), "ensure_ascii": False}
@@ -202,6 +209,32 @@ def sanity_check_outputs(
     assert all(math.isfinite(x) for v in values for x in v if x is not None), "Non-finite value in the feed."
 
 
+def check_stack_offsets(path, metadata: dict) -> None:
+    """Fail on a malformed offsets file, and warn when it no longer matches the populations' positions.
+
+    A stale file breaks nothing, since the explorer draws populations missing from it at their recorded position, but
+    it should then be regenerated from the new metadata.
+    """
+    offsets = json.loads(path.read_text())
+    assert set(offsets) == {"ids", "east", "north"}, f"Unexpected keys in the stack offsets: {sorted(offsets)}."
+    ids, east, north = offsets["ids"], offsets["east"], offsets["north"]
+    assert len(ids) == len(east) == len(north), "The stack offsets' arrays differ in length."
+    assert all(isinstance(x, int) and not isinstance(x, bool) for x in ids + east + north), "Non-integer offset."
+    assert all(a < b for a, b in zip(ids, ids[1:])), "The stack offsets' ids aren't unique and ascending."
+
+    # Populations that share a position with another, as the explorer sees the coordinates.
+    field = {name: i for i, name in enumerate(FIELDS)}
+    positions = pd.Series([(row[field["lat"]], row[field["lon"]]) for row in metadata["rows"]])
+    stacked = {row[field["id"]] for row, shared in zip(metadata["rows"], positions.duplicated(keep=False)) if shared}
+    if set(ids) != stacked:
+        log.warning(
+            "stack_offsets.stale",
+            hint="regenerate the file from the new metadata (see the snapshot script)",
+            not_in_file=len(stacked - set(ids)),
+            not_stacked_or_removed=len(set(ids) - stacked),
+        )
+
+
 def run() -> None:
     #
     # Load inputs.
@@ -212,6 +245,7 @@ def run() -> None:
     tb_images = ds.read("species_images")
     tb_descriptions = ds.read("species_descriptions")
     tb_status = ds.read("species_status")
+    snap_offsets = paths.load_snapshot("living_planet_database_stack_offsets")
 
     feed_metadata = build_feed_metadata(
         title="Living Planet Database",
@@ -246,6 +280,7 @@ def run() -> None:
     citations = build_citations(tb)
     descriptions = build_descriptions(tb_descriptions)
     sanity_check_outputs(tb, metadata, values, citations, descriptions)
+    check_stack_offsets(snap_offsets.path, metadata)
 
     #
     # Save outputs.
@@ -256,3 +291,5 @@ def run() -> None:
     save_json({"v": values}, paths.output_dir / f"{FILE_SLUG}.values.json", **JSON_KWARGS)
     save_json(citations, paths.output_dir / f"{FILE_SLUG}.citations.json", **JSON_KWARGS)
     save_json(descriptions, paths.output_dir / f"{FILE_SLUG}.descriptions.json", **JSON_KWARGS)
+    # Copied unchanged: the offsets are generated outside the ETL.
+    shutil.copyfile(snap_offsets.path, paths.output_dir / f"{FILE_SLUG}.stack-offsets.json")
