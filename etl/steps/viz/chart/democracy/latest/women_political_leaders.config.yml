@@ -277,7 +277,7 @@ views:
             numDecimalPlaces: 0
     config:
       <<: *by_year_region
-      title: Share of countries by gender of the head of government
+      title: Share of countries with a woman as head of government
       subtitle: The head of government is the chief officer of the executive branch of their country, often the prime minister.
       note: Recorded on December 31 of each year.
     metadata:
@@ -373,7 +373,7 @@ views:
             numDecimalPlaces: 0
     config:
       <<: *by_year_region
-      title: Share of countries by gender of the head of state
+      title: Share of countries with a woman as head of state
       subtitle: The head of state is the chief public representative of their country, often the president or a constitutional monarch.
       note: Recorded on December 31 of each year.
     metadata:
