@@ -19,7 +19,12 @@ def run() -> None:
     # Take each view from the single chart built upstream.
     for entry in chart_views:
         chart = paths.load_chartset(entry["chart"]).read(entry["chart"])
-        c.views.append(view_from_chart(chart, entry["dimensions"]))
+        view = view_from_chart(chart, entry["dimensions"])
+        # Settings of this view that differ from the chart's: what the explorer overrode, and defaults that a
+        # view (unlike the chart) would otherwise take from its indicator.
+        if entry.get("config"):
+            view.config = {**(view.config or {}), **entry["config"]}
+        c.views.append(view)
         # The views read the charts' datasets, which this step doesn't list itself.
         c.dependencies |= chart.dependencies
 

@@ -757,12 +757,22 @@ chart_views:
       indicator: life_expectancy_by_sex
       metric: years
       source: hmd_un_wpp
+    # The explorer shows this chart split by country, and without a map tab (the chart has none; its first
+    # indicator sets one, which a multidim view would otherwise pick up).
+    config:
+      selectedFacetStrategy: entity
+      hasMapTab: false
   - chart: life_expectancy_at_different_ages
     dimensions:
       health_area: life_expectancy
       indicator: life_expectancy_by_age
       metric: years
       source: hmd_un_wpp
+    # The explorer shows this chart split by country, and without a map tab (the chart has none; its first
+    # indicator sets one, which a multidim view would otherwise pick up).
+    config:
+      selectedFacetStrategy: entity
+      hasMapTab: false
   - chart: healthy_life_expectancy_at_birth
     dimensions:
       health_area: life_expectancy
@@ -1219,6 +1229,9 @@ chart_views:
       indicator: hiv_aids
       metric: incidence_rate
       source: unaids
+    # The chart opens on the chart tab; its indicator opens on the map, which a multidim view would otherwise pick up.
+    config:
+      tab: chart
   - chart: death_rate_from_hivaids_who
     dimensions:
       health_area: infectious_diseases
@@ -1237,6 +1250,9 @@ chart_views:
       indicator: hiv_aids
       metric: number_of_deaths
       source: who_gho
+    # The chart opens on the chart tab; its indicator opens on the map, which a multidim view would otherwise pick up.
+    config:
+      tab: chart
   - chart: number_of_deaths_from_hivaids_who
     dimensions:
       health_area: infectious_diseases
