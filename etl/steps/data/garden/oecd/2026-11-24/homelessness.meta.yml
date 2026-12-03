@@ -673,7 +673,7 @@ tables:
         title: Reported number of people experiencing homelessness (comparable over time)
         unit: people
         short_unit: ""
-        description_short: Only values that the OECD considers comparable over time within each country. Due to different definitions and data collection methods, the numbers are not directly comparable across countries.
+        description_short: Only values that the OECD considers comparable over time within each country. Due to different definitions and data collection methods, the estimated number of people experiencing homelessness is not directly comparable across countries.
         description_key:
           - "{definitions.harmonization}"
           - "{definitions.undercount}"
@@ -696,8 +696,8 @@ tables:
           title_variant: Comparable over time
           grapher_config:
             title: Reported number of people experiencing homelessness
-            subtitle: Number of people that national statistics report as experiencing homelessness, shown only where the OECD considers the values comparable over time. Countries use different definitions and data collection methods, so the numbers can't be directly compared between countries.
-            note: The OECD reports data for around 2018, around 2023, and the latest year available. Values from before a change in a country's definitions, data collection, or coverage are not shown.
+            subtitle: Number of people reported as experiencing homelessness, shown only where the OECD considers a country's values comparable over time. The data can't be directly compared between countries because they use different definitions and data collection methods.
+            note: The OECD reports data for around 2018, around 2023, and the latest year available. Values from before a change in a country's definitions, data collection methods, or coverage are not shown.
             originUrl: /homelessness
             tab: chart
             chartTypes:
