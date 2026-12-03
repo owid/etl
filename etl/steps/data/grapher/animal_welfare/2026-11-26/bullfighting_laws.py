@@ -41,12 +41,10 @@ def run() -> None:
     # Process data.
     #
     # Embed each country's effective year (where known) in the status value so it shows in the map tooltip.
-    status = tb["status"]
     has_year = tb["year_effective"].notna()
-    with_year = status.astype("str") + " (" + tb["year_effective"].astype("Int64").astype("str") + ")"
-    new_status = status.astype("str")
-    new_status[has_year] = with_year[has_year]
-    tb["status"] = new_status.copy_metadata(status)
+    tb.loc[has_year, "status"] = (
+        tb.loc[has_year, "status"] + " (" + tb.loc[has_year, "year_effective"].astype(str) + ")"
+    )
     add_colors_and_labels_of_each_status_year(tb)
 
     # Keep only the status, for the current year (there should be no timeline in the chart).

@@ -54,12 +54,10 @@ def run() -> None:
         tb.loc[tb[column] == "NO DATA", column] = None
 
     # Embed each country's effective year in its fur farming status, so it shows in the map tooltip.
-    status = tb["fur_farming_status"]
-    has_year = status.isin(STATUSES_WITH_YEAR) & tb["ban_effective_year"].notna()
-    with_year = status + " (" + tb["ban_effective_year"].astype("Int64").astype("str") + ")"
-    new_status = status.copy()
-    new_status[has_year] = with_year[has_year]
-    tb["fur_farming_status"] = new_status.copy_metadata(status)
+    has_year = tb["fur_farming_status"].isin(STATUSES_WITH_YEAR) & tb["ban_effective_year"].notna()
+    tb.loc[has_year, "fur_farming_status"] = (
+        tb.loc[has_year, "fur_farming_status"] + " (" + tb.loc[has_year, "ban_effective_year"].astype(str) + ")"
+    )
     add_colors_and_labels_of_each_status_year(tb, column="fur_farming_status")
 
     # Format table conveniently.

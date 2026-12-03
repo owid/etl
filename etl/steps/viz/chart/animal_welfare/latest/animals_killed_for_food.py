@@ -42,11 +42,9 @@ FISH_AND_CRUSTACEANS = {
 CHICKENS_MEAT = "chickens_meat"
 CHICKENS_EGGS = "chickens_eggs"
 
-# Land animals in the data that have no view of their own.
-# Other land animals are only needed to build the stacked view.
-# Only Austria reports game animals, so their world total would be misleading (they are still counted among land
-# animals and other land animals). The garden step checks that this is still the case.
-ANIMALS_WITHOUT_VIEW = ["other_land_animals", "game_animals"]
+# Land animals in the data that have no view of their own: other land animals are only needed to build the stacked
+# view.
+ANIMALS_WITHOUT_VIEW = ["other_land_animals"]
 
 # Land animals stacked, from bottom to top (as in our chart of land animals slaughtered for meat).
 LAND_ANIMALS_STACKED = [

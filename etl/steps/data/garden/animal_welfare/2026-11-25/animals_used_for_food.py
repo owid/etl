@@ -229,7 +229,7 @@ def prepare_chickens_killed_for_eggs(tb_eggs: Table, tb_eggs_consumption: Table)
 
 def prepare_fish_and_crustaceans(tables_fish: dict[str, Table]) -> Table:
     """Number of fish and crustaceans, with one row for each estimate (midpoint, lower limit, and upper limit)."""
-    tb = None
+    tables_indicators = []
     for indicator, (_, _, prefix) in FISH_AND_CRUSTACEANS.items():
         tb_source = tables_fish[indicator]
         tables = []
@@ -240,14 +240,9 @@ def prepare_fish_and_crustaceans(tables_fish: dict[str, Table]) -> Table:
                 columns[f"{prefix}{suffix}_per_capita"] = f"{indicator}_per_capita"
             tb_estimate = tb_source[["country", "year", *columns]].rename(columns=columns, errors="raise")
             tables.append(tb_estimate.assign(**{"estimate": estimate}))
-        tb_indicator = pr.concat(tables, ignore_index=True)
-        if tb is None:
-            tb = tb_indicator
-        else:
-            tb = pr.merge(tb, tb_indicator, on=["country", "year", "estimate"], how="outer")
-    assert tb is not None
+        tables_indicators.append(pr.concat(tables, ignore_index=True))
 
-    return tb
+    return pr.multi_merge(tables_indicators, on=["country", "year", "estimate"], how="outer")
 
 
 def add_descriptions_from_producer(
@@ -409,6 +404,10 @@ def run() -> None:
     tb_live = pr.concat(tables_live, ignore_index=True)
 
     sanity_check_outputs(tb_killed=tb_killed, tb_eggs=tb_eggs_killed, tb_fish=tb_fish, tb_live=tb_live)
+
+    # Game animals have no view of their own, since only Austria reports them (see sanity_check_outputs). They are
+    # still counted among all land animals and the other land animals.
+    tb_killed = tb_killed[tb_killed["animal"] != "game_animals"].reset_index(drop=True)
 
     # Improve table formats.
     tb_killed = tb_killed.format(keys=["country", "year", "animal"], short_name="land_animals_killed")
