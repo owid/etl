@@ -4,6 +4,8 @@ definitions:
     For the world as a whole and for each region (as [defined by us](https://ourworldindata.org/grapher/continents-according-to-our-world-in-data)), we calculate both simple country averages and population-weighted averages. A population-weighted average assigns more weight to countries with larger populations, so that the results better reflect the experiences of the average person.
 
     As in Freedom House’s own reporting, these averages include only countries, not the territories Freedom House also scores. They use our [long-term population estimates](https://ourworldindata.org/population-sources). Population estimates from 2024 onwards are projections released by the UN.
+  description_processing_counts: &description_processing_counts |-
+    As in Freedom House’s own reporting, these counts include only countries, not the territories Freedom House also scores.
   common:
     presentation:
       attribution: Freedom House (2026)
@@ -345,6 +347,7 @@ tables:
           Number of free countries
           <%- endif %>
         unit: "countries"
+        description_processing: *description_processing_counts
       num_electdem:
         title: |-
           <% if category == '-1' %>
@@ -355,6 +358,7 @@ tables:
           Number of electoral democracies
           <%- endif %>
         unit: "countries"
+        description_processing: *description_processing_counts
 
       pop_regime:
         title: |-
@@ -370,6 +374,8 @@ tables:
         unit: "countries"
         description_processing: &description_population |-
           We calculate the number of people living under each type of regime using our [long-term population estimates](https://ourworldindata.org/population-sources). Population estimates from 2024 onwards are projections released by the UN.
+
+          As in Freedom House’s own reporting, these counts include only countries, not the territories Freedom House also scores. People living in territories that our population estimates count separately, such as Hong Kong or Puerto Rico, are therefore not included.
       pop_electdem:
         title: |-
           <% if category == '-1' %>

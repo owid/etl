@@ -24,34 +24,13 @@ PATH_IMPUTE = paths.directory / "fh.countries_impute.yml"
 # Minimum dataset year expected
 YEAR_MIN = 1972
 
-# Regions
+# Regions. Territories have no additional members: the aggregates include countries only.
 REGIONS = {
     "Africa": {},
-    "Asia": {
-        "additional_members": [
-            "Chechnya",
-            "West Bank and Gaza Strip",
-            "West Bank",
-            "Israeli-Occupied Territories",
-            "Palestinian Authority-Administered Territories",
-            "Gaza strip",
-            "Indian Kashmir",
-            "Pakistani Kashmir",
-            "Kurdistan",
-            "North Vietnam",
-            "Tibet",
-        ]
-    },
+    "Asia": {},
     "North America": {},
     "South America": {},
-    "Europe": {
-        "additional_members": [
-            "Crimea",
-            "Eastern Donbas",
-            "Russian-Occupied Territories of Ukraine",
-            "Northern Ireland",
-        ]
-    },
+    "Europe": {},
     "Oceania": {},
 }
 # Scores with regional and world averages (simple and population-weighted).
@@ -116,8 +95,12 @@ def run() -> None:
     )
     tb = add_imputes(tb=tb, path=PATH_IMPUTE, col_flag_imputed=col_flag_imputed)
 
+    # Keep only countries for the aggregates, as in Freedom House's own reporting (it counts territories separately).
+    is_country = (tb["country_flag"] == FLAG_COUNTRY).fillna(False)
+    sanity_check_country_flags(tb)
+
     # Get region data
-    tb_regions = tb.loc[~tb[col_flag_imputed]].drop(columns=[col_flag_imputed]).copy()
+    tb_regions = tb.loc[~tb[col_flag_imputed] & is_country].drop(columns=[col_flag_imputed]).copy()
     tb_regions = get_region_aggregates(tb_regions, ds_regions, ds_population)
 
     # Clear variables before they are included
@@ -128,7 +111,7 @@ def run() -> None:
     # tb_regions.loc[(tb_regions["year"] == 1981) & (tb_regions["year"] < 1972), "pop_electdem"] = pd.NA
 
     # Get regional and world averages of the scores, from countries only (as in Freedom House's own reporting).
-    tb_countries = tb.loc[~tb[col_flag_imputed] & (tb["country_flag"] == FLAG_COUNTRY)].copy()
+    tb_countries = tb.loc[~tb[col_flag_imputed] & is_country].copy()
     ## Freedom House's "Yugoslavia" in 2002 is Serbia and Montenegro, which has population estimates (Yugoslavia hasn't).
     tb_countries["country"] = tb_countries["country"].astype(str)
     tb_countries.loc[
@@ -210,7 +193,8 @@ def get_region_aggregates(
                 "1": "Partly free",
                 "2": "Free",
             },
-            "has_na": True,
+            # Every country has a regime classification (the people counts below set this to True again).
+            "has_na": False,
         },
         {
             "name": "electdem",
@@ -255,6 +239,15 @@ def get_region_aggregates(
     tb_regions = tb_num.merge(tb_pop, on=["country", "year", "category"], how="outer")
 
     return tb_regions
+
+
+def sanity_check_country_flags(tb: Table) -> None:
+    """Check that every entity with data is flagged as a country or a territory, so none is dropped by mistake."""
+    # NOTE: Two territories appear under a second spelling in the scores file for 2005-2009, without a flag. They are
+    #   territories, so leaving them out of the aggregates is right.
+    unflagged_expected = {"Israeli Occupied Territories", "Palestinian Authority Administered Territories"}
+    unflagged = set(tb.loc[tb["country_flag"].isna(), "country"].astype(str))
+    assert unflagged == unflagged_expected, f"Entities without a country/territory flag: {unflagged - unflagged_expected}"
 
 
 def get_region_averages(tb: Table, ds_regions: Dataset) -> Table:
