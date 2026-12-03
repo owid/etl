@@ -6,7 +6,7 @@ definitions:
     unit: animals per person
     short_unit: ''
   consumption: &consumption
-    description_short: Based on the country of consumption, not production.
+    description_short: Animals are counted in the country where the meat is consumed, not where they are killed.
     processing_level: major
     description_processing: |-
       - To count the animals slaughtered for the meat each country consumes, we first work out how many animals are slaughtered per tonne of meat the country produces. We then multiply that number by the tonnes of meat supplied to the country. Both the meat produced and the meat supplied come from the Food Balance Sheets of the Food and Agriculture Organization of the United Nations (FAO).
@@ -17,7 +17,7 @@ definitions:
       - We count imported meat as if it came from the importing country's own animals. So if a country's animals are much bigger or smaller than those of the countries it imports from, its number is too low or too high.
       - We leave out processed meat of unknown species, and meat from game animals.
   eggs_consumption: &eggs_consumption
-    description_short: Based on the country of consumption, not production.
+    description_short: Animals are counted in the country where the eggs are consumed, not where they are killed.
     processing_level: major
     description_processing: |-
       - We estimate the number of hens killed each year following [a methodology by Faunalytics](https://faunalytics.org/global-chick-culling-2019-2024/), assuming that each of FAOSTAT's laying hens is killed after 65 weeks of laying, so that 80% of them are killed and replaced every year. We also assume that one male chick is killed for each hen. For more details, see [our technical publication](https://docs.owid.io/projects/etl/analyses/chickens_killed_in_egg_production/chickens_killed_in_egg_production).

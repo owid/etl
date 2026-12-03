@@ -111,12 +111,14 @@ NOTES_FISH = {
     " values, which are the average of those bounds.",
 }
 
-# Title of the stacked views (the subtitle and the title variant tell production and consumption apart).
-TITLE_STACKED = "Land animals killed for meat"
-TITLE_VARIANTS_STACKED = {"production": "Based on production", "consumption": "Based on consumption"}
+# Titles and subtitles of the stacked views (as in the views of each land animal).
+TITLES_STACKED = {
+    "production": "Land animals killed for meat production",
+    "consumption": "Land animals killed for meat consumption",
+}
 SUBTITLES_STACKED = {
-    "production": "Based on the country of production, not consumption.",
-    "consumption": "Based on the country of consumption, not production.",
+    "production": "Animals are counted in the country where they are killed, not where their meat is consumed.",
+    "consumption": "Animals are counted in the country where the meat is consumed, not where they are killed.",
 }
 # Key points of the data pages of the stacked views (as in the views of all land animals). Otherwise, a data page shows
 # the text of the first indicator of its view (here, chickens).
@@ -131,8 +133,8 @@ DESCRIPTION_KEYS_STACKED = {
 # Title, subtitle, footnote, and key points of the view of land and aquatic animals.
 TITLE_LAND_AND_AQUATIC = "Animals killed for food"
 SUBTITLE_LAND_AND_AQUATIC = (
-    "Based on the country of production, not consumption. Fish and crustaceans are shown as the midpoint of their"
-    " estimated range."
+    "Animals are counted in the country where they are killed, not where the food is consumed. Fish and crustaceans"
+    " are shown as the midpoint of their estimated range."
 )
 # As the note of the static chart of land animals killed for food (with the name the chickens have here).
 NOTE_LAND_AND_AQUATIC = (
@@ -248,7 +250,7 @@ def run() -> None:
     # Views that stack land animals.
     for based_on, indicators in LAND_ANIMALS_KILLED.items():
         for per_capita, indicator in indicators.items():
-            title = f"{TITLE_STACKED}{per_person(per_capita)}"
+            title = f"{TITLES_STACKED[based_on]}{per_person(per_capita)}"
             views.append(
                 {
                     "dimensions": {"animal": "land_animals_stacked", "based_on": based_on, "per_capita": per_capita},
@@ -268,7 +270,7 @@ def run() -> None:
                         "missingDataStrategy": "show",
                     },
                     "metadata": {
-                        "presentation": {"title_public": title, "title_variant": TITLE_VARIANTS_STACKED[based_on]},
+                        "presentation": {"title_public": title},
                         "description_short": SUBTITLES_STACKED[based_on],
                         "description_key": DESCRIPTION_KEYS_STACKED[based_on],
                         "description_from_producer": "",
