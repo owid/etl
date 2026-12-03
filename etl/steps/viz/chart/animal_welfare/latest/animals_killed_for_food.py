@@ -4,6 +4,8 @@ The data has one indicator for each way of counting (e.g. land animals killed fo
 person). This step says which indicator each choice of the selectors shows.
 """
 
+from owid.catalog import Table
+
 from etl.helpers import PathFinder
 
 # Get paths and naming conventions for current step.
@@ -111,6 +113,19 @@ NOTES_FISH = {
     " values, which are the average of those bounds.",
 }
 
+# Footnote of the views of land animals killed for meat, based on consumption.
+NOTE_MEAT_CONSUMPTION = (
+    "Imported meat is assumed to come from animals that yield as much meat as the local ones. The data includes"
+    " animals whose meat is not consumed, but wasted."
+)
+# End of the source line of the views of chickens killed for eggs (as in our chart of chickens killed in egg production).
+METHODOLOGY_EGGS = " following methodology by Faunalytics"
+# Footnote of the views of chickens killed for eggs (as in our chart of chickens killed in egg production).
+NOTE_EGGS = (
+    "The estimate does not account for the reduction in male chicks killed due to in-ovo sexing in countries like"
+    " Germany and France."
+)
+
 # Titles and subtitles of the stacked views (as in the views of each land animal).
 TITLES_STACKED = {
     "production": "Land animals killed for meat production",
@@ -154,6 +169,21 @@ DESCRIPTION_KEY_LAND_AND_AQUATIC = [
 ]
 # Names of the two bars of chickens in the view of land and aquatic animals (elsewhere, each appears on its own).
 CHICKEN_BAR_NAMES = {"meat": "Chickens (meat)", "eggs": "Chickens (eggs)"}
+
+
+def source_line(tb: Table, column: str, methodology: str = "") -> str:
+    """Source line of a view of our own estimate, with the year of the latest FAOSTAT data behind it.
+
+    It is set on the chart only. A data page already adds "with major processing by Our World in Data" to the source.
+    """
+    years = [
+        origin.date_published[:4]
+        for origin in tb[column].metadata.origins
+        if origin.producer == "Food and Agriculture Organization of the United Nations"
+    ]
+    assert years, f"No FAOSTAT data found among the origins of {column}."
+
+    return f"Food and Agriculture Organization of the United Nations ({max(years)}); calculations by Our World in Data{methodology}"
 
 
 def per_person(per_capita: str) -> str:
@@ -207,7 +237,14 @@ def run() -> None:
                             "per_capita": per_capita,
                         },
                         "indicators": {"y": [{"catalogPath": land_animal(indicator, animal)}]},
-                        "config": ONE_ANIMAL,
+                        "config": {
+                            **ONE_ANIMAL,
+                            **(
+                                {"sourceDesc": source_line(tb_land, column), "note": NOTE_MEAT_CONSUMPTION}
+                                if based_on == "consumption"
+                                else {}
+                            ),
+                        },
                     }
                 )
 
@@ -218,7 +255,11 @@ def run() -> None:
                 {
                     "dimensions": {"animal": CHICKENS_EGGS, "based_on": based_on, "per_capita": per_capita},
                     "indicators": {"y": [{"catalogPath": eggs(indicator)}]},
-                    "config": ONE_ANIMAL,
+                    "config": {
+                        **ONE_ANIMAL,
+                        "note": NOTE_EGGS,
+                        "sourceDesc": source_line(tb_eggs, indicator, methodology=METHODOLOGY_EGGS),
+                    },
                 }
             )
 
@@ -261,6 +302,15 @@ def run() -> None:
                         **ONE_COUNTRY,
                         "title": title,
                         "subtitle": SUBTITLES_STACKED[based_on],
+                        # All stacked animals come from the same sources, so the first one gives the source line.
+                        **(
+                            {
+                                "sourceDesc": source_line(tb_land, f"{indicator}__animal_{LAND_ANIMALS_STACKED[0]}"),
+                                "note": NOTE_MEAT_CONSUMPTION,
+                            }
+                            if based_on == "consumption"
+                            else {}
+                        ),
                         "chartTypes": ["StackedArea"],
                         "hasMapTab": False,
                         # Let readers see the share of each animal.

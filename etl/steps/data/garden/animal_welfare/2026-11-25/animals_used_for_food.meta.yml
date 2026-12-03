@@ -5,11 +5,12 @@ definitions:
         - Animal Welfare
     short_unit: ""
   description_short_meat_production: &description_short_meat_production Animals are counted in the country where they are killed, not where their meat is consumed.
-  description_short_eggs_production: &description_short_eggs_production Animals are counted in the country where they are killed, not where the eggs are consumed.
-  # Subtitle of chickens killed in egg production (in chickens_killed_for_eggs), moved to the key points, so that the
-  # subtitle can say whether the numbers are based on production or consumption.
-  description_key_eggs: &description_key_eggs
-    - Around half of the estimated total are laying hens, killed when their productivity declines. The other half are male chickens, most of which are killed within a day of hatching.
+  # Subtitles of chickens killed for eggs: the subtitle of our chart of chickens killed in egg production (in
+  # chickens_killed_for_eggs), followed by where the chickens are counted.
+  description_short_eggs_production: &description_short_eggs_production |-
+    Around half of the estimated total are laying hens, killed when their productivity declines. The other half are male chickens, most of which are killed within a day of hatching. Animals are counted in the country where they are killed, not where the eggs are consumed.
+  description_short_eggs_consumption: &description_short_eggs_consumption |-
+    Around half of the estimated total are laying hens, killed when their productivity declines. The other half are male chickens, most of which are killed within a day of hatching. Animals are counted in the country where the eggs are consumed, not where they are killed.
   # Name of each land animal killed for meat.
   animal_killed: |-
     <% if animal == "pigeons" %>Pigeons and other birds<% elif animal == "rabbits" %>Rabbits and hares<% elif animal == "other_rodents" %>Rodents<% elif animal == "other_camelids" %>Llamas and alpacas<% else %><< animal.replace("_", " ").capitalize() >><% endif %>
@@ -75,7 +76,6 @@ tables:
         title: &title_chickens_killed_for_eggs Chickens killed for egg production
         unit: animals
         description_short: *description_short_eggs_production
-        description_key: *description_key_eggs
         display: &display_chickens_killed_for_eggs
           roundingMode: significantFigures
           numSignificantFigures: 3
@@ -91,7 +91,7 @@ tables:
       chickens_killed_for_eggs_based_on_consumption: &chickens_killed_for_eggs_based_on_consumption
         title: &title_chickens_killed_for_eggs_based_on_consumption Chickens killed for egg consumption
         unit: animals
-        description_key: *description_key_eggs
+        description_short: *description_short_eggs_consumption
         display: *display_chickens_killed_for_eggs
         presentation:
           title_public: *title_chickens_killed_for_eggs_based_on_consumption
