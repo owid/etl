@@ -242,7 +242,7 @@ committing the generated files to the user unless asked; `etl pr` already pushed
 
 ## Reference
 
-- Tracking: #6513 (global-health, the last explorer outside ETL).
+- Tracking: #6513 (global-health, the last explorer that was outside ETL).
 - Chart-based explorer built from its charts: `reference/charts-as-dependencies.md`, with
   `scripts/adopt_charts.py` and `scripts/check_adopted_charts.py`.
 - PRs to model the body on: #6029, #6031, #6032.
