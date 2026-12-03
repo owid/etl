@@ -23,11 +23,17 @@ the chart's admin layer ends up empty: ETL is the only place the chart is define
 `scripts/adopt_charts.py` writes the files from production and prunes them:
 
 - `map.columnSlug` naming the chart's only y indicator;
-- `map.colorScale.customNumericLabels` and `customNumericColors` made only of empty entries (the
-  admin editor writes one placeholder per map bin);
+- empty entries at the end of `map.colorScale.customNumericLabels` and `customNumericColors` (the
+  admin editor writes one placeholder per map bin, and entries are matched to bins by position, so
+  empty entries before a filled one stay);
+- `map.colorScale.customNumericColors` when `customNumericColorsActive` is not set: grapher ignores
+  the colours;
 - `display` values equal to the indicator's own;
-- an empty `note`, unless the chart has inheritance on and its indicator sets a footnote: there the
-  empty value is what hides that footnote.
+- an empty `note`, `subtitle`, `variantName`, `internalNotes`, `map.colorScale.legendDescription` or
+  `customCategoryLabels` entry, unless the chart has inheritance on and its indicator sets that
+  field: there the empty value is what hides the indicator's.
+
+An empty `chartTypes` list is not a placeholder: it gives a chart with no chart tab (map only).
 
 It also copies a `map` that `etl chart-pull` skips because its `columnSlug` is pinned to a variable
 with no catalog path, leaving the pin out, and flags any other admin field the pull left out.

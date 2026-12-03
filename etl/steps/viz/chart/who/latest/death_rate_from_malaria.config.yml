@@ -21,8 +21,6 @@ views:
             - 500
           customCategoryColors:
             No malaria: "#6e7581"
-          customCategoryLabels:
-            No malaria: ""
           customHiddenCategories:
             No malaria: true
       tab: "map"

@@ -63,14 +63,15 @@ def chart_info(env: OWIDEnv, chart_ids: list[int]) -> dict[int, dict]:
             for path, display in zip(paths["catalogPath"], paths["display"])
         }
         missing = [d["variableId"] for d in dims if not path_by_id.get(d["variableId"])]
-        # Footnotes the chart's indicators set: with inheritance on, an empty `note` on the chart hides them.
+        # What the chart's indicators set: with inheritance on, an empty value on the chart hides theirs.
         indicator_configs = env.read_sql(
             f"""SELECT cc.config FROM variables v JOIN chart_configs cc ON cc.id = v.patchConfigIdETL
                 WHERE v.id IN ({variable_ids})"""
         )
-        inherits_note = bool(row.isInheritanceEnabled) and any(
-            json.loads(c).get("note") for c in indicator_configs["config"]
-        )
+        inherited: dict = {}
+        if row.isInheritanceEnabled:
+            for c in indicator_configs["config"]:
+                inherited.update(json.loads(c))
         if missing:
             raise click.ClickException(f"Chart {row.id}: variables without a catalog path: {missing}")
         # grapher/<ns>/<version>/<dataset>/<table>#<short> -> data://grapher/<ns>/<version>/<dataset>
@@ -88,7 +89,7 @@ def chart_info(env: OWIDEnv, chart_ids: list[int]) -> dict[int, dict]:
             # A missing value comes back as None or NaN depending on the other rows: keep only a real path.
             "etl_step": row.etlConfigCatalogPath if isinstance(row.etlConfigCatalogPath, str) else None,
             "displays": displays,
-            "inherits_note": inherits_note,
+            "inherited": inherited,
             # Fields the chart sets in the admin, to check that the pull brought each of them over.
             "admin_fields": sorted(set(json.loads(row.patch)) - NOT_CHART_FIELDS),
             "admin_map": json.loads(row.patch).get("map"),
@@ -96,22 +97,28 @@ def chart_info(env: OWIDEnv, chart_ids: list[int]) -> dict[int, dict]:
     return info
 
 
-def prune(config_path: Path, displays: dict[str, dict], inherits_note: bool) -> list[str]:
+def prune(config_path: Path, displays: dict[str, dict], inherited: dict) -> list[str]:
     """Drop fields from the pulled YAML that carry no information. Returns what was dropped.
 
+    `inherited` is the chart config of the chart's indicators when the chart has inheritance on (else empty):
+    an empty value on the chart is kept where it hides a value the chart would inherit.
+
     - `map.columnSlug` naming the chart's only y indicator: grapher falls back to it anyway.
-    - `map.colorScale.customNumericLabels` and `customNumericColors` made only of empty entries.
+    - Empty entries at the end of `map.colorScale.customNumericLabels` and `customNumericColors` (the whole
+      list when all of it is empty), and `customNumericColors` when `customNumericColorsActive` is not set.
+    - Empty strings: `note`, `subtitle`, `variantName`, `internalNotes`, `map.colorScale.legendDescription`
+      and the entries of `map.colorScale.customCategoryLabels`.
     - `display` values of an indicator that equal the ones the indicator already has.
-    - An empty `note`, unless it hides a footnote the chart would inherit from its indicator.
     """
     doc = ruamel_load(config_path)
     view = doc["views"][0]
     config = view.get("config") or {}
     dropped = []
 
-    if config.get("note") == "" and not inherits_note:
-        del config["note"]
-        dropped.append("note")
+    for key in ("note", "subtitle", "variantName", "internalNotes"):
+        if config.get(key) == "" and key not in inherited:
+            del config[key]
+            dropped.append(key)
 
     y = view.get("indicators", {}).get("y", [])
     y_paths = [i["catalogPath"] if isinstance(i, dict) else i for i in y]
@@ -121,12 +128,39 @@ def prune(config_path: Path, displays: dict[str, dict], inherits_note: bool) -> 
         dropped.append("map.columnSlug")
 
     color_scale = map_config.get("colorScale") or {}
+    inherited_scale = (inherited.get("map") or {}).get("colorScale") or {}
+    # Grapher ignores the custom colours unless they are switched on.
+    if "customNumericColors" in color_scale and not (
+        color_scale.get("customNumericColorsActive") or inherited_scale.get("customNumericColorsActive")
+    ):
+        del color_scale["customNumericColors"]
+        dropped.append("map.colorScale.customNumericColors")
     # The admin editor writes one placeholder per map bin: an empty label or colour means "no override".
+    # Entries are matched to bins by position, so only the empty ones at the end can go.
     for key in ("customNumericLabels", "customNumericColors"):
         values = color_scale.get(key)
-        if values is not None and not any(values):
+        if values is None or key in inherited_scale:
+            continue
+        keep = len(values)
+        while keep and not values[keep - 1]:
+            keep -= 1
+        if keep == len(values):
+            continue
+        if keep:
+            del values[keep:]
+        else:
             del color_scale[key]
-            dropped.append(f"map.colorScale.{key}")
+        dropped.append(f"map.colorScale.{key}")
+    if color_scale.get("legendDescription") == "" and "legendDescription" not in inherited_scale:
+        del color_scale["legendDescription"]
+        dropped.append("map.colorScale.legendDescription")
+    labels = color_scale.get("customCategoryLabels")
+    if labels is not None:
+        for key in [k for k, v in labels.items() if v == "" and k not in (inherited_scale.get("customCategoryLabels") or {})]:
+            del labels[key]
+            dropped.append("map.colorScale.customCategoryLabels")
+        if not labels:
+            del color_scale["customCategoryLabels"]
 
     for group in view.get("indicators", {}).values():
         for indicator in group:
@@ -218,7 +252,7 @@ def main(chart_ids: tuple[int, ...], dag_file: Path) -> None:
         text = config_path.read_text()
         config_path.write_text(re.sub(r"^(\s*(?:- |\w+: )-?\d+)(e[-+]?\d+)\s*$", r"\1.0\2", text, flags=re.M))
         stale_pin = copy_unpulled_map(config_path, chart["admin_map"])
-        dropped = prune(config_path, chart["displays"], chart["inherits_note"]) + (["map.columnSlug"] if stale_pin else [])
+        dropped = prune(config_path, chart["displays"], chart["inherited"]) + (["map.columnSlug"] if stale_pin else [])
         click.echo(f"{chart_id} {chart['slug']}: {config_path.relative_to(BASE_DIR)}  pruned: {dropped or '-'}")
         # `chart-pull` leaves out a field it can't translate. Copy such a field by hand from the admin config.
         pulled = ruamel_load(config_path)["views"][0].get("config") or {}

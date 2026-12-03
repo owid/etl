@@ -28,7 +28,6 @@ views:
         min: 0
       hasMapTab: true
       originUrl: "/population-growth/"
-      variantName: ""
       selectedEntityNames:
         - "United States"
         - "India"

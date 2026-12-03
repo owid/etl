@@ -24,7 +24,6 @@ views:
       title: "Number of deaths"
       yAxis:
         min: 0
-      subtitle: ""
       hasMapTab: true
       originUrl: "/causes-of-death"
       variantName: "IHME"

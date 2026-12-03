@@ -32,8 +32,30 @@ CLEARABLE = (
     "map.colorScale.customNumericLabels",
     "map.colorScale.customNumericColors",
 )
-# Pruned only when empty: an empty `note` that hides nothing.
-CLEARABLE_IF_EMPTY = ("note",)
+# Pruned only when empty: an empty string that hides nothing.
+CLEARABLE_IF_EMPTY = ("note", "subtitle", "variantName", "internalNotes", "map.colorScale.legendDescription")
+# Lists matched to map bins by position: empty entries at the end change nothing.
+TRIMMED = ("map.colorScale.customNumericLabels", "map.colorScale.customNumericColors")
+
+
+def prunable_if_empty(key: str) -> bool:
+    return key in CLEARABLE_IF_EMPTY or key.startswith("map.colorScale.customCategoryLabels.")
+
+
+def normalize(config: dict) -> dict:
+    """A flat config without the empty values `adopt_charts.py` prunes, to compare staging with production."""
+    out = {}
+    for key, value in config.items():
+        if key in TRIMMED:
+            value = list(value)
+            while value and not value[-1]:
+                value.pop()
+            if not value:
+                continue
+        elif value == "" and prunable_if_empty(key):
+            continue
+        out[key] = value
+    return out
 
 
 def flat(config: dict, prefix: str = "") -> dict:
@@ -74,7 +96,7 @@ def main(branch: str, chart_ids: tuple[int, ...], clear: bool, apply: bool) -> N
             if not chart["etl"]:
                 raise click.ClickException(f"Chart {chart_id} is not in ETL on staging yet: push its step first.")
             left = [k for k in chart["admin"] if k not in BOOKKEEPING]
-            fields = [k for k in left if k in CLEARABLE or (k in CLEARABLE_IF_EMPTY and chart["admin"][k] == "")]
+            fields = [k for k in left if k in CLEARABLE or (chart["admin"][k] == "" and prunable_if_empty(k))]
             other = [k for k in left if k not in fields]
             if other:
                 click.secho(f"{chart_id}: left alone, not a pruned field: {other}", fg="red")
@@ -95,10 +117,10 @@ def main(branch: str, chart_ids: tuple[int, ...], clear: bool, apply: bool) -> N
     prod = read(OWIDEnv.from_env_file(ENV_FILE_PROD), chart_ids)
     for chart_id in chart_ids:
         s, p = staging[chart_id], prod[chart_id]
-        diff = sorted(k for k in set(s["full"]) | set(p["full"]) if s["full"].get(k) != p["full"].get(k) and k != "version")
+        sf, pf = normalize(s["full"]), normalize(p["full"])
+        diff = sorted(k for k in set(sf) | set(pf) if sf.get(k) != pf.get(k) and k != "version")
         admin = sorted(k for k in s["admin"] if k not in BOOKKEEPING)
-        pruned_empty = [k for k in CLEARABLE_IF_EMPTY if p["full"].get(k) == "" and k not in s["full"]]
-        unexpected = [k for k in diff if k not in CLEARABLE and k not in pruned_empty]
+        unexpected = [k for k in diff if k not in CLEARABLE]
         status = "ok" if s["etl"] and not admin and not unexpected else "CHECK"
         click.secho(
             f"{chart_id}: {status} | in ETL: {bool(s['etl'])} | left in admin: {admin or '-'} | "

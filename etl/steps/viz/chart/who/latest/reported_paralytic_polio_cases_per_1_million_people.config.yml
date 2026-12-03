@@ -13,23 +13,8 @@ views:
           binningStrategy: manual
           customNumericColors:
             - '#eeeeee'
-            - 
-            - 
-            - 
-            - 
-            - 
-            - 
           customNumericLabels:
             - No cases recorded
-            - 
-            - 
-            - 
-            - 
-            - 
-            - 
-            - 
-            - 
-            - 
           customNumericValues:
             - 0
             - 1.0e-09

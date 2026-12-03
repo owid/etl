@@ -11,13 +11,12 @@ views:
         colorScale:
           baseColorScheme: "Oranges"
           binningStrategy: "manual"
+          # Colors are matched to bins by position: only the fourth bin has its own, so the empty entries stay.
           customNumericColors:
             - 
             - 
             - 
             - "#fca55a"
-            - 
-            - 
           customNumericValues:
             - 0
             - 10

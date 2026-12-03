@@ -15,18 +15,8 @@ views:
           binningStrategy: "manual"
           customNumericColors:
             - "#e4eadf"
-            - 
-            - 
-            - 
-            - 
-            - 
           customNumericLabels:
             - "No cases"
-            - 
-            - 
-            - 
-            - 
-            - 
           customNumericValues:
             - 0
             - 0

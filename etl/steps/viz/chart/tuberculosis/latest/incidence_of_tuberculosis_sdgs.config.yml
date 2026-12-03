@@ -11,14 +11,6 @@ views:
         colorScale:
           baseColorScheme: "OrRd"
           binningStrategy: "manual"
-          customNumericColors:
-            - "#9ecc8a"
-            - "#fceb8c"
-            - 
-            - 
-            - 
-            - 
-            - 
           customNumericValues:
             - 0
             - 10

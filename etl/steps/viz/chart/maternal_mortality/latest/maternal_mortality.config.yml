@@ -13,7 +13,6 @@ views:
         colorScale:
           minValue: 5
           baseColorScheme: "YlOrRd"
-          legendDescription: ""
           customNumericValues:
             - 0
             - 10
@@ -37,7 +36,6 @@ views:
         - "DiscreteBar"
         - "Marimekko"
         - "SlopeChart"
-      variantName: ""
       hideRelativeToggle: false
       selectedEntityNames:
         - "United States"
