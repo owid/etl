@@ -7,7 +7,9 @@ meta:
     title: |-
       IPCC Scenarios
     description: |-
-      The Shared Socioeconomic Pathways (SSPs) are a set of scenarios that describe how society, the economy, and population could develop until the end of the 21st century. Riahi et al. (2017) bring together the results of several independent modeling teams, who worked out the energy use, land use, and emissions of each SSP. The data is published in the SSP Database, maintained by the International Institute for Applied Systems Analysis (IIASA).
+      The data presented is sourced from the work of Keywan Riahi et al. (2017), which brings together the results of independent researchers that have mapped out a range of socioeconomic scenarios for how the world could change in the coming decades.
+
+      The underlying data from these scenarios is accessible from the SSP Database, published and maintained by the International Institute for Applied Systems Analysis (IIASA).
     citation_full: |-
       Keywan Riahi, Detlef P. van Vuuren, Elmar Kriegler, Jae Edmonds, Brian C. O’Neill, Shinichiro Fujimori, Nico Bauer, Katherine Calvin, Rob Dellink, Oliver Fricko, Wolfgang Lutz, Alexander Popp, Jesus Crespo Cuaresma, Samir KC, Marian Leimbach, Leiwen Jiang, Tom Kram, Shilpa Rao, Johannes Emmerling, Kristie Ebi, Tomoko Hasegawa, Petr Havlík, Florian Humpenöder, Lara Aleluia Da Silva, Steve Smith, Elke Stehfest, Valentina Bosetti, Jiyong Eom, David Gernaat, Toshihiko Masui, Joeri Rogelj, Jessica Strefler, Laurent Drouet, Volker Krey, Gunnar Luderer, Mathijs Harmsen, Kiyoshi Takahashi, Lavinia Baumstark, Jonathan C. Doelman, Mikiko Kainuma, Zbigniew Klimont, Giacomo Marangoni, Hermann Lotze-Campen, Michael Obersteiner, Andrzej Tabeau, Massimo Tavoni.
       The Shared Socioeconomic Pathways and their energy, land use, and greenhouse gas emissions implications: An overview, Global Environmental Change, Volume 42, Pages 153-168, 2017, ISSN 0959-3780, DOI:10.1016/j.gloenvcha.2016.05.009
