@@ -1,4 +1,4 @@
-"""Global Health multidim, shown as a data explorer (replaces the global-health explorer).
+"""Global Health multidim, shown as a data explorer. It replaced the global-health explorer, which was built in the admin.
 
 Every view is an existing chart. Those charts are authored in ETL as single-chart steps, and this step
 takes its views from them, so a chart and its view here share one config.
@@ -33,5 +33,5 @@ def run() -> None:
     # (global_health.explorer.md), until grapher can show multidim-level text.
     add_explorer_text(c, paths)
 
-    # Keep the dropdowns that have a single choice so far, so the layout matches the explorer.
+    # Keep every dropdown, also one left with a single choice, so the layout stays as in the explorer it replaced.
     c.save(prune_dimensions=False)

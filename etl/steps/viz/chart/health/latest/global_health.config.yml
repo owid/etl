@@ -25,7 +25,7 @@ default_dimensions:
   metric: rate
   source: un_igme
 
-# All the choices of the Global Health explorer, in its order. Choices no view uses yet are dropped on save.
+# All the choices of the Global Health explorer, in its order.
 dimensions:
   - slug: health_area
     name: "Health Area"
