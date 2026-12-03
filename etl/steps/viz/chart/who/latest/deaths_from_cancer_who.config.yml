@@ -1,0 +1,38 @@
+chart_config_id: 0191b6c7-5156-7a43-911c-656f732cfb5e
+grapher_schema: "012"
+slug: deaths-from-cancer-who
+topic_tags:
+  - "Cancer"
+  - "Causes of Death"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: Oranges
+          binningStrategy: manual
+          customNumericValues:
+            - 0
+            - 10000
+            - 30000
+            - 100000
+            - 300000
+            - 1000000
+            - 3000000
+      tab: "map"
+      title: "Deaths from cancer"
+      yAxis:
+        min: 0
+      subtitle: "The estimated number of deaths from all types of [cancer](#dod:cancer)."
+      hasMapTab: true
+      originUrl: "/cancer"
+      variantName: "WHO"
+      selectedEntityNames:
+        - "China"
+        - "India"
+    indicators:
+      y:
+        - catalogPath: "ghe#death_count__age_group_allages__sex_both_sexes__cause_malignant_neoplasms"
+          display:
+            includeInTable: true

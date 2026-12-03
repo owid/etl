@@ -1,0 +1,38 @@
+chart_config_id: 0191b6c7-511d-76f8-96c7-a690b0bfddb8
+grapher_schema: "012"
+slug: deaths-from-diabetes-ghe
+topic_tags:
+  - "Burden of Disease"
+  - "Causes of Death"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: OrRd
+          binningStrategy: manual
+          customNumericValues:
+            - 0
+            - 1000
+            - 3000
+            - 10000
+            - 30000
+            - 100000
+            - 300000
+      tab: "map"
+      title: "Deaths from diabetes"
+      yAxis:
+        min: 0
+      subtitle: "Annual number of deaths from [diabetes](#dod:diabetes)."
+      hasMapTab: true
+      originUrl: "/causes-of-death"
+      variantName: "WHO"
+      selectedEntityNames:
+        - "Russia"
+        - "China"
+        - "United States"
+        - "Brazil"
+    indicators:
+      y:
+        - catalogPath: "ghe#death_count__age_group_allages__sex_both_sexes__cause_diabetes_mellitus"

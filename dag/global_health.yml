@@ -538,6 +538,56 @@ steps:
   viz://chart/ihme_gbd/latest/deaths_from_strokes:
     - data-private://grapher/ihme_gbd/2026-02-07/gbd_cause_deaths
 
+  # Non-communicable diseases · other sources.
+  viz://chart/who/latest/deaths_from_alcohol_use_disorders_ghe:
+    - data://grapher/who/2024-07-30/ghe
+  viz://chart/who/latest/death_rates_from_alcohol_use_disorders_ghe:
+    - data://grapher/who/2024-07-30/ghe
+  viz://chart/who/latest/deaths_from_alzheimers_other_dementias:
+    - data://grapher/who/2024-07-30/ghe
+  viz://chart/who/latest/death_rate_from_alzheimers_other_dementias_ghe:
+    - data://grapher/who/2024-07-30/ghe
+  viz://chart/who/latest/deaths_from_cancer_who:
+    - data://grapher/who/2024-07-30/ghe
+  viz://chart/who/latest/death_rate_from_cancer:
+    - data://grapher/who/2024-07-30/ghe
+  viz://chart/who/latest/cancer_death_rate_who_mdb:
+    - data://grapher/who/2026-10-13/mortality_database
+  viz://chart/who/latest/deaths_from_cardiovascular_disease_ghe:
+    - data://grapher/who/2024-07-30/ghe
+  viz://chart/who/latest/death_rate_from_cardiovascular_disease_ghe:
+    - data://grapher/who/2024-07-30/ghe
+  viz://chart/who/latest/cardiovascular_disease_death_rate_who_mdb:
+    - data://grapher/who/2026-10-13/mortality_database
+  viz://chart/who/latest/chronic_respiratory_diseases_death_rate_who_mdb:
+    - data://grapher/who/2026-10-13/mortality_database
+  viz://chart/worldbank_wdi/latest/diabetes_prevalence:
+    - data://grapher/worldbank_wdi/2026-07-27/wdi
+  viz://chart/who/latest/deaths_from_diabetes_ghe:
+    - data://grapher/who/2024-07-30/ghe
+  viz://chart/who/latest/death_rate_from_diabetes_ghe:
+    - data://grapher/who/2024-07-30/ghe
+  viz://chart/who/latest/death_rate_from_diabetes_who_mdb:
+    - data://grapher/who/2026-10-13/mortality_database
+  viz://chart/who/latest/death_rate_from_digestive_diseases_who_mdb:
+    - data://grapher/who/2026-10-13/mortality_database
+  viz://chart/who/latest/deaths_from_drug_use_disorders_ghe:
+    - data://grapher/who/2024-07-30/ghe
+  viz://chart/who/latest/death_rates_from_drug_use_disorders_who:
+    - data://grapher/who/2024-07-30/ghe
+  viz://chart/who/latest/deaths_from_malnutrition_ghe:
+    - data://grapher/who/2024-07-30/ghe
+  viz://chart/who/latest/death_rate_from_malnutrition_ghe:
+    - data://grapher/who/2024-07-30/ghe
+  viz://chart/who/latest/deaths_from_parkinsons_disease_ghe:
+    - data://grapher/who/2024-07-30/ghe
+  viz://chart/who/latest/death_rate_from_parkinsons_disease_ghe:
+    - data://grapher/who/2024-07-30/ghe
+  viz://chart/who/latest/deaths_from_strokes_ghe:
+    - data://grapher/who/2024-07-30/ghe
+  viz://chart/who/latest/death_rate_from_strokes_who:
+    - data://grapher/who/2024-07-30/ghe
+
   # The explorer.
   viz://chart/health/latest/global_health:
     - viz://chart/un/latest/child_mortality_igme
@@ -786,4 +836,28 @@ steps:
     - viz://chart/ihme_gbd/latest/death_rate_from_strokes
     - viz://chart/ihme_gbd/latest/stroke_death_rates
     - viz://chart/ihme_gbd/latest/deaths_from_strokes
+    - viz://chart/who/latest/deaths_from_alcohol_use_disorders_ghe
+    - viz://chart/who/latest/death_rates_from_alcohol_use_disorders_ghe
+    - viz://chart/who/latest/deaths_from_alzheimers_other_dementias
+    - viz://chart/who/latest/death_rate_from_alzheimers_other_dementias_ghe
+    - viz://chart/who/latest/deaths_from_cancer_who
+    - viz://chart/who/latest/death_rate_from_cancer
+    - viz://chart/who/latest/cancer_death_rate_who_mdb
+    - viz://chart/who/latest/deaths_from_cardiovascular_disease_ghe
+    - viz://chart/who/latest/death_rate_from_cardiovascular_disease_ghe
+    - viz://chart/who/latest/cardiovascular_disease_death_rate_who_mdb
+    - viz://chart/who/latest/chronic_respiratory_diseases_death_rate_who_mdb
+    - viz://chart/worldbank_wdi/latest/diabetes_prevalence
+    - viz://chart/who/latest/deaths_from_diabetes_ghe
+    - viz://chart/who/latest/death_rate_from_diabetes_ghe
+    - viz://chart/who/latest/death_rate_from_diabetes_who_mdb
+    - viz://chart/who/latest/death_rate_from_digestive_diseases_who_mdb
+    - viz://chart/who/latest/deaths_from_drug_use_disorders_ghe
+    - viz://chart/who/latest/death_rates_from_drug_use_disorders_who
+    - viz://chart/who/latest/deaths_from_malnutrition_ghe
+    - viz://chart/who/latest/death_rate_from_malnutrition_ghe
+    - viz://chart/who/latest/deaths_from_parkinsons_disease_ghe
+    - viz://chart/who/latest/death_rate_from_parkinsons_disease_ghe
+    - viz://chart/who/latest/deaths_from_strokes_ghe
+    - viz://chart/who/latest/death_rate_from_strokes_who
     - viz://chart/war/latest/deaths_in_armed_conflicts_by_country
