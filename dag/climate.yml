@@ -43,11 +43,9 @@ steps:
       - snapshot-private://climate/2022-09-10/young_people_opinions_climate_change__hickman_et_al__2021.feather
 
   # IPCC scenarios (frozen; namespace migration emissions -> climate pending).
-  viz://explorer/emissions/latest/ipcc_scenarios:
+  viz://chart/emissions/latest/ipcc_scenarios:
     - data://grapher/emissions/2022-08-30/ipcc_scenarios:
       - snapshot://emissions/2022-08-30/ipcc_scenarios.zip
-  viz://chart/emissions/latest/ipcc_scenarios:
-    - data://grapher/emissions/2022-08-30/ipcc_scenarios
 
   # EPA - Climate change indicators (frozen). Consumed by climate_change_impacts below.
   data://garden/epa/2024-04-17/ghg_concentration:
