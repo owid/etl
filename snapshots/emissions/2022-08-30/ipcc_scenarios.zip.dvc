@@ -18,7 +18,8 @@ meta:
     date_accessed: '2022-08-30'
     date_published: '2018'
     license:
-      name: CC BY 4.0
+      name: © 2018-2026 IIASA and contributing modeling teams
+      url: https://ssp.apps.ece.iiasa.ac.at/license
 outs:
   - md5: 8f1b73ea72c4693e9bc38a3c6d67f0f5
     size: 16976150
