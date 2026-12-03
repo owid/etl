@@ -170,6 +170,11 @@ steps:
       - data://meadow/oecd/2026-11-24/homelessness:
         - snapshot://oecd/2026-11-24/affordable_housing_database_homelessness.xlsx
         - snapshot://oecd/2026-11-24/affordable_housing_database_strategies.pdf
+  #
+  # Reported number of people experiencing homelessness, comparable over time — chart authored in ETL.
+  #
+  viz://chart/oecd/latest/reported_number_of_people_experiencing_homelessness:
+    - data://grapher/oecd/2026-11-24/homelessness
 
   # Institute of Global Homelessness - Better Data Project
   data://grapher/igh/2024-07-05/better_data_homelessness:

@@ -169,6 +169,7 @@ def run() -> None:
     tb_women = ds_meadow.read("share_of_women")
     tb_estimates = ds_meadow.read("estimates")
     tb_number = ds_meadow.read("number")
+    tb_number_breaks = ds_meadow.read("number_breaks")
     tb_strategies = ds_meadow.read("strategies")
 
     sanity_check_inputs(tb_point_in_time, tb_flow, tb_women, tb_estimates)
@@ -196,7 +197,7 @@ def run() -> None:
     tb_women = prepare_women(tb_women)
 
     # Number of people experiencing homelessness, from Table HC3.1.A2.
-    tb_number = prepare_number(tb_number, tb_estimates=tb_estimates)
+    tb_number = prepare_number(tb_number, tb_estimates=tb_estimates, tb_breaks=tb_number_breaks)
 
     # Share of the population, from Table HC3.1.A1. Its breakdown by ETHOS Light category isn't used.
     tb_estimates = tb_estimates[["country", "year", "share"]]
@@ -329,13 +330,13 @@ def prepare_women(tb: Table) -> Table:
     return tb_wide
 
 
-def prepare_number(tb: Table, tb_estimates: Table) -> Table:
-    """Make Table HC3.1.A2 long, with the year of each value."""
+def prepare_number(tb: Table, tb_estimates: Table, tb_breaks: Table) -> Table:
+    """Make Table HC3.1.A2 long, with the year of each value, and add the values that are comparable over time."""
     # The United Kingdom reports households, not people.
     tb = tb[~tb["country"].str.startswith("United Kingdom")].reset_index(drop=True)
 
     tables = []
-    for column, years in YEARS_NUMBER.items():
+    for period, (column, years) in enumerate(YEARS_NUMBER.items()):
         years = years.copy()
         default = years.pop("default")
         tb_column = tb[["country", column]].rename(columns={column: "number"})
@@ -343,8 +344,12 @@ def prepare_number(tb: Table, tb_estimates: Table) -> Table:
             tb_column["number"].astype("string").str.replace("[\\s\u00a0\u202f]", "", regex=True), errors="raise"
         )
         tb_column = tb_column.dropna(subset=["number"])
+        tb_column["period"] = period
         tables.append(assign_years_from_notes(tb_column, years=years, default=default))
     tb = pr.concat(tables, ignore_index=True)
+
+    # Values comparable over time: those after the latest break in each country's series, if there are at least two.
+    tb = add_comparable_number(tb, tb_breaks=tb_breaks)
 
     # Where a value is the headline estimate of Table HC3.1.A1, use the year given there, which can differ from the notes
     # of Table HC3.1.A2 (France, Colombia and South Africa in the 2026 release).
@@ -364,6 +369,32 @@ def prepare_number(tb: Table, tb_estimates: Table) -> Table:
     assert not tb.duplicated(subset=["country", "year"]).any(), "Two values for the same country and year."
 
     return tb
+
+
+def add_comparable_number(tb: Table, tb_breaks: Table) -> Table:
+    """Add the number of people experiencing homelessness that is comparable over time.
+
+    Table HC3.1.A2 gives up to three values per country (periods 0, 1 and 2: around 2018, around 2023, and the latest
+    year), and marks a break in the series between two of them. Only the values after a country's latest break are
+    comparable with each other. For example, Canada has a break between around 2018 and around 2023, so only its two
+    later values are kept. A single value can't show a change, so a country needs at least two.
+    """
+    tb = pr.merge(tb, tb_breaks, on="country", how="left")
+    assert tb["break_before_latest"].notna().all(), "Countries without breaks information in Table HC3.1.A2."
+
+    # Period at which each country's comparable series starts.
+    start = (tb["break_before_around_2023"].astype(bool) * 1).where(~tb["break_before_latest"].astype(bool), 2)
+    tb["number_comparable"] = tb["number"].copy()
+    tb.loc[tb["period"] < start, "number_comparable"] = None
+    n_comparable = tb.groupby("country")["number_comparable"].transform("count")
+    tb.loc[n_comparable < 2, "number_comparable"] = None
+
+    log.info(
+        "Countries with a number comparable over time",
+        countries=sorted(tb.loc[tb["number_comparable"].notna(), "country"].unique()),
+    )
+
+    return tb.drop(columns=["period", "break_before_around_2023", "break_before_latest"])
 
 
 def create_strategy_table(tb: Table) -> Table:

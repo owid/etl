@@ -5,6 +5,7 @@ Affordable Housing Database. Its sheets hold the data behind each figure, laid o
 block by its cell range and checks the block's header before using it.
 """
 
+import openpyxl
 from openpyxl.utils import column_index_from_string
 from owid.catalog import Table
 from owid.catalog import processing as pr
@@ -180,6 +181,13 @@ HOUSING_FIRST_NATIONAL = [
 # Row where the notes start in Table HC3.1.A2 (data rows end right before it).
 NUMBER_END_MARKER = ".. Not available, | break in series"
 
+# Table HC3.1.A2 marks a break in a country's series (a change in definitions, data collection or coverage) with a
+# thick border between two columns. Pairs of neighboring columns, as letters of the sheet, and the name of the flag.
+NUMBER_BREAKS = {
+    ("B", "C"): "break_before_around_2023",
+    ("C", "D"): "break_before_latest",
+}
+
 
 def run() -> None:
     #
@@ -217,6 +225,9 @@ def run() -> None:
                 tb[col] = pr.to_numeric(tb[col], errors="raise")
 
         tables.append(tb.format(["country"], short_name=short_name))
+
+    # Breaks in the series of Table HC3.1.A2, which the sheet shows only as cell borders.
+    tables.append(read_number_breaks(snap))
 
     # Strategies to address homelessness, from the HC3.2 document.
     tables.append(read_strategies(snap_strategies))
@@ -274,6 +285,34 @@ def clean_number(tb: Table) -> Table:
     assert tb["country"].is_unique, "Duplicate countries in Table HC3.1.A2."
 
     return tb
+
+
+def read_number_breaks(snap: Snapshot) -> Table:
+    """Read the breaks in series of Table HC3.1.A2, marked by a thick border between two columns."""
+    block = BLOCKS["number"]
+    sheet = openpyxl.load_workbook(snap.path)[block["sheet"]]
+
+    records = []
+    for row in range(block["header_row"] + 1, sheet.max_row + 1):
+        country = sheet[f"A{row}"].value
+        if country is None:
+            continue
+        country = str(country).strip()
+        if country == NUMBER_END_MARKER:
+            break
+        record = {"country": country}
+        for (left, right), name in NUMBER_BREAKS.items():
+            border_right = sheet[f"{left}{row}"].border.right.style
+            border_left = sheet[f"{right}{row}"].border.left.style
+            record[name] = "thick" in (border_right, border_left)
+        records.append(record)
+
+    tb = snap.read_from_records(records)
+    assert tb["country"].is_unique, "Duplicate countries in the breaks of Table HC3.1.A2."
+    # The border style is the only marker, so check that some breaks were found.
+    assert tb[list(NUMBER_BREAKS.values())].any().all(), "No breaks found in Table HC3.1.A2: check the borders."
+
+    return tb.format(["country"], short_name="number_breaks")
 
 
 def read_strategies(snap: Snapshot) -> Table:

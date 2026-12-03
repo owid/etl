@@ -153,7 +153,6 @@ definitions:
   country_notes: For more information on the statistical definitions for each country, please check the [OECD’s Country Notes on Homelessness data](https://www.oecd.org/en/topics/sub-issues/affordable-housing/homelessness.html).
   unconventional_dwellings: Data for Australia, Canada, Germany, Italy, South Korea, Norway, and the United States includes people living in unconventional dwellings (e.g. tents).
   united_kingdom_rates: Data for the United Kingdom only considers England. For ETHOS Light 2 and 3, it refers to the number of households experiencing homelessness per 100,000 households.
-  belgium: The OECD reports data for Belgium only for each of its three regions (Brussels, Flanders, and Wallonia), because they can’t be combined into a national estimate. We don’t include them.
 
   description_short_ethos_1: Includes people living in the streets or public spaces without a shelter that can be defined as living quarters.
   description_short_ethos_2_3: Includes people living in emergency accommodation, people with no place of usual residence who move frequently between various types of accommodation, and people living in accommodation for the homeless.
@@ -164,6 +163,12 @@ definitions:
   description_short_flow: This data is collected over a given period of time, such as the enumeration of all people who have stayed in a shelter over the course of the year.
 
   description_processing_years: The OECD reports the latest data available for each country, and the year of that data differs between countries. We assign each value to the year the OECD gives for that country in its notes and in Table HC3.1.A1. Whenever the data was captured over several years, we use the latest year.
+
+  description_processing_belgium: The OECD reports data for Belgium only for each of its three regions (Brussels, Flanders, and Wallonia), because they can’t be combined into a national estimate. We don’t include them.
+
+  description_processing_number_uk: As the data for the United Kingdom includes a count of households experiencing homelessness (instead of individuals), we have removed it to facilitate cross-country comparison.
+
+  description_processing_number_comparable: The OECD presents the data for three periods (around 2018, around 2023, and 2026 or the latest year available) and marks breaks in each country's series, where changes in definitions, data collection methods, or geographic coverage mean that its values can't be compared over time. We keep only the values after a country's latest break, and only for countries with at least two of them.
 
   description_processing_men: We have estimated the share of people experiencing homelessness who are men by subtracting the share of people experiencing homelessness who are women from 100%.
 
@@ -197,6 +202,8 @@ tables:
           {definitions.description_processing_10000_to_100000}
 
           {definitions.description_processing_years}
+
+          {definitions.description_processing_belgium}
         description_key:
           - "{definitions.ethos_1}"
           - "{definitions.point_in_time_count}"
@@ -204,7 +211,6 @@ tables:
           - "{definitions.undercount}"
           - "{definitions.unconventional_dwellings}"
           - "{definitions.united_kingdom_rates}"
-          - "{definitions.belgium}"
           - "{definitions.methodology_issues}"
           - "{definitions.country_notes}"
         presentation:
@@ -223,6 +229,8 @@ tables:
           {definitions.description_processing_10000_to_100000}
 
           {definitions.description_processing_years}
+
+          {definitions.description_processing_belgium}
         description_key:
           - "{definitions.ethos_2_3}"
           - "{definitions.point_in_time_count}"
@@ -230,7 +238,6 @@ tables:
           - "{definitions.undercount}"
           - "{definitions.unconventional_dwellings}"
           - "{definitions.united_kingdom_rates}"
-          - "{definitions.belgium}"
           - "{definitions.methodology_issues}"
           - "{definitions.country_notes}"
         presentation:
@@ -249,6 +256,8 @@ tables:
           {definitions.description_processing_10000_to_100000}
 
           {definitions.description_processing_years}
+
+          {definitions.description_processing_belgium}
         description_key:
           - "{definitions.ethos_1_2_3}"
           - "{definitions.point_in_time_count}"
@@ -256,7 +265,6 @@ tables:
           - "{definitions.undercount}"
           - "{definitions.unconventional_dwellings}"
           - "{definitions.united_kingdom_rates}"
-          - "{definitions.belgium}"
           - "{definitions.methodology_issues}"
           - "{definitions.country_notes}"
         presentation:
@@ -275,6 +283,8 @@ tables:
           {definitions.description_processing_10000_to_100000}
 
           {definitions.description_processing_years}
+
+          {definitions.description_processing_belgium}
         description_key:
           - "{definitions.ethos_total}"
           - "{definitions.point_in_time_count}"
@@ -282,7 +292,6 @@ tables:
           - "{definitions.undercount}"
           - "{definitions.unconventional_dwellings}"
           - "{definitions.united_kingdom_rates}"
-          - "{definitions.belgium}"
           - "{definitions.methodology_issues}"
           - "{definitions.country_notes}"
         presentation:
@@ -369,6 +378,8 @@ tables:
         description_short: "{definitions.description_short_broad_women} {definitions.description_short_point_in_time}"
         description_processing: |-
           {definitions.description_processing_years}
+
+          {definitions.description_processing_belgium}
         description_key:
           - "{definitions.ethos_broad_women}"
           - "{definitions.point_in_time_count}"
@@ -376,7 +387,6 @@ tables:
           - "{definitions.undercount}"
           - "{definitions.gender_breakdown}"
           - "{definitions.women_undercount}"
-          - "{definitions.belgium}"
           - "{definitions.methodology_issues}"
           - "{definitions.country_notes}"
         presentation:
@@ -487,6 +497,8 @@ tables:
           {definitions.description_processing_men}
 
           {definitions.description_processing_years}
+
+          {definitions.description_processing_belgium}
         description_key:
           - "{definitions.ethos_broad_women}"
           - "{definitions.point_in_time_count}"
@@ -494,7 +506,6 @@ tables:
           - "{definitions.undercount}"
           - "{definitions.gender_breakdown}"
           - "{definitions.women_undercount}"
-          - "{definitions.belgium}"
           - "{definitions.methodology_issues}"
           - "{definitions.country_notes}"
         presentation:
@@ -615,13 +626,14 @@ tables:
           - The share uses each country’s headline estimate of homelessness, following its own statistical definition, as a percentage of its total population. The OECD reports it rounded, so very small shares are approximate.
           - This share differs from the rate of homelessness per 100,000 people in our other charts. The rate only counts people living rough or staying in emergency or temporary accommodation (ETHOS Light 1, 2, and 3), so that countries can be compared on a similar basis. The share counts everyone in the national estimate, which in some countries also includes people living in institutions or non-conventional dwellings, or staying temporarily with family or friends because they lack housing (ETHOS Light 4, 5, and 6).
           - Most countries count people at a single point in time (point-in-time count). Austria, Chile, Cyprus, Israel, Latvia, Lithuania, Romania, Slovenia, and Turkey instead count everyone who experienced homelessness over a period of time, such as a year (flow count).
-          - "{definitions.belgium}"
           - "{definitions.methodology_issues}"
           - "{definitions.country_notes}"
         description_processing: |-
           The OECD reports the share as a fraction of the population. We convert it to a percentage.
 
           {definitions.description_processing_years}
+
+          {definitions.description_processing_belgium}
 
           We don’t include the United Kingdom, as its data counts households instead of individuals.
         processing_level: minor
@@ -640,17 +652,62 @@ tables:
         description_key:
           - "{definitions.harmonization}"
           - "{definitions.undercount}"
-          - "{definitions.belgium}"
           - "{definitions.methodology_issues}"
           - "{definitions.country_notes}"
         description_processing: |-
           {definitions.description_processing_years}
 
-          As the data for the United Kingdom includes a count of households experiencing homelessness (instead of individuals), we have removed it to facilitate cross-country comparison.
+          {definitions.description_processing_belgium}
+
+          {definitions.description_processing_number_uk}
 
           The OECD presents the data for three periods: around 2018, around 2023, and 2026 or the latest year available. Changes in definitions, data collection methods, or geographic coverage mean that the values of a country are not always comparable over time. Due to visualization limitations, we have connected the values of each country. For more detail, you can check Table HC3.1.A2 on the [OECD Affordable Housing Database website](https://www.oecd.org/en/data/datasets/oecd-affordable-housing-database.html) (HC3.1 People experiencing homelessness and housing exclusion).
         presentation:
           title_public: Reported number of people experiencing homelessness
+        display:
+          name: Number of people experiencing homelessness
+          numDecimalPlaces: 0
+          <<: *display_common
+
+      number_comparable:
+        title: Reported number of people experiencing homelessness (comparable over time)
+        unit: people
+        short_unit: ""
+        description_short: Only values that the OECD considers comparable over time within each country. Due to different definitions and data collection methods, the numbers are not directly comparable across countries.
+        description_key:
+          - "{definitions.harmonization}"
+          - "{definitions.undercount}"
+          - "{definitions.methodology_issues}"
+          - "{definitions.country_notes}"
+        description_processing: |-
+          {definitions.description_processing_years}
+
+          {definitions.description_processing_belgium}
+
+          {definitions.description_processing_number_uk}
+
+          {definitions.description_processing_number_comparable}
+        # The OECD considers Germany's values comparable across years, but notes that its 2024 count includes these refugees.
+        annotations:
+          - entities: [Germany]
+            text: 2024 includes 136,900 refugees from Ukraine.
+        presentation:
+          title_public: Reported number of people experiencing homelessness
+          title_variant: Comparable over time
+          grapher_config:
+            title: Reported number of people experiencing homelessness
+            subtitle: Number of people that national statistics report as experiencing homelessness, shown only where the OECD considers the values comparable over time. Countries use different definitions and data collection methods, so the numbers can't be directly compared between countries.
+            note: The OECD reports data for around 2018, around 2023, and the latest year available. Values from before a change in a country's definitions, data collection, or coverage are not shown.
+            originUrl: /homelessness
+            tab: chart
+            chartTypes:
+              - LineChart
+            hasMapTab: false
+            addCountryMode: change-country
+            selectedEntityNames:
+              - United States
+            yAxis:
+              min: 0
         display:
           name: Number of people experiencing homelessness
           numDecimalPlaces: 0
