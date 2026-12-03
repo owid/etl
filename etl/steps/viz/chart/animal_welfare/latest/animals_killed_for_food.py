@@ -132,8 +132,8 @@ TITLES_STACKED = {
     "consumption": "Land animals killed for meat consumption",
 }
 SUBTITLES_STACKED = {
-    "production": "Animals are counted in the country where they are killed, not where their meat is consumed.",
-    "consumption": "Animals are counted in the country where the meat is consumed, not where they are killed.",
+    "production": "Animals are attributed to the country where they are killed, not where their meat is consumed.",
+    "consumption": "Animals are attributed to the country where the meat is consumed, not where they are killed.",
 }
 # Key points of the data pages of the stacked views (as in the views of all land animals). Otherwise, a data page shows
 # the text of the first indicator of its view (here, chickens).
@@ -148,7 +148,7 @@ DESCRIPTION_KEYS_STACKED = {
 # Title, subtitle, footnote, and key points of the view of land and aquatic animals.
 TITLE_LAND_AND_AQUATIC = "Animals killed for food"
 SUBTITLE_LAND_AND_AQUATIC = (
-    "Animals are counted in the country where they are killed, not where the food is consumed. Fish and crustaceans"
+    "Animals are attributed to the country where they are killed, not where the food is consumed. Fish and crustaceans"
     " are shown as the midpoint of their estimated range."
 )
 # As the note of the static chart of land animals killed for food (with the name the chickens have here).

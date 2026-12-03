@@ -4,13 +4,13 @@ definitions:
       topic_tags:
         - Animal Welfare
     short_unit: ""
-  description_short_meat_production: &description_short_meat_production Animals are counted in the country where they are killed, not where their meat is consumed.
+  description_short_meat_production: &description_short_meat_production Animals are attributed to the country where they are killed, not where their meat is consumed.
   # Subtitles of chickens killed for eggs: the subtitle of our chart of chickens killed in egg production (in
-  # chickens_killed_for_eggs), followed by where the chickens are counted.
+  # chickens_killed_for_eggs), followed by the country they are attributed to.
   description_short_eggs_production: &description_short_eggs_production |-
-    Around half of the estimated total are laying hens, killed when their productivity declines. The other half are male chickens, most of which are killed within a day of hatching. Animals are counted in the country where they are killed, not where the eggs are consumed.
+    Around half of the estimated total are laying hens, killed when their productivity declines. The other half are male chickens, most of which are killed within a day of hatching. Animals are attributed to the country where they are killed, not where the eggs are consumed.
   description_short_eggs_consumption: &description_short_eggs_consumption |-
-    Around half of the estimated total are laying hens, killed when their productivity declines. The other half are male chickens, most of which are killed within a day of hatching. Animals are counted in the country where the eggs are consumed, not where they are killed.
+    Around half of the estimated total are laying hens, killed when their productivity declines. The other half are male chickens, most of which are killed within a day of hatching. Animals are attributed to the country where the eggs are consumed, not where they are killed.
   # Name of each land animal killed for meat.
   animal_killed: |-
     <% if animal == "pigeons" %>Pigeons and other birds<% elif animal == "rabbits" %>Rabbits and hares<% elif animal == "other_rodents" %>Rodents<% elif animal == "other_camelids" %>Llamas and alpacas<% else %><< animal.replace("_", " ").capitalize() >><% endif %>

@@ -109,10 +109,10 @@ dimensions:
     choices:
       - slug: production
         name: Production
-        description: Counted in the country where the animals are killed
+        description: Attributed to the country where the animals are killed
       - slug: consumption
         name: Consumption
-        description: Counted in the country where the food is consumed
+        description: Attributed to the country where the food is consumed
   - slug: per_capita
     name: Per capita
     presentation:

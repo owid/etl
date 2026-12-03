@@ -6,22 +6,22 @@ definitions:
     unit: animals per person
     short_unit: ''
   consumption: &consumption
-    description_short: Animals are counted in the country where the meat is consumed, not where they are killed.
+    description_short: Animals are attributed to the country where the meat is consumed, not where they are killed.
     processing_level: major
     description_processing: |-
-      - To count the animals slaughtered for the meat each country consumes, we first work out how many animals are slaughtered per tonne of meat the country produces. We then multiply that number by the tonnes of meat supplied to the country. Both the meat produced and the meat supplied come from the Food Balance Sheets of the Food and Agriculture Organization of the United Nations (FAO).
+      - To estimate the number of animals slaughtered for the meat each country consumes, we first work out how many animals are slaughtered per tonne of meat the country produces. We then multiply that number by the tonnes of meat supplied to the country. Both the meat produced and the meat supplied come from the Food Balance Sheets of the Food and Agriculture Organization of the United Nations (FAO).
       - Our estimate assumes that imported meat comes from animals that yield as much meat as those in the importing country. When a country imports all the meat of an animal, we use the world average number of those animals slaughtered per tonne of their meat.
       - The Food Balance Sheets group some animals together, such as poultry. We split each group into its animals, such as chickens and turkeys, in proportion to their supply in FAO's Supply Utilization Accounts. Those accounts start in 2010, so our estimates do too.
       - The Food Balance Sheets also count processed meat, such as ham and sausages, converted back to the weight of the carcass.
       - For horses, donkeys, mules, camels, other camelids, rabbits, and other rodents, we take the meat supplied and produced from the Supply Utilization Accounts directly, because the Food Balance Sheets group them with processed meat of unknown species.
       - We leave out processed meat of unknown species, and meat from game animals.
   eggs_consumption: &eggs_consumption
-    description_short: Animals are counted in the country where the eggs are consumed, not where they are killed.
+    description_short: Animals are attributed to the country where the eggs are consumed, not where they are killed.
     processing_level: major
     description_processing: |-
       - We estimate the number of hens killed each year following [a methodology by Faunalytics](https://faunalytics.org/global-chick-culling-2019-2024/), assuming that each of FAOSTAT's laying hens is killed after 65 weeks of laying, so that 80% of them are killed and replaced every year. We also assume that one male chick is killed for each hen. For more details, see [our technical publication](https://docs.owid.io/projects/etl/analyses/chickens_killed_in_egg_production/chickens_killed_in_egg_production).
       - FAOSTAT has no data for some countries in some years. Those gaps are filled by repeating the latest reported value, for at most five years.
-      - To count the chickens killed for the eggs each country consumes, we first work out how many chickens are killed per tonne of eggs the country produces. We then multiply that number by the tonnes of eggs supplied to the country. Both the eggs produced and the eggs supplied come from the Food Balance Sheets of the Food and Agriculture Organization of the United Nations (FAO).
+      - To estimate the number of chickens killed for the eggs each country consumes, we first work out how many chickens are killed per tonne of eggs the country produces. We then multiply that number by the tonnes of eggs supplied to the country. Both the eggs produced and the eggs supplied come from the Food Balance Sheets of the Food and Agriculture Organization of the United Nations (FAO).
       - For the few countries that import all the eggs they consume, we use the world average number of chickens killed per tonne of eggs.
       - The Food Balance Sheets count the eggs of all birds, not only hens, although most are hens' eggs. They also count processed eggs, converted back to the weight of eggs in their shell.
 
