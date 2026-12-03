@@ -11,7 +11,6 @@ views:
         colorScale:
           baseColorScheme: "OrRd"
           binningStrategy: "manual"
-          legendDescription: ""
           customNumericValues:
             - 0
             - 0.5

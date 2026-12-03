@@ -25,7 +25,6 @@ views:
       title: "Deaths from drowning"
       yAxis:
         min: 0
-      subtitle: ""
       hasMapTab: true
       originUrl: "/causes-of-death"
       variantName: "IHME"
