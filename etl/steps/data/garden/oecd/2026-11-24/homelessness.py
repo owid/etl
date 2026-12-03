@@ -20,7 +20,6 @@ paths = PathFinder(__file__)
 log = get_logger()
 
 # Year of the data in Figure HC3.1.2 (share of women), from note 4 of the figure: 2026 unless listed below.
-# NOTE: The note lists Sweden and the United States (2023), but the figure has no data for them in this release.
 DEFAULT_YEAR_WOMEN = 2026
 YEARS_WOMEN = {
     2025: ["Canada", "Finland", "Israel", "Japan"],
@@ -39,7 +38,7 @@ YEARS_WOMEN = {
         "Slovenia",
         "Portugal",
     ],
-    2023: ["Chile", "New Zealand", "Sweden", "United States"],
+    2023: ["Chile", "New Zealand"],
     2022: ["Norway", "South Africa", "Spain"],
     2021: ["Australia", "Estonia", "Iceland", "Slovak Republic", "Colombia"],
     2020: ["Mexico"],
@@ -152,16 +151,9 @@ YEARS_NUMBER = {
 STRATEGIES_YEAR = 2026
 
 # Countries whose total rate in Figure HC3.1.1 is not the sum of its components (see sanity_check_inputs).
+# Israel's total covers its whole headline estimate, which includes 2,796 people in ETHOS Light 1, 4 and 5 that it
+# doesn't split by category (as the OECD confirms); its components only cover ETHOS Light 2 and 3.
 RATE_TOTAL_EXCEPTIONS = {"Israel"}
-
-# ETHOS Light categories in Table HC3.1.A1.
-ETHOS_COLUMNS = [f"ethos_light_{i}" for i in range(1, 7)]
-
-# Countries that report ETHOS Light categories outside their headline estimate, so their breakdown adds up to more.
-# Table HC3.1.A1 shades in grey the categories included in the headline: Poland leaves ETHOS Light 6 unshaded, and
-# its shaded categories add up exactly to the headline. (Mexico's unshaded categories are removed in corrections.)
-# NOTE: Check the shading again at each update.
-BREAKDOWN_OUTSIDE_HEADLINE = {"Poland"}
 
 
 def run() -> None:
@@ -206,8 +198,8 @@ def run() -> None:
     # Number of people experiencing homelessness, from Table HC3.1.A2.
     tb_number = prepare_number(tb_number, tb_estimates=tb_estimates)
 
-    # Share of the population and breakdown by ETHOS Light category, from Table HC3.1.A1.
-    tb_estimates = tb_estimates[["country", "year", "share"] + [f"number_{col}" for col in ETHOS_COLUMNS]]
+    # Share of the population, from Table HC3.1.A1. Its breakdown by ETHOS Light category isn't used.
+    tb_estimates = tb_estimates[["country", "year", "share"]]
 
     # Strategies to address homelessness.
     tb_strategy = create_strategy_table(tb_strategies)
@@ -223,9 +215,6 @@ def run() -> None:
     tb = tables[0]
     for tb_other in tables[1:]:
         tb = pr.merge(tb, tb_other, on=["country", "year"], how="outer")
-
-    # Patch known issues in the source (see the .corrections.yml file).
-    tb = paths.apply_corrections(tb)
 
     sanity_check_outputs(tb)
 
@@ -298,15 +287,6 @@ def clean_estimates(tb: Table) -> tuple[Table, dict[str, int]]:
     tb["share"] = pr.to_numeric(share, errors="raise") * 100
     tb.loc[is_percent, "share"] = tb.loc[is_percent, "share"] / 100
     tb["share"] = tb["share"].copy_metadata(tb["share_of_population"])
-
-    # Breakdown by ETHOS Light category: keep the numbers, written as "17 620" or "~5500". Text such as "Not included"
-    # or "Included under ETHOS 3" means the category has no separate number.
-    for col in ETHOS_COLUMNS:
-        values = tb[col].astype("string").str.strip()
-        is_text = values.str.contains(r"[A-Za-z]", regex=True).fillna(False)
-        numbers = values.str.replace("[\\s\u00a0\u202f~,]", "", regex=True)
-        numbers[is_text] = None
-        tb[f"number_{col}"] = pr.to_numeric(numbers, errors="raise").copy_metadata(tb[col])
 
     return tb, years
 
@@ -413,13 +393,3 @@ def sanity_check_outputs(tb: Table) -> None:
 
     # Coverage didn't shrink much from the previous release (it had 22 countries with point-in-time rates).
     assert tb["point_in_time_total"].notna().sum() >= 22, "Fewer countries with point-in-time rates than before."
-
-    # The ETHOS Light categories add up to at most the headline number of the same year (the headline can include
-    # people outside ETHOS Light, so it can be larger). A margin of 2 allows for rounding (Luxembourg, Spain).
-    breakdown = tb[[f"number_{col}" for col in ETHOS_COLUMNS]].astype(float).sum(axis=1, min_count=1)
-    above = (breakdown > tb["number"] + 2) & ~tb["country"].isin(BREAKDOWN_OUTSIDE_HEADLINE)
-    if above.any():
-        log.warning(
-            "ETHOS Light breakdown adds up to more than the headline estimate",
-            countries=tb.loc[above, ["country", "year"]].values.tolist(),
-        )

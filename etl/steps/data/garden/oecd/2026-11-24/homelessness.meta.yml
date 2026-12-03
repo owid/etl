@@ -169,18 +169,6 @@ definitions:
 
   description_processing_10000_to_100000: We have transformed the data from homelessness per 10,000 population to homeless per 100,000 population.
 
-  description_processing_ethos_breakdown: |-
-    The OECD reports the number of people in each ETHOS Light category only for countries that count that category separately. When a category is counted together with another one, or included in the total without a separate number, we leave it empty.
-
-    {definitions.description_processing_years}
-
-    We don’t include the United Kingdom, as its data counts households instead of individuals.
-
-    For Mexico, whose estimate counts only people living rough, we leave out the other categories. The OECD takes them from the census, and Mexico doesn’t count them as homelessness.
-
-    Values for France are approximate.
-  description_key_ethos_breakdown: These numbers break down each country’s headline estimate of homelessness by ETHOS Light category, following its own statistical definition. They may not add up to the headline estimate, which can include living situations outside the ETHOS Light categories. Not every country counts every category, so the categories of different countries can’t be added up or compared directly.
-
 # Learn more about the available fields:
 # http://docs.owid.io/projects/etl/architecture/metadata/reference/
 dataset:
@@ -195,7 +183,6 @@ dataset:
         - Updated to the September 2026 release of the OECD Affordable Housing Database.
         - The share of people experiencing homelessness now shows only each country’s latest data point, because the OECD no longer publishes its 2010–2023 series.
         - The number of people experiencing homelessness now covers around 2018, around 2023, and the latest year.
-        - Added the number of people in each type of living situation (ETHOS Light 1 to 6).
         - Belgium is no longer included, because the OECD now reports it only by region.
 
 tables:
@@ -365,7 +352,7 @@ tables:
           - "{definitions.flow_count}"
           - "{definitions.harmonization}"
           - "{definitions.undercount}"
-          - For Israel, the OECD gives a total that is higher than the sum of its parts, because it covers the whole national estimate of homelessness, not only ETHOS Light 1, 2, and 3.
+          - For Israel, the OECD gives a total that is higher than the sum of its parts, because it covers the whole national estimate of homelessness. This includes about 2,800 people that Israel doesn’t split by category.
           - "{definitions.methodology_issues}"
           - "{definitions.country_notes}"
         presentation:
@@ -666,120 +653,6 @@ tables:
           title_public: Reported number of people experiencing homelessness
         display:
           name: Number of people experiencing homelessness
-          numDecimalPlaces: 0
-          <<: *display_common
-
-      number_ethos_light_1:
-        title: Reported number of people experiencing homelessness who are living rough (ETHOS Light 1)
-        unit: people
-        short_unit: ""
-        description_short: People living in the streets or public spaces, without a shelter that can be defined as living quarters.
-        description_key:
-          - "{definitions.description_key_ethos_breakdown}"
-          - "{definitions.harmonization}"
-          - "{definitions.undercount}"
-          - "{definitions.methodology_issues}"
-          - "{definitions.country_notes}"
-        description_processing: "{definitions.description_processing_ethos_breakdown}"
-        presentation:
-          title_public: Reported number of people living rough
-        display:
-          name: Living rough
-          numDecimalPlaces: 0
-          <<: *display_common
-
-      number_ethos_light_2:
-        title: Reported number of people experiencing homelessness who are in emergency accommodation (ETHOS Light 2)
-        unit: people
-        short_unit: ""
-        description_short: People with no place of usual residence who move frequently between different types of accommodation, such as overnight shelters.
-        description_key:
-          - "{definitions.description_key_ethos_breakdown}"
-          - "{definitions.harmonization}"
-          - "{definitions.undercount}"
-          - "{definitions.methodology_issues}"
-          - "{definitions.country_notes}"
-        description_processing: "{definitions.description_processing_ethos_breakdown}"
-        presentation:
-          title_public: Reported number of people in emergency accommodation
-        display:
-          name: In emergency accommodation
-          numDecimalPlaces: 0
-          <<: *display_common
-
-      number_ethos_light_3:
-        title: Reported number of people experiencing homelessness who are in accommodation for the homeless (ETHOS Light 3)
-        unit: people
-        short_unit: ""
-        description_short: People staying in accommodation for the homeless, where the stay is time-limited and no long-term housing is provided, such as homeless hostels, transitional accommodation, and women’s shelters.
-        description_key:
-          - "{definitions.description_key_ethos_breakdown}"
-          - "{definitions.harmonization}"
-          - "{definitions.undercount}"
-          - "{definitions.methodology_issues}"
-          - "{definitions.country_notes}"
-        description_processing: "{definitions.description_processing_ethos_breakdown}"
-        presentation:
-          title_public: Reported number of people in accommodation for the homeless
-        display:
-          name: In accommodation for the homeless
-          numDecimalPlaces: 0
-          <<: *display_common
-
-      number_ethos_light_4:
-        title: Reported number of people experiencing homelessness who are in institutions (ETHOS Light 4)
-        unit: people
-        short_unit: ""
-        description_short: People who stay in health institutions longer than needed because they have no housing, and people in prison with no housing available when they are released.
-        description_key:
-          - "{definitions.description_key_ethos_breakdown}"
-          - "{definitions.harmonization}"
-          - "{definitions.undercount}"
-          - "{definitions.methodology_issues}"
-          - "{definitions.country_notes}"
-        description_processing: "{definitions.description_processing_ethos_breakdown}"
-        presentation:
-          title_public: Reported number of people in institutions due to a lack of housing
-        display:
-          name: In institutions
-          numDecimalPlaces: 0
-          <<: *display_common
-
-      number_ethos_light_5:
-        title: Reported number of people experiencing homelessness who are in non-conventional dwellings (ETHOS Light 5)
-        unit: people
-        short_unit: ""
-        description_short: People living in places that are not their usual residence because they lack housing, such as mobile homes, non-conventional buildings, or temporary structures.
-        description_key:
-          - "{definitions.description_key_ethos_breakdown}"
-          - "{definitions.harmonization}"
-          - "{definitions.undercount}"
-          - "{definitions.methodology_issues}"
-          - "{definitions.country_notes}"
-        description_processing: "{definitions.description_processing_ethos_breakdown}"
-        presentation:
-          title_public: Reported number of people in non-conventional dwellings due to a lack of housing
-        display:
-          name: In non-conventional dwellings
-          numDecimalPlaces: 0
-          <<: *display_common
-
-      number_ethos_light_6:
-        title: Reported number of people experiencing homelessness who are staying temporarily with family or friends (ETHOS Light 6)
-        unit: people
-        short_unit: ""
-        description_short: People living temporarily in a home with family or friends because they lack housing of their own.
-        description_key:
-          - "{definitions.description_key_ethos_breakdown}"
-          - "{definitions.harmonization}"
-          - "{definitions.undercount}"
-          - "{definitions.methodology_issues}"
-          - "{definitions.country_notes}"
-        description_processing: "{definitions.description_processing_ethos_breakdown}"
-        presentation:
-          title_public: Reported number of people staying temporarily with family or friends due to a lack of housing
-        display:
-          name: Staying with family or friends
           numDecimalPlaces: 0
           <<: *display_common
 
