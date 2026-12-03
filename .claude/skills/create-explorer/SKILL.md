@@ -294,7 +294,6 @@ When a dimension is only meaningful for some rows (e.g. `cost_metric` matters on
 
 - Tag the columns/views that don't use it with `<dim>: "na"`.
 - Declare the `na` choice with `name: ""` so the widget renders as empty when applicable.
-- Model: `emissions/latest/ipcc_scenarios.config.yml`.
 
 ```yaml
 - slug: cost_metric
@@ -438,7 +437,7 @@ Hand the user the exact `etlr` command — don't run it yourself.
 
 Full-YAML (each view hand-listed):
 
-- `etl/steps/viz/explorer/emissions/latest/ipcc_scenarios.{py,config.yml}` — moderate-size YAML-driven.
+- `etl/steps/viz/chart/emissions/latest/ipcc_scenarios.config.yml` — a multidim ported from an explorer, moderate-size and defined by its YAML alone; an explorer config lists views the same way.
 
 Table-driven (views auto-expanded from a dimensional table):
 
