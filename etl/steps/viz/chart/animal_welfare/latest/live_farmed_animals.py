@@ -8,9 +8,6 @@ paths = PathFinder(__file__)
 # Indicator of live animals, for each choice of "Per capita" (one view per animal).
 LIVE_ANIMALS = {"false": "live_animals", "true": "live_animals_per_capita"}
 
-# Other land animals have no view of their own (they are only needed to build the stacked view).
-ANIMALS_WITHOUT_VIEW = ["other_land_animals"]
-
 # Live land animals stacked, from bottom to top (from the most to the least numerous).
 LAND_ANIMALS_STACKED = [
     "chickens",
@@ -46,10 +43,6 @@ SUBTITLE_STACKED = (
 )
 
 
-def live_animal(indicator: str, animal: str) -> str:
-    return f"live_animals#{indicator}__animal_{animal}"
-
-
 def run() -> None:
     #
     # Load inputs.
@@ -71,12 +64,13 @@ def run() -> None:
             if tb[column].metadata.original_short_name != indicator:
                 continue
             animal = tb[column].metadata.dimensions["animal"]
-            if animal in ANIMALS_WITHOUT_VIEW:
+            # Other land animals have no view of their own (they are only needed to build the stacked view).
+            if animal == "other_land_animals":
                 continue
             views.append(
                 {
                     "dimensions": {"animal": animal, "per_capita": per_capita},
-                    "indicators": {"y": [{"catalogPath": live_animal(indicator, animal)}]},
+                    "indicators": {"y": [{"catalogPath": f"live_animals#{indicator}__animal_{animal}"}]},
                     "config": ONE_ANIMAL,
                 }
             )
@@ -88,7 +82,9 @@ def run() -> None:
             {
                 "dimensions": {"animal": "land_animals_stacked", "per_capita": per_capita},
                 "indicators": {
-                    "y": [{"catalogPath": live_animal(indicator, animal)} for animal in LAND_ANIMALS_STACKED]
+                    "y": [
+                        {"catalogPath": f"live_animals#{indicator}__animal_{animal}"} for animal in LAND_ANIMALS_STACKED
+                    ]
                 },
                 "config": {
                     **ONE_COUNTRY,
