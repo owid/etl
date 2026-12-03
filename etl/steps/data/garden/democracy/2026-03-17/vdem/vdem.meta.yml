@@ -176,6 +176,10 @@ definitions:
       << "central" if estimate == 'best' else estimate >>
     estimate_title: |-
       << "Central" if estimate == 'best' else estimate.title() >>
+    key_expert_model: &key_expert_model |-
+      V-Dem combines the experts' answers into one score with a statistical model. The model accounts for how reliable each expert is, and for experts understanding the same answer options differently: in the same situation, one expert may pick a higher answer than another. The result is a continuous score that ranges from about -4 to 4.
+    key_expert_ranges: |-
+      To make the score easier to understand, we show which of the original answers it corresponds to. We use the score ranges V-Dem publishes in its codebook, which show how scores map onto the answers on average:
     key_regions: &key_regions |-
       V-Dem covers many more countries since 1900, which affects regional averages.
     key_regions_agg: &key_regions_agg |-
@@ -1016,7 +1020,7 @@ tables:
           ({definitions.aux.estimate} estimate)
           <%- endif %>
         attribution_short: V-Dem
-        grapher_config:
+        grapher_config: &gconfig_multi_w_regions
           selectedEntityNames:
             - "Africa"
             - "Asia"
@@ -1529,6 +1533,23 @@ tables:
         presentation:
           <<: *ppt_multi_w_regions
           title_public: Rigorous and impartial public administration
+          grapher_config:
+            <<: *gconfig_multi_w_regions
+            subtitle: |-
+              Based on [V-Dem](#dod:v-dem)'s [expert survey](#dod:v-dem-expert-scores) question: "Are public officials rigorous and impartial in the performance of their duties?" The colors show which answer a country's score corresponds to.
+            map:
+              colorScale: &colorscale_public_admin_vdem
+                baseColorScheme: RdYlBu
+                binningStrategy: manual
+                # NOTE: Cut-offs are the "Estimate Ranges" in V-Dem's codebook (v16, 3.9.2.1, v2clrspct). Update them with each release.
+                customNumericValues: [-4, -1.96, -0.52, 0.63, 2.18, 5]
+                customNumericLabels:
+                  - Law not respected
+                  - Weakly respected
+                  - Modestly respected
+                  - Mostly respected
+                  - Fully respected
+            colorScale: *colorscale_public_admin_vdem
         description_from_producer: |-
           Question: Are public officials rigorous and impartial in the performance of their duties?
 
@@ -1548,6 +1569,20 @@ tables:
 
           V-Dem indicator name: `v2clrspct`
         unit: ""
+        description_key:
+          - |-
+            V-Dem asks several experts per country, usually at least five, the same question each year: "Are public officials rigorous and impartial in the performance of their duties?" Each expert picks one of five answers, from "The law is not respected by public officials" to "The law is generally fully respected by the public officials".
+          - *key_expert_model
+          - |-
+            {definitions.aux.key_expert_ranges}
+
+            - **Law not respected** (below -1.96): The law is not respected by public officials. Arbitrary or biased administration of the law is rampant.
+            - **Weakly respected** (-1.96 to -0.52): The law is weakly respected by public officials. Arbitrary or biased administration of the law is widespread.
+            - **Modestly respected** (-0.52 to 0.63): The law is modestly respected by public officials. Arbitrary or biased administration of the law is moderate.
+            - **Mostly respected** (0.63 to 2.18): The law is mostly respected by public officials. Arbitrary or biased administration of the law is limited.
+            - **Fully respected** (above 2.18): The law is generally fully respected by the public officials. Arbitrary or biased administration of the law is very limited.
+          - *key_regions
+          - *key_regions_agg
 
       ## 3.8.2.6 Social group equality in respect for civil liberties
       socgr_civ_libs_vdem:
@@ -2477,6 +2512,24 @@ tables:
         presentation:
           <<: *ppt_multi_w_regions
           title_public: Political polarization score
+          grapher_config:
+            <<: *gconfig_multi_w_regions
+            subtitle: |-
+              Based on [V-Dem](#dod:v-dem)'s [expert survey](#dod:v-dem-expert-scores) question: "Is society polarized into antagonistic, political camps?" The colors show which answer a country's score corresponds to.
+            map:
+              colorScale: &colorscale_v2cacamps
+                baseColorScheme: RdYlBu
+                colorSchemeInvert: true
+                binningStrategy: manual
+                # NOTE: Cut-offs are the "Estimate Ranges" in V-Dem's codebook (v16, 3.15.1.1). Update them with each release.
+                customNumericValues: [-4, -2.13, -0.83, 0.17, 1.34, 4]
+                customNumericLabels:
+                  - Not polarized
+                  - Mainly not
+                  - Somewhat
+                  - Noticeably
+                  - Largely
+            colorScale: *colorscale_v2cacamps
         description_from_producer: |-
           Question: Is society polarized into antagonistic, political camps?
 
@@ -2494,6 +2547,17 @@ tables:
           Indicator nanme: `v2cacamps`
         unit: ""
         description_key:
+          - |-
+            V-Dem asks several experts per country, usually at least five, the same question each year: "Is society polarized into antagonistic, political camps?" Each expert picks one of five answers, from "Not at all" to "Yes, to a large extent".
+          - *key_expert_model
+          - |-
+            {definitions.aux.key_expert_ranges}
+
+            - **Not polarized** (below -2.13): Supporters of opposing political camps generally interact in a friendly manner.
+            - **Mainly not** (-2.13 to -0.83): Supporters of opposing political camps are more likely to interact in a friendly than a hostile manner.
+            - **Somewhat** (-0.83 to 0.17): Supporters of opposing political camps are equally likely to interact in a friendly or hostile manner.
+            - **Noticeably** (0.17 to 1.34): Supporters of opposing political camps are more likely to interact in a hostile than friendly manner.
+            - **Largely** (above 1.34): Supporters of opposing political camps generally interact in a hostile manner.
           - *key_regions_agg
 
       # 3.15.1.2 Political violence (C)
