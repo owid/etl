@@ -76,10 +76,20 @@ views:
     config:
       title: Which countries have banned bullfighting?
       subtitle: Bullfighting is a physical contest that involves a bullfighter attempting to subdue, immobilize, or kill a bull.
+      note: Countries where bullfighting is not banned may have sub-national bans. Partially banned means that the bull cannot be severely injured or killed during the event.
       chartTypes: []
-      # NOTE: The map colors come from the indicator, which gives each status-year value (e.g. "Banned (2015)") the
-      # color of its status.
-  # The step expands these colors into one entry per status-year value found in the data (see the step).
+      tab: map
+      map:
+        hideTimeline: true
+        # The step expands these colors into one entry per status-year value found in the data (e.g. "Banned (2015)").
+        colorScale:
+          baseColorScheme: OwidCategoricalC
+          binningStrategy: manual
+          customCategoryColors:
+            Banned: "#759AC8"
+            Banned but not yet in effect: "#058580"
+            Not banned: "#AE2E3F"
+            Partially banned: "#A46F49"
   - dimensions:
       policy: chick_culling
     indicators:
@@ -92,6 +102,7 @@ views:
       note: In Switzerland grinding is banned but gassing is still allowed. Belgium has only regional measures.
       chartTypes: []
       map:
+        # The step expands these colors into one entry per status-year value found in the data (e.g. "Banned (2023)").
         colorScale:
           baseColorScheme: OwidCategoricalC
           binningStrategy: manual
