@@ -15,7 +15,7 @@ default_selection:
   - United Kingdom
   - Spain
 default_dimensions:
-  policy: fur_farming
+  policy: chick_culling
 
 definitions:
   common_views:
@@ -30,14 +30,14 @@ dimensions:
     presentation:
       type: dropdown
     choices:
-      - slug: fur_farming
-        name: Fur farming
-      - slug: fur_trading
-        name: Fur trading
       - slug: bullfighting
         name: Bullfighting
       - slug: chick_culling
         name: Chick culling
+      - slug: fur_farming
+        name: Fur farming
+      - slug: fur_trading
+        name: Fur trading
 
 views:
   - dimensions:
