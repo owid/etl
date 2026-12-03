@@ -1,0 +1,42 @@
+chart_config_id: 0191b6c7-41b9-7b99-b956-7a3ad1dafaa1
+grapher_schema: "012"
+slug: infectious-disease-death-rates
+topic_tags:
+  - "Infectious Diseases"
+  - "Burden of Disease"
+  - "Causes of Death"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "Reds"
+          customNumericValues:
+            - 0
+            - 10
+            - 20
+            - 50
+            - 100
+            - 200
+            - 500
+            - 1000
+            - 2000
+      tab: "map"
+      note: "To allow for comparisons between countries and over time, this metric is [age-standardized](#dod:age_standardized)."
+      title: "Death rate from infectious diseases"
+      yAxis:
+        max: 0
+        min: 0
+      subtitle: "Estimated annual number of deaths from HIV/AIDS, diarrhea, malaria, respiratory infections, and all other infectious diseases per 100,000 people."
+      hasMapTab: true
+      originUrl: "/burden-of-disease"
+      variantName: "IHME, age-standardized"
+      internalNotes: "This variable no longer exists in the GBD but has been split into: \n\n* HIV/AIDS and STIs\n* Respiratory infections and tuberculosis\n* Enteric infections\n* Neglected tropical diseases and malaria\n* Other infectious diseases\n\nFor this variable we have summed up the above variables."
+      selectedEntityNames:
+        - "World"
+      hideAnnotationFieldsInTitle:
+        time: true
+    indicators:
+      y:
+        - "gbd_cause_deaths#value__metric_rate__age_age_standardized__cause_infectious_diseases"

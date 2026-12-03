@@ -1,0 +1,41 @@
+chart_config_id: 0191b6c7-518c-7ace-be9c-d78beb48e7e5
+grapher_schema: "012"
+slug: alzheimers-parkinsons-prevalence
+topic_tags:
+  - "Neurodevelopmental Disorders"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "OrRd"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 300
+            - 400
+            - 500
+            - 600
+            - 700
+            - 800
+            - 900
+      title: "Share of the population with neurodegenerative diseases"
+      yAxis:
+        min: 0
+      subtitle: "The estimated share of the population with Parkinson's disease or Alzheimer's disease and other dementias, based on statistical modeling from medical records."
+      originUrl: "/causes-of-death"
+      chartTypes:
+        - "DiscreteBar"
+      addCountryMode: "change-country"
+      selectedEntityNames:
+        - "World"
+    indicators:
+      y:
+        - catalogPath: "gbd_prevalence#value__metric_share__age_all_ages__cause_alzheimers_disease_and_other_dementias"
+          display:
+            name: "Alzheimer's disease and other dementias"
+            unit: "%"
+        - catalogPath: "gbd_prevalence#value__metric_share__age_all_ages__cause_parkinsons_disease"
+          display:
+            name: "Parkinson's disease"
+            unit: "%"

@@ -1,0 +1,35 @@
+chart_config_id: 0191b6c7-509b-7f83-b5d7-0e23a4a82490
+grapher_schema: "012"
+slug: deaths-from-liver-disease
+topic_tags:
+  - "Burden of Disease"
+  - "Causes of Death"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "OrRd"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 1000
+            - 3000
+            - 10000
+            - 30000
+            - 100000
+            - 300000
+      tab: "map"
+      title: "Deaths from liver disease"
+      yAxis:
+        min: 0
+      subtitle: "Annual number of deaths from [cirrhosis and other chronic liver diseases](#dod:cirrhosis)."
+      hasMapTab: true
+      originUrl: "/causes-of-death"
+      selectedEntityNames:
+        - "China"
+        - "India"
+    indicators:
+      y:
+        - catalogPath: "gbd_cause_deaths#value__metric_number__age_all_ages__cause_cirrhosis_and_other_chronic_liver_diseases"

@@ -1,0 +1,41 @@
+chart_config_id: 0191b6c7-5131-7abc-a4f7-67bc3cfedd18
+grapher_schema: "012"
+slug: number-of-deaths-from-suicide-ghe
+topic_tags:
+  - "Suicides"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: PuBu
+          binningStrategy: manual
+          customNumericValues:
+            - 0
+            - 1000
+            - 2000
+            - 5000
+            - 10000
+            - 20000
+            - 50000
+            - 100000
+            - 1
+      tab: "map"
+      title: "Number of suicides"
+      yAxis:
+        min: 0
+      subtitle: "Estimated annual number of deaths from suicide. Suicide deaths are underreported in many countries due to social stigma and cultural or legal concerns. This data includes modeling based on global suicide patterns, and includes adjustments and extrapolations that aim to account for missing data and underreporting."
+      hasMapTab: true
+      originUrl: "/suicide"
+      variantName: "WHO GHE"
+      internalNotes: "Used in explorer."
+      selectedEntityNames:
+        - "World"
+      hideAnnotationFieldsInTitle:
+        time: true
+        entity: true
+        changeInPrefix: true
+    indicators:
+      y:
+        - catalogPath: "ghe#death_count__age_group_allages__sex_both_sexes__cause_self_harm"

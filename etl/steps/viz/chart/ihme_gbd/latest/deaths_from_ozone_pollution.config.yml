@@ -1,0 +1,37 @@
+chart_config_id: 0191b6c7-50fe-74cf-9612-8af21d4f8a3d
+grapher_schema: "012"
+slug: deaths-from-ozone-pollution
+topic_tags:
+  - "Air Pollution"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "YlGnBu"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 100
+            - 300
+            - 1000
+            - 3000
+            - 10000
+            - 30000
+            - 100000
+            - 5
+      tab: "map"
+      title: "Deaths from ozone pollution"
+      yAxis:
+        min: 0
+      subtitle: "Estimated annual number of deaths attributed to [ozone pollution](#dod:ozone_pollution)."
+      hasMapTab: true
+      originUrl: "/outdoor-air-pollution"
+      selectedEntityNames:
+        - "World"
+      hideAnnotationFieldsInTitle:
+        time: true
+    indicators:
+      y:
+        - catalogPath: "gbd_risk_deaths#value__metric_number__measure_deaths__rei_ambient_ozone_pollution__age_all_ages__cause_all_causes"

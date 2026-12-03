@@ -320,12 +320,11 @@ def resolve_explorer_url(
 def strip_payload(mapping: dict) -> tuple[dict, int, list[tuple[SourceRule, SourceRule]]]:
     """(apply-ready payload, empties removed, colliding rule pairs) for a mapping. Pure.
 
-    The single definition of how `mapping.json` becomes `admin_bulk_payload.json`, so the
-    builder that writes the payload and the preflight that re-derives it to check the payload
-    was actually built from the mapping beside it cannot drift apart. Whoever writes a payload
-    with `--allow-duplicate-conditions` finishes the job with `drop_duplicate_entries`.
+    How build_mapping.py turns its in-memory record into the `mapping.json` it writes. Whoever
+    writes a payload with `--allow-duplicate-conditions` finishes the job with
+    `drop_duplicate_entries`.
     """
-    payload = json.loads(json.dumps(mapping))  # deep copy; mapping.json must stay unstripped
+    payload = json.loads(json.dumps(mapping))  # deep copy; the caller's record stays untouched
     stripped = 0
     for holder in [payload.get("catchAll") or {}, *(payload.get("redirects") or [])]:
         dims = (holder.get("source") or {}).get("dimensions")
@@ -335,6 +334,20 @@ def strip_payload(mapping: dict) -> tuple[dict, int, list[tuple[SourceRule, Sour
         stripped += len(dims) - len(kept)
         holder["source"]["dimensions"] = kept
     return payload, stripped, duplicate_conditions(build_source_rules(payload))
+
+
+def empty_conditions(mapping: dict) -> list:
+    """View ids (`catchAll` for the catch-all) whose source condition still holds a blank value.
+
+    A `mapping.json` written before the file doubled as the payload kept those blanks, and a
+    blank never matches a URL, so posting that file sends those views to the catch-all.
+    """
+    found = []
+    for holder in [mapping.get("catchAll") or {}, *(mapping.get("redirects") or [])]:
+        dims = (holder.get("source") or {}).get("dimensions") or {}
+        if dims != strip_empty(dims):
+            found.append(holder.get("sourceViewId", "catchAll"))
+    return found
 
 
 def drop_duplicate_entries(payload: dict, clashes: list[tuple[SourceRule, SourceRule]]) -> dict:

@@ -1,0 +1,38 @@
+chart_config_id: 0191b6c7-5038-77b3-8bee-601359078911
+grapher_schema: "012"
+slug: death-rate-from-smoking
+topic_tags:
+  - "Causes of Death"
+  - "Smoking"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "YlOrBr"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 25
+            - 50
+            - 75
+            - 100
+            - 125
+            - 150
+      tab: "map"
+      title: "Death rate from smoking"
+      yAxis:
+        min: 0
+      subtitle: "Estimated annual number of deaths attributed to [smoking](#dod:smoking) per 100,000 people."
+      hasMapTab: true
+      originUrl: "/smoking"
+      variantName: "IHME, crude"
+      selectedEntityNames:
+        - "Low-income countries"
+        - "High-income countries"
+        - "Lower-middle-income countries"
+        - "Upper-middle-income countries"
+    indicators:
+      y:
+        - "gbd_risk_deaths#value__metric_rate__measure_deaths__rei_smoking__age_all_ages__cause_all_causes"

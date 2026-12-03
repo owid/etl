@@ -1,0 +1,56 @@
+chart_config_id: 0191b6c7-3ca2-7174-b1de-92bda27271b7
+grapher_schema: "012"
+slug: homicides-ihme
+topic_tags:
+  - "Homicides"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "BuPu"
+          binningStrategy: "manual"
+          legendDescription: "Homicide deaths"
+          customNumericValues:
+            - 0
+            - 1000
+            - 3000
+            - 10000
+            - 30000
+            - 100000
+      tab: "map"
+      title: "Homicides"
+      yAxis:
+        min: 0
+      dumbbell:
+        trendColorMap:
+          decrease: "#00875e"
+          increase: "#d73c50"
+      subtitle: "Annual number of [homicides](#dod:homicide)."
+      hasMapTab: true
+      originUrl: "/homicides"
+      chartTypes:
+        - "LineChart"
+        - "DiscreteBar"
+        - "SlopeChart"
+        - "Marimekko"
+        - "Dumbbell"
+      variantName: "IHME"
+      relatedQuestions:
+        - url: "https://ourworldindata.org/homicide-data-how-sources-differ-and-when-to-use-which-one"
+          text: "Homicide data: how sources differ and when to use which one"
+      selectedEntityNames:
+        - "United States"
+        - "Russia"
+        - "South Africa"
+        - "Brazil"
+        - "Mexico"
+        - "Colombia"
+      matchingEntitiesOnly: true
+    indicators:
+      y:
+        - catalogPath: "gbd_cause_deaths/gbd_cause_deaths#value__metric_number__age_all_ages__cause_interpersonal_violence"
+          display:
+            unit: "homicides"
+      color: "regions/regions#owid_region"

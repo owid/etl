@@ -1,0 +1,41 @@
+chart_config_id: 0191b6c7-5094-71fe-a546-079a51bb918e
+grapher_schema: "012"
+slug: death-rate-from-cardiovascular-diseases
+topic_tags:
+  - "Cardiovascular Diseases"
+  - "Causes of Death"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "RdPu"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 100
+            - 200
+            - 300
+            - 400
+            - 500
+            - 600
+      tab: "map"
+      title: "Death rate from cardiovascular diseases"
+      yAxis:
+        min: 0
+      subtitle: "Estimated death rate from [cardiovascular diseases](#dod:cvd) per 100,000 people."
+      hasMapTab: true
+      originUrl: "/causes-of-death"
+      variantName: "IHME, crude"
+      selectedEntityNames:
+        - "Russia"
+        - "China"
+        - "United States"
+        - "Indonesia"
+        - "Nigeria"
+      hideAnnotationFieldsInTitle:
+        time: true
+    indicators:
+      y:
+        - "gbd_cause_deaths#value__metric_rate__age_all_ages__cause_cardiovascular_diseases"

@@ -1,0 +1,39 @@
+chart_config_id: 0191b6c7-3bd5-7a4c-92fa-5d2b0c63012c
+grapher_schema: "012"
+slug: number-of-deaths-from-road-injuries
+topic_tags:
+  - "Causes of Death"
+  - "Transport"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "OrRd"
+          binningStrategy: "manual"
+          legendDescription: "Number of deaths from road injuries"
+          customNumericValues:
+            - 0
+            - 1000
+            - 3000
+            - 10000
+            - 30000
+            - 100000
+            - 300000
+      tab: "map"
+      title: "Deaths from road injuries"
+      yAxis:
+        max: 0
+        min: 0
+      subtitle: "Annual number of deaths from road injuries. Road injuries include deaths of drivers, passengers, pedestrians and cyclists."
+      hasMapTab: true
+      originUrl: "/causes-of-death"
+      variantName: "IHME"
+      selectedEntityNames:
+        - "World"
+    indicators:
+      y:
+        - catalogPath: "gbd_cause_deaths#value__metric_number__age_all_ages__cause_road_injuries"
+          display:
+            name: "Road injury deaths"

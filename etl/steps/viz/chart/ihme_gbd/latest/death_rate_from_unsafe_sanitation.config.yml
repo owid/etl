@@ -1,0 +1,40 @@
+chart_config_id: 0191b6c7-3ced-7fae-b025-efbb428981e0
+grapher_schema: "012"
+slug: death-rate-from-unsafe-sanitation
+topic_tags:
+  - "Clean Water & Sanitation"
+  - "Sanitation"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "Oranges"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 1
+            - 3
+            - 10
+            - 30
+            - 100
+            - 300
+      tab: "map"
+      note: "To allow for comparisons between countries and over time, this metric is [age-standardized](#dod:age_standardized)."
+      title: "Death rate from unsafe sanitation"
+      yAxis:
+        max: 0
+        min: 0
+      subtitle: "Estimated annual number of deaths attributed to [unsafe sanitation](#dod:unsafe_sanitation) per 100,000 people. This is calculated as the 'attributable burden'.  Attributable burden represents the reduction in deaths if a population's exposure had shifted from unsafe to adequate sanitation facilities."
+      hasMapTab: true
+      originUrl: "/child-deaths-from-pneumonia"
+      variantName: "IHME, age-standardized"
+      selectedEntityNames:
+        - "Low-income countries"
+        - "High-income countries"
+        - "Lower-middle-income countries"
+        - "World"
+    indicators:
+      y:
+        - "gbd_risk_deaths#value__metric_rate__measure_deaths__rei_unsafe_sanitation__age_age_standardized__cause_all_causes"

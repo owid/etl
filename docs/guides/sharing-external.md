@@ -28,22 +28,20 @@ To share a draft article with external reviewers:
     - Set the compare branch to your new branch and click "Create pull request"
     - Wait a few minutes for OWIDbot to post links including a "Site preview" URL like `https://<branch>.owid.pages.dev/`
 
-2. **Add the `staging-bake` label** to your PR. This ensures the preview site stays up to date when you republish.
-
-3. **Publish your article on the staging server**:
+2. **Publish your article on the staging server**:
     - Go to the staging admin: `http://staging-site-<branch>/admin/gdocs/<your-gdoc-id>/preview`
     - Click "Publish" (or "Republish" if updating)
+    - The preview updates a few minutes later
 
-4. **Share the public preview URL** with your external reviewer:
+3. **Share the public preview URL** with your external reviewer:
     - Format: `https://<branch>.owid.pages.dev/<article-slug>`
     - Example: `https://work-and-employment.owid.pages.dev/work-employment`
 
-5. **Iterate**: When you make changes, republish from the staging admin and the public preview will update automatically (thanks to the `staging-bake` label).
+4. **Iterate**: When you make changes, republish from the staging admin and the public preview updates automatically a few minutes later.
 
 !!! warning "Common mistakes"
 
     - **Using the wrong admin**: Make sure you publish from the staging server admin (`http://staging-site-<branch>/admin/...`), not from `admin.owid.io`. Changes on production admin won't appear on your staging preview.
-    - **Forgetting the `staging-bake` label**: Without this label, republishing won't update the Cloudflare preview.
 
 !!! tip "When you're done"
 

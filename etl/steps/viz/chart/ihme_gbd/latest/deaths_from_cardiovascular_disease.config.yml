@@ -1,0 +1,43 @@
+chart_config_id: 0191b6c7-5096-7704-988b-7bb2642ddf1c
+grapher_schema: "012"
+slug: deaths-from-cardiovascular-disease
+topic_tags:
+  - "Cardiovascular Diseases"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "OrRd"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 10000
+            - 30000
+            - 100000
+            - 300000
+            - 1000000
+            - -1
+      tab: "map"
+      title: "Number of deaths from cardiovascular diseases"
+      yAxis:
+        min: 0
+      subtitle: "Estimated annual number of deaths from [cardiovascular diseases](#dod:cvd)."
+      hasMapTab: true
+      originUrl: "/causes-of-death"
+      variantName: "IHME"
+      selectedEntityNames:
+        - "Oceania"
+        - "South America"
+        - "North America"
+        - "Africa"
+        - "Europe"
+        - "Asia"
+      selectedEntityColors:
+        North America (WB): "#6d3e91"
+      hideAnnotationFieldsInTitle:
+        time: true
+    indicators:
+      y:
+        - catalogPath: "gbd_cause_deaths#value__metric_number__age_all_ages__cause_cardiovascular_diseases"

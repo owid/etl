@@ -1,0 +1,35 @@
+chart_config_id: 0191b6c7-50ed-76ba-afd7-31c526b32797
+grapher_schema: "012"
+slug: deaths-from-infectious-diseases
+topic_tags:
+  - "Burden of Disease"
+  - "Causes of Death"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "OrRd"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 1000
+            - 30000
+            - 100000
+            - 300000
+            - 1000000
+            - 3000000
+            - 10000000
+      tab: "map"
+      title: "Deaths from infectious diseases"
+      yAxis:
+        min: 0
+      subtitle: "Estimated annual number of deaths from HIV/AIDS, diarrhea, malaria, respiratory infections, and all other infectious diseases."
+      hasMapTab: true
+      originUrl: "/burden-of-disease"
+      selectedEntityNames:
+        - "World"
+    indicators:
+      y:
+        - "gbd_cause_deaths#value__metric_number__age_all_ages__cause_infectious_diseases"

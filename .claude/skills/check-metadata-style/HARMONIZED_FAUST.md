@@ -1,7 +1,7 @@
 # Harmonizing FAUST across OWID
 
 > Source: [Harmonizing FAUST across OWID](https://docs.google.com/document/d/1tcknTryJAxOR0yv8x38s3jkONq-TY3T4HNCEcZQ_c-s/edit?tab=t.0) (Google Doc)
-> Last synced from Google Doc: 2026-11-12
+> Last synced from Google Doc: 2026-12-01
 > Committed snapshot used by `/check-metadata-style`. Refresh it with step 1 of SKILL.md; don't edit the rules here by hand.
 
 Some metrics are used many times over on OWID, so their FAUST (title, subtitle, footnote, units) must stay consistent. When an indicator is one of the metrics below, use these elements. On charts with several metrics, a title proposed here can become one sentence of the subtitle, with another sentence explaining the other metric.
@@ -62,7 +62,7 @@ Most "% of GDP" indicators are not part of GDP: GDP is a separate variable used 
 - Subtitle: <indicator> divided by [gross domestic product](#dod:gdp), expressed as a percentage.
 - Long unit: `% of GDP`
 - Short unit: `%`
-- Other denominators, such as total government spending, follow the same pattern: title "<indicator> as share of government spending", subtitle "<indicator> divided by total government spending, expressed as a percentage". (NOTE: local addition.)
+- For a share of total government spending, see [Government spending](#government-spending).
 
 ## GDP and GDP per capita (PPP-adjusted)
 
@@ -237,18 +237,21 @@ The PIP income footnote, used below as "[PIP footnote]": Depending on the countr
 
 - Title: Total shortfall from extreme poverty / from a poverty line of $xx.xx a day
 - Subtitle: This is the amount of money that would be theoretically needed to lift the incomes of all people in extreme poverty up to the International Poverty Line of $2.15 a day (up to $xx.xx a day). This data is adjusted for inflation and differences in the cost of living between countries.
+- Subtitle (international lines): "… all people in poverty up to the lower-middle/upper-middle income poverty line of $3.65/$6.85 a day. …"
 - Footnote: This data is expressed in [international-$](#dod:int_dollar_abbreviation) at 2017 prices. The cost of closing the poverty gap does not take into account costs and inefficiencies from making the necessary transfers.
 
 ### Average shortfall ($)
 
 - Title: Average shortfall from extreme poverty / from a poverty line of $xx.xx a day
 - Subtitle: This is the amount of money that would be theoretically needed to lift the incomes of all people in extreme poverty up to the International Poverty Line of $2.15 a day, averaged across the population in poverty.
+- Other lines: "… all people in poverty up to $xx.xx a day …"; international lines: "… up to the lower-middle/upper-middle income poverty line of $3.65/$6.85 a day …".
 - Footnote: This data is measured in [international-$](#dod:int_dollar_abbreviation) at 2017 prices to account for inflation and differences in the cost of living between countries. It relates to income measured after taxes and benefits, or to consumption, [per capita](#dod:per-capita).
 
 ### Average shortfall (%)
 
-- Title: Average shortfall from extreme poverty (as a share of the poverty line)
+- Title: Average shortfall from extreme poverty / from a poverty line of $xx.xx a day (as a share of the poverty line)
 - Subtitle: This is the average shortfall expressed as a share of the poverty line, sometimes called the 'income gap ratio'. It captures the depth of poverty of those living on less than the International Poverty Line ($2.15 a day).
+- Other lines: "… less than $xx.xx a day."; international lines: "… less than the lower-middle/upper-middle income poverty line ($3.65/$6.85 a day)."
 - Footnote: as for the average shortfall in $.
 
 ### Poverty gap index
@@ -289,11 +292,13 @@ Say which distribution it measures (income, wealth, life expectancy, education).
 
 - Title: Income inequality: Gini coefficient ("Income inequality" can be dropped in explorers where the context gives it)
 - Subtitle: The [Gini coefficient](#dod:gini) measures inequality on a scale from 0 to 1. Higher values indicate higher inequality.
+- Subtitle addition (PIP): unlike the common rule, add the [PIP footnote] text to the subtitle.
 
 ### Palma ratio
 
 - Title: Income inequality: Palma ratio
 - Subtitle: The Palma ratio is a measure of inequality that divides the share received by the richest 10% by the share of the poorest 40%. Higher values indicate higher inequality.
+- Subtitle addition (PIP): as for the Gini coefficient.
 
 ### Shares of the richest and poorest
 
@@ -343,3 +348,4 @@ Say which distribution it measures (income, wealth, life expectancy, education).
 ## Government spending
 
 - Title: <X> spending as a share of total government spending
+- Subtitle: <indicator>, expressed as a percentage of total government spending. Write "expressed as a percentage of", not "as a share of", which the title already uses.

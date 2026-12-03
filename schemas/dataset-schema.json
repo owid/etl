@@ -704,6 +704,89 @@
                   ],
                   "category": "metadata"
                 },
+                "annotations": {
+                  "title": "Indicator's annotations",
+                  "type": "array",
+                  "description": "Short notes shown on charts of the indicator, each optionally tied to some entities and to a point or range in time.",
+                  "requirement_level": "optional",
+                  "guidelines": [
+                    [
+                      "`text` must start with a capital letter."
+                    ],
+                    [
+                      "`text` must end with a period.",
+                      {
+                        "type": "list",
+                        "value": [
+                          "Grapher removes the period from an entity annotation (an annotation with `entities` and no `time`), because Grapher shows that annotation under the entity's name, like a label."
+                        ]
+                      }
+                    ],
+                    [
+                      "`text` of an entity annotation (an annotation with `entities` and no `time`) must be plain text of at most 80 characters, because Grapher shows that annotation under the entity's name, where Grapher cannot show Markdown and cuts off long text. The grapher step fails otherwise.",
+                      {
+                        "type": "list",
+                        "value": [
+                          "`text` of a point annotation (an annotation with `time` and no `time_end`) or a range annotation (an annotation with `time` and `time_end`) can use Markdown, including links, because Grapher shows that annotation in a popup."
+                        ]
+                      }
+                    ],
+                    [
+                      "`text` must not repeat `time` or `time_end`, since charts already show them next to the note."
+                    ],
+                    [
+                      "`entities` must be omitted for a note on the whole indicator."
+                    ],
+                    [
+                      "`entities` must exist in the indicator's table. The grapher step fails otherwise. Grapher shows an entity's annotation only where it plots the entity, so one annotation can be shared by indicators that cover different entities."
+                    ],
+                    [
+                      "`time` alone must be used for a note on one year, `time` with `time_end` for a range of years, and neither for a note on all years."
+                    ],
+                    [
+                      "`time_end` should be `latest` for a range that runs to the end of the data, rather than a year that goes stale at the next update."
+                    ],
+                    [
+                      "Times must be years for yearly data, and YYYY-MM-DD dates for daily, weekly, monthly or quarterly data."
+                    ],
+                    [
+                      "`annotations` must not be combined with `display.entityAnnotationsMap` on the same indicator. That field is deprecated, and `annotations` replaces it."
+                    ]
+                  ],
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["text"],
+                    "properties": {
+                      "text": {
+                        "type": "string",
+                        "description": "Text of the note, in markdown (links are allowed), except for an entity annotation (an annotation with `entities` and no `time`), whose text must be plain text."
+                      },
+                      "entities": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "Entities the note applies to."
+                      },
+                      "time": {
+                        "type": ["integer", "string"],
+                        "pattern": "^(-?\\d+|\\d{4}-\\d{2}-\\d{2}|\\{\\w+\\})$",
+                        "description": "Year (e.g. `2003`) or date (e.g. `2020-03-15`) the note applies to, or the start of a range. A year can also be injected with `yaml_params`, e.g. `\"{LATEST_YEAR}\"`."
+                      },
+                      "time_end": {
+                        "type": ["integer", "string"],
+                        "pattern": "^(-?\\d+|\\d{4}-\\d{2}-\\d{2}|\\{\\w+\\}|latest)$",
+                        "description": "End of the range that starts at `time`, in the same form, or `latest` for a range that ends at the last time of each entity's data (filled in when the indicator is upserted, so it keeps up with new data)."
+                      },
+                      "dimensions": {
+                        "type": "object",
+                        "description": "Only for long tables: values of the extra index levels the note applies to, e.g. `{cause: Maternal disorders}`. The grapher step keeps the note on the indicators of matching dimensions and removes this field when flattening the table. A step fails if no table of its dataset has data for these values."
+                      }
+                    }
+                  },
+                  "category": "metadata"
+                },
                 "description_processing": {
                   "title": "Indicator's processing description",
                   "type": "string",
