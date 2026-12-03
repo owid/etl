@@ -242,12 +242,12 @@ def get_region_aggregates(
 
 
 def sanity_check_country_flags(tb: Table) -> None:
-    """Check that every entity with data is flagged as a country or a territory, so none is dropped by mistake."""
-    # NOTE: Two territories appear under a second spelling in the scores file for 2005-2009, without a flag. They are
-    #   territories, so leaving them out of the aggregates is right.
-    unflagged_expected = {"Israeli Occupied Territories", "Palestinian Authority Administered Territories"}
+    """Check that every entity with data is flagged as a country or a territory, so none is dropped by mistake.
+
+    An entity without a flag is usually a second spelling in one of the source files, missing from fh.countries.json.
+    """
     unflagged = set(tb.loc[tb["country_flag"].isna(), "country"].astype(str))
-    assert unflagged == unflagged_expected, f"Entities without a country/territory flag: {unflagged - unflagged_expected}"
+    assert not unflagged, f"Entities without a country/territory flag (add their spelling to the mapping): {unflagged}"
 
 
 def get_region_averages(tb: Table, ds_regions: Dataset) -> Table:

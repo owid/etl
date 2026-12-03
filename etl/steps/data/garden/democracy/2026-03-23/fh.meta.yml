@@ -6,6 +6,13 @@ definitions:
     As in Freedom House’s own reporting, these averages include only countries, not the territories Freedom House also scores. They use our [long-term population estimates](https://ourworldindata.org/population-sources). Population estimates from 2024 onwards are projections released by the UN.
   description_processing_counts: &description_processing_counts |-
     As in Freedom House’s own reporting, these counts include only countries, not the territories Freedom House also scores.
+  # Default selection of the score charts. World shows the average of all countries.
+  selected_entities_scores: &selected_entities_scores
+    - World
+    - Argentina
+    - Australia
+    - Botswana
+    - China
   common:
     presentation:
       attribution: Freedom House (2026)
@@ -38,6 +45,7 @@ tables:
         presentation:
           grapher_config:
             title: Freedom Score
+            selectedEntityNames: *selected_entities_scores
             subtitle: |-
               Data by [Freedom House](#dod:freedom-house). The score captures the extent of free and fair elections, political pluralism and participation, a functioning government, freedom of expression and association, the rule of law, and personal autonomy. Higher scores indicate more freedom.
 
@@ -240,6 +248,7 @@ tables:
         presentation:
           grapher_config:
             title: Political Rights Score
+            selectedEntityNames: *selected_entities_scores
             subtitle: Data by [Freedom House](#dod:freedom-house). The score captures the extent of free and fair elections, political pluralism and participation, and a functioning government. Higher scores indicate more rights.
             chartTypes:
               - LineChart
@@ -279,6 +288,7 @@ tables:
         presentation:
           grapher_config:
             title: Civil Liberties Score
+            selectedEntityNames: *selected_entities_scores
             subtitle: Data by [Freedom House](#dod:freedom-house). The score captures the extent of freedom of expression and association, the rule of law, and personal autonomy. Higher scores indicate more liberties.
             chartTypes:
               - LineChart
@@ -371,7 +381,7 @@ tables:
           <%- elif category == 'Free' %>
           People living in free countries
           <%- endif %>
-        unit: "countries"
+        unit: "people"
         description_processing: &description_population |-
           We calculate the number of people living under each type of regime using our [long-term population estimates](https://ourworldindata.org/population-sources). Population estimates from 2024 onwards are projections released by the UN.
 
@@ -385,5 +395,5 @@ tables:
           <%- elif category == 'Electoral democracy' %>
           People living in electoral democracies
           <%- endif %>
-        unit: "countries"
+        unit: "people"
         description_processing: *description_population
