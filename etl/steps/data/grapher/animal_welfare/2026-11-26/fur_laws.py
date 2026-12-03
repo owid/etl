@@ -67,5 +67,5 @@ def run() -> None:
     # Save outputs.
     #
     # Create a new grapher dataset.
-    ds_grapher = paths.create_dataset(tables=[tb], check_variables_metadata=True)
+    ds_grapher = paths.create_dataset(tables=[tb], default_metadata=ds_garden.metadata, check_variables_metadata=True)
     ds_grapher.save()
