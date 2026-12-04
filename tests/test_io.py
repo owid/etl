@@ -70,7 +70,7 @@ def test_get_all_changed_catalog_paths_downstream_and_direct_export_deduped(mock
     mock_filter_to_subgraph.return_value = {
         "data://garden/un/latest/un_wpp": set(),
         "viz://chart/un/latest/un_wpp": set(),
-        "viz://explorer/un/latest/un_wpp": set(),
+        "viz://bespoke/un/latest/un_wpp": set(),
     }
 
     result = get_all_changed_catalog_paths(files_changed, include_export=True)
@@ -80,7 +80,7 @@ def test_get_all_changed_catalog_paths_downstream_and_direct_export_deduped(mock
     assert set(result) == {
         "garden/un/latest/un_wpp",
         "viz://chart/un/latest/un_wpp",
-        "viz://explorer/un/latest/un_wpp",
+        "viz://bespoke/un/latest/un_wpp",
     }
 
     # Without include_export, only the data catalog path is returned.
@@ -256,9 +256,9 @@ def test_get_all_changed_catalog_paths_skips_deleted_files(mock_load_dag):
     files_changed = {
         "etl/steps/export/explorers/who/latest/influenza.py": {"status": "D", "diff": ""},
         "etl/steps/data/garden/who/2024-01-01/influenza.py": {"status": "D", "diff": ""},
-        "etl/steps/viz/explorer/who/latest/influenza.py": {"status": "A", "diff": ""},
+        "etl/steps/viz/chart/who/latest/influenza.py": {"status": "A", "diff": ""},
     }
-    assert get_all_changed_catalog_paths(files_changed, include_export=True) == ["viz://explorer/who/latest/influenza"]
+    assert get_all_changed_catalog_paths(files_changed, include_export=True) == ["viz://chart/who/latest/influenza"]
 
 
 @patch("etl.io.load_dag")
