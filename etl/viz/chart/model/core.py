@@ -166,7 +166,7 @@ class Chart(MDIMBase):
     # Required for mdims and single charts (`required` in multidim-schema.json, re-checked by
     # `validate_grapher_schema_pinned()` on save).
     grapher_schema: str | None = None
-    _default_dimensions: dict[str, str] | None = None
+    _default_dimensions: dict[str, str | None] | None = None
 
     # The published "download the complete dataset" package covering every
     # dimension combination, as opposed to the per-view download. Shape matches
@@ -227,11 +227,11 @@ class Chart(MDIMBase):
         return self._definitions
 
     @property
-    def default_dimensions(self) -> dict[str, str] | None:
+    def default_dimensions(self) -> dict[str, str | None] | None:
         return self._default_dimensions
 
     @default_dimensions.setter
-    def default_dimensions(self, view_dimensions: dict[str, str]) -> None:
+    def default_dimensions(self, view_dimensions: dict[str, str | None]) -> None:
         """Set the default view for the chart.
 
         Args:
@@ -476,6 +476,11 @@ class Chart(MDIMBase):
 
         # Convert config from snake_case to camelCase
         config = camelize(config, exclude_keys={"dimensions"})
+        # Dimension slugs (and the views' dimension mappings) stay as they are, but the presentation
+        # fields are Grapher's (e.g. `notApplicableDescription`).
+        for dimension in config.get("dimensions", []):
+            if "presentation" in dimension:
+                dimension["presentation"] = camelize(dimension["presentation"])
 
         # Upsert config via Admin API
         admin_api = AdminAPI(owid_env)
@@ -535,7 +540,11 @@ class Chart(MDIMBase):
         dimension_choices = self.dimension_choices_in_use()
         dimension_mapping = {slug: _validated_underscore(slug) for slug in dimension_choices.keys()}
         choice_mapping = {
-            dim_slug: {choice_slug: _validated_underscore(choice_slug) for choice_slug in choice_slugs}
+            dim_slug: {
+                choice_slug: _validated_underscore(choice_slug)
+                for choice_slug in choice_slugs
+                if choice_slug is not None
+            }
             for dim_slug, choice_slugs in dimension_choices.items()
         }
 
@@ -579,6 +588,10 @@ class Chart(MDIMBase):
             for dim_slug, choice_slug in view.dimensions.items():
                 if dim_slug not in dimension_mapping:
                     raise ValueError(f"Dimension slug {dim_slug} not found in mapping!")
+                # The dimension doesn't apply to the view.
+                if choice_slug is None:
+                    view_dimensions[dimension_mapping[dim_slug]] = None
+                    continue
                 if choice_slug not in choice_mapping[dim_slug]:
                     raise ValueError(f"Choice slug {choice_slug} not found in mapping for dimension {dim_slug}!")
                 # Set the new slugs
@@ -630,7 +643,9 @@ class Chart(MDIMBase):
         """Validates that dimensions in all views are valid:
 
         - TODO: The dimension slugs in all views are defined.
-        - The dimension choices in all views are defined.
+        - The dimension choices in all views are defined, or `None` if the dimension doesn't apply to the view.
+        - Only the dimensions to the left of a dimension decide whether it applies (see
+          `validate_not_applicable_dimensions`).
         """
         # Get all dimension and choice slugs
         dix = {dim.slug: dim.choice_slugs for dim in self.dimensions}
@@ -640,12 +655,63 @@ class Chart(MDIMBase):
             for dim_slug, choice_slugs in dix.items():
                 # Check that dimension is defined in the view!
                 assert dim_slug in view.dimensions, (
-                    f"Dimension {dim_slug} not found in dimensions! View:\n{yaml_dump(view.to_dict())}"
+                    f"Dimension {dim_slug} not found in dimensions! Use `None` if it doesn't apply to the view. View:\n{yaml_dump(view.to_dict())}"
                 )
                 # Check that choices defined in the view are valid!
-                assert view.dimensions[dim_slug] in choice_slugs, (
-                    f"Choice {view.dimensions[dim_slug]} not found for dimension {dim_slug}! View: {view.to_dict()}; Available choices: {choice_slugs}"
+                choice = view.dimensions[dim_slug]
+                assert choice is None or choice in choice_slugs, (
+                    f"Choice {choice} not found for dimension {dim_slug}! View: {view.to_dict()}; Available choices: {choice_slugs}"
                 )
+
+        self.validate_not_applicable_dimensions()
+
+    def validate_not_applicable_dimensions(self):
+        """Validate the dimensions that are `None` (don't apply) in some views.
+
+        Grapher rejects (and ETL checks here, to fail before the upload):
+
+        - A dimension that is `None` in every view: remove it instead.
+        - A dimension whose applicability isn't decided by the dimensions to its left: views with the same
+          choices for all dimensions left of it must either all have it `None` or none of them. Readers can't
+          pick "doesn't apply", so this is what makes the views with `None` reachable. Moving the dimension
+          to the right of the dimensions that decide it usually fixes this.
+        """
+        if not self.views:
+            return
+
+        # Explorers don't support dimensions that don't apply.
+        if self._chart_type == "explorer":
+            for view in self.views:
+                not_applicable = [slug for slug, choice in view.dimensions.items() if choice is None]
+                if not_applicable:
+                    raise ValueError(
+                        f"Explorers don't support dimensions that don't apply to a view (`None`), found {not_applicable} in view {view.dimensions}."
+                    )
+            return
+
+        errors = []
+        dimension_slugs = [dim.slug for dim in self.dimensions]
+        for index, slug in enumerate(dimension_slugs):
+            if all(view.dimensions.get(slug) is None for view in self.views):
+                errors.append(f"Dimension '{slug}' is None in every view. Remove it instead.")
+                continue
+            left_slugs = dimension_slugs[:index]
+            applies_by_left_choices: dict[tuple, set[bool]] = defaultdict(set)
+            for view in self.views:
+                left_choices = tuple(view.dimensions.get(s) for s in left_slugs)
+                applies_by_left_choices[left_choices].add(view.dimensions.get(slug) is not None)
+            for left_choices, applies in applies_by_left_choices.items():
+                if len(applies) > 1:
+                    context = dict(zip(left_slugs, left_choices))
+                    errors.append(
+                        f"Dimension '{slug}' is None in only some of the views with {context}. Whether a dimension "
+                        f"applies must be decided by the dimensions to its left, so move '{slug}' to the right of "
+                        f"the dimensions that decide it."
+                    )
+        if errors:
+            shown = errors[:10]
+            more = f"\n...and {len(errors) - len(shown)} more." if len(errors) > len(shown) else ""
+            raise ValueError(f"Invalid view dimensions in {self.catalog_path}:\n" + "\n".join(shown) + more)
 
     def validate_schema(self, schema_path: str | Path | None = None):
         """Validate class against schema."""
@@ -1098,7 +1164,7 @@ class Chart(MDIMBase):
 
         # Hard rule: simulate the rename and reject any duplicate view
         # coordinates. Runs first, before any state mutation.
-        seen: dict[tuple, dict[str, str]] = {}
+        seen: dict[tuple, dict[str, str | None]] = {}
         for view in self.views:
             coords = dict(view.dimensions)
             if coords.get(dimension_slug) == old_slug:
@@ -1172,8 +1238,10 @@ class Chart(MDIMBase):
         """
         return {dim.slug: [choice.slug for choice in dim.choices] for dim in self.dimensions}
 
-    def dimension_choices_in_use(self) -> dict[str, set[str]]:
+    def dimension_choices_in_use(self) -> dict[str, set[str | None]]:
         """Return choice slugs **actually used** by at least one view, per dim.
+
+        Includes `None` for a dim that doesn't apply to some views.
 
         Walks every view's ``view.dimensions`` and aggregates the values into
         a set per dim. Useful for "is X still referenced anywhere?" checks
@@ -1198,7 +1266,7 @@ class Chart(MDIMBase):
 
     def drop_views(
         self,
-        dimensions: dict[str, list[str] | str] | list[dict[str, list[str] | str]],
+        dimensions: dict[str, list[str | None] | str | None] | list[dict[str, list[str | None] | str | None]],
     ):
         """Remove views that have any set of dimensions that can be generated from the given in `dimensions`.
 

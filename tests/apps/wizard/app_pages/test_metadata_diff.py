@@ -2522,6 +2522,28 @@ def test_view_url_sends_unpublished_views_to_the_admin_preview():
     assert "/admin/admin/" not in unpublished
 
 
+def test_view_url_leaves_out_dimensions_that_do_not_apply():
+    """Like Grapher, a view's URL leaves out a dimension that doesn't apply to it (`None`), rather than `=None`."""
+    from apps.wizard.app_pages.metadata_diff.core import ViewDiff, view_url
+    from apps.wizard.app_pages.metadata_diff.view_nav import exact_match, mdim_view_link
+
+    class Env:
+        site = "http://staging-site-x"
+        admin_site = "http://staging-site-x/admin"
+
+    dims = {"indicator": "wars_ongoing", "estimate": None}
+    url = view_url(Env(), "war/latest/ucdp_prio#ucdp_prio", "conflicts", dims)
+    assert url == "http://staging-site-x/grapher/conflicts?indicator=wars_ongoing"
+
+    link = mdim_view_link("war/latest/ucdp_prio#ucdp_prio", dims)
+    assert "dim-indicator=wars_ongoing" in link
+    assert "dim-estimate" not in link
+
+    view = ViewDiff(dimensions=dims)
+    assert exact_match(view, {"indicator": "wars_ongoing"})
+    assert not exact_match(view, {"indicator": "deaths"})
+
+
 def test_empty_sections_are_greyed_not_removed():
     """A section with nothing in it stays on the bar, showing its zero."""
     from apps.wizard.app_pages.metadata_diff.core import empty_sections

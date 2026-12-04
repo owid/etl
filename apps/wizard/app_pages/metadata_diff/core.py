@@ -69,7 +69,7 @@ def owid_merge(dst: Any, src: Any) -> Any:
 class ViewBundle:
     """Everything needed to compute the user-visible texts of one view in one environment."""
 
-    dimensions: dict[str, str]
+    dimensions: dict[str, str | None]  # `None`: the dimension doesn't apply to the (mdim) view
     metadata: dict[str, Any]  # merged metadata fields (flat, METADATA_FIELDS keys)
     chart: dict[str, Any]  # chart config text fields (CHART_FIELDS keys)
     # The indicator layer *before* MDIM overrides: the raw `variables` metadata. Diffing this
@@ -82,7 +82,7 @@ class ViewBundle:
 
 @dataclass
 class ViewDiff:
-    dimensions: dict[str, str]
+    dimensions: dict[str, str | None]  # `None`: the dimension doesn't apply to the (mdim) view
     is_new: bool = False  # view does not exist in target (production)
     # field name -> {"old": ..., "new": ...}; descriptionKey values are lists of strings.
     fields: dict[str, dict[str, Any]] = field(default_factory=dict)
@@ -416,7 +416,7 @@ def view_label(view: ViewDiff, dimensions: list[dict[str, Any]]) -> str:
     return " · ".join(parts) if parts else "(view)"
 
 
-def view_url(env, catalog_path: str, published_slug: str | None, dims: dict[str, str]) -> str:
+def view_url(env, catalog_path: str, published_slug: str | None, dims: dict[str, str | None]) -> str:
     """URL of a view in a given environment (site if published there, admin preview otherwise).
 
     Pass `published_slug=None` for an MDim that is not published in that environment even if it already
@@ -424,7 +424,9 @@ def view_url(env, catalog_path: str, published_slug: str | None, dims: dict[str,
     applies the dimensions from the query string (both verified against a staging server).
     """
     # No dimensions means the MDim's own page, so no query string at all: `?` on the end of a URL pasted
-    # into an issue looks like something got cut off.
+    # into an issue looks like something got cut off. Dimensions that don't apply to the view (`None`) are left
+    # out, as Grapher does.
+    dims = {key: value for key, value in dims.items() if value is not None}
     query = f"?{urlencode(dims)}" if dims else ""
     if published_slug:
         return f"{env.site}/grapher/{published_slug}{query}"

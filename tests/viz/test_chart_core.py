@@ -321,3 +321,13 @@ def test_combine_charts_preserves_grapher_schema():
         )
 
     assert combined.grapher_schema == "008"
+
+
+def test_update_choice_slugs_in_views_keeps_not_applicable_dimensions():
+    """A view whose dimension doesn't apply (`None`) keeps `None`; it used to become the string "None"."""
+    chart = _make_sub_explorer("a", "src_a")
+    chart.views[0].dimensions["source"] = None
+
+    _update_choice_slugs_in_views({"0": {"view_type": {"a": "a__0"}}}, {"0": chart})
+
+    assert chart.views[0].dimensions == {"view_type": "a__0", "source": None}
