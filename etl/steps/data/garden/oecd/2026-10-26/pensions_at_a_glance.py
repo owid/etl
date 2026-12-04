@@ -173,6 +173,63 @@ INCOME_SURVEY_MEASURES = [
     # "Employment income of older people".
     "EIOP",
 ]
+# Years of the gender pension gap that differ from the column they are in (2024, 2015 and 2007), as stated in the note
+# to Figure 2.1: column year -> {country: actual year}. The note puts all EU members, Norway and Turkey at the column
+# year. For Chile, it gives 2022 (from the CASEN survey), while the data of Figure 6.9 gives 2017 for the same value.
+# NOTE: Update these years with the note to the figure in the new edition.
+GENDER_PENSION_GAP_YEARS = {
+    2024: {
+        "Canada": 2023,
+        "Colombia": 2023,
+        "Switzerland": 2023,
+        "United States": 2023,
+        "Mexico": 2022,
+        "Chile": 2022,
+        "United Kingdom": 2021,
+        "Australia": 2020,
+        "Japan": 2020,
+        "Iceland": 2020,
+    },
+    2007: {"Australia": 2008, "Japan": 2008, "Chile": 2006},
+}
+EU_MEMBERS = {
+    "Austria",
+    "Belgium",
+    "Bulgaria",
+    "Croatia",
+    "Cyprus",
+    "Czechia",
+    "Denmark",
+    "Estonia",
+    "Finland",
+    "France",
+    "Germany",
+    "Greece",
+    "Hungary",
+    "Ireland",
+    "Italy",
+    "Latvia",
+    "Lithuania",
+    "Luxembourg",
+    "Malta",
+    "Netherlands",
+    "Poland",
+    "Portugal",
+    "Romania",
+    "Slovakia",
+    "Slovenia",
+    "Spain",
+    "Sweden",
+}
+
+# Career-break scenarios of Figures 5.1 to 5.4, and their labels.
+CAREER_BREAKS = {
+    "unemployment_break_5_years": "5-year unemployment break",
+    "unemployment_break_10_years": "Late start and 10-year unemployment break",
+    "childcare_break_5_years": "5-year childcare break",
+    "childcare_break_10_years": "10-year childcare break",
+}
+
 # A country-year counts as a copy of the previous survey year when at least this share of its income series (among
 # those with a value in both years) are identical. Not 100%, because a copied year can have a few series revised:
 # Australia 2022 matches 2020 in 10 of 13 series. Years with a real new survey match in at most 1 of 13.
@@ -191,6 +248,10 @@ def run() -> None:
     tb_taxes = ds_meadow.read("tax_rates")
     tb_age_80 = ds_meadow.read("replacement_rates_at_age_80")
     tb_by_scheme = ds_meadow.read("replacement_rates_by_scheme")
+    tb_gender_gap = ds_meadow.read("gender_pension_gap")
+    tb_contributions = ds_meadow.read("contribution_rates")
+    tb_breaks = ds_meadow.read("career_breaks")
+    tb_self_employed = ds_meadow.read("self_employed_pensions")
 
     # Check that the source has the expected measures and dimensions.
     sanity_check_inputs(tb=tb)
@@ -215,6 +276,10 @@ def run() -> None:
     tb_taxes = paths.regions.harmonize_names(tb_taxes)
     tb_age_80 = paths.regions.harmonize_names(tb_age_80)
     tb_by_scheme = paths.regions.harmonize_names(tb_by_scheme)
+    tb_gender_gap = paths.regions.harmonize_names(tb_gender_gap)
+    tb_contributions = paths.regions.harmonize_names(tb_contributions)
+    tb_breaks = paths.regions.harmonize_names(tb_breaks)
+    tb_self_employed = paths.regions.harmonize_names(tb_self_employed)
 
     # Drop known errors in the source data (missing values published as zeros).
     tb = paths.apply_corrections(tb)
@@ -251,10 +316,37 @@ def run() -> None:
         tb=tables["replacement_rates"], tb_by_scheme=tb_by_scheme
     )
 
+    # Check that the OECD averages of the report's tables and figures are simple averages of the members, which would
+    # fail if a reader picked the wrong rows or columns.
+    sanity_check_oecd_averages(tb_gender_gap, ["gender_pension_gap"], ["year"], non_members=set())
+    sanity_check_oecd_averages(tb_contributions, ["effective"], ["year"], non_members=TABLE_4_2_NON_OECD)
+    sanity_check_oecd_averages(
+        tb_breaks, ["change_in_pension_entitlements"], ["career_break", "earnings"], non_members=set()
+    )
+    sanity_check_oecd_averages(tb_self_employed, ["relative_pension_of_self_employed"], ["year"], non_members=set())
+
+    # Assign the gender pension gap to the years it actually refers to.
+    tb_gender_gap = assign_gender_pension_gap_years(tb=tb_gender_gap)
+
+    # Fill contributions that countries don't have with 0, and drop the OECD's components, which are effective rates.
+    tb_contributions = clean_contribution_rates(tb=tb_contributions)
+
+    # Express the change in pension entitlements after career breaks in percent, and label the scenarios.
+    tb_breaks, tb_break_ages = clean_career_breaks(tb=tb_breaks)
+
     # Improve table formats.
     tables = {
         name: tb_.format(["country", "year"] + TABLE_DIMENSIONS[name], short_name=name) for name, tb_ in tables.items()
     }
+    tables["gender_pension_gap"] = tb_gender_gap.format(["country", "year"], short_name="gender_pension_gap")
+    tables["contribution_rates"] = tb_contributions.format(["country", "year"], short_name="contribution_rates")
+    tables["career_breaks"] = tb_breaks.format(
+        ["country", "year", "career_break", "earnings"], short_name="career_breaks"
+    )
+    tables["career_breaks_retirement_age"] = tb_break_ages.format(
+        ["country", "year", "career_break"], short_name="career_breaks_retirement_age"
+    )
+    tables["self_employed_pensions"] = tb_self_employed.format(["country", "year"], short_name="self_employed_pensions")
 
     sanity_check_outputs(tables=tables)
 
@@ -511,6 +603,87 @@ def add_replacement_rates_by_scheme(tb: Table, tb_by_scheme: Table) -> Table:
     return tb
 
 
+def assign_gender_pension_gap_years(tb: Table) -> Table:
+    """Assign the gender pension gap of each country to the year it refers to, following the note to Figure 2.1."""
+    countries = set(tb["country"])
+    mapped = set().union(*GENDER_PENSION_GAP_YEARS.values())
+    assert mapped <= countries, f"Countries missing from the gender pension gap: {mapped - countries}"
+    at_column_year = EU_MEMBERS | {"Norway", "Turkey", "OECD countries"}
+    unexpected = countries - mapped - at_column_year
+    assert not unexpected, f"Countries without a year in the note to Figure 2.1: {unexpected}"
+    assert set(tb["year"]) == set(GENDER_PENSION_GAP_YEARS) | {2015}, "Unexpected years in the gender pension gap."
+    for year_in_source, actual_years in GENDER_PENSION_GAP_YEARS.items():
+        for country, year in actual_years.items():
+            tb.loc[(tb["country"] == country) & (tb["year"] == year_in_source), "year"] = year
+
+    return tb
+
+
+def clean_contribution_rates(tb: Table) -> Table:
+    """Fill the contribution rates that a country doesn't have with 0, and check that they add up to the total.
+
+    Table 8.1 leaves a cell empty when a country has no such contribution, e.g. no public scheme in Australia. Its OECD
+    row is different: the OECD average of each component is the effective rate at the average wage, not the nominal
+    rate, and its nominal total is empty. So we keep only the effective rate for the OECD average.
+    """
+    columns = ["employees_public", "employers_public", "employees_private", "employers_private"]
+    is_oecd = tb["country"] == "OECD countries"
+    assert tb.loc[is_oecd, "total"].isna().all(), "Table 8.1 now gives a nominal total for the OECD average."
+    assert tb.loc[~is_oecd, ["total", "effective"]].notna().all().all(), "Table 8.1 has countries without totals."
+    for column in columns:
+        tb.loc[~is_oecd, column] = tb.loc[~is_oecd, column].fillna(0)
+        tb.loc[is_oecd, column] = None
+    difference = (tb.loc[~is_oecd, columns].sum(axis=1) - tb.loc[~is_oecd, "total"]).abs()
+    assert (difference < 0.01).all(), "Table 8.1's contribution rates don't add up to the total."
+
+    tb = tb.rename(
+        columns={
+            **{column: f"contribution_rate_{column}" for column in columns},
+            "total": "contribution_rate_total",
+            "effective": "effective_contribution_rate",
+        },
+        errors="raise",
+    )
+
+    return tb
+
+
+def clean_career_breaks(tb: Table) -> tuple[Table, Table]:
+    """Express the change in pension entitlements after a career break in percent, and label the scenarios.
+
+    The source gives the change as a fraction, with floating-point noise instead of zeros (e.g. -1e-16), which we round
+    to 0. A country label without a number in brackets means that the break doesn't raise the retirement age.
+    """
+    assert set(tb["career_break"]) == set(CAREER_BREAKS), f"Unexpected career breaks: {set(tb['career_break'])}"
+    tb["change_in_pension_entitlements"] *= 100
+    is_noise = tb["change_in_pension_entitlements"].abs() < 1e-9
+    tb.loc[is_noise, "change_in_pension_entitlements"] = 0
+    tb["increase_in_retirement_age"] = tb["increase_in_retirement_age"].fillna(0)
+    tb["career_break"] = tb["career_break"].map(CAREER_BREAKS)
+    tb["earnings"] = tb["earnings"].map(EARNINGS_LEVELS)
+
+    # The increase in the retirement age is given per country, not per earnings level, so it goes to its own table.
+    # The OECD average has none.
+    tb_ages = tb[tb["country"] != "OECD countries"][["country", "year", "career_break", "increase_in_retirement_age"]]
+    tb_ages = tb_ages.drop_duplicates().reset_index(drop=True)
+    assert not tb_ages.duplicated(subset=["country", "year", "career_break"]).any(), "Retirement ages vary by earnings."
+    tb = tb.drop(columns=["increase_in_retirement_age"])
+
+    return tb, tb_ages
+
+
+def sanity_check_oecd_averages(tb: Table, columns: list[str], dimensions: list[str], non_members: set[str]) -> None:
+    """Check that the OECD average of each indicator is the simple average of the OECD members in the table."""
+    is_oecd = tb["country"] == "OECD countries"
+    tb_members = tb[~is_oecd & ~tb["country"].isin(non_members)]
+    tb_means = tb_members.groupby(dimensions, observed=True)[columns].mean().reset_index()
+    tb_check = pr.merge(tb[is_oecd], tb_means, on=dimensions, how="inner", suffixes=("", "_mean"))
+    assert len(tb_check) == is_oecd.sum(), "Some OECD averages have no members to compare with."
+    for column in columns:
+        difference = (tb_check[column] - tb_check[f"{column}_mean"]).abs()
+        assert (difference.dropna() < 0.01).all(), f"The OECD average of {column} differs from the average of members."
+
+
 def assign_actual_years(tb: Table) -> Table:
     for (measure, year_in_source), actual_years in ACTUAL_YEARS.items():
         mask = (tb["measure"] == measure) & (tb["year"] == year_in_source)
@@ -602,6 +775,12 @@ def sanity_check_outputs(tables: dict[str, Table]) -> None:
         ("incomes_of_older_people", "relative_disposable_income"): (20, 200),
         ("pension_expenditure", "public_pension_expenditure"): (0, 30),
         ("pension_expenditure", "public_pension_expenditure_projected"): (0, 30),
+        ("gender_pension_gap", "gender_pension_gap"): (0, 60),
+        ("contribution_rates", "contribution_rate_total"): (0, 40),
+        ("contribution_rates", "effective_contribution_rate"): (0, 40),
+        ("career_breaks", "change_in_pension_entitlements"): (-50, 5),
+        ("career_breaks_retirement_age", "increase_in_retirement_age"): (0, 10),
+        ("self_employed_pensions", "relative_pension_of_self_employed"): (0, 150),
     }
     for (name, column), (low, high) in bounds.items():
         values = tables[name][column].dropna()

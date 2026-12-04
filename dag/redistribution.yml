@@ -41,6 +41,13 @@ steps:
         - snapshot://oecd/2026-10-26/pensions_at_a_glance_tax_rates.xlsx
         - snapshot://oecd/2026-10-26/pensions_at_a_glance_replacement_rates_at_age_80.xlsx
         - snapshot://oecd/2026-10-26/pensions_at_a_glance_replacement_rates_by_scheme.xlsx
+        - snapshot://oecd/2026-10-26/pensions_at_a_glance_gender_pension_gap.xlsx
+        - snapshot://oecd/2026-10-26/pensions_at_a_glance_contribution_rates.xlsx
+        - snapshot://oecd/2026-10-26/pensions_at_a_glance_unemployment_break_5_years.xlsx
+        - snapshot://oecd/2026-10-26/pensions_at_a_glance_unemployment_break_10_years.xlsx
+        - snapshot://oecd/2026-10-26/pensions_at_a_glance_childcare_break_5_years.xlsx
+        - snapshot://oecd/2026-10-26/pensions_at_a_glance_childcare_break_10_years.xlsx
+        - snapshot://oecd/2026-10-26/pensions_at_a_glance_self_employed_pensions.xlsx
   # OECD Pensions at a Glance multidims, authored in ETL.
   viz://chart/oecd/latest/labor_market_exit_age:
     - data://grapher/oecd/2026-10-26/pensions_at_a_glance

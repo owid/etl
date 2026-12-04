@@ -3,6 +3,7 @@
 import re
 
 from owid.catalog import Table
+from owid.catalog import processing as pr
 
 from etl.helpers import PathFinder
 from etl.snapshot import Snapshot
@@ -44,6 +45,34 @@ REPLACEMENT_RATES_BY_SCHEME_GROUPS = {
     "Total with voluntary": "total_with_voluntary",
 }
 
+# Year of the contribution rates of Table 8.1, which the reader checks against the table's title.
+# NOTE: Update it with the new edition of the report.
+CONTRIBUTION_RATES_YEAR = 2024
+
+# Columns of Table 8.1 with nominal contribution rates, and the name we give each. We don't read the column of ceilings,
+# whose cells mix one value, a "public / private" pair, "None", or nothing.
+CONTRIBUTION_RATES_COLUMNS = {
+    "Employee, public": "employees_public",
+    "Employer, public": "employers_public",
+    "Employee, private": "employees_private",
+    "Employer, private": "employers_private",
+    "Total": "total",
+}
+
+# Career-break scenarios of Figures 5.1 to 5.4: snapshot name -> sheet with the data.
+CAREER_BREAKS = {
+    "unemployment_break_5_years": "g5-1",
+    "unemployment_break_10_years": "g5-2",
+    "childcare_break_5_years": "g5-3",
+    "childcare_break_10_years": "g5.4",
+}
+
+# Year in which the modeled workers of Figures 5.1 to 5.4 and 5.6 start working (for the comparison worker, in Figure
+# 5.2), which the spreadsheets don't state.
+# NOTE: Update it with the new edition of the report.
+CAREER_BREAKS_YEAR = 2024
+SELF_EMPLOYED_YEAR = 2024
+
 
 def run() -> None:
     #
@@ -54,12 +83,23 @@ def run() -> None:
     snap_taxes = paths.load_snapshot("pensions_at_a_glance_tax_rates.xlsx")
     snap_age_80 = paths.load_snapshot("pensions_at_a_glance_replacement_rates_at_age_80.xlsx")
     snap_by_scheme = paths.load_snapshot("pensions_at_a_glance_replacement_rates_by_scheme.xlsx")
+    snap_gender_gap = paths.load_snapshot("pensions_at_a_glance_gender_pension_gap.xlsx")
+    snap_contributions = paths.load_snapshot("pensions_at_a_glance_contribution_rates.xlsx")
+    snaps_breaks = {name: paths.load_snapshot(f"pensions_at_a_glance_{name}.xlsx") for name in CAREER_BREAKS}
+    snap_self_employed = paths.load_snapshot("pensions_at_a_glance_self_employed_pensions.xlsx")
 
     # Load data from snapshots.
     tb = snap.read()
     tb_taxes = read_tax_rates(snap=snap_taxes)
     tb_age_80 = read_replacement_rates_at_age_80(snap=snap_age_80)
     tb_by_scheme = read_replacement_rates_by_scheme(snap=snap_by_scheme)
+    tb_gender_gap = read_gender_pension_gap(snap=snap_gender_gap)
+    tb_contributions = read_contribution_rates(snap=snap_contributions)
+    tb_breaks = pr.concat(
+        [read_career_break(snap=snap_, sheet=CAREER_BREAKS[name], name=name) for name, snap_ in snaps_breaks.items()],
+        ignore_index=True,
+    )
+    tb_self_employed = read_self_employed_pensions(snap=snap_self_employed)
 
     #
     # Process data.
@@ -79,6 +119,10 @@ def run() -> None:
         tb_taxes.format(["country", "year"], short_name="tax_rates"),
         tb_age_80.format(["country", "year"], short_name="replacement_rates_at_age_80"),
         tb_by_scheme.format(["country", "year", "earnings"], short_name="replacement_rates_by_scheme"),
+        tb_gender_gap.format(["country", "year"], short_name="gender_pension_gap"),
+        tb_contributions.format(["country", "year"], short_name="contribution_rates"),
+        tb_breaks.format(["country", "year", "career_break", "earnings"], short_name="career_breaks"),
+        tb_self_employed.format(["country", "year"], short_name="self_employed_pensions"),
     ]
 
     #
@@ -191,5 +235,138 @@ def read_replacement_rates_by_scheme(snap: Snapshot) -> Table:
             rows.append(record)
     tb = snap.read_from_records(rows)
     tb = tb.astype({name: float for name in REPLACEMENT_RATES_BY_SCHEME_GROUPS.values()})
+
+    return tb
+
+
+def read_gender_pension_gap(snap: Snapshot) -> Table:
+    """Read the gender pension gap from the data sheet of Figure 2.1.
+
+    The sheet has one column per period: "2024 or latest", 2015 and 2007. The note to the figure gives the actual year
+    of each country's values, which garden assigns.
+    """
+    tb_raw = snap.read_excel(sheet_name="data", header=None)
+    header_rows = [i for i in range(len(tb_raw)) if tb_raw.iloc[i, 0] == "Country"]
+    assert len(header_rows) == 1, "Unexpected layout of the Figure 2.1 data sheet."
+    header_row = header_rows[0]
+    header = [str(label) for label in tb_raw.iloc[header_row, 1:4]]
+    assert header == ["2024 or latest", "2015.0", "2007.0"], f"Unexpected columns in Figure 2.1: {header}"
+    years = [int(label[:4]) for label in header]
+
+    rows = []
+    for _, row in tb_raw.iloc[header_row + 1 :].iterrows():
+        country = row[0]
+        # The table ends at the first empty row, before the notes.
+        if not isinstance(country, str):
+            break
+        for i, year in enumerate(years):
+            rows.append({"country": country.strip(), "year": year, "gender_pension_gap": row[1 + i]})
+    tb = snap.read_from_records(rows)
+    tb = tb.astype({"gender_pension_gap": float})
+
+    return tb
+
+
+def read_contribution_rates(snap: Snapshot) -> Table:
+    """Read the mandatory contribution rates of Table 8.1.
+
+    Country names carry asterisks (contributions also finance disability benefits, or other social insurance), and some
+    rates carry flags ([a] and [w]: the rate varies by age or by earnings). We drop both, since the metadata explains
+    them. Empty cells mean that the country has no such contribution.
+    """
+    tb_raw = snap.read_excel(sheet_name="t8-1", header=None)
+    title = tb_raw.iloc[0, 0]
+    assert f"in {CONTRIBUTION_RATES_YEAR}" in title, f"Unexpected year in the title of Table 8.1: {title}"
+    header_rows = [i for i in range(len(tb_raw)) if tb_raw.iloc[i, 1] == "Employee, public"]
+    assert len(header_rows) == 1, "Unexpected layout of the Table 8.1 sheet."
+    header_row = header_rows[0]
+    header = list(tb_raw.iloc[header_row, 1:6])
+    assert header == list(CONTRIBUTION_RATES_COLUMNS), f"Unexpected columns in Table 8.1: {header}"
+    assert tb_raw.iloc[header_row - 1, 7] == "Effective rate on average earnings", "Unexpected columns in Table 8.1."
+
+    rows = []
+    for _, row in tb_raw.iloc[header_row + 1 :].iterrows():
+        country = row[0]
+        # Skip the empty row between OECD members and other countries, and stop at the notes.
+        if not isinstance(country, str):
+            continue
+        if country.startswith("Note:"):
+            break
+        record = {"country": country.rstrip("*").strip(), "year": CONTRIBUTION_RATES_YEAR}
+        for i, name in enumerate(CONTRIBUTION_RATES_COLUMNS.values()):
+            record[name] = parse_rate(row[1 + i])
+        record["effective"] = parse_rate(row[7])
+        rows.append(record)
+    tb = snap.read_from_records(rows)
+    tb = tb.astype({column: float for column in tb.columns if column not in ["country", "year"]})
+
+    return tb
+
+
+def parse_rate(value) -> float | None:
+    """Parse a rate of Table 8.1, dropping flags such as "[w]" or "[a,w]"."""
+    if isinstance(value, str):
+        value = re.sub(r"\[[a-z,]+\]", "", value).strip()
+        assert re.fullmatch(r"\d+(\.\d+)?", value), f"Unexpected value in Table 8.1: {value}"
+        return float(value)
+    if value is None or value != value:
+        return None
+    return float(value)
+
+
+def read_career_break(snap: Snapshot, sheet: str, name: str) -> Table:
+    """Read the change in pension entitlements after a career break from the data sheet of one of Figures 5.1 to 5.4.
+
+    The sheet gives, for workers earning half the average wage and the average wage, the change as a fraction. A number
+    in brackets after the country name, e.g. "Luxembourg(3)" or "Spain(0.5)", is the increase in the retirement age due
+    to the break; an asterisk refers to a note on the retirement age of mothers.
+    """
+    tb_raw = snap.read_excel(sheet_name=sheet, header=None)
+    header_rows = [
+        i
+        for i in range(len(tb_raw))
+        if tb_raw.iloc[i, 2] == "50% average earnings" and tb_raw.iloc[i, 3] == "Average earnings"
+    ]
+    assert len(header_rows) == 1, f"Unexpected layout of the {sheet} sheet."
+    header_row = header_rows[0]
+
+    rows = []
+    for _, row in tb_raw.iloc[header_row + 1 :].iterrows():
+        label = row[1]
+        if not isinstance(label, str):
+            continue
+        match = re.fullmatch(r"(.+?)\s*(?:\((\d+(?:\.\d+)?)\))?\*?", label.strip())
+        assert match, f"Unexpected country label in {sheet}: {label}"
+        for i, earnings in enumerate([0.5, 1.0]):
+            rows.append(
+                {
+                    "country": match.group(1),
+                    "year": CAREER_BREAKS_YEAR,
+                    "career_break": name,
+                    "earnings": earnings,
+                    "change_in_pension_entitlements": row[2 + i],
+                    "increase_in_retirement_age": float(match.group(2)) if match.group(2) else None,
+                }
+            )
+    tb = snap.read_from_records(rows)
+    tb = tb.astype({"change_in_pension_entitlements": float, "increase_in_retirement_age": float})
+
+    return tb
+
+
+def read_self_employed_pensions(snap: Snapshot) -> Table:
+    """Read the pensions of the self-employed as a percentage of those of employees from the data sheet of Figure 5.6."""
+    tb_raw = snap.read_excel(sheet_name="Data", header=None)
+    header_rows = [i for i in range(len(tb_raw)) if tb_raw.iloc[i, 0] == "Gross replacement rates"]
+    assert len(header_rows) == 1, "Unexpected layout of the Figure 5.6 data sheet."
+
+    rows = []
+    for _, row in tb_raw.iloc[header_rows[0] + 1 :].iterrows():
+        if isinstance(row[0], str):
+            rows.append(
+                {"country": row[0].strip(), "year": SELF_EMPLOYED_YEAR, "relative_pension_of_self_employed": row[1]}
+            )
+    tb = snap.read_from_records(rows)
+    tb = tb.astype({"relative_pension_of_self_employed": float})
 
     return tb

@@ -378,6 +378,100 @@ definitions:
   description_key_projections_first_year: |-
     The first year in this data, 2023, refers to 2023 or 2024, depending on the country.
 
+  #
+  # Text for the indicator in the gender_pension_gap table.
+  #
+  description_short_gender_pension_gap: |-
+    Difference between the average pension of men and that of women, as a share of men's average pension. Only people aged 65 and older who receive a pension are included.
+  description_key_gender_pension_gap_definition: |-
+    A gap of 25% means that women's pensions are, on average, a quarter smaller than men's.
+  description_key_gender_pension_gap_non_recipients: |-
+    People who don't receive any pension are left out, because some of them delay claiming it beyond age 65 for different reasons. So the gap doesn't reflect women or men without any pension.
+  description_key_gender_pension_gap_drivers: |-
+    These gaps mainly come from differences in men's and women's working lives and pay. As those differences shrink, the pension gap narrows too, but slowly, because pensions reflect careers that span decades.
+  description_key_gender_pension_gap_sources: |-
+    The OECD compiles these estimates from household surveys: Eurostat's EU Statistics on Income and Living Conditions for European countries, and the Luxembourg Income Study and national statistical offices for the rest.
+  # NOTE: Check whether the new edition still averages Denmark's latest value over two years.
+  description_key_gender_pension_gap_denmark: |-
+    For Denmark, the 2024 value is the average of 2023 and 2024, because the 2024 value alone is unusually high.
+
+  #
+  # Text for the indicators in the contribution_rates table.
+  #
+  description_key_contribution_rates_definition: |-
+    Contribution rates are the share of gross earnings that the law requires workers (employee contributions) or their employers (employer contributions) to pay into old-age and survivor pension schemes. Public schemes are run by the government or by social security institutions; private ones are mostly funded schemes, in which each worker's contributions build up their own savings.
+  description_key_contribution_rates_nominal: |-
+    These are the rates set in law. Many countries charge contributions only on earnings up to a ceiling, some also charge flat amounts, and in some the rates vary with age or earnings, in which case the OECD shows a typical rate. So the share of their earnings that workers actually pay can be different. The effective contribution rate shows it for a worker earning the average wage.
+  description_key_effective_contribution_rate_definition: |-
+    The effective contribution rate is the share of gross earnings that employees and employers together pay into mandatory old-age and survivor pension schemes, public and private, for a worker earning the average wage.
+  description_key_effective_contribution_rate_ceilings: |-
+    It can differ from the rates set in law, because many countries charge contributions only on earnings up to a ceiling, and some also charge flat amounts. Where the rates vary with age, the OECD uses a typical rate.
+  description_key_contribution_rates_coverage: |-
+    Where possible, the rates only cover pensions. In some countries, they also pay for disability benefits, and in others the OECD can't separate them from contributions to other social insurance, such as sickness or unemployment benefits.
+  description_key_contribution_rates_exclusions: |-
+    Contributions that the government pays on behalf of workers are not included. Countries without mandatory pension contributions have a rate of 0%.
+  description_processing_contribution_rates: |-
+    Pensions at a Glance leaves a rate blank when a country has no contribution of that kind, for example when it has no public pension scheme. We set these blanks to 0%. We don't show an OECD average for this indicator, because the report only gives the OECD average of what a worker earning the average wage actually pays, not of the rates set in law.
+
+  #
+  # Text for the indicators in the career_breaks and career_breaks_retirement_age tables.
+  #
+  description_short_change_in_pension_entitlements: |-
+    <% if career_break == "5-year unemployment break" %>
+    Change in the pensions that a man who is unemployed for five years can expect over his retirement, compared with a man who works without a break. Both earn {definitions.earnings_phrase}.
+    <%- elif career_break == "Late start and 10-year unemployment break" %>
+    Change in the pensions that a man who starts working five years later and is then unemployed for ten years can expect over his retirement, compared with a man who works without a break. Both earn {definitions.earnings_phrase}.
+    <%- elif career_break == "5-year childcare break" %>
+    Change in the pensions that a mother of two who stops working for five years to care for her children can expect over her retirement, compared with a mother of two who keeps working. Both earn {definitions.earnings_phrase}.
+    <%- elif career_break == "10-year childcare break" %>
+    Change in the pensions that a mother of two who stops working for ten years to care for her children can expect over her retirement, compared with a mother of two who keeps working. Both earn {definitions.earnings_phrase}.
+    <%- endif %>
+  description_key_change_in_pension_entitlements_definition: |-
+    The OECD compares the total pension benefits that each person can expect over their whole retirement, measured as gross pension wealth: the value today of all the pensions they will receive, before taxes and contributions. A value of -10% means that the career break lowers these benefits by a tenth.
+  # NOTE: Update the year people start working (2024 and 2029) and the ages of the breaks with the new edition.
+  description_key_career_break_scenario: |-
+    <% if career_break == "5-year unemployment break" %>
+    The OECD models a man who starts working full-time at age 22 in 2024, is unemployed for five years from age 35, and then works full-time until he can retire without a penalty.
+    <%- elif career_break == "Late start and 10-year unemployment break" %>
+    The OECD models a man who starts working full-time at age 27 in 2029, is unemployed for ten years from age 35, and then works full-time until he can retire without a penalty. He is compared with a man who starts working at age 22, so he misses 15 years of work in total.
+    <%- elif career_break in ["5-year childcare break", "10-year childcare break"] %>
+    The OECD models a woman who starts working full-time at age 22 in 2024, has two children at ages 30 and 32, stops working from age 30 to care for them, and then works full-time until she can retire without a penalty. She is compared with a mother of two who doesn't take a break, so the comparison shows the effect of the break itself, not of having children: some countries give pension credits just for having children.
+    <%- endif +%>
+  description_key_career_break_protection: |-
+    Most pension systems protect people during some career breaks, for example by counting periods of unemployment or childcare as years of contributions, or through minimum pensions. Without any protection, a career break would lower pensions roughly in proportion to the share of the career it takes up.
+  description_key_career_break_retirement_age: |-
+    In some countries, the break means people have to work longer before they can retire without a penalty, because they have contributed for fewer years. There, the OECD values the pensions at the age at which the person without a break retires, so that the two can be compared.
+  description_short_increase_in_retirement_age: |-
+    <% if career_break == "5-year unemployment break" %>
+    Number of years by which a five-year unemployment break raises the age at which a man can retire without a penalty, compared with a man who works without a break.
+    <%- elif career_break == "Late start and 10-year unemployment break" %>
+    Number of years by which starting work five years later and a ten-year unemployment break raise the age at which a man can retire without a penalty, compared with a man who works without a break.
+    <%- elif career_break == "5-year childcare break" %>
+    Number of years by which a five-year childcare break raises the age at which a mother of two can retire without a penalty, compared with a mother of two who keeps working.
+    <%- elif career_break == "10-year childcare break" %>
+    Number of years by which a ten-year childcare break raises the age at which a mother of two can retire without a penalty, compared with a mother of two who keeps working.
+    <%- endif %>
+  description_key_increase_in_retirement_age_definition: |-
+    In some countries, people need a minimum number of years of contributions to retire without a penalty, so a career break can make them work longer. A value of 0 means that the break doesn't change the age at which they can retire.
+  description_processing_increase_in_retirement_age: |-
+    Pensions at a Glance shows this increase in brackets after the names of the countries where the break raises the retirement age. We set it to 0 for the other countries.
+  # NOTE: Update the year people start working (2024).
+  note_career_breaks: These are estimates for people who start working in 2024, based on pension rules that each country has already passed into law. They are not the pensions that today’s retirees receive.
+
+  #
+  # Text for the indicator in the self_employed_pensions table.
+  #
+  description_short_relative_pension_of_self_employed: |-
+    Pension that a self-employed worker can expect, as a share of the pension of an employee with the same taxable income. Both work without interruption from age 22 until they can retire on a full pension.
+  # NOTE: Update the year people start working (2024).
+  description_key_self_employed_comparison: |-
+    The OECD compares a self-employed worker and an employee who have the same taxable income: the average wage, minus the pension and other social contributions that employees pay. Both start working at age 22 in 2024, never stop working, retire at the normal retirement age, and only pay the pension contributions that are mandatory or nearly universal. Pensions are measured before taxes.
+  description_key_self_employed_reasons: |-
+    A value of 100% means that the self-employed worker gets the same pension as the employee. Lower values mostly come from lower contributions: in many countries, the self-employed pay lower rates or flat amounts, and in some they don't have to join the schemes where pensions depend on earnings, so they only get basic or other minimum benefits.
+  description_key_self_employed_above_100: |-
+    Values above 100% can happen where the pensions of the self-employed are based on their income before contributions are deducted.
+  note_self_employed_pensions: These are estimates for people who start working in 2024 and work without interruption until they can retire on a full pension. They are based on pension rules that each country has already passed into law.
+
 
 # Learn more about the available fields:
 # http://docs.owid.io/projects/etl/architecture/metadata/reference/
@@ -1021,3 +1115,229 @@ tables:
           isProjection: true
         presentation:
           title_public: Public spending on pensions (projections)
+
+  gender_pension_gap:
+    common:
+      presentation:
+        topic_tags:
+          - Economic Inequality by Gender
+          - Government Spending
+    variables:
+      gender_pension_gap:
+        title: Gender pension gap
+        unit: "%"
+        short_unit: "%"
+        description_short: |-
+          {definitions.description_short_gender_pension_gap}
+        description_key: |-
+          {definitions.description_key_gender_pension_gap_definition}
+
+          {definitions.description_key_gender_pension_gap_non_recipients}
+
+          {definitions.description_key_gender_pension_gap_drivers}
+
+          {definitions.description_key_gender_pension_gap_sources}
+
+          {definitions.description_key_gender_pension_gap_denmark}
+        display:
+          name: Gender pension gap
+          numDecimalPlaces: 1
+          tolerance: 0
+        presentation:
+          title_public: Gender pension gap
+
+  contribution_rates:
+    common:
+      presentation:
+        topic_tags:
+          - Government Spending
+          - Taxation
+      display:
+        numDecimalPlaces: 1
+        tolerance: 0
+    variables:
+      contribution_rate_employees_public:
+        title: Contribution rate of employees to public pension schemes
+        unit: "% of gross earnings"
+        short_unit: "%"
+        description_short: |-
+          Share of their gross earnings that employees must pay into public pension schemes.
+        description_key: &description_key_contribution_rates |-
+          {definitions.description_key_contribution_rates_definition}
+
+          {definitions.description_key_contribution_rates_nominal}
+
+          {definitions.description_key_contribution_rates_coverage}
+
+          {definitions.description_key_contribution_rates_exclusions}
+        description_processing: &description_processing_contribution_rates |-
+          {definitions.description_processing_contribution_rates}
+        display:
+          name: Employees, public schemes
+        presentation:
+          title_public: Contribution rate of employees to public pension schemes
+
+      contribution_rate_employers_public:
+        title: Contribution rate of employers to public pension schemes
+        unit: "% of gross earnings"
+        short_unit: "%"
+        description_short: |-
+          Share of their employees' gross earnings that employers must pay into public pension schemes.
+        description_key: *description_key_contribution_rates
+        description_processing: *description_processing_contribution_rates
+        display:
+          name: Employers, public schemes
+        presentation:
+          title_public: Contribution rate of employers to public pension schemes
+
+      contribution_rate_employees_private:
+        title: Contribution rate of employees to mandatory private pension schemes
+        unit: "% of gross earnings"
+        short_unit: "%"
+        description_short: |-
+          Share of their gross earnings that employees must pay into mandatory private pension schemes.
+        description_key: *description_key_contribution_rates
+        description_processing: *description_processing_contribution_rates
+        display:
+          name: Employees, private schemes
+        presentation:
+          title_public: Contribution rate of employees to mandatory private pension schemes
+
+      contribution_rate_employers_private:
+        title: Contribution rate of employers to mandatory private pension schemes
+        unit: "% of gross earnings"
+        short_unit: "%"
+        description_short: |-
+          Share of their employees' gross earnings that employers must pay into mandatory private pension schemes.
+        description_key: *description_key_contribution_rates
+        description_processing: *description_processing_contribution_rates
+        display:
+          name: Employers, private schemes
+        presentation:
+          title_public: Contribution rate of employers to mandatory private pension schemes
+
+      contribution_rate_total:
+        title: Total mandatory pension contribution rate
+        unit: "% of gross earnings"
+        short_unit: "%"
+        description_short: |-
+          Share of gross earnings that employees and employers together must pay into public and mandatory private pension schemes.
+        description_key: *description_key_contribution_rates
+        description_processing: *description_processing_contribution_rates
+        display:
+          name: Total
+        presentation:
+          title_public: Total mandatory pension contribution rate
+
+      effective_contribution_rate:
+        title: Effective mandatory pension contribution rate for a worker earning the average wage
+        unit: "% of gross earnings"
+        short_unit: "%"
+        description_short: |-
+          Share of gross earnings that employees and employers together pay into public and mandatory private pension schemes, for a worker earning the average wage.
+        description_key: |-
+          {definitions.description_key_effective_contribution_rate_definition}
+
+          {definitions.description_key_effective_contribution_rate_ceilings}
+
+          {definitions.description_key_contribution_rates_coverage}
+
+          {definitions.description_key_contribution_rates_exclusions}
+
+          {definitions.description_key_average_wage}
+        display:
+          name: Effective rate
+        presentation:
+          title_public: Effective mandatory pension contribution rate for a worker earning the average wage
+
+  career_breaks:
+    common:
+      presentation:
+        topic_tags:
+          - Government Spending
+          - Economic Inequality by Gender
+    variables:
+      change_in_pension_entitlements:
+        title: Change in pension benefits after a career break (<<career_break.lower()>>, <<earnings.lower()>>)
+        unit: "%"
+        short_unit: "%"
+        description_short: |-
+          {definitions.description_short_change_in_pension_entitlements}
+        description_key: |-
+          {definitions.description_key_change_in_pension_entitlements_definition}
+
+          {definitions.description_key_career_break_scenario}
+
+          {definitions.description_key_career_break_protection}
+
+          {definitions.description_key_career_break_retirement_age}
+
+          {definitions.description_key_assumptions}
+
+          {definitions.description_key_earnings} {definitions.description_key_average_wage}
+        display:
+          name: <<career_break>>, <<earnings.lower()>>
+          numDecimalPlaces: 1
+          tolerance: 0
+        presentation:
+          title_public: Change in pension benefits after a career break (<<career_break.lower()>>, <<earnings.lower()>>)
+          grapher_config:
+            note: '{definitions.note_career_breaks}'
+
+  career_breaks_retirement_age:
+    common:
+      presentation:
+        topic_tags:
+          - Government Spending
+          - Economic Inequality by Gender
+    variables:
+      increase_in_retirement_age:
+        title: Increase in the retirement age after a career break (<<career_break.lower()>>)
+        unit: years
+        short_unit: ""
+        description_short: |-
+          {definitions.description_short_increase_in_retirement_age}
+        description_key: |-
+          {definitions.description_key_increase_in_retirement_age_definition}
+
+          {definitions.description_key_career_break_scenario}
+        description_processing: |-
+          {definitions.description_processing_increase_in_retirement_age}
+        display:
+          name: <<career_break>>
+          numDecimalPlaces: 1
+          tolerance: 0
+        presentation:
+          title_public: Increase in the retirement age after a career break (<<career_break.lower()>>)
+          grapher_config:
+            note: '{definitions.note_career_breaks}'
+
+  self_employed_pensions:
+    common:
+      presentation:
+        topic_tags:
+          - Government Spending
+          - Work & Employment
+    variables:
+      relative_pension_of_self_employed:
+        title: Pension of the self-employed relative to employees
+        unit: "% of an employee's pension"
+        short_unit: "%"
+        description_short: |-
+          {definitions.description_short_relative_pension_of_self_employed}
+        description_key: |-
+          {definitions.description_key_self_employed_comparison}
+
+          {definitions.description_key_self_employed_reasons}
+
+          {definitions.description_key_self_employed_above_100}
+
+          {definitions.description_key_assumptions}
+        display:
+          name: Self-employed relative to employees
+          numDecimalPlaces: 1
+          tolerance: 0
+        presentation:
+          title_public: Pension of the self-employed relative to employees
+          grapher_config:
+            note: '{definitions.note_self_employed_pensions}'
