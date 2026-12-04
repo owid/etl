@@ -2671,7 +2671,7 @@ class RegionAggregator:
                         .agg(
                             {
                                 self.country_col: lambda x: (
-                                    set(required_countries) <= set(x[self.tb_coverage.loc[x.index, column]])  # ty: ignore[missing-attribute]
+                                    set(required_countries) <= set(x[self.tb_coverage.loc[x.index, column]])  # ty: ignore[missing-union-attribute]
                                 )  # ty: ignore
                             }
                         )  # ty: ignore

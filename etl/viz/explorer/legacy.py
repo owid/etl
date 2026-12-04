@@ -235,7 +235,7 @@ class ExplorerLegacy:
                     df_config.loc[df_config[df_config.columns[0]] == "selection", df_config.columns[1:]]
                     .dropna(axis=1)
                     .squeeze()
-                    .tolist()  # ty: ignore[missing-attribute, not-callable]
+                    .tolist()  # ty: ignore[missing-union-attribute, not-callable]
                 )
                 selection = "\t".join(selection)
                 df_config.loc[df_config[df_config.columns[0]] == "selection", df_config.columns[1]] = selection
@@ -247,7 +247,7 @@ class ExplorerLegacy:
             df_config = df_config.dropna(subset=df_config.columns[1])
 
             assert df_config.shape[1] == 2, "Header of explorer should only have two columns! Please review"
-            conf = df_config.set_index(df_config.columns[0]).squeeze().to_dict()  # ty: ignore[missing-attribute]
+            conf = df_config.set_index(df_config.columns[0]).squeeze().to_dict()  # ty: ignore[missing-union-attribute]
         elif sep == "\t":
             conf = {
                 parts[0]: parts[1] if len(parts) > 1 else None for parts in (line.split("\t", 1) for line in config_raw)

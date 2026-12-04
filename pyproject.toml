@@ -231,7 +231,6 @@ lost-keyword-for-regular-parameter = "ignore"
 parameter-already-assigned = "ignore"
 redundant-cast = "ignore"
 possibly-missing-attribute = "ignore"
-missing-union-attribute = "ignore"
 no-matching-overload = "ignore"
 invalid-argument-type = "ignore"
 unused-type-ignore-comment = "ignore"
@@ -246,6 +245,7 @@ include = ["etl/steps/**", "snapshots/**"]
 
 [tool.ty.overrides.rules]
 missing-attribute = "ignore"
+missing-union-attribute = "ignore"
 invalid-explicit-return = "ignore"
 invalid-implicit-return = "ignore"
 invalid-generator-return-type = "ignore"

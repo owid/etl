@@ -428,7 +428,7 @@ class DataStep(Step):
         return self.path.split("/")[1]
 
     @property
-    def version(self) -> str:
+    def version(self) -> str:  # ty: ignore[incompatible-property-override]
         # channel / namspace / version / dataset
         return self.path.split("/")[2]
 
@@ -952,7 +952,7 @@ class SnapshotStep(Step):
         return f"{paths.DATA_DIR}/snapshots/{self.path}"
 
     @property
-    def version(self) -> str:
+    def version(self) -> str:  # ty: ignore[incompatible-property-override]
         # namspace / version / filename
         return self.path.split("/")[1]
 
@@ -992,7 +992,7 @@ class GrapherStep(Step):
         return f"grapher://{self.path}"
 
     @property
-    def version(self) -> str:
+    def version(self) -> str:  # ty: ignore[incompatible-property-override]
         # channel / namspace / version / dataset
         return self.path.split("/")[2]
 

@@ -965,7 +965,7 @@ def _extract_metadata_rows(metadata_obj, included_fields: set) -> list[list[str]
             continue
 
         # Get display name
-        display_name = GSHEET_EXPORT_CONFIG["FIELD_DISPLAY_NAMES"].get(key, key)  # ty: ignore[missing-attribute]
+        display_name = GSHEET_EXPORT_CONFIG["FIELD_DISPLAY_NAMES"].get(key, key)  # ty: ignore[missing-union-attribute]
 
         if isinstance(value, list):
             # Handle special case for origins - extract attributes for each
