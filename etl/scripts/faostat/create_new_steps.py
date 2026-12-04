@@ -50,8 +50,6 @@ def get_channel_from_dag_line(dag_line: str) -> str:
         channel = "garden"
     elif dag_line.startswith("data://meadow/"):
         channel = "meadow"
-    elif dag_line.startswith("data://explorers/"):
-        channel = "explorers"
     elif dag_line.startswith("snapshot://"):
         channel = "snapshot"
     elif dag_line.startswith("data://grapher"):
@@ -694,6 +692,47 @@ def apply_custom_rules_to_list_of_steps_to_create(step_names: list[str], channel
     return step_names
 
 
+def update_chart_dependencies_in_dag(
+    step_names: list[str],
+    namespace: str = NAMESPACE,
+    new_version: str = VERSION,
+) -> None:
+    """Point the chart steps of the namespace (e.g. 'viz://chart/faostat/latest/global_food') to the new version of the
+    grapher datasets they depend on.
+
+    Chart steps use 'latest' as version, so they need no new step files or new dag entries: their dependencies are
+    edited in place. A dependency is changed only if its dataset has a new grapher step.
+
+    Parameters
+    ----------
+    step_names : list[str]
+        Names of the datasets with a new grapher step (e.g. 'faostat_qcl').
+    namespace : str
+        Namespace.
+    new_version : str
+        Version of the new grapher steps.
+
+    """
+    # A step of the dag file, and a dependency of a step on a grapher dataset of the namespace.
+    regex_step = re.compile(r"^  (\S+):\s*$")
+    regex_dependency = re.compile(rf"^(    - data://grapher/{namespace}/)({GLOB_VERSION_PATTERN})/(\w+)\s*$")
+
+    lines = DAG_FILE.read_text().split("\n")
+    current_step = None
+    for i, line in enumerate(lines):
+        if match := regex_step.match(line):
+            current_step = match.group(1)
+            continue
+        if current_step is None or not current_step.startswith(f"viz://chart/{namespace}/"):
+            continue
+        match = regex_dependency.match(line)
+        if match and match.group(3) in step_names and match.group(2) != new_version:
+            lines[i] = f"{match.group(1)}{new_version}/{match.group(3)}"
+            log.info(f"Updated dependency of {current_step}: {line.strip()[2:]} -> {lines[i].strip()[2:]}")
+
+    DAG_FILE.write_text("\n".join(lines))
+
+
 def run(channel: str, include_all_datasets: bool = False) -> None:
     if include_all_datasets:
         # List all datasets, even if their source data was not updated.
@@ -719,6 +758,10 @@ def run(channel: str, include_all_datasets: bool = False) -> None:
         # Update dag file with new dependencies.
         header_line = f"# FAOSTAT {channel} steps for version {VERSION}"
         write_steps_to_dag_file(dag_steps=dag_steps, header_line=header_line)
+
+        # Point the chart steps to the new grapher steps.
+        if channel == "grapher":
+            update_chart_dependencies_in_dag(step_names=step_names)
     else:
         log.info("Nothing to update.")
 
