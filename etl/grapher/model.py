@@ -31,7 +31,7 @@ import pandas as pd
 import structlog
 from deprecated import deprecated
 from owid import catalog
-from owid.catalog.core.meta import VARIABLE_TYPE, validate_description_key_list
+from owid.catalog.core.meta import PROCESSING_LEVELS, VARIABLE_TYPE, FaqLink, validate_description_key_list
 from owid.catalog.core.paths import CatalogPath
 from pyarrow import feather
 from sqlalchemy import (
@@ -1038,7 +1038,7 @@ class PostsGdocsVariablesFaqsLink(Base):
     displayOrder: Mapped[int] = mapped_column(SmallInteger, server_default=text("'0'"))
 
     @classmethod
-    def link_with_variable(cls, session: Session, variable_id: int, new_faqs: list[catalog.core.meta.FaqLink]) -> None:
+    def link_with_variable(cls, session: Session, variable_id: int, new_faqs: list[FaqLink]) -> None:
         """Link the given Variable ID with Faqs"""
         # Fetch current linked Faqs for the given Variable ID
         existing_faqs = session.query(cls).filter(cls.variableId == variable_id).all()
@@ -1179,7 +1179,7 @@ class Variable(Base):
     shortName: Mapped[str | None] = mapped_column(VARCHAR(255), default=None)
     catalogPath: Mapped[str | None] = mapped_column(VARCHAR(767), default=None)
     dimensions: Mapped[Dimensions | None] = mapped_column(JSON, default=None)
-    processingLevel: Mapped[catalog.core.meta.PROCESSING_LEVELS | None] = mapped_column(VARCHAR(30), default=None)
+    processingLevel: Mapped[PROCESSING_LEVELS | None] = mapped_column(VARCHAR(30), default=None)
     processingLog: Mapped[dict | None] = mapped_column(JSON, default=None)
     titlePublic: Mapped[str | None] = mapped_column(VARCHAR(512), default=None)
     titleVariant: Mapped[str | None] = mapped_column(VARCHAR(255), default=None)
@@ -1480,7 +1480,7 @@ class Variable(Base):
         return _infer_variable_type(values)
 
     def update_links(
-        self, session: Session, db_origins: list["Origin"], faqs: list[catalog.core.meta.FaqLink], tag_names: list[str]
+        self, session: Session, db_origins: list["Origin"], faqs: list[FaqLink], tag_names: list[str]
     ) -> None:
         """
         Establishes relationships between the current variable and a list of origins and a list of posts.

@@ -226,24 +226,20 @@ exclude = [
 ]
 
 [tool.ty.rules]
-incompatible-method-override = "ignore"
-lost-keyword-for-regular-parameter = "ignore"
-parameter-already-assigned = "ignore"
 redundant-cast = "ignore"
-possibly-missing-attribute = "ignore"
 no-matching-overload = "ignore"
 invalid-argument-type = "ignore"
-unused-type-ignore-comment = "ignore"
 unused-ignore-comment = "ignore"
-call-to-function-with-unknown-signature = "ignore"
-possibly-missing-submodule = "ignore"
 
-# `make check` skips ETL steps and snapshots, but editors type-check every open file. In those files, silence the rules
+# `make check` skips the step folders under etl/steps and snapshots, but editors type-check every open file. In those files, silence the rules
 # that mostly flag pandas and Table typing quirks, and keep the ones that catch real bugs (e.g. undefined names).
 [[tool.ty.overrides]]
-include = ["etl/steps/**", "snapshots/**"]
+include = ["etl/steps/data/*/**", "etl/steps/export/**", "etl/steps/viz/**", "snapshots/**"]
 
 [tool.ty.overrides.rules]
+incompatible-method-override = "ignore"
+possibly-missing-submodule = "ignore"
+unused-type-ignore-comment = "ignore"
 missing-attribute = "ignore"
 missing-union-attribute = "ignore"
 invalid-explicit-return = "ignore"
