@@ -1,6 +1,6 @@
 # Detect Outdated Practices
 
-A VS Code extension that detects and highlights outdated code practices in Python files.
+A VS Code extension that detects and highlights outdated code practices in Python files and YAML metadata.
 
 ## Features
 
@@ -10,7 +10,7 @@ A VS Code extension that detects and highlights outdated code practices in Pytho
 
 ## Detected Patterns
 
-Currently, the extension detects the following outdated practices. Unless noted otherwise, each pattern is scoped to data step files (`etl/steps/data/**`).
+Currently, the extension detects the following outdated practices. Unless noted otherwise, each pattern is scoped to data step files (`etl/steps/data/**`), and checks only Python files.
 
 ### 1. `dest_dir` Usage
 Detects use of this outdated variable in various contexts:
@@ -101,6 +101,22 @@ This rule is stateful rather than a per-line regex: it tracks which variables cu
 
 **Recommended alternative:** `ds.read("table")`. It already resets the index, so drop a trailing `.reset_index()`; use `ds.read("table", reset_index=False)` where the index must be kept (e.g. in a grapher step).
 
+### 14. `display.entityAnnotationsMap`
+Detects the deprecated entity-annotations field, in both YAML metadata (`.meta.yml`, `.meta.override.yml`) and Python:
+- `entityAnnotationsMap: |-` under `display:` in a `.meta.yml`
+- `"entityAnnotationsMap": ENTITY_ANNOTATIONS` in a display dict
+- `tb[col].display["entityAnnotationsMap"] = ...`
+
+**Recommended alternative:** the indicator field `annotations`, a list next to `display`. Each `Entity: text` line becomes an item with `entities` and `text`, and entities that share a text go into one item:
+
+```yaml
+annotations:
+  - entities: [France, Spain]
+    text: Some annotation.
+```
+
+In Python, `tb[col].metadata.annotations = [Annotation(entities=[...], text="...")]` (`from owid.catalog import Annotation`). Setting both fields on one indicator makes the grapher step fail.
+
 ## Command-line checker
 
 The same rules run outside VS Code, which is what the `/check-outdated-practices` skill uses:
@@ -109,7 +125,7 @@ The same rules run outside VS Code, which is what the `/check-outdated-practices
 node vscode_extensions/detect-outdated-practices/src/cli.mts etl/steps/data/garden/<ns>/<version>/ [more paths...] [--json]
 ```
 
-Paths can be files or directories (searched recursively for `.py` files). It prints `file:line:column: problem`, and `--json` adds the full fix guidance for each finding. It runs on Node's built-in TypeScript support (Node 22.18 or later), so it needs no build step and no `npm install`.
+Paths can be files or directories (searched recursively for `.py`, `.yml` and `.yaml` files). It prints `file:line:column: problem`, and `--json` adds the full fix guidance for each finding. It runs on Node's built-in TypeScript support (Node 22.18 or later), so it needs no build step and no `npm install`.
 
 ## Adding New Patterns
 
@@ -195,6 +211,7 @@ Each pattern can specify (every finding is shown as a warning):
 - **pattern**: A string or RegExp to match against code
 - **message**: The warning message to display
 - **scope**: Optional path restriction (glob pattern or array of patterns)
+- **fileTypes**: Optional file types the rule checks, `['python']` by default; add `'yaml'` for a rule on YAML metadata (like #14)
 
 ## Testing the Scope Feature
 

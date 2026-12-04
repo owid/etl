@@ -1,8 +1,8 @@
 {
   "name": "detect-outdated-practices",
   "displayName": "Detect Outdated Practices",
-  "description": "Detects and highlights outdated code practices in Python files",
-  "version": "0.0.7",
+  "description": "Detects and highlights outdated code practices in Python files and YAML metadata",
+  "version": "0.0.8",
   "publisher": "owid",
   "repository": {
     "type": "git",
@@ -15,7 +15,8 @@
     "Linters"
   ],
   "activationEvents": [
-    "onLanguage:python"
+    "onLanguage:python",
+    "onLanguage:yaml"
   ],
   "main": "./dist/extension.js",
   "contributes": {

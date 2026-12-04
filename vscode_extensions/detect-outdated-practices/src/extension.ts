@@ -1,8 +1,11 @@
 import * as vscode from 'vscode';
-import { detect } from './detector.mts';
+import { detect, type FileType } from './detector.mts';
 
 // The rules themselves live in detector.mts, shared with the command-line checker (cli.mts), so the
 // editor warnings and `node src/cli.mts <files>` can never disagree about what is outdated.
+
+// File type of each VS Code language the rules check, taken from the editor rather than the file extension.
+const LANGUAGE_FILE_TYPES: Record<string, FileType> = { python: 'python', yaml: 'yaml' };
 
 export function activate(context: vscode.ExtensionContext) {
     console.log('Detect Outdated Practices extension activated.');
@@ -13,8 +16,9 @@ export function activate(context: vscode.ExtensionContext) {
 
     // Function to analyze document and update diagnostics
     function updateDiagnostics(document: vscode.TextDocument) {
-        // Only process Python files
-        if (document.languageId !== 'python') {
+        // Only process Python and YAML files
+        const fileType = LANGUAGE_FILE_TYPES[document.languageId];
+        if (!fileType) {
             return;
         }
         if (!vscode.workspace.workspaceFolders?.[0]) {
@@ -22,7 +26,7 @@ export function activate(context: vscode.ExtensionContext) {
         }
 
         const relativePath = vscode.workspace.asRelativePath(document.uri.fsPath, false);
-        const diagnostics = detect(document.getText(), relativePath).map(finding => {
+        const diagnostics = detect(document.getText(), relativePath, fileType).map(finding => {
             const range = new vscode.Range(
                 new vscode.Position(finding.line, finding.start),
                 new vscode.Position(finding.line, finding.end)

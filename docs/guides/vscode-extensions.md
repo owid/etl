@@ -125,6 +125,7 @@ Catch outdated code patterns as you type with configurable warnings.
 - `geo.harmonize_countries()` → Use `paths.regions.harmonize_names(tb)`
 - `paths.load_dependency()` → Use `paths.load_dataset()` or `paths.load_snapshot()`
 - `if __name__ == "__main__"` in snapshots → Remove this outdated pattern
+- `display.entityAnnotationsMap` in `.meta.yml` files or Python → Use the indicator field `annotations`
 
 !!! note "How it works"
 
