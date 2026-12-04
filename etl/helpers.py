@@ -10,8 +10,6 @@ from functools import cache
 from pathlib import Path
 from typing import Any, Literal
 
-import deprecated
-import pandas as pd
 import structlog
 from owid import catalog
 from owid.catalog import CHANNEL, DatasetMeta, Table
@@ -33,7 +31,7 @@ from etl.grapher.helpers import grapher_checks
 from etl.snapshot import Snapshot, SnapshotMeta
 from etl.viz import Chart, ChartSet
 from etl.viz.chart.core.create import Listable, create_chart
-from etl.viz.explorer import Explorer, ExplorerLegacy, create_explorer_legacy
+from etl.viz.explorer import Explorer
 
 log = structlog.get_logger()
 
@@ -657,7 +655,7 @@ class PathFinder:
         dependency = self._get_attributes_from_step_name(step_name=dependency_step_name)
         if dependency["channel"] == "snapshot":
             dataset = Snapshot(f"{dependency['namespace']}/{dependency['version']}/{dependency['short_name']}")
-        elif (step_type == "viz") and (dependency["channel"] in ("chart", "explorer")):
+        elif (step_type == "viz") and (dependency["channel"] == "chart"):
             viz_path = (
                 paths.VIZ_DIR
                 / dependency["channel"]
@@ -704,12 +702,11 @@ class PathFinder:
         short_name: str | None = None,
         namespace: str | None = None,
         version: str | int | None = None,
-        channel: Literal["chart", "explorer"] = "chart",
     ) -> ChartSet:
         cs = self.load_dependency(
             step_type="viz",
             short_name=short_name or self.short_name,
-            channel=channel,
+            channel="chart",
             namespace=namespace,
             version=version,
         )
@@ -963,49 +960,6 @@ class PathFinder:
             catalog_path_full=catalog_path_full,
             explorer=explorer,
         )
-
-    @deprecated.deprecated(
-        reason="We should slowly migrate to YAML-based explorers, and use `paths.create_explorer` instead."
-    )
-    def create_explorer_legacy(
-        self,
-        config: dict[str, Any],
-        df_graphers: pd.DataFrame,
-        df_columns: pd.DataFrame | None = None,
-        reset: bool = False,
-    ) -> ExplorerLegacy:
-        """NOTE: We should slowly migrate to YAML-based explorers, and use `paths.create_explorer` instead.
-
-        This function is used to create an Explorer object using the legacy configuration.
-
-        To use the new tools, first migrate the explorer to use the new MDIM-based configuration.
-
-        Param `reset` is False by default, because many explorers have manually set map brackets or fields like
-        pickerColumnSlugs. Ideally, everything should be set in ETL.
-        """
-        log.warning(
-            "This function is operative, but relies on legacy configuration. To use latest tools, consider migrating your explorer to use MDIM-based configuration."
-        )
-        # If the name of the explorer is specified in config, take that, otherwise use the step's short_name.
-        # NOTE: This is the expected name of the explorer tsv file.
-        if "name" in config:
-            explorer_name = config["name"]
-        else:
-            explorer_name = self.short_name
-        assert isinstance(explorer_name, str)
-
-        explorer_catalog_path = f"{self.namespace}/{self.version}/{self.short_name}#{explorer_name}"
-
-        explorer = create_explorer_legacy(
-            catalog_path=explorer_catalog_path,
-            config=config,
-            df_graphers=df_graphers,
-            explorer_name=explorer_name,
-            df_columns=df_columns,
-            reset=reset,
-        )
-
-        return explorer
 
     def export_fig(self, fig, filename: str, extensions: list[str], **kwargs) -> None:
         """Export a matplotlib figure to multiple formats.

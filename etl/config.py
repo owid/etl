@@ -671,17 +671,9 @@ class OWIDEnv:
         """Get chart admin url."""
         return f"{self.admin_site}/charts/{chart_id}/edit"
 
-    def explorer_admin_site(self, explorer_slug: str) -> str:
-        """Get explorer admin url."""
-        return f"{self.admin_site}/explorers/{explorer_slug}"
-
     def chart_site(self, slug: str) -> str:
         """Get chart url."""
         return f"{self.site}/grapher/{slug}"
-
-    def explorer_site(self, slug: str) -> str:
-        """Get explorer url."""
-        return f"{self.site}/explorers/{slug}"
 
     def data_page_preview(self, variable_id: str | int) -> str:
         """Get indicator admin url."""

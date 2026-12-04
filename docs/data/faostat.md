@@ -294,6 +294,8 @@ which there is new data (let us call the new dataset version to be created `YYYY
     python etl/scripts/faostat/create_new_steps.py -c grapher
     ```
 
+    This also points the chart steps (`viz://chart/faostat/...`) to the new grapher steps in the dag.
+
 8.  Run the new etl grapher steps, to generate the grapher charts.
 
     ```bash

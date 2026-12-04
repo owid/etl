@@ -92,7 +92,7 @@ sections:
       - title: "Chart"
         alias: chart
         entrypoint: etl_steps/chart.py
-        description: "Charts, multidims, explorers."
+        description: "Charts and multidims."
         icon: ":material/bar_chart:"
         disable:
           "production": True

@@ -11,3 +11,6 @@ steps:
   # archived; last active in e2c57887abcb on 2026-09-07
   export://multidim/dummy/latest/issue_reporting:
     - data://grapher/covid/latest/cases_deaths
+  # archived; last active in d1c8ece83a91 on 2026-12-03
+  data://explorers/dummy/2020-01-01/dummy:
+    - data://garden/dummy/2020-01-01/dummy
