@@ -1,0 +1,57 @@
+chart_config_id: 0191b6c7-5979-74dc-a7fa-7801caa343ca
+grapher_schema: "012"
+slug: share-of-women-homeless-point-in-time-count
+topic_tags:
+  - Homelessness
+dimensions: []
+views:
+  - dimensions: {}
+    indicators:
+      y:
+        - catalogPath: "homelessness#share_of_women_point_in_time_1"
+          display:
+            name: "Living in the streets or public spaces"
+        - catalogPath: "homelessness#share_of_women_point_in_time_2_3"
+          display:
+            name: "Staying in temporary accommodation or shelters"
+        - catalogPath: "homelessness#share_of_women_point_in_time_1_2_3"
+          display:
+            name: "Living in the streets, staying in shelters, and more"
+    config:
+      title: "Reported share of people experiencing homelessness who are women"
+      subtitle: "The data is collected at a single point in time, usually by counting the people living on the street or staying in shelters on a given night. Countries use different definitions and data collection methods, which are harmonized to the extent possible."
+      originUrl: "/homelessness"
+      chartTypes:
+        - "StackedDiscreteBar"
+      variantName: "One-night count"
+      hideTimeline: true
+      addCountryMode: "disabled"
+      baseColorScheme: "OwidCategoricalD"
+      relatedQuestions:
+        - url: "https://ourworldindata.org/grapher/share-of-women-homeless-flow-count"
+          text: "Other countries collect homelessness figures over the course of an entire year."
+      hideTotalValueLabel: true
+      selectedEntityNames:
+        - "Costa Rica"
+        - "Australia"
+        - "Canada"
+        - "Denmark"
+        - "Finland"
+        - "Germany"
+        - "Greece"
+        - "Iceland"
+        - "Japan"
+        - "Mexico"
+        - "Spain"
+        - "South Korea"
+        - "Portugal"
+        - "Poland"
+        - "Norway"
+        - "New Zealand"
+        - "Colombia"
+        - "Estonia"
+        - "Netherlands"
+        - "Slovakia"
+        - "Italy"
+        - "Luxembourg"
+        - "South Africa"
