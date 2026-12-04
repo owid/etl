@@ -247,10 +247,17 @@ def test_data_step_rebuilds_once_when_a_rebuild_entry_lists_it(monkeypatch):
         assert not d.is_dirty()
 
 
-def test_rebuilds_file_lists_only_steps_in_the_dag():
+def test_rebuilds_file_entries_are_valid():
+    text = paths.REBUILDS_FILE.read_text()
+    # YAML keeps only the last of two entries with the same name, so the first one's steps would rebuild again.
+    names = [key.value for key, _ in yaml.compose(text).value]
+    assert len(names) == len(set(names)), "Two rebuild entries have the same name."
     # The complete DAG, with archived steps, since an entry stays in the file after its steps are archived.
     dag = load_dag(paths.DAG_ARCHIVE_FILE)
-    for name, steps in (yaml.safe_load(paths.REBUILDS_FILE.read_text()) or {}).items():
+    for name, steps in yaml.safe_load(text).items():
+        # YAML reads a name that is only a date or a number as a non-string, which breaks the checksum of its steps.
+        assert isinstance(name, str), f"Rebuild entry {name} needs a name that is more than a date or a number."
+        assert isinstance(steps, list) and steps, f"Rebuild entry {name} lists no steps."
         for step in steps:
             # A grapher:// upsert or a snapshot has no checksum of its own that an entry could change.
             assert step.startswith(("data://", "data-private://", "viz://", "export://")), (
