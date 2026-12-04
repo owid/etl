@@ -83,9 +83,9 @@ def get_rebuild_changed_steps(files_changed: dict[str, dict[str, str]]) -> set[s
     status = file_status.get("status") if isinstance(file_status, dict) else file_status
     if status in (None, "D"):
         return set()
-    current = yaml.safe_load(REBUILDS_FILE.read_text()).get("rebuilds") or {}
+    current = yaml.safe_load(REBUILDS_FILE.read_text()) or {}
     base_text = get_file_at_merge_base(file_path)
-    base = (yaml.safe_load(base_text).get("rebuilds") or {}) if base_text else {}
+    base = (yaml.safe_load(base_text) or {}) if base_text else {}
     changed_steps: set[str] = set()
     for name in set(current) | set(base):
         changed_steps |= set(current.get(name) or []) ^ set(base.get(name) or [])
