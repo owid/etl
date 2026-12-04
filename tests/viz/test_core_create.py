@@ -1,7 +1,7 @@
 """Tests for etl.viz.chart.core.create module.
 
 This module tests the main chart creation function that combines
-various chart utilities to create complete charts and explorers
+various chart utilities to create complete charts
 from configurations and optional table data.
 """
 
@@ -22,7 +22,6 @@ from etl.viz.chart.core.create import (
 )
 from etl.viz.chart.model.core import Chart
 from etl.viz.chart.model.dimension import Dimension, DimensionChoice
-from etl.viz.explorer import Explorer
 
 
 def create_test_config():
@@ -39,13 +38,6 @@ def create_test_config():
         ],
         "views": [{"dimensions": {"country": "usa"}, "indicators": {"y": [{"catalogPath": "test#indicator1"}]}}],
     }
-
-
-def create_test_explorer_config():
-    """Create a basic test configuration for explorers."""
-    config = create_test_config()
-    config["config"] = {"hasMapTab": True, "chartTypes": ["LineChart", "DiscreteBar"]}
-    return config
 
 
 def create_test_table():
@@ -185,30 +177,6 @@ class TestCreateChart:
                         mock_create.assert_called_once()
 
                         assert result == mock_chart
-
-    def test_create_chart_explorer_mode(self):
-        """Test chart creation in explorer mode."""
-        config = create_test_explorer_config()
-        dependencies = {"test#indicator1"}
-        catalog_path = "test/latest/data#table"
-
-        with patch("etl.viz.chart.core.create.create_chart_from_config") as mock_create:
-            mock_explorer = Mock(spec=Explorer)
-            mock_create.return_value = mock_explorer
-
-            result = create_chart_single_table(
-                config_yaml=config, dependencies=dependencies, catalog_path=catalog_path, explorer=True
-            )
-
-            # Verify explorer-specific call
-            mock_create.assert_called_once_with(
-                config=config,
-                dependencies=dependencies,
-                catalog_path=catalog_path,
-                validate_schema=False,
-                explorer=True,
-            )
-            assert result == mock_explorer
 
     def test_create_chart_with_choice_renames_dict(self):
         """Test chart creation with choice renaming using dictionary."""
@@ -781,7 +749,6 @@ class TestCreateChartMultipleTables:
                 assert call_kwargs["charts"] == [mock_chart_1, mock_chart_2]
                 assert call_kwargs["catalog_path"] == catalog_path
                 assert call_kwargs["config"] == config
-                assert call_kwargs["is_explorer"] is False
 
                 assert result == mock_final_chart
 
@@ -913,45 +880,6 @@ class TestCreateChartMultipleTables:
                     assert call[1]["common_view_config"] == single_common_view_config
 
                 assert result == mock_final_chart
-
-    def test_create_chart_multiple_tables_explorer_mode(self):
-        """Test chart creation with multiple tables in explorer mode."""
-        config = create_test_explorer_config()
-        dependencies = {"test#indicator1", "test#indicator2"}
-        catalog_path = "test/latest/data#table"
-        tables = create_multiple_test_tables()
-
-        with patch("etl.viz.chart.core.create.create_chart_single_table") as mock_single:
-            with patch("etl.viz.chart.core.create.combine_charts") as mock_combine:
-                mock_explorer_1 = Mock(spec=Explorer)
-                mock_explorer_2 = Mock(spec=Explorer)
-                mock_single.side_effect = [mock_explorer_1, mock_explorer_2]
-
-                mock_final_explorer = Mock(spec=Explorer)
-                mock_combine.return_value = mock_final_explorer
-
-                result = create_chart(
-                    config_yaml=config,
-                    dependencies=dependencies,
-                    catalog_path=catalog_path,
-                    tb=tables,
-                    explorer=True,
-                )
-
-                # Verify explorer flag was passed to all calls
-                assert mock_single.call_count == 2
-                for call in mock_single.call_args_list:
-                    assert call[1]["explorer"] is True
-
-                # Verify combine_charts was called with explorer flag
-                mock_combine.assert_called_once()
-                call_kwargs = mock_combine.call_args[1]
-                assert call_kwargs["charts"] == [mock_explorer_1, mock_explorer_2]
-                assert call_kwargs["catalog_path"] == catalog_path
-                assert call_kwargs["config"] == config
-                assert call_kwargs["is_explorer"] is True
-
-                assert result == mock_final_explorer
 
     def test_create_chart_multiple_tables_mismatched_list_length(self):
         """Test that mismatched list lengths raise ValueError."""

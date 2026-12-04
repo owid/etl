@@ -40,7 +40,7 @@ def prune_dict(d: dict) -> dict:
     return out
 
 
-# explorer.core, model.core, model.dimensions, model.view
+# model.core, model.dimensions, model.view
 def pruned_json(cls: T) -> T:
     orig = cls.to_dict  # ty: ignore
 

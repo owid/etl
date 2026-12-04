@@ -6,19 +6,12 @@ Works similarly to a Dataset (from owid.catalog), which holds Tables.
 from pathlib import Path
 
 from etl.viz.chart.model.core import Chart
-from etl.viz.explorer.core import Explorer
 
 
 class ChartSet:
     def __init__(self, path: Path):
         self.path = path
         self.charts = self._build_dictionary()
-        # Pick the concrete subclass to instantiate. The viz directory layout
-        # encodes the chart type: `viz/explorer/...` → Explorer,
-        # `viz/chart/...` → Chart. Without this dispatch,
-        # `Chart.load` on an Explorer config raises on the missing `title`
-        # field (which Explorer.from_dict defaults to `{}`).
-        self._cls: type[Chart] = Explorer if "explorer" in path.parts else Chart
 
     def _build_dictionary(self) -> dict[str, Path]:
         dix = {}
@@ -38,7 +31,7 @@ class ChartSet:
         # Read MDIM
         path = self.charts[name]
         try:
-            c = self._cls.load(str(path))
+            c = Chart.load(str(path))
         except TypeError as e:
             # This is a workaround for the TypeError that occurs when loading the config file.
             raise TypeError(

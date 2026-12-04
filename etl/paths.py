@@ -28,7 +28,6 @@ EXPORT_DIR = BASE_DIR / "export"
 # Viz folder (local outputs of viz:// steps)
 VIZ_DIR = BASE_DIR / "viz"
 VIZ_CHART_DIR = VIZ_DIR / "chart"
-VIZ_EXPLORER_DIR = VIZ_DIR / "explorer"
 
 # Snapshots
 SNAPSHOTS_DIR = BASE_DIR / "snapshots"

@@ -1,7 +1,7 @@
 """Charts and multidims: the model, and the functions that build one from a config and dimensional tables.
 
 Import order inside this package: `model`, `utils` and `exceptions` are leaves; `core` may import
-anything, including `etl.viz.explorer`.
+anything.
 """
 
 from etl.viz.chart.core.chart_set import ChartSet
