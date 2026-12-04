@@ -20,7 +20,7 @@ views:
       note: "Other countries collect data [only for some forms of homelessness](https://ourworldindata.org/grapher/share-of-women-homeless-point-in-time-count) or [over the course of an entire year](https://ourworldindata.org/grapher/share-of-women-homeless-flow-count)."
       title: "Homelessness by gender"
       sortBy: "column"
-      subtitle: "The data is collected at a single point in time, by counting the people living on the street or staying in shelters on one night of the year. Countries use different definitions and data collection methods and are harmonized to the extent possible."
+      subtitle: "The data is collected at a single point in time, usually by counting the people living on the street or staying in shelters on a given night. Countries use different definitions and data collection methods, which are harmonized to the extent possible."
       originUrl: "/homelessness"
       chartTypes:
         - "StackedDiscreteBar"

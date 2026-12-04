@@ -17,7 +17,7 @@ views:
             name: "Staying in temporary accommodation or shelters"
     config:
       title: "Homelessness rate"
-      subtitle: "Population reported as experiencing homelessness over the course of the year per 100,000 people. The data is collected by counting the people who at any point lived on the street or stayed in a shelter. Countries use different definitions and data collection methods and are harmonized to the extent possible."
+      subtitle: "Population reported as experiencing homelessness over the course of the year per 100,000 people. The data is collected by counting the people who at any point lived on the street or stayed in a shelter. Countries use different definitions and data collection methods, which are harmonized to the extent possible."
       originUrl: "/homelessness"
       chartTypes:
         - "StackedDiscreteBar"

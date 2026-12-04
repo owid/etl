@@ -24,7 +24,7 @@ views:
       note: "Data for the United Kingdom only considers England. Its figures for people in emergency or temporary accommodation count households instead of individuals."
       title: "Homelessness rate"
       minTime: "latest"
-      subtitle: "Population reported as experiencing homelessness at a single point in time per 100,000 people. The data is collected by counting the people living on the street or staying in shelters on one night of the year. Countries use different definitions and data collection methods and are harmonized to the extent possible."
+      subtitle: "Population reported as experiencing homelessness at a single point in time, per 100,000 people. The data usually comes from counting the people living on the street or staying in shelters on a given night. Countries use different definitions and data collection methods, which are harmonized to the extent possible."
       originUrl: "/homelessness"
       chartTypes:
         - "StackedDiscreteBar"

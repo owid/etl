@@ -170,7 +170,7 @@ definitions:
   description_short_ethos_1_2_3: Includes people living in the streets or other public spaces, staying in emergency shelters, or living in accommodation for the homeless.
   description_short_broad_women: Includes countries whose count covers more than only people living rough or only people in shelters.
 
-  description_short_point_in_time: The data is collected at a single point in time, usually by counting the people living on the street or staying in shelters on one night of the year.
+  description_short_point_in_time: The data is collected at a single point in time, usually by counting the people living on the street or staying in shelters on a given night.
   description_short_flow: The data is collected over a period of time, for example by counting everyone who stayed in a shelter at any point during the year.
 
   description_short_share: Each country's own estimate of the number of people experiencing homelessness, as a share of its population. Countries use different definitions and data collection methods, so the shares can't be directly compared between countries.
