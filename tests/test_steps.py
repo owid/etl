@@ -21,9 +21,11 @@ from unittest.mock import patch
 import pandas as pd
 import pytest
 import requests
+import yaml
 from owid.catalog import Dataset
 
 from etl import paths
+from etl.dag_helpers import load_dag
 from etl.steps import (
     DataStep,
     DataStepPrivate,
@@ -225,6 +227,36 @@ def test_data_step_becomes_dirty_when_pandas_version_changes():
 
     finally:
         pd.__version__ = pandas_version
+
+
+def test_data_step_rebuilds_once_when_a_rebuild_entry_lists_it(monkeypatch):
+    with temporary_step() as step_name:
+        _create_mock_py_file(step_name)
+        d = DataStep(step_name, [])
+        d.run()
+        assert not d.is_dirty()
+
+        # An entry that lists another step leaves this one as it is.
+        monkeypatch.setattr("etl.steps.rebuilds_by_step", lambda: {"data://garden/other/2026-01-01/other": ["entry"]})
+        assert not d.is_dirty()
+
+        # An entry that lists it makes it rebuild, and only once.
+        monkeypatch.setattr("etl.steps.rebuilds_by_step", lambda: {str(d): ["entry"]})
+        assert d.is_dirty()
+        d.run()
+        assert not d.is_dirty()
+
+
+def test_rebuilds_file_lists_only_steps_in_the_dag():
+    # The complete DAG, with archived steps, since an entry stays in the file after its steps are archived.
+    dag = load_dag(paths.DAG_ARCHIVE_FILE)
+    for name, steps in (yaml.safe_load(paths.REBUILDS_FILE.read_text()) or {}).items():
+        for step in steps:
+            # A grapher:// upsert or a snapshot has no checksum of its own that an entry could change.
+            assert step.startswith(("data://", "data-private://", "viz://", "export://")), (
+                f"Rebuild entry {name} lists {step}, which it can't rebuild."
+            )
+            assert step in dag, f"Rebuild entry {name} lists {step}, which is not in the DAG."
 
 
 @contextmanager
