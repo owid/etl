@@ -1359,6 +1359,8 @@ tables:
           title_public: Legislative Corruption Score
           grapher_config:
             <<: *gconfig_multi_w_regions
+            hasMapTab: true
+            tab: map
             subtitle: |-
               {definitions.grapher_configs.subtitle_vdem}. Expert estimates of the extent to which members of the legislature abuse their position for financial gain, such as bribes, government contracts, future employment, or stealing from the state. Higher scores mean less corruption.
             map:
@@ -1574,6 +1576,8 @@ tables:
           title_public: Judicial Corruption Score
           grapher_config:
             <<: *gconfig_multi_w_regions
+            hasMapTab: true
+            tab: map
             subtitle: |-
               {definitions.grapher_configs.subtitle_vdem}. Expert estimates of how often individuals or businesses make undocumented extra payments or bribes to obtain a favorable judicial decision, or speed up or delay the process. Higher scores mean less corruption.
             map:
@@ -1604,6 +1608,8 @@ tables:
           title_public: Rigorous and impartial public administration
           grapher_config:
             <<: *gconfig_multi_w_regions
+            hasMapTab: true
+            tab: map
             subtitle: |-
               {definitions.grapher_configs.subtitle_vdem}. Expert estimates of the extent to which public officials follow the law and show no favoritism or discrimination. Higher scores mean more rigor and impartiality.
             map:
@@ -1650,6 +1656,8 @@ tables:
           title_public: Equality of civil liberties across social groups
           grapher_config:
             <<: *gconfig_multi_w_regions
+            hasMapTab: true
+            tab: map
             subtitle: |-
               {definitions.grapher_configs.subtitle_vdem}. Expert estimates of the extent to which social groups — defined by language, ethnicity, religion, race, region, and/or caste — are free from forced labor, have property rights and access to the justice system, and enjoy freedom of movement. Higher scores mean more equality.
             map:
@@ -1693,6 +1701,8 @@ tables:
           title_public: Domestic policymaking free from foreign influence
           grapher_config:
             <<: *gconfig_multi_w_regions
+            hasMapTab: true
+            tab: map
             subtitle: |-
               Expert estimates by [V-Dem](#dod:v-dem). International treaties, organizations, and confederations not considered if the state negotiated its entry and is free to exit. International market forces and transnational corporations not considered. Higher scores mean more freedom.
             map:
@@ -1732,8 +1742,10 @@ tables:
           title_public: Foreign policymaking free from foreign influence
           grapher_config:
             <<: *gconfig_multi_w_regions
+            hasMapTab: true
+            tab: map
             subtitle: |-
-              Expert estimates by [V-Dem](#dod:v-dem). International treaties, organizations, and confederations not considered if the state negotiated its entry and is free to exit. International market forces and transnational corporations not considered. Higher scores mean more freedom.
+              Expert estimates by [V-Dem](#dod:v-dem). International treaties, organizations, and confederations not considered if the state negotiated its entry and is free to exit. Higher scores mean more freedom.
             map:
               colorScale: &colorscale_int_auton_vdem
                 baseColorScheme: RdYlBu
@@ -1787,6 +1799,8 @@ tables:
           title_public: Equality of political power across social groups
           grapher_config:
             <<: *gconfig_multi_w_regions
+            hasMapTab: true
+            tab: map
             subtitle: |-
               {definitions.grapher_configs.subtitle_vdem}. Expert estimates of the extent to which social groups — defined by language, ethnicity, religion, race, region, and/or caste — are irrelevant to politics, or have similar political power. Higher scores mean more equality.
             map:
@@ -2661,6 +2675,8 @@ tables:
           title_public: Political polarization score
           grapher_config:
             <<: *gconfig_multi_w_regions
+            hasMapTab: true
+            tab: map
             subtitle: |-
               {definitions.grapher_configs.subtitle_vdem}. Expert estimates of the extent to which society is divided into hostile political camps, and political differences undermine social relationships and discourage interaction across ideological lines. Higher scores indicate more polarization.
             map:
@@ -2785,6 +2801,8 @@ tables:
           title_public: Media Corruption Score
           grapher_config:
             <<: *gconfig_multi_w_regions
+            hasMapTab: true
+            tab: map
             subtitle: |-
               {definitions.grapher_configs.subtitle_vdem}. Expert estimates of the extent to which journalists, publishers, and broadcasters accept payments to modify news content and go unpunished. Higher scores mean less corruption.
             map:
