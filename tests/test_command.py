@@ -143,12 +143,11 @@ def test_exec_graph_parallel_does_not_exit_silently_on_system_exit(capsys):
 
 def test_construct_full_dag():
     """Test construct_full_dag function covers grapher step generation and viz step handling."""
-    # Test DAG with data://grapher step, and chart and explorer steps
+    # Test DAG with data://grapher step, and viz steps
     dag = {
         "data://meadow/happiness/2023-01-01/happiness": {"snapshot://meadow/happiness/2023-01-01/happiness"},
         "data://garden/happiness/2023-01-01/happiness": {"data://meadow/happiness/2023-01-01/happiness"},
         "data://grapher/happiness/2023-01-01/happiness": {"data://garden/happiness/2023-01-01/happiness"},
-        "viz://explorer/happiness/latest/happiness": {"data://grapher/happiness/2023-01-01/happiness"},
         "viz://chart/happiness/latest/happiness": {"data://grapher/happiness/2023-01-01/happiness"},
         "viz://bespoke/happiness/latest/happiness": {"data://grapher/happiness/2023-01-01/happiness"},
         "viz://static/happiness/2023-01-01/happiness": {"data://grapher/happiness/2023-01-01/happiness"},
@@ -164,7 +163,6 @@ def test_construct_full_dag():
     assert full_dag[expected_grapher_step] == {"data://grapher/happiness/2023-01-01/happiness"}
 
     # Check that the dependencies of steps writing to the grapher DB were updated to include the grapher step
-    assert expected_grapher_step in full_dag["viz://explorer/happiness/latest/happiness"]
     assert expected_grapher_step in full_dag["viz://chart/happiness/latest/happiness"]
     assert expected_grapher_step in full_dag["viz://bespoke/happiness/latest/happiness"]
     assert expected_grapher_step in full_dag["viz://static/happiness/2023-01-01/happiness"]
@@ -183,10 +181,6 @@ def test_construct_subdag():
         "data://garden/happiness/2023-01-01/happiness": {"data://meadow/happiness/2023-01-01/happiness"},
         "data://grapher/happiness/2023-01-01/happiness": {"data://garden/happiness/2023-01-01/happiness"},
         "grapher://grapher/happiness/2023-01-01/happiness": {"data://grapher/happiness/2023-01-01/happiness"},
-        "viz://explorer/happiness/latest/happiness": {
-            "data://grapher/happiness/2023-01-01/happiness",
-            "grapher://grapher/happiness/2023-01-01/happiness",
-        },
         "viz://chart/happiness/latest/happiness": {
             "data://grapher/happiness/2023-01-01/happiness",
             "grapher://grapher/happiness/2023-01-01/happiness",
@@ -227,7 +221,7 @@ def test_construct_subdag():
 
     # --grapher runs the steps writing to the grapher DB: grapher:// upserts and every viz:// step
     subdag = cmd.construct_subdag(full_dag, includes=["happiness"], grapher=True)
-    for channel in ["chart", "explorer", "bespoke"]:
+    for channel in ["chart", "bespoke"]:
         assert f"viz://{channel}/happiness/latest/happiness" in subdag
     assert "viz://static/happiness/2023-01-01/happiness" in subdag
     assert "grapher://grapher/happiness/2023-01-01/happiness" in subdag

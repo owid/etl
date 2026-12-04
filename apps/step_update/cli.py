@@ -294,7 +294,6 @@ class StepUpdater:
             "s3",
             "github",
             "chart",
-            "explorer",
             "static",
             "bespoke",
         ]:

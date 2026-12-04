@@ -80,7 +80,7 @@ def get_directly_changed_export_uris(files_changed: dict[str, dict[str, str]]) -
 
     Only recipes edited here — not the ones :func:`get_all_changed_catalog_paths` reaches downstream
     from a changed data step. Callers asking "did this branch author this product's config?" need the
-    distinction: a single garden metadata edit expands into every MDim and explorer downstream of it,
+    distinction: a single garden metadata edit expands into every MDim downstream of it,
     and nobody here wrote any of their configs.
     """
     uris: list[str] = []
@@ -131,12 +131,12 @@ def get_all_changed_catalog_paths(files_changed: dict[str, dict[str, str]], incl
     """Get all changed steps and their downstream dependencies.
 
     :param include_export: If True, also return downstream viz and export steps (e.g. chart,
-        explorer, bespoke recipes) with their full ``viz://`` / ``export://`` URI. These have no
+        bespoke recipes) with their full ``viz://`` / ``export://`` URI. These have no
         data:// catalogPath, so they're excluded by default (chart-diff/datadiff only care about
         data steps).
     """
     dataset_catalog_paths = []
-    # Directly-changed viz/export steps (e.g. a modified chart or explorer recipe). These live under
+    # Directly-changed viz/export steps (e.g. a modified chart recipe). These live under
     # etl/steps/viz/ or etl/steps/export/, not etl/steps/data/, so they aren't data catalog paths; we
     # keep their full URI and add them to the result when include_export is set.
     changed_export_uris = get_directly_changed_export_uris(files_changed)

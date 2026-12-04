@@ -133,8 +133,8 @@ def test_PathFinder_viz_step_names():
     assert pf._create_current_step_name() == "export://github/co2_data/latest/owid_co2"
     assert pf.dest_dir == paths.EXPORT_DIR / "github/co2_data/latest/owid_co2"
 
-    assert PathFinder._get_attributes_from_step_name("viz://explorer/who/latest/influenza") == {
-        "channel": "explorer",
+    assert PathFinder._get_attributes_from_step_name("viz://chart/who/latest/influenza") == {
+        "channel": "chart",
         "namespace": "who",
         "version": "latest",
         "short_name": "influenza",
@@ -143,9 +143,9 @@ def test_PathFinder_viz_step_names():
     # A dependency step name for a chart is built as a `viz://` step.
     assert (
         PathFinder.create_step_name(
-            short_name="conflict_data_source", channel="explorer", namespace="war", version="latest", step_type="viz"
+            short_name="conflict_data_source", channel="chart", namespace="war", version="latest", step_type="viz"
         )
-        == "viz://explorer/war/latest/conflict_data_source"
+        == "viz://chart/war/latest/conflict_data_source"
     )
 
 

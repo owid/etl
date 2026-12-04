@@ -1337,7 +1337,6 @@ class VizStep(ExportStep):
     A step which produces a visualization. Its channel says which kind:
 
     - `viz://chart/...`: a chart or an MDIM (a chart is an MDIM with `dimensions: []`), upserted to the grapher DB.
-    - `viz://explorer/...`: an explorer, upserted to the grapher DB.
     - `viz://static/...`: a static image (PNG/SVG), written next to the recipe.
     - `viz://bespoke/...`: a bespoke interactive visualization, whose data feed is uploaded to R2.
 
@@ -1358,7 +1357,7 @@ class VizStep(ExportStep):
 
     @property
     def _publish_target(self) -> str | None:
-        if self.channel in ("chart", "explorer"):
+        if self.channel == "chart":
             return f"{_this_machine_or(config.DB_HOST)}:{config.DB_PORT}/{config.DB_NAME}"
         if self.channel == "bespoke":
             # The feed's R2 folder, see `etl.viz.bespoke.feed_location`.
@@ -1373,7 +1372,7 @@ class VizStep(ExportStep):
     def _publish(self) -> None:
         """Sync a bespoke feed to the environment's R2 path.
 
-        Chart and explorer steps publish from inside their recipe (`chart.save()` upserts to the
+        Chart steps publish from inside their recipe (`chart.save()` upserts to the
         grapher DB) and static steps only ever write local files. A bespoke step just writes JSON
         into its output folder, and the framework ships it -- see `etl.viz.bespoke`.
         """

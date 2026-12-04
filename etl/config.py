@@ -274,7 +274,7 @@ FORCE_UPLOAD: bool = False
 # Write permissions, set by `etlr` from its --grapher / --export flags (see `etl.command.main`, which
 # `etl browser` and fasttrack call directly, so they get the same gating).
 # A step whose destination is gated builds its output locally and skips the upsert/upload when its
-# permission is off: chart, explorer and bespoke steps under GRAPHER_ENABLED, export:// steps under
+# permission is off: chart and bespoke steps under GRAPHER_ENABLED, export:// steps under
 # EXPORT_ENABLED. Outside `etlr` (a notebook calling `chart.save()`, a step module run directly)
 # nothing is gated, hence the defaults. `etlr` also exports them to the environment so that a step
 # run in a subprocess sees the same permissions.

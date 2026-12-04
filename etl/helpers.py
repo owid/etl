@@ -31,7 +31,6 @@ from etl.grapher.helpers import grapher_checks
 from etl.snapshot import Snapshot, SnapshotMeta
 from etl.viz import Chart, ChartSet
 from etl.viz.chart.core.create import Listable, create_chart
-from etl.viz.explorer import Explorer
 
 log = structlog.get_logger()
 
@@ -400,7 +399,7 @@ class PathFinder:
 
     @property
     def config_path(self) -> Path:
-        """Config file. Used in `viz://chart` and `viz://explorer` ETL steps."""
+        """Config file. Used in `viz://chart` ETL steps."""
         return self.directory / (self.short_name + ".config.yml")
 
     @property
@@ -883,69 +882,6 @@ class PathFinder:
         -----
         When `tb` is a list of tables, the parameters `indicator_names`, `dimensions`, `common_view_config`, and `choice_renames` can also be lists where each element corresponds to a table in `tb`. List lengths must match `tb` length. If these parameters are not lists, the same value is applied to all tables.
         """
-        return self._create_viz(
-            config=config,
-            short_name=short_name,
-            tb=tb,
-            indicator_names=indicator_names,
-            dimensions=dimensions,
-            common_view_config=common_view_config,
-            indicators_slug=indicators_slug,
-            indicator_as_dimension=indicator_as_dimension,
-            choice_renames=choice_renames,
-            catalog_path_full=catalog_path_full,
-            explorer=False,
-        )
-
-    def create_explorer(
-        self,
-        config: dict[str, Any],
-        short_name: str | None = None,
-        tb: list[Table] | Table | None = None,
-        indicator_names: Listable[list[str] | None] | str = None,
-        dimensions: Listable[list[str] | dict[str, list[str] | str] | None] = None,
-        common_view_config: Listable[dict[str, Any] | None] = None,
-        indicators_slug: str | None = None,
-        indicator_as_dimension: bool = False,
-        choice_renames: Listable[dict[str, dict[str, str] | Callable] | None] = None,
-        catalog_path_full: bool = False,
-    ) -> Explorer:
-        """Create an explorer with the given configuration and data.
-
-        Explorers are built on the chart model, so the parameters are those of `create_chart`
-        (see its docstring). The result is an `Explorer`, whose `.save()` upserts it to the
-        grapher DB as an explorer.
-        """
-        explorer = self._create_viz(
-            config=config,
-            short_name=short_name,
-            tb=tb,
-            indicator_names=indicator_names,
-            dimensions=dimensions,
-            common_view_config=common_view_config,
-            indicators_slug=indicators_slug,
-            indicator_as_dimension=indicator_as_dimension,
-            choice_renames=choice_renames,
-            catalog_path_full=catalog_path_full,
-            explorer=True,
-        )
-        assert isinstance(explorer, Explorer)
-        return explorer
-
-    def _create_viz(
-        self,
-        config: dict[str, Any],
-        short_name: str | None,
-        tb: list[Table] | Table | None,
-        indicator_names: Listable[list[str] | None] | str,
-        dimensions: Listable[list[str] | dict[str, list[str] | str] | None],
-        common_view_config: Listable[dict[str, Any] | None],
-        indicators_slug: str | None,
-        indicator_as_dimension: bool,
-        choice_renames: Listable[dict[str, dict[str, str] | Callable] | None],
-        catalog_path_full: bool,
-        explorer: bool,
-    ) -> Chart:
         return create_chart(
             config_yaml=config,
             dependencies=self.dependencies,
@@ -958,7 +894,6 @@ class PathFinder:
             indicator_as_dimension=indicator_as_dimension,
             choice_renames=choice_renames,
             catalog_path_full=catalog_path_full,
-            explorer=explorer,
         )
 
     def export_fig(self, fig, filename: str, extensions: list[str], **kwargs) -> None:

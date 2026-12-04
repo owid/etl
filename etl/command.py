@@ -375,7 +375,7 @@ def _modified_steps(
     result is narrowed to changed paths that also match one of those patterns.
 
     Viz and export steps (e.g. `viz://chart/...`) are included too, so `--modified` can pick the
-    multidims/explorers a branch affects via their upstream data steps. Data steps are returned
+    multidims a branch affects via their upstream data steps. Data steps are returned
     URI-less (e.g. "garden/foo/bar"); viz/export steps keep their full URI so `viz://...` patterns
     match them.
 

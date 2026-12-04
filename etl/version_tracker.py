@@ -545,7 +545,7 @@ class VersionTracker:
         ]
         # Add a column with the number of dependencies from the explorer(s) and external channels.
         steps_active_df["external_usages"] = [
-            [usage for usage in usages if steps_dict[usage]["channel"] in ["explorers", "explorer", "external"]]
+            [usage for usage in usages if steps_dict[usage]["channel"] in ["explorers", "external"]]
             for usages in steps_active_df["all_active_usages"]
         ]
         # Add a column with the total number of external usages.
@@ -584,7 +584,7 @@ class VersionTracker:
         ] = UpdateState.UNUSED.value
 
         # All explorer and external steps should be considered up to date.
-        steps_active_df.loc[steps_active_df["channel"].isin(["explorers", "explorer", "external"]), "update_state"] = (
+        steps_active_df.loc[steps_active_df["channel"].isin(["explorers", "external"]), "update_state"] = (
             UpdateState.UP_TO_DATE.value
         )
 
