@@ -14,7 +14,7 @@ Adding and updating datasets in ETL is part of our routinary work. To this end, 
 graph LR
     A["<a href='#create-environment'><b>Create environment</b></a><br>Create PR, staging server"]
     A --> B["<a href='#data-work'><b>Data work</b></a><br>Add or update data in ETL<br><ul><li value='2.1.'><a href='add-data'><b>Add data</b></a></li><li><a href='update-data'><b>Update data</b></a></li></ul>"]
-    B --> C["<a href='#update-charts'><b>Update charts</b></a><br>Charts, Explorers, MDIMs"]
+    B --> C["<a href='#update-charts'><b>Update charts</b></a><br>Charts, MDIMs"]
     C --> D["<a href='#migrate-changes'><b>Migrate changes to prod</b></a><br>Merge your PR into master"]
 
     style A text-align:left;
@@ -57,7 +57,7 @@ The first question you have to ask yourself is whether you want to add a new dat
 ## Update charts
 Once you have the data ready in the database, you can now [**update any chart**](update-charts) (or create new ones).
 
-Here, you can also decide whether you want to create or update an Explorer or an MDIM with the new data. This is done with [**viz steps**](export-data.md).
+Here, you can also decide whether you want to create or update an MDIM with the new data. This is done with [**viz steps**](export-data.md).
 
 ## Migrate changes
 

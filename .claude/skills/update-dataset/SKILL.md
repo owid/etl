@@ -705,15 +705,12 @@ For the **long-format with dimensions** sub-case specifically (e.g. one row per 
      .venv/bin/etl chart-pull --dataset <namespace>/<short_name> --env <production env file> --apply
      ```
      Read production (`--env` with a production env file, or `ENV_FILE_PROD`): without it the command falls back to `staging-site-master`, which can lag production by hours. Fold whatever it pulls into this PR, and list it per chart in the PR description. Judge every field it reports as replacing an ETL value, as the skill describes. After the chart steps are pushed to staging, re-run it with `--env <branch>` (no `--apply`): every chart must report `in sync`. A `stale variable pins` finding means the admin layer still names the old variable ids. The YAML already points at the new ones, so clear the pinned fields in the branch's staging admin, as the skill describes.
-   - **The auto-upgrader only remaps grapher charts — NOT ETL-defined explorers or MDims.** Explorers (`viz://explorer/...`) and multidims (`viz://chart/...`) reference indicators by catalog path and are rebuilt by running their **viz steps**, which the indicator-upgrader never touches. If the dataset has any (check the DAG: `rg "viz://(explorer|chart)/.*/<short_name>" dag/ -g "*.yml"`), they'll still point at the **old** variables on staging until you re-run them:
+   - **The auto-upgrader only remaps grapher charts — NOT ETL-defined MDims.** Multidims (`viz://chart/...`) reference indicators by catalog path and are rebuilt by running their **viz steps**, which the indicator-upgrader never touches. If the dataset has any (check the DAG: `rg "viz://chart/.*/<short_name>" dag/ -g "*.yml"`), they'll still point at the **old** variables on staging until you re-run them:
      ```bash
-     STAGING=<branch> .venv/bin/etlr viz://explorer/<ns>/latest/<short> viz://chart/<ns>/latest/<short> ... --grapher
+     STAGING=<branch> .venv/bin/etlr viz://chart/<ns>/latest/<short> ... --grapher
      ```
-     Verify none still reference the old version (both queries should return empty):
+     Verify none still reference the old version (the query should return empty):
      ```bash
-     # explorers
-     mysql -h "staging-site-<branch>" -u owid -P 3306 -D owid -e "SELECT DISTINCT ev.explorerSlug FROM explorer_variables ev JOIN variables v ON ev.variableId=v.id WHERE v.catalogPath LIKE '%<ns>/<old_version>%'"
-     # mdims
      mysql -h "staging-site-<branch>" -u owid -P 3306 -D owid -e "SELECT DISTINCT mdp.slug FROM multi_dim_x_chart_configs mx JOIN variables v ON mx.variableId=v.id JOIN multi_dim_data_pages mdp ON mdp.id=mx.multiDimId WHERE v.catalogPath LIKE '%<ns>/<old_version>%'"
      ```
    - **Also verify narrative charts.** Narrative-chart configs can pin a `variableId` in their own patch (not inherited from the parent chart), and that id can date from a version *older* than the one this update started from — left stale by a previous cycle. The auto-upgrader only carries `old_version → new_version` mappings, so it can never remap those, and the `chart_dimensions` count above can't catch them either: narrative-chart variable ids live only inside `chart_configs`. The upgrader **warns** about this case ("was NOT remapped: it pins indicators from a version of the upgraded dataset that the mapping does not cover") — watch its output for that warning. But the upgrader only visits narrative charts whose **parent chart was affected** by the mapping; a stale narrative chart whose parent no longer uses any mapped indicator is never visited and stays silent. So always run this catch-all scan over all narrative-chart configs:

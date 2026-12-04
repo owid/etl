@@ -35,7 +35,6 @@ This guide explains the general workflow to update a dataset that already exists
     - **Publish your work**: Once approved, merge the PR.
     - **After publishing**:
           - Archive old grapher dataset(s) in Admin.
-          - Pull changes to explorers in Admin (if applicable).
           - Announce your update.
 
 !!! tip "[Try AI-powered workflow](ai-workflow/)! (experimental)"
