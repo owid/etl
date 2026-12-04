@@ -165,8 +165,8 @@ class CountryRegionMapper:
         aliases: dict[str, str] = {}
         valid_names: set[str] = set()
         for row in rc_df.itertuples():
-            name = str(row.name)  # ty: ignore[unresolved-attribute]
-            code = str(row.Index)  # ty: ignore[unresolved-attribute]
+            name = str(row.name)  # ty: ignore[missing-attribute]
+            code = str(row.Index)  # ty: ignore[missing-attribute]
             valid_names.add(name)
             aliases[name.lower()] = name
             if code in aliases_s.index:

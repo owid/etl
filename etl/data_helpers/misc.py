@@ -212,7 +212,7 @@ def expand_time_column(
         if single_dimension:
             # For some countries we have population data only on certain years, e.g. 1900, 1910, etc.
             # Optionally fill missing years linearly.
-            entities_in_data = df[dimension_col].unique()  # ty: ignore[call-non-callable]
+            entities_in_data = df[dimension_col].unique()  # ty: ignore[not-callable]
             iterables = [entities_in_data, date_values]
             names = [dimension_col, time_col]
         else:
@@ -965,7 +965,7 @@ def _extract_metadata_rows(metadata_obj, included_fields: set) -> list[list[str]
             continue
 
         # Get display name
-        display_name = GSHEET_EXPORT_CONFIG["FIELD_DISPLAY_NAMES"].get(key, key)  # ty: ignore[unresolved-attribute]
+        display_name = GSHEET_EXPORT_CONFIG["FIELD_DISPLAY_NAMES"].get(key, key)  # ty: ignore[missing-union-attribute]
 
         if isinstance(value, list):
             # Handle special case for origins - extract attributes for each

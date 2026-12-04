@@ -387,7 +387,7 @@ commands_subgroups = {
     f"etl {alias}": [
         {
             "name": "Commands",
-            "commands": list(subgroup["commands"].keys()),  # ty: ignore[unresolved-attribute]
+            "commands": list(subgroup["commands"].keys()),  # ty: ignore[missing-union-attribute]
         }
     ]
     for alias, subgroup in SUBGROUPS.items()

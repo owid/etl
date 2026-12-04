@@ -42,7 +42,7 @@ class Explorer(Chart):
             raise ValueError("Missing 'config' key in the dictionary.")
 
         # Now that data is in the expected shape, let the parent class handle the rest
-        return super().from_dict(data)  # ty: ignore[invalid-return-type]
+        return super().from_dict(data)  # ty: ignore[invalid-explicit-return]
 
     def __post_init__(self):
         """We set it here because of simplicity.

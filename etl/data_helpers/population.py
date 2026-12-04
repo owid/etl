@@ -156,7 +156,7 @@ def add_population(
 
     # Read population table from the 2024 dataset.
     # Use 'estimates' for historical years (1950-2023) and 'medium' for projections (2024+).
-    pop = ds_un_wpp.read("population", safe_types=False)  # type: ignore
+    pop = ds_un_wpp.read("population", safe_types=False)
     pop = pop[pop["variant"].isin(["estimates", "medium"])].drop(columns=["variant"])
     # Keep only the population count; drop density/change columns.
     pop = pop.drop(columns=["population_change", "population_density"], errors="ignore")

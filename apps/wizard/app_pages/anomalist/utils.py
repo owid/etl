@@ -77,7 +77,7 @@ def get_datasets_and_mapping_inputs() -> tuple[dict[int, str], dict[int, str], d
     )
     # List all grapher datasets.
     datasets_all = (
-        df_datasets[["id", "id_name"]].set_index("id").squeeze().to_dict()  # ty: ignore[unresolved-attribute]
+        df_datasets[["id", "id_name"]].set_index("id").squeeze().to_dict()  # ty: ignore[missing-union-attribute]
     )
     # List new datasets.
     datasets_new = {k: v for k, v in datasets_all.items() if k in datasets_new_ids}

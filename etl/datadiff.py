@@ -318,7 +318,7 @@ tb = {_snippet_dataset(ds_b, table_name)}
                         changed.append("changed [u]metadata[/u]")
                     if new_index.any():
                         changed.append("new [u]data[/u]")
-                    if (~eq_data[~new_index]).any():  # ty: ignore[call-non-callable]
+                    if (~eq_data[~new_index]).any():  # ty: ignore[not-callable]
                         changed.append("changed [u]data[/u]")
 
                     if changed:
@@ -1242,7 +1242,7 @@ def _sort_index(df: Table) -> Table:
     for level_name in df.index.names:
         level = df.index.get_level_values(level_name)
         if level.dtype == "category":
-            level = level.reorder_categories(sorted(level.categories))  # ty: ignore[unresolved-attribute]
+            level = level.reorder_categories(sorted(level.categories))  # ty: ignore[missing-attribute]
         new_levels.append(level)
 
     df.index = pd.MultiIndex.from_arrays(new_levels)

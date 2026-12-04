@@ -27,13 +27,13 @@ class ChartTableMeta(TableMeta):
     """
 
     # Charts don't have a dataset reference
-    dataset: None = field(default=None, compare=False)  # ty: ignore[invalid-assignment]
+    dataset: None = field(default=None, compare=False)  # ty: ignore[invalid-assignment, incompatible-mutable-override]
 
     # Store chart configuration in metadata
     chart_config: dict[str, Any] = field(default_factory=dict)
 
     @property
-    def uri(self) -> str | None:
+    def uri(self) -> str | None:  # ty: ignore[incompatible-property-override]
         """Return chart URL or None if short_name not set.
 
         For charts, the URI is the full grapher URL.
@@ -64,7 +64,7 @@ class ChartTable(Table):
     """
 
     # Explicitly define metadata type
-    metadata: ChartTableMeta
+    metadata: ChartTableMeta  # ty: ignore[incompatible-mutable-override]
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         # Ensure we use ChartTableMeta instead of TableMeta

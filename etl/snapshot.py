@@ -505,10 +505,9 @@ class Snapshot:
     def to_table_metadata(self) -> TableMeta:
         return self.metadata.to_table_metadata()
 
-    def read(self, file_extension: str | None = None, *args, **kwargs) -> Table:
+    def read(self, file_extension: str | None = None, **kwargs) -> Table:
         """Read file based on its Snapshot extension."""
         return read_table_from_snapshot(
-            *args,
             path=self.path,
             table_metadata=self.to_table_metadata(),
             snapshot_origin=self.metadata.origin,
@@ -516,27 +515,25 @@ class Snapshot:
             **kwargs,
         )
 
-    def read_csv(self, *args, **kwargs) -> Table:
+    def read_csv(self, **kwargs) -> Table:
         """Read CSV file into a Table and populate it with metadata."""
-        return pr.read_csv(self.path, *args, metadata=self.to_table_metadata(), origin=self.metadata.origin, **kwargs)
+        return pr.read_csv(self.path, metadata=self.to_table_metadata(), origin=self.metadata.origin, **kwargs)
 
-    def read_feather(self, *args, **kwargs) -> Table:
+    def read_feather(self, **kwargs) -> Table:
         """Read feather file into a Table and populate it with metadata."""
-        return pr.read_feather(
-            self.path, *args, metadata=self.to_table_metadata(), origin=self.metadata.origin, **kwargs
-        )
+        return pr.read_feather(self.path, metadata=self.to_table_metadata(), origin=self.metadata.origin, **kwargs)
 
     def read_excel(self, *args, **kwargs) -> Table:
         """Read excel file into a Table and populate it with metadata."""
         return pr.read_excel(self.path, *args, metadata=self.to_table_metadata(), origin=self.metadata.origin, **kwargs)
 
-    def read_json(self, *args, **kwargs) -> Table:
+    def read_json(self, **kwargs) -> Table:
         """Read JSON file into a Table and populate it with metadata."""
-        return pr.read_json(self.path, *args, metadata=self.to_table_metadata(), origin=self.metadata.origin, **kwargs)
+        return pr.read_json(self.path, metadata=self.to_table_metadata(), origin=self.metadata.origin, **kwargs)
 
-    def read_stata(self, *args, **kwargs) -> Table:
+    def read_stata(self, **kwargs) -> Table:
         """Read Stata file into a Table and populate it with metadata."""
-        return pr.read_stata(self.path, *args, metadata=self.to_table_metadata(), origin=self.metadata.origin, **kwargs)
+        return pr.read_stata(self.path, metadata=self.to_table_metadata(), origin=self.metadata.origin, **kwargs)
 
     def read_rds(self, *args, **kwargs) -> Table:
         """Read R data .rds file into a Table and populate it with metadata."""
@@ -569,9 +566,9 @@ class Snapshot:
             self.path, *args, metadata=self.to_table_metadata(), origin=self.metadata.origin, **kwargs
         )
 
-    def read_fwf(self, *args, **kwargs) -> Table:
+    def read_fwf(self, **kwargs) -> Table:
         """Read a table of fixed-width formatted lines with metadata."""
-        return pr.read_fwf(self.path, *args, metadata=self.to_table_metadata(), origin=self.metadata.origin, **kwargs)
+        return pr.read_fwf(self.path, metadata=self.to_table_metadata(), origin=self.metadata.origin, **kwargs)
 
     def read_from_records(self, *args, **kwargs) -> Table:
         """Read records into a Table and populate it with metadata."""
@@ -585,17 +582,15 @@ class Snapshot:
         """Return an Excel file object ready for parsing."""
         return pr.ExcelFile(self.path, *args, metadata=self.to_table_metadata(), origin=self.metadata.origin, **kwargs)
 
-    def read_parquet(self, *args, **kwargs) -> Table:
+    def read_parquet(self, **kwargs) -> Table:
         """Read parquet file into a Table and populate it with metadata."""
-        return pr.read_parquet(
-            self.path, *args, metadata=self.to_table_metadata(), origin=self.metadata.origin, **kwargs
-        )
+        return pr.read_parquet(self.path, metadata=self.to_table_metadata(), origin=self.metadata.origin, **kwargs)
 
     def read_from_df(self, *args, **kwargs) -> Table:
         """Read data from a dataframe into a Table and populate it with metadata."""
         return pr.read_from_df(*args, metadata=self.to_table_metadata(), origin=self.metadata.origin, **kwargs)
 
-    def read_custom(self, read_function: Callable, *args, **kwargs) -> Table:
+    def read_custom(self, read_function: Callable, **kwargs) -> Table:
         """Read data file using a custom reader function, and return a Table with metadata.
 
         Use this method when standard read methods (read_csv, read_excel, etc.) don't meet
@@ -607,8 +602,6 @@ class Snapshot:
         read_function : Callable
             Custom function to read the data. Must accept a file path as first argument
             and return a DataFrame or Table.
-        *args
-            Additional positional arguments to pass to read_function.
         **kwargs
             Additional keyword arguments to pass to read_function.
 
@@ -628,7 +621,6 @@ class Snapshot:
         return pr.read_custom(
             filepath_or_buffer=self.path,
             read_function=read_function,
-            *args,
             metadata=self.to_table_metadata(),
             origin=self.metadata.origin,
             **kwargs,
@@ -728,7 +720,7 @@ class Snapshot:
         return temp_dir
 
     @deprecated("This function will be deprecated. Use `extracted()` context manager instead.")
-    def read_in_archive(self, filename: str, force_extension: str | None = None, *args, **kwargs) -> Table:
+    def read_in_archive(self, filename: str, force_extension: str | None = None, **kwargs) -> Table:
         """Read data from file inside a zip/tar archive.
 
         DEPRECATED: This function will be deprecated. Use `extracted()` context manager instead.
@@ -750,7 +742,6 @@ class Snapshot:
 
             # Read
             tb = read_table_from_snapshot(
-                *args,
                 path=Path(tmpdir) / filename,
                 table_metadata=self.to_table_metadata(),
                 snapshot_origin=self.metadata.origin,

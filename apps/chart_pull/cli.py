@@ -179,7 +179,7 @@ def _select_by_chart_id(owid_env: OWIDEnv, steps: list[ChartStep], chart_ids: tu
     unknown = [str(i) for i in chart_ids if found.get(i) is None]
     if unknown:
         raise click.UsageError(f"No ETL-authored chart config in the repo for chart id(s) {', '.join(unknown)}.")
-    return [found[i] for i in chart_ids]  # ty: ignore[invalid-return-type]
+    return [found[i] for i in chart_ids]  # ty: ignore[invalid-explicit-return]
 
 
 def _step_for_config_id(steps: list[ChartStep], chart_config_id: str) -> ChartStep | None:

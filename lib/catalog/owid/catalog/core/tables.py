@@ -194,7 +194,7 @@ class Table(pd.DataFrame):
             print(table.primary_key)  # ["country", "year"]
             ```
         """
-        return [n for n in self.index.names if n]  # ty: ignore[invalid-return-type]
+        return [n for n in self.index.names if n]  # ty: ignore[invalid-explicit-return]
 
     def to(self, path: str | Path, repack: bool = True) -> None:
         """Save this table to disk in a supported format.
@@ -1678,7 +1678,7 @@ class Table(pd.DataFrame):
         """
         return cast(Table, super().drop(*args, **kwargs))
 
-    def replace(  # ty: ignore[invalid-method-override]
+    def replace(  # ty: ignore[incompatible-method-override]
         self,
         to_replace: Any = None,
         value: Any = no_default,

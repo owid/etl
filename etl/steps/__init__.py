@@ -428,7 +428,7 @@ class DataStep(Step):
         return self.path.split("/")[1]
 
     @property
-    def version(self) -> str:
+    def version(self) -> str:  # ty: ignore[incompatible-property-override]
         # channel / namspace / version / dataset
         return self.path.split("/")[2]
 
@@ -952,7 +952,7 @@ class SnapshotStep(Step):
         return f"{paths.DATA_DIR}/snapshots/{self.path}"
 
     @property
-    def version(self) -> str:
+    def version(self) -> str:  # ty: ignore[incompatible-property-override]
         # namspace / version / filename
         return self.path.split("/")[1]
 
@@ -992,7 +992,7 @@ class GrapherStep(Step):
         return f"grapher://{self.path}"
 
     @property
-    def version(self) -> str:
+    def version(self) -> str:  # ty: ignore[incompatible-property-override]
         # channel / namspace / version / dataset
         return self.path.split("/")[2]
 
@@ -1525,15 +1525,15 @@ def _cached_is_dirty(step: Step, cache: files.RuntimeCache) -> bool:
     key = str(step)
     if key not in cache:
         # _is_dirty is a dynamically added copy of the original is_dirty method (see _add_is_dirty_cached)
-        cache.add(key, step._is_dirty())  # ty: ignore[unresolved-attribute]
-    return cache[key]  # ty: ignore[invalid-return-type]
+        cache.add(key, step._is_dirty())  # ty: ignore[missing-attribute]
+    return cache[key]  # ty: ignore[invalid-explicit-return]
 
 
 def _add_is_dirty_cached(s: Step, cache: files.RuntimeCache) -> None:
     """Save copy of a method to _is_dirty and replace it with a cached version."""
     # Intentional monkey-patching: save original method and replace with cached version
-    s._is_dirty = s.is_dirty  # ty: ignore[unresolved-attribute]
-    s._cache = cache  # ty: ignore[unresolved-attribute]
+    s._is_dirty = s.is_dirty  # ty: ignore[missing-attribute]
+    s._cache = cache  # ty: ignore[missing-attribute]
     s.is_dirty = partial(_cached_is_dirty, s, cache)  # ty: ignore[invalid-assignment]
     for dep in getattr(s, "dependencies", []):
         _add_is_dirty_cached(dep, cache)

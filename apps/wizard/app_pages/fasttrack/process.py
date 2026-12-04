@@ -308,7 +308,7 @@ def _harmonize_countries(df: pd.DataFrame) -> tuple[pd.DataFrame, list[str]]:
 
         # there is an alias for this country
         elif country in alias_to_country.index:
-            df.country = df.country.replace({country: alias_to_country[country]})  # ty: ignore[unresolved-attribute]
+            df.country = df.country.replace({country: alias_to_country[country]})  # ty: ignore[missing-attribute]
             st.warning(f"Country `{country}` harmonized to `{alias_to_country.loc[country]}`")
 
         # unknown country

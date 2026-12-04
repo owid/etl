@@ -66,7 +66,7 @@ class StepUpdater:
         # Get info for step to be updated.
         step_info = self.steps_df[self.steps_df["step"] == step].iloc[0].to_dict()
 
-        return step_info  # ty: ignore[invalid-return-type]
+        return step_info  # ty: ignore[invalid-explicit-return]
 
     def _update_snapshot_step(
         self,
