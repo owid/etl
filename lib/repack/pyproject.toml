@@ -1,6 +1,6 @@
 [project]
 name = "owid-repack"
-version = "0.2.0"
+version = "0.2.1"
 description = "Pack Pandas data frames into smaller, more memory-efficient data types."
 authors = [
     {name = "Our World in Data", email = "tech@ourworldindata.org"},
@@ -17,13 +17,15 @@ dependencies = [
 [dependency-groups]
 dev = [
     "pytest>=9.0.3",
-    "ty==0.0.85",
+    "ty==1.1.0",
     "ruff==0.16.10",
     "ipdb>=0.13.13",
 ]
 
 [tool.uv]
 exclude-newer = "3 days"
+# ty is pinned exactly, so the pin bump is the review gate; we adopt its releases as soon as they are out.
+exclude-newer-package = { ty = false }
 
 [tool.ruff]
 extend = "../../pyproject.toml"

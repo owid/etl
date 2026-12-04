@@ -535,7 +535,7 @@ def convert_year_to_date(df: pd.DataFrame, indicator_ids: list[int]) -> pd.DataF
     # Sub-yearly data is encoded as days-since-zeroDay integers, tagged via timeInterval.
     ix = df.timeInterval.isin(["day", "week", "month", "quarter"])
     if ix.any():
-        df.year = df.year.astype(object)  # ty: ignore[unresolved-attribute]
+        df.year = df.year.astype(object)  # ty: ignore[missing-attribute]
         df.loc[ix, "year"] = pd.to_datetime(df.loc[ix, "zeroDay"]).dt.date + np.array(
             [pd.Timedelta(days=y) for y in df.loc[ix, "year"]]
         )

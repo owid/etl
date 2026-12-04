@@ -189,7 +189,7 @@ def _long_table(short_name: str, causes: list[str], annotation: catalog.Annotati
         {"country": ["Spain"] * len(causes), "year": [2020] * len(causes), "cause": causes, "deaths": 1.0},
         short_name=short_name,
     ).format(["country", "year", "cause"])
-    tb["deaths"].metadata = catalog.VariableMeta(title="Deaths", unit="deaths", annotations=[annotation])  # ty: ignore[unresolved-attribute]
+    tb["deaths"].metadata = catalog.VariableMeta(title="Deaths", unit="deaths", annotations=[annotation])  # ty: ignore[missing-attribute]
     return tb
 
 

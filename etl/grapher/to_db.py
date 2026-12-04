@@ -169,7 +169,7 @@ def load_dataset_variables(dataset_id: int, engine: Engine) -> dict[int | str, A
     select catalogPath, id, dataChecksum, metadataChecksum from variables where datasetId = %(dataset_id)s
     """
     return (
-        read_sql(q, engine=engine, params={"dataset_id": dataset_id}).set_index("catalogPath").to_dict(orient="index")  # ty: ignore[invalid-return-type]
+        read_sql(q, engine=engine, params={"dataset_id": dataset_id}).set_index("catalogPath").to_dict(orient="index")  # ty: ignore[invalid-explicit-return]
     )
 
 

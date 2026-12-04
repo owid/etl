@@ -252,7 +252,7 @@ def render_yaml_metadata(ds: catalog.Dataset) -> None:
     for table_name in ds.table_names:
         table = ds[table_name]
         for col in table.columns:
-            table[col].metadata = table[col].metadata.render({})  # ty: ignore[unresolved-attribute]
+            table[col].metadata = table[col].metadata.render({})  # ty: ignore[missing-attribute]
         table._save_metadata(os.path.join(ds.path, table.metadata.checked_name + ".meta.json"))
 
 
@@ -671,7 +671,7 @@ class PathFinder:
             )
             dataset = catalog.Dataset(dataset_path)
 
-        return dataset  # ty: ignore[invalid-return-type]
+        return dataset  # ty: ignore[invalid-explicit-return]
 
     def load_snapshot(self, short_name: str | None = None, **kwargs) -> Snapshot:
         """Load snapshot dependency. short_name defaults to the current step's short_name."""

@@ -293,7 +293,7 @@ class Chart(MDIMBase):
         log.info(f"Exporting chart config to {self.local_config_path}")
         self.save_file(self.local_config_path, force_create=True)
 
-    def save(  # ty: ignore[invalid-method-override]
+    def save(  # ty: ignore[incompatible-method-override]
         self,
         owid_env: OWIDEnv | None = None,
         tolerate_extra_indicators: bool = False,
@@ -1846,7 +1846,7 @@ def sanity_check_grouped_view(view: View) -> None:
     metadata_dict = (
         view.metadata
         if isinstance(view.metadata, dict)
-        else view.metadata.to_dict()  # ty: ignore[unresolved-attribute, call-non-callable]
+        else view.metadata.to_dict()  # ty: ignore[missing-attribute, not-callable]
         if hasattr(view.metadata, "to_dict")
         else {}
     )
