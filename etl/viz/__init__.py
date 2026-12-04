@@ -5,7 +5,7 @@ The names most steps need are re-exported here; the submodules hold the rest:
 
 - `etl.viz.chart`: the chart model (`Chart`, `View`, `Dimension`) and the functions that build one
   from a config and dimensional tables (`create_chart`, `combine_charts`, `expand_config`).
-- `etl.viz.explorer`: `Explorer` (a `Chart` subclass), the legacy TSV explorer, and the CSV-explorer migration.
+- `etl.viz.explorer`: `Explorer` (a `Chart` subclass), and the legacy TSV explorer.
 - `etl.viz.static`: the export contract shared by `viz://static` steps.
 """
 

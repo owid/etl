@@ -97,8 +97,3 @@ BROWSER_HISTORY_DIR = CACHE_DIR / "browser_history"
 def get_mode_history_file(mode_name: str) -> "Path":
     """Get the history cache file for a specific browser mode."""
     return BROWSER_HISTORY_DIR / f"{mode_name}.json"
-
-
-# TODO: Remove this once we fully deprecate owid-content
-# Default path to the explorers folder.
-EXPLORERS_DIR = Path(os.environ.get("EXPLORERS_DIR", BASE_DIR.parent / "owid-content/explorers"))
