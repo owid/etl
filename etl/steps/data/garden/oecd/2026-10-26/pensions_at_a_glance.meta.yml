@@ -455,6 +455,26 @@ definitions:
     In some countries, people need a minimum number of years of contributions to retire without a penalty, so a career break can make them work longer. A value of 0 means that the break doesn't change the age at which they can retire.
   description_processing_increase_in_retirement_age: |-
     Pensions at a Glance shows this increase in brackets after the names of the countries where the break raises the retirement age. We set it to 0 for the other countries.
+  title_change_in_pension_entitlements: |-
+    <% if career_break == "5-year unemployment break" %>
+    Change in pension benefits after a five-year unemployment break, for men earning {definitions.earnings_phrase}
+    <%- elif career_break == "Late start and 10-year unemployment break" %>
+    Change in pension benefits after a late start and a ten-year unemployment break, for men earning {definitions.earnings_phrase}
+    <%- elif career_break == "5-year childcare break" %>
+    Change in pension benefits after a five-year childcare break, for mothers earning {definitions.earnings_phrase}
+    <%- elif career_break == "10-year childcare break" %>
+    Change in pension benefits after a ten-year childcare break, for mothers earning {definitions.earnings_phrase}
+    <%- endif %>
+  title_increase_in_retirement_age: |-
+    <% if career_break == "5-year unemployment break" %>
+    Increase in the age at which men can receive a full pension after a five-year unemployment break
+    <%- elif career_break == "Late start and 10-year unemployment break" %>
+    Increase in the age at which men can receive a full pension after a late start and a ten-year unemployment break
+    <%- elif career_break == "5-year childcare break" %>
+    Increase in the age at which mothers can receive a full pension after a five-year childcare break
+    <%- elif career_break == "10-year childcare break" %>
+    Increase in the age at which mothers can receive a full pension after a ten-year childcare break
+    <%- endif %>
   # NOTE: Update the year people start working (2024).
   note_career_breaks: These are estimates for people who start working in 2024, based on pension rules that each country has already passed into law. They are not the pensions that today’s retirees receive.
 
@@ -1142,9 +1162,29 @@ tables:
         display:
           name: Gender pension gap
           numDecimalPlaces: 1
-          tolerance: 0
+          # The latest values are from 2020 to 2024, depending on the country, so bars and maps of 2024 show them all.
+          tolerance: 4
         presentation:
           title_public: Gender pension gap
+          grapher_config:
+            title: Gender pension gap
+            hasMapTab: true
+            tab: map
+            chartTypes: ["DiscreteBar", "LineChart"]
+            selectedEntityNames:
+              - OECD countries
+              - United States
+              - United Kingdom
+              - France
+              - Germany
+              - Japan
+              - Italy
+              - Denmark
+            map:
+              colorScale:
+                baseColorScheme: OrRd
+                binningStrategy: manual
+                customNumericValues: [0, 10, 20, 30, 40, 50, 60]
 
   contribution_rates:
     common:
@@ -1152,9 +1192,6 @@ tables:
         topic_tags:
           - Government Spending
           - Taxation
-      display:
-        numDecimalPlaces: 1
-        tolerance: 0
     variables:
       contribution_rate_employees_public:
         title: Contribution rate of employees to public pension schemes
@@ -1174,6 +1211,8 @@ tables:
           {definitions.description_processing_contribution_rates}
         display:
           name: Employees, public schemes
+          numDecimalPlaces: 1
+          tolerance: 0
         presentation:
           title_public: Contribution rate of employees to public pension schemes
 
@@ -1187,6 +1226,8 @@ tables:
         description_processing: *description_processing_contribution_rates
         display:
           name: Employers, public schemes
+          numDecimalPlaces: 1
+          tolerance: 0
         presentation:
           title_public: Contribution rate of employers to public pension schemes
 
@@ -1200,6 +1241,8 @@ tables:
         description_processing: *description_processing_contribution_rates
         display:
           name: Employees, private schemes
+          numDecimalPlaces: 1
+          tolerance: 0
         presentation:
           title_public: Contribution rate of employees to mandatory private pension schemes
 
@@ -1213,6 +1256,8 @@ tables:
         description_processing: *description_processing_contribution_rates
         display:
           name: Employers, private schemes
+          numDecimalPlaces: 1
+          tolerance: 0
         presentation:
           title_public: Contribution rate of employers to mandatory private pension schemes
 
@@ -1226,8 +1271,12 @@ tables:
         description_processing: *description_processing_contribution_rates
         display:
           name: Total
+          numDecimalPlaces: 1
+          tolerance: 0
         presentation:
           title_public: Total mandatory pension contribution rate
+          grapher_config:
+            title: Pension contribution rates set in law
 
       effective_contribution_rate:
         title: Effective mandatory pension contribution rate for a worker earning the average wage
@@ -1247,8 +1296,12 @@ tables:
           {definitions.description_key_average_wage}
         display:
           name: Effective rate
+          numDecimalPlaces: 1
+          tolerance: 0
         presentation:
           title_public: Effective mandatory pension contribution rate for a worker earning the average wage
+          grapher_config:
+            title: Effective pension contribution rates for a worker earning the average wage
 
   career_breaks:
     common:
@@ -1282,6 +1335,7 @@ tables:
         presentation:
           title_public: Change in pension benefits after a career break (<<career_break.lower()>>, <<earnings.lower()>>)
           grapher_config:
+            title: '{definitions.title_change_in_pension_entitlements}'
             note: '{definitions.note_career_breaks}'
 
   career_breaks_retirement_age:
@@ -1310,6 +1364,7 @@ tables:
         presentation:
           title_public: Increase in the retirement age after a career break (<<career_break.lower()>>)
           grapher_config:
+            title: '{definitions.title_increase_in_retirement_age}'
             note: '{definitions.note_career_breaks}'
 
   self_employed_pensions:
@@ -1340,4 +1395,5 @@ tables:
         presentation:
           title_public: Pension of the self-employed relative to employees
           grapher_config:
+            title: Pensions of self-employed workers as a share of employees' pensions
             note: '{definitions.note_self_employed_pensions}'
