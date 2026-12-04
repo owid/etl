@@ -95,12 +95,12 @@ def run() -> None:
     )
     tb = add_imputes(tb=tb, path=PATH_IMPUTE, col_flag_imputed=col_flag_imputed)
 
-    # Keep only countries for the aggregates, as in Freedom House's own reporting (it counts territories separately).
+    # The aggregates count countries only, as in Freedom House's own reporting (it counts territories separately).
     is_country = (tb["country_flag"] == FLAG_COUNTRY).fillna(False)
     sanity_check_country_flags(tb)
 
-    # Get region data
-    tb_regions = tb.loc[~tb[col_flag_imputed] & is_country].drop(columns=[col_flag_imputed]).copy()
+    # Get region data (territories are kept here only to count their people as "without data").
+    tb_regions = tb.loc[~tb[col_flag_imputed]].drop(columns=[col_flag_imputed]).copy()
     tb_regions = get_region_aggregates(tb_regions, ds_regions, ds_population)
 
     # Clear variables before they are included
@@ -172,7 +172,10 @@ def get_region_aggregates(
 ) -> Table:
     """Create table with region aggregates.
 
-    Includes counts of countries and counts of people living in countries"""
+    Includes counts of countries and counts of people living in countries. Territories are left out of the counts of
+    countries. Their people are counted as living in places without data, where our population data has estimates for
+    them separately from countries (e.g. Hong Kong). Others (e.g. Tibet) are already part of a country's population.
+    """
     tb_ = tb.copy()
 
     # Set INTs
@@ -209,7 +212,7 @@ def get_region_aggregates(
 
     # 1) numbers
     ## Make dummies
-    tb_num = make_table_with_dummies(tb_, indicators)
+    tb_num = make_table_with_dummies(tb_.loc[tb_["country_flag"] == FLAG_COUNTRY], indicators)
 
     ## Count
     tb_num = add_regions_and_global_aggregates(tb_num, ds_regions, regions=REGIONS)
@@ -217,6 +220,8 @@ def get_region_aggregates(
     tb_num = tb_num.rename(columns=dict(zip(indicator_names, [f"num_{i}" for i in indicator_names])))
 
     # 2) Get people
+    ## Territories count as places without data
+    tb_.loc[tb_["country_flag"] != FLAG_COUNTRY, ["regime", "electdem"]] = pd.NA
     ## Get missing years (not to miss anyone!) -- Note that this can lead to country overlaps (e.g. USSR and Latvia)
     tb_pop = expand_observations_without_duplicates(tb_)
     print(f"{tb_.shape} -> {tb_pop.shape}")

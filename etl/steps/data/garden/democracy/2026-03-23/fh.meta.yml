@@ -385,7 +385,7 @@ tables:
         description_processing: &description_population |-
           We calculate the number of people living under each type of regime using our [long-term population estimates](https://ourworldindata.org/population-sources). Population estimates from 2024 onwards are projections released by the UN.
 
-          As in Freedom House’s own reporting, these counts include only countries, not the territories Freedom House also scores. People living in territories that our population estimates count separately, such as Hong Kong or Puerto Rico, are therefore not included.
+          As in Freedom House’s own reporting, these counts include only countries, not the territories Freedom House also scores. We count people living in territories that our population estimates count separately, such as Hong Kong or Puerto Rico, as living in places without regime data.
       pop_electdem:
         title: |-
           <% if category == '-1' %>
