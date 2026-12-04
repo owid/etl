@@ -9,7 +9,7 @@ it next to the step and call `add_explorer_text` (`etl/viz/chart/explorer_text.p
 
 Usage (production, read-only):
     ENV_FILE=<prod creds> DATA_API_ENV=production .venv/bin/python \
-        .claude/skills/migrate-explorer-to-chart/scripts/explorer_text_draft.py <slug> [--out FILE]
+        .claude/skills/map-explorer-to-mdim/scripts/explorer_text_draft.py <slug> [--out FILE]
 """
 
 import argparse

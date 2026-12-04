@@ -17,7 +17,7 @@ choice of every dimension. The DB and config checks always run on every view. Re
 Writes `<out>/eval.json` and `<out>/shots/*.jpg`; `build_review_page.py` turns them into the page.
 
 Usage:
-    .venv/bin/python .claude/skills/migrate-explorer-to-chart/scripts/compare_views.py \
+    .venv/bin/python .claude/skills/map-explorer-to-mdim/scripts/compare_views.py \
         --mapping-dir ai/<slug>-mdim-mapping --staging <branch> --prod-env-file <prod creds> \
         --out ai/<slug>-review
 """

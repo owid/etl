@@ -9,7 +9,7 @@ Live iframes need a page served over http (an https page can't frame the http st
 the staging server reachable from the browser (Tailscale). Binds to localhost only.
 
 Usage:
-    .venv/bin/python .claude/skills/migrate-explorer-to-chart/scripts/review_app.py [--port 8771] [--root ai]
+    .venv/bin/python .claude/skills/map-explorer-to-mdim/scripts/review_app.py [--port 8771] [--root ai]
 """
 
 import argparse

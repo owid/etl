@@ -454,6 +454,25 @@ definitions:
             binningStrategy: manual
 ```
 
+### Multidim shown as a data explorer
+
+A multidim with a top-level `presentation` block is shown on a data explorer page instead of a data page.
+
+```yaml
+presentation:
+  page_type: data-explorer
+  explorer_subtitle: Explore the world's food system, from production to supply.
+```
+
+Both fields are required once the block is there. Example:
+`etl/steps/viz/chart/faostat/latest/global_food.config.yml`.
+
+A multidim has no place yet for text below the chart or for a download link, which explorers had.
+Until grapher has one, write that text as markdown in `<short_name>.explorer.md` next to the step and
+call `add_explorer_text(c, paths)` (`etl/viz/chart/explorer_text.py`) between `paths.create_chart(...)`
+and `c.save()`: it appends the text to every view's key points. The module's docstring gives the
+layout of the file; the text renders as `SimpleMarkdownText`, so no raw HTML or tables.
+
 ### Views taken from existing single charts
 
 When a view of a multidim is also a chart used on its own (embedded in articles, linked, a key chart),
