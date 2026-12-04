@@ -33,9 +33,9 @@ definitions:
   description_key_contributors: |-
     Active contributors are people who pay contributions to a pension scheme, directly or through their employer. The ILO uses them to measure how many of today’s workers can expect to receive a contributory pension when they retire.
   description_key_labor_force_vs_working_age: |-
-    The share of the labor force counts contributors among people who work or are looking for work. The share of the working-age population counts them among everyone aged 15 and older, including people who are neither working nor looking for work, so it is lower. In most countries, fewer women than men are in the labor force, so women’s share of the working-age population is usually lower than men’s, even where their share of the labor force is similar or higher.
+    The share of the labor force counts contributors among people who work or are looking for work. The share of the working-age population counts them among everyone aged 15 and older, including people who are neither working nor looking for work, so it is usually lower. In most countries, fewer women than men are in the labor force, so women’s share of the working-age population is usually lower than men’s, even where their share of the labor force is similar or higher.
   description_key_pension_years: |-
-    Each country’s value is for 2023 or the latest year available, which can differ between indicators. Values for regions, income groups, and the world are for 2023. They are averages of the countries’ values, weighted by the size of the population group each indicator refers to, and the ILO fills gaps in regions with too few countries with its own estimates.
+    Each country’s value is for 2023 or the latest year available, which can differ between indicators. For most countries, it is 2020 or later. Values for regions, income groups, and the world are for 2023. They are averages of the countries’ values, weighted by the size of the population group each indicator refers to, and the ILO fills gaps in regions with too few countries with its own estimates.
   description_key_pension_sources: |-
     The ILO bases these estimates mainly on administrative data that governments and social security institutions report through its Social Security Inquiry. For some countries, it estimates coverage from what the law provides, or only counts central government schemes.
 
@@ -43,9 +43,9 @@ definitions:
   # Text for the spending indicators.
   #
   description_key_spending_definition: |-
-    This data only covers spending by governments (general government), not private spending. Social protection includes benefits for children and families, maternity, unemployment, work injuries, sickness, disability, old age, and survivors.
+    This data covers spending by governments, not private spending. For most countries, it covers all levels of government, but for some, only the central government. Social protection includes benefits for sickness and disability, old age, survivors, families and children, unemployment, housing, and social assistance.
   description_key_spending_sources: |-
-    The ILO compiles these figures from different sources, mainly the IMF’s Government Finance Statistics, the OECD’s Social Expenditure Database, the regional databases of the UN Economic Commission for Latin America and the Caribbean and the Asian Development Bank, and national sources. They don’t all define social protection in the same way, so comparisons between countries are approximate.
+    The ILO compiles these figures from different sources: mostly national sources and the IMF’s Government Finance Statistics, and for some countries the databases of the UN Economic Commission for Latin America and the Caribbean, the Asian Development Bank, the OECD, or Government Spending Watch. They don’t all define social protection in the same way, so comparisons between countries are approximate.
   description_key_spending_health: |-
     Spending on health is the World Health Organization’s domestic general government health expenditure for 2021, whatever the year of the rest of the data.
   description_key_spending_age_groups: |-
