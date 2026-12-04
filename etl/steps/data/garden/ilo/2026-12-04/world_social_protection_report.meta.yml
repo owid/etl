@@ -16,6 +16,14 @@ definitions:
   # Group of people each indicator refers to, by sex.
   people: |-
     <% if sex == "Both sexes" %>people<% elif sex == "Men" %>men<% elif sex == "Women" %>women<% endif %>
+  title_contributory_pension: |-
+    Share of older <<sex.lower() if sex != "Both sexes" else "people">> receiving a contributory pension
+  title_tax_financed_pension: |-
+    Share of older <<sex.lower() if sex != "Both sexes" else "people">> receiving a tax-financed pension
+  title_labor_force_contributing: |-
+    <% if sex == "Both sexes" %>Share of the labor force contributing to a pension scheme<% else %>Share of <<sex.lower()>> in the labor force contributing to a pension scheme<% endif %>
+  title_working_age_contributing: |-
+    <% if sex == "Both sexes" %>Share of the working-age population contributing to a pension scheme<% else %>Share of working-age <<sex.lower()>> contributing to a pension scheme<% endif %>
   description_key_pension_types: |-
     The ILO distinguishes two kinds of old-age pension. Contributory pensions, such as those from social insurance, depend on the contributions that people and their employers paid while they worked. Tax-financed pensions, also called non-contributory pensions, are paid from general taxes. They can go to all older people (universal pensions), or only to those with low incomes or no other pension (means-tested or pension-tested pensions).
   description_key_pension_types_overlap: |-
@@ -42,6 +50,8 @@ definitions:
     Spending on health is the World Health Organization’s domestic general government health expenditure for 2021, whatever the year of the rest of the data.
   description_key_spending_age_groups: |-
     Spending by age group doesn’t always add up to the total, because the data for each group can come from different sources or years, and some spending isn’t for any particular age group.
+
+    The ILO counts any spending it can’t assign to children or older people as spending on the working-age population. So where a country’s data isn’t split by age, all of it can end up in that group, and a value of 0% for children or older people doesn’t always mean that the government spends nothing on them.
   description_key_spending_years: |-
     Each country’s value is for the latest year available, which is 2021 or later for most countries but goes back to 2015 or earlier for a few. For some countries, the figures are the government’s planned spending, not what it actually spent. Values for regions, income groups, and the world are for 2023. They are averages of the countries’ values, weighted by their GDP in 2024.
   description_processing_spending_aggregates: |-
@@ -66,7 +76,9 @@ tables:
       display:
         name: <<sex>>
         numDecimalPlaces: 1
-        tolerance: 0
+        # Each country has a single value per indicator, for its latest year (2008 to 2023), so charts of the latest
+        # year show them all.
+        tolerance: 15
     variables:
       share_receiving_contributory_pension:
         title: Share of older people receiving a contributory pension (<<sex.lower()>>)
@@ -86,6 +98,8 @@ tables:
           {definitions.description_key_pension_sources}
         presentation:
           title_public: Share of older people receiving a contributory pension
+          grapher_config:
+            title: '{definitions.title_contributory_pension}'
 
       share_receiving_tax_financed_pension:
         title: Share of older people receiving a tax-financed pension (<<sex.lower()>>)
@@ -105,6 +119,8 @@ tables:
           {definitions.description_key_pension_sources}
         presentation:
           title_public: Share of older people receiving a tax-financed pension
+          grapher_config:
+            title: '{definitions.title_tax_financed_pension}'
 
       share_of_labor_force_contributing_to_pension:
         title: Share of the labor force contributing to a pension scheme (<<sex.lower()>>)
@@ -122,6 +138,8 @@ tables:
           {definitions.description_key_pension_sources}
         presentation:
           title_public: Share of the labor force contributing to a pension scheme
+          grapher_config:
+            title: '{definitions.title_labor_force_contributing}'
 
       share_of_working_age_population_contributing_to_pension:
         title: Share of the working-age population contributing to a pension scheme (<<sex.lower()>>)
@@ -139,6 +157,8 @@ tables:
           {definitions.description_key_pension_sources}
         presentation:
           title_public: Share of the working-age population contributing to a pension scheme
+          grapher_config:
+            title: '{definitions.title_working_age_contributing}'
 
   expenditure:
     variables:
@@ -162,8 +182,13 @@ tables:
           The ILO only has health spending for Burundi, Malaysia, and Syria, so we leave these countries out.
         display:
           name: Including health
+          numDecimalPlaces: 1
+          # Each country has a single value, for its latest year (1994 to 2024), so charts of the latest year show them all.
+          tolerance: 30
         presentation:
           title_public: Public spending on social protection (including health) as share of GDP
+          grapher_config:
+            title: Public spending on social protection (including health) as share of GDP
 
       spending_on_social_protection_excluding_health:
         title: Public spending on social protection (excluding health) as share of GDP
@@ -181,8 +206,13 @@ tables:
           {definitions.description_processing_spending_aggregates}
         display:
           name: Excluding health
+          numDecimalPlaces: 1
+          # Each country has a single value, for its latest year (1994 to 2024), so charts of the latest year show them all.
+          tolerance: 30
         presentation:
           title_public: Public spending on social protection (excluding health) as share of GDP
+          grapher_config:
+            title: Public spending on social protection (excluding health) as share of GDP
 
       spending_on_social_protection_for_children:
         title: Public spending on social protection for children as share of GDP
@@ -202,8 +232,13 @@ tables:
           {definitions.description_processing_spending_aggregates}
         display:
           name: Children
+          numDecimalPlaces: 1
+          # Each country has a single value, for its latest year (1994 to 2024), so charts of the latest year show them all.
+          tolerance: 30
         presentation:
           title_public: Public spending on social protection for children as share of GDP
+          grapher_config:
+            title: Public spending on social protection for children as share of GDP
 
       spending_on_social_protection_for_working_age_population:
         title: Public spending on social protection for the working-age population as share of GDP
@@ -223,8 +258,13 @@ tables:
           {definitions.description_processing_spending_aggregates}
         display:
           name: Working-age population
+          numDecimalPlaces: 1
+          # Each country has a single value, for its latest year (1994 to 2024), so charts of the latest year show them all.
+          tolerance: 30
         presentation:
           title_public: Public spending on social protection for the working-age population as share of GDP
+          grapher_config:
+            title: Public spending on social protection for the working-age population as share of GDP
 
       spending_on_social_protection_for_older_people:
         title: Public spending on social protection for older people as share of GDP
@@ -244,5 +284,10 @@ tables:
           {definitions.description_processing_spending_aggregates}
         display:
           name: Older people
+          numDecimalPlaces: 1
+          # Each country has a single value, for its latest year (1994 to 2024), so charts of the latest year show them all.
+          tolerance: 30
         presentation:
           title_public: Public spending on social protection for older people as share of GDP
+          grapher_config:
+            title: Public spending on social protection for older people as share of GDP

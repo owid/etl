@@ -39,6 +39,11 @@ steps:
       - data://meadow/ilo/2026-12-04/world_social_protection_report:
         - snapshot://ilo/2026-12-04/world_social_protection_report_coverage.xlsx
         - snapshot://ilo/2026-12-04/world_social_protection_report_expenditure.xlsx
+  # ILO World Social Protection Report multidims, authored in ETL.
+  viz://chart/ilo/latest/pension_recipients_and_contributors:
+    - data://grapher/ilo/2026-12-04/world_social_protection_report
+  viz://chart/ilo/latest/public_spending_on_social_protection:
+    - data://grapher/ilo/2026-12-04/world_social_protection_report
 
   # Social expenditure OMM
   data://grapher/social_expenditure/2025-03-07/social_expenditure_omm:
