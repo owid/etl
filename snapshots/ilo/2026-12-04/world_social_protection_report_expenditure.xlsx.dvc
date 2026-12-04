@@ -7,13 +7,13 @@ meta:
     # Data product / Snapshot
     title: "World Social Protection Report 2024–26"
     description: |-
-      The World Social Protection Report is the International Labour Organization's flagship report on social protection around the world. The 2024–26 edition reviews how many people are covered by social protection, what benefits they receive, and how much governments spend on it, with a focus on the role of social protection in climate action and a just transition.
+      The World Social Protection Report is the International Labour Organization’s flagship report on social protection around the world. The 2024–26 edition reviews how many people are covered by social protection, what benefits they receive, and how much governments spend on it, with a focus on the role of social protection in climate action and a just transition.
 
-      Its statistical annexes give estimates for countries and territories, regions, sub-regions, and income groups, from the ILO's World Social Protection Database. The database is mainly based on the ILO's Social Security Inquiry, an administrative survey of national social security institutions, complemented by other sources.
+      Its statistical annexes give estimates for countries and territories, regions, sub-regions, and income groups, from the ILO’s World Social Protection Database. The database is mainly based on the ILO’s Social Security Inquiry, an administrative survey of national social security institutions, complemented by other sources.
     date_published: "2024-09-12"
     title_snapshot: "World Social Protection Report 2024–26 – Annex 6: Social protection expenditure"
     description_snapshot: |-
-      Annex 6 of the report gives general government spending on social protection as a share of GDP, for the latest available year, by country and territory, region, sub-region, and income group. It gives total spending including and excluding health, and splits spending excluding health by broad age group: children, the working-age population, and older people. The health spending it adds is the World Health Organization's domestic general government health expenditure for 2021. Country figures come from different sources, mainly the IMF's Government Finance Statistics, the OECD's Social Expenditure Database, regional databases, and national sources, and the file gives the year and source of each one.
+      Annex 6 of the report gives general government spending on social protection as a share of GDP, for the latest available year, by country and territory, region, sub-region, and income group. It gives total spending including and excluding health, and splits spending excluding health by broad age group: children, the working-age population, and older people. The health spending it adds is the World Health Organization’s domestic general government health expenditure for 2021. Country figures come from different sources, mainly the IMF’s Government Finance Statistics, the OECD’s Social Expenditure Database, regional databases, and national sources, and the file gives the year and source of each one.
 
     # Citation
     producer: "International Labour Organization"
