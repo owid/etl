@@ -114,9 +114,9 @@ def run() -> None:
     tb_countries = tb.loc[~tb[col_flag_imputed] & is_country].copy()
     ## Freedom House's "Yugoslavia" in 2002 is Serbia and Montenegro, which has population estimates (Yugoslavia hasn't).
     tb_countries["country"] = tb_countries["country"].astype(str)
-    tb_countries.loc[
-        (tb_countries["country"] == "Yugoslavia") & (tb_countries["year"] > 1991), "country"
-    ] = "Serbia and Montenegro"
+    tb_countries.loc[(tb_countries["country"] == "Yugoslavia") & (tb_countries["year"] > 1991), "country"] = (
+        "Serbia and Montenegro"
+    )
     tb_avg = get_region_averages(tb_countries, ds_regions)
     tb_avg_weighted = get_region_averages_population_weighted(tb_countries, ds_regions, ds_population)
 
