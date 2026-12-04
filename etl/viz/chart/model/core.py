@@ -679,16 +679,6 @@ class Chart(MDIMBase):
         if not self.views:
             return
 
-        # Explorers don't support dimensions that don't apply.
-        if self._chart_type == "explorer":
-            for view in self.views:
-                not_applicable = [slug for slug, choice in view.dimensions.items() if choice is None]
-                if not_applicable:
-                    raise ValueError(
-                        f"Explorers don't support dimensions that don't apply to a view (`None`), found {not_applicable} in view {view.dimensions}."
-                    )
-            return
-
         errors = []
         dimension_slugs = [dim.slug for dim in self.dimensions]
         for index, slug in enumerate(dimension_slugs):
