@@ -1360,7 +1360,7 @@ tables:
           grapher_config:
             <<: *gconfig_multi_w_regions
             subtitle: |-
-              Data by [V-Dem](#dod:v-dem). Expert estimates of the extent to which members of the legislature abuse their position for financial gain, such as bribes, government contracts, future employment, or stealing from the state. Higher scores mean less corruption.
+              {definitions.grapher_configs.subtitle_vdem}. Expert estimates of the extent to which members of the legislature abuse their position for financial gain, such as bribes, government contracts, future employment, or stealing from the state. Higher scores mean less corruption.
             map:
               colorScale: &colorscale_corr_leg_vdem
                 baseColorScheme: RdYlBu
@@ -1575,7 +1575,7 @@ tables:
           grapher_config:
             <<: *gconfig_multi_w_regions
             subtitle: |-
-              Data by [V-Dem](#dod:v-dem). Expert estimates of how often individuals or businesses make undocumented extra payments or bribes to obtain a favorable judicial decision, or speed up or delay the process. Higher scores mean less corruption.
+              {definitions.grapher_configs.subtitle_vdem}. Expert estimates of how often individuals or businesses make undocumented extra payments or bribes to obtain a favorable judicial decision, or speed up or delay the process. Higher scores mean less corruption.
             map:
               colorScale: &colorscale_corr_jud_vdem
                 baseColorScheme: RdYlBu
@@ -1605,7 +1605,7 @@ tables:
           grapher_config:
             <<: *gconfig_multi_w_regions
             subtitle: |-
-              Data by [V-Dem](#dod:v-dem). Expert estimates of the extent to which public officials follow the law and show no favoritism or discrimination. Higher scores mean more rigor and impartiality.
+              {definitions.grapher_configs.subtitle_vdem}. Expert estimates of the extent to which public officials follow the law and show no favoritism or discrimination. Higher scores mean more rigor and impartiality.
             map:
               colorScale: &colorscale_public_admin_vdem
                 baseColorScheme: RdYlBu
@@ -1651,7 +1651,7 @@ tables:
           grapher_config:
             <<: *gconfig_multi_w_regions
             subtitle: |-
-              Data by [V-Dem](#dod:v-dem). Expert estimates of the extent to which social groups — defined by language, ethnicity, religion, race, region, and/or caste — are free from forced labor, have property rights and access to the justice system, and enjoy freedom of movement. Higher scores mean more equality.
+              {definitions.grapher_configs.subtitle_vdem}. Expert estimates of the extent to which social groups — defined by language, ethnicity, religion, race, region, and/or caste — are free from forced labor, have property rights and access to the justice system, and enjoy freedom of movement. Higher scores mean more equality.
             map:
               colorScale: &colorscale_socgr_civ_libs_vdem
                 baseColorScheme: RdYlBu
@@ -1788,7 +1788,7 @@ tables:
           grapher_config:
             <<: *gconfig_multi_w_regions
             subtitle: |-
-              Data by [V-Dem](#dod:v-dem). Expert estimates of the extent to which social groups — defined by language, ethnicity, religion, race, region, and/or caste — are irrelevant to politics, or have similar political power. Higher scores mean more equality.
+              {definitions.grapher_configs.subtitle_vdem}. Expert estimates of the extent to which social groups — defined by language, ethnicity, religion, race, region, and/or caste — are irrelevant to politics, or have similar political power. Higher scores mean more equality.
             map:
               colorScale: &colorscale_socgr_pow_vdem
                 baseColorScheme: RdYlBu
@@ -2662,13 +2662,13 @@ tables:
           grapher_config:
             <<: *gconfig_multi_w_regions
             subtitle: |-
-              Data by [V-Dem](#dod:v-dem). Expert estimates of the extent to which society is divided into hostile political camps, and political differences undermine social relationships and discourage interaction across ideological lines. Higher scores indicate more polarization.
+              {definitions.grapher_configs.subtitle_vdem}. Expert estimates of the extent to which society is divided into hostile political camps, and political differences undermine social relationships and discourage interaction across ideological lines. Higher scores indicate more polarization.
             map:
               colorScale: &colorscale_v2cacamps
                 baseColorScheme: RdYlBu
                 colorSchemeInvert: true
                 binningStrategy: manual
-                # NOTE: Cut-offs are the "Estimate Ranges" in V-Dem's codebook (v16, 3.15.1.1). Update them with each release.
+                # NOTE: Cut-offs are the "Estimate Ranges" in V-Dem's codebook (v16, 3.15.1.1, v2cacamps). Update them with each release.
                 customNumericValues: [-4, -2.13, -0.83, 0.17, 1.34, 4]
                 customNumericLabels:
                   - Not polarized
@@ -2786,7 +2786,7 @@ tables:
           grapher_config:
             <<: *gconfig_multi_w_regions
             subtitle: |-
-              Data by [V-Dem](#dod:v-dem). Expert estimates of the extent to which journalists, publishers, and broadcasters accept payments to modify news content and go unpunished. Higher scores mean less corruption.
+              {definitions.grapher_configs.subtitle_vdem}. Expert estimates of the extent to which journalists, publishers, and broadcasters accept payments to modify news content and go unpunished. Higher scores mean less corruption.
             map:
               colorScale: &colorscale_v2mecorrpt
                 baseColorScheme: RdYlBu
