@@ -13,7 +13,7 @@ Writes `<review>/index.html`. Publish it with the Artifact tool, passing the scr
 `files` (`{"shots/<name>": "<review>/shots/<name>"}`), so the page can show them.
 
 Usage:
-    .venv/bin/python .claude/skills/migrate-explorer-to-chart/scripts/build_review_page.py \
+    .venv/bin/python .claude/skills/map-explorer-to-mdim/scripts/build_review_page.py \
         --review ai/<slug>-review --mapping-dir ai/<slug>-mdim-mapping \
         --payload-env staging|production [--notes ai/<slug>-review/notes.json] [--stage review|links|redirects]
 """
@@ -197,7 +197,7 @@ def main(review: Path, mapping_dir: Path, payload_env: str, notes_path: Path | N
     (review / "index.html").write_text(render_page(review, live=False))
     ev = json.loads((review / "eval.json").read_text())
     print(f"{len(ev['pairs'])} views -> {review / 'review.json'}, {review / 'index.html'}")
-    print("Live side by side: .venv/bin/python .claude/skills/migrate-explorer-to-chart/scripts/review_app.py")
+    print("Live side by side: .venv/bin/python .claude/skills/map-explorer-to-mdim/scripts/review_app.py")
 
 
 TEMPLATE = r"""<title>__TITLE__</title>

@@ -1,16 +1,16 @@
 """Find every place that names an explorer's URL, with its replacement URL and where to edit it.
 
-Wider than `map-explorer-to-mdim/scripts/audit_references.py`, which reads the gdoc link index: this
+Wider than `audit_references.py`, which reads the gdoc link index: this
 scans every text and JSON column of the production DB for `/explorers/<slug>` (except history,
 analytics and the explorer's own bookkeeping, listed in the output), and greps the ETL repo and
 owid-grapher's `origin/master`. Each hit gets its surface, how the URL is used there (embed,
 card, link), an edit link, and the URL it should become, resolved with the same rules the
-redirects use (`map-explorer-to-mdim/scripts/redirect_rules.py`). Read-only.
+redirects use (`redirect_rules.py`). Read-only.
 
 Writes `<out>/references_full.json`; `build_review_page.py` renders it.
 
 Usage:
-    .venv/bin/python .claude/skills/migrate-explorer-to-chart/scripts/scan_references.py \
+    .venv/bin/python .claude/skills/map-explorer-to-mdim/scripts/scan_references.py \
         --mapping-dir ai/<slug>-mdim-mapping --prod-env-file <prod creds> --out ai/<slug>-review \
         [--grapher-repo ~/repos/owid-grapher]
 """
