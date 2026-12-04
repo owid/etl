@@ -406,7 +406,7 @@ def run_module_run(module, dest_dir: str) -> None:
 def rebuilds_by_step() -> dict[str, list[str]]:
     """Map each step URI to the names of the entries in etl/steps/rebuilds.yml that list it."""
     by_step = defaultdict(list)
-    for name, steps in (yaml.safe_load(paths.REBUILDS_FILE.read_text()) or {}).items():
+    for name, steps in (yaml.safe_load(paths.REBUILDS_FILE.read_text()).get("rebuilds") or {}).items():
         for step in steps:
             by_step[step].append(name)
     return dict(by_step)

@@ -311,16 +311,20 @@ def test_get_rebuild_changed_steps(mock_merge_base, tmp_path):
     rebuilds_file.parent.mkdir(parents=True)
     rebuilds_file.write_text(
         """
-2026-01-01-old:
-  - data://grapher/a/2026-01-01/a
-2026-12-04-new:
-  - data://grapher/b/2026-01-01/b
-  - viz://chart/c/latest/c
+etl_epoch: 6
+rebuilds:
+  2026-01-01-old:
+    - data://grapher/a/2026-01-01/a
+  2026-12-04-new:
+    - data://grapher/b/2026-01-01/b
+    - viz://chart/c/latest/c
 """
     )
     mock_merge_base.return_value = """
-2026-01-01-old:
-  - data://grapher/a/2026-01-01/a
+etl_epoch: 6
+rebuilds:
+  2026-01-01-old:
+    - data://grapher/a/2026-01-01/a
 """
     with patch("etl.io.BASE_DIR", tmp_path), patch("etl.io.REBUILDS_FILE", rebuilds_file):
         # Only the steps of the new entry, not those of the entry that was already there.

@@ -24,7 +24,7 @@ import requests
 import yaml
 from owid.catalog import Dataset
 
-from etl import paths
+from etl import config, paths
 from etl.dag_helpers import load_dag
 from etl.steps import (
     DataStep,
@@ -247,14 +247,24 @@ def test_data_step_rebuilds_once_when_a_rebuild_entry_lists_it(monkeypatch):
         assert not d.is_dirty()
 
 
+def test_rebuilds_file_belongs_to_the_current_etl_epoch():
+    # Bumping ETL_EPOCH rebuilds every step, so it is when the rebuild entries can be deleted at no cost.
+    etl_epoch = yaml.safe_load(paths.REBUILDS_FILE.read_text())["etl_epoch"]
+    assert etl_epoch == config.ETL_EPOCH, (
+        f"ETL_EPOCH is now {config.ETL_EPOCH}: in etl/steps/rebuilds.yml, delete every entry under `rebuilds` "
+        f"and set `etl_epoch: {config.ETL_EPOCH}`."
+    )
+
+
 def test_rebuilds_file_entries_are_valid():
     text = paths.REBUILDS_FILE.read_text()
     # YAML keeps only the last of two entries with the same name, so the first one's steps would rebuild again.
-    names = [key.value for key, _ in yaml.compose(text).value]
+    rebuilds_node = next(value for key, value in yaml.compose(text).value if key.value == "rebuilds")
+    names = [key.value for key, _ in rebuilds_node.value]
     assert len(names) == len(set(names)), "Two rebuild entries have the same name."
     # The complete DAG, with archived steps, since an entry stays in the file after its steps are archived.
     dag = load_dag(paths.DAG_ARCHIVE_FILE)
-    for name, steps in yaml.safe_load(text).items():
+    for name, steps in (yaml.safe_load(text)["rebuilds"] or {}).items():
         # YAML reads a name that is only a date or a number as a non-string, which breaks the checksum of its steps.
         assert isinstance(name, str), f"Rebuild entry {name} needs a name that is more than a date or a number."
         assert isinstance(steps, list) and steps, f"Rebuild entry {name} lists no steps."
