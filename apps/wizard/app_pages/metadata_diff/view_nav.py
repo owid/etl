@@ -26,14 +26,14 @@ BLAST_GROUP_KEY = "blast-group"
 BLAST_EDIT_KEY = "blast-edit"
 
 
-def mdim_view_link(catalog_path: str, dims: dict[str, str] | None = None) -> str:
+def mdim_view_link(catalog_path: str, dims: dict[str, str | None] | None = None) -> str:
     """This tool's View-by-view page, opened on one MDim — and on one of its views when `dims` is given.
 
     Relative, like `chart_review_url`: a query-only href keeps whatever host the reader is on. The
     catalogPath's `#` is percent-encoded by `urlencode`, or the browser would read it as a fragment.
     """
     params = {"diff-type": "mdims", MDIM_VIEWS_KEY: catalog_path}
-    params.update({MDIM_DIM_PREFIX + slug: choice for slug, choice in (dims or {}).items()})
+    params.update({MDIM_DIM_PREFIX + slug: choice for slug, choice in (dims or {}).items() if choice is not None})
     return "?" + urlencode(params)
 
 
@@ -52,6 +52,11 @@ def blast_edit_link(slot: str) -> str:
 def matches(view: ViewDiff, selection: dict[str, str]) -> bool:
     """Whether a view satisfies every dimension the menu has set."""
     return all(view.dimensions.get(slug) == choice for slug, choice in selection.items())
+
+
+def exact_match(view: ViewDiff, selection: dict[str, str]) -> bool:
+    """Whether `selection` names the view's exact applicable dimensions (ignoring `None` dimensions)."""
+    return {slug: choice for slug, choice in view.dimensions.items() if choice is not None} == selection
 
 
 def url_selection(dimensions: list[dict[str, Any]], prefix: str) -> dict[str, str]:
@@ -78,7 +83,7 @@ def displayed_index(changed: list[ViewDiff], selection: dict[str, str]) -> int |
     """
     if not selection:
         return 0
-    exact = next((i for i, view in enumerate(changed) if view.dimensions == selection), None)
+    exact = next((i for i, view in enumerate(changed) if exact_match(view, selection)), None)
     if exact is not None:
         return exact
     return next((i for i, view in enumerate(changed) if matches(view, selection)), None)
@@ -104,6 +109,11 @@ def st_jump_and_next(
     def _select(index: int) -> None:
         target = changed[index % len(changed)]
         for slug, choice in target.dimensions.items():
+            # A dimension that doesn't apply to the view has nothing to select.
+            if choice is None:
+                st.session_state.pop(prefix + slug, None)
+                st.query_params.pop(prefix + slug, None)
+                continue
             st.session_state[prefix + slug] = choice
             st.query_params[prefix + slug] = choice
         st.session_state[key] = index % len(changed)

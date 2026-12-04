@@ -243,7 +243,7 @@
                     "Keys must match dimension slugs defined in the `dimensions` array."
                 ],
                 [
-                    "Values must match choice slugs within the corresponding dimension."
+                    "Values must match choice slugs within the corresponding dimension, or be `null` if the dimension doesn't apply to the default view."
                 ],
                 [
                     "Should only specify dimensions that need non-first-choice defaults."
@@ -268,7 +268,10 @@
             ],
             "patternProperties": {
                 ".*": {
-                    "type": "string"
+                    "type": [
+                        "string",
+                        "null"
+                    ]
                 }
             }
         },
@@ -637,6 +640,27 @@
                                         "Don't use `toggle-buttons` on a dimension whose choices have a `group`: the Grapher admin rejects such a config."
                                     ]
                                 ]
+                            },
+                            "not_applicable_description": {
+                                "type": "string",
+                                "title": "Not applicable description",
+                                "description": "Explains why the dimension doesn't apply to the views where it's `null`. It's shown as the tooltip of the disabled control. When omitted, a generic explanation is shown.",
+                                "requirement_level": "optional",
+                                "minLength": 1,
+                                "guidelines": [
+                                    [
+                                        "Must start with a capital letter."
+                                    ],
+                                    [
+                                        "Must end with a period."
+                                    ],
+                                    [
+                                        "Only useful on a dimension that is `null` in some views."
+                                    ]
+                                ],
+                                "examples": [
+                                    "Only fish and crustaceans are estimated as a range."
+                                ]
                             }
                         }
                     },
@@ -758,17 +782,23 @@
                     "dimensions": {
                         "type": "object",
                         "title": "View dimension selection",
-                        "description": "Mapping of dimension slugs to choice slugs that define this specific view.",
+                        "description": "Mapping of dimension slugs to choice slugs that define this specific view. `null` means the dimension doesn't apply to the view: its control is disabled with nothing selected, and the dimension is left out of the view's URL.",
                         "requirement_level": "required",
                         "guidelines": [
                             [
                                 "Keys must match dimension slugs defined in the chart."
                             ],
                             [
-                                "Values must match choice slugs within the corresponding dimension."
+                                "Values must match choice slugs within the corresponding dimension, or be `null` if the dimension doesn't apply to the view."
                             ],
                             [
-                                "Must specify a choice for each dimension in the chart."
+                                "Must specify a choice (or `null`) for each dimension in the chart."
+                            ],
+                            [
+                                "Only the dimensions to the left of a dimension may decide whether it applies: views with the same choices for all dimensions left of it must either all have it `null` or none of them. Otherwise, move the dimension to the right of the dimensions that decide it."
+                            ],
+                            [
+                                "Use `null` instead of a placeholder choice such as \"Not applicable\"."
                             ]
                         ],
                         "examples": [
@@ -781,7 +811,10 @@
                         ],
                         "patternProperties": {
                             ".*": {
-                                "type": "string"
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
                             }
                         }
                     },
@@ -1059,7 +1092,10 @@
                     "description": "Optional dimension constraints to match specific views.",
                     "patternProperties": {
                         ".*": {
-                            "type": "string"
+                            "type": [
+                                "string",
+                                "null"
+                            ]
                         }
                     }
                 },

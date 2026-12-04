@@ -106,7 +106,7 @@ def mdim_chart(url: str, view: dict, height: int = 600, default_display: str | N
     """Embed an MDIM view in an iframe."""
     params = {
         "hideControls": "true",
-        **view,
+        **{k: v for k, v in view.items() if v is not None},
     }
     if default_display is not None:
         dd = default_display.lower()
