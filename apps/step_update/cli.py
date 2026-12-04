@@ -593,13 +593,6 @@ def cli(
         $ etl update snapshot://animal_welfare/2023-10-24/fur_laws.xlsx --include-usages --dry-run
         ```
 
-    * To update all dependencies of the climate change impacts explorer:
-        ```
-        $ etl update data://explorers/climate/latest/climate_change_impacts --include-dependencies --dry-run
-        ```
-
-        Note that the code of the explorers step itself will not be updated (since it has version "latest"), but its dependencies will be updated in the dag.
-
     * To update all snapshots in a namespace/version directory using wildcards:
         ```
         $ etl update "snapshot://climate/2025-07-18/*" --dry-run

@@ -51,7 +51,7 @@ where
 
 | Prefix         | Description                                                                                                                                                                                                                        |
 | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `channel`      | Denotes the curation level of the dataset. Possible values include [`meadow`](../../workflow#meadow), [`garden`](../../workflow#garden), [`grapher`](../../workflow#grapher), [`explorers`](../../workflow/other-steps#explorers). |
+| `channel`      | Denotes the curation level of the dataset. Possible values include [`meadow`](../../workflow#meadow), [`garden`](../../workflow#garden), [`grapher`](../../workflow#grapher), `explorers`.                |
 | `namespace`    | Used to group datasets from similar topics or sources. Namespace are typically source names (e.g. `un`) or topic names (e.g. `health`).                                                                                            |
 | `version`      | Version of the file. Typically, we use the date the file was downloaded in the format `YYYY-mm-dd`.                                                                                                                                |
 | `dataset-name` | Short name of the curated dataset (e.g. `un_wpp`).                                                                                                                                                                                 |
@@ -61,7 +61,7 @@ where
     - **Meadow**: `data://meadow/nasa/2023-03-06/ozone_hole_area`
     - **Garden**: `data://garden/nasa/2023-03-06/ozone_hole_area`
     - **Grapher**: `data://grapher/nasa/2023-03-06/ozone_hole_area`
-    - **Explorers**: `data://explorers/faostat/2023-02-22/food_explorer`
+    - **Explorers**: `data://explorers/wb/latest/world_bank_pip`
 
 ### Path for `viz://`
 Viz steps produce visualizations. They are defined in the `etl/steps/viz` directory and have a similar structure to regular steps. Their URI begins with the prefix `viz://` and uses the following format:
