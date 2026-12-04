@@ -1413,7 +1413,8 @@ def _fetch_remote_dataset(path: str, frame: pd.DataFrame) -> RemoteDataset:
     uri = f"{DEFAULT_CATALOG_URL}{path}/index.json"
     js = http_session.get(uri, timeout=30).json()
     # Datasets published before a field was renamed or removed still carry the old field (such as `jsonld`, now
-    # `dataset_page`, or `sources`). `from_dict` skips the fields `DatasetMeta` no longer has.
+    # `dataset_page`, or `sources`). `from_dict` skips the fields `DatasetMeta` no longer has, so their values are
+    # dropped, not carried over: a `jsonld: true` reads as `dataset_page: false`.
     ds_meta = DatasetMeta.from_dict(js)
     # TODO: channel should be in DatasetMeta by default
     ds_meta.channel = path.split("/")[0]  # ty: ignore
