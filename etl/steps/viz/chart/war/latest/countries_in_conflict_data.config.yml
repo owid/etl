@@ -118,8 +118,6 @@ dimensions:
     presentation:
       type: dropdown
     choices:
-      - slug: na
-        name: ""
       - slug: all
         name: Across all sub-types
       - slug: breakdown
@@ -160,7 +158,7 @@ views:
   - dimensions:
       measure: deaths
       conflict_type: interstate
-      conflict_sub_type: na
+      conflict_sub_type: null
     indicators:
       y:
         - catalogPath: ucdp#number_deaths_ongoing_conflicts__conflict_type_interstate
@@ -170,7 +168,7 @@ views:
   - dimensions:
       measure: deaths
       conflict_type: intrastate
-      conflict_sub_type: na
+      conflict_sub_type: null
     indicators:
       y:
         - catalogPath: ucdp#number_deaths_ongoing_conflicts__conflict_type_intrastate
@@ -180,7 +178,7 @@ views:
   - dimensions:
       measure: deaths
       conflict_type: non_state
-      conflict_sub_type: na
+      conflict_sub_type: null
     indicators:
       y:
         - catalogPath: ucdp#number_deaths_ongoing_conflicts__conflict_type_non_state_conflict
@@ -190,7 +188,7 @@ views:
   - dimensions:
       measure: deaths
       conflict_type: one_sided
-      conflict_sub_type: na
+      conflict_sub_type: null
     indicators:
       y:
         - catalogPath: ucdp#number_deaths_ongoing_conflicts__conflict_type_one_sided_violence
@@ -231,7 +229,7 @@ views:
   - dimensions:
       measure: death_rate
       conflict_type: interstate
-      conflict_sub_type: na
+      conflict_sub_type: null
     indicators:
       y:
         - catalogPath: ucdp#number_deaths_ongoing_conflicts_per_capita__conflict_type_interstate
@@ -241,7 +239,7 @@ views:
   - dimensions:
       measure: death_rate
       conflict_type: intrastate
-      conflict_sub_type: na
+      conflict_sub_type: null
     indicators:
       y:
         - catalogPath: ucdp#number_deaths_ongoing_conflicts_per_capita__conflict_type_intrastate
@@ -251,7 +249,7 @@ views:
   - dimensions:
       measure: death_rate
       conflict_type: non_state
-      conflict_sub_type: na
+      conflict_sub_type: null
     indicators:
       y:
         - catalogPath: ucdp#number_deaths_ongoing_conflicts_per_capita__conflict_type_non_state_conflict
@@ -261,7 +259,7 @@ views:
   - dimensions:
       measure: death_rate
       conflict_type: one_sided
-      conflict_sub_type: na
+      conflict_sub_type: null
     indicators:
       y:
         - catalogPath: ucdp#number_deaths_ongoing_conflicts_per_capita__conflict_type_one_sided_violence

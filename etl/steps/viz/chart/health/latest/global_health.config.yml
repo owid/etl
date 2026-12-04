@@ -373,8 +373,6 @@ dimensions:
         name: "International Diabetes Federation"
 
 # The views are not written here: each one is taken from a single chart authored in ETL (see `chart_views`).
-      - slug: na
-        name: Not applicable
 views: []
 
 # One entry per view: the chart step it is taken from, and where it sits in the dropdowns.
@@ -1207,7 +1205,7 @@ chart_views:
       health_area: infectious_diseases
       indicator: covid_19
       metric: excess_deaths
-      source: na
+      source: null
   - chart: deaths_from_diarrheal_diseases_who
     dimensions:
       health_area: infectious_diseases

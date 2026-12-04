@@ -66,10 +66,9 @@ definitions:
         yAxis:
           min: 0
 
-# Only waste trade splits into exports, imports and net exports, so every other view has the
-# "Not applicable" sub-metric (a multidim shows every dimension, disabled when one choice is
-# available). The explorer's "Per capita" and "Share of world total" checkboxes were never ticked
-# together, so they are one "Measure" toggle.
+# Only waste trade splits into exports, imports and net exports, so the sub-metric doesn't apply
+# (`null`) to every other view. The explorer's "Per capita" and "Share of world total" checkboxes
+# were never ticked together, so they are one "Measure" toggle.
 dimensions:
   - slug: metric
     name: Metric
@@ -92,6 +91,7 @@ dimensions:
     name: Sub-metric
     presentation:
       type: dropdown
+      not_applicable_description: Only plastic waste trade is split into exports, imports and net exports.
     choices:
       - slug: exports
         name: Exports
@@ -100,9 +100,6 @@ dimensions:
       - slug: net_exports
         name: Net exports
         description: Exports minus imports.
-      - slug: not_applicable
-        name: Not applicable
-        description: Only plastic waste trade is split into exports, imports and net exports.
   - slug: measure
     name: Measure
     presentation:
@@ -132,7 +129,7 @@ views:
   # Plastic waste generation.
   - dimensions:
       metric: plastic_waste_generation
-      sub_metric: not_applicable
+      sub_metric: null
       measure: total
       source: jambeck_2015
     indicators:
@@ -157,7 +154,7 @@ views:
 
   - dimensions:
       metric: plastic_waste_generation
-      sub_metric: not_applicable
+      sub_metric: null
       measure: per_capita
       source: jambeck_2015
     indicators:
@@ -181,7 +178,7 @@ views:
 
   - dimensions:
       metric: plastic_waste_generation
-      sub_metric: not_applicable
+      sub_metric: null
       measure: total
       source: oecd
     indicators:
@@ -195,7 +192,7 @@ views:
   # Mismanaged plastic waste.
   - dimensions:
       metric: mismanaged_waste
-      sub_metric: not_applicable
+      sub_metric: null
       measure: total
       source: meijer_2021
     indicators:
@@ -221,7 +218,7 @@ views:
 
   - dimensions:
       metric: mismanaged_waste
-      sub_metric: not_applicable
+      sub_metric: null
       measure: total
       source: oecd
     indicators:
@@ -234,7 +231,7 @@ views:
 
   - dimensions:
       metric: mismanaged_waste
-      sub_metric: not_applicable
+      sub_metric: null
       measure: share
       source: oecd
     indicators:
@@ -247,7 +244,7 @@ views:
 
   - dimensions:
       metric: mismanaged_waste
-      sub_metric: not_applicable
+      sub_metric: null
       measure: share
       source: meijer_2021
     indicators:
@@ -270,7 +267,7 @@ views:
 
   - dimensions:
       metric: mismanaged_waste
-      sub_metric: not_applicable
+      sub_metric: null
       measure: per_capita
       source: meijer_2021
     indicators:
@@ -294,7 +291,7 @@ views:
   # Plastic emitted to the ocean.
   - dimensions:
       metric: plastic_emitted_to_ocean
-      sub_metric: not_applicable
+      sub_metric: null
       measure: total
       source: meijer_2021
     indicators:
@@ -318,7 +315,7 @@ views:
 
   - dimensions:
       metric: plastic_emitted_to_ocean
-      sub_metric: not_applicable
+      sub_metric: null
       measure: per_capita
       source: meijer_2021
     indicators:
@@ -341,7 +338,7 @@ views:
 
   - dimensions:
       metric: plastic_emitted_to_ocean
-      sub_metric: not_applicable
+      sub_metric: null
       measure: share
       source: meijer_2021
     indicators:
@@ -366,7 +363,7 @@ views:
   # Probability of ocean pollution.
   - dimensions:
       metric: probability_of_ocean_pollution
-      sub_metric: not_applicable
+      sub_metric: null
       measure: total
       source: meijer_2021
     indicators:
