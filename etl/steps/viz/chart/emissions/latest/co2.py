@@ -12,7 +12,7 @@ this step tags each column with `m.dimensions` so `paths.create_chart(tb=[...], 
 auto-expands one view per indicator.
 
 The column → dimensions map lives in the sidecar `co2.dims.yaml`. The `fuel` dimension
-has an "na" slot for views without a fuel breakdown (consumption-based emissions,
+doesn't apply (`null`) to views without a fuel breakdown (consumption-based emissions,
 non-CO₂ gases). For views without a "relative to world total" variant (per capita,
 per kWh, etc.) the `relative` view doesn't exist, so that toggle only offers "Total".
 """
