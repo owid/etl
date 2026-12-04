@@ -1,0 +1,39 @@
+chart_config_id: 0191b6c7-597b-703a-9acc-8b22d7d79c8e
+grapher_schema: "012"
+slug: share-of-women-homeless-flow-count
+topic_tags:
+  - Homelessness
+dimensions: []
+views:
+  - dimensions: {}
+    indicators:
+      y:
+        - catalogPath: "homelessness#share_of_women_flow_2_3"
+          display:
+            name: "Staying in temporary accommodation or shelters"
+            color: "#18470f"
+        - catalogPath: "homelessness#share_of_women_flow_1_2_3"
+          display:
+            name: "Living in the streets, staying in shelters, and more"
+            color: "#bc8e5a"
+    config:
+      title: "Reported share of people experiencing homelessness who are women"
+      subtitle: "The data is collected over the course of an entire year, by counting the people who at any point lived on the street or stayed in a shelter. Countries use different definitions and data collection methods and are harmonized to the extent possible."
+      originUrl: "/homelessness"
+      chartTypes:
+        - "StackedDiscreteBar"
+      variantName: "Annual count"
+      hideTimeline: true
+      addCountryMode: "disabled"
+      baseColorScheme: "OwidCategoricalD"
+      relatedQuestions:
+        - url: "https://ourworldindata.org/grapher/share-of-women-homeless-point-in-time-count"
+          text: "Other countries collect homelessness figures at a single point during the year."
+      hideTotalValueLabel: true
+      selectedEntityNames:
+        - "Lithuania"
+        - "Latvia"
+        - "Israel"
+        - "Chile"
+        - "Austria"
+        - "Slovenia"
