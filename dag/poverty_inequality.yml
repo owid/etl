@@ -176,7 +176,7 @@ steps:
   viz://chart/oecd/latest/reported_number_of_people_experiencing_homelessness:
     - data://grapher/oecd/2026-11-24/homelessness
   #
-  # Homelessness rates, share of women and men, and share of the population — charts authored in ETL.
+  # Homelessness rates, and share of women and men — charts authored in ETL.
   #
   viz://chart/oecd/latest/homelessness_rate_point_in_time_count:
     - data://grapher/oecd/2026-11-24/homelessness
@@ -188,9 +188,6 @@ steps:
     - data://grapher/oecd/2026-11-24/homelessness
   viz://chart/oecd/latest/homelessness_by_gender_point_in_time_count:
     - data://grapher/oecd/2026-11-24/homelessness
-  viz://chart/oecd/latest/reported_share_of_people_experiencing_homelessness:
-    - data://grapher/oecd/2026-11-24/homelessness
-    - data://grapher/regions/2023-01-01/regions
 
   # Institute of Global Homelessness - Better Data Project
   data://grapher/igh/2024-07-05/better_data_homelessness:
