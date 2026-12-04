@@ -2,7 +2,7 @@
 
 Run from the repo root, after pushing the chart steps to the branch's staging server:
 
-    .venv/bin/python .claude/skills/migrate-explorer-to-etl/scripts/check_adopted_charts.py \
+    .venv/bin/python .claude/skills/create-chart/scripts/check_adopted_charts.py \
         --branch my-branch --chart-id 389 --chart-id 712                    # compare with production
     ... --clear                                                              # dry run of the clearing
     ... --clear --apply                                                      # clear on staging

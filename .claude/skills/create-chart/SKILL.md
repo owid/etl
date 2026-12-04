@@ -6,7 +6,7 @@ description: >-
   selectors, also called MDIM). Use when the user wants to author a chart from ETL, build a multidim,
   combine several charts into one with dimension toggles, edit an ETL-authored chart's config (title,
   subtitle, colors, map settings, default entities), adopt an admin-only chart into ETL, or mentions
-  "multidim", "MDIM" or "viz://chart". For explorers use `create-explorer`.
+  "multidim", "MDIM" or "viz://chart".
 allowed-tools:
   - WebFetch
   - "Bash(.venv/bin/etl:*)"
@@ -31,7 +31,8 @@ work) in `etl/steps/viz/chart/<namespace>/latest/`, registered in the DAG and pu
 
 "Chart" is the umbrella term and the one the step type uses. People, and parts of the code
 (`etl/viz/chart/`), still say "multidim" or "MDIM" for the second shape; treat the words as
-interchangeable. Explorers (`viz://explorer`) are the sibling with their own skill, `create-explorer`.
+interchangeable. Explorers are no longer authored in ETL: a new data explorer is a multidim with
+`presentation.page_type: data-explorer`.
 
 ## Overview
 
@@ -171,6 +172,9 @@ wrong chart is the failure this field exists to prevent, so you name it explicit
 Never change `chart_config_id` once it's committed — a changed UUID means "a different chart", so the push
 creates a new draft chart and abandons the old one. That's why both subcommands require `--force` to
 overwrite.
+
+To move many admin charts into ETL at once, or to build a multidim whose views are existing charts,
+see `ADOPT_CHARTS.md` (`scripts/adopt_charts.py`, `scripts/check_adopted_charts.py`).
 
 **Multidims must not carry `chart_config_id`**: the field is rejected on configs with dimensions. Its
 absence on a single chart fails validation on the first run, so mint it before pushing.
@@ -612,8 +616,6 @@ chart settings only (title, subtitle, chartTypes, etc.).
 
 ## Related skills
 
-- `create-explorer` — the `viz://explorer` sibling: same engine and YAML schema, different channel and
-  top-level block.
 - `check-chart-preview` — render the chart on staging (PNG URL or browser screenshot).
 - `edit-faust-metadata` — routes reader-facing text edits to the right layer.
 - `chart-preview` VSCode extension — interactive preview pane while you edit.

@@ -15,7 +15,7 @@ layer, so the chart reports as drifted until they are cleared on the branch's st
 to do so is printed per chart (run it with `--dry-run` first). Charts that already have an ETL step
 are skipped. Run from the repo root:
 
-    .venv/bin/python .claude/skills/migrate-explorer-to-etl/scripts/adopt_charts.py \
+    .venv/bin/python .claude/skills/create-chart/scripts/adopt_charts.py \
         --dag dag/global_health.yml --chart-id 389 --chart-id 712
 """
 

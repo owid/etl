@@ -60,7 +60,7 @@ Accepted references:
 | Bare slug | `life-expectancy` | chart or mdim |
 | Chart id | `104` | chart |
 | Indicator catalogPath | `grapher/wb/2026-03-24/world_bank_pip/incomes#mean__...` | indicator |
-| Explorer URL | `.../explorers/poverty-explorer` | out of scope → point to `/create-explorer` |
+| Explorer URL | `.../explorers/poverty-explorer` | out of scope: explorers are not authored in ETL |
 
 The resolver needs the branch's staging DB for slug/id lookups (`--no-db` does parse-only identification, useful before the staging server exists). It reports: kind, chart id/slug/published state, `isInheritanceEnabled`, which top-level keys are in the chart's `patch`, the variables on the chart (with whether each has an ETL grapher config), matched MDim view + its overrides, the candidate ETL files to edit, and ready-made staging/admin URLs.
 

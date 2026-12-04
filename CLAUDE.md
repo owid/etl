@@ -31,7 +31,7 @@ Most recurring work here has a skill that runs it end to end. Reach for it **bef
 | Scaffold meadow/garden/grapher steps for a snapshot that already exists | `/create-etl-steps` — the primitive `/create-dataset` calls; don't run it standalone unless scaffolding really is all you need |
 | Change user-facing chart/indicator text — title, subtitle, footnote, units, `description_short`, WYSK/`description_key`, entity selection | `/edit-faust-metadata` |
 | Check that text against the Writing and Style Guide | `/check-metadata-style` |
-| Build a chart from ETL (a single chart or a multidim), or an explorer | `/create-chart`, `/create-explorer` |
+| Build a chart from ETL (a single chart or a multidim, including one shown as a data explorer) | `/create-chart` |
 | Sketch a small MDim visually, with the real Grapher, and take it to a live MDim (for non-ETL users) | `/sketch-mdim` — uses `/create-chart` for the step itself |
 | Bring admin edits of an ETL-authored chart back into ETL (the admin's "ETL" badge shows it drifted) | `/pull-chart` — wraps `etl chart-pull` |
 | Review a dataset-update PR | `/review-data-pr` |

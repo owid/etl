@@ -1,16 +1,19 @@
-# A chart-based explorer, built from its charts
+# Adopting admin charts in bulk, and a multidim built from them
 
-For an explorer whose views each point at an existing chart (`grapherId`), and whose charts are also
-used on their own (embedded in articles, linked, key charts), keep one definition per chart: author
-each chart in ETL and make the explorer take its views from those charts.
+When many charts that exist only in the admin move into ETL at once, `scripts/adopt_charts.py` writes
+their `viz://chart` steps from production and `scripts/check_adopted_charts.py` checks the result.
+
+A multidim can then take its views from those charts, so that a chart used on its own (embedded in
+articles, linked, a key chart) and its view in the multidim share one definition. The Global Health
+multidim (`etl/steps/viz/chart/health/latest/global_health.py`) is built this way.
 
 ## Shape
 
 - **One `viz://chart` step per chart.** A single chart (`dimensions: []`, one view), defined only by
   `<slug_with_underscores>.config.yml` under the namespace of the chart's first y indicator, on the
   chart's existing `chart_config_id`.
-- **One multidim for the explorer** (`presentation.page_type: data-explorer`). Its config lists the
-  explorer's dropdowns and a `chart_views:` list (chart short name + its place in the dropdowns);
+- **One multidim** (shown as a data explorer with `presentation.page_type: data-explorer`). Its config
+  lists the dropdowns and a `chart_views:` list (chart short name + its place in the dropdowns);
   its `.py` builds each view with `view_from_chart` and saves with `prune_dimensions=False`, so a
   dropdown with a single choice so far stays visible. It stays unpublished until every view is in.
 - **One DAG file** holding the chart steps and, last, the multidim depending on all of them.
@@ -47,9 +50,9 @@ A push removes from the admin layer every value the YAML also holds. What stays 
 pruned, so clear it on the branch's staging server, never on production:
 
 ```bash
-.venv/bin/python .claude/skills/migrate-explorer-to-etl/scripts/check_adopted_charts.py \
+.venv/bin/python .claude/skills/create-chart/scripts/check_adopted_charts.py \
     --branch <branch> --chart-id <id> [--chart-id <id> ...] --clear            # dry run
-.venv/bin/python .claude/skills/migrate-explorer-to-etl/scripts/check_adopted_charts.py \
+.venv/bin/python .claude/skills/create-chart/scripts/check_adopted_charts.py \
     --branch <branch> --chart-id <id> [--chart-id <id> ...] --clear --apply
 ```
 
