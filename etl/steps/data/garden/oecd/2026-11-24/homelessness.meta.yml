@@ -175,7 +175,6 @@ definitions:
 
   description_short_share: Each country's own estimate of the number of people experiencing homelessness, as a share of its population. Countries use different definitions and data collection methods, so the shares can't be directly compared between countries.
   description_short_number: Number of people that each country reports as experiencing homelessness, following its own definition. Countries use different definitions and data collection methods, so the numbers can't be directly compared between countries.
-  description_short_number_comparable: Number of people that each country reports as experiencing homelessness, following its own definition, shown only where the OECD considers a country's values comparable over time. Countries use different definitions and data collection methods, so the numbers can't be directly compared between countries.
   description_short_type_of_strategy: Whether the country has a national Housing First or housing-led approach to homelessness, another national homelessness strategy, or neither. A Housing First approach can exist without a formal national strategy.
 
   description_processing_years: The OECD reports the latest data available for each country, and the year of that data differs between countries. We assign each value to the year the OECD gives for that country in its notes and in Table HC3.1.A1. Whenever the data was captured over several years, we use the latest year.
@@ -195,8 +194,8 @@ definitions:
   description_processing_strategy_classification: "The data is originally presented as two different classifications: whether countries have an active national strategy to combat homelessness, and whether they follow a Housing First or housing-led approach at the national level. The OECD treats them as different things: a country can follow a Housing First approach without a formal national strategy. We combine them: a country has a “Housing First or housing-led approach” when it has a Housing First or housing-led approach at the national level. When it doesn’t, but it has an active national homelessness strategy, we classify it as “Other strategy”. Countries with neither are classified as “No national strategy”, even if they have regional or local strategies, or address homelessness in other national strategies."
   description_processing_strategy_sources: The data reflects the strategies reported to the OECD Questionnaire on Affordable and Social Housing (most recently in 2025) and OECD desk research, as published in September 2026. For more information about these two classifications, please refer to the OECD report [National strategies for combating homelessness](https://webfs.oecd.org/Els-com/Affordable_Housing_Database/HC3-2-Homeless-strategies.pdf).
 
-  subtitle_number_comparable: Number of people reported as experiencing homelessness, shown only where the OECD considers a country's values comparable over time. The data can't be directly compared between countries because they use different definitions and data collection methods.
-  note_number_comparable: The OECD reports data for around 2018, around 2023, and the latest year available. Values from before a change in a country's definitions, data collection methods, or coverage are not shown.
+  subtitle_number_comparable: The data can't be directly compared between countries because they use different definitions and data collection methods.
+  note_number_comparable: The OECD reports data for around 2018, around 2023, and the latest year available.
 
 # Learn more about the available fields:
 # http://docs.owid.io/projects/etl/architecture/metadata/reference/
@@ -696,7 +695,7 @@ tables:
         title: Reported number of people experiencing homelessness (comparable over time)
         unit: people
         short_unit: ""
-        description_short: "{definitions.description_short_number_comparable}"
+        description_short: "{definitions.description_short_number}"
         description_key:
           - "{definitions.description_key_harmonization}"
           - "{definitions.description_key_undercount}"
@@ -716,7 +715,6 @@ tables:
             text: 2024 includes 136,900 refugees from Ukraine.
         presentation:
           title_public: Reported number of people experiencing homelessness
-          title_variant: Comparable over time
           grapher_config:
             title: Reported number of people experiencing homelessness
             subtitle: "{definitions.subtitle_number_comparable}"
