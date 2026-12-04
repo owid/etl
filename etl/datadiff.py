@@ -1412,11 +1412,9 @@ def _local_catalog_datasets(
 def _fetch_remote_dataset(path: str, frame: pd.DataFrame) -> RemoteDataset:
     uri = f"{DEFAULT_CATALOG_URL}{path}/index.json"
     js = http_session.get(uri, timeout=30).json()
-    # Drop deprecated provenance fields for backward compatibility with remote catalog entries
-    # that were built before the Source -> Origin migration was fully rolled out.
-    js.pop("origins", None)
-    js.pop("sources", None)
-    ds_meta = DatasetMeta(**js)
+    # Datasets published before a field was renamed or removed still carry the old field (such as `jsonld`, now
+    # `dataset_page`, or `sources`). `from_dict` skips the fields `DatasetMeta` no longer has.
+    ds_meta = DatasetMeta.from_dict(js)
     # TODO: channel should be in DatasetMeta by default
     ds_meta.channel = path.split("/")[0]  # ty: ignore
     table_names = frame.loc[frame["ds_paths"] == path, "table"].tolist()
