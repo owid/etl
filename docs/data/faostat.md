@@ -327,7 +327,7 @@ which there is new data (let us call the new dataset version to be created `YYYY
 12. From the ETL Wizard, use Anomalist to visually inspect potential data issues.
 
 13. From the ETL Wizard, use Anomalist and Chart Diff to visually inspect changes between the old and new versions of updated charts, and
-    accept or reject changes. Inspect also changes in the global food explorer using Explorer Diff.
+    accept or reject changes. Inspect also changes in the global food data explorer, which Chart Diff shows too.
 
 14. Manually update the version of any `faostat` used as dependency in unrelated datasets (`faostat_rl` is used in `weekly_wildfires`).
 

@@ -105,7 +105,7 @@ The disclosure rule does **not** apply to OWID-reader-facing artifacts (e.g. the
 | meadow | `etl/steps/data/meadow/` | Basic cleaning |
 | garden | `etl/steps/data/garden/` | Business logic, harmonization |
 | grapher | `etl/steps/data/grapher/` | MySQL ingestion |
-| viz | `etl/steps/viz/` | Visualizations: charts and MDIMs (`viz://chart`), explorers (`viz://explorer`), static images (`viz://static`), bespoke interactive visualizations (`viz://bespoke`) |
+| viz | `etl/steps/viz/` | Visualizations: charts and MDIMs (`viz://chart`), static images (`viz://static`), bespoke interactive visualizations (`viz://bespoke`) |
 | export | `etl/steps/export/` | Files shipped to external destinations (R2, GitHub) |
 
 **Snapshot is raw passthrough only.** It downloads the source files and writes them out using the source's own row labels, column labels, and period labels. That's it. The following all belong in **garden**, not in the snapshot script:
@@ -125,7 +125,7 @@ Internal terms that recur across this guide, the skills, and the codebase:
 - **Grapher:** OWID's charting tool / database for interactive visualizations
 - **OMM:** OWID-Maintained Metric — a curated indicator for a topic
 - **MDim / Multi-dimensional indicator:** interactive chart with toggleable views (e.g. total vs per capita)
-- **Explorer:** a more complex interactive tool than a single chart, with multiple tabs/views
+- **Explorer:** a more complex interactive tool than a single chart, with multiple tabs/views. No longer authored in ETL: a new data explorer is an MDim shown as one
 - **FAUST:** chart text (Footnote, Axis title, Unit, Subtitle, Title)
 - **WYSK:** "What You Should Know" — metadata/description attached to a dataset or chart
 - **Topic page:** an evergreen page on a topic (modular or linear)
@@ -137,7 +137,7 @@ Internal terms that recur across this guide, the skills, and the codebase:
 ```bash
 .venv/bin/etlr namespace/version/dataset                # Run step (private steps included by default)
 .venv/bin/etlr namespace/version/dataset --grapher      # Build and upsert to grapher
-.venv/bin/etlr viz://chart/.../name --grapher            # Run a viz step (chart/MDIM, explorer, static, bespoke) and publish it
+.venv/bin/etlr viz://chart/.../name --grapher            # Run a viz step (chart/MDIM, static, bespoke) and publish it
 .venv/bin/etlr viz://chart/.../name                      # Same, but only build the config locally (no DB write)
 .venv/bin/etlr export://.../name --export                 # Run an export:// step and push to R2/GitHub (without --export: build only)
 .venv/bin/etlr namespace/version/dataset --dry-run      # Preview
@@ -251,7 +251,7 @@ Label each stage of `run()` with a short comment, so a reader can follow the ste
 - **`Table.format(keys, short_name=paths.short_name)`** sets the index, sorts, verifies integrity, and sets `short_name` in one call — use it in data steps. It takes an explicit key list; if `keys` is None (default) it uses `country` + `year`, but it is not limited to those. For a year-only table use `tb.format(["year"], short_name=paths.short_name)`. Don't hand-roll `set_index` + `tb.metadata.short_name`.
 - **`*.meta.yml`**: the `dataset:` block carries only `update_period_days` and `owners` (plus `changelog` for the few datasets that keep release notes, and `title` when the inherited one doesn't fit: a dataset combining several sources, or one that must be told apart from a sibling dataset) — everything else is inherited from origin. Always make sure `owners` is set (new dataset: the user; update: append the user if missing) — first entry is the accountable owner; canonical names per the `schemas/dataset-schema.json` enum, resolved via `etl.owners.resolve_owner`.
 - **`grapher_config`: omit `$schema:`** — pinning a specific schema version ages badly. The default in `etl/config.py:DEFAULT_GRAPHER_SCHEMA` is stamped automatically by `AdminAPI.put_grapher_config` on upsert.
-- **`description_key` is a list *or* a markdown string — check, never assume.** A YAML list survives garden so per-item Jinja can render, and is joined into markdown by `update_variable_metadata`, which runs when a step renders dimensions (`_yield_wide_table` / `_metadata_for_dimensions`) and again at the DB write (`etl/grapher/to_db.py`). A `data://grapher/...` dataset on disk therefore holds a string for some datasets and a list for others — MySQL is string-only, the grapher channel is not. Steps reading one — chart and explorer `viz://` steps especially — must handle both and pass the value through rather than rebuild it. Never `list()` it: that yields one bullet *per character*. The string form is an `owid.catalog.core.meta.Markdown` — a `str` that raises `TypeError` on iteration, so the mistake fails on the line that writes it.
+- **`description_key` is a list *or* a markdown string — check, never assume.** A YAML list survives garden so per-item Jinja can render, and is joined into markdown by `update_variable_metadata`, which runs when a step renders dimensions (`_yield_wide_table` / `_metadata_for_dimensions`) and again at the DB write (`etl/grapher/to_db.py`). A `data://grapher/...` dataset on disk therefore holds a string for some datasets and a list for others — MySQL is string-only, the grapher channel is not. Steps reading one — `viz://chart` steps especially — must handle both and pass the value through rather than rebuild it. Never `list()` it: that yields one bullet *per character*. The string form is an `owid.catalog.core.meta.Markdown` — a `str` that raises `TypeError` on iteration, so the mistake fails on the line that writes it.
 
 ### Performance
 
@@ -329,7 +329,7 @@ Write everything the public reads (chart text, indicator metadata, `.dvc` origin
 
 ### Two rules for every subtitle you write
 
-These apply to `description_short` and `presentation.grapher_config.subtitle` alike — both feed a chart's subtitle through grapher inheritance (`grapher_config.subtitle` wins; `description_short` is the fallback) — and to `subtitle` in MDim and explorer configs:
+These apply to `description_short` and `presentation.grapher_config.subtitle` alike — both feed a chart's subtitle through grapher inheritance (`grapher_config.subtitle` wins; `description_short` is the fallback) — and to `subtitle` in MDim configs:
 
 - **Don't open with "The" when the next word works just as well.** ❌ `The estimated number of deaths from drowning among children under 5.` ✅ `Estimated number of deaths from drowning among children under 5.` Keep "The" only when dropping it breaks the grammar — the text is a sentence whose subject is that noun phrase (`The Gini coefficient measures inequality…`, `The Augmented Human Development Index (AHDI) is a summary measure…`) — or when it's part of a proper name (`The Gambia`, `The Internet`).
 - **Always end with punctuation, normally a period.** ❌ `Estimated number of deaths from drowning among children under 5` ✅ `Estimated number of deaths from drowning among children under 5.`
