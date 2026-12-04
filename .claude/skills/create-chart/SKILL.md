@@ -173,8 +173,8 @@ Never change `chart_config_id` once it's committed — a changed UUID means "a d
 creates a new draft chart and abandons the old one. That's why both subcommands require `--force` to
 overwrite.
 
-To move many admin charts into ETL at once, or to build a multidim whose views are existing charts,
-see `ADOPT_CHARTS.md` (`scripts/adopt_charts.py`, `scripts/check_adopted_charts.py`).
+To move many admin charts into ETL at once, see `ADOPT_CHARTS.md` (`scripts/adopt_charts.py`,
+`scripts/check_adopted_charts.py`).
 
 **Multidims must not carry `chart_config_id`**: the field is rejected on configs with dimensions. Its
 absence on a single chart fails validation on the first run, so mint it before pushing.
@@ -453,6 +453,15 @@ definitions:
           colorScale:
             binningStrategy: manual
 ```
+
+### Views taken from existing single charts
+
+When a view of a multidim is also a chart used on its own (embedded in articles, linked, a key chart),
+define it once: author the chart as a single-chart step and let the multidim take its view from it, so an
+edit to the chart reaches both. The multidim's config lists its dimensions and, instead of `views`, a list
+such as `chart_views:` (chart short name + its choice in each dimension). Its `.py` builds each view with
+`view_from_chart` (`etl/viz/chart/core/from_charts.py`), and its DAG entry depends on the chart steps.
+Example: `etl/steps/viz/chart/health/latest/global_health.py`.
 
 ### Per-view metadata: put it in garden, override only in the view
 

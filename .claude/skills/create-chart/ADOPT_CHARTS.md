@@ -1,22 +1,11 @@
-# Adopting admin charts in bulk, and a multidim built from them
+# Adopting admin charts in bulk
 
-When many charts that exist only in the admin move into ETL at once, `scripts/adopt_charts.py` writes
-their `viz://chart` steps from production and `scripts/check_adopted_charts.py` checks the result.
-
-A multidim can then take its views from those charts, so that a chart used on its own (embedded in
-articles, linked, a key chart) and its view in the multidim share one definition. The Global Health
-multidim (`etl/steps/viz/chart/health/latest/global_health.py`) is built this way.
-
-## Shape
-
-- **One `viz://chart` step per chart.** A single chart (`dimensions: []`, one view), defined only by
-  `<slug_with_underscores>.config.yml` under the namespace of the chart's first y indicator, on the
-  chart's existing `chart_config_id`.
-- **One multidim** (shown as a data explorer with `presentation.page_type: data-explorer`). Its config
-  lists the dropdowns and a `chart_views:` list (chart short name + its place in the dropdowns);
-  its `.py` builds each view with `view_from_chart` and saves with `prune_dimensions=False`, so a
-  dropdown with a single choice so far stays visible. It stays unpublished until every view is in.
-- **One DAG file** holding the chart steps and, last, the multidim depending on all of them.
+`SKILL.md` ("Adopting a chart that exists only in the admin") covers one chart. When many charts move
+into ETL at once, `scripts/adopt_charts.py` writes their `viz://chart` steps from production and
+`scripts/check_adopted_charts.py` checks the result. Each chart becomes a single chart
+(`dimensions: []`, one view) defined only by `<slug_with_underscores>.config.yml`, under the namespace
+of its first y indicator and on its existing `chart_config_id`, with its step added to the DAG file
+passed as `--dag`.
 
 ## Chart configs hold only what is needed
 
@@ -81,8 +70,8 @@ fall back to the chart's indicator, which is worth a look.
 
 ## Working in chunks
 
-- Split the views into chunks of 20 to 30, one PR each, following the explorer's first dropdown so a
-  review covers one stretch of the explorer.
+- Split a large set into chunks of 20 to 30 charts, one PR each, grouped so that a review covers
+  related charts.
 - Stack the PRs. On a stacked branch's staging server, push and clear the charts of the chunks below
   it too, so that they match production once those chunks merge.
 - A step of another chunk is named in full on the `etlr` command line: a namespace pattern such as
