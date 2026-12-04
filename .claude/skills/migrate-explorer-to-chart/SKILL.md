@@ -8,8 +8,7 @@ description: >-
   (featured metrics, embeds, site redirects, bulk redirects) and retiring the explorer step.
   Trigger on "/migrate-explorer-to-chart SLUG", "migrate the SLUG explorer to a multidim",
   "port SLUG explorer to viz://chart", "which explorer should I migrate next", or "what's the
-  blast radius of migrating SLUG". Tracking issue: owid/etl#6014. For an explorer that is not in
-  ETL yet, use migrate-explorer-to-etl first.
+  blast radius of migrating SLUG". Tracking issue: owid/etl#6014.
 metadata:
   internal: true
   status: temporary

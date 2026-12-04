@@ -6,7 +6,7 @@ description: >-
   selectors, also called MDIM). Use when the user wants to author a chart from ETL, build a multidim,
   combine several charts into one with dimension toggles, edit an ETL-authored chart's config (title,
   subtitle, colors, map settings, default entities), adopt an admin-only chart into ETL, or mentions
-  "multidim", "MDIM" or "viz://chart". For explorers use `create-explorer`.
+  "multidim", "MDIM" or "viz://chart".
 allowed-tools:
   - WebFetch
   - "Bash(.venv/bin/etl:*)"
@@ -31,7 +31,8 @@ work) in `etl/steps/viz/chart/<namespace>/latest/`, registered in the DAG and pu
 
 "Chart" is the umbrella term and the one the step type uses. People, and parts of the code
 (`etl/viz/chart/`), still say "multidim" or "MDIM" for the second shape; treat the words as
-interchangeable. Explorers (`viz://explorer`) are the sibling with their own skill, `create-explorer`.
+interchangeable. Explorers are no longer authored in ETL: a new data explorer is a multidim with
+`presentation.page_type: data-explorer`.
 
 ## Overview
 
@@ -171,6 +172,9 @@ wrong chart is the failure this field exists to prevent, so you name it explicit
 Never change `chart_config_id` once it's committed — a changed UUID means "a different chart", so the push
 creates a new draft chart and abandons the old one. That's why both subcommands require `--force` to
 overwrite.
+
+To move many admin charts into ETL at once, see `ADOPT_CHARTS.md` (`scripts/adopt_charts.py`,
+`scripts/check_adopted_charts.py`).
 
 **Multidims must not carry `chart_config_id`**: the field is rejected on configs with dimensions. Its
 absence on a single chart fails validation on the first run, so mint it before pushing.
@@ -450,6 +454,15 @@ definitions:
             binningStrategy: manual
 ```
 
+### Views taken from existing single charts
+
+When a view of a multidim is also a chart used on its own (embedded in articles, linked, a key chart),
+define it once: author the chart as a single-chart step and let the multidim take its view from it, so an
+edit to the chart reaches both. The multidim's config lists its dimensions and, instead of `views`, a list
+such as `chart_views:` (chart short name + its choice in each dimension). Its `.py` builds each view with
+`view_from_chart` (`etl/viz/chart/core/from_charts.py`), and its DAG entry depends on the chart steps.
+Example: `etl/steps/viz/chart/health/latest/global_health.py`.
+
 ### Per-view metadata: put it in garden, override only in the view
 
 Put a multidim's text and settings in the **garden** `.meta.yml` of the indicators they describe, so all
@@ -612,8 +625,6 @@ chart settings only (title, subtitle, chartTypes, etc.).
 
 ## Related skills
 
-- `create-explorer` — the `viz://explorer` sibling: same engine and YAML schema, different channel and
-  top-level block.
 - `check-chart-preview` — render the chart on staging (PNG URL or browser screenshot).
 - `edit-faust-metadata` — routes reader-facing text edits to the right layer.
 - `chart-preview` VSCode extension — interactive preview pane while you edit.
