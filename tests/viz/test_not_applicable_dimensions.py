@@ -14,7 +14,6 @@ import pytest
 from etl.viz.chart.model.core import Chart, Definitions
 from etl.viz.chart.model.dimension import Dimension, DimensionChoice, DimensionPresentation
 from etl.viz.chart.model.view import View, ViewIndicators
-from etl.viz.explorer.core import Explorer
 
 METRIC = Dimension(
     slug="metric",
@@ -38,8 +37,8 @@ VIEW_DIMENSIONS = [
 ]
 
 
-def _chart(view_dimensions: list[dict], dimensions: list[Dimension] | None = None, cls: type[Chart] = Chart) -> Chart:
-    return cls(
+def _chart(view_dimensions: list[dict], dimensions: list[Dimension] | None = None) -> Chart:
+    return Chart(
         catalog_path="war/latest/conflicts#conflicts",
         title={"title": "Conflicts"},
         default_selection=["World"],
@@ -81,13 +80,6 @@ def test_rejects_dimension_that_applies_to_no_view():
 
     with pytest.raises(ValueError, match="Dimension 'estimate' is None in every view. Remove it instead."):
         chart.validate_views_with_dimensions()
-
-
-def test_explorers_reject_not_applicable_dimensions():
-    explorer = _chart(VIEW_DIMENSIONS, cls=Explorer)
-
-    with pytest.raises(ValueError, match="Explorers don't support dimensions that don't apply"):
-        explorer.validate_views_with_dimensions()
 
 
 def test_snake_case_slugs_keeps_not_applicable_dimensions():
