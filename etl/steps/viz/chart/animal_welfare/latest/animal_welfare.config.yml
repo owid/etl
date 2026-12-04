@@ -20,7 +20,7 @@ default_selection:
 default_dimensions:
   metric: animals_killed
   animal: all_land_animals
-  estimate: not_applicable
+  estimate: null
   per_capita: total
 
 definitions:
@@ -30,9 +30,9 @@ definitions:
         entityType: country
         hasMapTab: true
 
-# Estimates only come as a range for fish and crustaceans, and only animal counts have a per-person
-# version: every other view has "Not applicable" and "Total" (a multidim shows every dimension,
-# disabled when one choice is available).
+# Estimates only come as a range for fish and crustaceans, so the estimate doesn't apply (`null`) to
+# every other view. Only animal counts have a per-person version: every other view has "Total" (a
+# multidim shows every dimension, disabled when one choice is available).
 # Views on laws and hens have an animal of their own.
 # The step fills the Animal choices and the animal-count views from the data.
 dimensions:
@@ -64,6 +64,7 @@ dimensions:
     name: Estimate
     presentation:
       type: dropdown
+      not_applicable_description: Only fish and crustaceans are estimated as a range.
     choices:
       - slug: midpoint
         name: Midpoint
@@ -74,9 +75,6 @@ dimensions:
       - slug: upper_limit
         name: Upper limit
         description: Upper end of the estimated range.
-      - slug: not_applicable
-        name: Not applicable
-        description: Only fish and crustaceans are estimated as a range.
   - slug: per_capita
     name: Per capita
     presentation:
@@ -91,7 +89,7 @@ views:
   - dimensions:
       metric: fur_farming_status
       animal: fur_animals
-      estimate: not_applicable
+      estimate: null
       per_capita: total
     indicators:
       y:
@@ -114,7 +112,7 @@ views:
   - dimensions:
       metric: fur_trading_status
       animal: fur_animals
-      estimate: not_applicable
+      estimate: null
       per_capita: total
     indicators:
       y:
@@ -134,7 +132,7 @@ views:
   - dimensions:
       metric: bullfighting_status
       animal: cattle
-      estimate: not_applicable
+      estimate: null
       per_capita: total
     indicators:
       y:
@@ -155,7 +153,7 @@ views:
   - dimensions:
       metric: chick_culling_status
       animal: chickens
-      estimate: not_applicable
+      estimate: null
       per_capita: total
     indicators:
       y:
@@ -171,7 +169,7 @@ views:
   - dimensions:
       metric: caged_hens
       animal: chickens
-      estimate: not_applicable
+      estimate: null
       per_capita: total
     indicators:
       y:

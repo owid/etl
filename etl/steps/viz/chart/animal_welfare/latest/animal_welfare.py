@@ -14,13 +14,13 @@ from etl.helpers import PathFinder
 paths = PathFinder(__file__)
 
 
-# Estimate choice slug for each estimate in the data (only fish and crustaceans are estimated as a range).
+# Estimate choice slug for each estimate in the data. Only fish and crustaceans are estimated as a range: the
+# dimension doesn't apply (`None`) to the other views.
 ESTIMATES = {
     "midpoint": "midpoint",
     "lower limit": "lower_limit",
     "upper limit": "upper_limit",
 }
-ESTIMATE_NOT_APPLICABLE = "not_applicable"
 
 # Animal choices used only by the views on laws (defined in the config). Other laws and hens views reuse an animal
 # from the data (cattle for bullfighting, chickens for chick culling and caged hens).
@@ -74,7 +74,7 @@ def run() -> None:
                 "dimensions": {
                     "metric": dims["metric"],
                     "animal": animal_slug,
-                    "estimate": ESTIMATES[estimate] if estimate else ESTIMATE_NOT_APPLICABLE,
+                    "estimate": ESTIMATES[estimate] if estimate else None,
                     "per_capita": "per_capita" if per_capita else "total",
                 },
                 "indicators": {"y": [{"catalogPath": f"animals_used_for_food#{column}"}]},
