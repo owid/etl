@@ -1,8 +1,8 @@
 """Snapshot of UN Comtrade annual trade in plastic waste (HS code 3915) by trading partner, fetched from the Comtrade API.
 
 The companion snapshot `plastic_waste_trade` holds each country's trade with the world as a whole. This one breaks it down
-by trading partner, so that each flow is reported twice: once by the exporter and once by the importer. Garden uses
-the partners' reports to fill in the weight of a country's trade when the country reports only its value.
+by trading partner. Garden adds up each country's own partner rows to get its total weight, because Comtrade's World
+row has no weight whenever any of the country's partner rows lacks one.
 
 The script asks the API for every year from 1988 to last year, one year per call, for:
     - Commodity: 3915 (waste, parings and scrap, of plastics)

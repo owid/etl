@@ -119,7 +119,16 @@ def add_weight(tb: Table) -> Table:
 
 
 def reshape_by_flow(tb_world: Table) -> Table:
-    """Pivot to one row per country and year, with trade by air (by weight) and the total trade value."""
+    """Pivot to one row per country and year, with trade by air (by weight) and the total trade value.
+
+    Only some countries break their trade down by mode of transport. A country that does, but has no row for air,
+    shipped nothing by air, so its trade by air is zero rather than unknown.
+    """
+    # Country-flow-years with a breakdown by mode of transport.
+    has_breakdown = tb_world[tb_world["mode_of_transport"] != "TOTAL MOT"][
+        ["country", "year", "flow"]
+    ].drop_duplicates()
+    has_breakdown["flow"] = has_breakdown["flow"].map(FLOWS)
     tb_world = tb_world[tb_world["mode_of_transport"].isin(["TOTAL MOT", "Air"])].copy()
     tb_world["mode_of_transport"] = tb_world["mode_of_transport"].map({"TOTAL MOT": "total", "Air": "air"})
     tb_world["flow"] = tb_world["flow"].map(FLOWS)
@@ -145,6 +154,12 @@ def reshape_by_flow(tb_world: Table) -> Table:
     # Pivoting stores the source's dimensions in each column's metadata, which doesn't apply to the new columns.
     for col in tb.columns:
         tb[col].metadata.dimensions = None
+
+    # Set trade by air to zero for countries with a breakdown by mode of transport but no row for air.
+    for flow in FLOWS.values():
+        keys = has_breakdown.loc[has_breakdown["flow"] == flow, ["country", "year"]]
+        with_breakdown = tb.set_index(["country", "year"]).index.isin(keys.set_index(["country", "year"]).index)
+        tb.loc[with_breakdown & tb[f"{flow}_by_air"].isna(), f"{flow}_by_air"] = 0
 
     return tb
 
@@ -314,6 +329,14 @@ def add_derived_indicators(tb: Table) -> Table:
     # Shares transported by air.
     for flow in FLOWS.values():
         tb[f"share_of_{flow}_by_air"] = 100 * tb[f"{flow}_by_air"] / tb[flow]
+
+    # Only about half of trade (by value) comes with a breakdown by mode of transport, so regional totals of trade by
+    # air would mostly reflect which countries report one. Show trade by air for countries only.
+    is_region = tb["country"].isin(REGIONS)
+    air_columns = ["exports_by_air", "imports_by_air", "share_of_exports_by_air", "share_of_imports_by_air"]
+    tb.loc[is_region, air_columns] = None
+    # In reality, world exports equal world imports, so World net exports only measure disagreements between reports.
+    tb.loc[tb["country"] == "World", ["net_exports", "net_exports_per_capita"]] = None
 
     # Convert weights from kilograms to tonnes.
     for col in ["exports", "imports", "exports_by_air", "imports_by_air", "net_exports"]:

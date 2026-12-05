@@ -11,24 +11,24 @@ definitions:
 
   # Text shared by several indicators.
   what_is_counted: &what_is_counted |-
-    This data covers trade in plastic waste and scrap: plastic left over from manufacturing, and used plastic collected to be recycled. Customs offices record it under a single product code (3915). Plastic waste mixed with other waste, or processed into fuel, falls under other codes and isn’t included.
+    This data covers trade in plastic waste and scrap: plastic left over from manufacturing, and used plastic collected to be recycled. Customs offices record it under a single product code (3915). Plastic waste mixed with other household waste falls under another code and isn’t included.
   who_reports: &who_reports |-
     Each country reports its own imports and exports to the UN. The figures a country reports for its exports often don’t match what its partners report as imports, because countries record trade at different times, value it differently, and sometimes classify the same goods differently.
   china_ban: &china_ban |-
-    China was the world’s largest importer of plastic waste until 2018, when it banned most imports. Global trade fell sharply after that. Since 2021, an amendment to the Basel Convention, an international treaty on hazardous waste, has required countries to give their consent before receiving most plastic waste.
+    China was the world’s largest importer of plastic waste until 2018, when it banned most imports. Global trade fell sharply after that. Since 2021, an amendment to the Basel Convention, an international treaty on hazardous waste, has required countries to give their consent before receiving plastic waste that is mixed, contaminated, or hazardous.
   air_share_context: &air_share_context |-
     Very little plastic waste travels by air. Almost all of it is shipped by sea, road, or rail.
 
   processing_weights: &processing_weights |-
-    Countries report their trade partner by partner. We add up the weights a country reports for each partner to get its total. Some countries report the weight of only part of their trade. We show a country’s figure only when it reported the weight of at least half of its trade (measured by value), and add a note on the chart when it reported the weight of less than 90%.
+    Countries report their trade partner by partner. We add up the weights a country reports for each partner to get its total. Some countries report the weight of only part of their trade, and the UN estimates some of the missing weights from typical prices. We count these estimates as known weights. We show a country’s figure only when the weight is known for at least half of its trade (measured by value), and add a note on the chart when it’s known for less than 90%.
   processing_totals: &processing_totals |-
-    We calculate totals for the World, continents, and income groups by adding up all the weights that countries report, including those of countries whose own figure we don’t show because it’s incomplete. Because some countries don’t report the weight of all their trade, these totals are a few percent too low. We also count the trade the UN lists as “Other Asia, not elsewhere specified”, which is mostly Taiwan, in the totals for Asia and the World. We leave out a year’s total when the countries that have reported that year made up less than 90% of the region’s trade value in the previous year.
+    We calculate totals for the World, continents, and income groups by adding up all the known weights, including those of countries whose own figure we don’t show because it’s incomplete. Because some countries don’t report the weight of all their trade, these totals are a few percent too low. We also count the trade the UN lists as “Other Asia, not elsewhere specified”, which is mostly Taiwan, in the totals for Asia and the World. We leave out a year’s total when the countries that have reported that year made up less than 90% of the region’s trade value in the previous year.
   processing_per_capita: &processing_per_capita |-
     We divide each country’s trade by its population, using our [long-term population estimates](https://ourworldindata.org/population-sources).
   processing_shares: &processing_shares |-
     We divide each country’s trade by the World total for that year.
   processing_air: &processing_air |-
-    We divide each country’s trade by air by its total trade. We show this share only when the country reported the weight of at least 90% of its trade.
+    We divide each country’s trade by air by its total trade. We show this share only when the weight is known for at least 90% of the country’s trade.
 
 dataset:
   title: Plastic waste trade
@@ -241,9 +241,7 @@ tables:
           - *air_share_context
           - *who_reports
         description_processing: |-
-          We show a country’s trade by air only when it reported the weight of at least 90% of its total trade.
-
-          {definitions.processing_totals}
+          We show a country’s trade by air only when the weight is known for at least 90% of its total trade. We show trade by air only for countries, not for regions or the World, because only about half of world trade (by value) comes with a breakdown by mode of transport.
         display:
           name: Plastic waste exports by air
           tolerance: 5
@@ -260,9 +258,7 @@ tables:
           - *air_share_context
           - *who_reports
         description_processing: |-
-          We show a country’s trade by air only when it reported the weight of at least 90% of its total trade.
-
-          {definitions.processing_totals}
+          We show a country’s trade by air only when the weight is known for at least 90% of its total trade. We show trade by air only for countries, not for regions or the World, because only about half of world trade (by value) comes with a breakdown by mode of transport.
         display:
           name: Plastic waste imports by air
           tolerance: 5
@@ -278,9 +274,7 @@ tables:
           - *air_share_context
           - *who_reports
         description_processing: |-
-          {definitions.processing_air}
-
-          {definitions.processing_totals}
+          {definitions.processing_air} We show trade by air only for countries, not for regions or the World, because only about half of world trade (by value) comes with a breakdown by mode of transport.
         display:
           name: Share of plastic waste exports sent by air
           tolerance: 5
@@ -296,9 +290,7 @@ tables:
           - *air_share_context
           - *who_reports
         description_processing: |-
-          {definitions.processing_air}
-
-          {definitions.processing_totals}
+          {definitions.processing_air} We show trade by air only for countries, not for regions or the World, because only about half of world trade (by value) comes with a breakdown by mode of transport.
         display:
           name: Share of plastic waste imports received by air
           tolerance: 5
