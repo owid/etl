@@ -11,11 +11,9 @@ definitions:
 
   # Text shared by several indicators.
   what_is_counted: &what_is_counted |-
-    This data covers trade in plastic waste and scrap: plastic left over from manufacturing, and used plastic collected to be recycled. Customs offices record it under a single product code (3915). Plastic waste mixed with other household waste falls under another code and isn’t included.
+    This data covers trade in plastic waste and scrap: plastic left over from manufacturing, and used plastic collected to be recycled. Plastic waste mixed with other household waste isn’t included.
   who_reports: &who_reports |-
     Each country reports its own imports and exports to the UN. The figures a country reports for its exports often don’t match what its partners report as imports, because countries record trade at different times, value it differently, and sometimes classify the same goods differently.
-  china_ban: &china_ban |-
-    China was the world’s largest importer of plastic waste until 2018, when it banned most imports. Global trade fell sharply after that. Since 2021, an amendment to the Basel Convention, an international treaty on hazardous waste, has required countries to give their consent before receiving plastic waste that is mixed, contaminated, or hazardous.
   air_share_context: &air_share_context |-
     Very little plastic waste travels by air. Almost all of it is shipped by sea, road, or rail.
 
@@ -49,7 +47,6 @@ tables:
           - *what_is_counted
           - Exports include plastic waste that a country first imported and then sent on to another country.
           - *who_reports
-          - *china_ban
         description_processing: |-
           {definitions.processing_weights}
 
@@ -72,7 +69,6 @@ tables:
         description_key:
           - *what_is_counted
           - *who_reports
-          - *china_ban
         description_processing: |-
           {definitions.processing_weights}
 
@@ -95,7 +91,6 @@ tables:
         description_key:
           - *what_is_counted
           - *who_reports
-          - *china_ban
         description_processing: |-
           {definitions.processing_weights}
 
@@ -122,7 +117,6 @@ tables:
           - *what_is_counted
           - Exports include plastic waste that a country first imported and then sent on to another country.
           - *who_reports
-          - *china_ban
         description_processing: |-
           {definitions.processing_weights}
 
@@ -147,7 +141,6 @@ tables:
         description_key:
           - *what_is_counted
           - *who_reports
-          - *china_ban
         description_processing: |-
           {definitions.processing_weights}
 
@@ -172,7 +165,6 @@ tables:
         description_key:
           - *what_is_counted
           - *who_reports
-          - *china_ban
         description_processing: |-
           {definitions.processing_weights}
 
@@ -198,7 +190,6 @@ tables:
         description_key:
           - *what_is_counted
           - *who_reports
-          - *china_ban
         description_processing: |-
           {definitions.processing_weights}
 
@@ -218,7 +209,6 @@ tables:
         description_key:
           - *what_is_counted
           - *who_reports
-          - *china_ban
         description_processing: |-
           {definitions.processing_weights}
 
