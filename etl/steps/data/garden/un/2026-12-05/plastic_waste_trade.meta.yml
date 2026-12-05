@@ -114,8 +114,8 @@ tables:
                 colorSchemeInvert: true
 
       exports_per_capita:
-        title: Plastic waste exports per person
-        unit: kilograms per person
+        title: Plastic waste exports per capita
+        unit: kilograms
         short_unit: kg
         description_short: Plastic waste and scrap sent to other countries, measured in kilograms per person per year.
         description_key:
@@ -130,7 +130,7 @@ tables:
 
           {definitions.processing_per_capita}
         display:
-          name: Plastic waste exports per person
+          name: Plastic waste exports per capita
           tolerance: 5
           numDecimalPlaces: 1
         presentation:
@@ -140,8 +140,8 @@ tables:
                 baseColorScheme: Oranges
 
       imports_per_capita:
-        title: Plastic waste imports per person
-        unit: kilograms per person
+        title: Plastic waste imports per capita
+        unit: kilograms
         short_unit: kg
         description_short: Plastic waste and scrap received from other countries, measured in kilograms per person per year.
         description_key:
@@ -155,7 +155,7 @@ tables:
 
           {definitions.processing_per_capita}
         display:
-          name: Plastic waste imports per person
+          name: Plastic waste imports per capita
           tolerance: 5
           numDecimalPlaces: 1
         presentation:
@@ -165,8 +165,8 @@ tables:
                 baseColorScheme: Reds
 
       net_exports_per_capita:
-        title: Net plastic waste exports per person
-        unit: kilograms per person
+        title: Net plastic waste exports per capita
+        unit: kilograms
         short_unit: kg
         description_short: Plastic waste exports minus imports, measured in kilograms per person per year. A positive number means a country sends more plastic waste abroad than it receives; a negative number means it receives more than it sends.
         description_key:
@@ -180,7 +180,7 @@ tables:
 
           We subtract each country’s imports from its exports. {definitions.processing_per_capita}
         display:
-          name: Net plastic waste exports per person
+          name: Net plastic waste exports per capita
           tolerance: 5
           numDecimalPlaces: 1
         presentation:
