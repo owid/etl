@@ -75,6 +75,11 @@ def run() -> None:
     # Harmonize country names.
     tb = paths.regions.harmonize_names(tb, country_col="country", countries_file=paths.country_mapping_path)
 
+    # Remove known errors in the source data, before they reach regional and global totals.
+    # NOTE: At each update, re-check every entry in plastic_waste_trade.corrections.yml against the new data, and drop
+    # the ones UN Comtrade has fixed. Each entry's `expect` guard fails the step when the value is no longer anomalous.
+    tb = paths.apply_corrections(tb)
+
     # Add regional and global totals, keeping them only for years with enough countries reporting.
     tb = add_regional_totals(tb)
 
@@ -285,6 +290,8 @@ def hide_incomplete_country_figures(tb: Table) -> tuple[Table, list[dict]]:
         share = tb[f"{flow}_share_with_weight"]
         hidden = share < MIN_SHARE_WITH_WEIGHT_SHOWN
         tb.loc[hidden, flow] = None
+        # Trade by air means little without the total, e.g. when the total was removed as a known source error.
+        tb.loc[tb[flow].isna() & ~tb["country"].isin(REGIONS), f"{flow}_by_air"] = None
         # Trade by air can't be put in context without the total either.
         tb.loc[share < MIN_SHARE_WITH_WEIGHT_COMPLETE, f"{flow}_by_air"] = None
         shown_incomplete = (share >= MIN_SHARE_WITH_WEIGHT_SHOWN) & (share < MIN_SHARE_WITH_WEIGHT_COMPLETE)
