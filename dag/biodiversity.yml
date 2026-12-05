@@ -122,3 +122,20 @@ steps:
       - data://meadow/eurostat/2026-07-29/farmland_bird_index:
         - snapshot://eurostat/2026-07-29/farmland_bird_index.gz
 
+  # Living Planet Database: population-level time series behind the Living Planet Index (private: the data use policy forbids republishing it).
+  data-private://meadow/biodiversity/2026-10-07/living_planet_database:
+    - snapshot-private://biodiversity/2026-10-07/living_planet_database.csv
+    - snapshot-private://biodiversity/2026-10-07/living_planet_database_cleaned.json
+    - snapshot://biodiversity/2026-10-07/living_planet_database_species_images.json
+    - snapshot://biodiversity/2026-10-07/living_planet_database_species_descriptions.json
+    - snapshot://biodiversity/2026-10-07/living_planet_database_species_status.json
+  data-private://garden/biodiversity/2026-10-07/living_planet_database:
+    - data-private://meadow/biodiversity/2026-10-07/living_planet_database
+
+  # JSON files read by the wildlife population explorer: populations with species photos, yearly values, citations,
+  # species descriptions, and map offsets for populations that share a position. The files are marked
+  # non-redistributable, as the data use policy forbids republishing them.
+  viz://bespoke/biodiversity/latest/living_planet_database:
+    - data-private://garden/biodiversity/2026-10-07/living_planet_database
+    - snapshot-private://biodiversity/2026-10-07/living_planet_database_stack_offsets.json
+

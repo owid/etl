@@ -1,0 +1,33 @@
+# Learn more at:
+# http://docs.owid.io/projects/etl/architecture/metadata/reference/
+meta:
+  origin:
+    # Data product / Snapshot
+    title: "Living Planet Database"
+    description: |-
+      The Living Planet Database is a collection of tens of thousands of time series of vertebrate population abundance from around the world, maintained by ZSL and WWF. Each record is one monitored population of a single species or subspecies, with yearly counts, densities or proxies of abundance (such as nest counts) as reported in the original source, together with its taxonomy, location, system (terrestrial, freshwater or marine), biome, units and source citation.
+    date_published: "2026-10-07"
+    version_producer: "2026.1"
+    title_snapshot: "Living Planet Database - Populations in the 2026 Living Planet Index, with cleaned units and locations"
+    description_snapshot: |-
+      The populations of the public Living Planet Database 2026.1 that are included in the 2026 Living Planet Report, prepared by Our World in Data. Units of measurement are grouped into a smaller set of labels, each with a type of measure (such as a count, a density or an index) and an optional note. Location names are tidied and split into a place and a detail. Common names, units and citations are cleaned, with a shortened version of each citation, and each population's average annual and total change is calculated with the Living Planet Index's method.
+
+    # Citation
+    producer: "Zoological Society of London and World Wildlife Fund"
+    citation_full: |-
+      ZSL/WWF 2026. Living Planet Database 2026.1, https://www.livingplanetindex.org/data_portal. Downloaded on November 3, 2026.
+    attribution_short: "ZSL/WWF"
+
+    # Files
+    url_main: https://www.livingplanetindex.org/data_portal
+    date_accessed: 2026-12-01
+
+    # License
+    license:
+      name: "© ZSL/WWF (2026)"
+      url: https://www.livingplanetindex.org/documents/LPI_Data_Use_Policy_2026.pdf
+  is_public: false
+outs:
+  - md5: 18ee63ed6c107c7f78a45f2c1ae1a2e5
+    size: 9126049
+    path: living_planet_database_cleaned.json
