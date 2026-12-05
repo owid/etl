@@ -713,3 +713,12 @@ steps:
   viz://explorer/emissions/latest/co2:
     - data://grapher/gcp/2026-11-10/global_carbon_budget
     - data://grapher/emissions/2025-12-04/national_contributions
+  # archived; last active in 3009138ab261 on 2026-12-02
+  data://grapher/emissions/2025-02-12/ceds_air_pollutants:
+    - data://garden/emissions/2025-02-12/ceds_air_pollutants:
+      - data://garden/wb/2026-07-01/income_groups
+      - data://meadow/emissions/2025-02-12/ceds_air_pollutants:
+        - snapshot://emissions/2025-02-12/ceds_air_pollutants__detailed.zip
+        - snapshot://emissions/2025-02-12/ceds_air_pollutants__bunkers.zip
+      - data://garden/regions/2023-01-01/regions
+      - data://garden/demography/2024-07-15/population
