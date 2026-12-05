@@ -328,7 +328,7 @@ def add_annotations_for_incomplete_figures(tb: Table, incomplete: list[dict]) ->
         tb[col].metadata.annotations = []
     for item in sorted(incomplete, key=lambda x: (x["country"], x["year"], x["flow"])):
         share = int(100 * item["share"])
-        text = f"Incomplete: {item['country']} reported the weight of only {share}% of its {item['flow']}, by value."
+        text = f"Incomplete: covers only {share}% of {item['flow']} by value."
         for col in INDICATORS_BY_FLOW[item["flow"]]:
             # Skip figures that ended up blank (e.g. net exports when the other flow is missing).
             has_data = tb.loc[(tb["country"] == item["country"]) & (tb["year"] == item["year"]), col].notna().any()
