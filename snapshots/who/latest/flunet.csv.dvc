@@ -10,13 +10,13 @@ meta:
     attribution_short: WHO
     url_main: https://www.who.int/tools/flunet
     url_download: https://xmart-api-public.who.int/FLUMART/VIW_FNT?&$format=csv
-    date_accessed: '2026-12-04'
+    date_accessed: '2026-12-05'
     date_published: '2023-02-16'
     license:
       name: CC BY-NC-SA 3.0 IGO
       url: https://www.who.int/about/policies/publishing/copyright
 wdir: ../../../data/snapshots/who/latest
 outs:
-  - md5: 4b0dfa7a9001f9be07f25841588216c0
-    size: 33130553
+  - md5: 0a0c7ff355e2637d9695ec040d698ac9
+    size: 33131971
     path: flunet.csv
