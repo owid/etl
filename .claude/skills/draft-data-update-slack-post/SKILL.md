@@ -176,13 +176,13 @@ If the user only gives a branch or no input at all, infer the dataset(s) from `g
 
    Output 1–3 as **`[<chart title>](<grapher URL>)` — <rationale that names the change>**, linking each title to its production page, `https://ourworldindata.org/grapher/<slug>` (an MDim view keeps its query string). Link to production even while the PR is open: the post goes out after merge.
 
-   **Download each picked chart's PNG from staging**, while drafting:
+   **Download each picked chart's PNG from staging**, while drafting, as a square image at full definition:
 
    ```bash
-   curl -fsS -o <draft folder>/slack-chart-<n>.png "http://staging-site-<branch>/grapher/<slug>.png?nocache"
+   curl -fsS -o <draft folder>/slack-chart-<n>.png "http://staging-site-<branch>/grapher/<slug>.png?<the view's params>&imType=square&nocache"
    ```
 
-   Staging already shows the new data, while production only does after merge, and the staging server is removed some time after merge, so don't wait. For an MDim view, or a chart that isn't published, use the `/grapher/by-uuid/<chart_configs.id>.png` endpoint from [`/check-chart-preview`](../check-chart-preview/SKILL.md). Open each PNG and check it shows the new data (the latest year, the new values) before offering it.
+   `imType=square` re-lays the chart out for a square and returns it at 2160×2160. Without it, the endpoint returns an 850×600 desktop layout, which looks blurry in Slack, and no other parameter raises its resolution. Check the size before offering a PNG (`file <png>` should say 2160 x 2160). Staging already shows the new data, while production only does after merge, and the staging server is removed some time after merge, so don't wait. For an MDim view, or a chart that isn't published, use the `/grapher/by-uuid/<chart_configs.id>.png` endpoint from [`/check-chart-preview`](../check-chart-preview/SKILL.md), with the same `imType=square`. Open each PNG and check it shows the new data (the latest year, the new values) before offering it.
 
    **A designed image replaces that chart's export.** When a picked chart has a designed version (the /latest post's Figma image, or one made for this post), attach it instead of the staging PNG, and list its absolute path in the draft.
 
