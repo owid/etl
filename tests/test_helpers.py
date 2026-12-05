@@ -219,3 +219,25 @@ def test_create_dataset_does_not_inherit_another_datasets_page_opt_in(tmp_path):
         tmp_path / "grapher/example/2026-09-10/owid_energy", [tb], default_metadata=parent, run_grapher_checks=False
     )
     assert ds.metadata.dataset_page is False
+
+
+def test_create_dataset_keeps_owners_of_the_tables_datasets_when_they_agree(tmp_path):
+    def table_from(short_name: str, owners: list[str]) -> catalog.Table:
+        tb = catalog.Table({"country": ["Spain"], "year": [2020], short_name: [1.0]}, short_name=short_name)
+        tb[short_name].metadata.origins = [catalog.Origin(producer="Producer", title="Data")]
+        tb.metadata.dataset = catalog.DatasetMeta(short_name=short_name, owners=owners)
+        return tb.format(["country", "year"])
+
+    # A step that passes no default metadata keeps the owners of the datasets its tables come from, in any channel.
+    tables = [table_from("a", ["Ana", "Bo"]), table_from("b", ["Ana", "Bo"])]
+    for channel in ["garden", "grapher"]:
+        ds = create_dataset(tmp_path / f"{channel}/example/2026-12-04/combined", tables, run_grapher_checks=False)
+        assert ds.metadata.owners == ["Ana", "Bo"]
+    # If those datasets have different owners, it gets none.
+    tables = [table_from("a", ["Ana", "Bo"]), table_from("b", ["Bo", "Cy"])]
+    ds = create_dataset(tmp_path / "grapher/example/2026-12-04/combined", tables, run_grapher_checks=False)
+    assert ds.metadata.owners == []
+    # Given default metadata, its owners are the ones that count.
+    meta = catalog.DatasetMeta(owners=["Di"])
+    ds = create_dataset(tmp_path / "grapher/example/2026-12-04/combined", tables, meta, run_grapher_checks=False)
+    assert ds.metadata.owners == ["Di"]

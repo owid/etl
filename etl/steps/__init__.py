@@ -20,7 +20,7 @@ from collections.abc import Generator, Iterable
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from contextlib import contextmanager
 from dataclasses import dataclass, field
-from functools import partial
+from functools import cache, partial
 from glob import glob
 from importlib import import_module
 from pathlib import Path
@@ -31,6 +31,7 @@ from urllib.parse import urlparse
 import pandas as pd
 import requests
 import structlog
+import yaml
 from owid import catalog
 from owid.catalog import s3_utils
 from owid.catalog.api.utils import DEFAULT_CATALOG_URL
@@ -401,6 +402,16 @@ def run_module_run(module, dest_dir: str) -> None:
         module.run()
 
 
+@cache
+def rebuilds_by_step() -> dict[str, list[str]]:
+    """Map each step URI to the names of the entries in etl/steps/rebuilds.yml that list it."""
+    by_step = defaultdict(list)
+    for name, steps in (yaml.safe_load(paths.REBUILDS_FILE.read_text()) or {}).items():
+        for step in steps:
+            by_step[step].append(name)
+    return dict(by_step)
+
+
 @dataclass
 class DataStep(Step):
     """
@@ -592,6 +603,9 @@ class DataStep(Step):
             # if the epoch changes, rebuild everything
             "__etl_epoch__": str(config.ETL_EPOCH),
         }
+        # Each entry in etl/steps/rebuilds.yml that lists this step makes it rebuild once
+        for name in rebuilds_by_step().get(str(self), []):
+            checksums[f"__rebuild__{name}"] = name
         for d in self.dependencies:
             checksums[d.path] = d.checksum_output()
 
