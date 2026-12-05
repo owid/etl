@@ -1,0 +1,24 @@
+definitions:
+  common:
+    presentation:
+      topic_tags:
+        - Animal Welfare
+
+dataset:
+  update_period_days: 365
+  owners:
+    - Pablo Rosado
+
+tables:
+  bullfighting_laws:
+    variables:
+      status:
+        title: Bans on bullfighting
+        unit: ""
+        short_unit: ""
+        processing_level: minor
+      year_effective:
+        title: Year when the ban on bullfighting took effect
+        unit: ""
+        short_unit: ""
+        processing_level: minor
