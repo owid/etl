@@ -42,7 +42,7 @@ MIN_SHARE_WITH_WEIGHT_COMPLETE = 0.9
 # totals for recent years that many countries haven't reported yet.
 MIN_AGGREGATE_COVERAGE = 0.9
 # ... where "last year" is the last year a country reported, looking back up to this many years. A country that
-# hasn't reported for two years in a row (like Viet Nam for 2024 and 2025) still counts as missing.
+# hasn't reported for two years in a row (like Vietnam for 2024 and 2025) still counts as missing.
 LOOKBACK_YEARS = 3
 
 # Indicators that get a note when a country's figure for a flow is incomplete.
