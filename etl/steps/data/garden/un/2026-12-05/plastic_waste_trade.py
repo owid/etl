@@ -1,7 +1,6 @@
 """Load a meadow dataset and create a garden dataset."""
 
 import owid.catalog.processing as pr
-import pandas as pd
 from owid.catalog import Table
 from owid.catalog.core.meta import Annotation
 
@@ -238,12 +237,17 @@ def add_regional_totals(tb: Table) -> Table:
     # Build helper columns: each country's trade value in the last year it reported (within LOOKBACK_YEARS), and the
     # part of it from countries that have reported this year. Countries that haven't reported this year need a row this
     # year, so that they count as missing.
-    years = range(int(tb["year"].min()), int(tb["year"].max()) + 1)
-    grid = pd.MultiIndex.from_product([sorted(tb["country"].unique()), years], names=["country", "year"])
-    values = pd.DataFrame(tb[["country", "year", "exports_value", "imports_value"]]).set_index(["country", "year"])
-    values = values.reindex(grid).groupby(level="country").ffill(limit=LOOKBACK_YEARS - 1)
-    values = values.groupby(level="country").shift(1).dropna(how="all").reset_index()
-    tb_lag = Table(values).rename(
+    tb_lags = []
+    for lag in range(1, LOOKBACK_YEARS + 1):
+        tb_shifted = tb[["country", "year", "exports_value", "imports_value"]].copy()
+        tb_shifted["year"] += lag
+        tb_shifted["lag"] = lag
+        tb_lags.append(tb_shifted)
+    tb_lag = pr.concat(tb_lags, ignore_index=True)
+    tb_lag = tb_lag[tb_lag["year"] <= tb["year"].max()].sort_values(["country", "year", "lag"])
+    # For each flow, keep the most recent value (groupby's first() skips missing values).
+    tb_lag = tb_lag.groupby(["country", "year"], as_index=False)[["exports_value", "imports_value"]].first()
+    tb_lag = tb_lag.rename(
         columns={"exports_value": "exports_value_last_year", "imports_value": "imports_value_last_year"}
     )
     # Countries that no longer exist (like West Germany) are replaced by their successors, so they don't count as missing.
