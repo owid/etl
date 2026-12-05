@@ -10,11 +10,9 @@ def run() -> None:
     #
     # Load inputs.
     #
-    # Load garden dataset.
-    ds_garden = paths.load_dataset("plastic_waste_2023_2024")
-
-    # Read table from garden dataset.
-    tb = ds_garden.read("plastic_waste_2023_2024", reset_index=False)
+    # Load garden dataset and read its table.
+    ds_garden = paths.load_dataset("plastic_waste_trade")
+    tb = ds_garden.read("plastic_waste_trade", reset_index=False)
 
     #
     # Save outputs.
