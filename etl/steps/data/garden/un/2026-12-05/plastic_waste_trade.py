@@ -134,6 +134,9 @@ def reshape_by_flow(tb_world: Table) -> Table:
         ["country", "year", "flow"]
     ].drop_duplicates()
     has_breakdown["flow"] = has_breakdown["flow"].map(FLOWS)
+    # Country-flow-years with a row for air (whose weight may still be unknown, and must then stay unknown).
+    has_air_row = tb_world[tb_world["mode_of_transport"] == "Air"][["country", "year", "flow"]].drop_duplicates()
+    has_air_row["flow"] = has_air_row["flow"].map(FLOWS)
     tb_world = tb_world[tb_world["mode_of_transport"].isin(["TOTAL MOT", "Air"])].copy()
     tb_world["mode_of_transport"] = tb_world["mode_of_transport"].map({"TOTAL MOT": "total", "Air": "air"})
     tb_world["flow"] = tb_world["flow"].map(FLOWS)
@@ -161,10 +164,12 @@ def reshape_by_flow(tb_world: Table) -> Table:
         tb[col].metadata.dimensions = None
 
     # Set trade by air to zero for countries with a breakdown by mode of transport but no row for air.
+    index = tb.set_index(["country", "year"]).index
     for flow in FLOWS.values():
-        keys = has_breakdown.loc[has_breakdown["flow"] == flow, ["country", "year"]]
-        with_breakdown = tb.set_index(["country", "year"]).index.isin(keys.set_index(["country", "year"]).index)
-        tb.loc[with_breakdown & tb[f"{flow}_by_air"].isna(), f"{flow}_by_air"] = 0
+        breakdown = has_breakdown.loc[has_breakdown["flow"] == flow].set_index(["country", "year"]).index
+        air_row = has_air_row.loc[has_air_row["flow"] == flow].set_index(["country", "year"]).index
+        no_air_row = index.isin(breakdown) & ~index.isin(air_row)
+        tb.loc[no_air_row, f"{flow}_by_air"] = 0
 
     return tb
 
