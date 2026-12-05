@@ -41,6 +41,15 @@ steps:
         - snapshot://plastic_waste/2023-09-26/geyer_2017.pdf
       - data://garden/oecd/2023-09-21/plastic_use_application
 
+  # UN Comtrade plastic waste trade
+  data://grapher/un/2026-12-05/plastic_waste_trade:
+    - data://garden/un/2026-12-05/plastic_waste_trade:
+      - data://meadow/un/2026-12-05/plastic_waste_trade:
+        - snapshot://un/2026-12-05/plastic_waste_trade.csv
+        - snapshot://un/2026-12-05/plastic_waste_trade_by_partner.csv
+      - data://garden/regions/2023-01-01/regions
+      - data://garden/wb/2026-07-01/income_groups
+      - data://garden/demography/2024-07-15/population
   # UN plastic trade dataset 2023-2024
   data://grapher/un/2025-09-25/plastic_waste_2023_2024:
     - data://garden/un/2025-09-25/plastic_waste_2023_2024:
@@ -59,7 +68,7 @@ steps:
         - data://garden/wb/2026-07-01/income_groups
         - data://garden/demography/2023-03-31/population
   viz://chart/plastic_waste/latest/plastic_waste_trade:
-    - data://grapher/un/2025-09-25/plastic_waste_2023_2024
+    - data://grapher/un/2026-12-05/plastic_waste_trade
 
   # Nature plastic waste emissions inventory (Cottom et al. 2024)
   data://grapher/plastic_waste/2026-01-14/cottom_plastic_waste:
@@ -80,4 +89,4 @@ steps:
       - data://garden/oecd/2023-09-21/plastic_fate_regions:
         - data://meadow/oecd/2023-09-21/plastic_fate_regions:
           - snapshot://oecd/2023-09-21/plastic_fate_regions.csv
-    - data://grapher/un/2025-09-25/plastic_waste_2023_2024
+    - data://grapher/un/2026-12-05/plastic_waste_trade

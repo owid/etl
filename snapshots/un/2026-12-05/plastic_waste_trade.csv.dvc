@@ -1,0 +1,32 @@
+# Learn more at:
+# http://docs.owid.io/projects/etl/architecture/metadata/reference/
+meta:
+  origin:
+    # Data product / Snapshot
+    title: Comtrade Database
+    description: |-
+      The UN Comtrade Database holds official statistics on international trade in goods. Customs and statistics offices in about 200 countries and territories report what they import and export each year, by product and by trading partner. The UN Statistics Division collects and publishes these figures, which cover over 99% of world trade in goods.
+
+      The UN doesn’t fill in figures for countries that haven’t reported. Countries often send provisional figures first and revise them later, so the most recent year is usually incomplete.
+    title_snapshot: Comtrade Database – Plastic waste trade with the world
+    description_snapshot: |-
+      This data covers one product: plastic waste and scrap (product code 3915). It shows how much each country imported from and exported to the rest of the world each year, by weight and by value, from 1988 onward. It also breaks this trade down by how it was transported (by sea, road, air, rail, or other means).
+    date_published: "2026-12-05"
+
+    # Citation
+    producer: UN Comtrade
+    citation_full: |-
+      UN Comtrade Database (2026). United Nations Statistics Division. https://comtrade.un.org/
+
+    # Files
+    url_main: https://comtrade.un.org/
+    date_accessed: "2026-12-05"
+
+    # License
+    license:
+      name: © 2026 United Nations
+      url: https://comtrade.un.org/en/license-agreement
+outs:
+  - md5: cda374b24d00c8296f49b3963df0e62a
+    size: 3758276
+    path: plastic_waste_trade.csv

@@ -28,8 +28,6 @@ definitions:
     Mismanaged plastic waste includes materials burned in open pits, dumped into seas or open waters, or disposed of in unsanitary landfills and dumpsites. A country's total does not include waste that is exported overseas, which may be at higher risk of entering the ocean.
   note_oecd_aggregates: |-
     Regional aggregates were calculated by Our World in Data and are based on those specified by the [OECD](#dod:oecd-regions).
-  note_net_exports: |-
-    Countries that are net exporters of plastic waste will have a positive value; those that are net importers will have a negative value.
   common_views:
     - config:
         originUrl: https://ourworldindata.org/plastic-pollution
@@ -397,10 +395,9 @@ views:
       source: un_comtrade
     indicators:
       y:
-        - catalogPath: plastic_waste_2023_2024#export_total_mot
+        - catalogPath: plastic_waste_trade#exports
     config:
       title: Plastic waste exports
-      subtitle: Plastic waste that is exported by all modes of transport in a given year.
       map:
         colorScale:
           baseColorScheme: BuPu
@@ -420,10 +417,9 @@ views:
       source: un_comtrade
     indicators:
       y:
-        - catalogPath: plastic_waste_2023_2024#export_total_mot_per_capita
+        - catalogPath: plastic_waste_trade#exports_per_capita
     config:
       title: Plastic waste exports per capita
-      subtitle: Plastic waste that is exported by all modes of transport in a given year. Per capita estimates are calculated by dividing by each country's population.
       map:
         colorScale:
           baseColorScheme: BuPu
@@ -443,10 +439,9 @@ views:
       source: un_comtrade
     indicators:
       y:
-        - catalogPath: plastic_waste_2023_2024#export_share
+        - catalogPath: plastic_waste_trade#share_of_global_exports
     config:
       title: Share of global plastic waste exports
-      subtitle: Share of the world's plastic exports in a given year.
       map:
         colorScale:
           baseColorScheme: RdPu
@@ -467,10 +462,9 @@ views:
       source: un_comtrade
     indicators:
       y:
-        - catalogPath: plastic_waste_2023_2024#import_total_mot
+        - catalogPath: plastic_waste_trade#imports
     config:
       title: Plastic waste imports
-      subtitle: Plastic waste that is imported by all modes of transport in a given year.
       map:
         colorScale:
           baseColorScheme: PuBuGn
@@ -490,10 +484,9 @@ views:
       source: un_comtrade
     indicators:
       y:
-        - catalogPath: plastic_waste_2023_2024#import_total_mot_per_capita
+        - catalogPath: plastic_waste_trade#imports_per_capita
     config:
       title: Plastic waste imports per capita
-      subtitle: Plastic waste that is imported by all modes of transport in a given year. Per capita estimates are calculated by dividing by each country's population.
       map:
         colorScale:
           baseColorScheme: PuBuGn
@@ -513,10 +506,9 @@ views:
       source: un_comtrade
     indicators:
       y:
-        - catalogPath: plastic_waste_2023_2024#import_share
+        - catalogPath: plastic_waste_trade#share_of_global_imports
     config:
       title: Share of global plastic waste imports
-      subtitle: Share of the world's plastic imports in a given year.
       map:
         colorScale:
           baseColorScheme: RdPu
@@ -537,11 +529,9 @@ views:
       source: un_comtrade
     indicators:
       y:
-        - catalogPath: plastic_waste_2023_2024#net_export
+        - catalogPath: plastic_waste_trade#net_exports
     config:
       title: Net exports of plastic waste
-      subtitle: Net exports of plastic waste are calculated as a country's plastic waste exports minus its imports.
-      note: "{definitions.note_net_exports}"
       map:
         colorScale:
           baseColorScheme: RdBu
@@ -568,11 +558,9 @@ views:
       source: un_comtrade
     indicators:
       y:
-        - catalogPath: plastic_waste_2023_2024#net_export_per_capita
+        - catalogPath: plastic_waste_trade#net_exports_per_capita
     config:
       title: Net exports of plastic waste per capita
-      subtitle: Net exports of plastic waste are calculated as a country's plastic waste exports minus its imports.
-      note: "{definitions.note_net_exports}"
       map:
         colorScale:
           baseColorScheme: RdBu
