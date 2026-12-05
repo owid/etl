@@ -1,6 +1,7 @@
 """Load a meadow dataset and create a garden dataset."""
 
 import owid.catalog.processing as pr
+import pandas as pd
 from owid.catalog import Table
 from owid.catalog.core.meta import Annotation
 
@@ -40,6 +41,9 @@ MIN_SHARE_WITH_WEIGHT_COMPLETE = 0.9
 # have reported that year made up at least this share of the region's trade value in the previous year. This leaves out
 # totals for recent years that many countries haven't reported yet.
 MIN_AGGREGATE_COVERAGE = 0.9
+# ... where "last year" is the last year a country reported, looking back up to this many years. A country that
+# hasn't reported for two years in a row (like Viet Nam for 2024 and 2025) still counts as missing.
+LOOKBACK_YEARS = 3
 
 # Indicators that get a note when a country's figure for a flow is incomplete.
 INDICATORS_BY_FLOW = {
@@ -225,19 +229,23 @@ def add_regional_totals(tb: Table) -> Table:
     Totals include the weights of countries whose own figure we don't show because it's incomplete: those weights are
     real trade, and leaving them out would make the totals less accurate.
 
-    A region's coverage in a year is the share of its trade value in the previous year that comes from countries that
-    have reported this year. If big traders haven't reported yet, coverage falls and we drop that year's total.
+    A region's coverage in a year compares the countries that have reported this year with those that reported in
+    recent years. Each country is weighted by its trade value in the last year it reported, within the previous
+    LOOKBACK_YEARS. If big traders haven't reported yet, coverage falls and we drop that year's total.
     """
     tb = tb.drop(columns=["country_code"])
 
-    # Build helper columns: last year's value, and the part of it from countries that have reported this year.
-    # Countries that reported last year but not this year need a row this year, so that they count as missing.
-    tb_lag = tb[["country", "year", "exports_value", "imports_value"]].copy()
-    tb_lag["year"] += 1
-    tb_lag = tb_lag.rename(
+    # Build helper columns: each country's trade value in the last year it reported (within LOOKBACK_YEARS), and the
+    # part of it from countries that have reported this year. Countries that haven't reported this year need a row this
+    # year, so that they count as missing.
+    years = range(int(tb["year"].min()), int(tb["year"].max()) + 1)
+    grid = pd.MultiIndex.from_product([sorted(tb["country"].unique()), years], names=["country", "year"])
+    values = pd.DataFrame(tb[["country", "year", "exports_value", "imports_value"]]).set_index(["country", "year"])
+    values = values.reindex(grid).groupby(level="country").ffill(limit=LOOKBACK_YEARS - 1)
+    values = values.groupby(level="country").shift(1).dropna(how="all").reset_index()
+    tb_lag = Table(values).rename(
         columns={"exports_value": "exports_value_last_year", "imports_value": "imports_value_last_year"}
     )
-    tb_lag = tb_lag[tb_lag["year"] <= tb["year"].max()]
     # Countries that no longer exist (like West Germany) are replaced by their successors, so they don't count as missing.
     historical = set(paths.regions.tb_regions.loc[paths.regions.tb_regions["is_historical"], "name"])
     tb_lag = tb_lag[~tb_lag["country"].isin(historical)]
@@ -335,7 +343,7 @@ def add_derived_indicators(tb: Table) -> Table:
     tb = pr.merge(tb, tb_world, on="year", how="left")
     for flow in FLOWS.values():
         tb[f"share_of_global_{flow}"] = 100 * tb[flow] / tb[f"world_{flow}"]
-    tb.loc[tb["country"].isin(REGIONS), ["share_of_global_exports", "share_of_global_imports"]] = None
+    tb.loc[tb["country"] == "World", ["share_of_global_exports", "share_of_global_imports"]] = None
     tb = tb.drop(columns=["world_exports", "world_imports"])
 
     # Shares transported by air.
