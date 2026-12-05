@@ -1339,7 +1339,7 @@ def get_visualizations_using_data_by_producer(
 		JSON_UNQUOTE(JSON_EXTRACT(cc.config, '$.title')) chart_title,
 		cc.slug chart_slug,
 		CONCAT('{GRAPHERS_BASE_URL}', cc.slug) chart_url,
-		JSON_EXTRACT(cc.config, '$.isPublished') is_published,
+		c.published is_published,
 		cd.variableId variable_id,
 		v.name variable_name,
 		d.id dataset_id,
