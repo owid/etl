@@ -45,11 +45,15 @@ class DimensionPresentationUIType:
 @pruned_json
 @dataclass
 class DimensionPresentation(MDIMBase):
-    type: str
+    # When omitted, Grapher picks the control of an mdim dimension automatically.
+    type: str | None = None
     choice_slug_true: str | None = None
+    # MDim only. Explains why the dimension doesn't apply to the views where it's `None`, shown as the
+    # tooltip of the disabled control. When omitted, Grapher shows a generic explanation.
+    not_applicable_description: str | None = None
 
     def __post_init__(self):
-        if not DimensionPresentationUIType.is_valid(self.type):
+        if self.type is not None and not DimensionPresentationUIType.is_valid(self.type):
             raise ValueError(f"Invalid type: {self.type}. Accepted values: {DimensionPresentationUIType.ALL}")
         if (self.type == DimensionPresentationUIType.CHECKBOX) and (self.choice_slug_true is None):
             raise ValueError(
@@ -94,7 +98,7 @@ class Dimension(MDIMBase):
 
     @property
     def ui_type(self):
-        if self.presentation is None:
+        if self.presentation is None or self.presentation.type is None:
             return DimensionPresentationUIType.DROPDOWN
         return self.presentation.type
 

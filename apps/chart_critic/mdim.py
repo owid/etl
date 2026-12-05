@@ -98,7 +98,7 @@ def all_published_views(include_side_by_side: bool = False) -> dict[str, list[st
             # Nothing in the schema promises dimension slugs are URL-safe, and an unescaped one
             # would come back as a bundle failure rather than a wrong answer. Latent today:
             # audited 2026-09-02, none of the 40 published mdims has a slug needing escaping.
-            out[str(slug)] = [urlencode(combo) for combo in views]
+            out[str(slug)] = [urlencode({k: v for k, v in combo.items() if v is not None}) for combo in views]
     return out
 
 
@@ -126,6 +126,6 @@ def sample_views(slug: str, n: int, seed: int = 0, include_side_by_side: bool = 
     idx = rng.choice(len(views), size=min(n, len(views)), replace=False)
     picked = []
     for i in idx:
-        combo = views[int(i)]
+        combo = {k: v for k, v in views[int(i)].items() if v is not None}
         picked.append((", ".join(f"{k}={v}" for k, v in combo.items()), urlencode(combo)))
     return picked

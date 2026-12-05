@@ -22,11 +22,14 @@ def prune_dict(d: dict) -> dict:
 
     NOTE: This method was copied from owid.catalog.utils. It is slightly different in the sense that it does not remove fields with empty lists! This is because there are some fields which are mandatory and can be empty! (TODO: should probably fix the schema / engineering side)
 
+    A view's `dimensions` mapping is kept as is: there, `None` means that the dimension doesn't apply to the view.
     """
     out = {}
     for k, v in d.items():
         if not k.startswith("_") and v not in [None, {}]:
-            if isinstance(v, dict):
+            if k == "dimensions" and isinstance(v, dict):
+                out[k] = dict(v)
+            elif isinstance(v, dict):
                 out[k] = prune_dict(v)
             elif isinstance(v, list):
                 # Empty items are dropped, except a `None` that sits before a value: lists such as a map's
