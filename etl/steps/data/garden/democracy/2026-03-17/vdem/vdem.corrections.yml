@@ -1,0 +1,144 @@
+# Known errors in V-Dem's gender of the head of state (`v2exfemhos`) and head of government (`v2exfemhog`),
+# patched locally until V-Dem fixes them. See etl/data_corrections.py for the format; `etl corrections --charts`
+# inventories them.
+#
+# They are applied to the meadow table, before cleaning. The December 31 flags (`v2exfemhos_31d`,
+# `v2exfemhog_31d`) are copied from these columns afterwards, so they inherit each correction.
+#
+# NOTE: Not every disagreement between the two flags is an error. V-Dem records the gender on the dates a leader
+# takes office and on December 31, so a woman who took office during the year counts for that year even if a man
+# held the office on December 31 (e.g. Mali 2012, Moldova 2019). Those cases are V-Dem's flag working as
+# intended: only the December 31 flag changes, by name, in `add_female_flag_31d` (vdem_clean.py).
+
+# Women V-Dem names, but codes as men.
+- indicator: v2exfemhog
+  entity: Latvia
+  years: [2014, 2015]
+  action: override
+  value: 1
+  expect: {eq: 0}
+  reason: >-
+    V-Dem names Laimdota Straujuma (prime minister January 2014 to February 2016) as head of government, but codes
+    her as a man.
+  producer: V-Dem
+  status: open
+
+- indicator: v2exfemhos
+  entity: Moldova
+  years: [2020]
+  action: override
+  value: 1
+  expect: {eq: 0}
+  reason: >-
+    V-Dem names Maia Sandu (president from December 24, 2020) as head of state, but codes her as a man. 2021 onward
+    is coded correctly.
+  producer: V-Dem
+  status: open
+
+- indicator: v2exfemhos
+  entity: Mongolia
+  years: [1953]
+  action: override
+  value: 1
+  expect: {eq: 0}
+  reason: >-
+    V-Dem names Sükhbaataryn Yanjmaa (acting chair of the Presidium, September 1953 to July 1954) as head of state,
+    but codes her as a man.
+  producer: V-Dem
+  status: open
+
+# Women V-Dem codes as men, against its own coding elsewhere.
+- indicator: v2exfemhos
+  entity: Switzerland
+  years: [2024]
+  action: override
+  value: 1
+  expect: {eq: 0}
+  reason: >-
+    V-Dem codes the gender of the Swiss president, and codes every other year with a woman president as female
+    (1999, 2007, 2010–2012, 2015, 2017, 2020, 2025). The president in 2024 was Viola Amherd.
+  producer: V-Dem
+  status: open
+
+# Collective heads of state with women members. V-Dem's codebook: "If the head of state is a collective body,
+# provide the gender of the person executing the most effective power over this body, or, if no such person
+# exists, answer if any persons in the body are female."
+- indicator: v2exfemhos
+  entity: Bosnia and Herzegovina
+  years: [2022, 2023, 2024, 2025]
+  action: override
+  value: 1
+  expect: {eq: 0}
+  reason: >-
+    The Presidency is a collective body whose chair rotates every eight months. Željka Cvijanović has been a member
+    since November 2022 and chaired it from November 2022 to July 2023 and from November 2024 to July 2025, so
+    under the codebook's rule it has a woman member and no single most powerful one.
+  producer: V-Dem
+  status: open
+
+- indicator: v2exfemhos
+  entity: China
+  years: [1968, 1969, 1970, 1971, 1976, 1977]
+  action: override
+  value: 1
+  expect: {eq: 0}
+  reason: >-
+    V-Dem codes these years as a collective head of state. Soong Ching-ling acted as head of state jointly with Dong
+    Biwu in 1968–1972, and as first vice-chair of the National People's Congress Standing Committee after Zhu De's
+    death in 1976 until March 1978. With no single most powerful member, the codebook's rule codes female.
+  producer: V-Dem
+  status: open
+
+- indicator: v2exfemhos
+  entity: Sudan
+  years: [2019, 2020]
+  action: override
+  value: 1
+  expect: {eq: 0}
+  reason: >-
+    V-Dem codes the Sovereignty Council (from August 2019) as a collective head of state. It had two women members,
+    Aisha Musa el-Saeid and Raja Nicola. V-Dem names its chair, Abdel Fattah al-Burhan, as head of state only from
+    2021. With no single most powerful member in 2019–2020, the codebook's rule codes female.
+  producer: V-Dem
+  status: open
+
+# Philippines 1986: V-Dem keeps Cesar Virata (prime minister until February) as head of government for the whole
+# year, but from March Corazon Aquino held both offices. Code her as both, as V-Dem does from 1987: the head of
+# state is also head of government, and the head-of-government gender is left empty, so it is filled from the head
+# of state downstream.
+- indicator: v2exhoshog
+  entity: Philippines
+  years: [1986]
+  action: override
+  value: 1
+  expect: {eq: 0}
+  reason: >-
+    From March 1986 Corazon Aquino was both head of state and head of government; the post of prime minister was
+    abolished. V-Dem codes it that way from 1987, but keeps Cesar Virata, Marcos's prime minister until February
+    1986, as head of government for all of 1986.
+  producer: V-Dem
+  status: open
+
+- indicator: v2exfemhog
+  entity: Philippines
+  years: [1986]
+  action: override
+  value: null
+  expect: {eq: 0}
+  reason: >-
+    Virata's gender, dropped together with him as head of government in 1986 (see the `v2exhoshog` correction).
+  producer: V-Dem
+  status: open
+
+# A man V-Dem codes as a woman.
+- indicator: v2exfemhos
+  entity: Ivory Coast
+  years: [1932]
+  action: override
+  value: 0
+  expect: {eq: 1}
+  reason: >-
+    V-Dem names Dieudonné François Joseph Marie Reste, the colonial governor, as head of state, but codes him as a
+    woman in 1932.
+  producer: V-Dem
+  status: open
