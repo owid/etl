@@ -1,0 +1,13 @@
+chart_config_id: 01a2421f-e422-7ff2-8ba5-6c5ace59cb0a
+grapher_schema: "012"
+slug: gender-pension-gap
+topic_tags:
+  - Economic Inequality by Gender
+  - Government Spending
+# Single indicator: its title, chart types, map and selection come from the indicator's grapher_config in garden.
+dimensions: []
+views:
+  - dimensions: {}
+    indicators:
+      y:
+        - catalogPath: gender_pension_gap#gender_pension_gap
