@@ -1,4 +1,4 @@
-"""Shared logic for the three scatter charts of notable AI models with their trend lines.
+"""Shared logic for the scatter charts of notable AI models with their trend lines.
 
 The garden step epoch_regressions adds each trend line to the data as two made-up "models" (its two ends), named after
 the line's growth rate and period, e.g. "1.5x/year between 1950–2010" or "4.3x/year since 2010". The name changes
