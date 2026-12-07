@@ -27,8 +27,10 @@ views:
       map:
         colorScale:
           baseColorScheme: YlOrBr
+      # Greece instead of the OECD average, which SOCX stopped publishing for shares of government spending in its
+      # release of 2026-12-03.
       selectedEntityNames:
-        - OECD countries
+        - Greece
         - Italy
         - France
         - Germany
