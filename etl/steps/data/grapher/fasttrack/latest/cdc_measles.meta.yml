@@ -3,6 +3,8 @@ dataset:
   description: ''
   licenses:
     - url: https://wonder.cdc.gov/wonder/help/faq.html#8
+  owners:
+    - Fiona Spooner
 tables:
   cdc_measles:
     variables:

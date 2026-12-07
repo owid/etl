@@ -1,3 +1,6 @@
+dataset:
+  owners:
+    - Fiona Spooner
 tables:
   infant_mortality_rates_in_uk__ons__2018:
     variables:

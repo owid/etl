@@ -1,6 +1,8 @@
 dataset:
   title: DRAFT combined_housing_indices_2010
   description: ''
+  owners:
+    - Pablo Arriagada
 tables:
   combined_housing_indices_2010:
     variables:

@@ -1,6 +1,8 @@
 dataset:
   title: DRAFT Bank Account Selected Countries Global Findex 2021
   description: ''
+  owners:
+    - Pablo Arriagada
 tables:
   bank_account_selected_countries_global_findex_2021:
     variables:

@@ -16,6 +16,9 @@ definitions:
 dataset:
   update_period_days: 0
   title: Fish stocks (RAM Legacy)
+  owners:
+    - Pablo Rosado
+    - Lucas Rodés-Guirao
 
 tables:
   fish_stocks:

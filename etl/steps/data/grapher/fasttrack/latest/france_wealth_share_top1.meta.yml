@@ -3,6 +3,9 @@ dataset:
   description: ''
   licenses:
     - {}
+  owners:
+    - Pablo Arriagada
+    - Bertha Rohenkohl
 tables:
   france_wealth_share_top1:
     variables:
