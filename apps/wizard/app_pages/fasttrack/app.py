@@ -267,7 +267,7 @@ else:
             options=ALL_OWNERS + [owner for owner in default_owners if owner not in ALL_OWNERS],
             help=(
                 "The first owner is the accountable owner and the contact person for the dataset, "
-                "normally the data scientist of its topic. Whoever created the dataset can be listed after."
+                "normally whoever created it."
             ),
             key="fasttrack_owners",
             on_change=reset_states,
