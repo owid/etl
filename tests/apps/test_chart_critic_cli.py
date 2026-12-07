@@ -24,3 +24,19 @@ def test_a_merged_finding_keeps_the_highest_severity_any_pass_gave():
     for severity in ["low", "medium", "low"]:
         _merge(found, {"kind": "data", "claim": "Malta's 1981 value is implausibly high.", "severity": severity})
     assert [(i["severity"], i["passes"]) for i in found] == [("medium", 3)]
+
+
+def test_a_merged_finding_keeps_the_origin_that_keeps_it_visible():
+    """One pass calling it ours is enough not to hold it back as the producer's."""
+    found: list = []
+    for origin in ["producer", "ours", "producer"]:
+        _merge(
+            found,
+            {
+                "kind": "data",
+                "claim": "Malta's 1981 value is implausibly high.",
+                "severity": "medium",
+                "origin": origin,
+            },
+        )
+    assert [(i["origin"], i["passes"]) for i in found] == [("ours", 3)]
