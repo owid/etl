@@ -1,6 +1,7 @@
 dataset:
   title: TE-19.5
   owners:
+    - Pablo Arriagada
     - Gyorgy Attila Ruzicska  # backport
 tables:
   te_19_5:

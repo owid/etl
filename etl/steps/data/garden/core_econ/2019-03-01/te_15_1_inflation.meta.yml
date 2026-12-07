@@ -1,6 +1,7 @@
 dataset:
   title: TE-15.1_inflation
   owners:
+    - Pablo Arriagada
     - Gyorgy Attila Ruzicska  # backport
 tables:
   te_15_1_inflation:

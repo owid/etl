@@ -1,6 +1,7 @@
 dataset:
   title: TE-20.25a_CO2
   owners:
+    - Pablo Arriagada
     - Gyorgy Attila Ruzicska  # backport
 tables:
   te_20_25a_co2:

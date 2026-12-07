@@ -1,6 +1,7 @@
 dataset:
   title: TE-15.6
   owners:
+    - Pablo Arriagada
     - Gyorgy Attila Ruzicska  # backport
 tables:
   te_15_6:

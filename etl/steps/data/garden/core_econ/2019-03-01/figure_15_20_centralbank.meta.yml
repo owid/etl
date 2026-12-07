@@ -1,6 +1,7 @@
 dataset:
   title: Figure 15.20_CentralBank
   owners:
+    - Pablo Arriagada
     - Gyorgy Attila Ruzicska  # backport
 tables:
   figure_15_20_centralbank:

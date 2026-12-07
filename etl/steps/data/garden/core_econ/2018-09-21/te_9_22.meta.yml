@@ -1,6 +1,7 @@
 dataset:
   title: TE-9.22
   owners:
+    - Pablo Arriagada
     - Gyorgy Attila Ruzicska  # backport
 tables:
   te_9_22:

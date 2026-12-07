@@ -1,6 +1,7 @@
 dataset:
   title: TESA_13.9b
   owners:
+    - Pablo Arriagada
     - Gyorgy Attila Ruzicska  # backport
 tables:
   tesa_13_9b:

@@ -1,6 +1,7 @@
 dataset:
   title: Length of the workday in 1880 - Atack and Bateman (1992)
   owners:
+    - Pablo Arriagada
     - Diana Beltekian  # backport
 tables:
   length_of_the_workday_in_1880__atack_and_bateman__1992:

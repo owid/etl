@@ -1,6 +1,7 @@
 dataset:
   title: Figure 22.17_democracy
   owners:
+    - Pablo Arriagada
     - Gyorgy Attila Ruzicska  # backport
 tables:
   figure_22_17_democracy:

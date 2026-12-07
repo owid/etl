@@ -9,6 +9,7 @@ dataset:
   licenses:
     - {}
   owners:
+    - Pablo Arriagada
     - Saloni Dattani  # fasttrack
 tables:
   democracy_freedom_house:

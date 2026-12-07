@@ -1,6 +1,7 @@
 dataset:
   title: Long run time use in Norway, by sex - Norway Statistics
   owners:
+    - Tuna Acisu
     - Diana Beltekian  # backport
 tables:
   long_run_time_use_in_norway__by_sex__norway_statistics:

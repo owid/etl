@@ -1,6 +1,7 @@
 dataset:
   title: 'Agri-Environmental Indicators: Energy - FAO (2017)'
   owners:
+    - Pablo Rosado
     - Aibek Aldabergenov  # backport
 tables:
   agri_environmental_indicators__energy__fao__2017:

@@ -1,6 +1,7 @@
 dataset:
   title: FIgure1.7
   owners:
+    - Pablo Arriagada
     - Gyorgy Attila Ruzicska  # backport
 tables:
   figure1_7:

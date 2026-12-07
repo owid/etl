@@ -1,6 +1,7 @@
 dataset:
   title: 'Relative earnings of adults, by educational attainment - Education at a Glance 2017: OECD Indicators (2017)'
   owners:
+    - Pablo Arriagada
     - Diana Beltekian  # backport
 tables:
   relative_earnings_of_adults__by_educational_attainment__education_at_a_glance_2017__oecd_indicators__2017:

@@ -1,6 +1,7 @@
 dataset:
   title: TE-17.13_union
   owners:
+    - Pablo Arriagada
     - Gyorgy Attila Ruzicska  # backport
 tables:
   te_17_13_union:
