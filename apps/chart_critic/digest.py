@@ -26,6 +26,7 @@ from __future__ import annotations
 import functools
 import json
 import re
+import unicodedata
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 from typing import TYPE_CHECKING, Any
@@ -35,6 +36,7 @@ from structlog import get_logger
 
 from apps.chart_critic.bundle import GRAPHER_URL
 from apps.chart_critic.critic import format_views
+from etl.owners import OWID_DATA_TEAM
 from etl.paths import CACHE_DIR
 
 if TYPE_CHECKING:
@@ -48,6 +50,17 @@ ADMIN_URL = "https://admin.owid.io"
 
 # Accounts that turn up as a chart's last editor without a person behind them.
 SERVICE_ACCOUNTS = {"etl@ourworldindata.org"}
+
+# Dimensions that give the plotted series context rather than being the series: a map coloured by
+# region or income group, a scatter's bubbles sized by population. A finding about the chart's
+# data is not about them, and without excluding them the owner of Regions or Population would be
+# asked about half the maps and scatters on the site.
+CONTEXT_DIMENSIONS = {"color", "size"}
+
+# A data-level finding names the accountable owner of each dataset behind the chart, up to this
+# many people. Two covers a chart comparing sources; beyond that the post is addressed to a crowd,
+# which reads as addressed to nobody.
+MAX_OWNERS = 2
 
 # A finding is laid out the way #chart-reviews already lays out its daily post: the chart's title,
 # the chart itself, a row of actions, a bold question addressed to someone, the facts in a
@@ -164,7 +177,7 @@ def changed_slugs(days: int = 1, include_data_updates: bool = False) -> list[str
 
 def chart_facts(results: list[dict[str, Any]], editor_window_days: int | None = None) -> dict[str, dict[str, Any]]:
     """What the digest needs to know about each flagged chart beyond the review itself:
-    ``{slug: {"chart_id", "indicators", "editor"}}``.
+    ``{slug: {"chart_id", "indicators", "editor", "owners"}}``.
 
     A data-level defect lives in an indicator, not in a chart, so the same claim surfaces on
     every chart sharing that column. This already happened: the UK coal share above 100% was
@@ -177,11 +190,16 @@ def chart_facts(results: list[dict[str, Any]], editor_window_days: int | None = 
     public slug will not do. A multi-dim view has no row here, so it has no id and gets no edit
     link; that is correct rather than missing, since there is no single chart to edit.
 
-    It also yields the chart's last editor, who is who a finding gets addressed to — see
+    It also yields the chart's last editor, who is who a chart-level finding gets addressed to — see
     :func:`attach_mentions` for when we may name them. ``editor_window_days`` is the sweep's own
     window, and an editor whose edit falls outside it is reported as unknown: with
     ``include_data_updates`` a chart is selected because its data changed, which is not on its own
     evidence about who last edited it.
+
+    And it yields the owners of the data behind the chart, which is who a *data-level* finding is
+    for: the last editor of a chart is often someone who changed its colours or migrated it in
+    bulk, and in #chart-reviews such findings kept being handed on to the dataset's owner by hand.
+    See :func:`_owners` for which owners count.
 
     Only flagged charts are looked up, so this is one small query. It fails soft: without a
     database the fingerprint falls back to the slug (which over-reports rather than dropping a
@@ -204,19 +222,26 @@ def chart_facts(results: list[dict[str, Any]], editor_window_days: int | None = 
                    u.fullName     AS editorName,
                    u.email        AS editorEmail,
                    u.isActive     AS editorActive,
-                   v.catalogPath  AS catalogPath
+                   v.catalogPath  AS catalogPath,
+                   cd.property    AS property,
+                   cd.`order`     AS dimensionOrder,
+                   d.id           AS datasetId,
+                   d.owners       AS owners
             FROM chart_configs cc
             JOIN charts c            ON c.configId = cc.id
             JOIN chart_dimensions cd ON cd.chartId = c.id
             JOIN variables v         ON v.id = cd.variableId
+            JOIN datasets d          ON d.id = v.datasetId
             LEFT JOIN users u        ON u.id = c.lastEditedByUserId {edited_in_window}
             WHERE cc.slug IN %(slugs)s
             """,
             params={"slugs": tuple(slugs), "editor_days": editor_window_days},
         )
+        people = read_sql("SELECT fullName, email FROM users WHERE isActive = 1")
     except Exception as e:  # noqa: BLE001 — dedup quality and a link, not correctness
         log.warning("chart_critic.chart_facts_failed", error=str(e))
         return {}
+    emails = _data_team_emails(people)
     out: dict[str, dict[str, Any]] = {}
     for slug, group in df.groupby("slug"):
         # The whole indicator set, so two charts collapse only when they read the same columns.
@@ -227,7 +252,57 @@ def chart_facts(results: list[dict[str, Any]], editor_window_days: int | None = 
             "chart_id": int(group["chartId"].iloc[0]),
             "indicators": paths,
             "editor": _editor(group),
+            "owners": _owners(group, emails),
         }
+    return out
+
+
+def _name_key(name: str) -> str:
+    """A name as compared across tables: without accents and case.
+
+    Dataset ``owners`` use the canonical display names of ``etl/owners.py`` ("Mojmír Vinkler"),
+    while grapher accounts carry whatever was typed when they were made ("Mojmir Vinkler").
+    """
+    decomposed = unicodedata.normalize("NFKD", name)
+    return "".join(c for c in decomposed if not unicodedata.combining(c)).casefold().strip()
+
+
+def _data_team_emails(people: pd.DataFrame) -> dict[str, str]:
+    """The email of each current data-team member, keyed by their canonical name.
+
+    Only the data team, because they maintain the data. ``owners`` also lists the original
+    creators of datasets backported from the old grapher — Hannah Ritchie is first on over a
+    hundred, Max Roser on dozens — and they are not who should be asked about a value today.
+    Only active accounts, because someone who has left cannot answer.
+    """
+    by_account = {_name_key(n): str(e) for n, e in zip(people["fullName"], people["email"]) if isinstance(n, str)}
+    return {name: by_account[_name_key(name)] for name in OWID_DATA_TEAM if _name_key(name) in by_account}
+
+
+def _owners(group: pd.DataFrame, emails: dict[str, str]) -> list[dict[str, str]]:
+    """Who owns the data a chart plots: the first current owner of each dataset behind it.
+
+    The first owner because the list is ordered, and its first entry is the accountable one. The
+    first *current* one — on the data team, with an active account, see :func:`_data_team_emails`
+    — because a dataset can outlive its owner's role, and the next owner on the list is then asked
+    instead. Datasets are taken in the order the chart plots them, and the result stops at
+    :data:`MAX_OWNERS`. Dimensions in :data:`CONTEXT_DIMENSIONS` are skipped.
+
+    An empty list means there is nobody to ask about the data, and the finding falls back to the
+    last editor — see :func:`_addressee`.
+    """
+    plotted = group[~group["property"].isin(CONTEXT_DIMENSIONS)]
+    # The y series first, then by the chart's own dimension order.
+    plotted = plotted.assign(_rank=plotted["property"] != "y").sort_values(["_rank", "dimensionOrder"])
+    out: list[dict[str, str]] = []
+    for owners in plotted.drop_duplicates("datasetId")["owners"]:
+        # MySQL hands JSON back as text; a dataset with no owners comes back as NULL (NaN here).
+        names = json.loads(owners) if isinstance(owners, str) else []
+        current = next((n for n in names if n in emails), None)
+        if current and all(o["name"] != current for o in out):
+            out.append({"name": current, "email": emails[current]})
+        if len(out) == MAX_OWNERS:
+            break
     return out
 
 
@@ -266,14 +341,26 @@ def _slack_member_id(email: str) -> str | None:
         return None
 
 
-def attach_mentions(facts: dict[str, dict[str, Any]], tag_last_editor: bool) -> None:
-    """Resolve each chart's editor to a Slack mention, in place, before any message is built.
+def _mention(name: str, email: str | None) -> str:
+    """A Slack mention for a person, or their plain name when Slack does not know them."""
+    member_id = _slack_member_id(email) if email else None
+    return f"<@{member_id}>" if member_id else name
 
-    A finding addressed to nobody gets read and forgotten, so a finding names the person who
-    last edited the chart — but only when ``tag_last_editor`` says the sweep earns it. That is
-    the configuration-edit sweep, where the chart is under review *because* of a recent edit and
-    "you changed this, it may be off" is a fair thing to say. In any other selection the last
-    editor may have changed a colour two years ago, and naming them is noise at best.
+
+def attach_mentions(facts: dict[str, dict[str, Any]], tag_last_editor: bool) -> None:
+    """Resolve each chart's editor and data owners to Slack mentions, in place, before any
+    message is built.
+
+    A finding addressed to nobody gets read and forgotten, so every finding names someone.
+
+    A data-level finding names the owners of the data (``owner_mentions``), in any sweep: the
+    defect lives in the indicator, and its owner is who can fix it or knows why it is right.
+
+    The rest name the person who last edited the chart, and only when ``tag_last_editor`` says
+    the sweep earns it. That is the configuration-edit sweep, where the chart is under review
+    *because* of a recent edit and "you changed this, it may be off" is a fair thing to say. In any
+    other selection the last editor may have changed a colour two years ago, and naming them is
+    noise at best.
 
     The other half of that rule lives in :func:`chart_facts`, which reports no editor at all
     unless their edit is inside the sweep's window — so a longer ``--changed-since`` widens who
@@ -285,15 +372,20 @@ def attach_mentions(facts: dict[str, dict[str, Any]], tag_last_editor: bool) -> 
     broken mention.
     """
     for chart in facts.values():
+        owners = chart.get("owners") or []
+        chart["owner_mentions"] = [_mention(o["name"], o.get("email")) for o in owners]
         editor = (chart.get("editor") or {}) if tag_last_editor else {}
         name, email = editor.get("name"), editor.get("email")
         # An ETL grapher step upserting a config shows up as a last editor with no person behind
         # it, so it is named neither as a mention nor as a plain name — there is nobody to tell.
         if not name or email in SERVICE_ACCOUNTS:
-            chart["editor_mention"] = None
+            chart["editor_mention"] = chart["editor_name"] = None
             continue
-        member_id = _slack_member_id(email) if email else None
-        chart["editor_mention"] = f"<@{member_id}>" if member_id else name
+        chart["editor_mention"] = _mention(name, email)
+        # Named without a ping on a data-level finding, so the owner knows whose edit put the chart
+        # under review. Not when the editor is one of the owners: they are already addressed.
+        is_owner = bool(email) and any(o.get("email") == email for o in owners)
+        chart["editor_name"] = None if is_owner else name
 
 
 def _indicators(facts: dict[str, dict[str, Any]] | None, slug: str) -> list[str]:
@@ -495,6 +587,24 @@ def _evidence(issue: dict[str, Any], model: str) -> str:
     return "\n".join(lines)
 
 
+def _addressee(issue: dict[str, Any], chart: dict[str, Any]) -> str:
+    """Who the finding's question is put to, as the rest of its line, or nothing.
+
+    A data-level finding goes to the data's owners, with the last editor named plainly when it is
+    someone else. Everything else, and a data-level finding whose datasets list no current owner,
+    goes to the last editor as before.
+    """
+    owners = chart.get("owner_mentions") or []
+    if issue.get("kind") == "data" and owners:
+        note = "You own the data behind this chart."
+        if editor := chart.get("editor_name"):
+            note += f" {editor} last edited it."
+        return f"   {', '.join(owners)}   ·   _{note}_"
+    if editor := chart.get("editor_mention"):
+        return f"   {editor}   ·   _You last edited this chart._"
+    return ""
+
+
 def _format_finding(
     result: dict[str, Any],
     issue: dict[str, Any],
@@ -516,11 +626,10 @@ def _format_finding(
     # The ask, and who is being asked. Near the top rather than in the footer: a finding whose
     # only mention sits at the end of a middot-separated footer does not read as addressed to
     # anyone, and a finding addressed to nobody gets read and forgotten.
-    editor = chart.get("editor_mention")
     body = "\n".join(
         [
             f"*<{url}|{title}>*",
-            ASK + (f"   {editor}   ·   _You last edited this chart._" if editor else ""),
+            ASK + _addressee(issue, chart),
             issue.get("claim", "").rstrip(".") + ".",
         ]
     )
