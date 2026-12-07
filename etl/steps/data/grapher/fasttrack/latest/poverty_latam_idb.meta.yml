@@ -4,8 +4,8 @@ dataset:
   licenses:
     - {}
   owners:
-    - Pablo Arriagada
     - Bertha Rohenkohl
+    - Pablo Arriagada
 tables:
   poverty_latam_idb:
     variables:

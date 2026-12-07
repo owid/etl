@@ -4,8 +4,8 @@ dataset:
   licenses:
     - {}
   owners:
-    - Pablo Rosado
     - Hannah Ritchie
+    - Pablo Rosado
 tables:
   electric_cars_iea:
     variables:

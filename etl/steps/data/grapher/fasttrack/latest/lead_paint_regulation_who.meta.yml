@@ -7,8 +7,8 @@ dataset:
   licenses:
     - {}
   owners:
-    - Edouard Mathieu
     - Hannah Ritchie
+    - Edouard Mathieu
 tables:
   lead_paint_regulation_who:
     variables:

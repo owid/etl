@@ -2,8 +2,8 @@ dataset:
   title: DRAFT cleaned_traced_news_sentiment
   description: ''
   owners:
-    - Pablo Arriagada
     - Bastian Herre
+    - Pablo Arriagada
 tables:
   cleaned_traced_news_sentiment:
     variables:

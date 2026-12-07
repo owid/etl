@@ -2,8 +2,8 @@ dataset:
   title: DRAFT majorpowerdeaths
   description: ''
   owners:
-    - Lucas Rodés-Guirao
     - Bastian Herre
+    - Lucas Rodés-Guirao
 tables:
   majorpowerdeaths:
     variables:
