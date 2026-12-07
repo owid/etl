@@ -90,6 +90,15 @@ COLUMNS_SEX = [
     "se_m",
 ]
 
+# Composite indices, which UNDP aggregates by applying the index formula to averaged components.
+COLUMNS_COMPOSITE_INDICES = ["hdi", "hdi_f", "hdi_m", "ihdi", "gdi", "gii", "phdi"]
+
+DESCRIPTION_PROCESSING_AVERAGE = "We calculated averages over continents and income groups by taking the population-weighted average of the countries in each group. If less than 80% of countries in an area report data for a given year, we do not calculate the average for that area."
+DESCRIPTION_PROCESSING_INDEX = "UNDP calculates its own World and regional values differently: it applies the index formula to population-weighted averages of the index components. So our averages for continents and income groups are not directly comparable with UNDP's World and regional values."
+DESCRIPTION_PROCESSING_POPULATION = (
+    "We calculated the population of continents and income groups by adding up the populations of their countries."
+)
+
 
 def run() -> None:
     #
@@ -199,9 +208,11 @@ def region_avg(tb, columns):
     is_region = tb["country"].isin(REGIONS)
     for col in rel_cols:
         tb.loc[is_region, col] = tb.loc[is_region, f"{col}_pop"] / tb.loc[is_region, f"{col}_pop_informed"]
-        tb[
-            col
-        ].m.description_processing = "We calculated averages over continents and income groups by taking the population-weighted average of the countries in each group. If less than 80% of countries in an area report data for a given year, we do not calculate the average for that area."
+        tb[col].m.description_processing = DESCRIPTION_PROCESSING_AVERAGE
+        # UNDP aggregates its composite indices differently, so say our regional values aren't comparable with theirs.
+        if col in COLUMNS_COMPOSITE_INDICES:
+            tb[col].m.description_processing += " " + DESCRIPTION_PROCESSING_INDEX
+    tb["pop_total"].m.description_processing = DESCRIPTION_PROCESSING_POPULATION
 
     return tb[tb_cols]
 
@@ -215,6 +226,12 @@ def make_table_with_dimension_sex(tb, columns):
     tb_sex["sex"] = tb_sex["variable"].apply(lambda x: "female" if "_f" in x else "male" if "_m" in x else "total")
     tb_sex["variable"] = tb_sex["variable"].str.replace(r"_f|_m", "", regex=True)
     tb_sex = tb_sex.pivot(index=["country", "year", "sex"], columns="variable", values="value").reset_index()
+
+    # The reshape drops the processing notes set in `region_avg`: copy them back from the source columns.
+    for col in tb_sex.columns:
+        sources = [c for c in [col, f"{col}_f", f"{col}_m"] if c in columns]
+        if sources:
+            tb_sex[col].m.description_processing = tb[sources[0]].m.description_processing
 
     return tb_sex
 
