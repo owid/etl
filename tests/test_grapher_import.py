@@ -3,7 +3,7 @@ from types import SimpleNamespace
 import pandas as pd
 import pytest
 import requests
-from owid.catalog import Origin, VariableMeta, VariablePresentationMeta
+from owid.catalog import Dataset, DatasetMeta, Origin, VariableMeta, VariablePresentationMeta
 
 import etl.grapher.to_db as db
 
@@ -108,6 +108,34 @@ def test_get_timespan_subyearly_is_empty():
     df = pd.DataFrame({"year": [0, 28, 59]})
     for interval in ("day", "week", "month", "quarter"):
         assert db._get_timespan(df, VariableMeta(display={"timeInterval": interval})) == ""
+
+
+class _ReachedTheDatabase(Exception):
+    pass
+
+
+def _session_that_stops(*args, **kwargs):
+    raise _ReachedTheDatabase
+
+
+def _dataset_with_owners(tmp_path, owners: list[str]) -> Dataset:
+    meta = DatasetMeta(short_name="ds", version="2024-01-01", title="Dataset", owners=owners)
+    return Dataset.create_empty(tmp_path / "ds", meta)
+
+
+def test_upsert_dataset_refuses_a_dataset_without_owners(tmp_path, monkeypatch):
+    monkeypatch.setattr(db, "Session", _session_that_stops)
+
+    with pytest.raises(ValueError, match=r"grapher/ns/2024-01-01/ds has no owners\. Add `owners:` under `dataset:`"):
+        db.upsert_dataset(None, _dataset_with_owners(tmp_path, owners=[]), "ns")  # ty: ignore[invalid-argument-type]
+
+
+def test_upsert_dataset_accepts_a_dataset_with_owners(tmp_path, monkeypatch):
+    monkeypatch.setattr(db, "Session", _session_that_stops)
+
+    # The owners check passes, so the upsert goes on to open a database session.
+    with pytest.raises(_ReachedTheDatabase):
+        db.upsert_dataset(None, _dataset_with_owners(tmp_path, owners=["Ana"]), "ns")  # ty: ignore[invalid-argument-type]
 
 
 class _FakeAdminAPI:
