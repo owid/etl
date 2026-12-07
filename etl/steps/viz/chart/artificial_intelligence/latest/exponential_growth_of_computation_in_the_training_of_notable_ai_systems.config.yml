@@ -10,7 +10,7 @@ views:
       map:
         colorScale:
           baseColorScheme: "OwidCategoricalB"
-      note: "Where developers do not report it, Epoch AI estimates training compute from a model’s size, training data, hardware, or cost; the least-documented estimates may be off by a factor of about 30. Each line shows how fast notable models grew on average, before and since 2010, when deep learning took off."
+      note: "Where developers do not report it, Epoch AI estimates training compute from a model’s size, training data, hardware, or cost; the least-documented estimates may be off by a factor of about 30. Following Epoch AI’s method, each line shows how fast notable models grew on average, before and since 2010, when deep learning took off."
       title: "Exponential growth of computation in the training of notable AI systems"
       yAxis:
         label: "Training computation"

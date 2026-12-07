@@ -7,7 +7,7 @@ dimensions: []
 views:
   - dimensions: {}
     config:
-      note: "Developers usually report how many parameters their models have; where they don’t, Epoch AI estimates it from details of the model’s design. The line shows how fast notable models grew on average since 2010, when deep learning took off. Before 2010, model sizes vary too much for a line to describe them well."
+      note: "Developers usually report how many parameters their models have; where they don’t, Epoch AI estimates it from details of the model’s design. Following Epoch AI’s method, the line shows how fast notable models grew on average since 2010, when deep learning took off. Before 2010, model sizes vary too much for a line to describe them well."
       title: "Exponential growth of parameters in notable AI systems"
       xAxis:
         label: "Publication date"

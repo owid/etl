@@ -7,7 +7,7 @@ dimensions: []
 views:
   - dimensions: {}
     config:
-      note: "What counts as a data point depends on the kind of model, such as words of text, images, or moves in a game. Dataset sizes vary too much between models released at the same time for a trend line to describe them well."
+      note: "What counts as a data point depends on the kind of model, such as words of text, images, or moves in a game. Dataset sizes vary too much between models released at the same time for a trend line to describe them well, by the standard Epoch AI uses on its own charts."
       title: "Number of data points used to train notable AI systems"
       xAxis:
         label: "Publication date"
