@@ -9,11 +9,10 @@ definitions:
     description_short: Animals are attributed to the country where the meat is consumed, not where they are killed.
     processing_level: major
     description_processing: |-
-      - To estimate the number of animals slaughtered for the meat each country consumes, we first work out how many animals are slaughtered per tonne of meat the country produces. We then multiply that number by the tonnes of meat supplied to the country. Both the meat produced and the meat supplied come from the Food Balance Sheets of the Food and Agriculture Organization of the United Nations (FAO).
+      - To estimate the number of animals slaughtered for the meat each country consumes, we first work out how many animals are slaughtered per tonne of meat the country produces. We then multiply that number by the tonnes of meat supplied to the country. The number of animals slaughtered comes from the Crops and Livestock Products dataset of the Food and Agriculture Organization of the United Nations (FAO). The meat produced and the meat supplied come from FAO's Food Balance Sheets.
       - Our estimate assumes that imported meat comes from animals that yield as much meat as those in the importing country. When a country imports all the meat of an animal, we use the world average number of those animals slaughtered per tonne of their meat.
       - The Food Balance Sheets group some animals together, such as poultry. We split each group into its animals, such as chickens and turkeys, in proportion to their supply in FAO's Supply Utilization Accounts. Those accounts start in 2010, so our estimates do too.
-      - For horses, donkeys, mules, camels, rabbits, and other rodents, we take the meat supplied and produced from the Supply Utilization Accounts directly, because the Food Balance Sheets group them with processed meat of unknown species. When those accounts have no data on an animal, such as llamas and alpacas, we assume the country consumes all the meat of that animal it produces.
-      - We leave out processed meat of unknown species, and meat from game animals.
+      - For horses, donkeys, mules, camels, rabbits, and other rodents, we take the meat supplied and produced from the Supply Utilization Accounts directly, because the Food Balance Sheets group them with processed meat of unknown species. When the Supply Utilization Accounts have no data on an animal, such as llamas and alpacas, we use the number of those animals slaughtered in the country, as if the country consumed all of their meat.
   eggs_consumption: &eggs_consumption
     description_short: Animals are attributed to the country where the eggs are consumed, not where they are killed.
     processing_level: major
