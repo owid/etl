@@ -1,10 +1,24 @@
 """Load a meadow dataset and create a garden dataset."""
 
-from etl.data_helpers import geo
 from etl.helpers import PathFinder
 
 # Get paths and naming conventions for current step.
 paths = PathFinder(__file__)
+
+# Regions for which we compute population-weighted averages.
+REGIONS = [
+    "Africa",
+    "Asia",
+    "Europe",
+    "North America",
+    "Oceania",
+    "South America",
+    "European Union (27)",
+    "Low-income countries",
+    "Lower-middle-income countries",
+    "Upper-middle-income countries",
+    "High-income countries",
+]
 
 COLUMNS_EXPECTED = {
     "abr",
@@ -83,8 +97,6 @@ def run() -> None:
     #
     # Load meadow dataset.
     ds_meadow = paths.load_dataset("undp_hdr")
-    ds_regions = paths.load_dataset("regions")
-    ds_income_groups = paths.load_dataset("income_groups")
 
     # Read table from meadow dataset.
     tb = ds_meadow.read("undp_hdr")
@@ -93,10 +105,7 @@ def run() -> None:
     # Process data.
     #
     # Harmonize country names.
-    tb = geo.harmonize_countries(
-        df=tb,
-        countries_file=paths.country_mapping_path,
-    )
+    tb = paths.regions.harmonize_names(tb)
 
     # Drop irrelevant columns
     tb = tb.drop(columns=["iso3", "hdicode", "region"])
@@ -122,12 +131,7 @@ def run() -> None:
 
     # Add regional aggregates (continents and income groups)
     cols_avg = ["country", "year", "gii_rank", "hdi_rank", "loss", "rankdiff_hdi_phdi", "gdi_group"]
-    tb = region_avg(
-        tb=tb,
-        ds_regions=ds_regions,
-        ds_income_groups=ds_income_groups,
-        columns=cols_avg,
-    )
+    tb = region_avg(tb=tb, columns=cols_avg)
 
     # Minor columns rename
     tb = tb.rename(
@@ -164,7 +168,7 @@ def run() -> None:
     ds_garden.save()
 
 
-def region_avg(tb, ds_regions, ds_income_groups, columns):
+def region_avg(tb, columns):
     """Calculate regional averages for the table, this includes continents and WB income groups"""
     # remove columns where regional average does not make sense
     tb_cols = tb.columns
@@ -182,10 +186,9 @@ def region_avg(tb, ds_regions, ds_income_groups, columns):
         "sum",
     )
 
-    tb = geo.add_regions_to_table(
+    tb = paths.regions.add_aggregates(
         tb,
-        ds_regions=ds_regions,
-        ds_income_groups=ds_income_groups,
+        regions=REGIONS,
         aggregations=aggregations,
         frac_allowed_nans_per_year=0.2,
     )

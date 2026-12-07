@@ -22,6 +22,6 @@ meta:
       name: CC BY 3.0 IGO
       url: https://hdr.undp.org/copyright-and-terms-use
 outs:
-  - md5: 4026e513775f3431488a2d77bc6b6a1d
-    size: 2001263
+  - md5: 8fe97e930c22da64da7827b2a8ac32c1
+    size: 2170730
     path: undp_hdr.csv

@@ -15,8 +15,8 @@ def run() -> None:
 
     # Read table from garden dataset.
     tables = [
-        ds_garden["undp_hdr"],
-        ds_garden["undp_hdr_sex"],
+        ds_garden.read("undp_hdr", reset_index=False),
+        ds_garden.read("undp_hdr_sex", reset_index=False),
     ]
 
     #
