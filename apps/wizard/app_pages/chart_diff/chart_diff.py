@@ -9,7 +9,7 @@ import git
 import pandas as pd
 from sqlalchemy import bindparam, select, text
 from sqlalchemy.engine.base import Engine
-from sqlalchemy.exc import NoResultFound
+from sqlalchemy.exc import MultipleResultsFound, NoResultFound
 from sqlalchemy.orm import Session
 from structlog import get_logger
 
@@ -846,6 +846,10 @@ class ChartDiff:
             except ValueError:
                 # The layer plots an indicator the target doesn't have, so it can't be what the target pushed
                 continue
+            except MultipleResultsFound:
+                # An indicator without a catalog path matches several in the target, so the layers can't be
+                # compared; the chart keeps its `lastEditedAt` instead of failing the whole list
+                continue
             if staging_etl == target.load_etl_config(target_session):
                 pushed.append(chart_id)
         if not pushed:
@@ -854,16 +858,20 @@ class ChartDiff:
         # `setChartTags` rewrites all of a chart's tag rows, so their timestamps give its last tag change.
         # Grapher dates an admin save's revision with a second clock read after the one for `lastEditedAt`, and both
         # are rounded to whole seconds, so the revision can be a second later than the `lastEditedAt` a review
-        # recorded (about 8% of production saves); the second subtracted below absorbs that.
+        # recorded (about 8% of production saves); the second subtracted from the revision absorbs that. Tag rows
+        # don't have that skew, so a tag change a second after the review still expires it.
         q = text("""
         select
             c.id,
             greatest(
                 c.createdAt,
-                coalesce((select max(r.createdAt) from chart_revisions r where r.chartId = c.id), c.createdAt),
+                coalesce(
+                    (select max(r.createdAt) - interval 1 second from chart_revisions r where r.chartId = c.id),
+                    c.createdAt
+                ),
                 (select max(greatest(t.createdAt, coalesce(t.updatedAt, t.createdAt))) from chart_tags t
                  where t.chartId = c.id)
-            ) - interval 1 second as lastAdminEdit
+            ) as lastAdminEdit
         from charts c
         where c.id in :chart_ids
         """).bindparams(bindparam("chart_ids", expanding=True))
