@@ -2,7 +2,7 @@ grapher_schema: "011"
 
 title:
   title: Demo for raising issues with MDIMs
-  title_variant: ""
+  title_variant: "attribution test, revert before merge"
 
 topic_tags:
   - COVID-19
