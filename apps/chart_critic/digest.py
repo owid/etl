@@ -404,6 +404,12 @@ def new_findings(
     A 'low' finding is never posted: the model's rubric for it is "technically true but nobody
     acts on it", and a post nobody acts on teaches the channel to skip the digest. It stays in
     the report.
+
+    Neither is a 'medium' finding the model places with the producer (``origin``). In
+    #chart-reviews those nearly always ended the same way: the value matches the source, and the
+    owner leaves it for the next update of the dataset rather than writing to the producer or
+    patching it mid-cycle. A 'high' one is still posted, because a wrong value on a widely read
+    chart can be worth a temporary correction before that update. Both stay in the report.
     """
     day = today or _today()
     cutoff = (day - timedelta(days=COOLDOWN_DAYS)).isoformat()
@@ -411,7 +417,12 @@ def new_findings(
     out: list[tuple[dict[str, Any], dict[str, Any]]] = []
     order = {"high": 0, "medium": 1}
     ranked = sorted(
-        ((r, i) for r in results for i in r["issues"] if i.get("severity") in order),
+        (
+            (r, i)
+            for r in results
+            for i in r["issues"]
+            if i.get("severity") in order and not (i.get("origin") == "producer" and i["severity"] == "medium")
+        ),
         key=lambda ri: (order[ri[1]["severity"]], -ri[0].get("views", 0)),
     )
     for result, issue in ranked:
@@ -513,6 +524,9 @@ def _format_finding(
 
     dot = SEVERITY_DOT.get(issue.get("severity", "low"), ":large_yellow_circle:")
     footer = [f"{dot} {issue.get('severity', 'low')}", f"{issue.get('kind', 'chart')}-level"]
+    # Says up front that the fix is probably a correction of source data, or a note, not a bug hunt.
+    if issue.get("origin") == "producer":
+        footer.append("likely in the source data")
     if views := format_views(result.get("views")):
         footer.append(views)
     footer.append(f":chart_with_upwards_trend: <{url}|View live chart>")
