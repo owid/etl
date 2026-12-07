@@ -24,6 +24,7 @@ from apps.chart_sync.admin_api import AdminAPI
 from etl.config import DEFAULT_GRAPHER_SCHEMA_VERSION, OWID_ENV, OWIDEnv
 from etl.files import yaml_dump
 from etl.paths import SCHEMAS_DIR, VIZ_DIR
+from etl.viz.chart.attribution import user_id_to_credit
 from etl.viz.chart.exceptions import DuplicateChartViews, DuplicateValuesError
 from etl.viz.chart.model.base import MDIMBase, pruned_json
 from etl.viz.chart.model.dimension import Dimension, DimensionChoice
@@ -478,19 +479,20 @@ class Chart(MDIMBase):
 
         # Upsert config via Admin API
         admin_api = AdminAPI(owid_env)
-        mdim_id = admin_api.put_mdim_config(self.catalog_path, config)["id"]
+        user_id = user_id_to_credit(owid_env)
+        mdim_id = admin_api.put_mdim_config(self.catalog_path, config, user_id=user_id)["id"]
 
         if self.slug:
-            self._set_mdim_slug_if_missing(admin_api, mdim_id)
+            self._set_mdim_slug_if_missing(admin_api, mdim_id, user_id)
 
         # Link to preview
         log.info(f"PREVIEW: {owid_env.chart_preview(self.catalog_path)}")
 
-    def _set_mdim_slug_if_missing(self, admin_api: AdminAPI, mdim_id: int) -> None:
+    def _set_mdim_slug_if_missing(self, admin_api: AdminAPI, mdim_id: int, user_id: int | None) -> None:
         """Give the mdim the config's `slug` if it has none yet. Renaming stays an admin act."""
         slug_in_grapher = admin_api.get_mdim(mdim_id)["slug"]
         if not slug_in_grapher:
-            admin_api.set_mdim_slug(mdim_id, self.slug)
+            admin_api.set_mdim_slug(mdim_id, self.slug, user_id=user_id)
             log.info("chart.mdim.slug_set", catalog_path=self.catalog_path, slug=self.slug)
         elif slug_in_grapher != self.slug:
             log.warning(
