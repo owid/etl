@@ -47,7 +47,7 @@ views:
         - catalogPath: fur_laws#fur_farming_status
     config:
       title: Which countries have banned fur farming?
-      subtitle: Countries that have banned fur farming at a national level.
+      subtitle: Fur farming is the breeding and raising of animals like minks and foxes for their fur, mainly to be used in clothing.
       chartTypes: []
       # NOTE: The map colors come from the indicator, which gives each status-year value (e.g. "Banned (2005)") the
       # color of its status.
@@ -58,7 +58,7 @@ views:
         - catalogPath: fur_laws#fur_trading_status
     config:
       title: Which countries have banned fur trading?
-      subtitle: Countries that have banned fur trading at a national level.
+      subtitle: Fur trading is the buying and selling of animal fur, mainly to be used in clothing.
       chartTypes: []
       map:
         colorScale:
