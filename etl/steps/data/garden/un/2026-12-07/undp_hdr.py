@@ -117,6 +117,7 @@ def run() -> None:
 
     # Check columns are as expected
     assert set(tb.columns) == COLUMNS_EXPECTED, f"Columns in table are not as expected: {tb.columns}"
+    sanity_check_inputs(tb)
 
     # Make Atkinson indices not percentages
     atkinson_cols = ["ineq_edu", "ineq_inc", "ineq_le", "coef_ineq"]
@@ -139,6 +140,8 @@ def run() -> None:
             "gnipc": "gni_pc",
         }
     )
+
+    sanity_check_outputs(tb)
 
     # Table with dimension sex
     tb_sex = make_table_with_dimension_sex(tb, COLUMNS_SEX)
@@ -169,22 +172,21 @@ def run() -> None:
 
 
 def region_avg(tb, columns):
-    """Calculate regional averages for the table, this includes continents and WB income groups"""
-    # remove columns where regional average does not make sense
+    """Add population-weighted averages over continents and income groups, and population totals.
+
+    For each indicator, the population-weighted sum is divided by the population of the countries that report that
+    indicator, so countries without data don't pull the average down. Population itself is summed.
+    """
     tb_cols = tb.columns
-    rel_cols = [col for col in tb.columns if col not in columns]
+    # Columns to average: everything except keys, ranks and groups (passed in `columns`), and population.
+    rel_cols = [col for col in tb.columns if col not in columns + ["pop_total"]]
 
-    # calculate population weighted columns (helper columns)
-    rel_cols_pop = []
+    # Helper columns: indicator × population, and the population of the countries that report the indicator.
+    aggregations = {"pop_total": "sum"}
     for col in rel_cols:
-        tb[col + "_pop"] = tb[col] * tb["pop_total"]
-        rel_cols_pop.append(col + "_pop")
-
-    # Define aggregations only for the columns I need
-    aggregations = dict.fromkeys(
-        rel_cols + rel_cols_pop,
-        "sum",
-    )
+        tb[f"{col}_pop"] = tb[col] * tb["pop_total"]
+        tb[f"{col}_pop_informed"] = tb["pop_total"].where(tb[col].notna())
+        aggregations.update({col: "sum", f"{col}_pop": "sum", f"{col}_pop_informed": "sum"})
 
     tb = paths.regions.add_aggregates(
         tb,
@@ -193,12 +195,10 @@ def region_avg(tb, columns):
         frac_allowed_nans_per_year=0.2,
     )
 
-    # calculate regional averages
+    # Replace the summed indicators of the new aggregates with population-weighted averages.
+    is_region = tb["country"].isin(REGIONS)
     for col in rel_cols:
-        tb[col] = tb[col + "_pop"] / tb["pop_total"]
-
-    # Add description_processing only to rel_cols
-    for col in rel_cols:
+        tb.loc[is_region, col] = tb.loc[is_region, f"{col}_pop"] / tb.loc[is_region, f"{col}_pop_informed"]
         tb[
             col
         ].m.description_processing = "We calculated averages over continents and income groups by taking the population-weighted average of the countries in each group. If less than 80% of countries in an area report data for a given year, we do not calculate the average for that area."
@@ -217,3 +217,63 @@ def make_table_with_dimension_sex(tb, columns):
     tb_sex = tb_sex.pivot(index=["country", "year", "sex"], columns="variable", values="value").reset_index()
 
     return tb_sex
+
+
+def sanity_check_inputs(tb):
+    """Check value ranges of the source data, before any processing."""
+    # Indices on a 0-1 scale.
+    for col in ["hdi", "hdi_f", "hdi_m", "ihdi", "phdi", "gii"]:
+        assert tb[col].dropna().between(0, 1).all(), f"{col} has values outside [0, 1]."
+    # Shares in percent (the Atkinson inequality measures are still in percent here).
+    for col in [
+        "pr_f",
+        "pr_m",
+        "se_f",
+        "se_m",
+        "lfpr_f",
+        "lfpr_m",
+        "ineq_edu",
+        "ineq_inc",
+        "ineq_le",
+        "coef_ineq",
+        "loss",
+    ]:
+        assert tb[col].dropna().between(0, 100).all(), f"{col} has values outside [0, 100]."
+    # The GDI is a female-to-male ratio, which stays close to 1.
+    assert tb["gdi"].dropna().between(0.3, 1.2).all(), "gdi has implausible values."
+    # Non-negative levels.
+    for col in [
+        "le",
+        "le_f",
+        "le_m",
+        "eys",
+        "eys_f",
+        "eys_m",
+        "mys",
+        "mys_f",
+        "mys_m",
+        "gnipc",
+        "gni_pc_f",
+        "gni_pc_m",
+    ]:
+        assert (tb[col].dropna() > 0).all(), f"{col} has non-positive values."
+    for col in ["abr", "mmr", "co2_prod", "mf", "pop_total"]:
+        assert (tb[col].dropna() >= 0).all(), f"{col} has negative values."
+    # Population is given in millions: World should be around 8 billion people in the latest year.
+    pop_world = tb.loc[(tb["country"] == "World") & (tb["year"] == tb["year"].max()), "pop_total"]
+    assert len(pop_world) == 1 and 7_000 < pop_world.item() < 10_000, "World population is not in millions."
+
+
+def sanity_check_outputs(tb):
+    """Check the aggregates we computed."""
+    # Population-weighted averages can't leave the range of the source values.
+    for col in ["pr_f", "pr_m", "se_f", "se_m", "lfpr_f", "lfpr_m", "loss"]:
+        assert tb[col].dropna().between(0, 100).all(), f"{col} has values outside [0, 100] after adding aggregates."
+    for col in ["hdi", "hdi_f", "hdi_m", "ihdi", "phdi", "gii", "ineq_edu", "ineq_inc", "ineq_le", "coef_ineq"]:
+        assert tb[col].dropna().between(0, 1).all(), f"{col} has values outside [0, 1] after adding aggregates."
+    # The population of each aggregate should equal the sum of its members' populations.
+    members = paths.regions.get_regions(REGIONS, only_subregions=True)
+    tb_latest = tb[tb["year"] == tb["year"].max()].set_index("country")["pop_total"]
+    for region in REGIONS:
+        pop_members = tb_latest.reindex(members[region]).sum()
+        assert abs(tb_latest[region] / pop_members - 1) < 0.01, f"Population of {region} doesn't match its members."
