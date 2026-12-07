@@ -214,7 +214,7 @@ COUNTRIES = [
         "source": "European Society of Dog and Animal Welfare (2022-12).",
         "url": "https://www.esdaw.eu/bullfighting---portugal.html",
         "url_archived": "https://web.archive.org/web/20260919125652/https://www.esdaw.eu/bullfighting---portugal.html",
-        "comments": "Although killing the bull is not allowed during the event, the bull is still severely injured (by stabbing different weapons in the bull's back) and is in most occasions killed after the event.",
+        "comments": "Killing the bull during the event is generally not allowed. But the bull is still badly injured by barbed sticks stabbed into its back, and it is usually killed hours or days after the event.",
     },
     {
         "country": "Spain",
