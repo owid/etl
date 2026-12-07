@@ -256,7 +256,10 @@ else:
         # On a re-import, start from the owners the dataset already has. The field is set through its key, since
         # Streamlit keeps a keyed widget's selection when only its default changes (i.e. when another sheet is chosen).
         default_owners = existing_google_sheet["owners"] if existing_google_sheet else []
-        selected_sheet = existing_google_sheet["label"] if existing_google_sheet else None
+        # Labels alone are not unique (e.g. "None / latest"), so identify the sheet by its label and URL.
+        selected_sheet = (
+            (existing_google_sheet["label"], existing_google_sheet["value"]) if existing_google_sheet else None
+        )
         if ("fasttrack_owners" not in st.session_state) or (
             st.session_state.get("fasttrack_owners_sheet") != selected_sheet
         ):

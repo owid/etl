@@ -459,7 +459,7 @@
           "guidelines": [
             "Every dataset written to grapher must have owners: the grapher step fails without them.",
             "List the accountable owner first, normally whoever created the dataset. If they have left OWID, put a current colleague first and keep them after.",
-            "A grapher step keeps the owners of the dataset it loads, so setting them in garden is enough. A grapher step that loads several datasets with different owners must set its own.",
+            "A grapher step keeps the owners of the garden dataset it builds on, so setting them in garden is enough. A grapher step that combines tables from datasets with different owners, without passing `default_metadata`, gets no owners and must set its own.",
             "Use the canonical display name (with diacritics) — entries are validated against the enum below."
           ],
           "requirement_level": "required",
