@@ -426,6 +426,37 @@ def test_select_dirty_steps():
     assert all([s.is_dirty() for s in select_dirty_steps(steps, 10)])
 
 
+def test_select_dirty_steps_checksums_a_shared_upstream_once():
+    """A step that many steps depend on is checksummed once per selection, and freshly again afterwards."""
+    calls = []
+
+    class Upstream(DummyStep):
+        def checksum_output(self) -> str:
+            calls.append(self.path)
+            return "upstream"
+
+    class Downstream(DummyStep):
+        def __init__(self, name: str, dependencies: list[Step]):
+            super().__init__(name)
+            self.dependencies = dependencies
+
+        def is_dirty(self) -> bool:
+            return any(d.checksum_output() != "upstream" for d in self.dependencies)
+
+    # Each dependant gets its own object for the same upstream step, as `parse_step` builds them.
+    upstreams = [Upstream("population") for _ in range(5)]
+    steps = [Downstream(f"chart_{i}", [upstream]) for i, upstream in enumerate(upstreams)]
+
+    # One worker, so two threads can't both miss the cache and compute the checksum at the same time.
+    assert select_dirty_steps(steps, 1) == []  # ty: ignore[invalid-argument-type]
+    assert calls == ["population"]
+
+    # Outside the selection, checksums are computed again: a step that ran may have changed its inputs.
+    upstreams[0].checksum_output()
+    assert calls == ["population", "population"]
+    assert all("_checksum_output" not in vars(upstream) for upstream in upstreams)
+
+
 @pytest.mark.integration
 def test_get_etag():
     try:
