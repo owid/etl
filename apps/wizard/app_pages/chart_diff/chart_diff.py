@@ -194,7 +194,7 @@ def _target_version_for_review(
     was reviewed, so their approvals were recorded with targetUpdatedAt=NULL.
 
     `edited_at` overrides the target's `lastEditedAt` when its own ETL wrote to it in a way that doesn't
-    count as an edit (see `ChartDiffsLoader._get_target_edited_at`).
+    count as an edit (see `ChartDiff._get_target_edited_at`).
     """
     if target_chart is None or _is_cross_env_twin(source_chart, target_chart):
         return None
@@ -252,7 +252,7 @@ class ChartDiff:
         self.masked_etl_edits = masked_etl_edits or []
         # Creation time of the staging server (used to detect edits in production)
         self._staging_created_at = staging_created_at
-        # When the target was last edited, if not its `lastEditedAt` (see `ChartDiffsLoader._get_target_edited_at`)
+        # When the target was last edited, if not its `lastEditedAt` (see `ChartDiff._get_target_edited_at`)
         self._target_edited_at = target_edited_at
 
         # Analytics, anomalies and other scores
@@ -372,11 +372,10 @@ class ChartDiff:
                 # Fallback for ChartDiff objects created outside of `from_charts_df`.
                 with Session(OWID_ENV.engine) as session:
                     staging_created_at = get_staging_creation_time(session)
-            # `lastEditedAt`, not `updatedAt`: rebuilding the config from its indicators isn't an edit
-            edited_at = self._target_edited_at or self.target_chart.lastEditedAt
-            chart_edited_in_prod = edited_at > staging_created_at
-            if _is_cross_env_twin(self.source_chart, self.target_chart):
-                chart_edited_in_prod = False
+            # `lastEditedAt`, not `updatedAt`: rebuilding the config from its indicators isn't an edit.
+            # Cross-environment twins have no target version and so are never edited in production.
+            target = _target_version_for_review(self.source_chart, self.target_chart, self._target_edited_at)
+            chart_edited_in_prod = target is not None and target.edited_at > staging_created_at
 
             # If edited, check if conflict was resolved
             if chart_edited_in_prod:
@@ -646,6 +645,8 @@ class ChartDiff:
             # Must match the lookup in `_get_approvals`: catalog-path twins
             # key on a NULL target timestamp (prod minted its own row), so
             # record the same NULL here rather than the twin's timestamp.
+            # The raw `lastEditedAt` is recorded, not `_target_edited_at`: the lookup's value is never later,
+            # so the review holds either way, and a later lookup without the override still matches.
             target = _target_version_for_review(self.source_chart, self.target_chart)
             approval = gm.ChartDiffApprovals(
                 chartId=self.chart_id,
@@ -850,26 +851,31 @@ class ChartDiff:
         if not pushed:
             return {}
 
-        # `setChartTags` rewrites all of a chart's tag rows, so their timestamps give its last tag change
+        # `setChartTags` rewrites all of a chart's tag rows, so their timestamps give its last tag change.
+        # Grapher dates an admin save's revision with a second clock read after the one for `lastEditedAt`, and both
+        # are rounded to whole seconds, so the revision can be a second later than the `lastEditedAt` a review
+        # recorded (about 8% of production saves); the second subtracted below absorbs that.
         q = text("""
         select
             c.id,
             greatest(
                 c.createdAt,
                 coalesce((select max(r.createdAt) from chart_revisions r where r.chartId = c.id), c.createdAt),
-                coalesce(
-                    (select max(greatest(t.createdAt, coalesce(t.updatedAt, t.createdAt))) from chart_tags t
-                     where t.chartId = c.id),
-                    c.createdAt
-                )
-            ) as lastAdminEdit
+                (select max(greatest(t.createdAt, coalesce(t.updatedAt, t.createdAt))) from chart_tags t
+                 where t.chartId = c.id)
+            ) - interval 1 second as lastAdminEdit
         from charts c
         where c.id in :chart_ids
         """).bindparams(bindparam("chart_ids", expanding=True))
         last_admin_edit = dict(target_session.execute(q, {"chart_ids": pushed}).tuples().all())
 
-        # Never later than `lastEditedAt`, so this only ever keeps a review that `lastEditedAt` alone would expire
-        return {chart_id: min(candidates[chart_id].lastEditedAt, last_admin_edit[chart_id]) for chart_id in pushed}
+        # A chart without tag rows (NULL above) may just have lost its last tag, which leaves no trace, so it keeps
+        # its `lastEditedAt`. Never later than `lastEditedAt`, so this only ever keeps a review it alone would expire.
+        return {
+            chart_id: min(candidates[chart_id].lastEditedAt, last_admin_edit[chart_id])
+            for chart_id in pushed
+            if last_admin_edit[chart_id] is not None
+        }
 
     @staticmethod
     def _get_dead_selected_entities(

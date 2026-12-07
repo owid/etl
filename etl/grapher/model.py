@@ -1752,7 +1752,7 @@ def review_still_holds(recorded_at: datetime | None, target: TargetVersion | Non
     metadata, just before chart-sync runs. `lastEditedAt` moves only on real edits (admin saves,
     tag changes, an ETL push that changes the rendered chart). Chart-diff passes an earlier `edited_at`
     when that ETL push is the target's own deploy writing the ETL layer staging already has
-    (see `ChartDiffsLoader._get_target_edited_at`).
+    (see `ChartDiff._get_target_edited_at`).
 
     Reviews recorded before this rule hold the target's `updatedAt`, which sits below `lastEditedAt`
     when the last edit was a tag change; for those an exact `updatedAt` match is taken to mean the

@@ -269,6 +269,12 @@ class Scenarios:
             con.execute(text(
                 f"INSERT INTO {PROD_DB}.variables ({cols}) SELECT {cols} FROM {db}.variables v "
                 f"WHERE EXISTS (SELECT 1 FROM {db}.chart_dimensions cd WHERE cd.variableId = v.id)"))
+            # chart-diff's masked-edit check reads grapher's `charts_x_parents` view; recreate it over the copy.
+            view = con.execute(text(
+                "SELECT VIEW_DEFINITION FROM information_schema.VIEWS "
+                "WHERE TABLE_SCHEMA = :db AND TABLE_NAME = 'charts_x_parents'"), {"db": db}).scalar_one()
+            view = view.replace(f"`{db}`.", f"`{PROD_DB}`.")
+            con.execute(text(f"CREATE OR REPLACE VIEW {PROD_DB}.charts_x_parents AS {view}"))
             # Approvals belong to staging, not to production.
             con.execute(text(f"DELETE FROM {PROD_DB}.chart_diff_approvals"))
             con.execute(text(f"DELETE FROM {PROD_DB}.chart_diff_conflicts"))
@@ -278,7 +284,9 @@ class Scenarios:
                  w=when, id=chart_id or self.chart_id)
 
     def edit_in_production(self, subtitle: str, chart_id: int | None = None) -> None:
-        """Someone edits the chart's subtitle in the production admin, which records a revision."""
+        """Someone edits the chart's subtitle in the production admin, which records a revision.
+
+        The revision is dated a second after `lastEditedAt`, as grapher's own clock reads often leave it."""
         chart_id = chart_id or self.chart_id
         self.sql(self.production,
                  "UPDATE chart_configs cc JOIN charts c ON cc.id IN (c.configId, c.patchConfigId) "
@@ -289,7 +297,8 @@ class Scenarios:
                  u=self.user_id, id=chart_id)
         self.sql(self.production,
                  "INSERT INTO chart_revisions (chartId, userId, config, createdAt, updatedAt) "
-                 "SELECT c.id, :u, cc.config, NOW(), NOW() FROM charts c JOIN chart_configs cc ON cc.id = c.configId "
+                 "SELECT c.id, :u, cc.config, NOW() + INTERVAL 1 SECOND, NOW() + INTERVAL 1 SECOND "
+                 "FROM charts c JOIN chart_configs cc ON cc.id = c.configId "
                  "WHERE c.id = :id",
                  u=self.user_id, id=chart_id)
 
