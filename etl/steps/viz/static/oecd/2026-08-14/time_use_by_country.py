@@ -76,7 +76,8 @@ https://www.figma.com/design/s6Sv60bakebRRW2TxsMQbF/Charts--2026-
   x=2550, its own unstyled import parked at x=1930. The published 2023 image sits leftmost, at x=-860.
 
 **On the site it is the static viz `how-do-people-spend-their-time`** (Admin → Static viz), holding
-`how-do-people-spend-their-time.png` (desktop) and `how-do-people-spend-their-time-mobile.png`, and
+`how-do-people-spend-their-time-2026-12-07.png` (desktop) and
+`how-do-people-spend-their-time-mobile-2026-12-07.png`, and
 shown by a `{.static-viz}` block on the Time Use topic page (ourworldindata.org/time-use). A refresh
 uploads new PNGs under new filenames and edits this entry, keeping its name, so the block picks them up;
 `/create-static-viz` → `reference/PUBLISHING.md` has the steps.
@@ -2363,12 +2364,13 @@ def build_note(ages: dict[str, str], layout: dict) -> str:
     # First, what the averages are over, and what that does to paid work. A reader who sees 2h 57m of
     # paid work in Italy reads it as a short working day; it is the average across everyone aged 15 to 64,
     # working or not. "Everyone" is not stated in the workbook but follows from the data: each country's
-    # categories add up to the whole day, which averages over participants only would not. "Weekends
-    # included" is all the source supports: the workbook says "both weekdays and weekends", and neither the
-    # dataset page nor its Data Explorer metadata says how the days are weighted (the metadata notes that
-    # "the number of diary days sampled" differs by country). So no "all seven days", nor "weekdays and
-    # weekends alike", which hints at equal weight. The zero sentence says "no paid work OR study": a day off
-    # from a job that is spent studying still counts toward the category, which adds the two up.
+    # categories add up to the whole day, which averages over participants only would not. The age is
+    # left to the subtitle, and how the zeros are counted goes unsaid, as obvious once a reader knows the
+    # averages include people who don't work. "Work or study" because the chart adds the two up: someone
+    # who only studies still counts toward the bar. "Weekends" is all the source supports: the workbook
+    # says "both weekdays and weekends", and neither the dataset page nor its Data Explorer metadata says
+    # how the days are weighted (the metadata notes that "the number of diary days sampled" differs by
+    # country). So no "all seven days", nor "weekdays and weekends alike", which hints at equal weight.
     #
     # Then what the green segment holds beyond unpaid work: the source's code 5, folded in here (see
     # `MAIN_CATEGORY_GROUPS`). Per the workbook's activity sheet, 5.1 is religious/spiritual activities and
@@ -2382,9 +2384,8 @@ def build_note(ages: dict[str, str], layout: dict) -> str:
     # No generic comparability sentence: it named no comparison a reader could act on. The one country
     # the OECD flags as not comparable is left off the chart (`NOT_COMPARABLE`).
     text += (
-        "Averages cover everyone aged 15 to 64, weekends included. Days and people with no paid "
-        "work or study count as zero hours of it. Unpaid work also includes religious and civic activities, "
-        "and time the OECD doesn’t assign to another category, including some travel."
+        "Averages cover weekends and people who don’t work or study. Unpaid work also includes religious "
+        "and civic activities, and time the OECD doesn’t assign to another category, including some travel."
     )
     # Against the narrower of the Note's own slot and the content width — the slot is the template's,
     # but a mobile frame's content is narrower than it.
