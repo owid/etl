@@ -17,6 +17,9 @@ tables:
         unit: ""
         short_unit: ""
         processing_level: minor
+        description_key:
+          - Bullfighting takes different forms. In Spain, the bull is usually killed in the arena at the end of the fight. In Portugal, it's usually killed after the event. In “bloodless” bullfights, as in the United States and Canada, the bull is not stabbed or killed.
+          - This data shows the legal status of bullfighting, not how widely it is practiced.
       year_effective:
         title: Year when the ban on bullfighting took effect
         unit: ""
