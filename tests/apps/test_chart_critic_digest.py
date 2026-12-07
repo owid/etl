@@ -75,6 +75,132 @@ def test_a_finding_names_the_last_editor():
     assert message.text.splitlines().index(digest.ASK + "   <@U1>   ·   _You last edited this chart._") == 1
 
 
+def test_a_data_finding_is_addressed_to_the_data_s_owners():
+    """The last editor of a chart is often someone who migrated it in bulk; the owner of the
+    indicator is who can fix it, so they are asked and the editor is only named."""
+    facts = {
+        "a": {
+            "chart_id": 1,
+            "indicators": [],
+            "editor_mention": "<@U1>",
+            "editor_name": "Lucas Rodés-Guirao",
+            "owner_mentions": ["<@U2>", "<@U3>"],
+        }
+    }
+    (_, message) = _format([_result("a", "data")], facts)
+    expected = (
+        digest.ASK + "   <@U2>, <@U3>   ·   _You own the data behind this chart. Lucas Rodés-Guirao last edited it._"
+    )
+    assert message.text.splitlines()[1] == expected
+    assert "<@U1>" not in message.text
+
+
+def test_an_owner_who_also_edited_the_chart_is_not_told_so_twice():
+    facts = {
+        "a": {
+            "chart_id": 1,
+            "indicators": [],
+            "editor_mention": "<@U2>",
+            "editor_name": None,
+            "owner_mentions": ["<@U2>"],
+        }
+    }
+    (_, message) = _format([_result("a", "data")], facts)
+    assert message.text.splitlines()[1] == digest.ASK + "   <@U2>   ·   _You own the data behind this chart._"
+
+
+def test_a_chart_finding_still_goes_to_the_last_editor():
+    """A chart-level defect is in the chart's own config or text, which the edit put there."""
+    facts = {
+        "a": {
+            "chart_id": 1,
+            "indicators": [],
+            "editor_mention": "<@U1>",
+            "editor_name": "X",
+            "owner_mentions": ["<@U2>"],
+        }
+    }
+    (_, message) = _format([_result("a", "chart")], facts)
+    assert "<@U1>   ·   _You last edited this chart._" in message.text
+    assert "<@U2>" not in message.text
+
+
+def test_a_data_finding_without_owners_falls_back_to_the_last_editor():
+    facts = {"a": {"chart_id": 1, "indicators": [], "editor_mention": "<@U1>", "owner_mentions": []}}
+    (_, message) = _format([_result("a", "data")], facts)
+    assert "<@U1>   ·   _You last edited this chart._" in message.text
+
+
+def _dimensions(*rows: tuple[str, int, int, list[str] | None]):
+    import json
+
+    import pandas as pd
+
+    return pd.DataFrame(
+        [
+            {"property": p, "dimensionOrder": o, "datasetId": d, "owners": json.dumps(w) if w is not None else None}
+            for p, o, d, w in rows
+        ]
+    )
+
+
+EMAILS = {
+    digest._name_key(n): e
+    for n, e in [
+        ("Mojmir Vinkler", "mojmir@x.org"),
+        ("Pablo Rosado", "pablo@x.org"),
+        ("Fiona Spooner", "fiona@x.org"),
+        ("Tuna Acisu", "tuna@x.org"),
+    ]
+}
+
+
+def test_owners_skip_the_datasets_that_only_colour_or_size_the_chart():
+    """Regions colours most maps and Population sizes most scatters; their owner is not who a
+    finding about the plotted data is for."""
+    group = _dimensions(
+        ("color", 0, 1, ["Pablo Rosado"]),
+        ("size", 0, 2, ["Pablo Rosado"]),
+        ("y", 0, 3, ["Fiona Spooner", "Tuna Acisu"]),
+    )
+    assert digest._owners(group, EMAILS) == [{"name": "Fiona Spooner", "email": "fiona@x.org"}]
+
+
+def test_owners_take_the_first_current_owner_of_each_dataset_in_plot_order():
+    group = _dimensions(
+        ("x", 0, 1, ["Tuna Acisu"]),
+        ("y", 1, 2, ["Someone Who Left", "Mojmír Vinkler"]),  # an owner without an active account
+        ("y", 0, 3, ["Fiona Spooner"]),
+        ("y", 2, 4, ["Pablo Rosado"]),
+    )
+    # y before x, by dimension order; the canonical "Mojmír" matches the account "Mojmir"; capped.
+    assert [o["name"] for o in digest._owners(group, EMAILS)] == ["Fiona Spooner", "Mojmír Vinkler"]
+    assert digest._owners(group, EMAILS)[1]["email"] == "mojmir@x.org"
+
+
+def test_a_dataset_without_owners_contributes_nobody():
+    group = _dimensions(("y", 0, 1, None), ("y", 1, 2, []))
+    assert digest._owners(group, EMAILS) == []
+
+
+def test_owners_are_named_in_any_sweep():
+    """Unlike the last editor, the owner of the data is the right person whatever selected the chart."""
+    facts = {
+        "a": {
+            "chart_id": 1,
+            "indicators": [],
+            "editor": {"name": "Fiona Spooner", "email": ""},
+            "owners": [{"name": "Fiona Spooner", "email": ""}],
+        }
+    }
+    digest.attach_mentions(facts, tag_last_editor=False)
+    assert facts["a"]["owner_mentions"] == ["Fiona Spooner"]
+    assert facts["a"]["editor_mention"] is None
+    digest.attach_mentions(facts, tag_last_editor=True)
+    # The editor is an owner, so a data-level finding does not name them a second time.
+    assert facts["a"]["editor_name"] is None
+
+
 def test_a_finding_with_nobody_to_name_names_nobody():
     facts = {"a": {"chart_id": 1, "indicators": [], "editor_mention": None}}
     (_, message) = _format([_result("a", "data")], facts)
