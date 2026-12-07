@@ -1,4 +1,4 @@
-"""Tests for `etl.viz.chart.attribution`: who the charts and MDIMs the ETL pushes are credited to.
+"""Tests for `etl.grapher.attribution`: who the datasets and MDIMs the ETL writes to Grapher are credited to.
 
 GitHub, git and the users table are stubbed, so the tests stay offline.
 """
@@ -10,8 +10,8 @@ from unittest.mock import MagicMock, patch
 import pytest
 import requests
 
-from etl.viz.chart import attribution
-from etl.viz.chart.attribution import CREDITED_LOGIN_ENV_VAR, github_login_to_credit, user_id_to_credit
+from etl.grapher import attribution
+from etl.grapher.attribution import CREDITED_LOGIN_ENV_VAR, github_login_to_credit, user_id_to_credit
 
 # Active Grapher users by `githubUsername`, which Grapher stores in Tailscale's `<login>@github` form.
 _ACTIVE_USERS = {"paarriagadap@github": 62}
@@ -45,7 +45,7 @@ def _credit(github_login: str | None) -> int | None:
 
 
 def test_off_our_servers_the_key_owner_keeps_the_credit(monkeypatch):
-    # Run locally, pushes go out with your own key or as the local admin user, so there is nothing to correct.
+    # Run locally, the ETL writes as your own user, so there is nothing to correct.
     monkeypatch.setattr(attribution.config, "ENV_IS_REMOTE", False)
     with patch.object(attribution, "_fetch_github_login_to_credit") as fetch:
         assert user_id_to_credit(MagicMock()) is None
@@ -123,4 +123,4 @@ def test_a_commit_email_tied_to_no_github_account_has_no_author():
 def test_a_failed_github_lookup_falls_back_without_failing_the_push(capsys):
     # E.g. GitHub's limit for requests without a token.
     assert _fetch({"commits/abc123/pulls": requests.HTTPError("403 rate limit exceeded")}) is None
-    assert "chart.attribution.github_lookup_failed" in capsys.readouterr().out
+    assert "grapher.attribution.github_lookup_failed" in capsys.readouterr().out

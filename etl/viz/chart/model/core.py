@@ -23,8 +23,8 @@ import etl.config as etl_config
 from apps.chart_sync.admin_api import AdminAPI
 from etl.config import DEFAULT_GRAPHER_SCHEMA_VERSION, OWID_ENV, OWIDEnv
 from etl.files import yaml_dump
+from etl.grapher.attribution import user_id_to_credit
 from etl.paths import SCHEMAS_DIR, VIZ_DIR
-from etl.viz.chart.attribution import user_id_to_credit
 from etl.viz.chart.exceptions import DuplicateChartViews, DuplicateValuesError
 from etl.viz.chart.model.base import MDIMBase, pruned_json
 from etl.viz.chart.model.dimension import Dimension, DimensionChoice
@@ -479,7 +479,7 @@ class Chart(MDIMBase):
 
         # Upsert config via Admin API
         admin_api = AdminAPI(owid_env)
-        user_id = user_id_to_credit(owid_env)
+        user_id = user_id_to_credit(owid_env.engine)
         mdim_id = admin_api.put_mdim_config(self.catalog_path, config, user_id=user_id)["id"]
 
         if self.slug:

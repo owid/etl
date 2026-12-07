@@ -444,7 +444,7 @@ def main(
     Execute all ETL steps listed in dag file.
     """
     from etl import config
-    from etl.steps import VizStep, compile_steps
+    from etl.steps import compile_steps
 
     # Write permissions for the steps (see `config.GRAPHER_ENABLED`). Set here rather than in `main_cli`
     # so that programmatic callers (`etl browser`, fasttrack) get the same gating as the command line.
@@ -481,10 +481,10 @@ def main(
     if not grapher:
         _drop_grapher_dependencies(steps)
 
-    # Look up who to credit for the charts and MDIMs this run pushes once, here, so the step
-    # processes inherit the answer instead of each asking GitHub (see `etl.viz.chart.attribution`).
-    if grapher and config.ENV_IS_REMOTE and any(isinstance(s, VizStep) and s.channel == "chart" for s in steps):
-        from etl.viz.chart.attribution import github_login_to_credit
+    # Look up who to credit for the datasets and MDIMs this run writes to Grapher once, here, so the
+    # step processes inherit the answer instead of each asking GitHub (see `etl.grapher.attribution`).
+    if grapher and config.ENV_IS_REMOTE:
+        from etl.grapher.attribution import github_login_to_credit
 
         github_login_to_credit()
 
