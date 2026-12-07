@@ -1562,10 +1562,8 @@ def _add_is_dirty_cached(s: Step, cache: files.RuntimeCache) -> None:
     s._is_dirty = s.is_dirty  # ty: ignore[missing-attribute]
     s._cache = cache  # ty: ignore[missing-attribute]
     s.is_dirty = partial(_cached_is_dirty, s, cache)  # ty: ignore[invalid-assignment]
-    # The same step object can be reached through several dependants; wrap its checksum only once.
-    if "_checksum_output" not in vars(s):
-        s._checksum_output = s.checksum_output  # ty: ignore[missing-attribute]
-        s.checksum_output = partial(_cached_checksum_output, s, cache)  # ty: ignore[invalid-assignment]
+    s._checksum_output = s.checksum_output  # ty: ignore[missing-attribute]
+    s.checksum_output = partial(_cached_checksum_output, s, cache)  # ty: ignore[invalid-assignment]
     for dep in getattr(s, "dependencies", []):
         _add_is_dirty_cached(dep, cache)
 

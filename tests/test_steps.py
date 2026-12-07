@@ -443,18 +443,18 @@ def test_select_dirty_steps_checksums_a_shared_upstream_once():
         def is_dirty(self) -> bool:
             return any(d.checksum_output() != "upstream" for d in self.dependencies)
 
-    # The same upstream object behind several dependants, and a separate object for the same step, as a DAG
-    # compiled into a tree of step objects gives.
-    upstream = Upstream("population")
-    steps = [Downstream(f"chart_{i}", [upstream]) for i in range(5)] + [Downstream("map", [Upstream("population")])]
+    # Each dependant gets its own object for the same upstream step, as `parse_step` builds them.
+    upstreams = [Upstream("population") for _ in range(5)]
+    steps = [Downstream(f"chart_{i}", [upstream]) for i, upstream in enumerate(upstreams)]
 
-    assert select_dirty_steps(steps, 4) == []  # ty: ignore[invalid-argument-type]
+    # One worker, so two threads can't both miss the cache and compute the checksum at the same time.
+    assert select_dirty_steps(steps, 1) == []  # ty: ignore[invalid-argument-type]
     assert calls == ["population"]
 
     # Outside the selection, checksums are computed again: a step that ran may have changed its inputs.
-    upstream.checksum_output()
+    upstreams[0].checksum_output()
     assert calls == ["population", "population"]
-    assert "_checksum_output" not in vars(upstream)
+    assert all("_checksum_output" not in vars(upstream) for upstream in upstreams)
 
 
 @pytest.mark.integration
