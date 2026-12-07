@@ -4,23 +4,24 @@ GitHub, git and the users table are stubbed, so the tests stay offline.
 """
 
 import os
+from typing import Any
 from unittest.mock import MagicMock, patch
 
 import pytest
 import requests
 
 from etl.viz.chart import attribution
-from etl.viz.chart.attribution import COMMIT_AUTHOR_ENV_VAR, commit_author_login, user_id_to_credit
+from etl.viz.chart.attribution import CREDITED_LOGIN_ENV_VAR, github_login_to_credit, user_id_to_credit
 
 # Active Grapher users by `githubUsername`, which Grapher stores in Tailscale's `<login>@github` form.
 _ACTIVE_USERS = {"paarriagadap@github": 62}
 
 
 @pytest.fixture(autouse=True)
-def commit_author_not_looked_up_yet():
+def login_not_looked_up_yet():
     """Start every test before the lookup, and undo what it leaves in the environment."""
     with patch.dict(os.environ):
-        os.environ.pop(COMMIT_AUTHOR_ENV_VAR, None)
+        os.environ.pop(CREDITED_LOGIN_ENV_VAR, None)
         yield
 
 
@@ -29,14 +30,14 @@ def on_server(monkeypatch):
     monkeypatch.setattr(attribution.config, "ENV_IS_REMOTE", True)
 
 
-def _credit(commit_author: str | None) -> int | None:
-    """`user_id_to_credit` for a commit by `commit_author`, against `_ACTIVE_USERS`."""
+def _credit(github_login: str | None) -> int | None:
+    """`user_id_to_credit` when GitHub names `github_login`, against `_ACTIVE_USERS`."""
     session = MagicMock()
     session.execute.side_effect = lambda stmt, params: MagicMock(
         **{"scalars.return_value.first.return_value": _ACTIVE_USERS.get(params["github_username"])}
     )
     with (
-        patch.object(attribution, "_fetch_commit_author_login", return_value=commit_author),
+        patch.object(attribution, "_fetch_github_login_to_credit", return_value=github_login),
         patch.object(attribution, "Session") as session_cls,
     ):
         session_cls.return_value.__enter__.return_value = session
@@ -46,67 +47,80 @@ def _credit(commit_author: str | None) -> int | None:
 def test_off_our_servers_the_key_owner_keeps_the_credit(monkeypatch):
     # Run locally, pushes go out with your own key or as the local admin user, so there is nothing to correct.
     monkeypatch.setattr(attribution.config, "ENV_IS_REMOTE", False)
-    with patch.object(attribution, "_fetch_commit_author_login") as fetch:
+    with patch.object(attribution, "_fetch_github_login_to_credit") as fetch:
         assert user_id_to_credit(MagicMock()) is None
     fetch.assert_not_called()
 
 
 @pytest.mark.usefixtures("on_server")
-def test_on_our_servers_the_commit_author_gets_the_credit():
+def test_on_our_servers_the_person_behind_the_commit_gets_the_credit():
     assert _credit("paarriagadap") == 62
 
 
 @pytest.mark.usefixtures("on_server")
-def test_authors_without_an_active_admin_account_leave_the_credit_to_the_key_owner():
+def test_logins_without_an_active_admin_account_leave_the_credit_to_the_key_owner():
     # owidbot authors the automatic updates; it has no Grapher user.
     assert _credit("owidbot") is None
 
 
 @pytest.mark.usefixtures("on_server")
-def test_commits_github_cant_tie_to_an_account_leave_the_credit_to_the_key_owner():
+def test_no_login_leaves_the_credit_to_the_key_owner():
     assert _credit(None) is None
 
 
 def test_github_is_asked_once_and_the_answer_is_left_in_the_environment():
     """`etl run` asks before starting its steps; the step processes inherit the answer through the environment."""
-    with patch.object(attribution, "_fetch_commit_author_login", return_value="paarriagadap") as fetch:
-        assert commit_author_login() == "paarriagadap"
-        assert commit_author_login() == "paarriagadap"
+    with patch.object(attribution, "_fetch_github_login_to_credit", return_value="paarriagadap") as fetch:
+        assert github_login_to_credit() == "paarriagadap"
+        assert github_login_to_credit() == "paarriagadap"
     fetch.assert_called_once()
-    assert os.environ[COMMIT_AUTHOR_ENV_VAR] == "paarriagadap"
+    assert os.environ[CREDITED_LOGIN_ENV_VAR] == "paarriagadap"
 
 
-def _fetch(response: MagicMock) -> str | None:
-    """`_fetch_commit_author_login` with GitHub answering `response`."""
+def test_a_failed_lookup_isnt_retried_by_every_step():
+    with patch.object(attribution, "_fetch_github_login_to_credit", return_value=None) as fetch:
+        assert github_login_to_credit() is None
+        assert github_login_to_credit() is None
+    fetch.assert_called_once()
+
+
+def _fetch(github: dict[str, Any]) -> str | None:
+    """`_fetch_github_login_to_credit` for commit abc123, with GitHub answering `github[path]`.
+
+    An exception as the answer fails that request. A path missing from `github` fails the test.
+    """
+
+    def get(url: str, headers: dict, timeout: int) -> MagicMock:
+        answer = github[url.removeprefix("https://api.github.com/repos/owid/etl/")]
+        if isinstance(answer, Exception):
+            return MagicMock(**{"raise_for_status.side_effect": answer})
+        return MagicMock(**{"json.return_value": answer})
+
     with (
         patch.object(attribution.git, "Repo") as repo,
-        patch.object(attribution.requests, "get", return_value=response) as get,
+        patch.object(attribution.requests, "get", side_effect=get),
     ):
         repo.return_value.head.commit.hexsha = "abc123"
-        login = attribution._fetch_commit_author_login()
-    assert get.call_args.args[0] == "https://api.github.com/repos/owid/etl/commits/abc123"
-    return login
+        return attribution._fetch_github_login_to_credit()
 
 
-def test_the_author_is_the_github_account_github_ties_the_commit_to():
-    response = MagicMock(**{"json.return_value": {"author": {"login": "paarriagadap"}}})
-    assert _fetch(response) == "paarriagadap"
+def test_whoever_opened_the_pr_gets_the_credit_whoever_made_the_commit():
+    # On production the PR that merged the commit, on a staging server the branch's PR. The PR's
+    # author owns the change even when a colleague or an agent made the latest commit.
+    assert _fetch({"commits/abc123/pulls": [{"user": {"login": "paarriagadap"}}]}) == "paarriagadap"
+
+
+def test_a_commit_without_a_pr_is_credited_to_its_author():
+    # owidbot's automatic updates are pushed straight to master.
+    github = {"commits/abc123/pulls": [], "commits/abc123": {"author": {"login": "owidbot"}}}
+    assert _fetch(github) == "owidbot"
 
 
 def test_a_commit_email_tied_to_no_github_account_has_no_author():
-    response = MagicMock(**{"json.return_value": {"author": None}})
-    assert _fetch(response) is None
+    assert _fetch({"commits/abc123/pulls": [], "commits/abc123": {"author": None}}) is None
 
 
 def test_a_failed_github_lookup_falls_back_without_failing_the_push(capsys):
     # E.g. GitHub's limit for requests without a token.
-    response = MagicMock(**{"raise_for_status.side_effect": requests.HTTPError("403 rate limit exceeded")})
-    assert _fetch(response) is None
+    assert _fetch({"commits/abc123/pulls": requests.HTTPError("403 rate limit exceeded")}) is None
     assert "chart.attribution.github_lookup_failed" in capsys.readouterr().out
-
-
-def test_a_failed_lookup_isnt_retried_by_every_step():
-    with patch.object(attribution, "_fetch_commit_author_login", return_value=None) as fetch:
-        assert commit_author_login() is None
-        assert commit_author_login() is None
-    fetch.assert_called_once()

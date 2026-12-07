@@ -484,9 +484,9 @@ def main(
     # Look up who to credit for the charts and MDIMs this run pushes once, here, so the step
     # processes inherit the answer instead of each asking GitHub (see `etl.viz.chart.attribution`).
     if grapher and config.ENV_IS_REMOTE and any(isinstance(s, VizStep) and s.channel == "chart" for s in steps):
-        from etl.viz.chart.attribution import commit_author_login
+        from etl.viz.chart.attribution import github_login_to_credit
 
-        commit_author_login()
+        github_login_to_credit()
 
     # Run the steps we have selected and everything upstream of them
     run_steps(
