@@ -16,7 +16,7 @@ definitions:
   # Who the ratio is about, for each value of the sex dimension.
   people_by_sex: <% if sex == "men" %>men<% elif sex == "women" %>women<% else %>people<% endif %>
 
-  # NOTE: Eurostat's texts disagree on the age group of the earnings denominator: the current glossary, table tespm100 and the Statistics Explained article on old-age poverty say 55–64; table tespn070, the EU-SILC methodology article and the 2014 description of datasets say 50–59. Re-check on every update.
+  # NOTE: Eurostat user support confirmed (December 2026) that the earnings denominator is people aged 55–64 employed for all 12 months of the income reference period, after a 2024 revision that recalculated the whole series from 2010. Table tespn070, the EU-SILC methodology article and older documentation still said 50–59, which Eurostat said it would correct. Re-check on every update.
   # Chart subtitle and short description.
   subtitle: |-
     Median pension of {definitions.people_by_sex} aged 65 to 74, as a share of the median earnings from work of {definitions.people_by_sex} aged 55 to 64 in the same year. Both are measured before taxes and social contributions.
@@ -31,7 +31,7 @@ definitions:
     Pensions include old-age pensions, survivor pensions, and pensions from individual private plans, but not other social benefits, such as unemployment, family, sickness, or disability benefits.
 
   description_key_earnings: |-
-    Earnings from work include wages and income from self-employment. Only people who receive a pension count toward the median pension, and only people who work count toward median earnings.
+    Earnings from work include wages and income from self-employment. Only people who receive a pension count toward the median pension, and only people who worked during all 12 months of the year the income refers to count toward median earnings.
 
   description_key_survey: |-
     The data comes from the EU Statistics on Income and Living Conditions (EU-SILC), a yearly household survey. The year shown is the survey year, and in most countries, income refers to the year before it.
@@ -40,9 +40,7 @@ definitions:
     Eurostat publishes the aggregate replacement ratio as a ratio (for example, 0.60). We multiply it by 100 to show it as a percentage.
 
   description_processing_turkey: |-
-    <% if sex == "women" %>
-    We don’t show Eurostat’s data for women in Turkey, because it looks broken: the ratio is 0% in every year from 2010 to 2020, and then jumps above 1,400% in 2021 and 2022.
-    <%- endif %>
+    We leave out Turkey while Eurostat checks its data, which looks wrong: the ratio for women is 0% until 2020 and above 1,400% in 2021 and 2022.
 
 
 # Learn more about the available fields:

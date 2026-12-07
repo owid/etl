@@ -19,7 +19,7 @@ meta:
 
     # Files
     url_main: https://ec.europa.eu/eurostat/databrowser/view/ilc_pnp3/default/table?lang=en
-    # NOTE: Eurostat also publishes the same values in tables tespm100 (total only, from 2014) and tespn070 (by sex), and the gap between men and women in ilc_pnp11 — not snapshotted (2026-10-30). The age group of the earnings denominator differs between Eurostat's texts (50–59 in tespn070 and older documentation, 55–64 in tespm100 and the current glossary): re-check it on every update.
+    # NOTE: Eurostat also publishes the same values in tables tespm100 (total only, from 2014) and tespn070 (by sex), and the gap between men and women in ilc_pnp11 — not snapshotted (2026-10-30); Eurostat recommends using ilc_pnp3 directly. The earnings denominator is people aged 55–64 for the whole series (2024 revision, recalculated from 2010, confirmed by Eurostat user support in December 2026), although tespn070 and older documentation said 50–59: re-check it on every update.
     url_download: https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/data/ilc_pnp3?format=TSV&compressed=true
     date_accessed: 2026-10-30
 

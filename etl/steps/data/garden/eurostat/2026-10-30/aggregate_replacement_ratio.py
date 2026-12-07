@@ -84,12 +84,11 @@ def sanity_check_outputs(tb: Table) -> None:
     eu = tb[tb["country"] == "European Union (27)"]
     assert eu[column].between(50, 70).all(), f"EU value out of the expected range: {eu[column].tolist()}"
     assert set(eu["sex"]) == set(SEX_LABELS.values()), "EU aggregate is missing a sex breakdown."
-    # Outside Turkey (whose ratio is far above 100% in some years), pensions don't exceed about 1.1 times earnings.
-    others = tb[tb["country"] != "Turkey"]
-    assert others[column].between(10, 110).all(), (
-        f"Implausible values: {others[~others[column].between(10, 110)][['country', 'year', 'sex', column]]}"
+    # Pensions don't exceed about 1.1 times earnings (Turkey, whose ratio is far above that, is dropped).
+    assert tb[column].between(10, 110).all(), (
+        f"Implausible values: {tb[~tb[column].between(10, 110)][['country', 'year', 'sex', column]]}"
     )
     assert not tb[column].isna().any(), "Missing values in the output."
     assert tb["year"].min() == 2010, f"Unexpected first year: {tb['year'].min()}"
-    # Coverage shouldn't shrink: 37 countries plus the EU in the 2026-10-20 release.
-    assert tb["country"].nunique() >= 38, f"Fewer countries than expected: {tb['country'].nunique()}"
+    # Coverage shouldn't shrink: 36 countries plus the EU in the 2026-10-20 release, without Turkey.
+    assert tb["country"].nunique() >= 37, f"Fewer countries than expected: {tb['country'].nunique()}"
