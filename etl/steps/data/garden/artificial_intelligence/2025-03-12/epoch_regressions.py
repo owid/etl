@@ -128,10 +128,11 @@ def run_regression(tb):
             line = 10 ** (intercept + period_years * oom_per_year)
             assert np.isfinite(line).all() and (line > 0).all(), f"Invalid regression predictions for {metric}."
 
+            # Name each line after its rate only, as Epoch AI labels the lines on its own charts.
             # NOTE: The charts in etl/steps/viz/chart/artificial_intelligence/latest/ find their trend lines by this
             # name pattern (see epoch_trend_lines.py there): keep the two in sync.
             days_since_1949 = (period_dates - REFERENCE_DATE).dt.days
-            model = f"{info} between {period_name}"
+            model = info
             for day, value in zip(days_since_1949, line):
                 key = (int(day), model)
                 trend_rows.setdefault(key, {"days_since_1949": int(day), "model": model})[metric] = value
@@ -144,7 +145,8 @@ def run_regression(tb):
         assert n_lines == len(periods), f"Expected a trend line in every period for {metric}, found {n_lines}."
     assert not tb_new.duplicated(subset=["days_since_1949", "model"]).any(), "Duplicate regression points found."
     assert (tb_new.groupby("model")["days_since_1949"].nunique() == 2).all(), (
-        "Each regression trend must have two endpoints."
+        "Each regression trend must have two endpoints. Two lines of different periods have the same rounded rate, "
+        "so they share a name: name the lines apart again, e.g. by adding their period."
     )
 
     # Convert to OWID Table and add metadata

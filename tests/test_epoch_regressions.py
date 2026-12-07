@@ -57,7 +57,7 @@ def test_regression_values_and_dates_use_the_same_boundaries():
             (step.START_DATE, step.DL_ERA_START_DATE, early_rate),
             (step.DL_ERA_START_DATE, step.END_DATE, recent_rate),
         ]:
-            model = f"{rate:.1f}x/year between {start.year}–{end.year}"
+            model = f"{rate:.1f}x/year"
             actual = trends[trends["model"] == model].sort_values("days_since_1949")
             expected_days = (pd.Series([start, end]) - step.REFERENCE_DATE).dt.days.tolist()
 
