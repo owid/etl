@@ -59,8 +59,11 @@ SEVERITY_DOT = {"high": ":red_circle:", "medium": ":large_orange_circle:", "low"
 # what makes them answerable in one reply. A finding gets the same treatment.
 ASK = "*Is this a real error, or is the chart fine?*"
 
-# How the channel closes a post, and why an unticked finding is not a lost one.
-TICK = ":white_check_mark:  Tick when it's been checked."
+# How a post is closed. A bare "tick when checked" made a fixed chart and a false claim look the
+# same, so each reaction records the outcome instead. The three answer whether the critic was right
+# (👌 it wasn't; ✅ and 🤷 it was) and whether a repeat would be news (🤷 means leave it alone).
+# There is no "fix coming" reaction: nobody comes back to swap it for ✅ once the fix lands.
+TICK = ":white_check_mark: fixed or being fixed  ·  :ok_hand: not an error  ·  :shrug: real, but we're leaving it"
 
 # What a person reads over coffee, and now also what a low-traffic channel can absorb:
 # #chart-reviews carries two or three posts a day with one default reviewer, and a finding held
