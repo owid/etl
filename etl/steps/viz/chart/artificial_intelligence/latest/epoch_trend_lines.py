@@ -1,9 +1,9 @@
 """Shared logic for the three scatter charts of notable AI models with their trend lines.
 
 The garden step epoch_regressions adds each trend line to the data as two made-up "models" (its two ends), named after
-the line's growth rate, e.g. "4.3x/year", as Epoch AI labels them. The name changes whenever the rate does, so each
-chart selects its lines here, from the data, instead of listing them in its config. It selects only the lines, no
-models, and tells their periods apart by the date of their first end.
+the line's growth rate and period, e.g. "1.5x/year between 1950–2010" or "4.3x/year since 2010". The name changes
+whenever the rate does, so each chart selects its lines here, from the data, instead of listing them in its config. It
+selects only the lines, no models, and tells their periods apart by the date of their first end.
 """
 
 import pandas as pd
@@ -11,7 +11,7 @@ import pandas as pd
 from etl.helpers import PathFinder
 
 # Same pattern as the names built in garden/artificial_intelligence/2025-03-12/epoch_regressions.py.
-TREND_LINE_NAME = r"^\d+\.\d+x/year$"
+TREND_LINE_NAME = r"^\d+\.\d+x/year (between \d{4}–\d{4}|since \d{4})$"
 # Dates are stored as days since this date (the "year" column of the grapher dataset).
 ZERO_DAY = pd.Timestamp("1949-01-01")
 

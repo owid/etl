@@ -53,11 +53,10 @@ def test_regression_values_and_dates_use_the_same_boundaries():
     trends = step.run_regression(make_models(step, RATES))
 
     for metric, (early_rate, recent_rate) in RATES.items():
-        for start, end, rate in [
-            (step.START_DATE, step.DL_ERA_START_DATE, early_rate),
-            (step.DL_ERA_START_DATE, step.END_DATE, recent_rate),
+        for start, end, rate, model in [
+            (step.START_DATE, step.DL_ERA_START_DATE, early_rate, f"{early_rate:.1f}x/year between 1950–2010"),
+            (step.DL_ERA_START_DATE, step.END_DATE, recent_rate, f"{recent_rate:.1f}x/year since 2010"),
         ]:
-            model = f"{rate:.1f}x/year"
             actual = trends[trends["model"] == model].sort_values("days_since_1949")
             expected_days = (pd.Series([start, end]) - step.REFERENCE_DATE).dt.days.tolist()
 
