@@ -36,6 +36,7 @@ from structlog import get_logger
 
 from apps.chart_critic.bundle import GRAPHER_URL
 from apps.chart_critic.critic import format_views
+from etl.owners import OWID_DATA_TEAM
 from etl.paths import CACHE_DIR
 
 if TYPE_CHECKING:
@@ -237,7 +238,7 @@ def chart_facts(results: list[dict[str, Any]], editor_window_days: int | None = 
     except Exception as e:  # noqa: BLE001 — dedup quality and a link, not correctness
         log.warning("chart_critic.chart_facts_failed", error=str(e))
         return {}
-    emails = {_name_key(n): str(e) for n, e in zip(people["fullName"], people["email"]) if isinstance(n, str)}
+    emails = _data_team_emails(people)
     out: dict[str, dict[str, Any]] = {}
     for slug, group in df.groupby("slug"):
         # The whole indicator set, so two charts collapse only when they read the same columns.
@@ -263,28 +264,40 @@ def _name_key(name: str) -> str:
     return "".join(c for c in decomposed if not unicodedata.combining(c)).casefold().strip()
 
 
+def _data_team_emails(people: pd.DataFrame) -> dict[str, str]:
+    """The email of each current data-team member, keyed by their canonical name.
+
+    Only the data team, because they maintain the data. ``owners`` also lists the original
+    creators of datasets backported from the old grapher — Hannah Ritchie is first on over a
+    hundred, Max Roser on dozens — and they are not who should be asked about a value today.
+    Only active accounts, because someone who has left cannot answer.
+    """
+    by_account = {_name_key(n): str(e) for n, e in zip(people["fullName"], people["email"]) if isinstance(n, str)}
+    return {name: by_account[_name_key(name)] for name in OWID_DATA_TEAM if _name_key(name) in by_account}
+
+
 def _owners(group: pd.DataFrame, emails: dict[str, str]) -> list[dict[str, str]]:
     """Who owns the data a chart plots: the first current owner of each dataset behind it.
 
     The first owner because the list is ordered, and its first entry is the accountable one. The
-    first *current* one because a dataset can outlive its owner's account: someone who has left
-    has no active grapher account, so the next owner on the list is asked instead. Datasets are
-    taken in the order the chart plots them, and the result stops at :data:`MAX_OWNERS`.
-    Dimensions in :data:`CONTEXT_DIMENSIONS` are skipped.
+    first *current* one — on the data team, with an active account, see :func:`_data_team_emails`
+    — because a dataset can outlive its owner's role, and the next owner on the list is then asked
+    instead. Datasets are taken in the order the chart plots them, and the result stops at
+    :data:`MAX_OWNERS`. Dimensions in :data:`CONTEXT_DIMENSIONS` are skipped.
 
     An empty list means there is nobody to ask about the data, and the finding falls back to the
-    last editor — see :func:`_format_finding`.
+    last editor — see :func:`_addressee`.
     """
     plotted = group[~group["property"].isin(CONTEXT_DIMENSIONS)]
     # The y series first, then by the chart's own dimension order.
     plotted = plotted.assign(_rank=plotted["property"] != "y").sort_values(["_rank", "dimensionOrder"])
     out: list[dict[str, str]] = []
-    for _, owners in plotted.drop_duplicates("datasetId")[["datasetId", "owners"]].itertuples(index=False):
+    for owners in plotted.drop_duplicates("datasetId")["owners"]:
         # MySQL hands JSON back as text; a dataset with no owners comes back as NULL (NaN here).
-        names = json.loads(owners) if isinstance(owners, str) else owners if isinstance(owners, list) else []
-        current = next((n for n in names if _name_key(n) in emails), None)
+        names = json.loads(owners) if isinstance(owners, str) else []
+        current = next((n for n in names if n in emails), None)
         if current and all(o["name"] != current for o in out):
-            out.append({"name": current, "email": emails[_name_key(current)]})
+            out.append({"name": current, "email": emails[current]})
         if len(out) == MAX_OWNERS:
             break
     return out
@@ -341,10 +354,10 @@ def attach_mentions(facts: dict[str, dict[str, Any]], tag_last_editor: bool) -> 
     defect lives in the indicator, and its owner is who can fix it or knows why it is right.
 
     The rest name the person who last edited the chart, and only when ``tag_last_editor`` says
-    the sweep earns it. That is
-    the configuration-edit sweep, where the chart is under review *because* of a recent edit and
-    "you changed this, it may be off" is a fair thing to say. In any other selection the last
-    editor may have changed a colour two years ago, and naming them is noise at best.
+    the sweep earns it. That is the configuration-edit sweep, where the chart is under review
+    *because* of a recent edit and "you changed this, it may be off" is a fair thing to say. In any
+    other selection the last editor may have changed a colour two years ago, and naming them is
+    noise at best.
 
     The other half of that rule lives in :func:`chart_facts`, which reports no editor at all
     unless their edit is inside the sweep's window — so a longer ``--changed-since`` widens who
@@ -368,7 +381,7 @@ def attach_mentions(facts: dict[str, dict[str, Any]], tag_last_editor: bool) -> 
         chart["editor_mention"] = _mention(name, email)
         # Named without a ping on a data-level finding, so the owner knows whose edit put the chart
         # under review. Not when the editor is one of the owners: they are already addressed.
-        is_owner = any(_name_key(o["name"]) == _name_key(name) for o in owners)
+        is_owner = bool(email) and any(o.get("email") == email for o in owners)
         chart["editor_name"] = None if is_owner else name
 
 

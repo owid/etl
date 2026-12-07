@@ -1,6 +1,9 @@
 """The digest's message shape and who each finding gets addressed to."""
 
+import json
 from datetime import date, timedelta
+
+import pandas as pd
 
 from apps.chart_critic import digest
 
@@ -132,10 +135,6 @@ def test_a_data_finding_without_owners_falls_back_to_the_last_editor():
 
 
 def _dimensions(*rows: tuple[str, int, int, list[str] | None]):
-    import json
-
-    import pandas as pd
-
     return pd.DataFrame(
         [
             {"property": p, "dimensionOrder": o, "datasetId": d, "owners": json.dumps(w) if w is not None else None}
@@ -144,15 +143,27 @@ def _dimensions(*rows: tuple[str, int, int, list[str] | None]):
     )
 
 
-EMAILS = {
-    digest._name_key(n): e
-    for n, e in [
+# Active grapher accounts, as `users` holds them: names as typed, not canonical.
+PEOPLE = pd.DataFrame(
+    [
         ("Mojmir Vinkler", "mojmir@x.org"),
         ("Pablo Rosado", "pablo@x.org"),
         ("Fiona Spooner", "fiona@x.org"),
         ("Tuna Acisu", "tuna@x.org"),
-    ]
-}
+        ("Hannah Ritchie", "hannah@x.org"),
+    ],
+    columns=["fullName", "email"],
+)
+EMAILS = digest._data_team_emails(PEOPLE)
+
+
+def test_only_the_data_team_counts_as_owners():
+    """`owners` also lists the original creators of backported datasets, who still have accounts
+    but do not maintain the data; and the canonical "Mojmír" matches the account "Mojmir"."""
+    assert EMAILS["Mojmír Vinkler"] == "mojmir@x.org"
+    assert "Hannah Ritchie" not in EMAILS
+    group = _dimensions(("y", 0, 1, ["Hannah Ritchie", "Tuna Acisu"]), ("y", 1, 2, ["Hannah Ritchie"]))
+    assert digest._owners(group, EMAILS) == [{"name": "Tuna Acisu", "email": "tuna@x.org"}]
 
 
 def test_owners_skip_the_datasets_that_only_colour_or_size_the_chart():
@@ -169,11 +180,11 @@ def test_owners_skip_the_datasets_that_only_colour_or_size_the_chart():
 def test_owners_take_the_first_current_owner_of_each_dataset_in_plot_order():
     group = _dimensions(
         ("x", 0, 1, ["Tuna Acisu"]),
-        ("y", 1, 2, ["Someone Who Left", "Mojmír Vinkler"]),  # an owner without an active account
+        ("y", 1, 2, ["Lars Yencken", "Mojmír Vinkler"]),  # an owner no longer on the data team
         ("y", 0, 3, ["Fiona Spooner"]),
         ("y", 2, 4, ["Pablo Rosado"]),
     )
-    # y before x, by dimension order; the canonical "Mojmír" matches the account "Mojmir"; capped.
+    # y before x, by dimension order, and capped.
     assert [o["name"] for o in digest._owners(group, EMAILS)] == ["Fiona Spooner", "Mojmír Vinkler"]
     assert digest._owners(group, EMAILS)[1]["email"] == "mojmir@x.org"
 
@@ -189,8 +200,8 @@ def test_owners_are_named_in_any_sweep():
         "a": {
             "chart_id": 1,
             "indicators": [],
-            "editor": {"name": "Fiona Spooner", "email": ""},
-            "owners": [{"name": "Fiona Spooner", "email": ""}],
+            "editor": {"name": "Fiona Spooner", "email": "fiona@x.org"},
+            "owners": [{"name": "Fiona Spooner", "email": "fiona@x.org"}],
         }
     }
     digest.attach_mentions(facts, tag_last_editor=False)
