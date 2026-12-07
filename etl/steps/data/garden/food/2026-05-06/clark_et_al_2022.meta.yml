@@ -11,8 +11,8 @@ definitions:
 
 dataset:
   owners:
+    - Hannah Ritchie
     - Pablo Rosado
-    - Lucas Rodés-Guirao
 tables:
   clark_et_al_2022:
     variables:

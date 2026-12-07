@@ -55,6 +55,7 @@ definitions:
         text: Fossil-fueled Development - Taking the Highway.
 dataset:
   owners:
+    - Hannah Ritchie
     - Pablo Rosado
 tables:
   ipcc_scenarios:
