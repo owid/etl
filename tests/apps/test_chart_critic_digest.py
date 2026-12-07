@@ -238,3 +238,23 @@ def test_stamp_records_the_day_under_every_key():
     facts = {"a": {"chart_id": 1, "indicators": ["grapher/x#y", "grapher/x#z"], "editor_mention": None}}
     state = digest.stamp(digest.new_findings([_result("a", "data")], {}, facts), {}, facts, today=date(2026, 9, 17))
     assert state == {"grapher/x#y": "2026-09-17", "grapher/x#z": "2026-09-17", "a": "2026-09-17"}
+
+
+def test_a_medium_source_issue_is_held_for_the_dataset_s_next_update():
+    """The owner leaves these until the dataset is updated, so posting them only asks for a reply."""
+    result = _result("a", "data", "Gulf states show cereal yields several times the best in the world.")
+    result["issues"][0]["origin"] = "producer"
+    assert digest.new_findings([result], {}) == []
+
+
+def test_a_high_source_issue_is_still_posted_and_says_where_the_fix_lies():
+    result = _result("a", "data", "Belarus youth NEET jumps from 5% to 65% in one year.")
+    result["issues"][0] |= {"origin": "producer", "severity": "high"}
+    (_, message) = _format([result], {})
+    assert "likely in the source data" in message.text
+
+
+def test_a_finding_without_an_origin_is_posted_as_before():
+    """Findings stored before the field existed carry no origin, and must not be held back."""
+    (_, message) = _format([_result("a", "data")], {})
+    assert "likely in the source data" not in message.text
