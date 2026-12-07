@@ -117,6 +117,9 @@ def run() -> None:
     # Add a current year column.
     tb["year"] = CURRENT_YEAR
 
+    # Fill in known gaps in the source data.
+    tb = paths.apply_corrections(tb)
+
     # Prepare fur farming ban status.
     tb = prepare_fur_farming_ban_status(tb=tb)
 
