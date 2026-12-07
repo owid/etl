@@ -27,8 +27,11 @@ class FakeS3:
         self.objects: dict[str, bytes] = {}
         self.uploaded: list[str] = []
         self.deleted: list[str] = []
+        self.heads: list[str] = []
+        self.listed: list[str] = []
 
     def head_object(self, Bucket: str, Key: str) -> dict[str, Any]:
+        self.heads.append(Key)
         if Key not in self.remote_md5:
             raise ClientError({"Error": {"Code": "404", "Message": "Not Found"}}, "HeadObject")
         return {"ETag": f'"{self.remote_md5[Key]}"'}
@@ -45,6 +48,10 @@ class FakeS3:
 
     def delete_object(self, Bucket: str, Key: str) -> None:
         self.deleted.append(Key)
+
+    def list_objects(self, Bucket: str, Prefix: str, MaxKeys: int = 1000) -> dict[str, Any]:
+        self.listed.append(Prefix)
+        return {"Contents": [{"Key": key} for key in self.remote_md5 if key.startswith(Prefix)], "IsTruncated": False}
 
 
 def _add_eligible_dataset(
@@ -118,6 +125,20 @@ def test_sync_page_files_skips_delete_for_local_file_not_on_remote(tmp_path: Pat
     s3 = FakeS3(remote_md5={})
     sync_page_files(s3, "test-bucket", tmp_path, [], delete_keys=["never/existed/dataset.jsonld"])
     assert s3.deleted == []
+
+
+def test_sync_page_files_lists_each_folder_once_instead_of_checking_every_stale_key(tmp_path: Path) -> None:
+    existing = "animals/fish/fish.csv"
+    # A file listed in a stale key's folder that is not itself a stale key must be left alone.
+    other = "animals/fish/sub/fish.csv"
+    s3 = FakeS3(remote_md5={existing: "a" * 32, other: "b" * 32})
+    stale = [existing, "animals/fish/fish.parquet", "animals/fish/readme.md", "garden/animals/2025-01-01/fish/x.json"]
+
+    sync_page_files(s3, "test-bucket", tmp_path, [], delete_keys=stale)
+
+    assert s3.deleted == [existing]
+    assert s3.heads == []
+    assert sorted(s3.listed) == ["animals/fish/", "garden/animals/2025-01-01/fish/"]
 
 
 def test_build_and_publish_catalog_pages_uses_short_keys_and_deletes_old_dated_paths(
