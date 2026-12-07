@@ -26,7 +26,6 @@ views:
         - catalogPath: "undp_hdr/undp_hdr#ineq_le"
           display:
             name: "Inequality in life expectancy (Atkinson index)"
-            unit: "%"
             tolerance: 1
       x:
         catalogPath: "wdi/wdi#sh_xpd_chex_pp_cd"
