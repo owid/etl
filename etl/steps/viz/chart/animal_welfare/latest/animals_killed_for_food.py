@@ -1,42 +1,37 @@
 """Create the multidim of animals killed for food, based on production or on consumption."""
 
-from owid.catalog import Table
+from typing import Any
+
+from owid.catalog import Table, VariableMeta
 
 from etl.helpers import PathFinder
+from etl.viz.chart.model.view import Indicator, View
 
 # Get paths and naming conventions for current step.
 paths = PathFinder(__file__)
 
-# Indicator of land animals killed for meat, for each choice of "Based on" and "Per capita" (one view per animal).
-LAND_ANIMALS_KILLED = {
-    "production": {"false": "land_animals_killed", "true": "land_animals_killed_per_capita"},
-    "consumption": {
-        "false": "land_animals_killed_based_on_consumption",
-        "true": "land_animals_killed_based_on_consumption_per_capita",
-    },
+# Choices of "Based on" and "Per capita" of an indicator, given by the suffix of its name.
+SUFFIXES = {
+    "": ("production", "false"),
+    "_per_capita": ("production", "true"),
+    "_based_on_consumption": ("consumption", "false"),
+    "_based_on_consumption_per_capita": ("consumption", "true"),
 }
-# Indicator of chickens killed for eggs, for each choice of "Based on" and "Per capita".
-CHICKENS_KILLED_FOR_EGGS = {
-    "production": {"false": "chickens_killed_for_eggs", "true": "chickens_killed_for_eggs_per_capita"},
-    "consumption": {
-        "false": "chickens_killed_for_eggs_based_on_consumption",
-        "true": "chickens_killed_for_eggs_based_on_consumption_per_capita",
-    },
-}
-# Indicator of fish and crustaceans, for each choice of "Animal" and "Per capita". They are only counted where they
-# are killed, and each one is estimated as a range (a midpoint, an upper limit, and a lower limit).
+
+# Animal of each indicator of fish and crustaceans. They are only counted where they are killed, and each one is
+# estimated as a range (a midpoint, an upper limit, and a lower limit).
 FISH_AND_CRUSTACEANS = {
-    "wild_caught_fish": {"false": "wild_caught_fish", "true": "wild_caught_fish_per_capita"},
-    "farmed_fish": {"false": "farmed_fish", "true": "farmed_fish_per_capita"},
-    "farmed_crustaceans": {"false": "farmed_crustaceans", "true": "farmed_crustaceans_per_capita"},
+    "wild_caught_fish": "wild_caught_fish",
+    "farmed_fish": "farmed_fish",
+    "farmed_crustaceans": "farmed_crustaceans",
     # NOTE: These fish are also included in wild-caught fish, so they are not shown next to other animals.
     # They only have world totals, and no values per person.
-    "fish_for_fishmeal_and_oil": {"false": "wild_caught_fish_for_fishmeal_and_fish_oil"},
+    "wild_caught_fish_for_fishmeal_and_fish_oil": "fish_for_fishmeal_and_oil",
 }
 
 # Land animals stacked, from bottom to top (as in our chart of land animals slaughtered for meat).
 LAND_ANIMALS_STACKED = [
-    "chickens",
+    "chickens_meat",
     "ducks",
     "pigs",
     "geese",
@@ -153,24 +148,62 @@ DESCRIPTION_KEY_LAND_AND_AQUATIC = [
     " are used as feed for livestock, farmed fish, and pets. The countries that farm the most insects"
     " are Thailand, France, South Africa, China, Canada, and the United States.",
 ]
-# Names of the bars of fish and crustaceans in the view of land and aquatic animals.
-FISH_BAR_NAMES = {
+# Names of the bars of chickens and of fish and crustaceans in the view of land and aquatic animals.
+BAR_NAMES = {
+    "chickens_meat": "Chickens (meat)",
+    "chickens_eggs": "Chickens (eggs)",
     "wild_caught_fish": "Wild-caught fish",
     "farmed_fish": "Farmed fish",
     "farmed_crustaceans": "Farmed crustaceans",
 }
 
 
-# Source line of a chart of our own estimate (a data page already adds "with major processing by Our World in Data").
-def source_line(tb: Table, column: str) -> str:
+def set_dimensions(tb: Table, column: str, base: str, animal: str) -> None:
+    """Give a column the dimensions of the chart, and the indicator name all columns share, to expand the chart."""
+    meta = tb[column].metadata
+    based_on, per_capita = SUFFIXES[(meta.original_short_name or column).removeprefix(base)]
+    meta.dimensions = {"animal": animal, "based_on": based_on, "per_capita": per_capita}
+    meta.original_short_name = "animals_killed"
+
+
+def per_person(view: View) -> str:
+    return " per person" if view.dimensions["per_capita"] == "true" else ""
+
+
+def title_stacked(view: View) -> str:
+    return TITLES_STACKED[view.dimensions["based_on"]] + per_person(view)
+
+
+def title_land_and_aquatic(view: View) -> str:
+    return TITLE_LAND_AND_AQUATIC + per_person(view)
+
+
+def column_metadata(indicator: Indicator, tables: dict[str, Table]) -> VariableMeta:
+    """Metadata of the column of an indicator of a view."""
+    table, column = indicator.catalogPath.split("/")[-1].split("#")
+    return tables[table][column].metadata
+
+
+def source_line(view: View, tables: dict[str, Table]) -> str:
+    """Source line of a view of our own estimate (a data page already adds "with major processing by Our World in Data")."""
     years = [
         origin.date_published[:4]
-        for origin in tb[column].metadata.origins
+        for origin in column_metadata(view.indicators.y[0], tables).origins
         if origin.producer == "Food and Agriculture Organization of the United Nations"
     ]
-    assert years, f"No FAOSTAT data found among the origins of {column}."
+    assert years, f"No FAOSTAT data found among the origins of view {view.dimensions}."
 
     return f"Food and Agriculture Organization of the United Nations ({max(years)}); calculations by Our World in Data"
+
+
+def all_origins(view: View, tables: dict[str, Table]) -> list[dict[str, Any]]:
+    """Origins of all indicators of a view, once each (some come in several snapshots of the same data product)."""
+    origins = {}
+    for indicator in view.indicators.y:
+        for origin in column_metadata(indicator, tables).origins:
+            origins.setdefault((origin.producer, origin.title), origin)
+
+    return [origin.to_dict() for origin in origins.values()]
 
 
 def run() -> None:
@@ -182,182 +215,76 @@ def run() -> None:
 
     # Load grapher dataset of animals used for food, and read the metadata of its tables of animals killed.
     ds = paths.load_dataset("animals_used_for_food")
-    tb_land = ds.read("land_animals_killed", load_data=False)
-    tb_eggs = ds.read("chickens_killed_for_eggs", load_data=False)
-    tb_fish = ds.read("fish_and_crustaceans_killed", load_data=False)
+    tables = {
+        name: ds.read(name, load_data=False)
+        for name in ["land_animals_killed", "chickens_killed_for_eggs", "fish_and_crustaceans_killed"]
+    }
+    tb_land, tb_eggs, tb_fish = tables.values()
 
     #
     # Process data.
     #
-    views = []
+    # Give all indicators of animals killed the same dimensions (animal, based on, and per capita), so that the chart
+    # can be expanded from them.
+    for column in tb_land.columns:
+        if tb_land[column].metadata.dimensions:
+            animal = tb_land[column].metadata.dimensions["animal"]
+            set_dimensions(tb_land, column, "land_animals_killed", "chickens_meat" if animal == "chickens" else animal)
+    for column in tb_eggs.columns:
+        if column.startswith("chickens_killed_for_eggs"):
+            set_dimensions(tb_eggs, column, "chickens_killed_for_eggs", "chickens_eggs")
+    # Of fish and crustaceans, only the midpoints are expanded (the limits are added to their views below).
+    midpoints = [column for column in tb_fish.columns if column.endswith("__estimate_midpoint")]
+    for column in midpoints:
+        indicator = tb_fish[column].metadata.original_short_name.removesuffix("_per_capita")
+        set_dimensions(tb_fish, column, indicator, FISH_AND_CRUSTACEANS[indicator])
 
-    # Views of each land animal killed for meat.
-    for based_on, indicators in LAND_ANIMALS_KILLED.items():
-        for per_capita, indicator in indicators.items():
-            for column in tb_land.columns:
-                if tb_land[column].metadata.original_short_name != indicator:
-                    continue
-                animal = tb_land[column].metadata.dimensions["animal"]
-                # Other land animals have no view of their own (they are only needed to build the stacked view).
-                if animal == "other_land_animals":
-                    continue
-                views.append(
-                    {
-                        "dimensions": {
-                            "animal": "chickens_meat" if animal == "chickens" else animal,
-                            "based_on": based_on,
-                            "per_capita": per_capita,
-                        },
-                        "indicators": {"y": [{"catalogPath": f"land_animals_killed#{indicator}__animal_{animal}"}]},
-                        "config": {
-                            **ONE_ANIMAL,
-                            **(
-                                {"sourceDesc": source_line(tb_land, column), "note": NOTE_MEAT_CONSUMPTION}
-                                if based_on == "consumption"
-                                else {}
-                            ),
-                        },
-                    }
-                )
+    # Create one view for each animal and choice of "Based on" and "Per capita".
+    c = paths.create_chart(
+        config=config,
+        tb=[tb_land, tb_eggs, tb_fish[midpoints]],
+        indicator_names="animals_killed",
+        dimensions=["animal", "based_on", "per_capita"],
+        common_view_config=[ONE_ANIMAL, ONE_ANIMAL, ONE_COUNTRY],
+    )
 
-    # Views of chickens killed for eggs.
-    for based_on, indicators in CHICKENS_KILLED_FOR_EGGS.items():
-        for per_capita, indicator in indicators.items():
-            views.append(
-                {
-                    "dimensions": {"animal": "chickens_eggs", "based_on": based_on, "per_capita": per_capita},
-                    "indicators": {"y": [{"catalogPath": f"chickens_killed_for_eggs#{indicator}"}]},
-                    "config": {
-                        **ONE_ANIMAL,
-                        "note": NOTE_EGGS,
-                        "sourceDesc": source_line(tb_eggs, indicator) + METHODOLOGY_EGGS,
-                    },
-                }
-            )
-
-    # Views of fish and crustaceans, which show the estimated range as three lines.
-    for animal, indicators in FISH_AND_CRUSTACEANS.items():
-        for per_capita, indicator in indicators.items():
-            views.append(
-                {
-                    "dimensions": {"animal": animal, "based_on": "production", "per_capita": per_capita},
-                    "indicators": {
-                        "y": [
-                            {
-                                "catalogPath": f"fish_and_crustaceans_killed#{indicator}__estimate_midpoint",
-                                "display": {"color": COLOR_MIDPOINT},
-                            },
-                            {
-                                "catalogPath": f"fish_and_crustaceans_killed#{indicator}__estimate_upper_limit",
-                                "display": {"color": COLOR_LIMITS},
-                            },
-                            {
-                                "catalogPath": f"fish_and_crustaceans_killed#{indicator}__estimate_lower_limit",
-                                "display": {"color": COLOR_LIMITS},
-                            },
-                        ]
-                    },
-                    "config": {
-                        **ONE_COUNTRY,
-                        "title": f"{TITLES_FISH[animal]}{' per person' if per_capita == 'true' else ''}",
-                        "subtitle": SUBTITLES_FISH[animal],
-                        "note": NOTES_FISH[animal],
-                        # The map shows the midpoint (the first indicator). Fish for fishmeal and oil only have world
-                        # totals, so their map would be empty.
-                        "hasMapTab": animal != "fish_for_fishmeal_and_oil",
-                    },
-                }
-            )
-
-    # Views that stack land animals.
-    for based_on, indicators in LAND_ANIMALS_KILLED.items():
-        for per_capita, indicator in indicators.items():
-            title = f"{TITLES_STACKED[based_on]}{' per person' if per_capita == 'true' else ''}"
-            views.append(
-                {
-                    "dimensions": {"animal": "land_animals_stacked", "based_on": based_on, "per_capita": per_capita},
-                    "indicators": {
-                        "y": [
-                            {"catalogPath": f"land_animals_killed#{indicator}__animal_{animal}"}
-                            for animal in LAND_ANIMALS_STACKED
-                        ]
-                    },
-                    "config": {
-                        **ONE_COUNTRY,
-                        "title": title,
-                        "subtitle": SUBTITLES_STACKED[based_on],
-                        # All stacked animals come from the same sources, so the first one gives the source line.
-                        **(
-                            {
-                                "sourceDesc": source_line(tb_land, f"{indicator}__animal_{LAND_ANIMALS_STACKED[0]}"),
-                                "note": NOTE_MEAT_CONSUMPTION,
-                            }
-                            if based_on == "consumption"
-                            else {}
-                        ),
-                        "chartTypes": ["StackedArea"],
-                        "hasMapTab": False,
-                        "hideRelativeToggle": False,
-                        # By default, a stacked chart only shows the years when every animal has data.
-                        "missingDataStrategy": "show",
-                    },
-                    "metadata": {
-                        "presentation": {"title_public": title},
-                        "description_short": SUBTITLES_STACKED[based_on],
-                        "description_key": DESCRIPTION_KEYS_STACKED[based_on],
-                        "description_from_producer": "",
-                    },
-                }
-            )
-
-    # Views that show land and aquatic animals side by side, as bars: the land animals of the stacked view (where the
-    # smaller ones are added up as other land animals), chickens killed for eggs, and the midpoint of fish and
-    # crustaceans. They are based on production, since fish and crustaceans have no numbers based on consumption.
-    # NOTE: Chickens killed for eggs are never stacked with other animals, since laying hens are also counted among the
-    # chickens slaughtered for meat.
-    for per_capita, indicator in LAND_ANIMALS_KILLED["production"].items():
-        title = f"{TITLE_LAND_AND_AQUATIC}{' per person' if per_capita == 'true' else ''}"
-        chickens_eggs = f"chickens_killed_for_eggs#{CHICKENS_KILLED_FOR_EGGS['production'][per_capita]}"
-        fish_midpoints = {
-            animal: f"fish_and_crustaceans_killed#{FISH_AND_CRUSTACEANS[animal][per_capita]}__estimate_midpoint"
-            for animal in FISH_AND_CRUSTACEANS_NEXT_TO_LAND_ANIMALS
-        }
-        bars = [
-            *[(tb_land, f"land_animals_killed#{indicator}__animal_{animal}") for animal in LAND_ANIMALS_STACKED],
-            (tb_eggs, chickens_eggs),
-            *[(tb_fish, catalog_path) for catalog_path in fish_midpoints.values()],
-        ]
-        # Name the bars of chickens and of fish and crustaceans.
-        displays = {
-            f"land_animals_killed#{indicator}__animal_chickens": {"name": "Chickens (meat)"},
-            chickens_eggs: {"name": "Chickens (eggs)"},
-            **{catalog_path: {"name": FISH_BAR_NAMES[animal]} for animal, catalog_path in fish_midpoints.items()},
-        }
-        # NOTE: A data page lists only the sources of the first indicator of its view (chickens), so list those of
-        # all indicators, once each (some come in several snapshots of the same data product).
-        # Remove this once https://github.com/owid/owid-grapher/issues/7626 is fixed.
-        origins = {}
-        for tb, catalog_path in bars:
-            for origin in tb[catalog_path.split("#")[-1]].metadata.origins:
-                origins.setdefault((origin.producer, origin.title), origin)
-        views.append(
+    # Add the views that combine several animals.
+    c.group_views(
+        [
+            # Land animals, stacked.
             {
-                "dimensions": {
-                    "animal": "land_and_aquatic_animals",
-                    "based_on": "production",
-                    "per_capita": per_capita,
-                },
-                "indicators": {
-                    "y": [
-                        # Let each bar show the latest value of up to 5 years earlier, since fish and crustaceans have
-                        # no data for the latest years.
-                        {"catalogPath": catalog_path, "display": {"tolerance": 5, **displays.get(catalog_path, {})}}
-                        for _, catalog_path in bars
-                    ]
-                },
-                "config": {
+                "dimension": "animal",
+                "choices": LAND_ANIMALS_STACKED,
+                "choice_new_slug": "land_animals_stacked",
+                "view_config": {
                     **ONE_COUNTRY,
-                    "title": title,
+                    "title": title_stacked,
+                    "subtitle": lambda view: SUBTITLES_STACKED[view.dimensions["based_on"]],
+                    "chartTypes": ["StackedArea"],
+                    "hasMapTab": False,
+                    "hideRelativeToggle": False,
+                    # By default, a stacked chart only shows the years when every animal has data.
+                    "missingDataStrategy": "show",
+                },
+                "view_metadata": {
+                    "presentation": {"title_public": title_stacked},
+                    "description_short": lambda view: SUBTITLES_STACKED[view.dimensions["based_on"]],
+                    "description_key": lambda view: DESCRIPTION_KEYS_STACKED[view.dimensions["based_on"]],
+                    "description_from_producer": "",
+                },
+            },
+            # Land and aquatic animals side by side, as bars: the land animals of the stacked view (where the smaller
+            # ones are added up as other land animals), chickens killed for eggs, and the midpoint of fish and
+            # crustaceans.
+            # NOTE: Chickens killed for eggs are never stacked with other animals, since laying hens are also counted
+            # among the chickens slaughtered for meat.
+            {
+                "dimension": "animal",
+                "choices": LAND_ANIMALS_STACKED + ["chickens_eggs"] + FISH_AND_CRUSTACEANS_NEXT_TO_LAND_ANIMALS,
+                "choice_new_slug": "land_and_aquatic_animals",
+                "view_config": {
+                    **ONE_COUNTRY,
+                    "title": title_land_and_aquatic,
                     "subtitle": SUBTITLE_LAND_AND_AQUATIC,
                     "note": NOTE_LAND_AND_AQUATIC,
                     "hasMapTab": False,
@@ -365,22 +292,59 @@ def run() -> None:
                     # log scale), and each one has its own view.
                     "chartTypes": ["DiscreteBar"],
                 },
-                "metadata": {
-                    "presentation": {"title_public": title},
+                "view_metadata": {
+                    "presentation": {"title_public": title_land_and_aquatic},
                     "description_short": SUBTITLE_LAND_AND_AQUATIC,
                     "description_key": DESCRIPTION_KEY_LAND_AND_AQUATIC,
                     "description_from_producer": "",
                     # Chickens killed in egg production are our own estimate.
                     "processing_level": "major",
-                    "origins": [origin.to_dict() for origin in origins.values()],
+                    # NOTE: A data page lists only the sources of the first indicator of its view (chickens), so list
+                    # those of all indicators. Remove this once https://github.com/owid/owid-grapher/issues/7626 is fixed.
+                    "origins": lambda view: all_origins(view, tables),
                 },
-            }
-        )
+            },
+        ]
+    )
 
-    config["views"] = views
+    # Other land animals have no view of their own (they are only needed to build the stacked view), and the view of
+    # land and aquatic animals is only based on production (fish and crustaceans have no numbers based on consumption).
+    c.drop_views([{"animal": "other_land_animals"}, {"animal": "land_and_aquatic_animals", "based_on": "consumption"}])
+
+    # Adjust the views of each kind of animal.
+    for view in c.views:
+        animal, based_on = view.dimensions["animal"], view.dimensions["based_on"]
+        if animal in TITLES_FISH:
+            # Show the estimated range as three lines: the midpoint (also shown in the map) and its two limits.
+            midpoint = view.indicators.y[0]
+            midpoint.display = {"color": COLOR_MIDPOINT}
+            view.indicators.y += [
+                Indicator(
+                    catalogPath=midpoint.catalogPath.replace("__estimate_midpoint", f"__estimate_{limit}"),
+                    display={"color": COLOR_LIMITS},
+                )
+                for limit in ["upper_limit", "lower_limit"]
+            ]
+            view.config = {
+                **view.config,
+                "title": TITLES_FISH[animal] + per_person(view),
+                "subtitle": SUBTITLES_FISH[animal],
+                "note": NOTES_FISH[animal],
+                # Fish for fishmeal and oil only have world totals, so their map would be empty.
+                "hasMapTab": animal != "fish_for_fishmeal_and_oil",
+            }
+        elif animal == "land_and_aquatic_animals":
+            # Let each bar show the latest value of up to 5 years earlier, since fish and crustaceans have no data for
+            # the latest years. Name the bars of chickens and of fish and crustaceans.
+            for indicator in view.indicators.y:
+                name = BAR_NAMES.get(column_metadata(indicator, tables).dimensions["animal"])
+                indicator.display = {"tolerance": 5, **({"name": name} if name else {})}
+        elif animal == "chickens_eggs":
+            view.config = {**view.config, "note": NOTE_EGGS, "sourceDesc": source_line(view, tables) + METHODOLOGY_EGGS}
+        elif based_on == "consumption":
+            view.config = {**view.config, "note": NOTE_MEAT_CONSUMPTION, "sourceDesc": source_line(view, tables)}
 
     #
     # Save outputs.
     #
-    c = paths.create_chart(config=config)
     c.save()

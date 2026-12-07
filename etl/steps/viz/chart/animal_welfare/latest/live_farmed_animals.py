@@ -1,12 +1,13 @@
 """Create the multidim of live farmed animals."""
 
 from etl.helpers import PathFinder
+from etl.viz.chart.model.view import View
 
 # Get paths and naming conventions for current step.
 paths = PathFinder(__file__)
 
-# Indicator of live animals, for each choice of "Per capita" (one view per animal).
-LIVE_ANIMALS = {"false": "live_animals", "true": "live_animals_per_capita"}
+# Indicators of live animals, in total and per person (each with one column per animal).
+LIVE_ANIMALS = {"live_animals": "false", "live_animals_per_capita": "true"}
 
 # Live land animals stacked, from bottom to top (from the most to the least numerous).
 LAND_ANIMALS_STACKED = [
@@ -43,6 +44,10 @@ SUBTITLE_STACKED = (
 )
 
 
+def title_stacked(view: View) -> str:
+    return f"{TITLE_STACKED}{' per person' if view.dimensions['per_capita'] == 'true' else ''}"
+
+
 def run() -> None:
     #
     # Load inputs.
@@ -56,39 +61,35 @@ def run() -> None:
     #
     # Process data.
     #
-    views = []
+    # Turn the indicators in total and per person into one indicator with a "per_capita" dimension, so that the chart
+    # can be expanded from the table.
+    for column in tb.columns:
+        meta = tb[column].metadata
+        if not meta.dimensions:
+            continue
+        assert meta.original_short_name in LIVE_ANIMALS, f"Unexpected indicator {meta.original_short_name}."
+        meta.dimensions = {**meta.dimensions, "per_capita": LIVE_ANIMALS[meta.original_short_name]}
+        meta.original_short_name = "live_animals"
 
-    # Views of each live animal.
-    for per_capita, indicator in LIVE_ANIMALS.items():
-        for column in tb.columns:
-            if tb[column].metadata.original_short_name != indicator:
-                continue
-            animal = tb[column].metadata.dimensions["animal"]
-            # Other land animals have no view of their own (they are only needed to build the stacked view).
-            if animal == "other_land_animals":
-                continue
-            views.append(
-                {
-                    "dimensions": {"animal": animal, "per_capita": per_capita},
-                    "indicators": {"y": [{"catalogPath": f"live_animals#{indicator}__animal_{animal}"}]},
-                    "config": ONE_ANIMAL,
-                }
-            )
+    # Create one view for each animal, in total and per person.
+    c = paths.create_chart(
+        config=config,
+        tb=tb,
+        indicator_names="live_animals",
+        dimensions=["animal", "per_capita"],
+        common_view_config=ONE_ANIMAL,
+    )
 
-    # Views that stack land animals.
-    for per_capita, indicator in LIVE_ANIMALS.items():
-        title = f"{TITLE_STACKED}{' per person' if per_capita == 'true' else ''}"
-        views.append(
+    # Add the views that stack land animals.
+    c.group_views(
+        [
             {
-                "dimensions": {"animal": "land_animals_stacked", "per_capita": per_capita},
-                "indicators": {
-                    "y": [
-                        {"catalogPath": f"live_animals#{indicator}__animal_{animal}"} for animal in LAND_ANIMALS_STACKED
-                    ]
-                },
-                "config": {
+                "dimension": "animal",
+                "choices": LAND_ANIMALS_STACKED,
+                "choice_new_slug": "land_animals_stacked",
+                "view_config": {
                     **ONE_COUNTRY,
-                    "title": title,
+                    "title": title_stacked,
                     "subtitle": SUBTITLE_STACKED,
                     "chartTypes": ["StackedArea"],
                     "hasMapTab": False,
@@ -96,18 +97,19 @@ def run() -> None:
                     # By default, a stacked chart only shows the years when every animal has data.
                     "missingDataStrategy": "show",
                 },
-                "metadata": {
-                    "presentation": {"title_public": title},
+                "view_metadata": {
+                    "presentation": {"title_public": title_stacked},
                     "description_short": SUBTITLE_STACKED,
                     "description_from_producer": "",
                 },
             }
-        )
+        ]
+    )
 
-    config["views"] = views
+    # Other land animals have no view of their own (they are only needed to build the stacked view).
+    c.drop_views({"animal": "other_land_animals"})
 
     #
     # Save outputs.
     #
-    c = paths.create_chart(config=config)
     c.save()
