@@ -1,0 +1,53 @@
+chart_config_id: 0191b6c7-3f52-7f0a-baf7-5f7bc7735691
+grapher_schema: "012"
+slug: gender-inequality-index-from-the-human-development-report
+topic_tags:
+  - "Economic Inequality by Gender"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "YlOrRd"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 0.1
+            - 0.2
+            - 0.3
+            - 0.4
+            - 0.5
+            - 0.6
+            - 0.7
+            - 0.8
+            - 0.9
+            - 1
+      tab: "map"
+      title: "Gender Inequality Index"
+      yAxis:
+        max: 0.7
+        min: 0
+      subtitle: "This index covers three dimensions: reproductive health, empowerment, and economic status. Scores are between 0-1 and higher values indicate higher inequalities."
+      hasMapTab: true
+      originUrl: "/economic-inequality-by-gender"
+      selectedEntityNames:
+        - "Jordan"
+        - "Indonesia"
+        - "Germany"
+        - "Sweden"
+        - "Singapore"
+        - "South Africa"
+        - "United States"
+        - "United Kingdom"
+        - "Japan"
+        - "Norway"
+        - "Finland"
+        - "Malaysia"
+        - "Ghana"
+    indicators:
+      y:
+        - catalogPath: "undp_hdr#gii"
+          display:
+            unit: "(index score)"
+            shortUnit: ""

@@ -681,3 +681,4 @@ include:
   - dag/labor.yml
   - dag/economics.yml
   - dag/static_viz.yml
+  - dag/human_development.yml
