@@ -1,0 +1,29 @@
+chart_config_id: 0191b6c7-5619-7781-8b9a-724ce3a2b138
+grapher_schema: "012"
+slug: hdi-male-vs-female
+topic_tags:
+  - "Human Development Index (HDI)"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      title: "Human Development Index: males vs. females"
+      xAxis:
+        min: 0.2
+      yAxis:
+        min: 0.2
+      minTime: "latest"
+      subtitle: "The Human Development Index (HDI) is a summary measure of key dimensions of human development: a long and healthy life, a good education, and a decent standard of living."
+      originUrl: "/human-development-index"
+      chartTypes:
+        - "ScatterPlot"
+      comparisonLines:
+        - yEquals: "x"
+      hideRelativeToggle: false
+      matchingEntitiesOnly: true
+    indicators:
+      y:
+        - "undp_hdr/undp_hdr_sex#hdi__sex_male"
+      x: "undp_hdr/undp_hdr_sex#hdi__sex_female"
+      size: "population/population#population"
+      color: "regions/regions#owid_region"

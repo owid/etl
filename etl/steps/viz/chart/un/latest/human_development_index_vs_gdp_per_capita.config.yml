@@ -1,0 +1,31 @@
+chart_config_id: 0191b6c7-4492-700c-b568-84a9af1e5b4a
+grapher_schema: "012"
+slug: human-development-index-vs-gdp-per-capita
+topic_tags:
+  - "Economic Growth"
+  - "Human Development Index (HDI)"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      note: "GDP per capita is expressed in [international-$](#dod:int_dollar_abbreviation) at 2021 prices."
+      title: "Human Development Index vs. GDP per capita"
+      xAxis:
+        scaleType: "log"
+        canChangeScaleType: true
+      minTime: "latest"
+      subtitle: "The Human Development Index (HDI) is a summary measure of key dimensions of human development: a long and healthy life, a good education, and a decent standard of living. GDP per capita is adjusted for inflation and differences in living costs between countries."
+      originUrl: "/human-development-index"
+      chartTypes:
+        - "ScatterPlot"
+      hideRelativeToggle: false
+      matchingEntitiesOnly: true
+    indicators:
+      y:
+        - catalogPath: "undp_hdr/undp_hdr_sex#hdi__sex_total"
+          display:
+            name: "Human Development Index"
+            unit: ""
+      x: "wdi/wdi#ny_gdp_pcap_pp_kd"
+      size: "population/historical#population_historical"
+      color: "regions/regions#owid_region"

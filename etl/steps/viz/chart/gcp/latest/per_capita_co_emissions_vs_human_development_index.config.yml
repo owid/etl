@@ -1,0 +1,31 @@
+chart_config_id: 0191b6c7-47df-769c-83ea-d155f7d4ca77
+grapher_schema: "012"
+slug: per-capita-co-emissions-vs-human-development-index
+topic_tags:
+  - "Human Development Index (HDI)"
+  - "CO2 & Greenhouse Gas Emissions"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      title: "Consumption-based CO₂ emissions per capita vs. Human Development Index"
+      xAxis:
+        max: 1
+      yAxis:
+        min: 0
+        canChangeScaleType: true
+      minTime: "latest"
+      subtitle: "[Consumption-based emissions](#dod:consumptionbasedemissions) are measured in tonnes per person. The Human Development Index (HDI) is a summary measure of key dimensions of human development: a long and healthy life, a good education, and a decent standard of living."
+      originUrl: "/co2-and-greenhouse-gas-emissions"
+      chartTypes:
+        - "ScatterPlot"
+      hideRelativeToggle: false
+      matchingEntitiesOnly: true
+    indicators:
+      y:
+        - catalogPath: "global_carbon_budget/global_carbon_budget#consumption_emissions_per_capita"
+          display:
+            name: "Per capita emissions"
+      x: "undp_hdr/undp_hdr_sex#hdi__sex_total"
+      size: "population/historical#population_historical"
+      color: "regions/regions#owid_region"
