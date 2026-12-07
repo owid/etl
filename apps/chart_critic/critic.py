@@ -130,8 +130,9 @@ class Issue(BaseModel):
             "the data. 'producer' when the value or coding is most likely what the source itself "
             "publishes, passed through unchanged. 'unclear' when what you were shown cannot tell "
             "the two apart. You are not shown the producer's own files, so a finding about a value "
-            "is 'producer' only when the value looks like a quirk of the source rather than "
-            "something a pipeline breaks, such as a zero, a unit-sized jump or a missing year."
+            "is 'producer' only when it looks like a quirk of the source. The defects a pipeline "
+            "typically causes (a value of exactly zero, a jump by a factor of 100 or 1,000, a "
+            "missing year) are 'unclear' unless the metadata says the producer reports them so."
         ),
     )
     claim: str = Field(description="One sentence: what is wrong.")
@@ -194,7 +195,7 @@ rate of exactly zero for a whole country, a yield or a per-capita figure no farm
 reaches), or when it breaks sharply from the same country's own neighbouring years with nothing in
 the world to explain it. A value that is only unusual is not a finding: a country ranking higher or
 lower than you would expect, a rate that looks high for a country of its income, or a gap of two or
-three times from its neighbours. Producers model and report these figures, and we publish them as
+three times from neighbouring countries. Producers model and report these figures, and we publish them as
 they do. The exception is a large country on a widely read chart, where a value several times away
 from well-established figures changes what most readers conclude.
 
