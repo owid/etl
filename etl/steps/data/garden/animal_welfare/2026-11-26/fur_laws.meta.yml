@@ -15,7 +15,7 @@ tables:
         title: Fur farming status
         unit: ''
         short_unit: ''
-        description_short: 'Countries that have banned fur farming at a national level.'
+        description_short: Fur farming is the breeding and raising of animals like minks and foxes for their fur, mainly to be used in clothing.
         processing_level: minor
         presentation:
           grapher_config:
@@ -38,7 +38,7 @@ tables:
         title: Fur trade status
         unit: ''
         short_unit: ''
-        description_short: 'Countries that have banned fur trading at a national level.'
+        description_short: Fur trading is the buying and selling of animal fur, mainly to be used in clothing.
         processing_level: minor
         presentation:
           grapher_config:
