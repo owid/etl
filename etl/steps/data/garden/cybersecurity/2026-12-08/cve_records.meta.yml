@@ -20,7 +20,7 @@ tables:
         short_unit: ""
         description_short: Number of security flaws in software, hardware, and online services made public each month in the Common Vulnerabilities and Exposures list, the main public catalog of known flaws.
         description_key: |-
-          The Common Vulnerabilities and Exposures (CVE) list is the most widely used catalog of publicly known security flaws in software, hardware, and online services. Each flaw gets a unique ID, so that companies, researchers, and security tools can all refer to the same problem.
+          The Common Vulnerabilities and Exposures (CVE) list is the most widely used catalog of publicly known security flaws in software, hardware, and online services. Each flaw gets a unique ID so that companies, researchers, and security tools can all refer to the same problem.
 
           IDs are assigned by hundreds of organizations that the CVE Program authorizes to do so, including software companies, security firms, and research groups.
 
