@@ -24,6 +24,6 @@ meta:
     license:
       name: "Public domain"
 outs:
-  - md5: d5a377808d089608bb42619126f4b6e1
-    size: 5630548
+  - md5: 3fc16f396b89973be848f443f86583ae
+    size: 5630536
     path: us_health_data_breaches.csv

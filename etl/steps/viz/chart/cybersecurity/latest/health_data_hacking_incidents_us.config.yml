@@ -2,7 +2,7 @@ chart_config_id: "01a25611-00d0-7dd8-b69b-2685fc488355"
 grapher_schema: "012"
 slug: health-data-hacking-incidents-us
 topic_tags:
-  - "Internet"
+  - "Technological Change"
 dimensions: []
 views:
   - dimensions: {}

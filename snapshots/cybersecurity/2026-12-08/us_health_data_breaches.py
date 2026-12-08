@@ -2,8 +2,8 @@
 
 The HHS breach portal is a JavaServer Faces app with no direct download link: the CSV export is a form post that
 only works within a browsing session. This script opens the report page, exports the "Under Investigation" list,
-switches to the "Archive" tab, exports it too, and stacks both lists with a column saying which one each row came
-from.
+switches to the "Archive" tab, exports it too, and stacks both lists with a column ("List") saying which one each row
+came from.
 """
 
 import io
@@ -19,17 +19,17 @@ paths = PathFinder(__file__)
 URL_FRONT_PAGE = "https://ocrportal.hhs.gov/ocr/breach/breach_frontpage.jsf"
 URL_REPORT = "https://ocrportal.hhs.gov/ocr/breach/breach_report_hip.jsf"
 
-# Column names of the exported CSV (the export mislabels two of them with internal component names).
+# Column labels of the breach report, as the portal shows them on the page.
 COLUMNS = [
-    "name_of_covered_entity",
-    "state",
-    "covered_entity_type",
-    "individuals_affected",
-    "breach_submission_date",
-    "type_of_breach",
-    "location_of_breached_information",
-    "business_associate_present",
-    "web_description",
+    "Name of Covered Entity",
+    "State",
+    "Covered Entity Type",
+    "Individuals Affected",
+    "Breach Submission Date",
+    "Type of Breach",
+    "Location of Breached Information",
+    "Business Associate Present",
+    "Web Description",
 ]
 
 
@@ -59,7 +59,11 @@ def _export_csv(session: requests.Session, html: str) -> pd.DataFrame:
     """Click the 'Export as CSV' button of the current report page, and parse the result."""
     response = _post_form(session, URL_REPORT, html, _link_id(html, r'<img[^>]*title="Export as CSV"'))
     df = pd.read_csv(io.StringIO(response.text), dtype=str)
+    # The CSV export labels two columns with internal component names that change every session (e.g.
+    # "javax.faces.component.UIPanel@4282b6e1"). Give those the labels the portal shows; keep the others as exported.
     assert len(df.columns) == len(COLUMNS), f"Unexpected columns in the export: {list(df.columns)}."
+    for exported, label in zip(df.columns, COLUMNS):
+        assert exported == label or exported.startswith("javax.faces.component."), f"Unexpected column {exported!r}."
     df.columns = COLUMNS
     return df
 
@@ -112,7 +116,7 @@ def run(upload: bool = True) -> None:
     assert len(df_archive) > 7_000, f"Unexpectedly few archived reports: {len(df_archive)}."
 
     # Stack both lists, recording which one each report came from.
-    df = pd.concat([df_open.assign(list="Under investigation"), df_archive.assign(list="Archive")], ignore_index=True)
+    df = pd.concat([df_open.assign(List="Under investigation"), df_archive.assign(List="Archive")], ignore_index=True)
 
     # Save snapshot.
     snap.create_snapshot(data=df, upload=upload)

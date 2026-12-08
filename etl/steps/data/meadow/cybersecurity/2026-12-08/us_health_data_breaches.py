@@ -30,6 +30,9 @@ def run() -> None:
     #
     # Process data.
     #
+    # Turn the portal's column labels into snake_case (e.g. "Type of Breach" -> type_of_breach).
+    tb = tb.underscore()
+
     # Drop reports listed more than once: rows identical in every field except, at most, the free-text description
     # (one such copy says "This is a duplicate case and is being deleted"). Keep the copy with the longest description.
     # NOTE: There were 4 such rows in December 2026; check that the number stays small.
