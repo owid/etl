@@ -20,13 +20,13 @@ meta:
     # Files
     url_main: https://epoch.ai/benchmarks
     url_download: https://epoch.ai/data/benchmark_data.zip
-    date_accessed: '2026-12-07'
+    date_accessed: '2026-12-08'
 
     # License
     license:
       name: CC BY 4.0
       url: https://epoch.ai/about
 outs:
-  - md5: 5f14c33548380cbbb3291a0bcbc16480
-    size: 2360863
+  - md5: 2afdfef8654f26152e6ef58176e116b0
+    size: 2360910
     path: epoch_benchmark_data.zip
