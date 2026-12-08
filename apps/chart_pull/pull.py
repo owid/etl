@@ -13,6 +13,7 @@ Nothing here touches a database; the CLI fetches the layers and passes them in.
 import copy
 import json
 import re
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, cast
@@ -64,9 +65,9 @@ class ChartLayers:
     patch: dict[str, Any]
     # variableId -> catalogPath, for every variable id the patch references.
     variable_paths: dict[int, str | None] = field(default_factory=dict)
-    # Whether a person (not ETL) saved the chart in the admin after its ETL layer was created.
-    # False means every admin override predates the move to ETL; None means unknown.
-    edited_after_adoption: bool | None = None
+    # The admin patch as last saved before the chart's ETL layer was created, i.e. before the chart
+    # moved to ETL. None when unknown: no ETL layer, or no admin save before it.
+    patch_before_adoption: dict[str, Any] | None = None
 
 
 @dataclass
@@ -198,14 +199,23 @@ def pull_fields(
     field that replaces a value the YAML already set is also listed in `result.overrides_etl`.
 
     When moving a chart into ETL, its whole admin config stays in the admin layer, and only values
-    equal to ETL's drop out on push. So if no person has saved the chart since its ETL layer was
-    created, an admin value that differs from the YAML's is a leftover from before the move, masking
-    the newer ETL value. Those are left out (`result.leftovers`) unless `pull_leftovers` is set.
+    equal to ETL's drop out on push. So an admin value that differs from the YAML's and is unchanged
+    since before the move is a leftover, masking the newer ETL value. Those are left out
+    (`result.leftovers`) unless `pull_leftovers` is set. Each value is compared on its own: a save
+    after the move carries the whole admin layer along, so who saved it, and when, can't tell which
+    values someone changed.
     """
     view = config["views"][0]
     overrides = field_overrides(layers.patch)
     resolver = _PathResolver(view, layers.variable_paths, step.dependencies)
-    leftovers_possible = layers.edited_after_adoption is False and not pull_leftovers
+    before_move = None if pull_leftovers else layers.patch_before_adoption
+
+    def is_leftover(path: str) -> bool:
+        """Whether the admin value at `path` (dotted) is the one it had before the chart moved to ETL."""
+        if before_move is None:
+            return False
+        old = _at(before_move, path)
+        return old is not _MISSING and old == _at(layers.patch, path)
 
     for key, value in overrides.items():
         if key in skip_fields:
@@ -226,7 +236,7 @@ def pull_fields(
             # keeps the old ids until it is cleared, so the pin is still reported.
             if stale:
                 result.stale_pins.append(key)
-            if existing and leftovers_possible:
+            if existing and is_leftover(key):
                 result.leftovers.append(key)
             else:
                 view["indicators"] = indicators
@@ -269,9 +279,9 @@ def pull_fields(
         if view.get("config") is None:
             view["config"] = CommentedMap()
         before = _plain(view["config"].get(key))
-        if leftovers_possible and _replaces_existing(before, _plain(value)):
-            # Only the leaves that replace an ETL value are leftovers; keys ETL doesn't set are still copied.
-            value, leftover_paths = _split_leftovers(before, _plain(value), key)
+        if before_move is not None and _replaces_existing(before, _plain(value)):
+            # Only the leaves that replace an ETL value can be leftovers; keys ETL doesn't set are still copied.
+            value, leftover_paths = _split_leftovers(before, _plain(value), key, is_leftover)
             result.leftovers.extend(leftover_paths)
             if value is None:
                 continue
@@ -475,23 +485,36 @@ def _replaces_existing(before: Any, value: Any) -> bool:
     return before != value
 
 
-def _split_leftovers(before: Any, value: Any, path: str) -> tuple[Any, list[str]]:
-    """Split an override into what replaces nothing in the YAML and the dotted paths of the leaves it replaces.
+def _split_leftovers(before: Any, value: Any, path: str, is_leftover: Callable[[str], bool]) -> tuple[Any, list[str]]:
+    """Split an override into what to merge and the dotted paths of the leftovers among the leaves it replaces.
 
     Returns (value to merge or None, leftover paths), e.g. `map.colorScale` when `map.columnSlug` is admin-only.
     """
     if not (isinstance(before, dict) and isinstance(value, dict)):
-        return None, [path]
+        return (None, [path]) if is_leftover(path) else (value, [])
     kept, leftovers = {}, []
     for key, sub_value in value.items():
         if _replaces_existing(before.get(key), sub_value):
-            sub_kept, sub_leftovers = _split_leftovers(before.get(key), sub_value, f"{path}.{key}")
+            sub_kept, sub_leftovers = _split_leftovers(before.get(key), sub_value, f"{path}.{key}", is_leftover)
             leftovers += sub_leftovers
             if sub_kept is not None:
                 kept[key] = sub_kept
         else:
             kept[key] = sub_value
     return (kept or None), leftovers
+
+
+_MISSING = object()
+
+
+def _at(config: dict[str, Any], path: str) -> Any:
+    """The value at a dotted path of a grapher config, or `_MISSING`."""
+    value: Any = config
+    for key in path.split("."):
+        if not isinstance(value, dict) or key not in value:
+            return _MISSING
+        value = value[key]
+    return value
 
 
 def _yaml_value(value: Any) -> Any:
