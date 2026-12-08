@@ -5,11 +5,11 @@ meta:
     # Data product / Snapshot
     title: "Malicious Packages"
     description: |-
-      The OpenSSF Malicious Packages database collects reports of malicious packages found in open-source package registries. A package counts as malicious if installing or using it would compromise a computer, for example by stealing passwords or keys, or if it breaks the registry's rules in a way that would call for its removal.
+      The OpenSSF Malicious Packages database collects reports of malicious packages found in open-source package registries. A package counts as malicious if installing or using it would compromise a computer, for example by stealing passwords or keys, and it breaks the registry’s rules or should be removed from it.
 
-      Reports come from several sources, including GitHub's malware advisories, security companies, and the OpenSSF's own automated analysis of new packages. Each report gets an identifier starting with "MAL-" and is published in the Open Source Vulnerabilities (OSV) database. A report that turns out to be wrong is marked as withdrawn.
+      Reports come from several sources, including GitHub’s malware advisories, security companies, and the OpenSSF’s own automated analysis of new packages. Each report gets an identifier starting with “MAL-” and is published in the Open Source Vulnerabilities (OSV) database. Each report records when each source’s findings were added, and a report that turns out to be wrong is marked as withdrawn.
 
-      This snapshot covers npm, the main package registry for JavaScript. It keeps one row per report, with its ID, the package name, the dates it was published, last changed, and withdrawn (if it was), and the sources that reported it.
+      This snapshot covers npm, the main package registry for JavaScript.
     date_published: "2026-12-08"
 
     # Citation
@@ -27,6 +27,6 @@ meta:
       name: "Apache 2.0"
       url: https://github.com/ossf/malicious-packages/blob/main/LICENSE
 outs:
-  - md5: a17584ad998bd593d4c2ab98f9f7a408
-    size: 21802131
+  - md5: cb129e51679db4a4aed0e468d74b6337
+    size: 22967593
     path: malicious_npm_packages.csv

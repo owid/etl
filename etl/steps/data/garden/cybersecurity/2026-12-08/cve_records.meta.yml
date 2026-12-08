@@ -18,24 +18,24 @@ tables:
         title: Number of newly published vulnerabilities in the CVE list
         unit: vulnerabilities
         short_unit: ""
-        description_short: Number of security flaws in software and hardware added each month to the CVE list, the main public catalog of known flaws.
+        description_short: Number of security flaws in software, hardware, and online services added each month to the CVE list, the main public catalog of known flaws.
         description_key: |-
-          The CVE list is the most widely used catalog of publicly known security flaws in software and hardware. Each flaw gets a unique ID, such as CVE-2024-3094, so that companies, researchers, and security tools can all refer to the same problem.
+          The Common Vulnerabilities and Exposures (CVE) list is the most widely used catalog of publicly known security flaws in software, hardware, and online services. Each flaw gets a unique ID, such as CVE-2024-3094, so that companies, researchers, and security tools can all refer to the same problem.
 
           IDs are assigned by hundreds of organizations that the CVE Program authorizes to do so, including software companies, security firms, and research groups.
 
-          A flaw is counted in the month its record was published, when its details were made public. This can be long after the flaw was found or fixed.
+          A flaw is counted in the month its record was published, usually within a few days of its details being made public. This can be long after the flaw was found or fixed.
 
           The number of published flaws depends on how many flaws people look for and report, and on how many organizations take part, not only on how insecure software is.
 
-          The CVE Program revised the dates of records published before 2023 in September 2024, so counts for earlier months can differ from figures published before then.
+          The list started in September 1999, so counts for the first few years include many older, already-known flaws added in batches. In September 2024, the CVE Program corrected the dates of about 27,000 records published before 2023, so counts for earlier months can differ from figures published before then.
         description_processing: |-
-          We counted the records in the CVE list by the month they were published, using the publication date in each record (in Coordinated Universal Time). We left out records the CVE Program later rejected, because they were duplicates or not real flaws. We only show months that had ended when we accessed the data.
+          We counted the records in the CVE list by the month they were published, using the publication date in each record (in Coordinated Universal Time). We left out rejected records, for example duplicates, IDs assigned by mistake, or flaws that turned out not to be real. We only show months that had ended when we accessed the data.
         presentation:
           title_public: Number of newly published vulnerabilities in the CVE list
           grapher_config:
             title: Security flaws added to the CVE list
-            subtitle: Number of security flaws in software and hardware made public each month in the CVE list, the main public catalog of known flaws.
+            subtitle: Number of security flaws in software, hardware, and online services made public each month in the CVE list, the main public catalog of known flaws.
             chartTypes:
               - StackedBar
             hasMapTab: false

@@ -5,11 +5,11 @@ meta:
     # Data product / Snapshot
     title: "Data security incident trends"
     description: |-
-      The Information Commissioner's Office (ICO) is the UK's data protection regulator. Organizations in the UK must report a personal data breach to the ICO within 72 hours of finding out about it, unless it is unlikely to put people at risk.
+      The Information Commissioner’s Office (ICO) is the UK’s data protection regulator. Organizations in the UK must report a personal data breach to the ICO within 72 hours of finding out about it, unless it is unlikely to put people at risk.
 
       Every quarter, the ICO publishes the breach reports it received, with the sector of the organization, the type of incident, the kinds of personal data and people involved, and the number of people affected (as a range). Each report appears once for every combination of data type and type of person affected.
 
-      The ICO groups incidents into cyber incidents, such as ransomware, phishing, malware, and unauthorized access, and non-cyber incidents, such as data sent to the wrong person or lost paperwork. It notes that this split is under review and should be used with caution. The data only covers incidents that organizations found and reported.
+      The ICO groups incidents into cyber incidents, meaning breaches that happen online or through technology and are caused by a third party with malicious intent, such as ransomware, phishing, and malware, and non-cyber incidents, such as data sent to the wrong person or lost paperwork. It notes that this split is under review and should be used with caution. The data only covers incidents that organizations found and reported, and leaves out some cases the ICO reviews in a separate system, which may include some of the larger and more serious breaches.
     date_published: "2026-10-26"
 
     # Citation

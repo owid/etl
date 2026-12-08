@@ -5,11 +5,9 @@ meta:
     # Data product / Snapshot
     title: "Breach Portal: Breaches Affecting 500 or More Individuals"
     description: |-
-      Under the HIPAA Breach Notification Rule, health care providers, health insurers, and the companies that handle health data for them must report breaches of people's health information to the US Department of Health and Human Services. The department's Office for Civil Rights publishes every reported breach that affected 500 or more people.
+      Under the breach notification rule of the Health Insurance Portability and Accountability Act (HIPAA), US healthcare providers and health insurers must report breaches of people’s unsecured health information to the US Department of Health and Human Services, including breaches at the companies that handle health data for them, which can also file the report on their behalf. The department’s Office for Civil Rights publishes every reported breach that affected 500 or more people.
 
-      Each report lists the organization, its state, the type of organization, the number of people affected, the date the breach was reported, the type of breach (such as hacking or an IT incident, theft, or loss), and where the information was kept. Breaches that are still under investigation are listed separately from closed cases, which move to an archive.
-
-      This snapshot combines both lists.
+      Each report lists the organization, its state, the type of organization, the number of people affected, the date the breach was reported, the type of breach (such as hacking or an IT incident, theft, or loss), and where the information was kept. Breaches reported in the last 24 months that are still under investigation are listed separately from the rest, which are kept in an archive.
     date_published: "2026-12-08"
 
     # Citation

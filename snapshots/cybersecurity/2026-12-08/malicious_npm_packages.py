@@ -54,6 +54,15 @@ def run(upload: bool = True) -> None:
                         "modified": record.get("modified"),
                         "withdrawn": record.get("withdrawn"),
                         "sources": ";".join(sorted({o["source"] for o in origins if o.get("source")})),
+                        # When GitHub's malware advisory on the package was added to the database (if there is one).
+                        "github_import_time": min(
+                            (
+                                o["import_time"]
+                                for o in origins
+                                if o.get("source") == "ghsa-malware" and o.get("import_time")
+                            ),
+                            default=None,
+                        ),
                     }
                 )
 

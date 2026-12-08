@@ -10,17 +10,20 @@ from .shared import count_per_period
 # Get paths and naming conventions for current step.
 paths = PathFinder(__file__)
 
-# Name of the source for reports by GitHub's malware team.
+# Name of the source for GitHub's malware advisories.
 SOURCE_GITHUB = "ghsa-malware"
 
-# First month to keep. GitHub's past malware advisories were imported in bulk when the database started, in 2022.
-START = "2023-01-01"
+# First month to keep. The database started importing GitHub's malware advisories in July 2023, when it added all the
+# ones GitHub had published until then at once.
+START = "2023-08-01"
 
 
 def sanity_check_inputs(tb: Table) -> None:
     sources = set(";".join(tb["sources"].dropna().astype(str)).split(";"))
     assert SOURCE_GITHUB in sources, f"No reports from {SOURCE_GITHUB}; sources are {sources}."
-    assert tb["published"].notna().all(), "Some reports have no publication date."
+    has_github = tb["sources"].astype(object).fillna("").str.split(";").apply(lambda sources: SOURCE_GITHUB in sources)
+    assert (has_github == tb["github_import_time"].notna()).all(), "GitHub reports and GitHub import times don't match."
+    assert tb["github_import_time"].min() >= "2023-07-01", "GitHub advisories imported before the importer started."
     assert not tb["id"].duplicated().any(), "Duplicate report IDs."
 
 
@@ -41,16 +44,20 @@ def run() -> None:
     #
     # Process data.
     #
-    # Keep reports from GitHub's malware team, one steady source. Other sources sometimes report tens of thousands
-    # of packages at once (for example, a spam campaign of over 140,000 packages in November 2025), which would
-    # make the trend depend on when each vendor reports.
-    tb = tb[tb["sources"].astype(object).fillna("").str.split(";").apply(lambda sources: SOURCE_GITHUB in sources)]
+    # Keep packages GitHub published a malware advisory on, since GitHub reports at a fairly even pace. Other sources
+    # sometimes report tens of thousands of packages at once (over 140,000 in November 2025), which would make the
+    # trend depend on when each source reports.
+    # NOTE: Since July 2026, GitHub's Advisory Database also republishes reports from other sources. Those don't carry
+    # a ghsa-malware origin here, so they are not counted; GitHub's own raw totals since then are not comparable.
+    tb = tb[tb["github_import_time"].notna()]
 
     # Drop reports that were later withdrawn as mistaken.
     tb = tb[tb["withdrawn"].isna()]
 
-    # Date each report by the day it was published in the database (in UTC).
-    tb["date"] = pd.to_datetime(tb["published"].str[:10])
+    # Date each package by the day GitHub's advisory was added to the database (in UTC), shortly after GitHub
+    # published it. Dating by the report's first publication instead would move packages to months before GitHub
+    # reported them, sometimes by a year.
+    tb["date"] = pd.to_datetime(tb["github_import_time"].str[:10])
 
     # Count reports published each month.
     tb = count_per_period(tb, id_column="id", column="malicious_packages_reported", country="World", start=START)

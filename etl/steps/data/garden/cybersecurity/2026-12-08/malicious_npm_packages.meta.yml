@@ -18,22 +18,22 @@ tables:
         title: Number of malicious npm packages reported by GitHub
         unit: packages
         short_unit: ""
-        description_short: Number of malicious packages found in npm, the main public library of reusable JavaScript code, that GitHub reported each month.
+        description_short: Number of malicious packages found in npm, the main public library of reusable JavaScript code, that GitHub published a malware warning about each month.
         description_key: |-
           npm is the main public registry of reusable JavaScript code. Developers download packages from it to build websites and apps, so a malicious package can end up on many computers.
 
-          A package counts as malicious if installing or using it would compromise a computer, for example by stealing passwords or keys. Packages that are only spam or have misleading names are not meant to be counted, though some may be included.
+          A package counts as malicious if installing or using it would compromise a computer, for example by stealing passwords or keys, and it breaks the registry’s rules or should be removed from it. Packages that are only spam or have misleading names don’t count as malicious, but the database allows reports of them, so some are included.
 
-          Reports are collected in the OpenSSF Malicious Packages database, run by the Open Source Security Foundation. We only count reports that GitHub, which owns npm, published as malware advisories, because it is one steady source. Other sources sometimes report tens of thousands of packages at once, such as over 140,000 packages in November 2025, which would make the totals jump depending on when each source reports.
+          Reports are collected in the OpenSSF Malicious Packages database, run by the Open Source Security Foundation. We only count packages that GitHub, which owns npm, published a malware warning (an “advisory”) about, because GitHub reports at a fairly even pace. Other sources sometimes report tens of thousands of packages at once, such as over 140,000 packages in November 2025, which would make the totals jump depending on when each source reports.
 
-          A package is counted in the month its report was published, not when it was uploaded or removed. The number depends on how much effort goes into finding malicious packages, not only on how many attackers upload.
+          A package is counted in the month GitHub’s advisory reached the database, shortly after GitHub published it, not when the package was uploaded or removed. The number depends on how much effort goes into finding malicious packages, not only on how many attackers upload. For example, the low count in August 2025 reflects GitHub publishing very few advisories that month.
         description_processing: |-
-          We counted the reports in the OpenSSF Malicious Packages database that concern npm and that list GitHub's malware advisories among their sources, by the month they were published (in Coordinated Universal Time). We left out reports that were later withdrawn as mistaken. We start in January 2023, because GitHub's earlier advisories were added in bulk when the database started in 2022. We only show months that had ended when we accessed the data.
+          We counted the reports in the OpenSSF Malicious Packages database that concern npm and that include one of GitHub’s malware advisories, by the month that advisory was added to the database (in Coordinated Universal Time). We left out reports that were later withdrawn as mistaken. We start in August 2023, because the database added all the advisories GitHub had published until then at once, in July 2023. We only show months that had ended when we accessed the data.
         presentation:
           title_public: Number of malicious npm packages reported by GitHub
           grapher_config:
             title: Malicious npm packages reported by GitHub
-            subtitle: Number of malicious packages found in npm, the main public library of reusable JavaScript code, that GitHub reported each month.
+            subtitle: Number of malicious packages found in npm, the main public library of reusable JavaScript code, that GitHub published a malware warning about each month.
             chartTypes:
               - StackedBar
             hasMapTab: false

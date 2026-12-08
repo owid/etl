@@ -5,11 +5,9 @@ meta:
     # Data product / Snapshot
     title: "CVE List"
     description: |-
-      The CVE List is the catalog of publicly disclosed cybersecurity vulnerabilities kept by the CVE Program. Each record has a unique identifier (a CVE ID, such as CVE-2024-3094), a short description of the flaw, and at least one public reference.
+      The Common Vulnerabilities and Exposures (CVE) list is the catalog of publicly disclosed cybersecurity vulnerabilities kept by the CVE Program. Each record has a unique identifier (a CVE ID, such as CVE-2024-3094), a short description of the flaw, and at least one public reference.
 
-      Records are created by CVE Numbering Authorities (CNAs): software companies, security firms, research groups, and other organizations that the CVE Program authorizes to assign IDs. A record is "published" once its details are made public. It is "rejected" if it turns out to be a duplicate or not a real vulnerability, and rejected IDs stay on the list.
-
-      This snapshot keeps one row per record, with its ID, state, the organization that assigned it, and the dates it was reserved, published, rejected, and last updated.
+      Records are created by CVE Numbering Authorities (CNAs): software companies, security firms, research groups, and other organizations that the CVE Program authorizes to assign IDs. A record is “published” once its details are made public. It is “rejected” if it should no longer be used, for example because it duplicates another record, was assigned by mistake, or turned out not to be a real vulnerability. Rejected IDs stay on the list.
     date_published: "2026-12-08"
 
     # Citation
