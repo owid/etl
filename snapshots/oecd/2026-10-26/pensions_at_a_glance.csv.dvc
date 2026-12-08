@@ -10,9 +10,9 @@ meta:
       The indicators cover:
 
       - The design of pension systems: the current and future normal retirement ages for a person who enters the labor market at age 22.
-      - Pension entitlements, modeled for a worker who enters the labor market at age 22 in 2024 and works a full career under the rules legislated in each country: gross and net replacement rates and gross and net pension wealth, for workers earning half, one and two times the average wage, and the average tax rates paid by workers and pensioners.
-      - The demographic and economic context: fertility rates, life expectancy, the old-age to working-age ratio, employment rates of older workers, average wages, the effective age of labor market exit and the expected number of years spent after it.
-      - The incomes and poverty of older people: their disposable income relative to the total population, their income poverty rate and the sources of their income.
+      - Pension entitlements, modeled for a worker who enters the labor market at age 22 in 2024 and works a full career under the rules legislated in each country: gross and net replacement rates and gross and net pension wealth, for workers earning half, one, and two times the average wage, and the average tax rates paid by workers and pensioners.
+      - The demographic and economic context: fertility rates, life expectancy, the old-age to working-age ratio, employment rates of older workers, average wages, the effective age of labor market exit, and the expected number of years spent after it.
+      - The incomes and poverty of older people: their disposable income relative to the total population, their income poverty rate, and the sources of their income.
       - The finances of retirement-income systems: public spending on pensions and its projected path to 2060.
     date_published: "2025-12-16"
     version_producer: "2025"

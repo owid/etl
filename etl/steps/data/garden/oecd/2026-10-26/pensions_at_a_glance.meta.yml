@@ -509,7 +509,7 @@ definitions:
   description_short_first_tier_recipients: |-
     Share of people aged 65 and older who receive a <<benefit_type.lower()>>.
   description_key_first_tier_definition: |-
-    The OECD calls first-tier benefits the parts of a pension system that give older people a first layer of protection, whatever they earned while working. There are four kinds. Two are non-contributory, so people don't need to have paid contributions to get them: residence-based basic pensions and targeted pensions. The other two are contributory, so they only go to people who paid contributions into a pension scheme while they worked, usually a share of their earnings paid by them or their employer: contribution-based basic pensions and minimum contributory pensions.
+    The OECD calls first-tier benefits the parts of a pension system that give older people a first layer of protection, whatever they earned while working. There are four kinds. Two are non-contributory, so people don’t need to have paid contributions to get them: residence-based basic pensions and targeted pensions. The other two are contributory, so they only go to people who paid contributions into a pension scheme while they worked, usually a share of their earnings paid by them or their employer: contribution-based basic pensions and minimum contributory pensions.
   description_key_first_tier_type: |-
     <% if benefit_type == "Residence-based basic pension" %>
     Residence-based basic pensions go to people who have lived in the country. The amount can depend on how many years they lived there, but not on what they earned.
@@ -521,7 +521,7 @@ definitions:
     Minimum contributory pensions set a minimum for the pension that people get from one contributory scheme, or from all schemes together. In most countries, they only take other pensions into account, not other income.
     <%- endif +%>
   description_key_first_tier_value: |-
-    Benefit levels are for a single person, as a share of the economy-wide gross average wage, not of the person's own earnings. Couples don't always get twice this amount: targeted pensions usually look at the income of the household as a whole and pay a couple less than two single pensions, while with minimum contributory pensions each partner can get their own.
+    Benefit levels are for a single person, as a share of the economy-wide gross average wage, not of the person’s own earnings. Couples don’t always get twice this amount: targeted pensions usually look at the income of the household as a whole and pay a couple less than two single pensions, while with minimum contributory pensions each partner can get their own.
   description_key_first_tier_combination: |-
     Many countries have more than one of these benefits. In some, people can receive several of them at once; in others, one replaces another.
   description_key_first_tier_recipients: |-
