@@ -196,6 +196,15 @@ views:
       y: &retirement_age_unemployment_5
         - catalogPath: career_breaks_retirement_age#increase_in_retirement_age__career_break_5_year_unemployment_break
     config: &config_retirement_age
+      # The default selection without OECD countries: the report gives no OECD average of the increase.
+      selectedEntityNames:
+        - United States
+        - United Kingdom
+        - France
+        - Germany
+        - Japan
+        - Italy
+        - Denmark
       map:
         # A bracket of its own for no increase, the most common value.
         colorScale:

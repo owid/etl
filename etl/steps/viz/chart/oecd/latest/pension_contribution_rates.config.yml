@@ -103,6 +103,16 @@ views:
     indicators:
       y:
         - catalogPath: contribution_rates#contribution_rate_total
+    config:
+      # The default selection without OECD countries: the report gives no OECD average of the rates set in law.
+      selectedEntityNames:
+        - United States
+        - United Kingdom
+        - France
+        - Germany
+        - Japan
+        - Italy
+        - Denmark
 
   - dimensions:
       rate: effective

@@ -259,6 +259,27 @@ views:
       title: Share of older people receiving basic, targeted, and minimum pensions
       subtitle: *subtitle_recipients
       note: *note_recipients
+      # The all-types selection without Brazil, which has benefit levels but no recipients in Table 3.2.
+      selectedEntityNames:
+        - Canada
+        - Denmark
+        - Netherlands
+        - New Zealand
+        - Norway
+        - Mexico
+        - United Kingdom
+        - Ireland
+        - Japan
+        - South Korea
+        - Argentina
+        - France
+        - Spain
+        - Chile
+        - Colombia
+        - Germany
+        - Sweden
+        - Australia
+        - United States
     metadata:
       description_short: *subtitle_recipients
       description_key:
