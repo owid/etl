@@ -28,9 +28,9 @@ tables:
 
           Breaches that affected fewer than 500 people are not published, and breaches of data that was encrypted don’t have to be reported, so neither is included.
 
-          A breach is counted in the month it was reported, which can be weeks or months after it happened. The most recent months may still rise as the department publishes more reports, which can take several weeks.
+          A breach is counted in the month it was reported, which can be weeks or months after it happened. The most recent months may still rise a little as the department publishes more reports.
         description_processing: |-
-          We combined the breaches still under investigation with the closed cases, and removed reports listed more than once. We kept the reports that list hacking or an IT incident as a type of breach, and counted them by the month they were submitted. We only show months that had ended when we accessed the data, up to the last month for which the department had published any report.
+          We combined the breaches still under investigation with the closed cases, and removed reports listed more than once. We kept the reports that list hacking or an IT incident as a type of breach, and counted them by the month they were submitted. Because the department publishes reports weeks after they are submitted, we leave out the last month for which it had published any report, since that month is usually incomplete.
         presentation:
           title_public: Number of hacking breaches of health data reported in the US
           grapher_config:

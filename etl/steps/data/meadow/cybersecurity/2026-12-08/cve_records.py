@@ -1,5 +1,7 @@
 """Load a snapshot and create a meadow dataset."""
 
+import re
+
 from etl.helpers import PathFinder
 
 # Get paths and naming conventions for current step.
@@ -17,6 +19,9 @@ def run() -> None:
     #
     # Process data.
     #
+    # Turn the source's camelCase field names into snake_case (e.g. datePublished -> date_published).
+    tb = tb.rename(columns={column: re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", column).lower() for column in tb.columns})
+
     # Store the low-cardinality columns as categoricals.
     for column in ["state", "assigner_short_name"]:
         tb[column] = tb[column].astype("category")

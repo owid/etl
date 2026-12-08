@@ -22,7 +22,7 @@ def sanity_check_inputs(tb: Table) -> None:
     microsoft = tb[(tb["issuing_cna"] == "Microsoft") & (tb["release_date"] >= START)]
     # A handful of Microsoft-issued CVEs are tagged as Azure Linux (Mariner) because the flawed Microsoft code (e.g. .NET)
     # is packaged there too; they are kept. Many more would mean the guide changed how it tags them.
-    # NOTE: There were 4 in December 2026.
+    # NOTE: The snapshot downloaded in December 2026 had 4.
     n_mariner = microsoft["is_mariner"].sum()
     assert n_mariner < 20, f"{n_mariner} Microsoft-issued CVEs are tagged as Azure Linux (Mariner) packages."
     assert not tb["cve_number"].duplicated().any(), "Duplicate CVE IDs."

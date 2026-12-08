@@ -23,7 +23,7 @@ BREACH_TYPES = {
 
 
 def sanity_check_inputs(tb: Table) -> None:
-    # NOTE: One report had no breach type in December 2026; it is not counted as hacking.
+    # NOTE: One report in the snapshot downloaded in December 2026 had no breach type; it is not counted as hacking.
     n_missing = tb["type_of_breach"].isna().sum()
     assert n_missing < 10, f"{n_missing} reports have no breach type."
     types = set(tb["type_of_breach"].dropna().astype(str).str.split(", ").explode())
@@ -66,6 +66,10 @@ def run() -> None:
     tb = count_per_period(
         tb, id_column="name_of_covered_entity", column="hacking_breaches_reported", country="United States"
     )
+
+    # Drop the last month with any report: HHS posts reports weeks after they are submitted, so that month is
+    # usually only partly posted, and would show as a misleading dip.
+    tb = tb[tb["date"] < tb["date"].max()].reset_index(drop=True)
     sanity_check_outputs(tb)
 
     # Improve table format.

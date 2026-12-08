@@ -25,6 +25,6 @@ meta:
       name: "CVE Terms of Use"
       url: https://www.cve.org/Legal/TermsOfUse
 outs:
-  - md5: 67bafc667529e328f8344e6f7c09aa2b
-    size: 47844499
+  - md5: 6ea7778fe720989dcf8710db1faf2258
+    size: 47844492
     path: cve_records.csv

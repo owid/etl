@@ -35,7 +35,7 @@ def run() -> None:
 
     # Drop reports listed more than once: rows identical in every field except, at most, the free-text description
     # (one such copy says "This is a duplicate case and is being deleted"). Keep the copy with the longest description.
-    # NOTE: There were 4 such rows in December 2026; check that the number stays small.
+    # NOTE: The snapshot downloaded in December 2026 had 4 such rows; check that the number stays small.
     n_duplicates = tb.duplicated(subset=KEYS).sum()
     assert n_duplicates < 20, f"Unexpectedly many duplicate reports: {n_duplicates}."
     tb["_description_length"] = tb["web_description"].fillna("").str.len()

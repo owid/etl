@@ -22,7 +22,7 @@ tables:
         description_key: |-
           npm is the main public registry of reusable JavaScript code. Developers download packages from it to build websites and apps, so a malicious package can end up on many computers.
 
-          A package counts as malicious if installing or using it would compromise a computer, for example by stealing passwords or keys, and it breaks the registry’s rules or should be removed from it. Packages that are only spam or have misleading names don’t count as malicious, but the database allows reports of them, so some are included.
+          A package counts as malicious if installing or using it would compromise a computer, for example by stealing passwords or keys, and it breaks the registry’s rules or should be removed from it.
 
           Reports are collected in the OpenSSF Malicious Packages database, run by the Open Source Security Foundation. We only count packages that GitHub, which owns npm, published a malware warning (an “advisory”) about, because GitHub reports at a fairly even pace. Other sources sometimes report tens of thousands of packages at once, such as over 140,000 packages in November 2025, which would make the totals jump depending on when each source reports.
 

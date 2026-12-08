@@ -17,6 +17,9 @@ from etl.helpers import PathFinder
 
 paths = PathFinder(__file__)
 
+# Fields of each record's metadata block to keep, as named in the CVE JSON 5 format.
+FIELDS = ["cveId", "state", "assignerShortName", "dateReserved", "datePublished", "dateRejected", "dateUpdated"]
+
 # Latest release of the CVE List repository; its assets include the full archive of records.
 URL_RELEASE = "https://api.github.com/repos/CVEProject/cvelistV5/releases/latest"
 
@@ -52,21 +55,12 @@ def run(upload: bool = True) -> None:
                     if not (name.endswith(".json") and "/CVE-" in name):
                         continue
                     metadata = json.loads(inner.read(name))["cveMetadata"]
-                    records.append(
-                        {
-                            "cve_id": metadata["cveId"],
-                            "state": metadata["state"],
-                            "assigner_short_name": metadata.get("assignerShortName"),
-                            "date_reserved": metadata.get("dateReserved"),
-                            "date_published": metadata.get("datePublished"),
-                            "date_rejected": metadata.get("dateRejected"),
-                            "date_updated": metadata.get("dateUpdated"),
-                        }
-                    )
+                    # Keep the record's metadata fields under the source's own names.
+                    records.append({field: metadata.get(field) for field in FIELDS})
 
     # Sanity check: the list held over 440,000 records in December 2026, and records are never deleted.
     assert len(records) > 440_000, f"Unexpectedly few CVE records: {len(records)}."
-    df = pd.DataFrame(records).sort_values("cve_id").reset_index(drop=True)
+    df = pd.DataFrame(records).sort_values("cveId").reset_index(drop=True)
 
     # Save snapshot.
     snap.create_snapshot(data=df, upload=upload)
