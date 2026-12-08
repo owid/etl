@@ -27,6 +27,6 @@ meta:
       name: "Apache 2.0"
       url: https://github.com/ossf/malicious-packages/blob/main/LICENSE
 outs:
-  - md5: cb129e51679db4a4aed0e468d74b6337
-    size: 22967593
+  - md5: 89453ec96263132ed8fe51b27afeb384
+    size: 86288695
     path: malicious_npm_packages.csv

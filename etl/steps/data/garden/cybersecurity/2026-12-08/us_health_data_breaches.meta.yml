@@ -39,6 +39,9 @@ tables:
             chartTypes:
               - StackedBar
             hasMapTab: false
+            hideAnnotationFieldsInTitle:
+              entity: true
+              time: true
             addCountryMode: disabled
             selectedEntityNames:
               - United States
