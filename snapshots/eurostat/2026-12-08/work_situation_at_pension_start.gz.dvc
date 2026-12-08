@@ -7,7 +7,7 @@ meta:
     description: |-
       This data shows what people did in the first six months after they started receiving an old-age pension: whether they stopped working, continued working without changes, continued working with some changes (such as changing jobs, working fewer hours, or keeping only a second job), or were not working already. It covers people aged 50 to 74 who receive an old-age pension, whether statutory, occupational, or personal.
 
-      The data comes from the "Pensions and labour market participation" module of the EU Labour Force Survey (EU-LFS), carried out in 2023 in the EU countries, Iceland, Norway, and Switzerland. Eurostat repeats the module every eight years. It publishes the shares by sex and age group, for each country, the EU, and the euro area, and flags estimates of low reliability.
+      The data comes from the “Pensions and labour market participation” module of the EU Labour Force Survey (EU-LFS), carried out in 2023 in the EU countries, Iceland, Norway, and Switzerland. Eurostat repeats the module every eight years. It publishes the shares by sex and age group, for each country, the EU, and the euro area, and flags estimates of low reliability.
     # NOTE: date_published is the "last data update" of lfso_23pens06 (the `updated` field of the JSON-stat API, https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/lfso_23pens06?format=JSON&lang=EN). The module ran in 2023 and is repeated every eight years (next in 2031).
     date_published: "2026-09-10"
 
