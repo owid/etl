@@ -432,6 +432,13 @@ The versions get published together, so they should differ only where the templa
 frame, tick count, which footer rows exist. Two different explanatory devices reads as two
 different charts.
 
+**Adding the mobile frame to a step planned desktop-only** is a second `LAYOUTS` entry, not a
+resize: `mobile-square` for one compact panel, `mobile` (540×824) for stacked panels, rankings and
+long lists. Take the entry's slot numbers from a throwaway scaffold of the pair
+(`new_sketch.py --template horizontal --template mobile --out-root <scratch dir>`), never `--force`
+on the real sketch, which overwrites `sketch.py`. Then make `build()` handle the narrower host,
+per the traps below, and render `<short>_mobile`.
+
 When a device does not fit inside a narrow mobile panel, **move it rather than substitute it**: the
 header row spans the full content width, which is more than twice a side-by-side panel's width, and
 a wide-and-short block fits there comfortably. Give it its own frameless axes
