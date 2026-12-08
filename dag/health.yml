@@ -416,6 +416,12 @@ steps:
     - snapshot://ncd_risc/2026-12-04/blood_pressure.csv
     - snapshot://ncd_risc/2026-12-04/hypertension.csv
     - snapshot://ncd_risc/2026-12-04/cholesterol.csv
+    - snapshot://ncd_risc/2026-12-04/bmi_adults_world.csv
+    - snapshot://ncd_risc/2026-12-04/height_children_and_adolescents_world.csv
+    - snapshot://ncd_risc/2026-12-04/diabetes_world.csv
+    - snapshot://ncd_risc/2026-12-04/blood_pressure_world.csv
+    - snapshot://ncd_risc/2026-12-04/hypertension_world.csv
+    - snapshot://ncd_risc/2026-12-04/cholesterol_world.csv
   data://garden/ncd_risc/2026-12-04/ncd_risc:
     - data://meadow/ncd_risc/2026-12-04/ncd_risc
   data://grapher/ncd_risc/2026-12-04/ncd_risc:

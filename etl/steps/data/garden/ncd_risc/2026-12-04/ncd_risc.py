@@ -3,6 +3,7 @@
 import json
 
 from owid.catalog import Table
+from owid.catalog import processing as pr
 
 from etl.helpers import PathFinder
 
@@ -87,6 +88,10 @@ def run() -> None:
         #
         # Process data.
         #
+        # Add the global estimates, where NCD-RisC publishes them in the same form as the country estimates.
+        if f"{table_name}_world" in ds_meadow.table_names:
+            tb = add_world(tb, tb_world=ds_meadow.read(f"{table_name}_world"), table_name=table_name)
+
         # Keep the central estimates, with readable names.
         keys = ["country", "year", "sex"] + (["age"] if table_name == "height_children_and_adolescents" else [])
         tb = tb.rename(columns={"age_group": "age", **columns}, errors="ignore")[keys + list(columns.values())]
@@ -97,6 +102,10 @@ def run() -> None:
         # Harmonize country names. Each table uses only some of the spellings in the mapping, so unused entries are expected.
         tb = paths.regions.harmonize_names(tb, warn_on_unused_countries=False)
         assert set(tb["country"]) <= set(countries.values()), f"{table_name}: some countries weren't harmonized."
+        if f"{table_name}_world" in ds_meadow.table_names:
+            assert tb["country"].nunique() == N_COUNTRIES + 1, (
+                f"{table_name}: expected {N_COUNTRIES} countries and World."
+            )
 
         # The source gives shares as fractions: convert them to percentages.
         for column in [c for c in tb.columns if c.startswith("share_")]:
@@ -113,6 +122,20 @@ def run() -> None:
     #
     ds_garden = paths.create_dataset(tables=tables, default_metadata=ds_meadow.metadata)
     ds_garden.save()
+
+
+def add_world(tb: Table, tb_world: Table, table_name: str) -> Table:
+    """Append the global rows to the country table, keeping a single origin per column."""
+    assert set(tb_world["country"].astype(str)) <= {"World", "Global"}, (
+        f"{table_name}: unexpected entities in the world file."
+    )
+    assert set(tb_world["year"]) == set(tb["year"]), f"{table_name}: the world file covers different years."
+    origins = {column: tb[column].metadata.origins for column in COLUMNS[table_name]}
+    tb = pr.concat([tb, tb_world], ignore_index=True)
+    # Both files come from the same paper, so keep only the country file's origin, to avoid citing the paper twice.
+    for column, column_origins in origins.items():
+        tb[column].metadata.origins = column_origins
+    return tb
 
 
 def add_adult_weight_groups(tb: Table) -> Table:

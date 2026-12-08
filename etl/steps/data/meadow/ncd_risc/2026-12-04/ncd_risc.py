@@ -13,10 +13,18 @@ CSV_SNAPSHOTS = [
     "blood_pressure.csv",
     "hypertension.csv",
     "cholesterol.csv",
+    # Global estimates, in the same format as the country files.
+    "bmi_adults_world.csv",
+    "diabetes_world.csv",
+    "blood_pressure_world.csv",
+    "hypertension_world.csv",
+    "cholesterol_world.csv",
 ]
 # Height comes as a zip holding a single CSV, by single year of age (5 to 19).
 HEIGHT_SNAPSHOT = "height_children_and_adolescents.zip"
 HEIGHT_FILE = "NCD_RisC_Lancet_2020_height_child_adolescent_country.csv"
+# Global height estimates, by single year of age. This file has no country column.
+HEIGHT_WORLD_SNAPSHOT = "height_children_and_adolescents_world.csv"
 
 
 def run() -> None:
@@ -35,6 +43,12 @@ def run() -> None:
     with snap.extracted() as archive:
         tb = archive.read(HEIGHT_FILE)
     tb = tb.rename(columns={"Country": "country"}, errors="raise")
+    tables.append(format_table(tb, keys=["country", "year", "sex", "age_group"], short_name=snap.metadata.short_name))
+
+    snap = paths.load_snapshot(HEIGHT_WORLD_SNAPSHOT)
+    tb = snap.read_csv()
+    # Name the entity, so the table has the same keys as the country table.
+    tb["country"] = "World"
     tables.append(format_table(tb, keys=["country", "year", "sex", "age_group"], short_name=snap.metadata.short_name))
 
     #
