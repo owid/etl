@@ -1,0 +1,32 @@
+# Learn more at:
+# http://docs.owid.io/projects/etl/architecture/metadata/reference/
+meta:
+  origin:
+    # Data product / Snapshot
+    title: "CVE List"
+    description: |-
+      The CVE List is the catalog of publicly disclosed cybersecurity vulnerabilities kept by the CVE Program. Each record has a unique identifier (a CVE ID, such as CVE-2024-3094), a short description of the flaw, and at least one public reference.
+
+      Records are created by CVE Numbering Authorities (CNAs): software companies, security firms, research groups, and other organizations that the CVE Program authorizes to assign IDs. A record is "published" once its details are made public. It is "rejected" if it turns out to be a duplicate or not a real vulnerability, and rejected IDs stay on the list.
+
+      This snapshot keeps one row per record, with its ID, state, the organization that assigned it, and the dates it was reserved, published, rejected, and last updated.
+    date_published: "2026-12-08"
+
+    # Citation
+    producer: "CVE Program"
+    citation_full: |-
+      CVE Program. CVE List (cvelistV5). Copyright The MITRE Corporation. https://github.com/CVEProject/cvelistV5
+    attribution_short: "CVE Program"
+
+    # Files
+    url_main: https://www.cve.org/Downloads
+    date_accessed: 2026-12-08
+
+    # License
+    license:
+      name: "CVE Terms of Use"
+      url: https://www.cve.org/Legal/TermsOfUse
+outs:
+  - md5: 67bafc667529e328f8344e6f7c09aa2b
+    size: 47844499
+    path: cve_records.csv

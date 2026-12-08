@@ -1,0 +1,48 @@
+definitions:
+  common:
+    processing_level: major
+    presentation:
+      topic_tags:
+        - Internet
+      attribution_short: ICO
+
+dataset:
+  update_period_days: 90
+  owners:
+    - Edouard Mathieu
+
+tables:
+  uk_data_security_incidents:
+    variables:
+      cyber_incidents_reported:
+        title: Number of cyber incidents reported to the UK data protection regulator
+        unit: incidents
+        short_unit: ""
+        description_short: Number of personal data breaches caused by cyber incidents, such as ransomware, phishing, or hacking, that UK organizations reported each quarter to the Information Commissioner's Office.
+        description_key: |-
+          UK organizations must report a breach of personal data to the Information Commissioner's Office (ICO), the UK's data protection regulator, within 72 hours of finding it, unless it is unlikely to put people at risk.
+
+          The ICO sorts reports into cyber and non-cyber incidents. Cyber incidents include ransomware, phishing, malware, unauthorized access, and attacks that overwhelm a system to take it offline. Non-cyber incidents, such as data sent to the wrong person or lost paperwork, make up most reports and are not counted here.
+
+          The ICO notes that its split between cyber and non-cyber incidents is under review and should be used with caution.
+
+          The data only includes breaches that organizations found and reported. It counts reports, not how many people were affected.
+        description_processing: |-
+          The ICO lists each breach report several times, once for each type of data and of person affected; we counted each report once. We kept cyber incidents and counted them by the quarter the ICO received them.
+        presentation:
+          title_public: Number of cyber incidents reported to the UK data protection regulator
+          grapher_config:
+            title: Cyber incidents reported to the UK's data protection regulator
+            subtitle: Number of personal data breaches caused by ransomware, phishing, hacking, and other cyber incidents that UK organizations reported each quarter to the Information Commissioner's Office.
+            chartTypes:
+              - StackedBar
+            hasMapTab: false
+            addCountryMode: disabled
+            selectedEntityNames:
+              - United Kingdom
+        display:
+          name: Cyber incidents reported
+          numDecimalPlaces: 0
+          tolerance: 0
+          timeInterval: quarter
+          color: "#c05917"

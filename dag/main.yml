@@ -629,6 +629,7 @@ steps:
       - snapshot://un/2026-07-31/un_sdg_dimension.json
       - snapshot://un/2026-07-31/un_sdg_unit.csv
 include:
+  - dag/cybersecurity.yml
   - dag/open_numbers.yml
   - dag/faostat.yml
   - dag/energy.yml
