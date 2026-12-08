@@ -245,6 +245,7 @@ tables:
         description_short: |-
           Identifies the fine-grained extent of free and fair elections, political pluralism and participation, and a functioning government. Higher scores indicate more rights.
         description_processing: *description_processing_averages
+        processing_level: major
 
         presentation:
           grapher_config:
