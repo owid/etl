@@ -44,6 +44,9 @@ steps:
     - data://grapher/ilo/2026-12-04/world_social_protection_report
   viz://chart/ilo/latest/public_spending_on_social_protection:
     - data://grapher/ilo/2026-12-04/world_social_protection_report
+  # Labor force participation of people aged 65 and over (ILO modeled estimates), for the pensions topic page.
+  viz://chart/ilo/latest/labor_force_participation_rate_ages_65_and_over:
+    - data://grapher/un/2026-02-03/ilostat
 
   # Social expenditure OMM
   data://grapher/social_expenditure/2025-03-07/social_expenditure_omm:
