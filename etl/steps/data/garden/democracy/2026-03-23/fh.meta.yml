@@ -286,6 +286,7 @@ tables:
         description_short: |-
           The variable identifies the fine-grained extent of freedom of expression and association, the rule of law, and personal autonomy. Higher scores indicate more liberties.
         description_processing: *description_processing_averages
+        processing_level: major
 
         presentation:
           grapher_config:
