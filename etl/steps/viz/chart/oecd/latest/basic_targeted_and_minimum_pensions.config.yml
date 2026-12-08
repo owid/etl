@@ -72,7 +72,7 @@ definitions:
   def_key_definition: &key_definition 'The OECD calls first-tier benefits the parts of a pension system that give older people a first layer of protection, whatever they earned while working. There are four kinds. Two are non-contributory, so people don’t need to have paid contributions to get them: residence-based basic pensions and targeted pensions. The other two are contributory, so they only go to people who paid contributions into a pension scheme while they worked, usually a share of their earnings paid by them or their employer: contribution-based basic pensions and minimum contributory pensions.'
   def_key_residence_based_basic: &key_residence_based_basic Residence-based basic pensions go to people who have lived in the country. The amount can depend on how many years they lived there, but not on what they earned.
   def_key_targeted: &key_targeted Targeted pensions go to people who meet residence conditions. The amount depends on their income from other sources, and sometimes their assets.
-  def_key_contribution_based_basic: &key_contribution_based_basic The amount of a contribution-based basic pension can depend on how many years people contributed, but not on how much they paid.
+  def_key_contribution_based_basic: &key_contribution_based_basic Contribution-based basic pensions only go to people who paid contributions while they worked. The amount can depend on how many years they contributed, but not on what they earned.
   def_key_minimum_contributory: &key_minimum_contributory Minimum contributory pensions set a minimum for the pension that people get from one contributory scheme, or from all schemes together. In most countries, they only take other pensions into account, not other income.
   def_key_benefit_level: &key_benefit_level 'Benefit levels are for a single person, as a share of the economy-wide gross average wage, not of the person’s own earnings. Couples don’t always get twice this amount: targeted pensions usually look at the income of the household as a whole and pay a couple less than two single pensions, while with minimum contributory pensions each partner can get their own.'
   def_key_recipients: &key_recipients Recipients are shown as a share of people aged 65 and older. The share can be above 100%, because some recipients are younger than 65 or live abroad. Countries count recipients differently, for example per couple or per household, so comparisons between countries are approximate.
@@ -163,7 +163,7 @@ dimensions:
         description: Paid to people with little income from other sources
       - slug: contribution_based_basic
         name: Contribution-based basic pension
-        description: Depends on how many years people contributed, but not on how much they paid
+        description: Paid to people who contributed while they worked, whatever they earned
       - slug: minimum_contributory
         name: Minimum contributory pension
         description: A minimum for the pension that people get from contributory schemes

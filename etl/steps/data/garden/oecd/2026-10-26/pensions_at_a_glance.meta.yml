@@ -516,7 +516,7 @@ definitions:
     <%- elif benefit_type == "Targeted pension" %>
     Targeted pensions go to people who meet residence conditions. The amount depends on their income from other sources, and sometimes their assets.
     <%- elif benefit_type == "Contribution-based basic pension" %>
-    The amount of a contribution-based basic pension can depend on how many years people contributed, but not on how much they paid.
+    Contribution-based basic pensions only go to people who paid contributions while they worked. The amount can depend on how many years they contributed, but not on what they earned.
     <%- elif benefit_type == "Minimum contributory pension" %>
     Minimum contributory pensions set a minimum for the pension that people get from one contributory scheme, or from all schemes together. In most countries, they only take other pensions into account, not other income.
     <%- endif +%>
