@@ -46,10 +46,10 @@ tables:
             selectedEntityNames:
               - United States
             selectedEntityColors:
-              United States: "#9a5129"
+              United States: "#578145"
         display:
           name: Hacking breaches reported
           numDecimalPlaces: 0
           tolerance: 0
           timeInterval: month
-          color: "#9a5129"
+          color: "#578145"
