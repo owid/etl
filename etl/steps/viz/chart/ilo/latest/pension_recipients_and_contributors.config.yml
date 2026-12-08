@@ -25,6 +25,27 @@ default_dimensions:
   sex: both
 
 definitions:
+  # The ILO only gives China's share of older people receiving a pension for both sexes, not for men and women, so the
+  # views of pension recipients by sex leave it out of the default selection.
+  def_selection_recipients_by_sex: &selection_recipients_by_sex
+    - World
+    - High-income countries
+    - Upper-middle-income countries
+    - Lower-middle-income countries
+    - Low-income countries
+    - Germany
+    - Brazil
+    - India
+    - Nigeria
+  # Men vs. women: one dot per sex, joined by a plain line (the two have no order), sorted by women's value.
+  def_config_men_vs_women: &config_men_vs_women
+    hasMapTab: false
+    tab: chart
+    chartTypes: ["Dumbbell"]
+    dumbbell:
+      connectorStyle: line
+    sortBy: endValue
+    sortOrder: desc
   common_views:
     - config:
         hasMapTab: true
@@ -76,10 +97,14 @@ views:
     indicators:
       y:
         - catalogPath: pensions#share_receiving_contributory_pension__sex_men
+    config:
+      selectedEntityNames: *selection_recipients_by_sex
   - dimensions: {measure: contributory, sex: women}
     indicators:
       y:
         - catalogPath: pensions#share_receiving_contributory_pension__sex_women
+    config:
+      selectedEntityNames: *selection_recipients_by_sex
   - dimensions: {measure: tax_financed, sex: both}
     indicators:
       y:
@@ -88,10 +113,14 @@ views:
     indicators:
       y:
         - catalogPath: pensions#share_receiving_tax_financed_pension__sex_men
+    config:
+      selectedEntityNames: *selection_recipients_by_sex
   - dimensions: {measure: tax_financed, sex: women}
     indicators:
       y:
         - catalogPath: pensions#share_receiving_tax_financed_pension__sex_women
+    config:
+      selectedEntityNames: *selection_recipients_by_sex
   - dimensions: {measure: labor_force, sex: both}
     indicators:
       y:
@@ -117,7 +146,7 @@ views:
       y:
         - catalogPath: pensions#share_of_working_age_population_contributing_to_pension__sex_women
 
-  # Men vs. women: one dot per sex, joined by a plain line (the two have no order), sorted by women's value.
+  # Men vs. women.
   - dimensions: {measure: contributory, sex: men_vs_women}
     indicators:
       y:
@@ -125,14 +154,9 @@ views:
           display: {name: Men}
         - catalogPath: pensions#share_receiving_contributory_pension__sex_women
           display: {name: Women}
-    config: &config_men_vs_women
-      hasMapTab: false
-      tab: chart
-      chartTypes: ["Dumbbell"]
-      dumbbell:
-        connectorStyle: line
-      sortBy: endValue
-      sortOrder: desc
+    config:
+      <<: *config_men_vs_women
+      selectedEntityNames: *selection_recipients_by_sex
       title: Share of older men and women receiving a contributory pension
       subtitle: &subtitle_contributory Share of men and of women above the statutory retirement age who receive an old-age pension from a contributory scheme, such as social insurance.
     metadata:
@@ -146,6 +170,7 @@ views:
           display: {name: Women}
     config:
       <<: *config_men_vs_women
+      selectedEntityNames: *selection_recipients_by_sex
       title: Share of older men and women receiving a tax-financed pension
       subtitle: &subtitle_tax_financed Share of men and of women above the statutory retirement age who receive an old-age pension paid from general taxes, which doesn’t depend on having paid contributions.
     metadata:
