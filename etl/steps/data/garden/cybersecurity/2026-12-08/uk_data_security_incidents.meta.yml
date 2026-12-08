@@ -41,6 +41,8 @@ tables:
             addCountryMode: disabled
             selectedEntityNames:
               - United Kingdom
+            selectedEntityColors:
+              United Kingdom: "#c05917"
         display:
           name: Cyber incidents reported
           numDecimalPlaces: 0

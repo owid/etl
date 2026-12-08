@@ -41,6 +41,8 @@ tables:
             addCountryMode: disabled
             selectedEntityNames:
               - World
+            selectedEntityColors:
+              World: "#00847e"
         display:
           name: Malicious packages reported
           numDecimalPlaces: 0

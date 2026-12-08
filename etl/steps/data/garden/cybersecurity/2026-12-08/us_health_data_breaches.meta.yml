@@ -45,6 +45,8 @@ tables:
             addCountryMode: disabled
             selectedEntityNames:
               - United States
+            selectedEntityColors:
+              United States: "#9a5129"
         display:
           name: Hacking breaches reported
           numDecimalPlaces: 0

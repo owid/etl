@@ -43,6 +43,8 @@ tables:
             addCountryMode: disabled
             selectedEntityNames:
               - World
+            selectedEntityColors:
+              World: "#6d3e91"
         display:
           name: Published vulnerabilities
           numDecimalPlaces: 0

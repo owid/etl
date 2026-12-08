@@ -41,6 +41,8 @@ tables:
             addCountryMode: disabled
             selectedEntityNames:
               - World
+            selectedEntityColors:
+              World: "#4c6a9c"
         display:
           name: Vulnerabilities fixed
           numDecimalPlaces: 0
