@@ -73,6 +73,13 @@ CAREER_BREAKS = {
 CAREER_BREAKS_YEAR = 2024
 SELF_EMPLOYED_YEAR = 2024
 
+# Year of the benefit levels and recipients of Table 3.2 (the spreadsheet only states it for the benefit levels).
+# NOTE: Update it with the new edition of the report.
+FIRST_TIER_BENEFITS_YEAR = 2024
+# Kinds of first-tier benefit, in the order of the columns of Table 3.2 (in each half: four benefit values, then four
+# recipient shares).
+FIRST_TIER_BENEFITS = ["Residence-based basic", "Targeted", "Contribution-based basic", "Minimum contributory"]
+
 
 def run() -> None:
     #
@@ -87,6 +94,7 @@ def run() -> None:
     snap_contributions = paths.load_snapshot("pensions_at_a_glance_contribution_rates.xlsx")
     snaps_breaks = {name: paths.load_snapshot(f"pensions_at_a_glance_{name}.xlsx") for name in CAREER_BREAKS}
     snap_self_employed = paths.load_snapshot("pensions_at_a_glance_self_employed_pensions.xlsx")
+    snap_first_tier = paths.load_snapshot("pensions_at_a_glance_first_tier_benefits.xlsx")
 
     # Load data from snapshots.
     tb = snap.read()
@@ -100,6 +108,7 @@ def run() -> None:
         ignore_index=True,
     )
     tb_self_employed = read_self_employed_pensions(snap=snap_self_employed)
+    tb_first_tier = read_first_tier_benefits(snap=snap_first_tier)
 
     #
     # Process data.
@@ -123,6 +132,7 @@ def run() -> None:
         tb_contributions.format(["country", "year"], short_name="contribution_rates"),
         tb_breaks.format(["country", "year", "career_break", "earnings"], short_name="career_breaks"),
         tb_self_employed.format(["country", "year"], short_name="self_employed_pensions"),
+        tb_first_tier.format(["country", "year", "benefit_type"], short_name="first_tier_benefits"),
     ]
 
     #
@@ -370,3 +380,57 @@ def read_self_employed_pensions(snap: Snapshot) -> Table:
     tb = tb.astype({"relative_pension_of_self_employed": float})
 
     return tb
+
+
+def read_first_tier_benefits(snap: Snapshot) -> Table:
+    """Read the benefit values and recipients of first-tier benefits from Table 3.2.
+
+    The table has two halves side by side, each with a country column, four benefit values (% of the gross average
+    wage) and four recipient shares (% of the population aged 65 and older). A cell with a space means the country has
+    no benefit of that kind, and an empty cell (only for the non-OECD G20 countries' recipients) means the data isn't
+    available; both become missing values.
+    """
+    tb_raw = snap.read_excel(sheet_name="t3-2", header=None)
+    header_rows = [
+        i for i in range(len(tb_raw)) if tb_raw.iloc[i].astype(str).str.strip().eq("Residence-based basic").any()
+    ]
+    assert len(header_rows) == 1, "Unexpected layout of the Table 3.2 sheet."
+    header = [str(value).strip() for value in tb_raw.iloc[header_rows[0]]]
+    n = len(FIRST_TIER_BENEFITS)
+    for start in [1, 10]:
+        assert header[start : start + 2 * n] == FIRST_TIER_BENEFITS * 2, f"Unexpected columns of Table 3.2: {header}"
+
+    rows = []
+    for _, row in tb_raw.iloc[header_rows[0] + 1 :].iterrows():
+        for start in [0, 9]:
+            country = row[start]
+            if not isinstance(country, str) or not country.strip() or country.startswith(("Note", "Source")):
+                continue
+            for i, benefit in enumerate(FIRST_TIER_BENEFITS):
+                value = parse_first_tier_value(row[start + 1 + i])
+                recipients = parse_first_tier_value(row[start + 1 + n + i])
+                if value is None and recipients is None:
+                    continue
+                rows.append(
+                    {
+                        "country": country.strip(),
+                        "year": FIRST_TIER_BENEFITS_YEAR,
+                        "benefit_type": benefit,
+                        "benefit_value": value,
+                        "recipients": recipients,
+                    }
+                )
+    tb = snap.read_from_records(rows)
+    tb = tb.astype({"benefit_value": float, "recipients": float})
+
+    return tb
+
+
+def parse_first_tier_value(value) -> float | None:
+    """Turn a cell of Table 3.2 into a number, or None when it is blank (a space) or empty."""
+    if isinstance(value, str):
+        assert value.strip() in ("", "."), f"Unexpected text in Table 3.2: {value!r}"
+        return None
+    if value is None or value != value:
+        return None
+    return float(value)

@@ -48,6 +48,7 @@ steps:
         - snapshot://oecd/2026-10-26/pensions_at_a_glance_childcare_break_5_years.xlsx
         - snapshot://oecd/2026-10-26/pensions_at_a_glance_childcare_break_10_years.xlsx
         - snapshot://oecd/2026-10-26/pensions_at_a_glance_self_employed_pensions.xlsx
+        - snapshot://oecd/2026-10-26/pensions_at_a_glance_first_tier_benefits.xlsx
   # OECD Pensions at a Glance multidims, authored in ETL.
   viz://chart/oecd/latest/labor_market_exit_age:
     - data://grapher/oecd/2026-10-26/pensions_at_a_glance

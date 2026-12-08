@@ -102,6 +102,25 @@ QUASI_MANDATORY_COUNTRIES = {"Denmark", "Netherlands", "Sweden", "United Kingdom
 # Countries in Table 4.2 that are not OECD members, so they don't count in the OECD average.
 TABLE_4_2_NON_OECD = {"Argentina", "Brazil", "China", "India", "Indonesia", "Saudi Arabia", "South Africa"}
 
+# Labels of the kinds of first-tier benefit in Table 3.2.
+FIRST_TIER_BENEFIT_LABELS = {
+    "Residence-based basic": "Residence-based basic pension",
+    "Targeted": "Targeted pension",
+    "Contribution-based basic": "Contribution-based basic pension",
+    "Minimum contributory": "Minimum contributory pension",
+}
+# What the report says about Table 3.2 for OECD countries (pp. 148-149): the number of countries with each kind of
+# benefit, and the average benefit among them (for targeted pensions, the average across all 38 members, counting
+# those without a targeted benefit as 0). The text rounds them, and gives slightly different values in its key results
+# and in the body (e.g. 20% and 21% for residence-based basic pensions), so the check allows 1.5 points.
+# NOTE: Update these with the new edition of the report.
+FIRST_TIER_BENEFIT_EXPECTED = {
+    "Residence-based basic": (9, 20.5),
+    "Contribution-based basic": (9, 14),
+    "Minimum contributory": (19, 25),
+}
+FIRST_TIER_TARGETED_AVERAGE = 16.5
+
 # Countries where Table 4.2's total with voluntary schemes is less than the total of mandatory schemes plus the
 # voluntary pension, because the voluntary pension reduces public benefits (e.g. means-tested ones). In South Africa
 # the total equals the voluntary pension alone, and in Mexico it equals the mandatory total for low and average earners.
@@ -252,6 +271,7 @@ def run() -> None:
     tb_contributions = ds_meadow.read("contribution_rates")
     tb_breaks = ds_meadow.read("career_breaks")
     tb_self_employed = ds_meadow.read("self_employed_pensions")
+    tb_first_tier = ds_meadow.read("first_tier_benefits")
 
     # Check that the source has the expected measures and dimensions.
     sanity_check_inputs(tb=tb)
@@ -280,6 +300,7 @@ def run() -> None:
     tb_contributions = paths.regions.harmonize_names(tb_contributions)
     tb_breaks = paths.regions.harmonize_names(tb_breaks)
     tb_self_employed = paths.regions.harmonize_names(tb_self_employed)
+    tb_first_tier = paths.regions.harmonize_names(tb_first_tier)
 
     # Drop known errors in the source data (missing values published as zeros).
     tb = paths.apply_corrections(tb)
@@ -325,6 +346,10 @@ def run() -> None:
     )
     sanity_check_oecd_averages(tb_self_employed, ["relative_pension_of_self_employed"], ["year"], non_members=set())
 
+    # Check Table 3.2 against what the report says about it, and label its kinds of benefit.
+    sanity_check_first_tier_benefits(tb=tb_first_tier)
+    tb_first_tier["benefit_type"] = tb_first_tier["benefit_type"].map(FIRST_TIER_BENEFIT_LABELS)
+
     # Assign the gender pension gap to the years it actually refers to.
     tb_gender_gap = assign_gender_pension_gap_years(tb=tb_gender_gap)
 
@@ -347,6 +372,9 @@ def run() -> None:
         ["country", "year", "career_break"], short_name="career_breaks_retirement_age"
     )
     tables["self_employed_pensions"] = tb_self_employed.format(["country", "year"], short_name="self_employed_pensions")
+    tables["first_tier_benefits"] = tb_first_tier.format(
+        ["country", "year", "benefit_type"], short_name="first_tier_benefits"
+    )
 
     sanity_check_outputs(tables=tables)
 
@@ -672,6 +700,23 @@ def clean_career_breaks(tb: Table) -> tuple[Table, Table]:
     return tb, tb_ages
 
 
+def sanity_check_first_tier_benefits(tb: Table) -> None:
+    """Check Table 3.2 against the number of OECD countries with each kind of benefit and their average benefit, as
+    given in the report's text, which would fail if the reader picked the wrong columns."""
+    assert set(tb["benefit_type"]) == set(FIRST_TIER_BENEFIT_LABELS), f"Unexpected benefits: {set(tb['benefit_type'])}"
+    assert not tb.duplicated(subset=["country", "year", "benefit_type"]).any(), "Duplicate rows in Table 3.2."
+    tb_members = tb[~tb["country"].isin(TABLE_4_2_NON_OECD)]
+    assert tb_members["country"].nunique() == 38, (
+        f"Expected 38 OECD countries, found {tb_members['country'].nunique()}."
+    )
+    values = tb_members.dropna(subset=["benefit_value"]).groupby("benefit_type")["benefit_value"]
+    for benefit, (n_countries, average) in FIRST_TIER_BENEFIT_EXPECTED.items():
+        assert values.count()[benefit] == n_countries, f"{benefit}: {values.count()[benefit]} OECD countries."
+        assert abs(values.mean()[benefit] - average) < 1.5, f"{benefit}: average of {values.mean()[benefit]:.1f}."
+    targeted = values.sum()["Targeted"] / 38
+    assert abs(targeted - FIRST_TIER_TARGETED_AVERAGE) < 1.5, f"Targeted: average of {targeted:.1f} across members."
+
+
 def sanity_check_oecd_averages(tb: Table, columns: list[str], dimensions: list[str], non_members: set[str]) -> None:
     """Check that the OECD average of each indicator is the simple average of the OECD members in the table."""
     is_oecd = tb["country"] == "OECD countries"
@@ -781,6 +826,9 @@ def sanity_check_outputs(tables: dict[str, Table]) -> None:
         ("career_breaks", "change_in_pension_entitlements"): (-50, 5),
         ("career_breaks_retirement_age", "increase_in_retirement_age"): (0, 10),
         ("self_employed_pensions", "relative_pension_of_self_employed"): (0, 150),
+        ("first_tier_benefits", "benefit_value"): (0, 60),
+        # Recipient shares can exceed 100%, since some recipients are younger than 65 or live abroad.
+        ("first_tier_benefits", "recipients"): (0, 120),
     }
     for (name, column), (low, high) in bounds.items():
         values = tables[name][column].dropna()

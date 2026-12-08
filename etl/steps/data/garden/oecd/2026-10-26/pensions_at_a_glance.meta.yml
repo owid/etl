@@ -492,6 +492,41 @@ definitions:
     Values above 100% can happen where the pensions of the self-employed are based on their income before contributions are deducted.
   note_self_employed_pensions: These are estimates for people who start working in 2024 and work without interruption until they can retire on a full pension. They are based on pension rules that each country has already passed into law.
 
+  #
+  # Text for the indicators in the first_tier_benefits table.
+  #
+  # NOTE: Update the year of the benefit levels and recipients (2024) with the new edition.
+  description_short_first_tier_benefit_value: |-
+    <% if benefit_type == "Residence-based basic pension" %>
+    Residence-based basic pension for a single person who started receiving it in 2024, as a share of the gross average wage.
+    <%- elif benefit_type == "Targeted pension" %>
+    Targeted pension for a single person with no other income who started receiving it in 2024, as a share of the gross average wage.
+    <%- elif benefit_type == "Contribution-based basic pension" %>
+    Contribution-based basic pension for a single person with a full contribution record who started receiving it in 2024, as a share of the gross average wage.
+    <%- elif benefit_type == "Minimum contributory pension" %>
+    Minimum contributory pension for a single person who started receiving it in 2024, as a share of the gross average wage.
+    <%- endif %>
+  description_short_first_tier_recipients: |-
+    Share of people aged 65 and older who receive a <<benefit_type.lower()>>, in 2024.
+  description_key_first_tier_definition: |-
+    The OECD calls first-tier benefits the parts of a pension system that give older people a first layer of protection, whatever they earned while working. There are four kinds. Two are non-contributory, so people don't need to have paid contributions to get them: residence-based basic pensions and targeted pensions. The other two are contributory, so they only go to people who paid contributions into a pension scheme while they worked, usually a share of their earnings paid by them or their employer: contribution-based basic pensions and minimum contributory pensions.
+  description_key_first_tier_type: |-
+    <% if benefit_type == "Residence-based basic pension" %>
+    Residence-based basic pensions go to people who have lived in the country. The amount can depend on how many years they lived there, but not on what they earned.
+    <%- elif benefit_type == "Targeted pension" %>
+    Targeted pensions go to people who meet residence conditions. The amount depends on their income from other sources, and sometimes their assets.
+    <%- elif benefit_type == "Contribution-based basic pension" %>
+    The amount of a contribution-based basic pension can depend on how many years people contributed, but not on how much they paid.
+    <%- elif benefit_type == "Minimum contributory pension" %>
+    Minimum contributory pensions set a minimum for the pension that people get from one contributory scheme, or from all schemes together. In most countries, they only take other pensions into account, not other income.
+    <%- endif +%>
+  description_key_first_tier_value: |-
+    Benefit levels are for a single person, as a share of the economy-wide gross average wage, not of the person's own earnings. Couples don't always get twice this amount: targeted pensions usually look at the income of the household as a whole and pay a couple less than two single pensions, while with minimum contributory pensions each partner can get their own.
+  description_key_first_tier_combination: |-
+    Many countries have more than one of these benefits. In some, people can receive several of them at once; in others, one replaces another.
+  description_key_first_tier_recipients: |-
+    Recipients are shown as a share of people aged 65 and older. The share can be above 100%, because some recipients are younger than 65 or live abroad. Countries count recipients differently, for example per couple or per household, so comparisons between countries are approximate.
+
 
 # Learn more about the available fields:
 # http://docs.owid.io/projects/etl/architecture/metadata/reference/
@@ -1397,3 +1432,51 @@ tables:
           grapher_config:
             title: Pensions of self-employed workers as a share of employees' pensions
             note: '{definitions.note_self_employed_pensions}'
+
+  first_tier_benefits:
+    common:
+      presentation:
+        topic_tags:
+          - Government Spending
+          - Poverty
+      display:
+        name: <<benefit_type>>
+        numDecimalPlaces: 1
+        tolerance: 0
+    variables:
+      benefit_value:
+        title: Level of first-tier pension benefits (<<benefit_type.lower()>>)
+        unit: "% of the gross average wage"
+        short_unit: "%"
+        description_short: |-
+          {definitions.description_short_first_tier_benefit_value}
+        description_key: |-
+          {definitions.description_key_first_tier_definition}
+
+          {definitions.description_key_first_tier_type}
+
+          {definitions.description_key_first_tier_value}
+
+          {definitions.description_key_first_tier_combination}
+        presentation:
+          title_public: <<benefit_type>> as a share of the average wage
+          grapher_config:
+            title: <<benefit_type>> as a share of the average wage
+      recipients:
+        title: Share of people aged 65 and older receiving first-tier pension benefits (<<benefit_type.lower()>>)
+        unit: "% of people aged 65 and older"
+        short_unit: "%"
+        description_short: |-
+          {definitions.description_short_first_tier_recipients}
+        description_key: |-
+          {definitions.description_key_first_tier_definition}
+
+          {definitions.description_key_first_tier_type}
+
+          {definitions.description_key_first_tier_recipients}
+
+          {definitions.description_key_first_tier_combination}
+        presentation:
+          title_public: Share of older people receiving a <<benefit_type.lower()>>
+          grapher_config:
+            title: Share of older people receiving a <<benefit_type.lower()>>
