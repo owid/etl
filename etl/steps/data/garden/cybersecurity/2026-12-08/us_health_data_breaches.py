@@ -60,6 +60,7 @@ def run() -> None:
 
     # Date each report by the day it was submitted to HHS.
     tb["date"] = pd.to_datetime(tb["breach_submission_date"], format="%m/%d/%Y")
+    tb["date"] = tb["date"].copy_metadata(tb["breach_submission_date"])
 
     # Count reports submitted each month.
     tb = count_per_period(

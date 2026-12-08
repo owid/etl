@@ -51,6 +51,7 @@ def run() -> None:
 
     # Date each vulnerability by the day Microsoft released its fix (in Microsoft's local time, US Pacific).
     tb["date"] = pd.to_datetime(tb["release_date"].str[:10])
+    tb["date"] = tb["date"].copy_metadata(tb["release_date"])
 
     # Count vulnerabilities fixed each month.
     tb = count_per_period(tb, id_column="cve_number", column="vulnerabilities_fixed", country="World", start=START)

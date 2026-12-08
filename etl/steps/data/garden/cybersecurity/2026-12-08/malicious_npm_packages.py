@@ -1,5 +1,7 @@
 """Load a meadow dataset and create a garden dataset."""
 
+import json
+
 import pandas as pd
 from owid.catalog import Table
 
@@ -18,12 +20,19 @@ SOURCE_GITHUB = "ghsa-malware"
 START = "2023-08-01"
 
 
+def github_import_time(origins: str) -> str | None:
+    """Earliest time a GitHub malware advisory on the package was added to the database, if there is one."""
+    times = [o["import_time"] for o in json.loads(origins) if o.get("source") == SOURCE_GITHUB and o.get("import_time")]
+    return min(times) if times else None
+
+
 def sanity_check_inputs(tb: Table) -> None:
-    sources = set(";".join(tb["sources"].dropna().astype(str)).split(";"))
+    sources = {o.get("source") for origins in tb["origins"] for o in json.loads(origins)}
     assert SOURCE_GITHUB in sources, f"No reports from {SOURCE_GITHUB}; sources are {sources}."
-    has_github = tb["sources"].astype(object).fillna("").str.split(";").apply(lambda sources: SOURCE_GITHUB in sources)
-    assert (has_github == tb["github_import_time"].notna()).all(), "GitHub reports and GitHub import times don't match."
-    assert tb["github_import_time"].min() >= "2023-07-01", "GitHub advisories imported before the importer started."
+    has_github = tb["origins"].apply(lambda origins: any(o.get("source") == SOURCE_GITHUB for o in json.loads(origins)))
+    times = tb["origins"].apply(github_import_time)
+    assert (has_github == times.notna()).all(), "Some GitHub reports have no import time."
+    assert times.dropna().min() >= "2023-07-01", "GitHub advisories imported before the importer started."
     assert not tb["id"].duplicated().any(), "Duplicate report IDs."
 
 
@@ -49,6 +58,7 @@ def run() -> None:
     # trend depend on when each source reports.
     # NOTE: Since July 2026, GitHub's Advisory Database also republishes reports from other sources. Those don't carry
     # a ghsa-malware origin here, so they are not counted; GitHub's own raw totals since then are not comparable.
+    tb["github_import_time"] = tb["origins"].apply(github_import_time).copy_metadata(tb["origins"])
     tb = tb[tb["github_import_time"].notna()]
 
     # Drop reports that were later withdrawn as mistaken.
@@ -58,6 +68,7 @@ def run() -> None:
     # published it. Dating by the report's first publication instead would move packages to months before GitHub
     # reported them, sometimes by a year.
     tb["date"] = pd.to_datetime(tb["github_import_time"].str[:10])
+    tb["date"] = tb["date"].copy_metadata(tb["github_import_time"])
 
     # Count reports published each month.
     tb = count_per_period(tb, id_column="id", column="malicious_packages_reported", country="World", start=START)

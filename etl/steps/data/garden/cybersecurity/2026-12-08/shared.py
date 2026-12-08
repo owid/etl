@@ -17,7 +17,8 @@ def count_per_period(
 ) -> Table:
     """Count records per calendar period, as a table with one row per (country, date).
 
-    `tb` must have a datetime column "date" with the date of each record. Each period is dated by its first day.
+    `tb` must have a datetime column "date" with the date of each record, carrying the metadata of the field it
+    comes from. Each period is dated by its first day.
     The series runs from `start` (or the first period with records) to the last period that had fully ended when the
     snapshot was taken, and stops at the last period with any record, so that reports a source has not posted yet
     don't show up as zeros. Periods in between without records get 0.
@@ -30,7 +31,10 @@ def count_per_period(
 
     # Assign each record to the first day of its period.
     tb = tb.copy()
+    # The .dt accessor returns a plain series, which drops the column's metadata, so it is restored afterwards.
+    date_metadata = tb["date"].metadata
     tb["date"] = tb["date"].dt.to_period(code).dt.start_time
+    tb["date"].metadata = date_metadata
 
     # Find the range of periods to keep: from the start, up to the last period that had ended when the data was
     # accessed and that has any record.
@@ -50,6 +54,7 @@ def count_per_period(
     tb_periods = Table(pd.DataFrame({"date": pd.date_range(first, last, freq=freq)}))
     tb_counts = pr.merge(tb_periods, tb_counts, on="date", how="left")
     tb_counts[column] = tb_counts[column].fillna(0).astype(int)
+    tb_counts["date"].metadata = date_metadata
     tb_counts["country"] = country
 
     return tb_counts[["country", "date", column]]

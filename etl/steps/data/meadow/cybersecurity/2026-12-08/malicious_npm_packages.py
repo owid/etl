@@ -17,9 +17,6 @@ def run() -> None:
     #
     # Process data.
     #
-    # Store the low-cardinality column as categorical.
-    tb["sources"] = tb["sources"].astype("category")
-
     # Improve tables format.
     tables = [tb.format(["id"])]
 

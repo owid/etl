@@ -46,6 +46,7 @@ def run() -> None:
     # Date each report by the first day of the quarter in which the ICO received it.
     quarter = tb["quarter"].astype(str).str.replace("Qtr ", "").astype(int)
     tb["date"] = pd.to_datetime(dict(year=tb["year"], month=3 * quarter - 2, day=1))
+    tb["date"] = tb["date"].copy_metadata(tb["year"])
 
     # Count reports received each quarter.
     tb = count_per_period(

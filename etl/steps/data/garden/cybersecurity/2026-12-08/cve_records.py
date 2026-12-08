@@ -41,6 +41,7 @@ def run() -> None:
 
     # Date each record by the day it was published (in UTC).
     tb["date"] = pd.to_datetime(tb["date_published"].str[:10])
+    tb["date"] = tb["date"].copy_metadata(tb["date_published"])
 
     # Count records published each month.
     tb = count_per_period(tb, id_column="cve_id", column="published_cves", country="World")
