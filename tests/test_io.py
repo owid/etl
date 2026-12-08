@@ -300,3 +300,31 @@ def test_data_step_catalog_path():
         "garden/test_namespace/2020-01-01/test_step/test_step_clean.py",
     ]:
         assert data_step_catalog_path(Path(rel)).split("/", 1)[1] == "test_namespace/2020-01-01/test_step", rel
+
+
+@patch("etl.io.get_file_at_merge_base")
+def test_get_rebuild_changed_steps(mock_merge_base, tmp_path):
+    """A rebuild entry rebuilds its steps without touching their files, so they must be selected too."""
+    from etl.io import get_rebuild_changed_steps
+
+    rebuilds_file = tmp_path / "etl" / "steps" / "rebuilds.yml"
+    rebuilds_file.parent.mkdir(parents=True)
+    rebuilds_file.write_text(
+        """
+2026-01-01-old:
+  - data://grapher/a/2026-01-01/a
+2026-12-04-new:
+  - data://grapher/b/2026-01-01/b
+  - viz://chart/c/latest/c
+"""
+    )
+    mock_merge_base.return_value = """
+2026-01-01-old:
+  - data://grapher/a/2026-01-01/a
+"""
+    with patch("etl.io.BASE_DIR", tmp_path), patch("etl.io.REBUILDS_FILE", rebuilds_file):
+        # Only the steps of the new entry, not those of the entry that was already there.
+        changed = get_rebuild_changed_steps({"etl/steps/rebuilds.yml": {"status": "M", "diff": ""}})
+        assert changed == {"data://grapher/b/2026-01-01/b", "viz://chart/c/latest/c"}
+        # Nothing when the file didn't change.
+        assert get_rebuild_changed_steps({"dag/main.yml": "M"}) == set()

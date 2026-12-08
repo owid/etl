@@ -25,7 +25,7 @@ from etl.catalog_pages.artifacts import (
 )
 from etl.catalog_pages.pages import DATASET_JSONLD_FILENAME, MANIFEST_FILENAME, page_filenames
 from etl.paths import DATA_DIR
-from etl.publish import get_remote_checksum
+from etl.publish import get_remote_checksum, walk_s3
 
 # A staging server publishes its pages into its own folder of the staging bucket, next to its indicators.
 STAGING_BUCKET = "owid-api-staging"
@@ -206,13 +206,20 @@ def sync_page_files(
 
     Manifests go up last, once every other upload and delete has succeeded: a published manifest carries the
     build checksum that lets the next publish skip its page, so it must never get ahead of the page's files.
+
+    A publish names tens of thousands of keys to delete (every file an archived dataset's page could have had),
+    and almost none of them exist. So the folders they are in are listed, once each, instead of asking about every
+    key on its own.
     """
     manifests = [key for key in keys if key.endswith(f"/{MANIFEST_FILENAME}")]
     others = [key for key in keys if key not in manifests]
-    deletes = [key for key in dict.fromkeys(delete_keys or []) if key not in keys]
+    deletes = [_remote_key(key_prefix, key) for key in dict.fromkeys(delete_keys or []) if key not in keys]
     with concurrent.futures.ThreadPoolExecutor() as executor:
+        folders = {key.rpartition("/")[0] for key in deletes}
+        listings = executor.map(lambda folder: {obj["Key"] for obj in walk_s3(s3, bucket, f"{folder}/")}, folders)
+        existing = set().union(*listings)
         futures = [executor.submit(_upload_if_changed, s3, bucket, local_dir, key, key_prefix) for key in others]
-        futures += [executor.submit(_delete_if_exists, s3, bucket, _remote_key(key_prefix, key)) for key in deletes]
+        futures += [executor.submit(_delete, s3, bucket, key) for key in deletes if key in existing]
         for future in futures:
             future.result()
         uploads = [executor.submit(_upload_if_changed, s3, bucket, local_dir, key, key_prefix) for key in manifests]
@@ -234,7 +241,6 @@ def _upload_if_changed(s3: Any, bucket: str, local_dir: Path, key: str, key_pref
     )
 
 
-def _delete_if_exists(s3: Any, bucket: str, key: str) -> None:
-    if get_remote_checksum(s3, bucket, key) is not None:
-        print(f"  DEL {key}")
-        s3.delete_object(Bucket=bucket, Key=key)
+def _delete(s3: Any, bucket: str, key: str) -> None:
+    print(f"  DEL {key}")
+    s3.delete_object(Bucket=bucket, Key=key)

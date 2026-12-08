@@ -1,0 +1,53 @@
+chart_config_id: 0191b6c7-560a-7ef5-bc30-14fd2016a951
+grapher_schema: "012"
+slug: gross-national-income-per-capita-undp
+topic_tags:
+  - "Human Development Index (HDI)"
+  - "Economic Growth"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 1000
+            - 2000
+            - 5000
+            - 10000
+            - 20000
+            - 50000
+            - 100000
+      title: "Gross national income (GNI) per capita"
+      yAxis:
+        min: 0
+        canChangeScaleType: true
+      subtitle: "Gross national income (GNI) measures the total income earned by residents of a country, including income earned abroad. This data is adjusted for inflation and differences in living costs between countries."
+      hasMapTab: true
+      originUrl: "/human-development-index"
+      chartTypes:
+        - "LineChart"
+        - "DiscreteBar"
+        - "SlopeChart"
+        - "Marimekko"
+      variantName: "UNDP"
+      hideRelativeToggle: false
+      selectedEntityNames:
+        - "United States"
+        - "United Kingdom"
+        - "South Korea"
+        - "Chile"
+        - "China"
+        - "Brazil"
+        - "India"
+        - "Niger"
+        - "Nigeria"
+        - "Democratic Republic of Congo"
+      hideAnnotationFieldsInTitle:
+        time: true
+    indicators:
+      y:
+        - "undp_hdr/undp_hdr_sex#gni_pc__sex_total"
+      color: "regions/regions#owid_region"

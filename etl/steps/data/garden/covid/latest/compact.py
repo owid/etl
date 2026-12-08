@@ -374,7 +374,7 @@ def add_external_indicators(
 
     # HDR
     tb_hdr = ds_hdr.read("undp_hdr_sex")
-    tb_hdr = tb_hdr.loc[(tb_hdr["year"] == 2022) & (tb_hdr["year"] == "total"), ["country", "hdi"]]
+    tb_hdr = tb_hdr.loc[(tb_hdr["year"] == 2022) & (tb_hdr["sex"] == "total"), ["country", "hdi"]]
     tb_hdr = tb_hdr.rename(columns={"hdi": "human_development_index"})
 
     # PIP — reconstruct the legacy income_consumption_2021 headcount_ratio_300 column from the

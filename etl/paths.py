@@ -39,6 +39,8 @@ STEPS_DATA_DIR = STEP_DIR / "data"
 STEPS_MEADOW_DIR = STEPS_DATA_DIR / "meadow"
 STEPS_GARDEN_DIR = STEPS_DATA_DIR / "garden"
 STEPS_GRAPHER_DIR = STEPS_DATA_DIR / "grapher"
+# One-off rebuilds of steps whose checksum doesn't see a change
+REBUILDS_FILE = STEP_DIR / "rebuilds.yml"
 
 # Apps
 APPS_DIR = BASE_DIR / "apps"

@@ -103,6 +103,7 @@ def create_dataset(
     """
     from etl.steps.data.converters import convert_snapshot_metadata
 
+    metadata_from_tables = default_metadata is None
     if default_metadata is None:
         # Get titles and descriptions from the tables.
         # Note: If there are different titles or description, the result will be None.
@@ -133,6 +134,12 @@ def create_dataset(
     # Only the metadata file of the step itself opts the dataset into a dataset page: a dataset built from another
     # one's metadata (even its own grapher step) doesn't inherit the flag.
     ds.metadata.dataset_page = False
+    # A dataset built from its tables keeps the owners of the datasets those tables were read from, if they all have the
+    # same owners (as with the title and description). Otherwise there's no telling who maintains it, so it gets none.
+    if metadata_from_tables:
+        owners = {tuple(table.metadata.dataset.owners) for table in tables if table.metadata.dataset}
+        if len(owners) == 1:
+            ds.metadata.owners = list(owners.pop())
 
     meta_path = get_metadata_path(str(dest_dir))
 

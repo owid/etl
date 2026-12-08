@@ -20,7 +20,7 @@ from collections.abc import Generator, Iterable
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from contextlib import contextmanager
 from dataclasses import dataclass, field
-from functools import partial
+from functools import cache, partial
 from glob import glob
 from importlib import import_module
 from pathlib import Path
@@ -31,6 +31,7 @@ from urllib.parse import urlparse
 import pandas as pd
 import requests
 import structlog
+import yaml
 from owid import catalog
 from owid.catalog import s3_utils
 from owid.catalog.api.utils import DEFAULT_CATALOG_URL
@@ -401,6 +402,16 @@ def run_module_run(module, dest_dir: str) -> None:
         module.run()
 
 
+@cache
+def rebuilds_by_step() -> dict[str, list[str]]:
+    """Map each step URI to the names of the entries in etl/steps/rebuilds.yml that list it."""
+    by_step = defaultdict(list)
+    for name, steps in (yaml.safe_load(paths.REBUILDS_FILE.read_text()) or {}).items():
+        for step in steps:
+            by_step[step].append(name)
+    return dict(by_step)
+
+
 @dataclass
 class DataStep(Step):
     """
@@ -592,6 +603,9 @@ class DataStep(Step):
             # if the epoch changes, rebuild everything
             "__etl_epoch__": str(config.ETL_EPOCH),
         }
+        # Each entry in etl/steps/rebuilds.yml that lists this step makes it rebuild once
+        for name in rebuilds_by_step().get(str(self), []):
+            checksums[f"__rebuild__{name}"] = name
         for d in self.dependencies:
             checksums[d.path] = d.checksum_output()
 
@@ -1500,20 +1514,26 @@ class DataStepPrivate(PrivateMixin, DataStep):
 
 def select_dirty_steps(steps: list[Step], workers: int = 1) -> list[Step]:
     """Select dirty steps using threadpool."""
-    # dynamically add cached version of `is_dirty` to all steps to avoid re-computing
-    # this is a bit hacky, but it's the easiest way to only cache it here without
-    # affecting the rest
-    cache_is_dirty = files.RuntimeCache()
+    # Dynamically add cached versions of `is_dirty` and `checksum_output` to all steps, so that they're computed
+    # only here, once per step. This is a bit hacky, but it's the easiest way to cache them without affecting the
+    # rest. Without the checksum cache, every step recomputes the checksums of its whole upstream tree, so a shared
+    # upstream (population, regions) is hashed again for each step that depends on it.
+    cache = files.RuntimeCache()
     for s in steps:
-        _add_is_dirty_cached(s, cache_is_dirty)
+        _add_is_dirty_cached(s, cache)
 
-    with ThreadPoolExecutor(max_workers=workers) as executor:
-        steps_dirty = executor.map(_step_is_dirty, steps)  # ty: ignore
-        steps = [s for s, is_dirty in zip(steps, steps_dirty) if is_dirty]
+    try:
+        with ThreadPoolExecutor(max_workers=workers) as executor:
+            steps_dirty = executor.map(_step_is_dirty, steps)  # ty: ignore
+            steps_selected = [s for s, is_dirty in zip(steps, steps_dirty) if is_dirty]
+    finally:
+        cache.clear()
+        # Running a step can change its own inputs (see `ExportStep._writes_own_inputs`), so checksums taken while
+        # the steps run must not come from this cache.
+        for s in steps:
+            _remove_checksum_output_cache(s)
 
-    cache_is_dirty.clear()
-
-    return steps
+    return steps_selected
 
 
 def _step_is_dirty(s: Step) -> bool:
@@ -1528,14 +1548,33 @@ def _cached_is_dirty(step: Step, cache: files.RuntimeCache) -> bool:
     return cache[key]  # ty: ignore[invalid-explicit-return]
 
 
+def _cached_checksum_output(step: Step, cache: files.RuntimeCache) -> str:
+    key = f"checksum_output:{step}"
+    if key not in cache:
+        # _checksum_output is a dynamically added copy of the original method (see _add_is_dirty_cached)
+        cache.add(key, step._checksum_output())  # ty: ignore[missing-attribute]
+    return cache[key]
+
+
 def _add_is_dirty_cached(s: Step, cache: files.RuntimeCache) -> None:
-    """Save copy of a method to _is_dirty and replace it with a cached version."""
+    """Save copies of `is_dirty` and `checksum_output` and replace them with cached versions."""
     # Intentional monkey-patching: save original method and replace with cached version
     s._is_dirty = s.is_dirty  # ty: ignore[missing-attribute]
     s._cache = cache  # ty: ignore[missing-attribute]
     s.is_dirty = partial(_cached_is_dirty, s, cache)  # ty: ignore[invalid-assignment]
+    s._checksum_output = s.checksum_output  # ty: ignore[missing-attribute]
+    s.checksum_output = partial(_cached_checksum_output, s, cache)  # ty: ignore[invalid-assignment]
     for dep in getattr(s, "dependencies", []):
         _add_is_dirty_cached(dep, cache)
+
+
+def _remove_checksum_output_cache(s: Step) -> None:
+    """Restore the original `checksum_output` that `_add_is_dirty_cached` replaced."""
+    if "_checksum_output" in vars(s):
+        s.checksum_output = s._checksum_output  # ty: ignore[invalid-assignment, missing-attribute]
+        del s._checksum_output  # ty: ignore[missing-attribute]
+    for dep in getattr(s, "dependencies", []):
+        _remove_checksum_output_cache(dep)
 
 
 def _uses_old_schema(e: KeyError) -> bool:

@@ -71,6 +71,8 @@ definitions:
 dataset:
   title: Global Terrorism Database
   update_period_days: 365
+  owners:
+    - Edouard Mathieu
 
 tables:
   global_terrorism_database:

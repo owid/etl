@@ -1,0 +1,35 @@
+chart_config_id: 0191b6c7-4381-7eec-9dfb-3699221aa690
+grapher_schema: "012"
+slug: inequality-in-life-expectancy-vs-health-expenditure-per-capita
+topic_tags:
+  - "Health Inequality"
+  - "Healthcare Spending"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      note: "Inequality in life expectancy encompasses the years 2015-2020. Health spending per capita is measured in current [international-$](#dod:int_dollar_abbreviation), which adjusts for price differences between countries."
+      title: "Inequality in life expectancy vs. health spending per capita"
+      xAxis:
+        scaleType: "log"
+        canChangeScaleType: true
+      yAxis:
+        min: 0
+      minTime: "latest"
+      originUrl: "/life-expectancy"
+      chartTypes:
+        - "ScatterPlot"
+      hideTimeline: true
+      hideRelativeToggle: false
+    indicators:
+      y:
+        - catalogPath: "undp_hdr/undp_hdr#ineq_le"
+          display:
+            name: "Inequality in life expectancy (Atkinson index)"
+            tolerance: 1
+      x:
+        catalogPath: "wdi/wdi#sh_xpd_chex_pp_cd"
+        display:
+          tolerance: 1
+      size: "population/historical#population_historical"
+      color: "regions/regions#owid_region"
