@@ -10,13 +10,13 @@ meta:
     attribution_short: WHO
     url_main: https://www.who.int/teams/global-influenza-programme/surveillance-and-monitoring/fluid
     url_download: https://xmart-api-public.who.int/FLUMART/VIW_FID_EPI?$format=csv
-    date_accessed: '2026-12-07'
+    date_accessed: '2026-12-08'
     date_published: '2023-02-16'
     license:
       name: CC BY-NC-SA 3.0 IGO
       url: https://www.who.int/about/policies/publishing/copyright
 wdir: ../../../data/snapshots/who/latest
 outs:
-  - md5: 109af93f429a038e19e7a6615a7f4018
-    size: 76724262
+  - md5: a0c5743c3a2bfaec58b916fb95520b1f
+    size: 76729391
     path: fluid.csv
