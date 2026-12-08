@@ -42,7 +42,7 @@ def make_models(step, rates, noise=None):
 
 
 RATES = {
-    "training_computation_petaflop": (1.5, 4.3),
+    "training_compute_flop": (1.5, 4.3),
     "parameters": (1.2, 2.2),
     "training_dataset_size__total": (1.3, 2.9),
 }
@@ -76,7 +76,7 @@ def test_loose_fits_get_no_trend_line():
 
 def test_losing_a_required_trend_line_fails():
     step = load_step_module()
-    models = make_models(step, RATES, noise={"training_computation_petaflop": 12})
+    models = make_models(step, RATES, noise={"training_compute_flop": 12})
 
     with np.testing.assert_raises_regex(AssertionError, "Expected a trend line in every period"):
         step.run_regression(models)
