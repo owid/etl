@@ -507,7 +507,7 @@ definitions:
     Minimum contributory pension for a single person who started receiving it in 2024, as a share of the gross average wage.
     <%- endif %>
   description_short_first_tier_recipients: |-
-    Share of people aged 65 and older who receive a <<benefit_type.lower()>>, in 2024.
+    Share of people aged 65 and older who receive a <<benefit_type.lower()>>.
   description_key_first_tier_definition: |-
     The OECD calls first-tier benefits the parts of a pension system that give older people a first layer of protection, whatever they earned while working. There are four kinds. Two are non-contributory, so people don't need to have paid contributions to get them: residence-based basic pensions and targeted pensions. The other two are contributory, so they only go to people who paid contributions into a pension scheme while they worked, usually a share of their earnings paid by them or their employer: contribution-based basic pensions and minimum contributory pensions.
   description_key_first_tier_type: |-
@@ -526,6 +526,7 @@ definitions:
     Many countries have more than one of these benefits. In some, people can receive several of them at once; in others, one replaces another.
   description_key_first_tier_recipients: |-
     Recipients are shown as a share of people aged 65 and older. The share can be above 100%, because some recipients are younger than 65 or live abroad. Countries count recipients differently, for example per couple or per household, so comparisons between countries are approximate.
+  note_first_tier_recipients: The share can be above 100%, because some recipients are younger than 65 or live abroad.
 
 
 # Learn more about the available fields:
@@ -1204,7 +1205,7 @@ tables:
           grapher_config:
             title: Gender pension gap
             hasMapTab: true
-            tab: map
+            tab: chart
             chartTypes: ["DiscreteBar", "LineChart"]
             selectedEntityNames:
               - OECD countries
@@ -1459,7 +1460,6 @@ tables:
 
           {definitions.description_key_first_tier_combination}
         presentation:
-          title_public: <<benefit_type>> as a share of the average wage
           grapher_config:
             title: <<benefit_type>> as a share of the average wage
       recipients:
@@ -1477,6 +1477,6 @@ tables:
 
           {definitions.description_key_first_tier_combination}
         presentation:
-          title_public: Share of older people receiving a <<benefit_type.lower()>>
           grapher_config:
             title: Share of older people receiving a <<benefit_type.lower()>>
+            note: "{definitions.note_first_tier_recipients}"

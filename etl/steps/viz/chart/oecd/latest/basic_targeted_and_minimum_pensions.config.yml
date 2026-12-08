@@ -1,0 +1,223 @@
+grapher_schema: "012"
+slug: basic-targeted-and-minimum-pensions
+
+title:
+  title: Basic, targeted, and minimum pensions
+  title_variant: ""
+topic_tags:
+  - Government Spending
+  - Poverty
+
+# Every country with data: the data covers a single year, so the bar chart ranks countries rather than following a few
+# over time. Bars only show for countries with that type of pension. The targeted pension views select fewer countries.
+default_selection:
+  - Argentina
+  - Australia
+  - Austria
+  - Belgium
+  - Brazil
+  - Canada
+  - Chile
+  - Colombia
+  - Costa Rica
+  - Czechia
+  - Denmark
+  - Estonia
+  - Finland
+  - France
+  - Germany
+  - Greece
+  - Hungary
+  - Iceland
+  - India
+  - Indonesia
+  - Ireland
+  - Israel
+  - Italy
+  - Japan
+  - Latvia
+  - Lithuania
+  - Luxembourg
+  - Mexico
+  - Netherlands
+  - New Zealand
+  - Norway
+  - Poland
+  - Portugal
+  - Saudi Arabia
+  - Slovakia
+  - Slovenia
+  - South Africa
+  - South Korea
+  - Spain
+  - Sweden
+  - Switzerland
+  - Turkey
+  - United Kingdom
+  - United States
+
+default_dimensions:
+  pension: targeted
+  measure: benefit_level
+
+# The views of a single type of pension take their titles, subtitles and notes from the indicators' grapher_config in
+# garden. The views of all types have several indicators, so they set their own.
+definitions:
+  # NOTE: Keep these in sync with the first-tier definitions in the garden .meta.yml (and update the year, 2024).
+  def_subtitle_benefit_level: &subtitle_benefit_level Pensions for a single person who started receiving them in 2024, as a share of the gross average wage. Targeted pensions are for a person with no other income, and contribution-based basic pensions for a person with a full contribution record.
+  def_subtitle_recipients: &subtitle_recipients Share of people aged 65 and older who receive each type of pension.
+  def_note_recipients: &note_recipients The share can be above 100%, because some recipients are younger than 65 or live abroad.
+  common_views:
+    - config:
+        hasMapTab: true
+        tab: chart
+        chartTypes: ["DiscreteBar"]
+        map:
+          hideTimeline: true
+    # Most countries have a targeted pension, too many for one bar chart, so its bars show a selection with both
+    # measures, beyond the OECD too.
+    - dimensions:
+        pension: targeted
+      config:
+        selectedEntityNames:
+          - Australia
+          - Canada
+          - Chile
+          - Denmark
+          - South Korea
+          - Sweden
+          - France
+          - Germany
+          - Japan
+          - United Kingdom
+          - United States
+          - Argentina
+    # Same brackets for every type of pension, so the maps compare.
+    - dimensions:
+        measure: benefit_level
+      config:
+        map:
+          colorScale:
+            baseColorScheme: BuGn
+            binningStrategy: manual
+            customNumericValues: [0, 10, 15, 20, 25, 30, 40, 60]
+    - dimensions:
+        measure: recipients
+      config:
+        map:
+          colorScale:
+            baseColorScheme: Purples
+            binningStrategy: manual
+            customNumericValues: [0, 5, 10, 25, 50, 75, 100, 120]
+    # All types side by side: a table with one row per country and one column per type, as in the source. A map can
+    # show only one indicator, and Grapher's bar charts would either stack the types (they don't add up) or split them
+    # into a panel per country.
+    - dimensions:
+        pension: all
+      config:
+        hasMapTab: false
+        tab: table
+        chartTypes: []
+
+dimensions:
+  - slug: pension
+    name: Pension
+    choices:
+      - slug: residence_based_basic
+        name: Residence-based basic pension
+        description: Paid to people who have lived in the country, whatever they earned
+      - slug: targeted
+        name: Targeted pension
+        description: Paid to people with little income from other sources
+      - slug: contribution_based_basic
+        name: Contribution-based basic pension
+        description: Depends on how many years people contributed, but not on how much they paid
+      - slug: minimum_contributory
+        name: Minimum contributory pension
+        description: A minimum for the pension that people get from contributory schemes
+      - slug: all
+        name: All types
+        description: Compare the four types of pension in each country
+  - slug: measure
+    name: Measure
+    choices:
+      - slug: benefit_level
+        name: Benefit level
+        description: As a share of the gross average wage
+      - slug: recipients
+        name: Recipients
+        description: Share of people aged 65 and older who receive it
+
+views:
+  #
+  # One type of pension.
+  #
+  - dimensions: {pension: residence_based_basic, measure: benefit_level}
+    indicators:
+      y:
+        - &value_residence_based_basic
+          catalogPath: first_tier_benefits#benefit_value__benefit_type_residence_based_basic_pension
+  - dimensions: {pension: residence_based_basic, measure: recipients}
+    indicators:
+      y:
+        - &recipients_residence_based_basic
+          catalogPath: first_tier_benefits#recipients__benefit_type_residence_based_basic_pension
+  - dimensions: {pension: targeted, measure: benefit_level}
+    indicators:
+      y:
+        - &value_targeted
+          catalogPath: first_tier_benefits#benefit_value__benefit_type_targeted_pension
+  - dimensions: {pension: targeted, measure: recipients}
+    indicators:
+      y:
+        - &recipients_targeted
+          catalogPath: first_tier_benefits#recipients__benefit_type_targeted_pension
+  - dimensions: {pension: contribution_based_basic, measure: benefit_level}
+    indicators:
+      y:
+        - &value_contribution_based_basic
+          catalogPath: first_tier_benefits#benefit_value__benefit_type_contribution_based_basic_pension
+  - dimensions: {pension: contribution_based_basic, measure: recipients}
+    indicators:
+      y:
+        - &recipients_contribution_based_basic
+          catalogPath: first_tier_benefits#recipients__benefit_type_contribution_based_basic_pension
+  - dimensions: {pension: minimum_contributory, measure: benefit_level}
+    indicators:
+      y:
+        - &value_minimum_contributory
+          catalogPath: first_tier_benefits#benefit_value__benefit_type_minimum_contributory_pension
+  - dimensions: {pension: minimum_contributory, measure: recipients}
+    indicators:
+      y:
+        - &recipients_minimum_contributory
+          catalogPath: first_tier_benefits#recipients__benefit_type_minimum_contributory_pension
+
+  #
+  # All types, in the order of the definitions: the two non-contributory pensions first.
+  #
+  - dimensions: {pension: all, measure: benefit_level}
+    indicators:
+      y:
+        - *value_residence_based_basic
+        - *value_targeted
+        - *value_contribution_based_basic
+        - *value_minimum_contributory
+    config:
+      title: Basic, targeted, and minimum pensions as a share of the average wage
+      subtitle: *subtitle_benefit_level
+    metadata:
+      description_short: *subtitle_benefit_level
+  - dimensions: {pension: all, measure: recipients}
+    indicators:
+      y:
+        - *recipients_residence_based_basic
+        - *recipients_targeted
+        - *recipients_contribution_based_basic
+        - *recipients_minimum_contributory
+    config:
+      title: Share of older people receiving basic, targeted, and minimum pensions
+      subtitle: *subtitle_recipients
+      note: *note_recipients
+    metadata:
+      description_short: *subtitle_recipients
