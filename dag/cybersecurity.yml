@@ -40,7 +40,7 @@ steps:
     - data://grapher/cybersecurity/2026-12-08/cve_records
   viz://chart/cybersecurity/latest/vulnerabilities_fixed_by_microsoft:
     - data://grapher/cybersecurity/2026-12-08/microsoft_security_vulnerabilities
-  viz://chart/cybersecurity/latest/vulnerabilities_confirmed_used_in_attacks:
+  viz://chart/cybersecurity/latest/vulnerabilities_added_to_us_list_used_in_attacks:
     - data://grapher/cybersecurity/2026-12-08/known_exploited_vulnerabilities
   viz://chart/cybersecurity/latest/malicious_npm_packages:
     - data://grapher/cybersecurity/2026-12-08/malicious_npm_packages
