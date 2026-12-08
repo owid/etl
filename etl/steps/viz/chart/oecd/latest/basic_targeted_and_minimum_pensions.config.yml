@@ -67,6 +67,16 @@ definitions:
   def_subtitle_benefit_level: &subtitle_benefit_level Pensions for a single person who started receiving them in 2024, as a share of the gross average wage. Targeted pensions are for a person with no other income, and contribution-based basic pensions for a person with a full contribution record.
   def_subtitle_recipients: &subtitle_recipients Share of people aged 65 and older who receive each type of pension.
   def_note_recipients: &note_recipients The share can be above 100%, because some recipients are younger than 65 or live abroad.
+  # The views of all types would otherwise show the key information of their first indicator only, which describes
+  # one type of pension.
+  def_key_definition: &key_definition 'The OECD calls first-tier benefits the parts of a pension system that give older people a first layer of protection, whatever they earned while working. There are four kinds. Two are non-contributory, so people don’t need to have paid contributions to get them: residence-based basic pensions and targeted pensions. The other two are contributory, so they only go to people who paid contributions into a pension scheme while they worked, usually a share of their earnings paid by them or their employer: contribution-based basic pensions and minimum contributory pensions.'
+  def_key_residence_based_basic: &key_residence_based_basic Residence-based basic pensions go to people who have lived in the country. The amount can depend on how many years they lived there, but not on what they earned.
+  def_key_targeted: &key_targeted Targeted pensions go to people who meet residence conditions. The amount depends on their income from other sources, and sometimes their assets.
+  def_key_contribution_based_basic: &key_contribution_based_basic The amount of a contribution-based basic pension can depend on how many years people contributed, but not on how much they paid.
+  def_key_minimum_contributory: &key_minimum_contributory Minimum contributory pensions set a minimum for the pension that people get from one contributory scheme, or from all schemes together. In most countries, they only take other pensions into account, not other income.
+  def_key_benefit_level: &key_benefit_level 'Benefit levels are for a single person, as a share of the economy-wide gross average wage, not of the person’s own earnings. Couples don’t always get twice this amount: targeted pensions usually look at the income of the household as a whole and pay a couple less than two single pensions, while with minimum contributory pensions each partner can get their own.'
+  def_key_recipients: &key_recipients Recipients are shown as a share of people aged 65 and older. The share can be above 100%, because some recipients are younger than 65 or live abroad. Countries count recipients differently, for example per couple or per household, so comparisons between countries are approximate.
+  def_key_combination: &key_combination Many countries have more than one of these benefits. In some, people can receive several of them at once; in others, one replaces another.
   common_views:
     - config:
         hasMapTab: true
@@ -109,15 +119,37 @@ definitions:
             baseColorScheme: Purples
             binningStrategy: manual
             customNumericValues: [0, 5, 10, 25, 50, 75, 100, 120]
-    # All types side by side: a table with one row per country and one column per type, as in the source. A map can
-    # show only one indicator, and Grapher's bar charts would either stack the types (they don't add up) or split them
-    # into a panel per country.
+    # All types side by side: a table with one row per country and one column per type, as in the source, and bars with
+    # one panel per type. A map can show only one indicator, and stacked bars would add up types that don't add up.
+    # The bars show a selection that keeps the targeted pension panel readable and gives every type a few countries.
     - dimensions:
         pension: all
       config:
         hasMapTab: false
         tab: table
-        chartTypes: []
+        chartTypes: ["DiscreteBar"]
+        selectedFacetStrategy: metric
+        selectedEntityNames:
+          - Canada
+          - Denmark
+          - Netherlands
+          - New Zealand
+          - Norway
+          - Mexico
+          - United Kingdom
+          - Ireland
+          - Japan
+          - South Korea
+          - Argentina
+          - France
+          - Spain
+          - Brazil
+          - Chile
+          - Colombia
+          - Germany
+          - Sweden
+          - Australia
+          - United States
 
 dimensions:
   - slug: pension
@@ -208,6 +240,14 @@ views:
       subtitle: *subtitle_benefit_level
     metadata:
       description_short: *subtitle_benefit_level
+      description_key:
+        - *key_definition
+        - *key_residence_based_basic
+        - *key_targeted
+        - *key_contribution_based_basic
+        - *key_minimum_contributory
+        - *key_benefit_level
+        - *key_combination
   - dimensions: {pension: all, measure: recipients}
     indicators:
       y:
@@ -221,3 +261,11 @@ views:
       note: *note_recipients
     metadata:
       description_short: *subtitle_recipients
+      description_key:
+        - *key_definition
+        - *key_residence_based_basic
+        - *key_targeted
+        - *key_contribution_based_basic
+        - *key_minimum_contributory
+        - *key_recipients
+        - *key_combination
