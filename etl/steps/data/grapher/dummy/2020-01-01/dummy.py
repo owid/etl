@@ -1,7 +1,5 @@
 """Load a garden dataset and create a grapher dataset."""
 
-# TEMP (owid/etl#7589): touched so the staging server pushes this dataset. Revert before merge.
-
 from etl.helpers import PathFinder, create_dataset
 
 # Get paths and naming conventions for current step.
