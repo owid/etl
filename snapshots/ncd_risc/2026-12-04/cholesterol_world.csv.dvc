@@ -6,7 +6,7 @@ meta:
     title: Trends in blood cholesterol
     title_snapshot: Trends in blood cholesterol – World
     description: |-
-      Global estimates of adults' mean total cholesterol, non-HDL cholesterol, and HDL cholesterol, in millimoles per liter (mmol/L). The estimates cover men and women, from 1980 to 2018.
+      Global estimates of the mean total cholesterol, non-HDL cholesterol, and HDL cholesterol of adults aged 18 and older, in millimoles per liter (mmol/L). The estimates cover men and women, from 1980 to 2018.
 
       The estimates are age-standardized and come with 95% uncertainty intervals. They are modeled from population-based studies that measured blood cholesterol.
     date_published: "2020-06-03"

@@ -5,7 +5,7 @@ meta:
     # Data product / Snapshot
     title: Trends in blood pressure
     description: |-
-      Estimates of adults' mean systolic and diastolic blood pressure, in millimeters of mercury (mmHg), and of the share of adults with raised blood pressure. The estimates cover men and women in 200 countries and territories, from 1975 to 2015.
+      Estimates of the mean systolic and diastolic blood pressure of adults aged 18 and older, in millimeters of mercury (mmHg), and of the share of these adults with raised blood pressure. The estimates cover men and women in 200 countries and territories, from 1975 to 2015.
 
       The estimates are age-standardized and come with 95% uncertainty intervals. They are modeled from population-based studies that measured blood pressure.
     date_published: "2016-11-16"

@@ -6,7 +6,7 @@ meta:
     title: Trends in body-mass index
     title_snapshot: Trends in body-mass index – Children and adolescents
     description: |-
-      Estimates of the share of school-aged children and adolescents in each body-mass index (BMI) category, for boys and girls in 200 countries and territories, from 1980 to 2024. Because children are still growing, the categories are defined by how far a child's BMI is from the median for their age and sex, measured in standard deviations (SD): thinness (more than 2 SD below the median), -2 SD to below -1 SD, -1 SD to 1 SD, above 1 SD to 2 SD, and obesity (more than 2 SD above the median).
+      Estimates of the share of school-aged children and adolescents aged 5 to 19 in each body-mass index (BMI) category, for boys and girls in 200 countries and territories, from 1980 to 2024. Because children are still growing, the categories are defined by how far a child's BMI is from the median of the WHO growth reference for their age and sex, measured in standard deviations (SD): thinness (more than 2 SD below the median), -2 SD to below -1 SD, -1 SD to 1 SD, above 1 SD to 2 SD, and obesity (more than 2 SD above the median).
 
       The estimates are age-standardized and come with 95% uncertainty intervals. They are modeled from population-based studies that measured people's height and weight.
     date_published: "2026-05-13"

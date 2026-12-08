@@ -6,7 +6,7 @@ meta:
     title: Trends in body-mass index
     title_snapshot: Trends in body-mass index – Adults
     description: |-
-      Estimates of the share of adults in each body-mass index (BMI) category, for men and women in 200 countries and territories, from 1980 to 2024. The categories are underweight (BMI below 18.5 kg/m²), 18.5 to below 20, 20 to below 25, 25 to below 30, obesity (30 or above), 30 to below 35, 35 to below 40, and morbid obesity (40 or above).
+      Estimates of the share of adults aged 20 and older in each body-mass index (BMI) category, for men and women in 200 countries and territories, from 1980 to 2024. The categories are underweight (BMI below 18.5 kg/m²), 18.5 to below 20, 20 to below 25, 25 to below 30, obesity (30 or above), 30 to below 35, 35 to below 40, and morbid obesity (40 or above).
 
       The estimates are age-standardized and come with 95% uncertainty intervals. They are modeled from population-based studies that measured people's height and weight.
     date_published: "2026-05-13"

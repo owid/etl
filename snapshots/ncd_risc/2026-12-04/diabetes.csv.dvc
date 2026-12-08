@@ -7,7 +7,7 @@ meta:
     description: |-
       Estimates of the share of adults aged 18 and older who have diabetes, and of the share of people with diabetes aged 30 and older who are treated for it. The estimates cover men and women in 200 countries and territories, from 1990 to 2022.
 
-      The estimates are age-standardized and come with 95% uncertainty intervals. They are modeled from population-representative studies that measured blood sugar.
+      The estimates are age-standardized and come with 95% uncertainty intervals. They are modeled from population-representative studies that measured fasting blood glucose and HbA1c.
     date_published: "2024-11-13"
 
     # Citation
