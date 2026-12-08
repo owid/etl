@@ -59,9 +59,9 @@ dimensions:
       - slug: civil_liberties_rating
         name: "Civil liberties rating"
       - slug: number_and_share_of_free_countries_and_territories
-        name: "Number and share of free countries and territories"
+        name: "Number and share of free countries"
       - slug: people_living_in_free_countries_and_territories
-        name: "People living in free countries and territories"
+        name: "People living in free countries"
       - slug: number_and_share_of_democracies
         name: "Number and share of democracies"
       - slug: people_living_in_democracies
@@ -113,7 +113,7 @@ views:
         - catalogPath: fh_regions#num_regime__category_free
           display: *display_f
     config:
-      title: "Free countries and territories"
+      title: "Free countries"
       chartTypes:
         - StackedArea
         - StackedDiscreteBar
@@ -138,7 +138,7 @@ views:
         - catalogPath: fh_regions#pop_regime__category_free
           display: *display_f
     config:
-      title: "People living in free countries and territories"
+      title: "People living in free countries"
       chartTypes:
         - StackedArea
         - StackedDiscreteBar
