@@ -1,0 +1,273 @@
+# Learn more about the available fields:
+# http://docs.owid.io/projects/etl/architecture/metadata/reference/
+definitions:
+  common:
+    processing_level: minor
+    display:
+      numDecimalPlaces: 1
+  share: &share
+    unit: "%"
+    short_unit: "%"
+  adults: <% if sex == "female" %>women<% else %>men<% endif %>
+  children: <% if sex == "female" %>girls<% else %>boys<% endif %>
+  age_standardized: |-
+    To allow for comparisons between countries and over time, this metric is [age-standardized](#dod:age_standardized). NCD-RisC weights its estimates for each age group by the WHO standard population.
+  modeled: |-
+    NCD-RisC estimates this from population-based studies that measured people directly, pooled in a statistical model. Where a country or year has little or no data, the model draws on data from other years and from similar countries, so these estimates are more uncertain.
+  bmi: |-
+    Body-mass index (BMI) is a person's weight in kilograms divided by the square of their height in meters.
+  bmi_children: |-
+    Because children are still growing, their weight categories don't use fixed BMI cutoffs. Instead, NCD-RisC compares each child's BMI with the median of the WHO growth reference for children of the same age and sex, and measures the difference in standard deviations (SD).
+  hypertension: |-
+    In this data, a person counts as having hypertension if their systolic blood pressure is 140 mmHg or higher, their diastolic blood pressure is 90 mmHg or higher, or they take medication for hypertension.
+  hypertension_rates: |-
+    When NCD-RisC age-standardizes this share, it also weights each age group by how common hypertension is in it, because the share only counts people with hypertension.
+  topics_bmi: &topics_bmi
+    presentation:
+      topic_tags:
+        - Obesity
+        - Hunger & Undernourishment
+  topics_cardiovascular: &topics_cardiovascular
+    presentation:
+      topic_tags:
+        - Cardiovascular Diseases
+
+dataset:
+  title: Risk factors for noncommunicable diseases (NCD-RisC)
+  update_period_days: 365
+  owners:
+    - Tuna Acisu
+
+tables:
+  bmi_adults:
+    variables:
+      share_underweight:
+        <<: [*share, *topics_bmi]
+        title: Share of {definitions.adults} who are underweight
+        description_short: Estimated share of {definitions.adults} aged 20 and older with a body-mass index (BMI) below 18.5, which counts as underweight.
+        description_key: &bmi_adults_key
+          - "{definitions.bmi}"
+          - "{definitions.modeled}"
+          - "{definitions.age_standardized}"
+      share_bmi_18_5_to_20:
+        <<: [*share, *topics_bmi]
+        title: Share of {definitions.adults} with a BMI from 18.5 to below 20
+        description_short: Estimated share of {definitions.adults} aged 20 and older with a body-mass index (BMI) from 18.5 to below 20.
+        description_key: *bmi_adults_key
+      share_bmi_20_to_25:
+        <<: [*share, *topics_bmi]
+        title: Share of {definitions.adults} with a BMI from 20 to below 25
+        description_short: Estimated share of {definitions.adults} aged 20 and older with a body-mass index (BMI) from 20 to below 25.
+        description_key: *bmi_adults_key
+      share_healthy_weight:
+        <<: [*share, *topics_bmi]
+        title: Share of {definitions.adults} with a healthy weight
+        description_short: Estimated share of {definitions.adults} aged 20 and older with a body-mass index (BMI) from 18.5 to below 25, which counts as a healthy weight.
+        description_key: *bmi_adults_key
+        processing_level: major
+        description_processing: We add up the shares with a BMI from 18.5 to below 20 and from 20 to below 25.
+      share_overweight_not_obese:
+        <<: [*share, *topics_bmi]
+        title: Share of {definitions.adults} who are overweight but not obese
+        description_short: Estimated share of {definitions.adults} aged 20 and older with a body-mass index (BMI) from 25 to below 30, which counts as overweight but not obese.
+        description_key: *bmi_adults_key
+      share_overweight_or_obese:
+        <<: [*share, *topics_bmi]
+        title: Share of {definitions.adults} who are overweight or obese
+        description_short: Estimated share of {definitions.adults} aged 20 and older with a body-mass index (BMI) of 25 or higher, which counts as overweight or obese.
+        description_key: *bmi_adults_key
+        processing_level: major
+        description_processing: We add up the shares with a BMI from 25 to below 30 and of 30 or higher.
+      share_obese:
+        <<: [*share, *topics_bmi]
+        title: Share of {definitions.adults} who are obese
+        description_short: Estimated share of {definitions.adults} aged 20 and older with a body-mass index (BMI) of 30 or higher, which counts as obese.
+        description_key: *bmi_adults_key
+      share_bmi_30_to_35:
+        <<: [*share, *topics_bmi]
+        title: Share of {definitions.adults} with a BMI from 30 to below 35
+        description_short: Estimated share of {definitions.adults} aged 20 and older with a body-mass index (BMI) from 30 to below 35.
+        description_key: *bmi_adults_key
+      share_bmi_35_to_40:
+        <<: [*share, *topics_bmi]
+        title: Share of {definitions.adults} with a BMI from 35 to below 40
+        description_short: Estimated share of {definitions.adults} aged 20 and older with a body-mass index (BMI) from 35 to below 40.
+        description_key: *bmi_adults_key
+      share_morbidly_obese:
+        <<: [*share, *topics_bmi]
+        title: Share of {definitions.adults} who are morbidly obese
+        description_short: Estimated share of {definitions.adults} aged 20 and older with a body-mass index (BMI) of 40 or higher, which counts as morbidly obese.
+        description_key: *bmi_adults_key
+
+  bmi_children_and_adolescents:
+    variables:
+      share_thin:
+        <<: [*share, *topics_bmi]
+        title: Share of school-aged {definitions.children} who are thin
+        description_short: Estimated share of {definitions.children} aged 5 to 19 whose body-mass index (BMI) is more than 2 standard deviations below the median for their age and sex, which counts as thinness.
+        description_key: &bmi_children_key
+          - "{definitions.bmi}"
+          - "{definitions.bmi_children}"
+          - "{definitions.modeled}"
+          - "{definitions.age_standardized}"
+      share_bmi_minus_2_to_minus_1_sd:
+        <<: [*share, *topics_bmi]
+        title: Share of school-aged {definitions.children} with a BMI from 2 to 1 standard deviations below the median
+        description_short: Estimated share of {definitions.children} aged 5 to 19 whose body-mass index (BMI) is from 2 to 1 standard deviations below the median for their age and sex.
+        description_key: *bmi_children_key
+      share_bmi_minus_1_to_1_sd:
+        <<: [*share, *topics_bmi]
+        title: Share of school-aged {definitions.children} with a BMI within 1 standard deviation of the median
+        description_short: Estimated share of {definitions.children} aged 5 to 19 whose body-mass index (BMI) is within 1 standard deviation of the median for their age and sex.
+        description_key: *bmi_children_key
+      share_bmi_1_to_2_sd:
+        <<: [*share, *topics_bmi]
+        title: Share of school-aged {definitions.children} with a BMI from 1 to 2 standard deviations above the median
+        description_short: Estimated share of {definitions.children} aged 5 to 19 whose body-mass index (BMI) is from 1 to 2 standard deviations above the median for their age and sex.
+        description_key: *bmi_children_key
+      share_obese:
+        <<: [*share, *topics_bmi]
+        title: Share of school-aged {definitions.children} who are obese
+        description_short: Estimated share of {definitions.children} aged 5 to 19 whose body-mass index (BMI) is more than 2 standard deviations above the median for their age and sex, which counts as obesity.
+        description_key: *bmi_children_key
+
+  height_children_and_adolescents:
+    variables:
+      mean_height:
+        title: Mean height of << age >>-year-old {definitions.children}
+        unit: centimeters
+        short_unit: cm
+        description_short: Estimated average height of {definitions.children} aged << age >>, in centimeters.
+        description_key:
+          - NCD-RisC estimates height for each year of age from 5 to 19. Height at age 19 is close to adult height, because most people stop growing by then.
+          - "{definitions.modeled}"
+        presentation:
+          topic_tags:
+            - Human Height
+
+  diabetes:
+    variables:
+      share_diabetes:
+        <<: *share
+        title: Share of {definitions.adults} who have diabetes
+        description_short: Estimated share of {definitions.adults} aged 18 and older who have diabetes.
+        description_key: &diabetes_key
+          - In this data, a person counts as having diabetes if their fasting blood sugar (plasma glucose) is 7.0 mmol/L or higher, their HbA1c is 6.5% or higher, or they take medication for diabetes. HbA1c measures average blood sugar over the previous two to three months.
+          - "{definitions.modeled}"
+          - "{definitions.age_standardized}"
+        presentation:
+          topic_tags:
+            - Burden of Disease
+      share_diabetes_treated:
+        <<: *share
+        title: Share of {definitions.adults} with diabetes who are treated
+        description_short: Estimated share of {definitions.adults} aged 30 and older with diabetes who take medication for it, either pills that lower blood sugar or insulin.
+        description_key:
+          - In this data, a person counts as having diabetes if their fasting blood sugar (plasma glucose) is 7.0 mmol/L or higher, their HbA1c is 6.5% or higher, or they take medication for diabetes. HbA1c measures average blood sugar over the previous two to three months.
+          - "{definitions.modeled}"
+          - "{definitions.age_standardized}"
+          - When NCD-RisC age-standardizes this share, it also weights each age group by how common diabetes is in it, because the share only counts people with diabetes.
+        presentation:
+          topic_tags:
+            - Burden of Disease
+
+  blood_pressure:
+    variables:
+      mean_systolic_blood_pressure:
+        <<: *topics_cardiovascular
+        title: Mean systolic blood pressure of {definitions.adults}
+        unit: millimeters of mercury
+        short_unit: mmHg
+        description_short: Estimated average systolic blood pressure of {definitions.adults} aged 18 and older, in millimeters of mercury. Systolic pressure is the pressure in the arteries when the heart beats.
+        description_key: &blood_pressure_key
+          - "{definitions.modeled}"
+          - "{definitions.age_standardized}"
+      mean_diastolic_blood_pressure:
+        <<: *topics_cardiovascular
+        title: Mean diastolic blood pressure of {definitions.adults}
+        unit: millimeters of mercury
+        short_unit: mmHg
+        description_short: Estimated average diastolic blood pressure of {definitions.adults} aged 18 and older, in millimeters of mercury. Diastolic pressure is the pressure in the arteries between heartbeats.
+        description_key: *blood_pressure_key
+      share_raised_blood_pressure:
+        <<: [*share, *topics_cardiovascular]
+        title: Share of {definitions.adults} with raised blood pressure
+        description_short: Estimated share of {definitions.adults} aged 18 and older with raised blood pressure.
+        description_key:
+          - In this data, a person counts as having raised blood pressure if their systolic blood pressure is 140 mmHg or higher, or their diastolic blood pressure is 90 mmHg or higher. Unlike hypertension, this doesn't count people whose blood pressure is below these levels because they take medication.
+          - "{definitions.modeled}"
+          - "{definitions.age_standardized}"
+
+  hypertension:
+    variables:
+      share_hypertension:
+        <<: [*share, *topics_cardiovascular]
+        title: Share of {definitions.adults} who have hypertension
+        description_short: Estimated share of {definitions.adults} aged 30 to 79 who have hypertension (high blood pressure).
+        description_key:
+          - "{definitions.hypertension}"
+          - "{definitions.modeled}"
+          - "{definitions.age_standardized}"
+      share_hypertension_diagnosed:
+        <<: [*share, *topics_cardiovascular]
+        title: Share of {definitions.adults} with hypertension who have been diagnosed
+        description_short: Estimated share of {definitions.adults} aged 30 to 79 with hypertension (high blood pressure) who have been diagnosed with it before.
+        description_key: &hypertension_rates_key
+          - "{definitions.hypertension}"
+          - "{definitions.modeled}"
+          - "{definitions.age_standardized}"
+          - "{definitions.hypertension_rates}"
+      share_hypertension_treated:
+        <<: [*share, *topics_cardiovascular]
+        title: Share of {definitions.adults} with hypertension who are treated
+        description_short: Estimated share of {definitions.adults} aged 30 to 79 with hypertension (high blood pressure) who take medication for it.
+        description_key: *hypertension_rates_key
+      share_hypertension_controlled:
+        <<: [*share, *topics_cardiovascular]
+        title: Share of {definitions.adults} with hypertension whose blood pressure is under control
+        description_short: Estimated share of {definitions.adults} aged 30 to 79 with hypertension (high blood pressure) who take medication for it and have brought their blood pressure below 140/90 mmHg.
+        description_key: *hypertension_rates_key
+      share_hypertension_untreated_stage_2:
+        <<: [*share, *topics_cardiovascular]
+        title: Share of {definitions.adults} with hypertension who have untreated stage 2 hypertension
+        description_short: Estimated share of {definitions.adults} aged 30 to 79 with hypertension (high blood pressure) who haven't been diagnosed or treated and have a blood pressure of 160/100 mmHg or higher.
+        description_key:
+          - "{definitions.hypertension}"
+          - Stage 2 hypertension means a systolic blood pressure of 160 mmHg or higher, or a diastolic blood pressure of 100 mmHg or higher.
+          - "{definitions.modeled}"
+          - "{definitions.age_standardized}"
+          - "{definitions.hypertension_rates}"
+
+  cholesterol:
+    variables:
+      mean_total_cholesterol:
+        <<: *topics_cardiovascular
+        title: Mean total cholesterol of {definitions.adults}
+        unit: millimoles per liter
+        short_unit: mmol/L
+        description_short: Estimated average level of total cholesterol in the blood of {definitions.adults} aged 18 and older, in millimoles per liter.
+        description_key: &cholesterol_key
+          - HDL cholesterol is often called "good" cholesterol. Non-HDL cholesterol is all the other cholesterol in the blood, and higher levels raise the risk of heart disease and stroke. Total cholesterol is the two added together.
+          - One millimole per liter (mmol/L) of cholesterol equals 38.61 milligrams per deciliter (mg/dL).
+          - "{definitions.modeled}"
+          - "{definitions.age_standardized}"
+        display:
+          numDecimalPlaces: 2
+      mean_non_hdl_cholesterol:
+        <<: *topics_cardiovascular
+        title: Mean non-HDL cholesterol of {definitions.adults}
+        unit: millimoles per liter
+        short_unit: mmol/L
+        description_short: Estimated average level of non-HDL cholesterol in the blood of {definitions.adults} aged 18 and older, in millimoles per liter.
+        description_key: *cholesterol_key
+        display:
+          numDecimalPlaces: 2
+      mean_hdl_cholesterol:
+        <<: *topics_cardiovascular
+        title: Mean HDL cholesterol of {definitions.adults}
+        unit: millimoles per liter
+        short_unit: mmol/L
+        description_short: Estimated average level of HDL cholesterol in the blood of {definitions.adults} aged 18 and older, in millimoles per liter.
+        description_key: *cholesterol_key
+        display:
+          numDecimalPlaces: 2
