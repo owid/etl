@@ -11,16 +11,16 @@ def run() -> None:
     # Load inputs.
     #
     # Load garden dataset.
-    ds_garden = paths.load_dataset("aggregate_replacement_ratio")
+    ds_garden = paths.load_dataset("pensions")
 
-    # Read table from garden dataset.
-    tb = ds_garden.read("aggregate_replacement_ratio", reset_index=False)
+    # Read tables from garden dataset.
+    tables = [ds_garden.read(table_name, reset_index=False) for table_name in ds_garden.table_names]
 
     #
     # Save outputs.
     #
     # Initialize a new grapher dataset.
-    ds_grapher = paths.create_dataset(tables=[tb], default_metadata=ds_garden.metadata)
+    ds_grapher = paths.create_dataset(tables=tables, default_metadata=ds_garden.metadata)
 
     # Save grapher dataset.
     ds_grapher.save()
