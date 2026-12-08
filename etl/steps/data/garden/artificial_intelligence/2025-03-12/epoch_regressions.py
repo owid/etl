@@ -22,7 +22,7 @@ END_DATE = pd.Timestamp(date.today())
 MIN_MODELS = 10
 MIN_R_SQUARED = 0.5
 # Metrics whose chart is titled around its trend lines, so losing one of them must not pass silently.
-METRICS_REQUIRING_TRENDS = ["training_computation_petaflop"]
+METRICS_REQUIRING_TRENDS = ["training_compute_flop"]
 
 
 def run() -> None:
@@ -36,6 +36,11 @@ def run() -> None:
 
     # Read table from meadow dataset.
     tb = ds_meadow["epoch"].reset_index()
+
+    # Keep training compute only in FLOP, the unit Epoch AI publishes and the chart shows, so that values and units
+    # agree in every download.
+    tb = tb.drop(columns=["training_computation_petaflop"])
+    assert 1e25 < tb["training_compute_flop"].max() < 1e30, "Training compute is no longer in FLOP."
 
     # Run regression analysis and concatenate results
     tb_trend = run_regression(tb)
@@ -99,7 +104,7 @@ def run_regression(tb):
         (DL_ERA_START_DATE, END_DATE, True),
     ]
 
-    metrics = ["training_computation_petaflop", "parameters", "training_dataset_size__total"]
+    metrics = ["training_compute_flop", "parameters", "training_dataset_size__total"]
     trend_rows = {}
 
     for metric in metrics:
