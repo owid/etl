@@ -481,7 +481,7 @@ def main(
     if not grapher:
         _drop_grapher_dependencies(steps)
 
-    # Look up who to credit for the datasets and MDIMs this run writes to Grapher once, here, so the
+    # Look up who to credit for the datasets, charts and MDIMs this run writes to Grapher once, here, so the
     # step processes inherit the answer instead of each asking GitHub (see `etl.grapher.attribution`).
     if grapher and config.ENV_IS_REMOTE:
         from etl.grapher.attribution import github_login_to_credit

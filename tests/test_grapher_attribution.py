@@ -1,4 +1,4 @@
-"""Tests for `etl.grapher.attribution`: who the datasets and MDIMs the ETL writes to Grapher are credited to.
+"""Tests for `etl.grapher.attribution`: who the datasets, charts and MDIMs the ETL writes to Grapher are credited to.
 
 GitHub, git and the users table are stubbed, so the tests stay offline.
 """

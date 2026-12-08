@@ -1,19 +1,16 @@
-"""Credit the datasets and MDIMs the ETL writes to Grapher to the person behind the push.
+"""Credit the datasets, charts and MDIMs the ETL writes to Grapher to the person behind the push.
 
 On our servers the ETL writes to Grapher as the user "ETL", so the admin would otherwise show "ETL"
-as the last editor of every dataset and MDIM. The person behind a push is whoever opened the PR of
+as the last editor of every dataset, chart and MDIM. The person behind a push is whoever opened the PR of
 the commit the server runs: on production, the PR that merged it; on a staging server, the branch's
 PR. That's the person who owns the change, even when a colleague or an agent made the latest commit.
 A commit without a PR (owidbot's automatic updates are pushed straight to master) is credited to its
 author.
 
-Datasets are written to the database directly, so they take the user's id as it is. MDIMs go through
-the admin API with the ETL's key, which belongs to a superuser, and Grapher lets a superuser act as
-another user (`x-act-as-user`), as chart-sync already does when it carries a staging edit over to
-production.
-
-Charts the ETL pushes are left to "ETL" on purpose: `etl chart-pull` reads any chart revision by
-someone else as an edit made in the admin.
+Datasets are written to the database directly, so they take the user's id as it is. Charts and MDIMs
+go through the admin API with the ETL's key, which belongs to a superuser, and Grapher lets a
+superuser act as another user (`x-act-as-user`), as chart-sync already does when it carries a staging
+edit over to production.
 """
 
 import os
@@ -62,7 +59,7 @@ def github_login_to_credit() -> str | None:
 
     Kept in the environment once looked up: `etl run` looks it up before starting its steps, so every
     step process inherits it, however it was started, instead of each one asking GitHub. A deploy can
-    push hundreds of datasets and MDIMs, more than GitHub answers in an hour without a token.
+    push hundreds of datasets, charts and MDIMs, more than GitHub answers in an hour without a token.
     """
     if CREDITED_LOGIN_ENV_VAR not in os.environ:
         os.environ[CREDITED_LOGIN_ENV_VAR] = _fetch_github_login_to_credit() or ""
