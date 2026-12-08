@@ -218,6 +218,9 @@ def get_region_aggregates(
     tb_num = add_regions_and_global_aggregates(tb_num, ds_regions, regions=REGIONS)
     tb_num = from_wide_to_long(tb_num)
     tb_num = tb_num.rename(columns=dict(zip(indicator_names, [f"num_{i}" for i in indicator_names])))
+    ## Drop the "unknown" category: countries lack an electoral democracy classification only before 2005, which isn't
+    ## shown (the regime classification has no unknown category).
+    tb_num = tb_num.loc[tb_num["category"] != "-1"]
 
     # 2) Get people
     ## Territories count as places without data
