@@ -12,4 +12,4 @@ COLORS = {1950: "#e56e5a", 2010: "#38aaba"}
 
 
 def run() -> None:
-    create_trend_line_chart(paths, metric="training_computation_petaflop", colors=COLORS)
+    create_trend_line_chart(paths, metric="training_compute_flop", colors=COLORS)
