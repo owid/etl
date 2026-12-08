@@ -32,5 +32,5 @@ tables:
       normalized_hci:
         title: Normalized  harmonized test scores among << sex >>
         unit: index
-        description_short: Quality of schooling, measured as [harmonized learning scores](#dod:harmonized-scores) divided by the highest score in the data, that of female students in Singapore in 2017.
-        description_processing: We divide each harmonized test score by the highest score in the data, across all years and both sexes, which is 585 points, scored by female students in Singapore in 2017. A value of 1 means a score as high as theirs, and every other value is below 1, including Singapore's score among all students.
+        description_short: Quality of schooling, measured as [harmonized learning scores](#dod:harmonized-scores) divided by the highest score in the data, across all countries, years, and both sexes.
+        description_processing: We divide each harmonized test score by the highest score in the data, across all countries, years, and both sexes. A value of 1 means a score as high as that one. Because the highest score can come from boys or girls alone, scores for all students can stay below 1, even in the country with the highest scores.

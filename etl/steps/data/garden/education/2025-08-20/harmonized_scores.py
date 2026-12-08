@@ -18,15 +18,9 @@ def run() -> None:
     tb = geo.harmonize_countries(df=tb, countries_file=paths.country_mapping_path)
     tb["sex"] = tb["sex"].replace({"Total": "all students", "Male": "male students", "Female": "female students"})
 
-    # Normalize every score by the highest score in the data, across all years and sexes (how many years of effective
-    # learning you get for every year of education).
-    # NOTE: The metadata of normalized_hci, and the subtitle of chart quality_vs_quantity_of_schooling, name the group
-    # with that score. If this check fails, update both.
-    top = tb.nlargest(1, "harmonized_test_scores").iloc[0]
-    assert (top["country"], top["year"], top["sex"]) == ("Singapore", 2017, "female students"), (
-        f"The highest score is now that of {top['sex']} in {top['country']} in {top['year']}: update the texts naming it."
-    )
-    tb["normalized_hci"] = tb["harmonized_test_scores"] / top["harmonized_test_scores"]
+    # Normalize every score by the highest score in the data, across all countries, years, and sexes (how many years of
+    # effective learning you get for every year of education).
+    tb["normalized_hci"] = tb["harmonized_test_scores"] / tb["harmonized_test_scores"].max()
 
     tb = tb.format(["country", "year", "sex"])
     #

@@ -9,7 +9,7 @@ views:
     config:
       title: "Quality vs. quantity of schooling"
       minTime: "latest"
-      subtitle: "Quality of schooling is measured with [harmonized learning scores](#dod:harmonized-scores), divided by the highest score in the data: that of female students in Singapore in 2017."
+      subtitle: "Quality of schooling is measured with [harmonized learning scores](#dod:harmonized-scores), divided by the highest score in the data, across all countries, years, and both sexes."
       originUrl: "/global-education"
       chartTypes:
         - "ScatterPlot"
