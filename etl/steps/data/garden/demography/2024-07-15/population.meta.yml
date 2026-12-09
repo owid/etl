@@ -29,7 +29,7 @@ definitions:
       - 1950 onwards: All years (annual data)
 
     regional_aggregates_processing: |-
-      **Geographical aggregates**
+      ### Geographical aggregates
 
       - For most years, we calculate aggregates by summing the population of member countries.
       - We do this based on [our definition of continents](https://ourworldindata.org/world-region-map-definitions#our-world-in-data) and the [World Bank’s income groups](https://ourworldindata.org/grapher/world-bank-income-groups).
@@ -37,7 +37,8 @@ definitions:
 
       For most of the years, we've estimated regional aggregates by summing the population of countries in each region. We've relied on [our continents](https://ourworldindata.org/world-region-map-definitions#our-world-in-data) and [World Bank income group definitions](https://ourworldindata.org/grapher/world-bank-income-groups). The only exception is before 1800, where we've used HYDE's estimates on continents (but not income groups).
 
-      **World**
+      ### World
+
       - Before 1800: we use data from HYDE.
       - 1800-1950: we estimate the global population by summing all available countries in the dataset.
       - After 1950, we rely on estimates from the United Nations World Population Prospects.

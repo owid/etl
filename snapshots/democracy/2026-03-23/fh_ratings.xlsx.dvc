@@ -8,22 +8,25 @@ meta:
       For each country and territory, Freedom in the World analyzes the electoral process, political pluralism and participation, the functioning of the government, freedom of expression and of belief, associational and organizational rights, the rule of law, and personal autonomy and individual rights.
     title_snapshot: Freedom in the World – Country and Territory Ratings and Statuses, 1973–2024
     description_snapshot: |-
-      **HISTORICAL FIW STATUS AND RATINGS INFORMATION**
+      ### HISTORICAL FIW STATUS AND RATINGS INFORMATION
+
       The following worksheets list all country ratings and statuses since the annual Freedom in the World survey was first compiled to cover the year 1972.
 
-      **KEY**
+      ### KEY
+
       Survey Edition refers to the various editions of FIW, except for Jan-Feb 1973 through Jan-Feb 1977, which are from the bimonthly journal Freedom at Issue. The first FIW book-length survey was the 1978 edition.
       PR stands for Political Rights, CL stands for Civil Liberties, and Status refers to the Freedom Status. PR and CL are measured on a one-to-seven scale, with one representing the highest degree of Freedom and seven the lowest.
       F, PF, and NF stand for Free, Partly Free, and Not Free.
 
-      **METHODOLOGY**
+      ### METHODOLOGY
 
       Until 2003, countries and territories whose combined average ratings for PR and CL fell between 1.0 and 2.5 were designated Free; between 3.0 and 5.5 Partly Free, and between 5.5 and 7.0 Not Free.
       Beginning with the ratings for 2003, countries whose combined average ratings fall between 3.0 and 5.0 are Partly Free, and those between 5.5 and 7.0 are Not Free.
       Other methodological changes have been effected periodically. For detailed discussions of each edition's methodology and any changes, please consult the methodology essays published with each edition.
       Please refer to the full methodology for more details: https://freedomhouse.org/reports/freedom-world/freedom-world-research-methodology
 
-      **COUNTRY NOTES AND CLARIFICATIONS**
+      ### COUNTRY NOTES AND CLARIFICATIONS
+
       Several countries have become independent, separated into two or more countries, or merged with a neighboring state. Scores for such countries are given only for the period of their existence as independent states.
 
       1. In the 1973 edition, South Africa was rated as White(2,3 Free) and Black(5,6 Not Free).
@@ -34,7 +37,7 @@ meta:
 
       4. The former Zaire is listed under Congo (Kinshasa), and the former Western Samoa is listed under Samoa.
 
-      **TERRITORY NOTES AND CLARIFICATIONS**
+      ### TERRITORY NOTES AND CLARIFICATIONS
 
       Territories have been added to and eliminated from the survey at various times.
 

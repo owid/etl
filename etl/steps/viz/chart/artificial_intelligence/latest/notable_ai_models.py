@@ -142,7 +142,7 @@ def view_metadata(tb, metric: dict, color: dict) -> dict:
     # Epoch AI's own description of both indicators, each under its name. The plotted indicator's text alone would
     # leave the coloring undescribed.
     from_producer = [
-        f"**{meta.title}**\n\n{meta.description_from_producer}"
+        f"### {meta.title}\n\n{meta.description_from_producer}"
         for meta in (y_meta, color_meta)
         if meta.description_from_producer
     ]

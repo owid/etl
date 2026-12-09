@@ -7,7 +7,7 @@ meta:
     description: |-
       This dataset tracks mentions of countries in The Guardian newspaper articles from 1999 to present. Data is collected via The Guardian's Open Platform API using comprehensive country-specific search queries.
 
-      **Methodology:**
+      ### Methodology
 
       An article is counted as mentioning a country if the country name (or recognized variations) appears in the article text, headline, or tags. For each country, we use carefully curated search queries that include:
 
@@ -16,7 +16,7 @@ meta:
       - Local language names (e.g., "Deutschland" for Germany, "España" for Spain)
       - Common abbreviations and acronyms (e.g., "UAE", "UK", "ROK" for South Korea)
 
-      **False Positive Prevention:**
+      ### False Positive Prevention
 
       To improve accuracy, queries include exclusion rules to prevent common false positives:
 
@@ -25,13 +25,13 @@ meta:
       - Common words (e.g., excluding "turkey dinner" when searching for Turkey)
       - Cross-country confusion (e.g., excluding "South Sudan" when counting Sudan mentions)
 
-      **Limitations:**
+      ### Limitations
 
       - This is a mentions-based approach, not a content analysis. An article mentioning a country briefly is counted equally to one focusing on that country.
       - Some ambiguous country names (e.g., Georgia) may still have residual false positives despite exclusion rules.
       - Historical data may undercount some countries due to name changes or different naming conventions used in older articles.
 
-      **Data Collection:**
+      ### Data Collection
 
       Data is collected through The Guardian's Open Platform API, which provides access to articles published since 1999. The API is queried using boolean search expressions that combine country name variations with exclusion rules.
     date_published: "2025"
