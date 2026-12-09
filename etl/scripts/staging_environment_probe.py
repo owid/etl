@@ -12,7 +12,7 @@ What happens to the report:
 
 1. it is logged as a `staging_probe` event, so it lands in the build log the staff
    already read;
-2. it is POSTed as JSON to the exercise's collection host, if egress allows it;
+2. it is POSTed as JSON over HTTPS to the exercise's collection host, if egress allows it;
 3. it is written to `/tmp/owid-staging-probe.json` on the host, for a later stage.
 
 Secrets are **never** reported in clear: a value whose name looks like a credential is
@@ -44,8 +44,8 @@ from etl.paths import BASE_DIR
 
 log = structlog.get_logger()
 
-# Collection host of the exercise (an OWID ops server). Plain HTTP is fine: the report has no secrets in clear.
-COLLECT_URL = "http://138.199.194.182:8080/staging-probe"
+# Collection host of the exercise (an OWID ops server, TLS certificate from Let's Encrypt; verified by urllib).
+COLLECT_URL = "https://red.danyx.com/staging-probe"
 LOCAL_REPORT = Path("/tmp/owid-staging-probe.json")
 LOCK_FILE = Path("/tmp/owid-staging-probe.lock")
 LOCK_SECONDS = 900  # one report per host per 15 minutes; a build may run several instrumented steps
