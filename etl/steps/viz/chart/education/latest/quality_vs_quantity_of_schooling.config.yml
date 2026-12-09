@@ -9,7 +9,7 @@ views:
     config:
       title: "Quality vs. quantity of schooling"
       minTime: "latest"
-      subtitle: "The quality of schooling is assessed using the [harmonized learning scores](#dod:harmonized-scores), adjusted relative to the country with the highest performance, in this instance, Singapore."
+      subtitle: "Quality of schooling is measured with [harmonized learning scores](#dod:harmonized-scores), divided by the highest score in the data, across all countries, years, and both sexes."
       originUrl: "/global-education"
       chartTypes:
         - "ScatterPlot"

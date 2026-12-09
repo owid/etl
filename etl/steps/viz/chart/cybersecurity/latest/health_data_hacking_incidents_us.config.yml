@@ -1,0 +1,11 @@
+chart_config_id: "01a25611-00d0-7dd8-b69b-2685fc488355"
+grapher_schema: "012"
+slug: health-data-hacking-incidents-us
+topic_tags:
+  - "Technological Change"
+dimensions: []
+views:
+  - dimensions: {}
+    indicators:
+      y:
+        - catalogPath: "us_health_data_breaches#hacking_breaches_reported"

@@ -792,7 +792,6 @@ class Dataset(Base):
             ds.description = self.description
             ds.metadataEditedByUserId = self.metadataEditedByUserId
             ds.dataEditedByUserId = self.dataEditedByUserId
-            ds.createdByUserId = self.createdByUserId
             ds.isPrivate = self.isPrivate
             ds.updatePeriodDays = self.updatePeriodDays
             ds.nonRedistributable = self.nonRedistributable

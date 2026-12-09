@@ -27,8 +27,4 @@ views:
         time: true
     indicators:
       y:
-        - catalogPath: "epoch_regressions#training_computation_petaflop"
-          display:
-            unit: "FLOP"
-            shortUnit: ""
-            conversionFactor: 1000000000000000
+        - "epoch_regressions#training_compute_flop"

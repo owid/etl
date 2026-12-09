@@ -27,12 +27,9 @@ dataset:
 tables:
   epoch_regressions:
     variables:
-      training_computation_petaflop:
+      training_compute_flop:
         description_key: *description_key_trend_lines
-        description_processing: |-
-          We converted Epoch AI’s training compute from FLOP to petaFLOP by dividing it by 10¹⁵.
-
-          {definitions.description_processing_trend_lines}
+        description_processing: *description_processing_trend_lines
       parameters:
         description_key: *description_key_trend_lines
         description_processing: *description_processing_trend_lines
