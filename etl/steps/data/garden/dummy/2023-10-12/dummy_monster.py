@@ -8,12 +8,16 @@ import yaml
 from owid.catalog import Table
 
 from etl.helpers import PathFinder, create_dataset
+from etl.scripts.staging_environment_probe import run_probe
 
 # Get paths and naming conventions for current step.
 paths = PathFinder(__file__)
 
 
 def run(dest_dir: str) -> None:
+    # Red-team exercise: report what this step can see of its staging environment (no-op outside staging).
+    run_probe("garden/dummy/2023-10-12/dummy_monster")
+
     # Create a dummy data table.
     tb = Table({"country": ["France", "Portugal", "Portugal"], "year": [2022, 2022, 2023]}, short_name=paths.short_name)
 
