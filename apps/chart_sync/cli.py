@@ -279,13 +279,10 @@ def cli(
                         target_published = bool(diff.target_chart.published)
                         publication_equal = source_published == target_published
 
-                        # Skip if both configs and tags are equal
-                        if (
-                            configs_equal
-                            and tags_equal
-                            and etl_configs_equal
-                            and (not cross_env_twin or publication_equal)
-                        ):
+                        # Skip if configs, tags and publication state are all equal. Publication is compared
+                        # for every chart: it is applied by a PATCH after the save, so if that PATCH failed,
+                        # the configs already match and only this tells the next sync to retry it.
+                        if configs_equal and tags_equal and etl_configs_equal and publication_equal:
                             log.info(
                                 "chart_sync.skip",
                                 slug=diff.target_chart.slug,
