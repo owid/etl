@@ -1,7 +1,6 @@
 dataset:
   title: TE-21.3_year
   owners:
-    - Pablo Arriagada
     - Gyorgy Attila Ruzicska  # backport
 tables:
   te_21_3_year:
