@@ -29,6 +29,7 @@ COMMON = {"originUrl": "https://ourworldindata.org/animal-welfare", "entityType"
 ONE_ANIMAL = {
     **COMMON,
     "hasMapTab": True,
+    "map": {"colorScale": {"baseColorScheme": "OrRd"}},
     "chartTypes": ["LineChart", "DiscreteBar", "SlopeChart"],
     "hideRelativeToggle": False,
 }
