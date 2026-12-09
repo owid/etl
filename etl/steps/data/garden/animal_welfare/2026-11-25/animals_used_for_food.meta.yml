@@ -185,7 +185,7 @@ tables:
         description_short: |-
           Number of <% if animal == "land_animals" %>farmed land animals<% else %>animals<% endif %> alive at a given time of the year. This is different from the number of animals killed in a given year.
         description_processing: |-
-          <% if animal == "land_animals" %>We add up all live land animals in FAO's data, except laying hens and dairy cows, which are already counted among chickens and cattle. We leave out the years when FAO has no data on chickens, since they are usually the most numerous land animal.<% endif %>
+          <% if animal == "land_animals" %>We add up all live land animals in FAO's data, except laying hens and dairy cows, which are already counted among chickens and cattle. We leave out the total in years when FAO has no data on chickens, since chickens are usually the most numerous land animal.<% endif %>
         processing_level: minor
         display:
           roundingMode: significantFigures
