@@ -327,6 +327,11 @@ class ChartDiff:
             raise ValueError("This method is only implemented if self.edited_in_staging is defined.")
 
     @property
+    def publication_edited(self) -> bool:
+        """Whether the chart is published in one environment and a draft in the other."""
+        return self.target_chart is not None and bool(self.source_chart.published) != bool(self.target_chart.published)
+
+    @property
     def is_draft(self) -> bool:
         """Check if the chart is a draft."""
         return not self.source_chart.published
@@ -412,7 +417,11 @@ class ChartDiff:
                         self._change_types.append("metadata")
                 # NOTE: configs might differ and edited_in_staging is False if the chart had just
                 #   data / metadata changes
-                if self.edited_in_staging and self.target_chart and not self.configs_are_equal():
+                if (
+                    self.edited_in_staging
+                    and self.target_chart
+                    and (not self.configs_are_equal() or self.publication_edited)
+                ):
                     self._change_types.append("config")
                 # Check for tag changes
                 if self.tags_edited:
@@ -1200,7 +1209,8 @@ def _modified_chart_configs_on_staging(
         c.id as chartId,
         MD5(CONCAT(cc.config, IFNULL(isInheritanceEnabled, 0))) as chartChecksum,
         cc.config as chartConfig,
-        isInheritanceEnabled
+        isInheritanceEnabled,
+        c.published
     from charts as c
     join chart_configs as cc on c.configId = cc.id
     where
@@ -1259,8 +1269,17 @@ def _modified_chart_configs_on_staging(
         if configs_are_equal(source_config, target_config):
             equal_configs.append(chart_id)
 
+    # Publication state is not part of the config comparison (`isPublished` is ignored, and grapher is
+    # removing it from configs), so compare `charts.published` on its own. Without this, a chart whose
+    # only difference is its publication state is never listed, so a publish or unpublish made on
+    # staging, or one chart-sync failed to apply after saving the config, would never be synced.
+    published_edited = target_df["published"].notnull() & (
+        source_df["published"].astype(float) != target_df["published"].astype(float)
+    )
+    diff.loc[published_edited, "configEdited"] = True
+
     # Exclude configs that have different chartChecksum, but are actually the same (e.g. have just different version)
-    diff = diff[~diff.index.isin(equal_configs)]
+    diff = diff[~diff.index.isin(equal_configs) | published_edited]
 
     # Add flag 'edited in staging'
     diff["chartEditedInStaging"] = True
