@@ -1,7 +1,7 @@
 dataset:
   title: Long term productivity - Bergeaud, Cette, and Lecat (2016)
   owners:
-    - Diana Beltekian  # backport
+    - Pablo Arriagada
 tables:
   long_term_productivity__bergeaud_cette_and_lecat__2016:
     variables:

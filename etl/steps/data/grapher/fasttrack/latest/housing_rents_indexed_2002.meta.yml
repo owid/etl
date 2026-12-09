@@ -1,6 +1,8 @@
 dataset:
   title: DRAFT housing_rents_indexed_2002
   description: ''
+  owners:
+    - Pablo Arriagada
 tables:
   housing_rents_indexed_2002:
     variables:

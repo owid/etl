@@ -1,5 +1,7 @@
 dataset:
   title: Share of agriculture in GDP at current prices (Herrendorf et al. and GGDC-10 data) (split)
+  owners:
+    - Pablo Arriagada
 tables:
   share_of_agriculture_in_gdp:
     variables:

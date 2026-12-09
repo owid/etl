@@ -1,6 +1,8 @@
 dataset:
   title: DRAFT skaaning_democracy_DI
   description: ''
+  owners:
+    - Pablo Arriagada
 tables:
   skaaning_democracy_di:
     variables:
