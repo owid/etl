@@ -48,15 +48,33 @@ LAND_ANIMALS_STACKED = [
     "other_land_animals",
 ]
 
+# Color of each animal in the stacked views, so that an animal keeps its color when switching views (otherwise colors
+# are assigned in order to the animals that have data). Same colors as in the multidim of live farmed animals.
+COLORS_STACKED = {
+    "chickens": "#bc8e5a",
+    "ducks": "#00847e",
+    "pigs": "#00295b",
+    "geese": "#d73c50",
+    "sheep": "#970046",
+    "rabbits": "#b16214",
+    "turkeys": "#b13507",
+    "goats": "#578145",
+    "cattle": "#883039",
+    "other_land_animals": "#4c6a9c",
+}
+
 # Fish and crustaceans shown next to land animals (as bars) in the view of land and aquatic animals.
 FISH_AND_CRUSTACEANS_NEXT_TO_LAND_ANIMALS = ["wild_caught_fish", "farmed_fish", "farmed_crustaceans"]
 
 # Settings shared by all views.
 COMMON = {"originUrl": "https://ourworldindata.org/animal-welfare", "entityType": "country"}
+# Colors of the maps.
+MAP = {"colorScale": {"baseColorScheme": "OrRd"}}
 # Settings of the views of a single animal.
 ONE_ANIMAL = {
     **COMMON,
     "hasMapTab": True,
+    "map": MAP,
     "chartTypes": ["LineChart", "DiscreteBar", "SlopeChart"],
     "hideRelativeToggle": False,
 }
@@ -265,6 +283,7 @@ def run() -> None:
                         # The map shows the midpoint (the first indicator). Fish for fishmeal and oil only have world
                         # totals, so their map would be empty.
                         "hasMapTab": animal != "fish_for_fishmeal_and_oil",
+                        **({"map": MAP} if animal != "fish_for_fishmeal_and_oil" else {}),
                     },
                 }
             )
@@ -278,7 +297,10 @@ def run() -> None:
                     "dimensions": {"animal": "land_animals_stacked", "based_on": based_on, "per_capita": per_capita},
                     "indicators": {
                         "y": [
-                            {"catalogPath": f"land_animals_killed#{indicator}__animal_{animal}"}
+                            {
+                                "catalogPath": f"land_animals_killed#{indicator}__animal_{animal}",
+                                "display": {"color": COLORS_STACKED[animal]},
+                            }
                             for animal in LAND_ANIMALS_STACKED
                         ]
                     },

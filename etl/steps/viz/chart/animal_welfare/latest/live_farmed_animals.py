@@ -23,12 +23,29 @@ LAND_ANIMALS_STACKED = [
     "other_land_animals",
 ]
 
+# Color of each animal in the stacked view, so that an animal keeps its color when switching countries (otherwise colors
+# are assigned in order to the animals that have data). Same colors as in the multidim of animals killed for food.
+COLORS_STACKED = {
+    "chickens": "#bc8e5a",
+    "cattle": "#883039",
+    "sheep": "#970046",
+    "ducks": "#00847e",
+    "goats": "#578145",
+    "pigs": "#00295b",
+    "geese": "#d73c50",
+    "turkeys": "#b13507",
+    "buffaloes": "#6d3e91",
+    "rabbits": "#b16214",
+    "other_land_animals": "#4c6a9c",
+}
+
 # Settings shared by all views.
 COMMON = {"originUrl": "https://ourworldindata.org/animal-welfare", "entityType": "country"}
 # Settings of the views of a single animal.
 ONE_ANIMAL = {
     **COMMON,
     "hasMapTab": True,
+    "map": {"colorScale": {"baseColorScheme": "OrRd"}},
     "chartTypes": ["LineChart", "DiscreteBar", "SlopeChart"],
     "hideRelativeToggle": False,
 }
@@ -83,7 +100,10 @@ def run() -> None:
                 "dimensions": {"animal": "land_animals_stacked", "per_capita": per_capita},
                 "indicators": {
                     "y": [
-                        {"catalogPath": f"live_animals_stacked#{indicator}__animal_{animal}"}
+                        {
+                            "catalogPath": f"live_animals_stacked#{indicator}__animal_{animal}",
+                            "display": {"color": COLORS_STACKED[animal]},
+                        }
                         for animal in LAND_ANIMALS_STACKED
                     ]
                 },
