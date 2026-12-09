@@ -974,10 +974,10 @@ tables:
       oecd_dac_region:
         title: Members of the OECD Development Assistance Committee (DAC)
         description_short: |-
-          Countries in the Development Assistance Committee (DAC) of the OECD, and other countries that report the aid they give to the OECD.
+          Countries in the Development Assistance Committee (DAC) of the OECD, and other countries that report the [official development assistance (ODA)](#dod:oda) they give to the OECD.
         description_key:
           - The Development Assistance Committee (DAC) is a forum of many of the largest providers of aid. It has 33 member countries, including Romania, which joined as its first Associate in 2025. The European Union is also a member.
-          - In its data on official development assistance (ODA), the OECD groups donor countries into DAC countries and non-DAC countries. Non-DAC countries are other countries that report the aid they give to the OECD, such as Saudi Arabia, the United Arab Emirates and Turkey.
+          - In its data on [official development assistance (ODA)](#dod:oda), the OECD groups donor countries into DAC countries and non-DAC countries. Non-DAC countries are other countries that report the aid they give to the OECD, such as Saudi Arabia, the United Arab Emirates and Turkey.
           - Russia and East Timor reported their aid to the OECD in some years only.
         description_processing: |-
           We count as non-DAC countries all countries that report their aid to the OECD as non-DAC donors in any year. The OECD's totals for DAC countries and non-DAC countries are the sums of the aid of these countries. For 1970–1993, the OECD's total for non-DAC countries also includes aid from other countries that it does not name.
@@ -1000,7 +1000,7 @@ tables:
       oecd_oda_region:
         title: Countries eligible to receive official development assistance (ODA)
         description_short: |-
-          Countries and territories on the OECD's DAC List of ODA Recipients, which can receive official development assistance (ODA).
+          Countries and territories on the OECD's DAC List of ODA Recipients, which can receive [official development assistance (ODA)](#dod:oda).
         description_key:
           - The list includes all low- and middle-income countries, based on gross national income (GNI) per person as published by the World Bank. Former G8 members, EU members, and countries with a firm date to join the EU are left out. The list also includes all least developed countries, as defined by the United Nations.
           - This map shows the list used to report aid given in 2025.
