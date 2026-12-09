@@ -257,3 +257,9 @@ steps:
   # archived; last active in 6e131d155544 on 2026-11-30
   data://grapher/fasttrack/2024-11-18/supercomputers:
     - snapshot://fasttrack/2024-11-18/supercomputers.csv
+  # archived; last active in b6b4f22ce58f on 2026-12-09
+  data://grapher/fasttrack/latest/democracy_freedom_house:
+    - snapshot://fasttrack/latest/democracy_freedom_house.csv
+  # archived; last active in b6b4f22ce58f on 2026-12-09
+  data://grapher/fasttrack/latest/treatment_gap_anxiety_disorders_world_mental_health_surveys:
+    - snapshot://fasttrack/latest/treatment_gap_anxiety_disorders_world_mental_health_surveys.csv
