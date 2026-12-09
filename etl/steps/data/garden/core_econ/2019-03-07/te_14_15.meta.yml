@@ -2,7 +2,6 @@ dataset:
   title: TE-14.15
   owners:
     - Pablo Arriagada
-    - Gyorgy Attila Ruzicska  # backport
 tables:
   te_14_15:
     variables:

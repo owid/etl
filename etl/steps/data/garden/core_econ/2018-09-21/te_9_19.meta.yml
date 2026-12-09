@@ -2,7 +2,6 @@ dataset:
   title: TE-9.19
   owners:
     - Pablo Arriagada
-    - Gyorgy Attila Ruzicska  # backport
 tables:
   te_9_19:
     variables:

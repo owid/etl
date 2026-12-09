@@ -2,7 +2,6 @@ dataset:
   title: TE-1.1
   owners:
     - Pablo Arriagada
-    - Gyorgy Attila Ruzicska  # backport
 tables:
   te_1_1:
     variables:

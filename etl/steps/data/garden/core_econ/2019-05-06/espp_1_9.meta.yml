@@ -2,7 +2,6 @@ dataset:
   title: ESPP_1.9
   owners:
     - Pablo Arriagada
-    - Gyorgy Attila Ruzicska  # backport
 tables:
   espp_1_9:
     variables:

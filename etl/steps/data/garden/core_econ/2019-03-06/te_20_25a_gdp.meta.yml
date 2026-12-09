@@ -2,7 +2,6 @@ dataset:
   title: TE-20.25a_GDP
   owners:
     - Pablo Arriagada
-    - Gyorgy Attila Ruzicska  # backport
 tables:
   te_20_25a_gdp:
     variables:

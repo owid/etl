@@ -2,7 +2,6 @@ dataset:
   title: TE-18.12
   owners:
     - Pablo Arriagada
-    - Gyorgy Attila Ruzicska  # backport
 tables:
   te_18_12:
     variables:

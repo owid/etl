@@ -2,7 +2,6 @@ dataset:
   title: TE-13.21
   owners:
     - Pablo Arriagada
-    - Gyorgy Attila Ruzicska  # backport
 tables:
   te_13_21:
     variables:

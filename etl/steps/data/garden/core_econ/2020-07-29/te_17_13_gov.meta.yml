@@ -2,7 +2,6 @@ dataset:
   title: TE-17.13_gov
   owners:
     - Pablo Arriagada
-    - Gyorgy Attila Ruzicska  # backport
 tables:
   te_17_13_gov:
     variables:

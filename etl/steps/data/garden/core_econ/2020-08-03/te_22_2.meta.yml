@@ -2,7 +2,6 @@ dataset:
   title: TE-22.2
   owners:
     - Pablo Arriagada
-    - Gyorgy Attila Ruzicska  # backport
 tables:
   te_22_2:
     variables:

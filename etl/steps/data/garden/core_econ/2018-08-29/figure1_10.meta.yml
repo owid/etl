@@ -2,7 +2,6 @@ dataset:
   title: Figure1.10
   owners:
     - Pablo Arriagada
-    - Gyorgy Attila Ruzicska  # backport
 tables:
   figure1_10:
     variables:

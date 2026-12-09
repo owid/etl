@@ -2,7 +2,6 @@ dataset:
   title: TE-5.16
   owners:
     - Pablo Arriagada
-    - Gyorgy Attila Ruzicska  # backport
 tables:
   te_5_16:
     variables:

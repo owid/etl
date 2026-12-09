@@ -2,7 +2,6 @@ dataset:
   title: TE-20.3
   owners:
     - Pablo Arriagada
-    - Gyorgy Attila Ruzicska  # backport
 tables:
   te_20_3:
     variables:
