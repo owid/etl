@@ -11,9 +11,9 @@ The feed is two files in the step's output folder:
 * `democracy-development.metadata.json` -- the manifest the bundle fetches first: the entities (each
   with its continent; its position in the list is the id the data file uses), the year range the
   slider covers, and per series the unit, the tolerance and the provenance of the garden column it is
-  built from, plus the source line assembled from every column's origins. It also carries the feed's
-  provenance derived from the garden columns (see `etl.viz.bespoke`), which grapher reads for the
-  methods-and-sources box.
+  built from. It also carries the feed's provenance derived from the garden columns (see
+  `etl.viz.bespoke`) and the method description, which grapher reads for the chart's source line and
+  its methods-and-sources box.
 * `democracy-development.data.json` -- the values: `series[<key>][<entity id>] = [[year, value], ...]`,
   sorted by year, countries only, from `FIRST_YEAR` on, rounded to the precision the chart shows.
   Nothing is interpolated or matched across years here: the bundle applies grapher's tolerance rule
@@ -45,8 +45,38 @@ paths = PathFinder(__file__)
 MANIFEST_FILENAME = "democracy-development.metadata.json"
 DATA_FILENAME = "democracy-development.data.json"
 
-# What a reader is told the feed is, beyond the citation derived from the garden columns.
+# What a reader is told the feed is, beyond the citation derived from the garden columns. The bundle shows it in its
+# "Learn more about this data" modal.
 FEED_TITLE = "How democracy relates to development"
+DESCRIPTION_SHORT = (
+    "Four measures of development against each country's score on a democracy index, in the same year. Each dot is a "
+    "country."
+)
+DESCRIPTION_KEY = "\n\n".join(
+    [
+        "The horizontal axis shows one of three democracy indices, which you can switch above the chart:",
+        "- **V-Dem's Liberal Democracy Index**: from 0 to 1. It covers free and fair elections, limits on the power of "
+        "the government, and civil rights.\n"
+        "- **V-Dem's Electoral Democracy Index**: from 0 to 1. It covers how far leaders are chosen in free and fair "
+        "elections in which most adults can vote, with freedom of association and expression.\n"
+        "- **Freedom House's total score**: from 0 to 100, since 2002. It adds up points for political rights and civil "
+        "liberties.",
+        "The four panels show GDP per capita, the share of children who survive to age 5, the share of people living on "
+        "more than $10 a day, and expected years of schooling.",
+        "Two measures are shown as their opposites, so that higher is better in every panel: children surviving to age "
+        "5 is 100% minus the child mortality rate, and people above the poverty line is 100% minus the share living on "
+        "less than $10 a day.",
+        "Each country's democracy score is from the year shown. Its development measures are from the same year where "
+        "available. Otherwise, we use the closest year within a few years (GDP and poverty: 5 years; expected years of "
+        "schooling: 10 years; child mortality: 3 years), and the tooltip says so.",
+        "Each panel shades a triangle in its bottom-right corner and says what this empty corner means: no country "
+        "combines a high democracy score with one of the worst outcomes of that year. The triangle stays in the same "
+        "place every year, and its size is set for each index so that no country, or almost none, falls inside it in "
+        "any year.",
+        "Only countries are shown, not regions or countries that no longer exist. Countries with fewer than 500,000 "
+        "people are hidden unless you show them in the settings.",
+    ]
+)
 
 # The slider runs from 1990 to the latest year; the feed starts ten years earlier because the widest
 # tolerance the bundle applies (expected years of schooling, 10 years) can reach back that far, and a
@@ -329,15 +359,8 @@ def run() -> None:
     )
 
     manifest = {
-        "meta": {
-            "title": FEED_TITLE,
-            "source": feed_metadata["attribution"],
-            "note": (
-                "Values are the garden datasets' own, rounded to the precision the chart shows. The bundle matches a "
-                "country's development measures to the democracy score of the year shown using each indicator's "
-                "tolerance (the nearest year within that many years), and marks matched years in the tooltip."
-            ),
-        },
+        "descriptionShort": DESCRIPTION_SHORT,
+        "descriptionKey": DESCRIPTION_KEY,
         "yearRange": {"first": FIRST_YEAR_SHOWN, "last": last_year},
         "continents": CONTINENTS,
         "entities": [{"name": name, "continent": CONTINENTS.index(continent_of[name])} for name in entities],
