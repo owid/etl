@@ -35,8 +35,6 @@ steps:
     - snapshot-private://fasttrack/latest/owid_upload_gini_compare_1980.csv
   data-private://grapher/fasttrack/latest/owid_upload_top1_percent_compare_1980:
     - snapshot-private://fasttrack/latest/owid_upload_top1_percent_compare_1980.csv
-  data://grapher/fasttrack/latest/treatment_gap_anxiety_disorders_world_mental_health_surveys:
-    - snapshot://fasttrack/latest/treatment_gap_anxiety_disorders_world_mental_health_surveys.csv
   data-private://grapher/fasttrack/latest/lead_paint_regulation_who:
     - snapshot-private://fasttrack/latest/lead_paint_regulation_who.csv
   data://grapher/fasttrack/latest/whm_treatment_gap_anxiety_disorders:
@@ -53,8 +51,6 @@ steps:
     - snapshot://fasttrack/latest/smallpox_cases.csv
   data://grapher/fasttrack/latest/transport_co2_emissions_modes:
     - snapshot://fasttrack/latest/transport_co2_emissions_modes.csv
-  data://grapher/fasttrack/latest/democracy_freedom_house:
-    - snapshot://fasttrack/latest/democracy_freedom_house.csv
   data://grapher/fasttrack/latest/global_maternal_offspring_loss:
     - snapshot://fasttrack/latest/global_maternal_offspring_loss.csv
   data://grapher/fasttrack/latest/under_five_mortality_lmics:
