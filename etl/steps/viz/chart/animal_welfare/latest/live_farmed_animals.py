@@ -83,7 +83,8 @@ def run() -> None:
                 "dimensions": {"animal": "land_animals_stacked", "per_capita": per_capita},
                 "indicators": {
                     "y": [
-                        {"catalogPath": f"live_animals#{indicator}__animal_{animal}"} for animal in LAND_ANIMALS_STACKED
+                        {"catalogPath": f"live_animals_stacked#{indicator}__animal_{animal}"}
+                        for animal in LAND_ANIMALS_STACKED
                     ]
                 },
                 "config": {

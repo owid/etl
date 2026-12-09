@@ -195,10 +195,21 @@ tables:
             <% if animal == "land_animals" %>All land animals<% elif animal == "other_rodents" %>Rodents<% elif animal == "other_camelids" %>Llamas and alpacas<% else %><< animal.replace("_", " ").capitalize() >><% endif %>
         presentation:
           title_public: *title_live_animals
-      live_animals_per_capita:
+      live_animals_per_capita: &live_animals_per_capita
         <<: *live_animals
         title: &title_live_animals_per_capita |-
           Live {definitions.live_animal} per person
         unit: animals per person
         presentation:
           title_public: *title_live_animals_per_capita
+  # Live animals, only in the years with data on chickens, for the view that stacks them.
+  live_animals_stacked:
+    title: Live farmed animals (for the stacked view)
+    variables:
+      live_animals:
+        <<: *live_animals
+        description_processing: &description_processing_live_animals_stacked |-
+          We leave out the years when FAO has no data on chickens, since chickens are usually the most numerous land animal.
+      live_animals_per_capita:
+        <<: *live_animals_per_capita
+        description_processing: *description_processing_live_animals_stacked

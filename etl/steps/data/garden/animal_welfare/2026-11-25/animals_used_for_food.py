@@ -7,6 +7,8 @@ Each table holds the indicators that share the same dimension:
   chickens_killed_for_eggs) or where the eggs are consumed (our estimate in animals_killed_for_domestic_consumption).
 - fish_and_crustaceans_killed (by estimate: midpoint, lower limit, and upper limit): Fishcount.
 - live_animals (by animal): FAOSTAT QCL.
+- live_animals_stacked (by animal): the same live animals, only in the years with data on chickens, for the view that
+  stacks them.
 
 Each indicator comes from a single source, so that it keeps its own origins. For the same reason, values per person
 are indicators of their own (ending in "_per_capita"), since only they also come from population data.
@@ -173,15 +175,29 @@ def add_land_animals(tb: Table, column: str) -> Table:
         .agg({name: lambda values: values.sum(min_count=1) for name in columns})
         .assign(**{"animal": LAND_ANIMALS})
     )
-    # Chickens are usually the most numerous land animal, so a total without them would be far too low. Keep the total
-    # only where chickens have data.
-    chickens = tb[tb["animal"] == "chickens"][["country", "year", *columns]]
-    tb_all = pr.merge(tb_all, chickens, on=["country", "year"], how="left", suffixes=("", "_chickens"))
-    for name in columns:
-        tb_all.loc[tb_all[f"{name}_chickens"].isna(), name] = None
-    tb_all = tb_all.drop(columns=[f"{name}_chickens" for name in columns]).dropna(subset=columns, how="all")
+    tb_all = keep_years_with_chickens(tb_all, tb_animals=tb, columns=columns)
 
     return pr.concat([tb, tb_all], ignore_index=True)
+
+
+def keep_years_with_chickens(tb: Table, tb_animals: Table, columns: list[str]) -> Table:
+    # Chickens are usually the most numerous land animal, so without them, a total (or a stack) of land animals would be
+    # far too low. Keep values only where chickens have data.
+    chickens = tb_animals[tb_animals["animal"] == "chickens"][["country", "year", *columns]]
+    tb = pr.merge(tb, chickens, on=["country", "year"], how="left", suffixes=("", "_chickens"))
+    for name in columns:
+        tb.loc[tb[f"{name}_chickens"].isna(), name] = None
+
+    return tb.drop(columns=[f"{name}_chickens" for name in columns]).dropna(subset=columns, how="all")
+
+
+def prepare_live_animals_stacked(tb_live: Table) -> Table:
+    # A stacked chart counts a missing animal as zero, so it would drop in the years without chickens. So the view that
+    # stacks live animals uses a copy of them, only in the years with data on chickens (like the total).
+    columns = ["live_animals", "live_animals_per_capita"]
+    tb = tb_live[tb_live["animal"].isin(MAIN_LIVE_ANIMALS + [OTHER_LAND_ANIMALS])].reset_index(drop=True)
+
+    return keep_years_with_chickens(tb, tb_animals=tb, columns=columns)
 
 
 def add_other_land_animals(tb: Table, column: str, main_animals: list[str] = MAIN_LAND_ANIMALS) -> Table:
@@ -302,7 +318,9 @@ def sanity_check_inputs(tb_qcl: Table) -> None:
     assert other_mammals["year"].max() == 2017, error
 
 
-def sanity_check_outputs(tb_killed: Table, tb_eggs: Table, tb_fish: Table, tb_live: Table) -> None:
+def sanity_check_outputs(
+    tb_killed: Table, tb_eggs: Table, tb_fish: Table, tb_live: Table, tb_live_stacked: Table
+) -> None:
     error = "Negative numbers of animals."
     for tb, keys in [
         (tb_killed, ["country", "year", "animal"]),
@@ -337,6 +355,11 @@ def sanity_check_outputs(tb_killed: Table, tb_eggs: Table, tb_fish: Table, tb_li
     chickens = tb_live[(tb_live["animal"] == "chickens") & tb_live["live_animals"].notna()]
     error = "There are totals of live land animals without chickens."
     assert set(zip(totals["country"], totals["year"])) <= set(zip(chickens["country"], chickens["year"])), error
+
+    # The stacked live animals must cover the same years as their total, so that the stack never drops.
+    stacked = tb_live_stacked[tb_live_stacked["live_animals"].notna()]
+    error = "The stacked live animals do not cover the same years as the total of live land animals."
+    assert set(zip(stacked["country"], stacked["year"])) == set(zip(totals["country"], totals["year"])), error
 
     # Only Austria reports game animals, and only until 2017. So their world total would be misleading, and the multidim
     # of animals killed does not show them on their own.
@@ -416,8 +439,11 @@ def run() -> None:
             prepare_qcl(tb_qcl, item_codes={item_code: animal}, element_codes=element_codes, column="live_animals")
         )
     tb_live = pr.concat(tables_live, ignore_index=True)
+    tb_live_stacked = prepare_live_animals_stacked(tb_live)
 
-    sanity_check_outputs(tb_killed=tb_killed, tb_eggs=tb_eggs_killed, tb_fish=tb_fish, tb_live=tb_live)
+    sanity_check_outputs(
+        tb_killed=tb_killed, tb_eggs=tb_eggs_killed, tb_fish=tb_fish, tb_live=tb_live, tb_live_stacked=tb_live_stacked
+    )
 
     # Game animals have no view of their own, since only Austria reports them (see sanity_check_outputs). They are
     # still counted among all land animals and the other land animals.
@@ -428,6 +454,7 @@ def run() -> None:
     tb_eggs_killed = tb_eggs_killed.format(keys=["country", "year"], short_name="chickens_killed_for_eggs")
     tb_fish = tb_fish.format(keys=["country", "year", "estimate"], short_name="fish_and_crustaceans_killed")
     tb_live = tb_live.format(keys=["country", "year", "animal"], short_name="live_animals")
+    tb_live_stacked = tb_live_stacked.format(keys=["country", "year", "animal"], short_name="live_animals_stacked")
 
     # Add FAOSTAT's description of each animal.
     add_descriptions_from_producer(
@@ -473,5 +500,5 @@ def run() -> None:
     # Save outputs.
     #
     # Create a new garden dataset.
-    ds_garden = paths.create_dataset(tables=[tb_killed, tb_eggs_killed, tb_fish, tb_live])
+    ds_garden = paths.create_dataset(tables=[tb_killed, tb_eggs_killed, tb_fish, tb_live, tb_live_stacked])
     ds_garden.save()
