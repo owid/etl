@@ -35,12 +35,16 @@ steps:
   # archived; last active in 7fc89842c819 on 2024-02-01
   data://garden/wb/2022-10-03/extreme_poverty_by_region:
     - snapshot://wb/2022-10-03/extreme_poverty_by_region.feather
+  # archived; last active in b6b4f22ce58f on 2026-12-09
   data://grapher/iucn/2022-12-08/threatened_and_evaluated_species:
     - data://garden/iucn/2022-12-08/threatened_and_evaluated_species
+  # archived; last active in b6b4f22ce58f on 2026-12-09
   data://garden/iucn/2022-12-08/threatened_and_evaluated_species:
     - snapshot://iucn/2022-12-08/threatened_and_evaluated_species.feather
+  # archived; last active in b6b4f22ce58f on 2026-12-09
   data://grapher/gapminder/2019-05-25/fertility_rate:
     - data://garden/gapminder/2019-05-25/fertility_rate
+  # archived; last active in b6b4f22ce58f on 2026-12-09
   data://garden/gapminder/2019-05-25/fertility_rate:
     - snapshot://gapminder/2019-05-25/fertility_rate.feather
   # archived; last active in 49d29cbfe091 on 2024-08-30
