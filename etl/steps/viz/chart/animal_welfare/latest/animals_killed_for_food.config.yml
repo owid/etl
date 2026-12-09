@@ -30,7 +30,7 @@ dimensions:
         name: Land animals
         group: Aggregates
       - slug: land_animals_stacked
-        name: Land animals (stacked)
+        name: Land animals, by species
         group: Aggregates
       - slug: land_and_aquatic_animals
         name: Land and aquatic animals
