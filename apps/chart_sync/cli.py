@@ -353,7 +353,9 @@ def cli(
                                     )
                                 target_api.update_chart(
                                     target_chart_id,
-                                    _config_for_save(migrated_config, target_published),
+                                    _config_for_save(
+                                        migrated_config, target_published, target_config=diff.target_chart.config
+                                    ),
                                     user_id=user_id,
                                 )
                                 target_api.set_tags(target_chart_id, source_tags, user_id=user_id)
@@ -495,17 +497,29 @@ def cli(
         print("\n[bold green]No charts, narrative charts, DoDs, or datasets need to be synced[/bold green]")
 
 
-def _config_for_save(config: dict[str, Any], target_published: bool) -> dict[str, Any]:
+def _config_for_save(
+    config: dict[str, Any], target_published: bool, target_config: dict[str, Any] | None = None
+) -> dict[str, Any]:
     """The config to `PUT`/`POST`, with publication state left as the target has it.
 
-    Publication changes go through `_sync_publication`, so the save mustn't change it. Until grapher
-    stops honouring `isPublished` in a config body, it reads a missing key as "unpublish", so the key
-    can't just be dropped: it is set to the target's current state. Configs stop carrying the key once
-    grapher removes it from stored configs, and then nothing is added.
+    Publication changes go through `_sync_publication`, so the save mustn't change it. Whether the
+    body needs `isPublished` depends on the target admin, not on the source: an admin that still
+    reads the key takes a missing one as "unpublish", while one that ignores it would store a stray
+    key. The target's stored config tells them apart, since only an admin that reads the key keeps
+    it in its configs. So when `target_config` has the key, the body gets it, set to the target's
+    current state; when it hasn't, the body goes without it.
+
+    A new chart has no `target_config`. Its body keeps the source's key, held at draft, and it is
+    published afterwards by `_sync_publication`.
     """
-    if "isPublished" not in config:
-        return config
-    return {**config, "isPublished": target_published}
+    if target_config is None:
+        keep_key = "isPublished" in config
+    else:
+        keep_key = "isPublished" in target_config
+    body = {k: v for k, v in config.items() if k != "isPublished"}
+    if keep_key:
+        body["isPublished"] = target_published
+    return body
 
 
 def _sync_publication(

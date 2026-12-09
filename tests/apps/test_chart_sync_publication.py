@@ -26,6 +26,26 @@ def test_save_adds_no_key_once_configs_stop_carrying_it():
     assert _config_for_save({"title": "T"}, target_published=True) == {"title": "T"}
 
 
+def test_save_adds_the_key_when_the_target_still_reads_it():
+    # A source without the key (its grapher dropped it), synced to a target admin that still reads it:
+    # leaving the key out would unpublish the target.
+    body = _config_for_save({"title": "T"}, target_published=True, target_config={"isPublished": True})
+    assert body == {"title": "T", "isPublished": True}
+
+
+def test_save_sends_no_key_when_neither_side_has_it():
+    body = _config_for_save({"title": "T"}, target_published=True, target_config={"title": "T"})
+    assert body == {"title": "T"}
+
+
+def test_save_drops_the_key_when_the_target_no_longer_has_it():
+    # A target admin that ignores the key would store it as a stray field.
+    source = {"title": "T", "isPublished": True}
+    body = _config_for_save(source, target_published=True, target_config={"title": "T"})
+    assert body == {"title": "T"}
+    assert source["isPublished"] is True, "the source config is left alone"
+
+
 @pytest.mark.parametrize(
     "source, target, expected",
     [(True, False, [True]), (False, True, [False]), (True, True, []), (False, False, [])],
