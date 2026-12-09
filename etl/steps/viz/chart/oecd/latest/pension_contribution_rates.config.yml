@@ -1,0 +1,160 @@
+grapher_schema: "012"
+slug: pension-contribution-rates
+
+title:
+  title: Pension contribution rates
+  title_variant: ""
+topic_tags:
+  - Government Spending
+  - Taxation
+
+default_selection:
+  - OECD countries
+  - United States
+  - United Kingdom
+  - France
+  - Germany
+  - Japan
+  - Italy
+  - Denmark
+
+default_dimensions:
+  rate: by_who_pays
+
+definitions:
+  common_views:
+    - config:
+        hasMapTab: true
+        tab: map
+        chartTypes: ["DiscreteBar"]
+        map:
+          hideTimeline: true
+          # Same palette and brackets for the rates set in law and the effective ones, so the two maps compare.
+          colorScale:
+            baseColorScheme: BuPu
+            binningStrategy: manual
+            customNumericValues: [0, 5, 10, 15, 20, 25, 30, 35, 40]
+
+dimensions:
+  - slug: rate
+    name: Rate
+    choices:
+      - slug: by_who_pays
+        name: Set in law, by who pays
+        description: Rates that employees and employers must pay into public and mandatory private schemes
+      - slug: total
+        name: Set in law, total
+        description: Total rate that employees and employers together must pay
+      - slug: effective
+        name: Effective, for an average earner
+        description: Share of earnings actually paid by a worker earning the average wage
+      - slug: law_vs_effective
+        name: Set in law vs. effective
+        description: Compare the total rate set in law with the effective rate for an average earner
+
+views:
+  # Rates set in law, stacked by who pays and type of scheme. Colors are OWID colors (OwidDistinctColors in
+  # owid-grapher): blues for public schemes and the copper hue for private ones, as in the pension replacement rates
+  # MDim, with the darker shade for employers.
+  - dimensions:
+      rate: by_who_pays
+    indicators:
+      y:
+        - catalogPath: contribution_rates#contribution_rate_employees_public
+          display:
+            color: "#4C6A9C"
+        - catalogPath: contribution_rates#contribution_rate_employers_public
+          display:
+            color: "#00295B"
+        - catalogPath: contribution_rates#contribution_rate_employees_private
+          display:
+            color: "#E56E5A"
+        - catalogPath: contribution_rates#contribution_rate_employers_private
+          display:
+            color: "#9A5129"
+    config:
+      hasMapTab: false
+      tab: chart
+      chartTypes: ["StackedDiscreteBar"]
+      stackMode: absolute
+      # More countries than the default selection, including those with mandatory private schemes.
+      selectedEntityNames:
+        - United States
+        - United Kingdom
+        - France
+        - Germany
+        - Japan
+        - Italy
+        - Denmark
+        - Netherlands
+        - Sweden
+        - Switzerland
+        - Australia
+        - Iceland
+        - Chile
+        - Mexico
+      title: Pension contribution rates set in law, by who pays and type of scheme
+      subtitle: Share of gross earnings that the law requires employees and employers to pay into public and mandatory private pension schemes.
+    metadata:
+      description_short: Share of gross earnings that the law requires employees and employers to pay into public and mandatory private pension schemes.
+
+  - dimensions:
+      rate: total
+    indicators:
+      y:
+        - catalogPath: contribution_rates#contribution_rate_total
+    config:
+      # The default selection without OECD countries: the report gives no OECD average of the rates set in law.
+      selectedEntityNames:
+        - United States
+        - United Kingdom
+        - France
+        - Germany
+        - Japan
+        - Italy
+        - Denmark
+
+  - dimensions:
+      rate: effective
+    indicators:
+      y:
+        - catalogPath: contribution_rates#effective_contribution_rate
+
+  # The two rates have no order, so they're joined by a plain line.
+  - dimensions:
+      rate: law_vs_effective
+    indicators:
+      y:
+        - catalogPath: contribution_rates#contribution_rate_total
+          display:
+            name: Set in law
+        - catalogPath: contribution_rates#effective_contribution_rate
+          display:
+            name: Effective, for an average earner
+    config:
+      hasMapTab: false
+      tab: chart
+      chartTypes: ["Dumbbell"]
+      dumbbell:
+        connectorStyle: line
+      # Sort countries by the rate set in law (the first indicator), highest first.
+      sortBy: startValue
+      sortOrder: desc
+      # The default selection plus the countries where the two rates differ most.
+      selectedEntityNames:
+        - United States
+        - United Kingdom
+        - France
+        - Germany
+        - Japan
+        - Italy
+        - Denmark
+        - Netherlands
+        - Israel
+        - Switzerland
+        - Canada
+        - Brazil
+      title: Pension contribution rates set in law and effective rates for a worker earning the average wage
+      subtitle: Share of gross earnings that employees and employers together must pay into public and mandatory private pension schemes, and the share that a worker earning the average wage actually pays. They differ where contributions are only charged up to an earnings ceiling, or as flat amounts.
+    metadata:
+      description_short: Share of gross earnings that employees and employers together must pay into public and mandatory private pension schemes, and the share that a worker earning the average wage actually pays. They differ where contributions are only charged up to an earnings ceiling, or as flat amounts.

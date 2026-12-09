@@ -1,0 +1,260 @@
+grapher_schema: "012"
+slug: pensions-after-career-breaks
+
+title:
+  title: How career breaks and self-employment affect pensions
+  title_variant: ""
+topic_tags:
+  - Government Spending
+  - Economic Inequality by Gender
+  - Work & Employment
+
+default_selection:
+  - OECD countries
+  - United States
+  - United Kingdom
+  - France
+  - Germany
+  - Japan
+  - Italy
+  - Denmark
+
+default_dimensions:
+  career: unemployment_5
+  measure: pensions
+  earnings: average
+
+definitions:
+  # NOTE: Keep this in sync with note_career_breaks in the garden .meta.yml (and update the year, 2024).
+  def_note_career_breaks: &note_career_breaks These are estimates for people who start working in 2024, based on pension rules that each country has already passed into law. They are not the pensions that today’s retirees receive.
+  common_views:
+    - config:
+        hasMapTab: true
+        tab: chart
+        chartTypes: ["DiscreteBar"]
+        map:
+          hideTimeline: true
+    # Map of the change in pension benefits: losses in reds, darkest for the largest, with the same brackets for all
+    # breaks so they compare. Common views merge into the views' own config, so the self-employed view resets it.
+    - dimensions:
+        measure: pensions
+      config:
+        map:
+          colorScale:
+            baseColorScheme: Reds
+            colorSchemeInvert: true
+            binningStrategy: manual
+            customNumericValues: [-40, -30, -20, -15, -10, -5, 0, 5]
+
+dimensions:
+  - slug: career
+    name: Career
+    choices:
+      - slug: unemployment_5
+        name: Five-year unemployment break
+        description: A man who is unemployed for five years from age 35
+      - slug: unemployment_10
+        name: Late start and ten-year unemployment break
+        description: A man who starts working at 27 instead of 22 and is unemployed for ten years from age 35
+      - slug: childcare_5
+        name: Five-year childcare break
+        description: A mother of two who stops working for five years from age 30 to care for her children
+      - slug: childcare_10
+        name: Ten-year childcare break
+        description: A mother of two who stops working for ten years from age 30 to care for her children
+      - slug: self_employed
+        name: Self-employment
+        description: A self-employed worker, compared with an employee with the same taxable income
+  - slug: measure
+    name: Measure
+    choices:
+      - slug: pensions
+        name: Pensions
+        description: Change in pension benefits after the break; for the self-employed, their pension as a share of an employee's
+      - slug: retirement_age
+        name: Full pension age
+        description: Increase in the age at which people can receive a full pension; only for career breaks
+  - slug: earnings
+    name: Earnings
+    choices:
+      - slug: average
+        name: Average wage
+      - slug: half
+        name: Half the average wage
+        description: Only for career breaks
+      - slug: average_vs_half
+        name: Average wage vs. half the average wage
+        description: Only for the change in pension benefits after career breaks
+
+views:
+  #
+  # Change in pension benefits after each career break, by earnings level.
+  #
+  - dimensions: {career: unemployment_5, measure: pensions, earnings: average}
+    indicators:
+      y:
+        - catalogPath: career_breaks#change_in_pension_entitlements__career_break_5_year_unemployment_break__earnings_average_wage
+  - dimensions: {career: unemployment_5, measure: pensions, earnings: half}
+    indicators:
+      y:
+        - catalogPath: career_breaks#change_in_pension_entitlements__career_break_5_year_unemployment_break__earnings_50pct_of_average_wage
+  - dimensions: {career: unemployment_10, measure: pensions, earnings: average}
+    indicators:
+      y:
+        - catalogPath: career_breaks#change_in_pension_entitlements__career_break_late_start_and_10_year_unemployment_break__earnings_average_wage
+  - dimensions: {career: unemployment_10, measure: pensions, earnings: half}
+    indicators:
+      y:
+        - catalogPath: career_breaks#change_in_pension_entitlements__career_break_late_start_and_10_year_unemployment_break__earnings_50pct_of_average_wage
+  - dimensions: {career: childcare_5, measure: pensions, earnings: average}
+    indicators:
+      y:
+        - catalogPath: career_breaks#change_in_pension_entitlements__career_break_5_year_childcare_break__earnings_average_wage
+  - dimensions: {career: childcare_5, measure: pensions, earnings: half}
+    indicators:
+      y:
+        - catalogPath: career_breaks#change_in_pension_entitlements__career_break_5_year_childcare_break__earnings_50pct_of_average_wage
+  - dimensions: {career: childcare_10, measure: pensions, earnings: average}
+    indicators:
+      y:
+        - catalogPath: career_breaks#change_in_pension_entitlements__career_break_10_year_childcare_break__earnings_average_wage
+  - dimensions: {career: childcare_10, measure: pensions, earnings: half}
+    indicators:
+      y:
+        - catalogPath: career_breaks#change_in_pension_entitlements__career_break_10_year_childcare_break__earnings_50pct_of_average_wage
+
+  #
+  # Average wage vs. half the average wage: one dot per earnings level, joined by a plain line (the two have no order),
+  # with the largest losses for average earners first.
+  #
+  - dimensions: {career: unemployment_5, measure: pensions, earnings: average_vs_half}
+    indicators:
+      y:
+        - catalogPath: career_breaks#change_in_pension_entitlements__career_break_5_year_unemployment_break__earnings_average_wage
+          display: {name: Average wage}
+        - catalogPath: career_breaks#change_in_pension_entitlements__career_break_5_year_unemployment_break__earnings_50pct_of_average_wage
+          display: {name: Half the average wage}
+    config: &config_average_vs_half
+      hasMapTab: false
+      tab: chart
+      chartTypes: ["Dumbbell"]
+      dumbbell:
+        connectorStyle: line
+      sortBy: startValue
+      sortOrder: asc
+      note: *note_career_breaks
+      title: Change in pension benefits after a five-year unemployment break, for men earning the average wage or half of it
+      subtitle: &subtitle_unemployment_5 Change in the pensions that a man who is unemployed for five years can expect over his retirement, compared with a man who works without a break. Both earn the average wage, or both earn half of it.
+    metadata:
+      description_short: *subtitle_unemployment_5
+  - dimensions: {career: unemployment_10, measure: pensions, earnings: average_vs_half}
+    indicators:
+      y:
+        - catalogPath: career_breaks#change_in_pension_entitlements__career_break_late_start_and_10_year_unemployment_break__earnings_average_wage
+          display: {name: Average wage}
+        - catalogPath: career_breaks#change_in_pension_entitlements__career_break_late_start_and_10_year_unemployment_break__earnings_50pct_of_average_wage
+          display: {name: Half the average wage}
+    config:
+      <<: *config_average_vs_half
+      title: Change in pension benefits after a late start and a ten-year unemployment break, for men earning the average wage or half of it
+      subtitle: &subtitle_unemployment_10 Change in the pensions that a man who starts working five years later and is then unemployed for ten years can expect over his retirement, compared with a man who works without a break. Both earn the average wage, or both earn half of it.
+    metadata:
+      description_short: *subtitle_unemployment_10
+  - dimensions: {career: childcare_5, measure: pensions, earnings: average_vs_half}
+    indicators:
+      y:
+        - catalogPath: career_breaks#change_in_pension_entitlements__career_break_5_year_childcare_break__earnings_average_wage
+          display: {name: Average wage}
+        - catalogPath: career_breaks#change_in_pension_entitlements__career_break_5_year_childcare_break__earnings_50pct_of_average_wage
+          display: {name: Half the average wage}
+    config:
+      <<: *config_average_vs_half
+      title: Change in pension benefits after a five-year childcare break, for mothers earning the average wage or half of it
+      subtitle: &subtitle_childcare_5 Change in the pensions that a mother of two who stops working for five years to care for her children can expect over her retirement, compared with a mother of two who keeps working. Both earn the average wage, or both earn half of it.
+    metadata:
+      description_short: *subtitle_childcare_5
+  - dimensions: {career: childcare_10, measure: pensions, earnings: average_vs_half}
+    indicators:
+      y:
+        - catalogPath: career_breaks#change_in_pension_entitlements__career_break_10_year_childcare_break__earnings_average_wage
+          display: {name: Average wage}
+        - catalogPath: career_breaks#change_in_pension_entitlements__career_break_10_year_childcare_break__earnings_50pct_of_average_wage
+          display: {name: Half the average wage}
+    config:
+      <<: *config_average_vs_half
+      title: Change in pension benefits after a ten-year childcare break, for mothers earning the average wage or half of it
+      subtitle: &subtitle_childcare_10 Change in the pensions that a mother of two who stops working for ten years to care for her children can expect over her retirement, compared with a mother of two who keeps working. Both earn the average wage, or both earn half of it.
+    metadata:
+      description_short: *subtitle_childcare_10
+
+  #
+  # Increase in the full pension age after each career break. It doesn't depend on earnings, so the same view is
+  # shown for both earnings levels.
+  #
+  - dimensions: {career: unemployment_5, measure: retirement_age, earnings: average}
+    indicators:
+      y: &retirement_age_unemployment_5
+        - catalogPath: career_breaks_retirement_age#increase_in_retirement_age__career_break_5_year_unemployment_break
+    config: &config_retirement_age
+      # The default selection without OECD countries: the report gives no OECD average of the increase.
+      selectedEntityNames:
+        - United States
+        - United Kingdom
+        - France
+        - Germany
+        - Japan
+        - Italy
+        - Denmark
+      map:
+        # A bracket of its own for no increase, the most common value.
+        colorScale:
+          baseColorScheme: Oranges
+          binningStrategy: manual
+          customNumericValues: [0, 0, 1, 2, 3, 5]
+          customNumericLabels: ["None", "Up to 1 year", "1 to 2 years", "2 to 3 years", "3 to 5 years"]
+  - dimensions: {career: unemployment_5, measure: retirement_age, earnings: half}
+    indicators:
+      y: *retirement_age_unemployment_5
+    config: *config_retirement_age
+  - dimensions: {career: unemployment_10, measure: retirement_age, earnings: average}
+    indicators:
+      y: &retirement_age_unemployment_10
+        - catalogPath: career_breaks_retirement_age#increase_in_retirement_age__career_break_late_start_and_10_year_unemployment_break
+    config: *config_retirement_age
+  - dimensions: {career: unemployment_10, measure: retirement_age, earnings: half}
+    indicators:
+      y: *retirement_age_unemployment_10
+    config: *config_retirement_age
+  - dimensions: {career: childcare_5, measure: retirement_age, earnings: average}
+    indicators:
+      y: &retirement_age_childcare_5
+        - catalogPath: career_breaks_retirement_age#increase_in_retirement_age__career_break_5_year_childcare_break
+    config: *config_retirement_age
+  - dimensions: {career: childcare_5, measure: retirement_age, earnings: half}
+    indicators:
+      y: *retirement_age_childcare_5
+    config: *config_retirement_age
+  - dimensions: {career: childcare_10, measure: retirement_age, earnings: average}
+    indicators:
+      y: &retirement_age_childcare_10
+        - catalogPath: career_breaks_retirement_age#increase_in_retirement_age__career_break_10_year_childcare_break
+    config: *config_retirement_age
+  - dimensions: {career: childcare_10, measure: retirement_age, earnings: half}
+    indicators:
+      y: *retirement_age_childcare_10
+    config: *config_retirement_age
+
+  #
+  # Pensions of the self-employed relative to employees, only modeled for the average wage.
+  #
+  - dimensions: {career: self_employed, measure: pensions, earnings: average}
+    indicators:
+      y:
+        - catalogPath: self_employed_pensions#relative_pension_of_self_employed
+    config:
+      map:
+        colorScale:
+          baseColorScheme: Blues
+          colorSchemeInvert: false
+          binningStrategy: manual
+          customNumericValues: [0, 20, 40, 60, 80, 100, 120]
