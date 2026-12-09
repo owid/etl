@@ -14,21 +14,18 @@ steps:
     - data://garden/regions/2023-01-01/regions
     - data://garden/wb/2026-07-01/income_groups
     - data://garden/demography/2024-07-15/population
-  data://grapher/animal_welfare/2024-12-12/number_of_farmed_fish:
-    - data://garden/animal_welfare/2024-12-12/number_of_farmed_fish
 
   # Fishcount - Number of wild-caught fish killed for food, and wild fish caught for fishmeal and fish oil.
-  data://grapher/animal_welfare/2026-11-24/number_of_wild_fish_killed_for_food:
-    - data://garden/animal_welfare/2026-11-24/number_of_wild_fish_killed_for_food:
-      - data://meadow/animal_welfare/2026-11-24/number_of_wild_fish_killed_for_food:
-        - snapshot://animal_welfare/2026-11-24/number_of_wild_fish_killed_for_food_global.html
-        - snapshot://animal_welfare/2026-11-24/number_of_wild_fish_killed_for_food_by_country.html
-        - snapshot://animal_welfare/2026-11-24/number_of_wild_fish_caught_for_fishmeal_and_fish_oil.html
-        # Mood and Brooke (2024), used for the world totals before 2003.
-        - snapshot://animal_welfare/2024-12-12/number_of_wild_fish_killed_for_food_global.pdf
-      - data://garden/regions/2023-01-01/regions
-      - data://garden/wb/2026-07-01/income_groups
-      - data://garden/demography/2024-07-15/population
+  data://garden/animal_welfare/2026-11-24/number_of_wild_fish_killed_for_food:
+    - data://meadow/animal_welfare/2026-11-24/number_of_wild_fish_killed_for_food:
+      - snapshot://animal_welfare/2026-11-24/number_of_wild_fish_killed_for_food_global.html
+      - snapshot://animal_welfare/2026-11-24/number_of_wild_fish_killed_for_food_by_country.html
+      - snapshot://animal_welfare/2026-11-24/number_of_wild_fish_caught_for_fishmeal_and_fish_oil.html
+      # Mood and Brooke (2024), used for the world totals before 2003.
+      - snapshot://animal_welfare/2024-12-12/number_of_wild_fish_killed_for_food_global.pdf
+    - data://garden/regions/2023-01-01/regions
+    - data://garden/wb/2026-07-01/income_groups
+    - data://garden/demography/2024-07-15/population
 
   # Fishcount - Number of farmed crustaceans killed for food.
   data://garden/animal_welfare/2025-01-23/number_of_farmed_crustaceans:
@@ -37,8 +34,6 @@ steps:
     - data://garden/regions/2023-01-01/regions
     - data://garden/wb/2026-07-01/income_groups
     - data://garden/demography/2024-07-15/population
-  data://grapher/animal_welfare/2025-01-23/number_of_farmed_crustaceans:
-    - data://garden/animal_welfare/2025-01-23/number_of_farmed_crustaceans
 
   # Eggs and hens statistics (various sources).
   data://grapher/animal_welfare/2026-06-11/eggs_and_hens_statistics:
@@ -139,14 +134,11 @@ steps:
     - data://meadow/usda_nass/2026-10-18/us_laying_hens_and_chicks
 
   # Chickens killed for eggs (OWID estimate based on FAOSTAT).
-  data://grapher/animal_welfare/2026-09-14/chickens_killed_for_eggs:
-    - data://garden/animal_welfare/2026-09-14/chickens_killed_for_eggs:
-      - data://garden/faostat/2026-11-23/faostat_qcl
-      - data://garden/regions/2023-01-01/regions
-      - data://garden/wb/2026-07-01/income_groups
-      - data://garden/demography/2024-07-15/population
-  viz://chart/animal_welfare/latest/chickens_killed_for_eggs:
-    - data://grapher/animal_welfare/2026-09-14/chickens_killed_for_eggs
+  data://garden/animal_welfare/2026-09-14/chickens_killed_for_eggs:
+    - data://garden/faostat/2026-11-23/faostat_qcl
+    - data://garden/regions/2023-01-01/regions
+    - data://garden/wb/2026-07-01/income_groups
+    - data://garden/demography/2024-07-15/population
 
   # Static chart of land animals killed for food (drawn in Figma); this step only checks the numbers it shows.
   viz://static/animal_welfare/2026-10-28/land_animals_killed_for_food:
@@ -162,11 +154,3 @@ steps:
     - data://garden/defra/2026-10-18/uk_laying_hens_and_chicks
     - data://garden/eurostat/2026-10-18/laying_hen_chicks
     - data://garden/wb/2026-07-01/income_groups
-
-  # Banning of chick culling — chart authored in ETL.
-  viz://chart/animal_welfare/latest/banning_of_chick_culling:
-    - data://grapher/animal_welfare/2026-09-01/chick_culling_laws
-
-  # Land animals killed for food (grouped into main animals and "other").
-  data://grapher/animal_welfare/2026-11-23/land_animals_killed_for_food:
-    - data://garden/faostat/2026-11-23/faostat_qcl
