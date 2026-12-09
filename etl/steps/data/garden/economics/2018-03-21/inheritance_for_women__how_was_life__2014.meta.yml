@@ -1,7 +1,7 @@
 dataset:
   title: Inheritance for women - How Was Life? (2014)
   owners:
-    - Diana Beltekian  # backport
+    - Pablo Arriagada
 tables:
   inheritance_for_women__how_was_life__2014:
     variables:

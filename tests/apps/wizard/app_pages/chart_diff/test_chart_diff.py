@@ -139,6 +139,28 @@ def test_reviews_recorded_with_updated_at_still_hold():
     assert review_still_holds(recorded, rebuilt)
 
 
+def test_reviews_ignore_the_targets_own_etl_push():
+    from apps.wizard.app_pages.chart_diff.chart_diff import ChartDiff, _target_version_for_review
+    from etl.grapher.model import review_still_holds
+
+    # Approved on staging while production was last edited by hand on Nov 26 ...
+    source = _chart(100, datetime(2026, 11, 1))
+    target = _chart(100, datetime(2026, 11, 1))
+    recorded = datetime(2026, 11, 26, 18, 34)
+    # ... then the deploy's ETL pushed the reviewed ETL layer, which moves lastEditedAt.
+    target.lastEditedAt = datetime(2026, 12, 7, 13, 21)
+    assert not review_still_holds(recorded, _target_version_for_review(source, target))
+
+    # The loader then passes the last admin edit instead, and the review holds.
+    assert review_still_holds(recorded, _target_version_for_review(source, target, edited_at=recorded))
+
+    # Nor does the push put the chart in conflict.
+    staging_created_at = datetime(2026, 12, 7, 10, 22)
+    common = dict(source_chart=source, target_chart=target, approval=None, conflict=None)
+    assert ChartDiff(**common, staging_created_at=staging_created_at).in_conflict
+    assert not ChartDiff(**common, staging_created_at=staging_created_at, target_edited_at=recorded).in_conflict
+
+
 def test_review_without_a_target_version_matches_only_none():
     from etl.grapher.model import TargetVersion, review_still_holds
 

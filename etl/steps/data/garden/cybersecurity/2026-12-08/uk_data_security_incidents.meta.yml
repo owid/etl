@@ -1,0 +1,51 @@
+definitions:
+  common:
+    processing_level: major
+    presentation:
+      topic_tags:
+        - Technological Change
+      attribution_short: ICO
+
+dataset:
+  update_period_days: 90
+  owners:
+    - Edouard Mathieu
+
+tables:
+  uk_data_security_incidents:
+    variables:
+      cyber_incidents_reported:
+        title: Number of cyber incidents reported to the UK data protection regulator
+        unit: incidents
+        short_unit: ""
+        description_short: Number of personal data breaches caused by cyber incidents, such as [ransomware](#dod:ransomware), [phishing](#dod:phishing), or [malware](#dod:malware), that UK organizations reported each quarter to the Information Commissioner’s Office.
+        description_key: |-
+          UK organizations must report a breach of personal data to the Information Commissioner’s Office (ICO), the UK’s data protection regulator, within 72 hours of finding it, unless it is unlikely to put people at risk.
+
+          The ICO counts a breach as a cyber incident when it happens online or through technology and is caused by someone with malicious intent from outside the organization, such as through [ransomware](#dod:ransomware), [phishing](#dod:phishing), [malware](#dod:malware), password-guessing attacks, or attacks that overwhelm a system to take it offline. Non-cyber incidents, such as data sent to the wrong person or lost paperwork, make up most reports and are not counted here.
+
+          The data only includes breaches that organizations found and reported, and leaves out some cases the ICO reviews separately, which may include some of the largest and most serious breaches. It counts reports, not how many people were affected. When one attack on a supplier exposes data held by many organizations, each of them files a report, so a jump in reports does not always mean more attacks.
+        description_processing: |-
+          The ICO lists each breach report several times, once for each type of data and of person affected; we counted each report once. We kept cyber incidents and counted them by the quarter the ICO received them.
+        presentation:
+          title_public: Number of cyber incidents reported to the UK data protection regulator
+          grapher_config:
+            title: Cyber incidents reported to the United Kingdom’s data protection regulator
+            subtitle: Number of personal data breaches caused by [ransomware](#dod:ransomware), [phishing](#dod:phishing), [malware](#dod:malware), and other cyber incidents that UK organizations reported each quarter to the Information Commissioner’s Office.
+            chartTypes:
+              - StackedBar
+            hasMapTab: false
+            hideAnnotationFieldsInTitle:
+              entity: true
+              time: true
+            addCountryMode: disabled
+            selectedEntityNames:
+              - United Kingdom
+            selectedEntityColors:
+              United Kingdom: "#c05917"
+        display:
+          name: Cyber incidents reported
+          numDecimalPlaces: 0
+          tolerance: 0
+          timeInterval: quarter
+          color: "#c05917"

@@ -1,7 +1,7 @@
 dataset:
   title: Figure_17.28_interest_rate
   owners:
-    - Gyorgy Attila Ruzicska  # backport
+    - Pablo Arriagada
 tables:
   figure_17_28_interest_rate:
     variables:

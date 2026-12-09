@@ -1,0 +1,31 @@
+chart_config_id: 0191b6c7-448c-7593-9443-912d2e81cf8d
+grapher_schema: "012"
+slug: average-years-of-schooling-vs-gdp-per-capita
+topic_tags:
+  - "Global Education"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        time: 2017
+        colorScale: {}
+      note: "Formal education is primary/ISCED 1 or higher. This does not include years spent repeating grades. GDP per capita is expressed in [international-$](#dod:int_dollar_abbreviation) at 2021 prices."
+      title: "Average years of schooling vs. GDP per capita"
+      xAxis:
+        scaleType: "log"
+        canChangeScaleType: true
+      yAxis:
+        min: 0
+      minTime: "latest"
+      subtitle: "The average years of schooling completed by individuals aged 25 and older. GDP per capita is adjusted for inflation and differences in living costs between countries."
+      originUrl: "/economic-growth"
+      chartTypes:
+        - "ScatterPlot"
+      matchingEntitiesOnly: true
+    indicators:
+      y:
+        - "undp_hdr/undp_hdr_sex#mys__sex_total"
+      x: "wdi/wdi#ny_gdp_pcap_pp_kd"
+      size: "population/historical#population_historical"
+      color: "regions/regions#owid_region"

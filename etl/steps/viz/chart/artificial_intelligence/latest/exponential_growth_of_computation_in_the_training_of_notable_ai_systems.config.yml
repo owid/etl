@@ -1,0 +1,30 @@
+chart_config_id: 01925921-74d7-7780-979b-baf22f35170a
+grapher_schema: "012"
+slug: exponential-growth-of-computation-in-the-training-of-notable-ai-systems
+topic_tags:
+  - Artificial Intelligence
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "OwidCategoricalB"
+      note: "Where developers do not report it, Epoch AI estimates training compute from a model’s size, training data, hardware, or cost; the least-documented estimates may be off by a factor of about 30. Following Epoch AI’s method, each line shows how fast notable models grew on average, before and since 2010, when deep learning took off."
+      title: "Exponential growth of computation in the training of notable AI systems"
+      yAxis:
+        label: "Training computation"
+        scaleType: "log"
+        canChangeScaleType: true
+      subtitle: "Training computation is measured in [floating-point operations](#dod:flop) (FLOP)."
+      originUrl: "/artificial-intelligence"
+      chartTypes:
+        - "ScatterPlot"
+      internalNotes: "This chart is authored in ETL. Its step selects the trend lines found in the data, and colors them."
+      selectedEntityNames: []
+      selectedEntityColors: {}
+      hideAnnotationFieldsInTitle:
+        time: true
+    indicators:
+      y:
+        - "epoch_regressions#training_compute_flop"

@@ -70,6 +70,7 @@ def run(dest_dir: str) -> None:
         tb_garden.metadata.short_name = underscore(short_name)
         ds_garden.add(tb_garden)
 
+    ds_garden.update_metadata(paths.metadata_path)
     ds_garden.save()
 
     log.info("un_sdg.end")

@@ -1,0 +1,11 @@
+chart_config_id: "01a25610-f10d-7179-8a0a-7ffb9bc8936e"
+grapher_schema: "012"
+slug: vulnerabilities-fixed-by-microsoft
+topic_tags:
+  - "Technological Change"
+dimensions: []
+views:
+  - dimensions: {}
+    indicators:
+      y:
+        - catalogPath: "microsoft_security_vulnerabilities#vulnerabilities_fixed"

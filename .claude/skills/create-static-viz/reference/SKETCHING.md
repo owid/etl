@@ -35,6 +35,12 @@ Once it is a sketch, say so in one line, with what it skips:
 > *"Sketching this from `<file>` in `ai/static-viz-sketches/<slug>/` — no branch, PR, DAG entry or
 > newer-data check until the visuals settle; finalizing's ETL half runs all of them."*
 
+The same message offers the mobile version, once: *"I'll sketch the desktop version first. Do you
+want a mobile one too? I'd recommend it, since the desktop image is too small to read on a phone;
+I'd build it once the desktop is settled."* Either way the scaffold takes the desktop template only,
+and the answer goes in `sketch.py`'s docstring (`/owid-staff:create-figma-chart` →
+`reference/MOBILE-VERSION.md` → *In sketch mode*).
+
 A full-flow answer means the spine's Steps 1–9: data not in ETL goes to `/create-dataset` first, as
 Step 2 says.
 
@@ -138,6 +144,9 @@ placement — so several proportions render from one `build()` in one run. Data 
 entity set, a different window) are a change to `load_data()` or a filter above `build()`. Keep the
 spine's Step 6 rule: when a choice is open, measure the options and offer the numbers.
 
+**The mobile frame is not a variant to try early.** It is added once the desktop is settled (§6), as a
+`LAYOUTS` entry of its own (WRITING-THE-STEP.md → *Keep the desktop and mobile versions paired*).
+
 ## 5 — Hand off to the Figma skill's sketch mode
 
 Give `/owid-staff:create-figma-chart` each frame's SVG and PNG and say **sketch**. It runs them through
@@ -200,7 +209,23 @@ because the person may not know either exists — and **the first time, say what
 
 After that, one line is enough — *"Still a sketch and not in ETL: say finalize when you're happy with
 it."* — but never none. **When they sound done** ("looks good", "that's it", "ship it"), don't wait
-to be asked: propose finalizing now, and on a yes ask §7's question. If the data is not in ETL at
+to be asked: propose finalizing now, and on a yes ask §7's question.
+
+**The mobile version, while the sketch has a desktop frame only** (`reference/MOBILE-VERSION.md`
+in the Figma skill has the shape and verdict read):
+
+- **At the first delivery**, read the desktop SVG for what would keep it from carrying to a phone. If
+  it would carry easily, say nothing; otherwise one sentence, no question, with the shape it would
+  need, while the desktop design can still take it into account.
+- **When the desktop sounds done and the person asked for mobile at the start**, the done message
+  says *"Are you done with the desktop version? If so, I'll draw the mobile one from it."* On a yes,
+  add its `LAYOUTS` entry, render `<slug>_mobile`, verify it, and hand it to the Figma skill's sketch
+  mode as its own page (§5); iterate on it, then propose finalizing, which covers both.
+- **When they did not ask for it**, the propose-finalizing message offers it once, beside §7's
+  question: a mobile version first, or finalize with desktop only. A decline goes in the docstring
+  and is not asked again.
+- **When the chart would not survive at 540 wide**, even on the 540×824 template, say why in one
+  sentence and finalize with desktop only, even if mobile was asked for at the start. If the data is not in ETL at
 all, say that the ETL half begins by adding the dataset (§7). The loop ends when they say yes.
 
 ## 7 — Finalize: ask which halves, then create the ETL step

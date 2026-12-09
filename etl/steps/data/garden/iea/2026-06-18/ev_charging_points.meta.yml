@@ -8,6 +8,9 @@ definitions:
 
 dataset:
   update_period_days: 365
+  owners:
+    - Hannah Ritchie
+    - Pablo Rosado
 
 tables:
   ev_charging_points:

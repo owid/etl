@@ -1,0 +1,62 @@
+chart_config_id: 0191b6c7-55a8-794c-be27-e779bd1f5d87
+grapher_schema: "012"
+slug: gender-development-index
+topic_tags:
+  - "Human Development Index (HDI)"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "PuOr"
+          binningStrategy: "manual"
+          # Diverging around parity (1): orange where men are ahead, purple where women are ahead, darker further away.
+          customNumericValues:
+            - 0
+            - 0.8
+            - 0.85
+            - 0.9
+            - 0.95
+            - 1
+            - 1.05
+          customNumericColors:
+            - "#7f3b08"
+            - "#b35806"
+            - "#e08214"
+            - "#fdb863"
+            - "#fee0b6"
+            - "#d8daeb"
+          customNumericColorsActive: true
+      tab: "map"
+      note: "Values below 1 indicate higher human development for men than women, while values above 1 indicate the opposite."
+      title: "Gender Development Index"
+      yAxis:
+        max: 0
+        min: 0
+      subtitle: "The Gender Development Index (GDI) measures gender inequalities in the achievement of key dimensions of human development: a long and healthy life, a good education, and a decent standard of living. Values close to 1 indicate higher gender equality."
+      hasMapTab: true
+      originUrl: "/human-development-index/"
+      chartTypes:
+        - "LineChart"
+        - "DiscreteBar"
+        - "SlopeChart"
+        - "Marimekko"
+      colorScale:
+        baseColorScheme: "continents"
+      hideRelativeToggle: false
+      selectedEntityNames:
+        - "United States"
+        - "United Kingdom"
+        - "South Korea"
+        - "Chile"
+        - "China"
+        - "Brazil"
+        - "India"
+        - "Niger"
+        - "Nigeria"
+        - "Democratic Republic of Congo"
+    indicators:
+      y:
+        - "undp_hdr/undp_hdr#gdi"
+      color: "regions/regions#owid_region"

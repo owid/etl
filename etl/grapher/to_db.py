@@ -34,6 +34,7 @@ from apps.chart_sync.admin_api import AdminAPI
 from etl import config
 from etl.db import get_engine, production_or_master_engine, read_sql
 from etl.grapher import helpers as gh
+from etl.grapher.attribution import user_id_to_credit
 
 from . import model as gm
 
@@ -107,7 +108,7 @@ def upsert_dataset(engine: Engine, dataset: catalog.Dataset, namespace: str) -> 
         ds = gm.Dataset.from_dataset_metadata(
             dataset.metadata,
             namespace=namespace,
-            user_id=int(cast(str, config.GRAPHER_USER_ID)),
+            user_id=user_id_to_credit(engine) or int(cast(str, config.GRAPHER_USER_ID)),
             table_names=dataset.table_names,
         ).upsert(session)
 

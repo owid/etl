@@ -9,6 +9,10 @@ definitions:
         # in `etl/steps/viz/chart/food/latest/food_footprints.py`.
         baseColorScheme: owid-distinct
 
+dataset:
+  owners:
+    - Hannah Ritchie
+    - Pablo Rosado
 tables:
   clark_et_al_2022:
     variables:

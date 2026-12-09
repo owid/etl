@@ -1,4 +1,5 @@
 from types import SimpleNamespace
+from unittest.mock import MagicMock, patch
 
 import pandas as pd
 import pytest
@@ -241,3 +242,37 @@ def test_delete_ghost_variables_does_not_swallow_other_admin_api_errors():
 
     with pytest.raises(requests.exceptions.HTTPError):
         db.delete_ghost_variables(admin_api, ghost_variable_ids=[7])  # ty: ignore[invalid-argument-type]
+
+
+def _push_dataset(user_id_to_credit: int | None) -> db.gm.Dataset:
+    """The dataset row `upsert_dataset` writes when `user_id_to_credit` picks `user_id_to_credit`."""
+    dataset = SimpleNamespace(
+        metadata=DatasetMeta(short_name="energy", version="2026-01-01", title="Energy", owners=["Ana"]),
+        table_names=["energy"],
+    )
+    written = []
+
+    def upsert(ds, session):
+        ds.id = 1
+        written.append(ds)
+        return ds
+
+    with (
+        patch.object(db, "user_id_to_credit", return_value=user_id_to_credit),
+        patch.object(db, "Session"),
+        patch.object(db.gm.Namespace, "upsert", return_value=MagicMock(isArchived=False)),
+        patch.object(db.gm.Dataset, "upsert", autospec=True, side_effect=upsert),
+    ):
+        db.upsert_dataset(MagicMock(), dataset, "energy")  # ty: ignore[invalid-argument-type]
+    return written[0]
+
+
+def test_a_dataset_push_is_credited_to_the_person_behind_it():
+    ds = _push_dataset(user_id_to_credit=62)
+    assert (ds.createdByUserId, ds.dataEditedByUserId, ds.metadataEditedByUserId) == (62, 62, 62)
+
+
+def test_a_dataset_push_nobody_is_credited_for_stays_with_the_etls_own_user(monkeypatch):
+    monkeypatch.setattr(db.config, "GRAPHER_USER_ID", 74)
+    ds = _push_dataset(user_id_to_credit=None)
+    assert (ds.createdByUserId, ds.dataEditedByUserId, ds.metadataEditedByUserId) == (74, 74, 74)

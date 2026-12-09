@@ -1,6 +1,9 @@
 dataset:
   title: DRAFT end_of_slavery
   description: ''
+  owners:
+    - Bastian Herre
+    - Pablo Arriagada
 tables:
   end_of_slavery:
     variables:

@@ -24,36 +24,19 @@ PATH_IMPUTE = paths.directory / "fh.countries_impute.yml"
 # Minimum dataset year expected
 YEAR_MIN = 1972
 
-# Regions
+# Regions. Territories have no additional members: the aggregates include countries only.
 REGIONS = {
     "Africa": {},
-    "Asia": {
-        "additional_members": [
-            "Chechnya",
-            "West Bank and Gaza Strip",
-            "West Bank",
-            "Israeli-Occupied Territories",
-            "Palestinian Authority-Administered Territories",
-            "Gaza strip",
-            "Indian Kashmir",
-            "Pakistani Kashmir",
-            "Kurdistan",
-            "North Vietnam",
-            "Tibet",
-        ]
-    },
+    "Asia": {},
     "North America": {},
     "South America": {},
-    "Europe": {
-        "additional_members": [
-            "Crimea",
-            "Eastern Donbas",
-            "Russian-Occupied Territories of Ukraine",
-            "Northern Ireland",
-        ]
-    },
+    "Europe": {},
     "Oceania": {},
 }
+# Scores with regional and world averages (simple and population-weighted).
+COLUMNS_AVERAGES = ["total_score", "polrights_score", "civlibs_score"]
+# Value of `country_flag` for countries (territories are 0).
+FLAG_COUNTRY = 1
 
 
 # Labels of categorical indicators, in order. They are stored as text, so the Swimlane chart can show them.
@@ -112,7 +95,11 @@ def run() -> None:
     )
     tb = add_imputes(tb=tb, path=PATH_IMPUTE, col_flag_imputed=col_flag_imputed)
 
-    # Get region data
+    # The aggregates count countries only, as in Freedom House's own reporting (it counts territories separately).
+    is_country = (tb["country_flag"] == FLAG_COUNTRY).fillna(False)
+    sanity_check_country_flags(tb)
+
+    # Get region data (territories are kept here only to count their people as "without data").
     tb_regions = tb.loc[~tb[col_flag_imputed]].drop(columns=[col_flag_imputed]).copy()
     tb_regions = get_region_aggregates(tb_regions, ds_regions, ds_population)
 
@@ -123,8 +110,21 @@ def run() -> None:
     tb_regions.loc[(tb_regions["year"] == 1981) | (tb_regions["year"] < 1972), "pop_regime"] = pd.NA
     # tb_regions.loc[(tb_regions["year"] == 1981) & (tb_regions["year"] < 1972), "pop_electdem"] = pd.NA
 
+    # Get regional and world averages of the scores, from countries only (as in Freedom House's own reporting).
+    tb_countries = tb.loc[~tb[col_flag_imputed] & is_country].copy()
+    ## Freedom House's "Yugoslavia" in 2002 is Serbia and Montenegro, which has population estimates (Yugoslavia hasn't).
+    tb_countries["country"] = tb_countries["country"].astype(str)
+    tb_countries.loc[(tb_countries["country"] == "Yugoslavia") & (tb_countries["year"] > 1991), "country"] = (
+        "Serbia and Montenegro"
+    )
+    tb_avg = get_region_averages(tb_countries, ds_regions)
+    tb_avg_weighted = get_region_averages_population_weighted(tb_countries, ds_regions, ds_population)
+
     # Remove imputed flag
     tb = tb.drop(columns=[col_flag_imputed])
+
+    # Add averages to the main table
+    tb = concat([tb, tb_avg, tb_avg_weighted], ignore_index=True)
 
     # Store categorical indicators as text. Done after the regional aggregates, which use the numeric codes. The numeric
     # regime score is kept for the chart that compares the classifications of several sources.
@@ -172,7 +172,10 @@ def get_region_aggregates(
 ) -> Table:
     """Create table with region aggregates.
 
-    Includes counts of countries and counts of people living in countries"""
+    Includes counts of countries and counts of people living in countries. Territories are left out of the counts of
+    countries. Their people are counted as living in places without data, where our population data has estimates for
+    them separately from countries (e.g. Hong Kong). Others (e.g. Tibet) are already part of a country's population.
+    """
     tb_ = tb.copy()
 
     # Set INTs
@@ -193,7 +196,8 @@ def get_region_aggregates(
                 "1": "Partly free",
                 "2": "Free",
             },
-            "has_na": True,
+            # Every country has a regime classification (the people counts below set this to True again).
+            "has_na": False,
         },
         {
             "name": "electdem",
@@ -208,14 +212,19 @@ def get_region_aggregates(
 
     # 1) numbers
     ## Make dummies
-    tb_num = make_table_with_dummies(tb_, indicators)
+    tb_num = make_table_with_dummies(tb_.loc[tb_["country_flag"] == FLAG_COUNTRY], indicators)
 
     ## Count
     tb_num = add_regions_and_global_aggregates(tb_num, ds_regions, regions=REGIONS)
     tb_num = from_wide_to_long(tb_num)
     tb_num = tb_num.rename(columns=dict(zip(indicator_names, [f"num_{i}" for i in indicator_names])))
+    ## Drop the "unknown" category: countries lack an electoral democracy classification only before 2005, which isn't
+    ## shown (the regime classification has no unknown category).
+    tb_num = tb_num.loc[tb_num["category"] != "-1"]
 
     # 2) Get people
+    ## Territories count as places without data
+    tb_.loc[tb_["country_flag"] != FLAG_COUNTRY, ["regime", "electdem"]] = pd.NA
     ## Get missing years (not to miss anyone!) -- Note that this can lead to country overlaps (e.g. USSR and Latvia)
     tb_pop = expand_observations_without_duplicates(tb_)
     print(f"{tb_.shape} -> {tb_pop.shape}")
@@ -238,6 +247,88 @@ def get_region_aggregates(
     tb_regions = tb_num.merge(tb_pop, on=["country", "year", "category"], how="outer")
 
     return tb_regions
+
+
+def sanity_check_country_flags(tb: Table) -> None:
+    """Check that every entity with data is flagged as a country or a territory, so none is dropped by mistake.
+
+    An entity without a flag is usually a second spelling in one of the source files, missing from fh.countries.json.
+    """
+    unflagged = set(tb.loc[tb["country_flag"].isna(), "country"].astype(str))
+    assert not unflagged, f"Entities without a country/territory flag (add their spelling to the mapping): {unflagged}"
+
+
+def get_region_averages(tb: Table, ds_regions: Dataset) -> Table:
+    """Simple averages of the scores, where each country counts the same (e.g. Luxembourg = Germany)."""
+    tb_ = tb.loc[:, ["country", "year"] + COLUMNS_AVERAGES]
+    tb_ = tb_.dropna(subset=COLUMNS_AVERAGES, how="all")
+
+    tb_avg = add_regions_and_global_aggregates(
+        tb=tb_,
+        ds_regions=ds_regions,
+        regions=REGIONS,
+        aggregations={col: "mean" for col in COLUMNS_AVERAGES},  # ty: ignore
+        aggregations_world={col: "mean" for col in COLUMNS_AVERAGES},  # ty: ignore
+    )
+    sanity_check_averages(tb_avg)
+    return tb_avg
+
+
+def get_region_averages_population_weighted(tb: Table, ds_regions: Dataset, ds_population: Dataset) -> Table:
+    """Population-weighted averages of the scores, where each country counts by its population.
+
+    For each score, the sum of score × population is divided by the population of the region's countries with that
+    score. Example: Asia's average is pulled towards the scores of China and India.
+    """
+    tb_ = tb.loc[:, ["country", "year"] + COLUMNS_AVERAGES]
+    tb_ = tb_.dropna(subset=COLUMNS_AVERAGES, how="all")
+
+    # Add a 0/1 column per score marking countries with that score, so that they become each country's population
+    # with data. A country without a score then adds neither to the numerator nor to the denominator.
+    columns_weights = {col: f"{col}__population" for col in COLUMNS_AVERAGES}
+    for col, col_weight in columns_weights.items():
+        tb_[col_weight] = tb_[col].notna().astype(int)
+        tb_[col_weight] = tb_[col_weight].copy_metadata(tb_[col])
+
+    # Multiply scores and 0/1 columns by population. This drops rows without population estimates, so check none is.
+    num_rows = len(tb_)
+    tb_ = add_population_in_dummies(tb_, ds_population)
+    assert len(tb_) == num_rows, "Some country-years with scores have no population estimate."
+
+    # Sum both over regions and the world
+    columns = COLUMNS_AVERAGES + list(columns_weights.values())
+    tb_ = add_regions_and_global_aggregates(
+        tb=tb_,
+        ds_regions=ds_regions,
+        regions=REGIONS,
+        aggregations={col: "sum" for col in columns},  # ty: ignore
+        min_num_values_per_year=1,
+    )
+
+    # Divide by the population with data
+    for col, col_weight in columns_weights.items():
+        population_with_data = tb_[col_weight].astype("float64")
+        tb_[col] = tb_[col] / population_with_data.where(population_with_data > 0)
+    tb_ = tb_.drop(columns=list(columns_weights.values()))
+    sanity_check_averages(tb_)
+
+    tb_["country"] = tb_["country"] + " (population-weighted)"
+    return tb_
+
+
+def sanity_check_averages(tb: Table) -> None:
+    """Check that the averages cover every region and year with data, and stay within the scores' ranges."""
+    regions_expected = set(REGIONS) | {"World"}
+    assert set(tb["country"]) == regions_expected, f"Unexpected regions: {set(tb['country']) ^ regions_expected}"
+    assert not tb.duplicated(subset=["country", "year"]).any(), "Duplicate region-year rows in the averages."
+    # Every region has an average for every year with data
+    for col in COLUMNS_AVERAGES:
+        num_regions = tb.dropna(subset=[col]).groupby("year").size()
+        assert (num_regions == len(regions_expected)).all(), f"Some regions lack an average of {col} in some years."
+    # Ranges of the scores (as in Freedom House's methodology, the political rights score can go below 0).
+    ranges = {"total_score": (-4, 100), "polrights_score": (-4, 40), "civlibs_score": (0, 60)}
+    for col, (low, high) in ranges.items():
+        assert tb[col].dropna().between(low, high).all(), f"Averages of {col} outside [{low}, {high}]."
 
 
 def expand_observations_without_duplicates(tb: Table) -> Table:

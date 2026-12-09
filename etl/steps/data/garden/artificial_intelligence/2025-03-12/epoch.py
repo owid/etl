@@ -108,7 +108,8 @@ def run() -> None:
     paths.log.info(
         f"Domains with less than 20 notable systems that were reclassified to 'Other': {', '.join(reclassified_domains)}"
     )
-    # Keep training compute in FLOP, as Epoch AI publishes it, and also in petaFLOP for the regression datasets.
+    # Keep training compute in FLOP, as Epoch AI publishes it, and also in petaFLOP, which the grapher step uses to
+    # find the largest model of each year.
     tb["training_compute_flop"] = tb["training_compute__flop"].copy()
     tb["training_computation_petaflop"] = tb["training_compute__flop"] / 1e15
 
