@@ -5985,7 +5985,8 @@
 # https://www.oecd.org/en/about/members-partners.html
 ##########
 # The OECD's 38 Member countries, and every other country or territory, so that the map covers the whole world.
-# NOTE: Membership is today's, applied to every year. Check the list for new members at every update.
+# NOTE: Membership is today's, applied to every year. At every update of an OECD dataset, check the members page above
+# for new members.
 - code: OECD_MEMBERS
   name: "OECD countries"
   region_type: "aggregate"
@@ -6259,6 +6260,9 @@
 # It also lists Algeria, Iraq, Libya and Mexico there, but has no data for them in any year, so we leave them out.
 # NOTE: Azerbaijan, Kazakhstan, Thailand, Timor-Leste and Turkey are both non-DAC donors and ODA recipients, so the
 # recipients are a separate tier (oecd_oda).
+# NOTE: At every update of the OECD's ODA dataset (data://garden/oecd/<version>/official_development_assistance), check
+# the DAC members page above, re-derive the non-DAC countries from the donors that report ODA in its DAC1 table, and
+# check that the "DAC countries" and "Non-DAC countries" totals still equal the sums of these members.
 - code: OECD_DAC
   name: "DAC countries"
   region_type: "aggregate"
@@ -6531,6 +6535,8 @@
 # NOTE: The list names "West Bank and Gaza Strip"; we include both Palestine and Gaza Strip.
 # NOTE: The DAC reviews the list every three years; the next review is planned for 2027. Nauru graduates from the list
 # on 1 January 2027.
+# NOTE: At every update of the OECD's ODA dataset (data://garden/oecd/<version>/official_development_assistance), check
+# the latest list on the page above, and that the countries receiving ODA in its DAC2A table match these members.
 - code: OECD_ODA_RECIPIENTS
   name: "ODA recipients"
   region_type: "aggregate"
@@ -6794,6 +6800,7 @@
 # https://european-union.europa.eu/principles-countries-history/eu-countries_en
 ##########
 # Countries and territories outside the European Union (27), whose definition is above (OWID_EU27).
+# NOTE: When the EU's membership changes, update OWID_EU27 and this complement together.
 - code: OWID_NON_EU27
   name: "Countries not in the European Union"
   region_type: "aggregate"
