@@ -1,4 +1,5 @@
-"""Bespoke viz step publishing the JSON feed for the "How democracy relates to development" visualization.
+"""Bespoke viz step publishing the JSON feed for the "How democracy relates to development" visualization (titled
+"How incomes, health, poverty, and education compare between more and less democratic countries").
 
 The visualization (owid-grapher `bespoke/projects/democracy-development`) draws four scatter panels --
 GDP per capita, children surviving to age 5, people above the $10-a-day poverty line, expected years
@@ -47,34 +48,51 @@ DATA_FILENAME = "democracy-development.data.json"
 
 # What a reader is told the feed is, beyond the citation derived from the garden columns. The bundle shows it in its
 # "Learn more about this data" modal.
-FEED_TITLE = "How democracy relates to development"
+# The "Learn more about this data" box, filled as a standalone chart's sources modal is: a short
+# description under the title, short standalone points under "What you should know about this data",
+# and what we did to the data under "How did Our World in Data process this data?".
+FEED_TITLE = "How incomes, health, poverty, and education compare between more and less democratic countries"
 DESCRIPTION_SHORT = (
-    "Four measures of development against each country's score on a democracy index, in the same year. Each dot is a "
-    "country."
+    "Each dot is a country, placed by its score on a measure of democracy and by its incomes, child survival, "
+    "poverty, and education in the same year."
 )
-DESCRIPTION_KEY = "\n\n".join(
+DESCRIPTION_KEY = "\n".join(
     [
-        "The horizontal axis shows one of three democracy indices, which you can switch above the chart:",
-        "- **V-Dem's Liberal Democracy Index**: from 0 to 1. It covers free and fair elections, limits on the power of "
-        "the government, and civil rights.\n"
-        "- **V-Dem's Electoral Democracy Index**: from 0 to 1. It covers how far leaders are chosen in free and fair "
-        "elections in which most adults can vote, with freedom of association and expression.\n"
-        "- **Freedom House's Freedom Score**: from 0 to 100, since 2002. It adds up points for political rights and "
-        "civil liberties.",
-        "The four panels show GDP per capita, the share of children who survive to age 5, the share of people living on "
-        "more than $10 a day, and expected years of schooling.",
-        "Two measures are shown as their opposites, so that higher is better in every panel: children surviving to age "
-        "5 is 100% minus the child mortality rate, and people above the poverty line is 100% minus the share living on "
-        "less than $10 a day.",
-        "Each country's democracy score is from the year shown. Its development measures are from the same year where "
-        "available. Otherwise, we use the closest year within a few years (GDP and poverty: 5 years; expected years of "
-        "schooling: 10 years; child mortality: 3 years), and the tooltip says so.",
-        "Each panel shades a triangle in its bottom-right corner and says what this empty corner means: no country "
-        "combines a high democracy score with one of the worst outcomes of that year. The triangle stays in the same "
-        "place every year, and its size is set for each index so that no country, or almost none, falls inside it in "
-        "any year.",
-        "Only countries are shown, not regions or countries that no longer exist. Countries with fewer than 500,000 "
-        "people are hidden unless you show them in the settings.",
+        "- The chart compares four measures of development between more and less democratic countries: "
+        "[GDP per capita](https://ourworldindata.org/grapher/gdp-per-capita-worldbank), the share of children who "
+        "survive to age 5 (from [child mortality](https://ourworldindata.org/grapher/child-mortality)), the share of "
+        "people living on more than $10 a day (from [poverty](https://ourworldindata.org/grapher/share-living-with-less-than-10-int--per-day)), "
+        "and [expected years of schooling](https://ourworldindata.org/grapher/years-of-schooling?level=all&metric_type=expected_years_schooling&sex=both).",
+        "- You can switch between three measures of democracy. "
+        "[V-Dem's Liberal Democracy Index](https://ourworldindata.org/grapher/liberal-democracy-index) takes a narrow "
+        "view of democracy, focusing on free and fair elections, civil rights, and limits on the government. Its "
+        "[Electoral Democracy Index](https://ourworldindata.org/grapher/electoral-democracy-index) focuses on free and "
+        "fair elections alone. [Freedom House's Freedom Score](https://ourworldindata.org/grapher/freedom-score-fh) "
+        "especially focuses on political and civil freedoms, and starts in 2002.",
+        "- All three are based mainly on assessments by country experts. You can explore them and other measures of "
+        "democracy in our [Key Democracy Charts](https://ourworldindata.org/democracy#all-charts).",
+        "- Each panel shades a triangle in its bottom-right corner. It marks the combination no country has: a high "
+        "democracy score together with one of the worst outcomes, such as low incomes or high child mortality.",
+    ]
+)
+DESCRIPTION_PROCESSING = "\n\n".join(
+    [
+        "### Measures shown as their opposites",
+        "So that higher is better in every panel, two measures are shown as their opposites: the share of children "
+        "who survive to age 5 is 100% minus the child mortality rate, and the share of people living on more than "
+        "$10 a day is 100% minus the share living on less.",
+        "### Years without data",
+        "Each country's democracy score is from the year selected. Where an outcome has no value for that year, we "
+        "show the closest year within a few years instead: up to 5 years for GDP per capita and poverty, 10 years "
+        "for expected years of schooling, and 3 years for child mortality. The tooltip says which year is shown.",
+        "### Countries shown",
+        "The chart shows only countries, not regions or countries that no longer exist. Countries with fewer than "
+        "500,000 people are hidden by default, because their estimates are noisier without changing the picture "
+        "much; you can show them in the settings. Countries are colored by continent, as [defined by "
+        "us](https://ourworldindata.org/grapher/continents-according-to-our-world-in-data).",
+        "### The triangles",
+        "Each triangle keeps the same size and place in every year. Its size is set for each measure of democracy "
+        "so that no country, or almost none, falls inside it in any year.",
     ]
 )
 
@@ -363,6 +381,8 @@ def run() -> None:
     manifest = {
         "descriptionShort": DESCRIPTION_SHORT,
         "descriptionKey": DESCRIPTION_KEY,
+        "descriptionProcessing": DESCRIPTION_PROCESSING,
+        "timespan": f"{FIRST_YEAR_SHOWN}-{last_year}",
         "yearRange": {"first": FIRST_YEAR_SHOWN, "last": last_year},
         "continents": CONTINENTS,
         "entities": [{"name": name, "continent": CONTINENTS.index(continent_of[name])} for name in entities],
