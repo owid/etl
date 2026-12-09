@@ -333,7 +333,8 @@ def run() -> None:
     data = {}
     for series in SERIES:
         tb = series_rows[series.key].sort_values(["country", "year"])
-        values = tb["value"].round(series.decimals)
+        # Round in float64: a float32 column rounded and then widened gets its noise back (0.853 -> 0.8529999852).
+        values = tb["value"].astype("float64").round(series.decimals)
         values = values.astype(int) if series.decimals == 0 else values.astype(float)
         rows = pd.DataFrame(
             {"eid": tb["country"].map(entity_id).astype(int), "year": tb["year"].astype(int), "value": values}
