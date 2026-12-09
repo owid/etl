@@ -56,11 +56,12 @@ BANS = [
     {
         "country": "Italy",
         "status": "Banned but not yet in effect",
-        "year_effective": 2026,
+        # NOTE: Article 3 bans chick culling from 31 December 2026, so the ban applies, in practice, from 2027.
+        "year_effective": 2027,
         "source": "Legislative Decree 205/2023 (Decreto Legislativo 7 dicembre 2023, n. 205)",
         "url": "https://www.normattiva.it/eli/id/2023/12/23/23G00212/ORIGINAL",
         "url_archived": "https://web.archive.org/web/20261126093340/https://www.normattiva.it/eli/id/2023/12/23/23G00212/ORIGINAL",
-        "note": "Implementing guidelines on in-ovo sexing were published in September 2025.",
+        "note": "The ban takes effect on December 31, 2026. Implementing guidelines on in-ovo sexing were published in September 2025.",
     },
     {
         "country": "Luxembourg",
