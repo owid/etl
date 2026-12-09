@@ -53,10 +53,13 @@ FISH_AND_CRUSTACEANS_NEXT_TO_LAND_ANIMALS = ["wild_caught_fish", "farmed_fish", 
 
 # Settings shared by all views.
 COMMON = {"originUrl": "https://ourworldindata.org/animal-welfare", "entityType": "country"}
+# Colors of the maps.
+MAP = {"colorScale": {"baseColorScheme": "OrRd"}}
 # Settings of the views of a single animal.
 ONE_ANIMAL = {
     **COMMON,
     "hasMapTab": True,
+    "map": MAP,
     "chartTypes": ["LineChart", "DiscreteBar", "SlopeChart"],
     "hideRelativeToggle": False,
 }
@@ -265,6 +268,7 @@ def run() -> None:
                         # The map shows the midpoint (the first indicator). Fish for fishmeal and oil only have world
                         # totals, so their map would be empty.
                         "hasMapTab": animal != "fish_for_fishmeal_and_oil",
+                        **({"map": MAP} if animal != "fish_for_fishmeal_and_oil" else {}),
                     },
                 }
             )
