@@ -980,7 +980,7 @@ tables:
           - In its data on [official development assistance (ODA)](#dod:oda), the OECD groups donor countries into DAC countries and non-DAC countries. Non-DAC countries are other countries that report the aid they give to the OECD, such as Saudi Arabia, the United Arab Emirates and Turkey.
           - Russia and East Timor reported their aid to the OECD in some years only.
         description_processing: |-
-          We count as non-DAC countries all countries that report their aid to the OECD as non-DAC donors in any year. The OECD's totals for DAC countries and non-DAC countries are the sums of the aid of these countries. For 1970–1993, the OECD's total for non-DAC countries also includes aid from other countries that it does not name.
+          We count as non-DAC countries all countries that the OECD lists as non-DAC countries in its data and that reported their aid to the OECD in any year. The OECD's totals for DAC countries and non-DAC countries are the sums of the aid of these countries. For 1970–1993, the OECD's total for non-DAC countries also includes aid from other countries that it does not name.
         type: ordinal
         sort:
           - DAC countries

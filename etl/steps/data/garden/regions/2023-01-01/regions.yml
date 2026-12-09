@@ -6254,6 +6254,9 @@
 # "Non-DAC countries" are the other countries that report their aid to the OECD, in any year: its "Non-DAC countries"
 # total in DAC1 is the sum of these 18 countries, plus "Other non-DAC countries" (1970-1993), which the OECD doesn't break
 # down by country.
+# NOTE: The OECD names these countries in its Data Explorer donor hierarchy, under "Non-DAC countries"
+# (https://sdmx.oecd.org/public/rest/hierarchicalcodelist/OECD.DCD.FSD/HCL_DACDONORS/1.6, used by DAC1 version 1.8).
+# It also lists Algeria, Iraq, Libya and Mexico there, but has no data for them in any year, so we leave them out.
 # NOTE: Azerbaijan, Kazakhstan, Thailand, Timor-Leste and Turkey are both non-DAC donors and ODA recipients, so the
 # recipients are a separate tier (oecd_oda).
 - code: OECD_DAC
