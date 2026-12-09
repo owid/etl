@@ -4,6 +4,9 @@ title:
   title: Live farmed animals
   title_variant: ""
 slug: live-farmed-animals
+presentation:
+  page_type: data-explorer
+  explorer_subtitle: Explore how many farmed land animals are alive at any one time, by species and country.
 topic_tags:
   - Animal Welfare
 default_selection:
