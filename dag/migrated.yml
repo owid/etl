@@ -10,12 +10,6 @@ steps:
   data://grapher/agriculture/2023-10-04/share_of_agriculture_in_gdp:
     - data://garden/agriculture/2023-10-04/share_of_agriculture_in_gdp:
       - snapshot://agriculture/2023-10-04/share_of_agriculture_in_gdp.feather
-  data://grapher/iucn/2022-12-08/threatened_and_evaluated_species:
-    - data://garden/iucn/2022-12-08/threatened_and_evaluated_species:
-      - snapshot://iucn/2022-12-08/threatened_and_evaluated_species.feather
-  data://grapher/gapminder/2019-05-25/fertility_rate:
-    - data://garden/gapminder/2019-05-25/fertility_rate:
-      - snapshot://gapminder/2019-05-25/fertility_rate.feather
   data://grapher/papers/2017-04-24/historical_employment_and_output_by_sector__owid__2017:
     - data://garden/papers/2017-04-24/historical_employment_and_output_by_sector__owid__2017:
       - snapshot://papers/2017-04-24/historical_employment_and_output_by_sector__owid__2017.feather
