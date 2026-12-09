@@ -59,8 +59,8 @@ DESCRIPTION_KEY = "\n\n".join(
         "the government, and civil rights.\n"
         "- **V-Dem's Electoral Democracy Index**: from 0 to 1. It covers how far leaders are chosen in free and fair "
         "elections in which most adults can vote, with freedom of association and expression.\n"
-        "- **Freedom House's total score**: from 0 to 100, since 2002. It adds up points for political rights and civil "
-        "liberties.",
+        "- **Freedom House's Freedom Score**: from 0 to 100, since 2002. It adds up points for political rights and "
+        "civil liberties.",
         "The four panels show GDP per capita, the share of children who survive to age 5, the share of people living on "
         "more than $10 a day, and expected years of schooling.",
         "Two measures are shown as their opposites, so that higher is better in every panel: children surviving to age "
