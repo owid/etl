@@ -19,6 +19,8 @@ OFFICES = {
 
 # Country-years whose regime V-Dem's principal investigators set by hand in V-Dem's own pipeline
 # (regime_type.R in https://github.com/vdeminstitute/dataset_construction). We take V-Dem's values for them.
+# NOTE: In each update, check this list against the hand-set values in the latest regime_type.R
+# (pipeline_scripts/modules/stata/regime_type.R), and add or remove country-years to match.
 REGIMES_SET_BY_VDEM = {
     "Belgium": range(1919, 1925),
     "Zimbabwe": range(1980, 1987),
