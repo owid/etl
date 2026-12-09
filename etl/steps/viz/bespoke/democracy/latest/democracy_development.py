@@ -267,6 +267,7 @@ def indicator_entry(series: Series, tb: Table, ds: Dataset) -> dict:
                 "producer",
                 "title",
                 "attribution",
+                "attributionShort",
                 "datePublished",
                 "dateAccessed",
                 "urlMain",
