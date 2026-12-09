@@ -4,6 +4,9 @@ title:
   title: Animal welfare laws
   title_variant: ""
 slug: animal-welfare-laws
+presentation:
+  page_type: data-explorer
+  explorer_subtitle: Explore which countries have banned bullfighting, chick culling, fur farming, and fur trading.
 topic_tags:
   - Animal Welfare
 default_selection:

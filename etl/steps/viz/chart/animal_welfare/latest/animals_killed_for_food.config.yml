@@ -4,6 +4,9 @@ title:
   title: Animals killed for food
   title_variant: ""
 slug: animals-killed-for-food
+presentation:
+  page_type: data-explorer
+  explorer_subtitle: Explore how many land and aquatic animals are killed for food, by species and country.
 topic_tags:
   - Animal Welfare
 default_selection:
