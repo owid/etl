@@ -173,6 +173,13 @@ def add_land_animals(tb: Table, column: str) -> Table:
         .agg({name: lambda values: values.sum(min_count=1) for name in columns})
         .assign(**{"animal": LAND_ANIMALS})
     )
+    # Chickens are usually the most numerous land animal, so a total without them would be far too low. Keep the total
+    # only where chickens have data.
+    chickens = tb[tb["animal"] == "chickens"][["country", "year", *columns]]
+    tb_all = pr.merge(tb_all, chickens, on=["country", "year"], how="left", suffixes=("", "_chickens"))
+    for name in columns:
+        tb_all.loc[tb_all[f"{name}_chickens"].isna(), name] = None
+    tb_all = tb_all.drop(columns=[f"{name}_chickens" for name in columns]).dropna(subset=columns, how="all")
 
     return pr.concat([tb, tb_all], ignore_index=True)
 
@@ -311,18 +318,25 @@ def sanity_check_outputs(tb_killed: Table, tb_eggs: Table, tb_fish: Table, tb_li
         (tb_killed, "land_animals_killed_based_on_consumption", MAIN_LAND_ANIMALS),
         (tb_live, "live_animals", MAIN_LIVE_ANIMALS),
     ]:
-        world = tb[tb["country"] == "World"]
         stacked = (
-            world[world["animal"].isin(main_animals + [OTHER_LAND_ANIMALS])]
-            .groupby("year", as_index=False)
+            tb[tb["animal"].isin(main_animals + [OTHER_LAND_ANIMALS])]
+            .groupby(["country", "year"], observed=True, as_index=False)
             .agg({column: "sum"})
         )
-        total = world[world["animal"] == LAND_ANIMALS][["year", column]]
-        compared = pr.merge(stacked, total, on="year", suffixes=("_stacked", "_total")).dropna()
-        assert len(compared) > 0, f"No world data to compare for {column}."
+        total = tb[tb["animal"] == LAND_ANIMALS][["country", "year", column]]
+        compared = pr.merge(stacked, total, on=["country", "year"], suffixes=("_stacked", "_total")).dropna()
+        assert (compared["country"] == "World").any(), f"No world data to compare for {column}."
         difference = (compared[f"{column}_stacked"] - compared[f"{column}_total"]).abs()
         error = f"The main and other land animals do not add up to all land animals ({column})."
-        assert (difference <= 1e-5 * compared[f"{column}_total"]).all(), error
+        # FAOSTAT's total of meat differs slightly from the sum of its animals in a few countries and regions (by less
+        # than 0.1%), so allow a difference of up to 1%.
+        assert (difference <= 1e-2 * compared[f"{column}_total"]).all(), error
+
+    # There must be no total of live land animals without chickens (see add_land_animals).
+    totals = tb_live[(tb_live["animal"] == LAND_ANIMALS) & tb_live["live_animals"].notna()]
+    chickens = tb_live[(tb_live["animal"] == "chickens") & tb_live["live_animals"].notna()]
+    error = "There are totals of live land animals without chickens."
+    assert set(zip(totals["country"], totals["year"])) <= set(zip(chickens["country"], chickens["year"])), error
 
     # Only Austria reports game animals, and only until 2017. So their world total would be misleading, and the multidim
     # of animals killed does not show them on their own.
