@@ -7,7 +7,6 @@ dataset:
       url: https://www.ncbi.nlm.nih.gov/pmc/articles/PMC6008788/
   owners:
     - Fiona Spooner
-    - Saloni Dattani  # fasttrack
 tables:
   whm_treatment_gap_anxiety_disorders:
     variables:
