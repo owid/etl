@@ -188,10 +188,13 @@ REGIONS_WITH_PARTS = {
 # Entity names this step filters on, as they are after harmonization with the countries.json mapping.
 # NOTE: At every update, check that these still match the mapping: a filter on a name that no longer exists matches
 # nothing and the step runs without error. `sanity_check_entity_names` asserts that each of them is in the data.
-ALL_RECIPIENTS = "All recipients (OECD)"
+ALL_RECIPIENTS = "All recipients (countries and organizations)"
 MULTILATERAL_DONORS = "Multilateral organizations"
 EU_INSTITUTIONS = "EU institutions"
 NON_DAC_COUNTRIES = "Non-DAC countries"
+# As recipients, multilateral organizations get the same name as the donor group, with their own annotation.
+MULTILATERAL_RECIPIENTS = "Multilateral organizations"
+ANNOTATION_MULTILATERAL_RECIPIENTS = "e.g. World Bank and UN agencies"
 
 
 def run() -> None:
@@ -315,7 +318,8 @@ def run() -> None:
         default_metadata=ds_meadow.metadata,
         yaml_params={
             "ENTITY_ANNOTATIONS_RECIPIENTS": "\n".join(
-                f"{name}: {ANNOTATION_NOT_ASSIGNED}" for name in names_not_assigned
+                [f"{name}: {ANNOTATION_NOT_ASSIGNED}" for name in names_not_assigned]
+                + [f"{MULTILATERAL_RECIPIENTS}: {ANNOTATION_MULTILATERAL_RECIPIENTS}"]
             )
         },
     )
@@ -783,7 +787,11 @@ def sanity_check_entity_names(tb_dac1: Table, tb_dac2a: Table) -> None:
     """Check that every entity name this step filters on is in the data, after harmonization."""
     expected = [
         (tb_dac1, "country", [MULTILATERAL_DONORS, EU_INSTITUTIONS, NON_DAC_COUNTRIES]),
-        (tb_dac2a, "country", [ALL_RECIPIENTS] + list(REGIONS_WITH_PARTS) + sum(REGIONS_WITH_PARTS.values(), [])),
+        (
+            tb_dac2a,
+            "country",
+            [ALL_RECIPIENTS, MULTILATERAL_RECIPIENTS] + list(REGIONS_WITH_PARTS) + sum(REGIONS_WITH_PARTS.values(), []),
+        ),
         (tb_dac2a, "donor", [MULTILATERAL_DONORS, EU_INSTITUTIONS]),
     ]
     for tb, column, names in expected:
