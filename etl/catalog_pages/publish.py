@@ -17,6 +17,7 @@ from owid.catalog.s3_utils import connect_r2
 
 from etl import config, files
 from etl.catalog_pages.artifacts import (
+    DATASET_PAGES_FILENAME,
     QUALITY_REPORT_FILENAME,
     SITEMAP_FILENAME,
     JsonLdBuildResult,
@@ -133,9 +134,9 @@ def publish_staging_dataset_pages(dry_run: bool = False) -> None:
 def _page_keys(result: JsonLdBuildResult, catalog_dir: Path) -> tuple[list[str], list[str]]:
     """The keys to upload and the keys to delete (when they exist on R2) after a build."""
     # Datasets are served at their stable "<namespace>/<dataset>" short key rather than their dated catalog
-    # path. Every page file written this time is synced (unchanged pages wrote none); the sitemap and quality
-    # report live at the root.
-    keys = list(result.page_keys) + [SITEMAP_FILENAME, QUALITY_REPORT_FILENAME]
+    # path. Every page file written this time is synced (unchanged pages wrote none); the sitemap, the dataset page
+    # list and the quality report live at the root.
+    keys = list(result.page_keys) + [SITEMAP_FILENAME, DATASET_PAGES_FILENAME, QUALITY_REPORT_FILENAME]
 
     def short_key_files(entry: LatestDatasetPath) -> list[str]:
         ds = Dataset(catalog_dir / entry.catalog_path)

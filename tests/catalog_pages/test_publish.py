@@ -9,7 +9,12 @@ from owid.catalog import Dataset, DatasetMeta, License, Origin, Table, VariableM
 from owid.catalog.api.legacy import LocalCatalog
 
 from etl import files
-from etl.catalog_pages.artifacts import DATASET_JSONLD_FILENAME, QUALITY_REPORT_FILENAME, SITEMAP_FILENAME
+from etl.catalog_pages.artifacts import (
+    DATASET_JSONLD_FILENAME,
+    DATASET_PAGES_FILENAME,
+    QUALITY_REPORT_FILENAME,
+    SITEMAP_FILENAME,
+)
 from etl.catalog_pages.publish import build_and_publish_catalog_pages, published_build_checksum, sync_page_files
 
 
@@ -163,6 +168,7 @@ def test_build_and_publish_catalog_pages_uses_short_keys_and_deletes_old_dated_p
 
     assert f"emissions/owid_co2/{DATASET_JSONLD_FILENAME}" in captured["keys"]
     assert SITEMAP_FILENAME in captured["keys"]
+    assert DATASET_PAGES_FILENAME in captured["keys"]
     assert QUALITY_REPORT_FILENAME in captured["keys"]
     # The stable short-key path is not itself scheduled for deletion...
     assert f"emissions/owid_co2/{DATASET_JSONLD_FILENAME}" not in captured["delete_keys"]
