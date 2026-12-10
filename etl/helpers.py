@@ -206,7 +206,8 @@ def create_dataset(
 
     gh.check_annotation_scopes_match(flattened_tables_with_scopes + gh.tables_with_scoped_annotations(ds))
 
-    # A dataset page shows only one table, so it would hide the others.
+    # For now, a dataset page shows only the first table, so it would hide the others.
+    # NOTE: Remove this check if dataset pages are redesigned to show several tables.
     if ds.metadata.dataset_page and len(used_short_names) > 1:
         raise ValueError(
             f"This dataset opts in to a dataset page (`dataset_page: true`), but it has more than one table "
