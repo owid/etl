@@ -18,7 +18,7 @@ tables:
         title: Number of hacking-related breaches of health data reported in the United States
         unit: breach reports
         short_unit: ""
-        description_short: Number of reports of breaches of health information caused by hacking that affected 500 or more people in the United States, by the month they were submitted to the US Department of Health and Human Services.
+        description_short: Number of reports of breaches of health information that affected 500 or more people, caused by hacking or IT incidents, by the month they were submitted to the US Department of Health and Human Services.
         description_key: |-
           US healthcare providers and health insurers must report breaches of people’s health information to the US Department of Health and Human Services, including breaches at the companies that handle health data for them (which can also file the report on their behalf). The department publishes every breach that affected 500 or more people.
 
@@ -35,7 +35,7 @@ tables:
           title_public: Number of hacking-related breaches of health data reported in the United States
           grapher_config:
             title: Hacking-related breaches of health data reported in the United States
-            subtitle: Number of reports of breaches of health information caused by hacking that affected 500 or more people, by the month they were submitted to the US Department of Health and Human Services.
+            subtitle: Number of reports of breaches of health information that affected 500 or more people, caused by hacking or IT incidents, by the month they were submitted to the US Department of Health and Human Services.
             chartTypes:
               - StackedBar
             hasMapTab: false
