@@ -63,9 +63,6 @@ nav = [
             { "OpenAI API" = "guides/openai.md" },
             { "Google API" = "guides/configure-google-api.md" },
         ] },
-        { "Analytics" = [
-            { "GA Events" = "guides/analytics-events.md" },
-        ] },
 
     ] },
     { "Design principles" = [
