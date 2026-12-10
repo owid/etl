@@ -8,7 +8,7 @@ dataset:
       changes:
         - Updated the Energy Institute Statistical Review of World Energy.
         - Primary energy is now measured as total energy supply instead of using the substitution method.
-        - Renamed all columns for consistency (see the `column_mapping` table for the previous names).
+        - Renamed all columns for consistency (see the [column mapping file](https://github.com/owid/energy-data/blob/master/column_mapping.csv) for the previous names).
         - Removed regions defined by EIA and the Shift Dataportal, and "Other *" regions from the Energy Institute.
     - date: 2026-04-27
       changes:
@@ -149,11 +149,3 @@ tables:
         unit: international-$ in 2011 prices
         short_unit: $
         description_short: Total real gross domestic product, adjusted for inflation and differences in the cost of living between countries.
-  column_mapping:
-    title: Column mapping
-    description: Name of each column of the dataset in the release before 2026-09-10 (the owid-energy-data.csv file), to help migrate to the new names.
-    variables:
-      previous_column:
-        title: Previous column
-        unit: ""
-        description_short: Name of the column in the release before 2026-09-10.
