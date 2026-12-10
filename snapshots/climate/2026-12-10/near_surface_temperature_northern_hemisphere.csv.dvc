@@ -14,7 +14,7 @@ meta:
     url_main: https://www.metoffice.gov.uk/hadobs/hadcrut5/
     url_download: |-
       https://www.metoffice.gov.uk/hadobs/hadcrut5/data/HadCRUT.5.1.0.0/analysis/diagnostics/HadCRUT.5.1.0.0.analysis.summary_series.northern_hemisphere.annual.csv
-    date_accessed: '2026-11-11'
+    date_accessed: '2026-12-10'
     date_published: '2026-10-23'
     license:
       name: Open Government License v3

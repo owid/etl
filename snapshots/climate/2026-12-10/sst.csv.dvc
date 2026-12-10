@@ -8,12 +8,12 @@ meta:
       National Oceanic and Atmospheric Administration (NOAA) National Centers for Environmental Information (NCEI) – Equatorial Pacific Sea Surface Temperatures (SST) data
     url_main: https://www.ncei.noaa.gov/access/monitoring/enso/sst
     url_download: https://www.cpc.ncep.noaa.gov/data/indices/sstoi.indices
-    date_accessed: '2026-11-11'
+    date_accessed: '2026-12-10'
     date_published: '2026'
     license:
       name: CC BY 4.0
       url: https://gml.noaa.gov/about/disclaimer.html
 outs:
-  - md5: 5dc12f903ca316bfa16c6b92797efe1e
-    size: 44685
+  - md5: 7044862556ff55e86eb547e59c833224
+    size: 44746
     path: sst.csv
