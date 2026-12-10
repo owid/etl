@@ -16,6 +16,7 @@ meta:
     producer: "OpenSSF Malicious Packages"
     citation_full: |-
       OpenSSF Malicious Packages, via the Open Source Vulnerabilities (OSV) database. https://github.com/ossf/malicious-packages
+    attribution: GitHub, via OpenSSF Malicious Packages (2026)
     attribution_short: "OpenSSF"
 
     # Files
