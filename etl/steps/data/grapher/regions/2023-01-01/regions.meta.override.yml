@@ -959,7 +959,7 @@ tables:
         type: ordinal
         sort:
           - OECD countries
-          - Countries not in the OECD
+          - Not in the OECD
         origins:
           - *origins_oecd_members
         presentation:
@@ -985,7 +985,7 @@ tables:
         sort:
           - DAC countries
           - Non-DAC countries
-          - Countries not reporting aid to the OECD
+          - Not reporting aid to the OECD
         origins:
           - *origins_oecd_dac
         presentation:
@@ -1009,8 +1009,8 @@ tables:
           The list names "West Bank and Gaza Strip". We show both Palestine and the Gaza Strip as eligible.
         type: ordinal
         sort:
-          - ODA recipients
-          - Countries not eligible for ODA
+          - All recipient countries
+          - Not eligible for ODA
         origins:
           - *origins_oecd_oda
         presentation:
@@ -1033,7 +1033,7 @@ tables:
         type: ordinal
         sort:
           - European Union (27)
-          - Countries not in the European Union
+          - Not in the European Union
         origins:
           - *origins_eu
         presentation:

@@ -6031,7 +6031,7 @@
     - TUR
     - USA
 - code: OECD_NON_MEMBERS
-  name: "Countries not in the OECD"
+  name: "Not in the OECD"
   region_type: "aggregate"
   defined_by: oecd_members
   members:
@@ -6325,7 +6325,7 @@
     - TUR
     - TWN
 - code: OECD_NOT_REPORTING
-  name: "Countries not reporting aid to the OECD"
+  name: "Not reporting aid to the OECD"
   region_type: "aggregate"
   defined_by: oecd_dac
   members:
@@ -6538,7 +6538,7 @@
 # NOTE: At every update of the OECD's ODA dataset (data://garden/oecd/<version>/official_development_assistance), check
 # the latest list on the page above, and that the countries receiving ODA in its DAC2A table match these members.
 - code: OECD_ODA_RECIPIENTS
-  name: "ODA recipients"
+  name: "All recipient countries"
   region_type: "aggregate"
   defined_by: oecd_oda
   members:
@@ -6685,7 +6685,7 @@
     - ZMB
     - ZWE
 - code: OECD_ODA_NOT_ELIGIBLE
-  name: "Countries not eligible for ODA"
+  name: "Not eligible for ODA"
   region_type: "aggregate"
   defined_by: oecd_oda
   members:
@@ -6802,7 +6802,7 @@
 # Countries and territories outside the European Union (27), whose definition is above (OWID_EU27).
 # NOTE: When the EU's membership changes, update OWID_EU27 and this complement together.
 - code: OWID_NON_EU27
-  name: "Countries not in the European Union"
+  name: "Not in the European Union"
   region_type: "aggregate"
   defined_by: eu_members
   members:
