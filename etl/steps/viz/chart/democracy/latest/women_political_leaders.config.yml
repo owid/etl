@@ -114,7 +114,7 @@ views:
     config:
       <<: *by_year_region
       title: Share of countries with a woman as chief executive
-      subtitle: '"Chief executive" is defined here as the head of state or the head of government, whoever has more power over the appointment and dismissal of cabinet ministers.'
+      subtitle: '“Chief executive” is defined here as the head of state or the head of government, whoever has more power over the appointment and dismissal of cabinet ministers.'
       note: Recorded on December 31 of each year.
     metadata:
       presentation:
@@ -133,11 +133,11 @@ views:
       <<: *ever_region
       title: Share of countries that have had a woman as chief executive
       subtitle: Share of current countries that have had a woman as chief executive since 1789.
-      note: '"Chief executive" is defined here as the head of government (such as Germany''s Angela Merkel) or the head of state (such as Mexico''s Claudia Sheinbaum), whoever has more power over the appointment and dismissal of cabinet ministers. A woman counts as democratically elected if she took office through multi-party elections and the country was a democracy, as classified by [Lührmann et al. (2018)](#dod:regimes-of-the-world).'
+      note: '“Chief executive” is defined here as the head of government (such as Germany’s Angela Merkel) or the head of state (such as Mexico’s Claudia Sheinbaum), whoever has more power over the appointment and dismissal of cabinet ministers. A woman counts as democratically elected if she took office through multi-party elections and the country was a democracy, as classified by [Lührmann et al. (2018)](#dod:regimes-of-the-world).'
     metadata:
       presentation:
         title_public: Share of countries that have had a woman as chief executive
-      description_short: Share of today's countries that have had a woman as chief executive by the end of the given year, and the share that have had one who was elected democratically.
+      description_short: Share of today’s countries that have had a woman as chief executive by the end of the given year, and the share that have had one who was elected democratically.
 
   #
   # Head of government
@@ -194,7 +194,7 @@ views:
     metadata:
       presentation:
         title_public: Share of countries that have had a woman as head of government
-      description_short: Share of today's countries that have had a woman as head of government by the end of the given year, and the share that have had one who was elected democratically.
+      description_short: Share of today’s countries that have had a woman as head of government by the end of the given year, and the share that have had one who was elected democratically.
 
   #
   # Head of state
@@ -251,4 +251,4 @@ views:
     metadata:
       presentation:
         title_public: Share of countries that have had a woman as head of state
-      description_short: Share of today's countries that have had a woman as head of state by the end of the given year, and the share that have had one who was elected democratically.
+      description_short: Share of today’s countries that have had a woman as head of state by the end of the given year, and the share that have had one who was elected democratically.

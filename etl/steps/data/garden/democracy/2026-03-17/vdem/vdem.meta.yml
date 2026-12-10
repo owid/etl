@@ -222,7 +222,7 @@ definitions:
       map:
         colorScale: *colors_yes_no
     key_offices: &key_offices |-
-      The head of government is the chief officer of the executive branch of their country, often the prime minister (such as Germany's Angela Merkel). The head of state is the chief public representative of their country, often the president (such as Mexico's Claudia Sheinbaum) or a constitutional monarch. In many countries, they are the same person.
+      The head of government is the chief officer of the executive branch of their country, often the prime minister (such as Germany’s Angela Merkel). The head of state is the chief public representative of their country, often the president (such as Mexico’s Claudia Sheinbaum) or a constitutional monarch. In many countries, they are the same person.
     key_chief_executive_equal_power: &key_chief_executive_equal_power |-
       When the head of state and head of government hold equal power, the head of government is considered the chief executive.
     key_chief_executive_proxy: &key_chief_executive_proxy |-
@@ -230,7 +230,7 @@ definitions:
     key_december_31: &key_december_31 |-
       Because the gender is recorded on December 31 of each year, this data misses women who served only part of the year and left before then.
     key_part_of_year: &key_part_of_year |-
-      This data includes most women who served only part of the year. V-Dem doesn't include leaders who were in office for less than 100 days.
+      This data includes most women who served only part of the year. V-Dem doesn’t include leaders who were in office for less than 100 days.
     description_key_hoe_december_31: &description_key_hoe_december_31
       - *key_offices
       - *key_chief_executive_equal_power
@@ -241,17 +241,17 @@ definitions:
       - *key_chief_executive_equal_power
       - *key_chief_executive_proxy
       - *key_part_of_year
-      - When V-Dem didn't record the gender of a chief executive, we counted them as a man.
+      - When V-Dem didn’t record the gender of a chief executive, we counted them as a man.
     description_key_hog_december_31: &description_key_hog_december_31
       - *key_december_31
     description_key_hog_ever: &description_key_hog_ever
       - *key_part_of_year
-      - When V-Dem didn't record the gender of a head of government, we counted them as a man.
+      - When V-Dem didn’t record the gender of a head of government, we counted them as a man.
     description_key_hos_december_31: &description_key_hos_december_31
       - *key_december_31
     description_key_hos_ever: &description_key_hos_ever
       - *key_part_of_year
-      - When V-Dem didn't record the gender of a head of state, we counted them as a man.
+      - When V-Dem didn’t record the gender of a head of state, we counted them as a man.
   common:
     presentation:
       topic_tags:
@@ -834,7 +834,7 @@ tables:
           grapher_config:
             <<: *grapher_config_december_31
             title: Gender of the chief executive
-            subtitle: '"Chief executive" is defined here as the head of state or the head of government, whoever has more power over the appointment and dismissal of cabinet ministers.'
+            subtitle: '“Chief executive” is defined here as the head of state or the head of government, whoever has more power over the appointment and dismissal of cabinet ministers.'
             note: Recorded on December 31 of each year.
         description_processing: |-
           Assigns the value based on the gender of the most powerful chief: either Head of state or Head of government.
@@ -864,7 +864,7 @@ tables:
           grapher_config:
             <<: *grapher_config_ever
             title: Country has ever had a woman as chief executive
-            subtitle: Denotes whether a country had a woman chief executive at least once since 1789. "Chief executive" is defined here as the head of state or the head of government, whoever has more power over the appointment and dismissal of cabinet ministers.
+            subtitle: Denotes whether a country had a woman chief executive at least once since 1789. “Chief executive” is defined here as the head of state or the head of government, whoever has more power over the appointment and dismissal of cabinet ministers.
         description_processing: |-
           We derive this indicator as follows:
 
@@ -3384,7 +3384,7 @@ tables:
         title: |-
           Share of countries that had a woman chief executive
         description_short: |-
-          Share of today's countries that had ever had a woman chief executive by the end of the given year. This data includes most women who served only part of the year.
+          Share of today’s countries that had ever had a woman chief executive by the end of the given year. This data includes most women who served only part of the year.
         description_key: *description_key_hoe_ever
         display:
           name: Any woman chief executive
@@ -3396,7 +3396,7 @@ tables:
         title: |-
           Share of countries that had a woman chief executive elected democratically
         description_short: |-
-          Share of today's countries that had ever had a woman chief executive who took office through multi-party elections while the country was an electoral or a liberal democracy, by the end of the given year. This data includes most women who served only part of the year.
+          Share of today’s countries that had ever had a woman chief executive who took office through multi-party elections while the country was an electoral or a liberal democracy, by the end of the given year. This data includes most women who served only part of the year.
         description_key: *description_key_hoe_ever
         display:
           name: Democratically elected woman chief executive
@@ -3408,7 +3408,7 @@ tables:
         title: |-
           Share of countries that had a woman head of state
         description_short: |-
-          Share of today's countries that had ever had a woman head of state by the end of the given year. This data includes most women who served only part of the year.
+          Share of today’s countries that had ever had a woman head of state by the end of the given year. This data includes most women who served only part of the year.
         description_key: *description_key_hos_ever
         display:
           name: Any woman head of state
@@ -3420,7 +3420,7 @@ tables:
         title: |-
           Share of countries that had a woman head of state elected democratically
         description_short: |-
-          Share of today's countries that had ever had a woman head of state who took office through multi-party elections while the country was an electoral or a liberal democracy, by the end of the given year. This data includes most women who served only part of the year.
+          Share of today’s countries that had ever had a woman head of state who took office through multi-party elections while the country was an electoral or a liberal democracy, by the end of the given year. This data includes most women who served only part of the year.
         description_key: *description_key_hos_ever
         display:
           name: Democratically elected woman head of state
@@ -3432,7 +3432,7 @@ tables:
         title: |-
           Share of countries that had a woman head of government
         description_short: |-
-          Share of today's countries that had ever had a woman head of government by the end of the given year. This data includes most women who served only part of the year.
+          Share of today’s countries that had ever had a woman head of government by the end of the given year. This data includes most women who served only part of the year.
         description_key: *description_key_hog_ever
         display:
           name: Any woman head of government
@@ -3444,7 +3444,7 @@ tables:
         title: |-
           Share of countries that had a woman head of government elected democratically
         description_short: |-
-          Share of today's countries that had ever had a woman head of government who took office through multi-party elections while the country was an electoral or a liberal democracy, by the end of the given year. This data includes most women who served only part of the year.
+          Share of today’s countries that had ever had a woman head of government who took office through multi-party elections while the country was an electoral or a liberal democracy, by the end of the given year. This data includes most women who served only part of the year.
         description_key: *description_key_hog_ever
         display:
           name: Democratically elected woman head of government
