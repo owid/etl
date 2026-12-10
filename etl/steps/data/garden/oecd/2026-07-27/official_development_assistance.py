@@ -188,13 +188,14 @@ REGIONS_WITH_PARTS = {
 # Entity names this step filters on, as they are after harmonization with the countries.json mapping.
 # NOTE: At every update, check that these still match the mapping: a filter on a name that no longer exists matches
 # nothing and the step runs without error. `sanity_check_entity_names` asserts that each of them is in the data.
-ALL_RECIPIENTS = "All recipients (countries and organizations)"
+ALL_RECIPIENTS = "All recipients"
 MULTILATERAL_DONORS = "Multilateral organizations"
 EU_INSTITUTIONS = "EU institutions"
 NON_DAC_COUNTRIES = "Non-DAC countries"
 # As recipients, multilateral organizations get the same name as the donor group, with their own annotation.
 MULTILATERAL_RECIPIENTS = "Multilateral organizations"
 ANNOTATION_MULTILATERAL_RECIPIENTS = "e.g. World Bank and UN agencies"
+ANNOTATION_ALL_RECIPIENTS = "Countries and multilateral organizations"
 
 
 def run() -> None:
@@ -320,6 +321,7 @@ def run() -> None:
             "ENTITY_ANNOTATIONS_RECIPIENTS": "\n".join(
                 [f"{name}: {ANNOTATION_NOT_ASSIGNED}" for name in names_not_assigned]
                 + [f"{MULTILATERAL_RECIPIENTS}: {ANNOTATION_MULTILATERAL_RECIPIENTS}"]
+                + [f"{ALL_RECIPIENTS}: {ANNOTATION_ALL_RECIPIENTS}"]
             )
         },
     )
