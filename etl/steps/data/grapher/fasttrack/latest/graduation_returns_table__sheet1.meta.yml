@@ -1,6 +1,8 @@
 dataset:
   title: DRAFT graduation_returns_table - Sheet1
   description: ''
+  owners:
+    - Tuna Acisu
 tables:
   graduation_returns_table__sheet1:
     variables:

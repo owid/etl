@@ -257,3 +257,81 @@ steps:
   # archived; last active in 6e131d155544 on 2026-11-30
   data://grapher/fasttrack/2024-11-18/supercomputers:
     - snapshot://fasttrack/2024-11-18/supercomputers.csv
+  # archived; last active in b6b4f22ce58f on 2026-12-09
+  data://grapher/fasttrack/latest/democracy_freedom_house:
+    - snapshot://fasttrack/latest/democracy_freedom_house.csv
+  # archived; last active in b6b4f22ce58f on 2026-12-09
+  data://grapher/fasttrack/latest/treatment_gap_anxiety_disorders_world_mental_health_surveys:
+    - snapshot://fasttrack/latest/treatment_gap_anxiety_disorders_world_mental_health_surveys.csv
+  # archived; last active in b6b4f22ce58f on 2026-12-09
+  data-private://grapher/fasttrack/latest/owid_upload_top1_percent_compare_1980:
+    - snapshot-private://fasttrack/latest/owid_upload_top1_percent_compare_1980.csv
+  # archived; last active in b6b4f22ce58f on 2026-12-09
+  data-private://grapher/fasttrack/2022-11-29/ai_index:
+    - snapshot-private://fasttrack/2022-11-29/ai_index.csv
+  # archived; last active in b6b4f22ce58f on 2026-12-09
+  data://grapher/fasttrack/latest/housing_overburden_rate_europe:
+    - snapshot://fasttrack/latest/housing_overburden_rate_europe.csv
+  # archived; last active in b6b4f22ce58f on 2026-12-09
+  data-private://grapher/fasttrack/latest/biosafety_level_4_facilities:
+    - snapshot-private://fasttrack/latest/biosafety_level_4_facilities.csv
+  # archived; last active in b6b4f22ce58f on 2026-12-09
+  data-private://grapher/fasttrack/latest/gov_torture_kill:
+    - snapshot-private://fasttrack/latest/gov_torture_kill.csv
+  # archived; last active in b6b4f22ce58f on 2026-12-09
+  data-private://grapher/fasttrack/latest/compare_wid_and_pip_change_in_inequality_1993_vs_2015__joe_temp:
+    - snapshot-private://fasttrack/latest/compare_wid_and_pip_change_in_inequality_1993_vs_2015__joe_temp.csv
+  # archived; last active in b6b4f22ce58f on 2026-12-09
+  data://grapher/fasttrack/latest/graduation_aid_returns_table_march__sheet1:
+    - snapshot://fasttrack/latest/graduation_aid_returns_table_march__sheet1.csv
+  # archived; last active in b6b4f22ce58f on 2026-12-09
+  data://grapher/fasttrack/latest/lpi_distribution_wwf:
+    - snapshot://fasttrack/latest/lpi_distribution_wwf.csv
+  # archived; last active in b6b4f22ce58f on 2026-12-09
+  data-private://grapher/fasttrack/latest/owid_upload_top1_percent_compare_1993:
+    - snapshot-private://fasttrack/latest/owid_upload_top1_percent_compare_1993.csv
+  # archived; last active in b6b4f22ce58f on 2026-12-09
+  data://grapher/fasttrack/latest/graduation_aid_returns_table__sheet1:
+    - snapshot://fasttrack/latest/graduation_aid_returns_table__sheet1.csv
+  # archived; last active in b6b4f22ce58f on 2026-12-09
+  data-private://grapher/fasttrack/latest/owid_upload_gini_compare_1980:
+    - snapshot-private://fasttrack/latest/owid_upload_gini_compare_1980.csv
+  # archived; last active in b6b4f22ce58f on 2026-12-09
+  data://grapher/fasttrack/latest/_1__2018_2023_in_donor_costs_dac_countries__sheet1__1:
+    - snapshot://fasttrack/latest/_1__2018_2023_in_donor_costs_dac_countries__sheet1__1.csv
+  # archived; last active in b6b4f22ce58f on 2026-12-09
+  data-private://grapher/fasttrack/latest/owid_upload_gini_compare_1993:
+    - snapshot-private://fasttrack/latest/owid_upload_gini_compare_1993.csv
+  # archived; last active in b6b4f22ce58f on 2026-12-09
+  data://grapher/fasttrack/latest/financial_inclusion_table:
+    - snapshot://fasttrack/latest/financial_inclusion_table.csv
+  # archived; last active in b6b4f22ce58f on 2026-12-09
+  data-private://grapher/fasttrack/latest/evs_per_charger:
+    - snapshot-private://fasttrack/latest/evs_per_charger.csv
+  # archived; last active in b6b4f22ce58f on 2026-12-09
+  data://grapher/fasttrack/latest/global_findex_2021:
+    - snapshot://fasttrack/latest/global_findex_2021.csv
+  # archived; last active in b6b4f22ce58f on 2026-12-09
+  data-private://grapher/fasttrack/latest/uk_wealth_share_top1:
+    - snapshot-private://fasttrack/latest/uk_wealth_share_top1.csv
+  # archived; last active in b6b4f22ce58f on 2026-12-09
+  data://grapher/fasttrack/latest/extended_financial_inclusion_table:
+    - snapshot://fasttrack/latest/extended_financial_inclusion_table.csv
+  # archived; last active in b6b4f22ce58f on 2026-12-09
+  data://grapher/fasttrack/latest/draft_joe_idd_oecd:
+    - snapshot://fasttrack/latest/draft_joe_idd_oecd.csv
+  # archived; last active in b6b4f22ce58f on 2026-12-09
+  data-private://grapher/fasttrack/latest/compare_wid_and_pip_inequality_data_1980_vs_2018__joe_temp:
+    - snapshot-private://fasttrack/latest/compare_wid_and_pip_inequality_data_1980_vs_2018__joe_temp.csv
+  # archived; last active in b6b4f22ce58f on 2026-12-09
+  data://grapher/fasttrack/latest/graduation_aid_returns_table:
+    - snapshot://fasttrack/latest/graduation_aid_returns_table.csv
+  # archived; last active in b6b4f22ce58f on 2026-12-09
+  data-private://grapher/fasttrack/latest/draft_joe_gini_diff_1993_2018:
+    - snapshot-private://fasttrack/latest/draft_joe_gini_diff_1993_2018.csv
+  # archived; last active in b6b4f22ce58f on 2026-12-09
+  data://grapher/fasttrack/2023-06-19/world_population_comparison:
+    - snapshot://fasttrack/2023-06-19/world_population_comparison.csv
+  # archived; last active in b6b4f22ce58f on 2026-12-09
+  data-private://grapher/fasttrack/latest/compare_wid_and_pip_inequality_data_1993_vs_2015__joe_temp:
+    - snapshot-private://fasttrack/latest/compare_wid_and_pip_inequality_data_1993_vs_2015__joe_temp.csv

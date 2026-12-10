@@ -82,6 +82,14 @@ def upsert_dataset(engine: Engine, dataset: catalog.Dataset, namespace: str) -> 
 
     short_name = dataset.metadata.short_name
 
+    # Data pages show the first owner as the contact person, so every dataset in grapher needs one.
+    if not dataset.metadata.owners:
+        raise ValueError(
+            f"Dataset grapher/{namespace}/{dataset.metadata.version}/{short_name} has no owners. "
+            "Add `owners:` under `dataset:` in its .meta.yml, listing the accountable owner first "
+            "(canonical names are in etl/owners.py)."
+        )
+
     # This function creates the dataset table row, a namespace row
     # and the sources table row(s). There is a bit of an open question if we should
     # map one dataset with N tables to one namespace and N datasets in

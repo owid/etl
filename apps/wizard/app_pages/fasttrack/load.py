@@ -12,6 +12,7 @@ from typing import Any
 
 import pandas as pd
 import streamlit as st
+import yaml
 from owid.catalog import (
     DatasetMeta,
     License,
@@ -23,7 +24,7 @@ from owid.catalog.utils import underscore
 
 from apps.wizard.app_pages.fasttrack.utils import _decrypt
 from etl.grapher.helpers import INT_TYPES
-from etl.paths import SNAPSHOTS_DIR
+from etl.paths import SNAPSHOTS_DIR, STEP_DIR
 from etl.snapshot import SnapshotMeta
 
 # these IDs are taken from template sheet, they will be different if someone
@@ -37,7 +38,16 @@ SHEET_TO_GID = {
 }
 
 
-def load_existing_sheets_from_snapshots() -> list[dict[str, str | bool | None]]:
+def load_existing_owners(namespace: str, version: str, short_name: str) -> list[str]:
+    """Load the owners in the dataset's grapher .meta.yml (none if the dataset is new)."""
+    path = STEP_DIR / "data" / "grapher" / namespace / version / f"{short_name}.meta.yml"
+    if not path.exists():
+        return []
+    meta = yaml.safe_load(path.read_text()) or {}
+    return list((meta.get("dataset") or {}).get("owners") or [])
+
+
+def load_existing_sheets_from_snapshots() -> list[dict[str, Any]]:
     """Load available sheets from local environment."""
     existing_sheets = []
     for path in (SNAPSHOTS_DIR / "fasttrack").rglob("*.dvc"):
@@ -68,6 +78,7 @@ def load_existing_sheets_from_snapshots() -> list[dict[str, str | bool | None]]:
                 "value": url,
                 "is_public": meta.is_public,
                 "date_accessed": str(date_accessed),
+                "owners": load_existing_owners(str(meta.namespace), str(meta.version), str(meta.short_name)),
             }
         )
 

@@ -18,7 +18,7 @@ tables:
         title: Number of malicious npm packages reported by GitHub
         unit: packages
         short_unit: ""
-        description_short: Number of malicious packages that GitHub reported each month in [npm](#dod:npm), the main public library of reusable [JavaScript](#dod:javascript) code.
+        description_short: Number of malicious packages that GitHub reported and removed each month in [npm](#dod:npm), the main public library of reusable [JavaScript](#dod:javascript) code.
         description_key: |-
           [npm](#dod:npm) is the main public registry of reusable [JavaScript](#dod:javascript) code. Developers use its packages to build websites and apps. A single malicious package can end up on many of their computers.
 
@@ -31,7 +31,7 @@ tables:
           title_public: Number of malicious npm packages reported by GitHub
           grapher_config:
             title: Malicious npm packages reported by GitHub
-            subtitle: Number of malicious packages that GitHub reported each month in [npm](#dod:npm), the main public library of reusable [JavaScript](#dod:javascript) code.
+            subtitle: Number of malicious packages that GitHub reported and removed each month in [npm](#dod:npm), the main public library of reusable [JavaScript](#dod:javascript) code.
             chartTypes:
               - StackedBar
             hasMapTab: false

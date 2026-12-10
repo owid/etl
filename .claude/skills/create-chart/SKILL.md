@@ -24,7 +24,7 @@ work) in `etl/steps/viz/chart/<namespace>/latest/`, registered in the DAG and pu
 `--grapher`. The same step type covers two shapes:
 
 - **Single chart** — `dimensions: []` and exactly one view. Pushes as a plain Grapher chart with a slug,
-  addressed by its `chart_config_id`. Example: `etl/steps/viz/chart/animal_welfare/latest/banning_of_chick_culling.config.yml`.
+  addressed by its `chart_config_id`. Example: `etl/steps/viz/chart/demography/latest/life_expectancy.config.yml`.
 - **Multidim** — one or more `dimensions` with dropdown choices and one view per combination (e.g. a Sex
   dropdown showing life expectancy for males or females). Publishes as a multidim data page. Example:
   `etl/steps/viz/chart/wid/latest/wealth_wid.config.yml`.
@@ -98,8 +98,8 @@ mkdir -p etl/steps/viz/chart/{namespace}/latest
 
 The top-level `slug:` is the chart's public URL (`ourworldindata.org/grapher/<slug>`). Single charts must
 set it; a multidim without it gets its slug in the admin. Naming the step after the slug is not required,
-but strongly recommended, so the file and the URL match (`banning_of_chick_culling.config.yml` →
-`slug: banning-of-chick-culling`). Ask the user for the slug before merging: ETL applies it only when it
+but strongly recommended, so the file and the URL match (`life_expectancy.config.yml` →
+`slug: life-expectancy`). Ask the user for the slug before merging: ETL applies it only when it
 creates the chart (or the multidim has no slug yet) and never renames one afterwards, so a later rename in
 the admin shows as drift.
 
@@ -131,7 +131,7 @@ Write a `.py` when the chart needs something the YAML can't express, e.g.:
 - **Grouping or combining views**: `c.group_views(...)` to put several indicators on one view, or combining
   several charts/datasets into one multidim (`incomes_pip.py`, the energy and education multidims).
 - **Config that depends on the data**: values only known after reading the dataset, e.g. map colors for every
-  category present in the data (`etl/steps/viz/chart/animal_welfare/latest/banning_of_chick_culling.py`).
+  category present in the data (`etl/steps/viz/chart/animal_welfare/latest/animal_welfare_laws.py`).
 - **Text built in code**: per-view titles, subtitles or `description_key` assembled from metadata or a
   pattern, when Jinja in the garden `.meta.yml` isn't enough.
 - **Editing views after they're created**: renaming, reordering or dropping views, or other post-processing

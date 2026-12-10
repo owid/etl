@@ -1,7 +1,7 @@
 dataset:
   title: Value of global merchandise imports and exports - (Fouquin and Hugot (CEPII 2016) National data)
   owners:
-    - Diana Beltekian  # backport
+    - Pablo Arriagada
 tables:
   value_of_global_merchandise_imports_and_exports__fouquin_and_hugot__cepii_2016__national_data:
     variables:

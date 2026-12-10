@@ -35,12 +35,16 @@ steps:
   # archived; last active in 7fc89842c819 on 2024-02-01
   data://garden/wb/2022-10-03/extreme_poverty_by_region:
     - snapshot://wb/2022-10-03/extreme_poverty_by_region.feather
+  # archived; last active in b6b4f22ce58f on 2026-12-09
   data://grapher/iucn/2022-12-08/threatened_and_evaluated_species:
     - data://garden/iucn/2022-12-08/threatened_and_evaluated_species
+  # archived; last active in b6b4f22ce58f on 2026-12-09
   data://garden/iucn/2022-12-08/threatened_and_evaluated_species:
     - snapshot://iucn/2022-12-08/threatened_and_evaluated_species.feather
+  # archived; last active in b6b4f22ce58f on 2026-12-09
   data://grapher/gapminder/2019-05-25/fertility_rate:
     - data://garden/gapminder/2019-05-25/fertility_rate
+  # archived; last active in b6b4f22ce58f on 2026-12-09
   data://garden/gapminder/2019-05-25/fertility_rate:
     - snapshot://gapminder/2019-05-25/fertility_rate.feather
   # archived; last active in 49d29cbfe091 on 2024-08-30
@@ -431,6 +435,86 @@ steps:
   data://grapher/food/2021/global_hunger_index__2021:
     - data://garden/food/2021/global_hunger_index__2021:
       - snapshot://food/2021/global_hunger_index__2021.feather
+  # archived; last active in b6b4f22ce58f on 2026-12-09
+  data-private://grapher/labor/2019-10-30/proportion_of_unemployed_using_specific_search_methods__bachmann_and_baumgarten__2013:
+    - data-private://garden/labor/2019-10-30/proportion_of_unemployed_using_specific_search_methods__bachmann_and_baumgarten__2013:
+      - snapshot-private://labor/2019-10-30/proportion_of_unemployed_using_specific_search_methods__bachmann_and_baumgarten__2013.feather
+  # archived; last active in b6b4f22ce58f on 2026-12-09
+  data://grapher/health/2017-08-01/us_maternal_mortality_and_flfp_index__owid__2017:
+    - data://garden/health/2017-08-01/us_maternal_mortality_and_flfp_index__owid__2017:
+      - snapshot://health/2017-08-01/us_maternal_mortality_and_flfp_index__owid__2017.feather
+  # archived; last active in b6b4f22ce58f on 2026-12-09
+  data://grapher/labor/2017-03-21/us_female_labor_force_participation_1890_2005__olivetti__2013:
+    - data://garden/labor/2017-03-21/us_female_labor_force_participation_1890_2005__olivetti__2013:
+      - snapshot://labor/2017-03-21/us_female_labor_force_participation_1890_2005__olivetti__2013.feather
+  # archived; last active in b6b4f22ce58f on 2026-12-09
+  data://grapher/labor/2017-10-17/incidence_of_managerial_or_professional_jobs_and_collective_bargaining_by_gender__blau_and_kahn__2017:
+    - data://garden/labor/2017-10-17/incidence_of_managerial_or_professional_jobs_and_collective_bargaining_by_gender__blau_and_kahn__2017:
+      - snapshot://labor/2017-10-17/incidence_of_managerial_or_professional_jobs_and_collective_bargaining_by_gender__blau_and_kahn__2017.feather
+  # archived; last active in b6b4f22ce58f on 2026-12-09
+  data://grapher/health/2018-03-15/number_and_percentage_of_current_smokers__by_sex__american_lung_association__2011:
+    - data://garden/health/2018-03-15/number_and_percentage_of_current_smokers__by_sex__american_lung_association__2011:
+      - snapshot://health/2018-03-15/number_and_percentage_of_current_smokers__by_sex__american_lung_association__2011.feather
+  # archived; last active in b6b4f22ce58f on 2026-12-09
+  data-private://grapher/working_hours/2018-08-13/length_of_the_workday_in_1880__atack_and_bateman__1992:
+    - data-private://garden/working_hours/2018-08-13/length_of_the_workday_in_1880__atack_and_bateman__1992:
+      - snapshot-private://working_hours/2018-08-13/length_of_the_workday_in_1880__atack_and_bateman__1992.feather
+  # archived; last active in b6b4f22ce58f on 2026-12-09
+  data-private://grapher/labor/2019-10-02/methods_used_by_employed_workers_to_find_their_current_jobs__pellizzari__2010:
+    - data-private://garden/labor/2019-10-02/methods_used_by_employed_workers_to_find_their_current_jobs__pellizzari__2010:
+      - snapshot-private://labor/2019-10-02/methods_used_by_employed_workers_to_find_their_current_jobs__pellizzari__2010.feather
+  # archived; last active in b6b4f22ce58f on 2026-12-09
+  data://grapher/labor/2019-11-04/job_search_methods_us__pew_research_center__2015:
+    - data://garden/labor/2019-11-04/job_search_methods_us__pew_research_center__2015:
+      - snapshot://labor/2019-11-04/job_search_methods_us__pew_research_center__2015.feather
+  # archived; last active in b6b4f22ce58f on 2026-12-09
+  data-private://grapher/health/2021-11-29/clinical_trial_results_reporting_by_country__eu_ctr__dal_re_et_al__2021:
+    - data-private://garden/health/2021-11-29/clinical_trial_results_reporting_by_country__eu_ctr__dal_re_et_al__2021:
+      - snapshot-private://health/2021-11-29/clinical_trial_results_reporting_by_country__eu_ctr__dal_re_et_al__2021.feather
+  # archived; last active in b6b4f22ce58f on 2026-12-09
+  data-private://grapher/labor/2017-08-01/female_labor_force_participation_index__owid__2017__split:
+    - data-private://garden/labor/2017-08-01/female_labor_force_participation_index__owid__2017__split:
+      - snapshot-private://labor/2017-08-01/female_labor_force_participation_index__owid__2017__split.feather
+  # archived; last active in b6b4f22ce58f on 2026-12-09
+  data-private://grapher/working_hours/2018-06-28/time_spent__participation_time__and_participation_rates__eurostat:
+    - data-private://garden/working_hours/2018-06-28/time_spent__participation_time__and_participation_rates__eurostat:
+      - snapshot-private://working_hours/2018-06-28/time_spent__participation_time__and_participation_rates__eurostat.feather
+  # archived; last active in b6b4f22ce58f on 2026-12-09
+  data-private://grapher/working_hours/2018-06-28/new_estimates_of_hours_of_work_per_week__1900_1957__jones__1963:
+    - data-private://garden/working_hours/2018-06-28/new_estimates_of_hours_of_work_per_week__1900_1957__jones__1963:
+      - snapshot-private://working_hours/2018-06-28/new_estimates_of_hours_of_work_per_week__1900_1957__jones__1963.feather
+  # archived; last active in b6b4f22ce58f on 2026-12-09
+  data://grapher/agriculture/2017-08-28/agri_environmental_indicators__energy__fao__2017:
+    - data://garden/agriculture/2017-08-28/agri_environmental_indicators__energy__fao__2017:
+      - snapshot://agriculture/2017-08-28/agri_environmental_indicators__energy__fao__2017.feather
+  # archived; last active in b6b4f22ce58f on 2026-12-09
+  data-private://grapher/working_hours/2018-08-14/length_of_the_work_day__from_1890s_to_1991__costa__2000:
+    - data-private://garden/working_hours/2018-08-14/length_of_the_work_day__from_1890s_to_1991__costa__2000:
+      - snapshot-private://working_hours/2018-08-14/length_of_the_work_day__from_1890s_to_1991__costa__2000.feather
+  # archived; last active in b6b4f22ce58f on 2026-12-09
+  data-private://grapher/working_hours/2017-04-14/home_production_working_hours_per_week_in_the_us__by_demographic_group__ramey__2009__split:
+    - data-private://garden/working_hours/2017-04-14/home_production_working_hours_per_week_in_the_us__by_demographic_group__ramey__2009__split:
+      - snapshot-private://working_hours/2017-04-14/home_production_working_hours_per_week_in_the_us__by_demographic_group__ramey__2009__split.feather
+  # archived; last active in b6b4f22ce58f on 2026-12-09
+  data://grapher/working_hours/2018-08-24/long_run_time_use_in_norway__by_sex__norway_statistics:
+    - data://garden/working_hours/2018-08-24/long_run_time_use_in_norway__by_sex__norway_statistics:
+      - snapshot://working_hours/2018-08-24/long_run_time_use_in_norway__by_sex__norway_statistics.feather
+  # archived; last active in b6b4f22ce58f on 2026-12-09
+  data-private://grapher/core_econ/2019-03-06/te_21_3_year:
+    - data-private://garden/core_econ/2019-03-06/te_21_3_year:
+      - snapshot-private://core_econ/2019-03-06/te_21_3_year.feather
+  # archived; last active in b6b4f22ce58f on 2026-12-09
+  data://grapher/education/2018-08-08/relative_earnings_of_adults__by_educational_attainment__education_at_a_glance_2017__oecd_indicators__2017:
+    - data://garden/education/2018-08-08/relative_earnings_of_adults__by_educational_attainment__education_at_a_glance_2017__oecd_indicators__2017:
+      - snapshot://education/2018-08-08/relative_earnings_of_adults__by_educational_attainment__education_at_a_glance_2017__oecd_indicators__2017.feather
+  # archived; last active in b6b4f22ce58f on 2026-12-09
+  data://grapher/health/2018-05-07/health_provider_absence_rates__chaudhury__hammer__kremer__muralidharan__and_rogers__2006:
+    - data://garden/health/2018-05-07/health_provider_absence_rates__chaudhury__hammer__kremer__muralidharan__and_rogers__2006:
+      - snapshot://health/2018-05-07/health_provider_absence_rates__chaudhury__hammer__kremer__muralidharan__and_rogers__2006.feather
+  # archived; last active in b6b4f22ce58f on 2026-12-09
+  data://grapher/working_hours/2018-06-07/the_allocation_of_time_over_five_decades__aguiar_and_hurst__2006:
+    - data://garden/working_hours/2018-06-07/the_allocation_of_time_over_five_decades__aguiar_and_hurst__2006:
+      - snapshot://working_hours/2018-06-07/the_allocation_of_time_over_five_decades__aguiar_and_hurst__2006.feather
 data-private://grapher/biodiversity/2022-12-07/international_whaling_commission_status__iwc__2022:
   - data-private://garden/biodiversity/2022-12-07/international_whaling_commission_status__iwc__2022:
     - snapshot-private://biodiversity/2022-12-07/international_whaling_commission_status__iwc__2022.feather

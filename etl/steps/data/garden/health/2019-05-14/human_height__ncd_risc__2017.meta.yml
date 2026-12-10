@@ -1,7 +1,7 @@
 dataset:
   title: Human Height - NCD RisC (2017)
   owners:
-    - Cameron Appel  # backport
+    - Lucas Rodés-Guirao
 tables:
   human_height__ncd_risc__2017:
     variables:

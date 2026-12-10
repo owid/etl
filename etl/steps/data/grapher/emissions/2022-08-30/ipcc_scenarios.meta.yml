@@ -53,6 +53,10 @@ definitions:
         text: Inequality - A Road Divided.
       - entities: ["SSP5 - 1.9", "SSP5 - 2.6", "SSP5 - 3.4", "SSP5 - 4.5", "SSP5 - 6.0", "SSP5 - Baseline"]
         text: Fossil-fueled Development - Taking the Highway.
+dataset:
+  owners:
+    - Hannah Ritchie
+    - Pablo Rosado
 tables:
   ipcc_scenarios:
     variables:
