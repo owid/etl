@@ -628,6 +628,13 @@ steps:
         - snapshot://un/2026-07-31/un_sdg.feather
       - snapshot://un/2026-07-31/un_sdg_dimension.json
       - snapshot://un/2026-07-31/un_sdg_unit.csv
+
+  # U.S. patent activity since 1790 (USPTO)
+  data://grapher/research_development/2026-12-10/us_patents:
+    - data://garden/research_development/2026-12-10/us_patents:
+      - data://meadow/research_development/2026-12-10/us_patents:
+        - snapshot://research_development/2026-12-10/us_patents.htm
+        - snapshot://research_development/2026-12-10/patentsview_granted_patents.zip
 include:
   - dag/cybersecurity.yml
   - dag/open_numbers.yml
