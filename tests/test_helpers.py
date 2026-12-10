@@ -221,6 +221,24 @@ def test_create_dataset_does_not_inherit_another_datasets_page_opt_in(tmp_path):
     assert ds.metadata.dataset_page is False
 
 
+def test_create_dataset_rejects_a_dataset_page_with_several_tables(tmp_path, monkeypatch):
+    def table(short_name: str) -> catalog.Table:
+        return catalog.Table({"country": ["Spain"], "year": [2020], "a": [1.0]}, short_name=short_name).format(
+            ["country", "year"]
+        )
+
+    # The opt-in comes from the step's own metadata file.
+    meta_path = tmp_path / "example.meta.yml"
+    meta_path.write_text("dataset:\n  dataset_page: true\n")
+    monkeypatch.setattr("etl.helpers.get_metadata_path", lambda dest_dir: meta_path)
+    dest_dir = tmp_path / "garden/example/2026-12-10/example"
+    with pytest.raises(ValueError, match="more than one table"):
+        create_dataset(dest_dir, [table("example"), table("other")])
+    # One table is fine.
+    ds = create_dataset(dest_dir, [table("example")])
+    assert ds.metadata.dataset_page is True
+
+
 def test_create_dataset_keeps_owners_of_the_tables_datasets_when_they_agree(tmp_path):
     def table_from(short_name: str, owners: list[str]) -> catalog.Table:
         tb = catalog.Table({"country": ["Spain"], "year": [2020], short_name: [1.0]}, short_name=short_name)
