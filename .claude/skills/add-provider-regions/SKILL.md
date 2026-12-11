@@ -636,7 +636,7 @@ The [world-region-map-definitions](https://ourworldindata.org/world-region-map-d
 Once the owid-grapher PR is deployed, tell the team in **#tech-updates** (`C014SGT6W9X`), the channel for new features and tweaks that get deployed. Not #data-updates-comms: that channel is for dataset updates and their announcement form, and new regions are a site feature, not a data update.
 
 1. **Check the result on production first**: hover a region of each new set on a live chart, and open the article sections.
-2. **Draft a short message**, a few lines in the user's voice under the attribution line (`CLAUDE.md` → Team):
+2. **Draft a short message**, a few lines in the user's voice, with **no attribution line**: the user reviews and sends it, so the words are theirs, as with `/draft-data-update-slack-post`. It covers:
    - what's new: which regions or groups now have a hover and a map, in one sentence;
    - two to four links to live charts where the hover shows, each with the regions selected (`?country=…&tab=line`), so a reader can hover straight away;
    - the link to the new section of the world-region-map-definitions article;
