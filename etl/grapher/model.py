@@ -1191,8 +1191,6 @@ class Variable(Base):
     descriptionKey: Mapped[str | None] = mapped_column(JSON, default=None)
     descriptionProcessing: Mapped[str | None] = mapped_column(TEXT, default=None)
     annotations: Mapped[list[dict] | None] = mapped_column(JSON, default=None)
-    # NOTE: Use of `licenses` is discouraged, they should be captured in origins.
-    licenses: Mapped[list[dict] | None] = mapped_column(JSON, default=None)
     # NOTE: License should be the resulting license, given all licenses of the indicator’s origins and given the indicator’s processing level.
     license: Mapped[dict | None] = mapped_column(JSON, default=None)
     type: Mapped[VARIABLE_TYPE | None] = mapped_column(ENUM(*get_args(VARIABLE_TYPE)), default=None)
@@ -1242,7 +1240,6 @@ class Variable(Base):
             ds.descriptionKey = self.descriptionKey
             ds.descriptionProcessing = self.descriptionProcessing
             ds.annotations = self.annotations
-            ds.licenses = self.licenses
             ds.license = self.license
             ds.type = self.type
             ds.updatedAt = datetime.now(timezone.utc)
@@ -1322,7 +1319,6 @@ class Variable(Base):
             descriptionKey=metadata.description_key,
             descriptionProcessing=metadata.description_processing,
             annotations=[humps.camelize(a.to_dict()) for a in metadata.annotations] or None,
-            licenses=[license.to_dict() for license in metadata.licenses] if metadata.licenses else None,
             license=metadata.license.to_dict() if metadata.license else None,
             type=metadata.type,
             sort=metadata.sort,

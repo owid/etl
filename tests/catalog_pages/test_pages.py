@@ -48,7 +48,6 @@ def _add_dataset(
             title="Energy dataset",
             description=description,
             changelog=[{"date": version, "changes": ["First release."]}],
-            licenses=[License(name="CC BY 4.0", url="https://creativecommons.org/licenses/by/4.0/")],
             dataset_page=dataset_page,
             update_period_days=update_period_days,
             owners=["Pablo Rosado", "Mojmír Vinkler"],

@@ -19,7 +19,6 @@ from owid.catalog.meta import TableMeta, VariableMeta
 from owid.catalog.tables import (
     SCHEMA,
     Table,
-    get_unique_licenses_from_tables,
     keep_metadata,
 )
 
@@ -411,7 +410,7 @@ def test_set_index_keeps_metadata_inplace() -> None:
     assert tb_new["b"].metadata.title == "B"
 
 
-def test_merge_without_any_on_arguments(table_1, table_2, origins, licenses) -> None:
+def test_merge_without_any_on_arguments(table_1, table_2, origins) -> None:
     # If "on", "left_on" and "right_on" are not specified, the join is performed on common columns.
     # In this case, "country", "year", "a".
     tb = tables.merge(table_1, table_2)
@@ -427,12 +426,11 @@ def test_merge_without_any_on_arguments(table_1, table_2, origins, licenses) -> 
     # Column "year" has no metadata in either table.
     assert tb["year"].metadata.title is None
     assert tb["year"].metadata.description is None
-    # Column "a" should combine the sources and licenses of of both tables (not title and description, since they are
+    # Column "a" should combine the sources of both tables (not title and description, since they are
     # different in left and right tables).
     assert tb["a"].metadata.title is None
     assert tb["a"].metadata.description is None
     assert tb["a"].metadata.origins == [origins[2], origins[1]]
-    assert tb["a"].metadata.licenses == [licenses[1], licenses[2]]
     # Since table_1["a"] has processing level "minor" and table_2["a"] has "major", the combination should be "major".
     assert tb["a"].metadata.processing_level == "major"
     # Since table_1["a"] and table_2["a"] have identical presentation, the combination should have the same.
@@ -492,7 +490,7 @@ def test_merge_with_on_argument(table_1, table_2) -> None:
     assert tb.metadata.description is None
 
 
-def test_merge_with_left_on_and_right_on_argument(table_1, table_2, origins, licenses) -> None:
+def test_merge_with_left_on_and_right_on_argument(table_1, table_2, origins) -> None:
     # Join on columns "country" and "year" (in this case, the result should be identical to simply defining
     # on=["country", "year"]).
     tb = tables.merge(table_1, table_2, left_on=["country", "year"], right_on=["country", "year"])
@@ -574,9 +572,8 @@ def test_merge_with_left_on_and_right_on_argument(table_1, table_2, origins, lic
     # Given that they have differing titles and description, the combined title and description should disappear.
     assert tb["a"].metadata.title is None
     assert tb["a"].metadata.description is None
-    # Sources, origins and licenses should be the combination from the two tables.
+    # Sources and origins should be the combination from the two tables.
     assert tb["a"].metadata.origins == [origins[2], origins[1]]
-    assert tb["a"].metadata.licenses == [licenses[1], licenses[2]]
     # Column "b" appears only in table_1, so it should keep its original metadata.
     assert tb["b"].metadata == table_1["b"].metadata
     # Column "c" appears only in table_2, so it should keep its original metadata.
@@ -632,7 +629,7 @@ def test_concat_categoricals(table_1, table_2, origins) -> None:
     assert tb.country.m.origins[0] == origins[1]
 
 
-def test_concat_with_axis_0(table_1, table_2, origins, licenses) -> None:
+def test_concat_with_axis_0(table_1, table_2, origins) -> None:
     tb = tables.concat([table_1, table_2])
     # Column "country" has the same title on both tables, and has description only on table_1, therefore when combining
     # with table_2, the unique title should be preserved, and the only existing description should persist.
@@ -641,11 +638,10 @@ def test_concat_with_axis_0(table_1, table_2, origins, licenses) -> None:
     # Column "year" has no title and no description in any of the tables.
     assert tb["year"].metadata.title is None
     assert tb["year"].metadata.description is None
-    # Column "a" appears in both tables, so the resulting "a" columns should combine sources and licenses.
+    # Column "a" appears in both tables, so the resulting "a" columns should combine sources.
     assert tb["a"].metadata.title is None
     assert tb["a"].metadata.description is None
     assert tb["a"].metadata.origins == [origins[2], origins[1]]
-    assert tb["a"].metadata.licenses == [licenses[1], licenses[2]]
     # Column "b" appears only in table_1, so it should keep its original metadata.
     assert tb["b"].metadata == table_1["b"].metadata
     # Column "c" appears only in table_2, so it should keep its original metadata.
@@ -682,7 +678,7 @@ def test_concat_with_axis_1(table_1, table_2) -> None:
     assert tb.metadata.description is None
 
 
-def test_melt(table_1, origins, licenses) -> None:
+def test_melt(table_1, origins) -> None:
     # If nothing specified, all columns are melted.
     tb = tables.melt(table_1)
     # Check that the result is identical to using the table method.
@@ -691,9 +687,8 @@ def test_melt(table_1, origins, licenses) -> None:
         # Given that titles and descriptions are different, they should not be propagated.
         assert tb[column].metadata.title is None
         assert tb[column].metadata.description is None
-        # Sources and licenses should be the combination of sources and licenses of all columns in table_1.
+        # Sources should be the combination of sources of all columns in table_1.
         assert tb[column].metadata.origins == [origins[2], origins[1], origins[3]]
-        assert tb[column].metadata.licenses == [licenses[1], licenses[2], licenses[3]]
         # The combination should have the largest processing level of both variables combined.
         assert tb[column].metadata.processing_level == "major"
         # Since "a" and "b" have different presentation, the combination should have no presentation.
@@ -711,9 +706,8 @@ def test_melt(table_1, origins, licenses) -> None:
         # Given that titles and descriptions are different, they should not be propagated.
         assert tb[column].metadata.title is None
         assert tb[column].metadata.description is None
-        # Sources and licenses should be the combination of sources and licenses of all columns in table_1.
+        # Sources should be the combination of sources of all columns in table_1.
         assert tb[column].metadata.origins == [origins[2], origins[1], origins[3]]
-        assert tb[column].metadata.licenses == [licenses[1], licenses[2], licenses[3]]
         # The combination should have the largest processing level of both variables combined.
         assert tb[column].metadata.processing_level == "major"
         # Since "a" and "b" have different presentation, the combination should have no presentation.
@@ -731,10 +725,9 @@ def test_melt(table_1, origins, licenses) -> None:
     assert tb["country"].metadata.description == table_1["country"].metadata.description
     assert tb["year"].metadata.title is None
     assert tb["year"].metadata.description is None
-    # The new "variable" and "value" columns should combine the sources and licenses of "a" and "b".
+    # The new "variable" and "value" columns should combine the sources of "a" and "b".
     for column in ["variable", "value"]:
         assert tb[column].metadata.origins == [origins[2], origins[1], origins[3]]
-        assert tb[column].metadata.licenses == [licenses[1], licenses[2], licenses[3]]
         # The combination should have the largest processing level of both variables combined.
         assert tb[column].metadata.processing_level == "major"
         # Since "a" and "b" have different presentation, the combination should have no presentation.
@@ -753,10 +746,9 @@ def test_melt(table_1, origins, licenses) -> None:
     assert tb["country"].metadata.description == table_1["country"].metadata.description
     assert tb["year"].metadata.title is None
     assert tb["year"].metadata.description is None
-    # The new "variable" and "value" columns should combine the sources and licenses of "a" and "b".
+    # The new "variable" and "value" columns should combine the sources of "a" and "b".
     for column in ["var", "val"]:
         assert tb[column].metadata.origins == [origins[2], origins[1], origins[3]]
-        assert tb[column].metadata.licenses == [licenses[1], licenses[2], licenses[3]]
         # The combination should have the largest processing level of both variables combined.
         assert tb[column].metadata.processing_level == "major"
         # Since "a" and "b" have different presentation, the combination should have no presentation.
@@ -780,7 +772,6 @@ def test_melt(table_1, origins, licenses) -> None:
         assert tb[column].metadata.title == table_1["b"].metadata.title
         assert tb[column].metadata.description == table_1["b"].metadata.description
         assert tb[column].metadata.origins == table_1["b"].metadata.origins
-        assert tb[column].metadata.licenses == table_1["b"].metadata.licenses
         assert tb[column].metadata.processing_level == table_1["b"].metadata.processing_level
         assert tb[column].metadata.presentation == table_1["b"].metadata.presentation
         assert tb[column].metadata.display == table_1["b"].metadata.display
@@ -912,20 +903,10 @@ def test_pivot_dimensions():
     assert tb_p.g1_s2.m.dimensions == {"group": "g1", "subgroup": "s2"}
 
 
-def test_get_unique_license_from_tables(table_1, licenses):
-    unique_licenses = get_unique_licenses_from_tables([table_1, table_1])
-    assert unique_licenses == [
-        licenses[1],
-        licenses[2],
-        licenses[3],
-    ]
-
-
-def test_sum_columns(table_1, origins, licenses):
+def test_sum_columns(table_1, origins):
     # Create a new column that is the element-wise sum of the other two existing columns.
     table_1["c"] = table_1[["a", "b"]].sum(axis=1)
     assert table_1["c"].metadata.origins == [origins[2], origins[1], origins[3]]
-    assert table_1["c"].metadata.licenses == [licenses[1], licenses[2], licenses[3]]
     assert table_1["c"].metadata.title is None
     assert table_1["c"].metadata.description is None
     assert table_1["c"].metadata.processing_level == "major"
@@ -936,7 +917,6 @@ def test_sum_columns(table_1, origins, licenses):
     # each of the other two existing columns.
     variable_c = table_1[["a", "b"]].sum(axis=0)
     assert variable_c.metadata.origins == [origins[2], origins[1], origins[3]]
-    assert variable_c.metadata.licenses == [licenses[1], licenses[2], licenses[3]]
     assert variable_c.metadata.title is None
     assert variable_c.metadata.description is None
     assert variable_c.metadata.processing_level == "major"
@@ -944,7 +924,7 @@ def test_sum_columns(table_1, origins, licenses):
     assert variable_c.metadata.display == table_1["a"].metadata.display
 
 
-def test_operations_of_table_and_scalar(table_1, origins, licenses):
+def test_operations_of_table_and_scalar(table_1, origins):
     table_1_original = table_1.copy()
     table_1[["a", "b"]] = table_1[["a", "b"]] + 1
     table_1[["a", "b"]] += 1
@@ -966,11 +946,10 @@ def test_operations_of_table_and_scalar(table_1, origins, licenses):
     assert table_1["b"].metadata == table_1_original["b"].metadata
 
 
-def test_multiply_columns(table_1, origins, licenses):
+def test_multiply_columns(table_1, origins):
     # Create a new column that is the element-wise product of the other two existing columns.
     table_1["c"] = table_1[["a", "b"]].prod(axis=1)
     assert table_1["c"].metadata.origins == [origins[2], origins[1], origins[3]]
-    assert table_1["c"].metadata.licenses == [licenses[1], licenses[2], licenses[3]]
     assert table_1["c"].metadata.title is None
     assert table_1["c"].metadata.description is None
     assert table_1["c"].metadata.processing_level == "major"
@@ -981,7 +960,6 @@ def test_multiply_columns(table_1, origins, licenses):
     # of each of the other two existing columns.
     variable_c = table_1[["a", "b"]].prod(axis=0)
     assert variable_c.metadata.origins == [origins[2], origins[1], origins[3]]
-    assert variable_c.metadata.licenses == [licenses[1], licenses[2], licenses[3]]
     assert variable_c.metadata.title is None
     assert variable_c.metadata.description is None
     assert variable_c.metadata.processing_level == "major"
@@ -1147,7 +1125,7 @@ def test_fillna_with_number(table_1) -> None:
     assert table["a"].metadata == table_1["a"].metadata
 
 
-def test_fillna_with_another_variable(table_1, origins, licenses) -> None:
+def test_fillna_with_another_variable(table_1, origins) -> None:
     # Make a copy of table_1 and introduce a nan in it.
     tb = table_1.copy()
     tb.loc[0, "a"] = None
@@ -1155,8 +1133,6 @@ def test_fillna_with_another_variable(table_1, origins, licenses) -> None:
     tb["a"] = tb["a"].fillna(tb["b"])
     # The origins of the resulting variable should combine the origins of "a" and "b".
     assert tb["a"].metadata.origins == [origins[2], origins[1], origins[3]]
-    # Idem for licenses.
-    assert tb["a"].metadata.licenses == [licenses[1], licenses[2], licenses[3]]
     # Column "country" should not be affected.
     assert tb["country"].metadata == table_1["country"].metadata
     # Column "year" should not be affected.
@@ -1170,22 +1146,19 @@ def test_fillna_with_another_variable(table_1, origins, licenses) -> None:
     assert tb.metadata == table_1.metadata
 
 
-def test_fillna_with_another_table(table_1, origins, licenses) -> None:
+def test_fillna_with_another_table(table_1, origins) -> None:
     # Make a copy of table_1 and introduce a nan in it.
     tb = table_1.copy()
     tb.loc[0, "a"] = None
-    # Make another copy of table_1 with different origins and licenses.
+    # Make another copy of table_1 with different origins.
     tb2 = table_1.copy()
     tb2.loc[0, "a"] = 10
     tb2["a"].metadata.description = "Some new description, different from table_1['a']"
     tb2["a"].metadata.origins = [origins[4]]
-    tb2["a"].metadata.licenses = [licenses[4]]
     # Now, instead of filling the nan with a number, fill it with another variable from another table.
     tb = tb.fillna(tb2)
     # The origins of the resulting variable should combine the origins of table_1["a"] and tb2["a"].
     assert tb["a"].metadata.origins == [origins[2], origins[1], origins[4]]
-    # Idem for licenses.
-    assert tb["a"].metadata.licenses == [licenses[1], licenses[4]]
     # Column "country" should not be affected.
     assert tb["country"].metadata == table_1["country"].metadata
     assert tb2["country"].metadata == table_1["country"].metadata

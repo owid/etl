@@ -87,7 +87,7 @@ The library follows a layered metadata architecture:
 
 ```
 Dataset (folder with index.json)
-├── metadata: DatasetMeta (title, description, origins, licenses)
+├── metadata: DatasetMeta (title, description, origins)
 └── Tables (feather/parquet/csv files)
     ├── metadata: TableMeta (table-level metadata)
     └── Variables (columns)

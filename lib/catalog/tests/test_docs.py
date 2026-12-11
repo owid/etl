@@ -65,7 +65,6 @@ def make_dataset(path: Path) -> Dataset:
                 {"date": "2025-07-17", "changes": ["Updated sources.\n- Including the Energy Institute."]},
                 {"date": "2026-09-10", "changes": ["New methodology.", "Renamed columns."]},
             ],
-            licenses=[License(name="CC BY 4.0", url="https://creativecommons.org/licenses/by/4.0/")],
         ),
     )
     ds.add(make_table())
