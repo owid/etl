@@ -1409,6 +1409,11 @@ steps:
       - data://garden/regions/2023-01-01/regions
       - data://meadow/un/2025-05-07/undp_hdr:
         - snapshot://un/2025-05-07/undp_hdr.csv
+  # archived; last active in 60e3b5882af7 on 2026-12-11
+  data://grapher/research_development/2023-05-25/us_patents:
+    - data://garden/research_development/2023-05-25/us_patents:
+      - data://meadow/research_development/2023-05-24/us_patents:
+        - snapshot://research_development/2023-05-24/us_patents.htm
 include:
   # Include all active steps plus all archive steps.
   - dag/main.yml
