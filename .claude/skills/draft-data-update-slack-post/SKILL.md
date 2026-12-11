@@ -176,13 +176,15 @@ If the user only gives a branch or no input at all, infer the dataset(s) from `g
 
    Output 1–3 as **`[<chart title>](<grapher URL>)` — <rationale that names the change>**, linking each title to its production page, `https://ourworldindata.org/grapher/<slug>` (an MDim view keeps its query string). Link to production even while the PR is open: the post goes out after merge.
 
-   **Download each picked chart's PNG from staging**, while drafting:
+   **Download each picked chart's PNG from staging**, while drafting, as a square image at full definition:
 
    ```bash
-   curl -fsS -o <draft folder>/slack-chart-<n>.png "http://staging-site-<branch>/grapher/<slug>.png?nocache"
+   curl -fsS -o <draft folder>/slack-chart-<n>.png "http://staging-site-<branch>/grapher/<slug>.png?<the view's params>&imType=square&nocache"
    ```
 
-   Staging already shows the new data, while production only does after merge, and the staging server is removed some time after merge, so don't wait. For an MDim view, or a chart that isn't published, use the `/grapher/by-uuid/<chart_configs.id>.png` endpoint from [`/check-chart-preview`](../check-chart-preview/SKILL.md). Open each PNG and check it shows the new data (the latest year, the new values) before offering it.
+   `imType=square` re-lays the chart out for a square and returns it at 2160×2160. Without it, the endpoint returns an 850×600 desktop layout, which looks blurry in Slack, and no other parameter raises its resolution. Check the size before offering a PNG (`file <png>` should say 2160 x 2160). Staging already shows the new data, while production only does after merge, and the staging server is removed some time after merge, so don't wait. For an MDim view, or a chart that isn't published, use the `/grapher/by-uuid/<chart_configs.id>.png` endpoint from [`/check-chart-preview`](../check-chart-preview/SKILL.md), with the same `imType=square`. Open each PNG and check it shows the new data (the latest year, the new values) before offering it.
+
+   **A designed image replaces that chart's export.** When a picked chart has a designed version (the /latest post's Figma image, or one made for this post), attach it instead of the staging PNG, and list its absolute path in the draft.
 
 6. **Build the search URL.**
 
@@ -339,6 +341,8 @@ Covers <year_min>–<year_max>, <n_countries> countries<, plus OWID regions if a
 
 **When.** Post once the PR is merged, so readers who click through see the new data. Write the draft and get the user's approval earlier (for `/update-dataset`, right after the QA sign-off), so posting is only sending. Post only the text the user approved.
 
+**Bring the draft up to date at merge.** Anything the draft describes as coming after merge ("will be retired and redirected") has now happened or not: check each one, then change its tense. For a retired chart, `curl -s -o /dev/null -D - https://ourworldindata.org/grapher/<old-slug>` should return a 301 or 302 whose `location` is the new chart. If it returns a 404, tell the user before posting, rather than posting that it redirects. Send a GET, as that command does, never `curl -I`: the site answers HEAD requests for grapher pages with a 404, live charts included.
+
 **No attribution line, on either part.** The main post and the thread reply never carry the "Written by … at the wheel" line, whatever CLAUDE.md's "Team" section says about Slack posts in general. That rule exists so readers don't take an agent's words for a human's. Here the user reads both parts, approves them, and sends the main post themselves, so the words are theirs, as with the /latest post. The main post is a single short message for colleagues to skim, and a bot disclaimer would only make it look busy and cluttered. Don't add the line back, not even to the thread reply the agent posts.
 
 **Check access first.** Call `slack_search_channels` with the query `data-updates-comms` (the channel ID is `C0A8P7H0HC2`). If the Slack tools aren't available, or the call fails because the connector isn't signed in, use the fallback below.
@@ -348,16 +352,17 @@ Covers <year_min>–<year_max>, <n_countries> countries<, plus OWID regions if a
 1. Save the main post as a draft in the channel: `slack_send_message_draft(channel_id="C0A8P7H0HC2", message=<main post>)`. The connector can't attach files, and Slack can't add images to a message once it's sent, so the user sends it: tell them to open the draft from the channel link the call returns, drag in the PNGs (give their absolute paths, in order), and send it. If the call fails with `attached_draft_exists`, the user already has a draft in that channel: ask them to send or clear it, and never write over it.
 2. When the user says it's sent, find it: `slack_read_channel(channel_id="C0A8P7H0HC2", limit=10)`, the newest message from the user whose text matches the summary, and take its `ts`. If none matches, ask for the message's link (`p1234567890123456` → `1234567890.123456`).
 3. Post the thread reply: `slack_send_message(channel_id="C0A8P7H0HC2", thread_ts=<ts>, message=<thread reply>)`. Slack caps a message at 5,000 characters. When the reply is longer, split it between two questions and post the parts in order.
-4. Give the user the link to the post.
+4. If the update has a /latest post, post one more reply in the same thread with only a link to its Google Doc: `**Data update announcement** ([Google Doc](https://docs.google.com/document/d/<doc id>/edit))`. Don't paste the post's text: it lives in the Doc and keeps changing there.
+5. Give the user the link to the post.
 
-**Without access**, hand over the file and tell the user to post the main post with the PNGs attached, then paste the thread reply under it. Slack's message box doesn't render Markdown when text is pasted into it, so tell them to link the dataset name by selecting it and pasting the search URL onto it, and give the thread reply with plain question lines and `•` bullets. Add one line: once they connect Slack in their claude.ai connector settings, the agent can do the posting next time.
+**Without access**, hand over the file and tell the user to post the main post with the PNGs attached, then paste the thread reply under it. Slack's message box doesn't render Markdown when text is pasted into it, so tell them to link the dataset name by selecting it and pasting the search URL onto it, and give the thread reply with plain question lines and `•` bullets, plus the /latest link line from step 4 when there is a /latest post. Add one line: once they connect Slack in their claude.ai connector settings, the agent can do the posting next time.
 
 ## Critical rules
 
 - **Never invent dates, producer names, or chart counts.** If the source is missing or stale, mark `[missing]` and stop on that line — don't paper over a gap.
 - **Published charts only** for the chart count. Same rule as `update-dataset` step 8 — and the same for the other surfaces it records: only explorers with `isPublished=1` and MDims with `published=1` (from `charts.explorers` / `charts.mdims` in `update-context.yml`) count toward the announcement. Note unpublished/draft ones under `## Pending mechanical follow-ups`, not in the answer.
 - **Don't write the editorial fields as prose.** The user explicitly does not want LLM-voiced "Why we have this data" text — that's exactly the part the human wants to write themselves. Output snippets, not prose — and never generic prose ("This dataset offers important insights into…"), including in the optional caveats / interesting-notes fields.
-- **Post nothing the user hasn't approved.** They approve the main post and the thread reply together, and they send the main post themselves (see "Posting").
+- **Post nothing the user hasn't approved.** They approve the main post and the thread reply together, and they send the main post themselves (see "Posting"). The connector can't edit or delete a message once it's sent, so a wrong reply stays until the user fixes it by hand. When a request leaves a reply's content open ("add a reply with the announcement"), show its exact text and wait for a yes before sending.
 - **Use `urllib.parse.quote_plus`** (not `quote`) for the search URL — the search page expects `+` for spaces in `datasetProducts`.
 - **Always run from a green garden build.** If `data/garden/<ns>/<ver>/<sn>` doesn't exist, tell the user to run the garden step before retrying. Don't fabricate coverage from the snapshot alone — the garden output is what matters for the Slack post.
 

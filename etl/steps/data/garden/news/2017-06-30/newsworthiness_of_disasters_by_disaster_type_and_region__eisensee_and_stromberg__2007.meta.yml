@@ -8,7 +8,7 @@ tables:
       equal_coverage_casualties_ratio__eisensee_and_stromberg_2007:
         title: Equal coverage casualties ratio (Eisensee and Strömberg 2007)
         unit: ''
-        description: |-
+        description_short: |-
           The casualties ratio indicates how many casualties would make media coverage equally likely, all else equal (controlling for: the number killed and affected, country, year, and month).
       fixed_effects_regression__eisensee_and_stromberg_2007:
         title: Fixed effects regression (Eisensee and Strömberg 2007)

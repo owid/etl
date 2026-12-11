@@ -701,7 +701,7 @@ def sweep_fragment_data_pages(image_rows: list[dict]) -> list[dict]:
     A fragment gdoc holds many FAQs (`parsedFaqs`, keyed by fragment id); only the ones whose
     content names the image matter. A data page shows an FAQ through
     `posts_gdocs_variables_faqs`, on every published chart that plots one of its variables
-    (live state from the config's `isPublished`, as in `sweep_charts_of_indicators`).
+    (live state from `charts.published`, as in `sweep_charts_of_indicators`).
     """
     out = []
     for f in [r for r in image_rows if r["surface"] == "gdoc fragment"]:
@@ -722,7 +722,7 @@ def sweep_fragment_data_pages(image_rows: list[dict]) -> list[dict]:
                 "JOIN chart_dimensions cd ON cd.variableId = faq.variableId JOIN charts c ON c.id = cd.chartId "
                 "JOIN chart_configs cc ON cc.id = c.configId "
                 "WHERE faq.gdocId = %(g)s AND faq.fragmentId IN %(fr)s "
-                "AND COALESCE(cc.config->>'$.isPublished', 'false') = 'true' ORDER BY cc.slug",
+                "AND c.published ORDER BY cc.slug",
                 params={"g": f["surface_id"], "fr": tuple(frags)},
             )
             if frags
@@ -882,11 +882,11 @@ def sweep_charts_of_indicators(variable_ids: list[int]) -> list[dict]:
 
     `charts.publishedAt` is the first-publish timestamp and survives an unpublish, so it
     would report already-retired charts as live and have their references graded for
-    reader impact. The live state is `isPublished` in the config.
+    reader impact. The live state is `charts.published`.
     """
     df = OWID_ENV.read_sql(
         "SELECT DISTINCT cd.variableId, c.id AS chart_id, cc.id AS config_id, cc.slug, "
-        "       COALESCE(cc.config->>'$.isPublished', 'false') = 'true' AS published, "
+        "       c.published = 1 AS published, "
         "       c.isInheritanceEnabled AS inheritance "
         "FROM chart_dimensions cd JOIN charts c ON c.id = cd.chartId "
         "JOIN chart_configs cc ON cc.id = c.configId WHERE cd.variableId IN %(ids)s ORDER BY cc.slug",

@@ -1,11 +1,12 @@
 import re
 from pathlib import Path
 
+import yaml
 from structlog import get_logger
 
 from etl.dag_helpers import load_dag, load_single_dag_file, parse_dag_yaml_text
 from etl.git_helpers import get_file_at_merge_base
-from etl.paths import BASE_DIR, SNAPSHOTS_DIR, STEP_DIR
+from etl.paths import BASE_DIR, REBUILDS_FILE, SNAPSHOTS_DIR, STEP_DIR
 from etl.steps import filter_to_subgraph
 
 # Initialize logger.
@@ -70,6 +71,27 @@ def get_dag_dependency_changed_steps(files_changed: dict[str, dict[str, str]]) -
     return changed_steps
 
 
+def get_rebuild_changed_steps(files_changed: dict[str, dict[str, str]]) -> set[str]:
+    """Steps added to or removed from an entry of ``etl/steps/rebuilds.yml``, vs its merge-base version.
+
+    Such a change rebuilds those steps without touching their files, so :func:`get_changed_steps`
+    cannot see it. Without this, staging wouldn't rebuild them, and chart-diff and datadiff wouldn't
+    show what the rebuild changes.
+    """
+    file_path = REBUILDS_FILE.relative_to(BASE_DIR).as_posix()
+    file_status = files_changed.get(file_path)
+    status = file_status.get("status") if isinstance(file_status, dict) else file_status
+    if status in (None, "D"):
+        return set()
+    current = yaml.safe_load(REBUILDS_FILE.read_text()) or {}
+    base_text = get_file_at_merge_base(file_path)
+    base = (yaml.safe_load(base_text) or {}) if base_text else {}
+    changed_steps: set[str] = set()
+    for name in set(current) | set(base):
+        changed_steps |= set(current.get(name) or []) ^ set(base.get(name) or [])
+    return changed_steps
+
+
 # Step types whose recipes live under `etl/steps/<type>/` but produce no data:// catalog path.
 NON_DATA_STEP_TYPES = ("viz", "export")
 NON_DATA_URI_PREFIXES = tuple(f"{step_type}://" for step_type in NON_DATA_STEP_TYPES)
@@ -80,7 +102,7 @@ def get_directly_changed_export_uris(files_changed: dict[str, dict[str, str]]) -
 
     Only recipes edited here — not the ones :func:`get_all_changed_catalog_paths` reaches downstream
     from a changed data step. Callers asking "did this branch author this product's config?" need the
-    distinction: a single garden metadata edit expands into every MDim and explorer downstream of it,
+    distinction: a single garden metadata edit expands into every MDim downstream of it,
     and nobody here wrote any of their configs.
     """
     uris: list[str] = []
@@ -131,12 +153,12 @@ def get_all_changed_catalog_paths(files_changed: dict[str, dict[str, str]], incl
     """Get all changed steps and their downstream dependencies.
 
     :param include_export: If True, also return downstream viz and export steps (e.g. chart,
-        explorer, bespoke recipes) with their full ``viz://`` / ``export://`` URI. These have no
+        bespoke recipes) with their full ``viz://`` / ``export://`` URI. These have no
         data:// catalogPath, so they're excluded by default (chart-diff/datadiff only care about
         data steps).
     """
     dataset_catalog_paths = []
-    # Directly-changed viz/export steps (e.g. a modified chart or explorer recipe). These live under
+    # Directly-changed viz/export steps (e.g. a modified chart recipe). These live under
     # etl/steps/viz/ or etl/steps/export/, not etl/steps/data/, so they aren't data catalog paths; we
     # keep their full URI and add them to the result when include_export is set.
     changed_export_uris = get_directly_changed_export_uris(files_changed)
@@ -162,6 +184,15 @@ def get_all_changed_catalog_paths(files_changed: dict[str, dict[str, str]], incl
             ds_path = step_uri.split("://", 1)[1]
             if ds_path not in dataset_catalog_paths:
                 dataset_catalog_paths.append(ds_path)
+
+    # So does an entry in etl/steps/rebuilds.yml, for the steps it lists.
+    for step_uri in sorted(get_rebuild_changed_steps(files_changed)):
+        if step_uri.startswith(("data://", "data-private://")):
+            ds_path = step_uri.split("://", 1)[1]
+            if ds_path not in dataset_catalog_paths:
+                dataset_catalog_paths.append(ds_path)
+        elif step_uri not in changed_export_uris:
+            changed_export_uris.append(step_uri)
 
     if not dataset_catalog_paths:
         # No data steps changed. We can still have directly-changed viz/export steps; return those when

@@ -134,17 +134,15 @@ def lookup(config_file: Path, slug: str | None, chart_id: int | None, env_name: 
     console.print(f"Looking up {target} in [bold]{owid_env.conf.DB_NAME}[/bold] on {owid_env.conf.DB_HOST}")
 
     # Deliberately a plain SELECT of the columns we need rather than loading the ORM `Chart`: some
-    # environments (production, until the grapher release lands) lack the `etlConfigCatalogPath` /
-    # `patchConfigIdETL` columns the model declares, and selecting those would fail with "Unknown column".
+    # environments lack some columns the model declares, and selecting those would fail with "Unknown column".
+    # `charts.published` is needed here, so this requires owid/owid-grapher#7948 to be deployed.
     if chart_id is not None:
         # `charts.id` is the primary key, so this matches at most one row — no ambiguity to resolve.
-        query = (
-            "SELECT c.id, c.configId, c.publishedAt IS NOT NULL AS is_published FROM charts c WHERE c.id = :chart_id"
-        )
+        query = "SELECT c.id, c.configId, c.published AS is_published FROM charts c WHERE c.id = :chart_id"
         params: dict[str, object] = {"chart_id": chart_id}
     else:
         query = (
-            "SELECT c.id, c.configId, c.publishedAt IS NOT NULL AS is_published "
+            "SELECT c.id, c.configId, c.published AS is_published "
             "FROM charts c JOIN chart_configs cf ON cf.id = c.configId "
             "WHERE cf.slug = :slug"
         )

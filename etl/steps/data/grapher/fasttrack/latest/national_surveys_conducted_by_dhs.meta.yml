@@ -4,6 +4,8 @@ dataset:
     in 1984.
   licenses:
     - {}
+  owners:
+    - Fiona Spooner
 tables:
   national_surveys_conducted_by_dhs:
     variables:

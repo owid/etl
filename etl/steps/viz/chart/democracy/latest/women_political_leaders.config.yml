@@ -1,0 +1,254 @@
+grapher_schema: "012"
+slug: women-political-leaders
+
+title:
+  title: Women political leaders
+  title_variant: ""
+
+topic_tags:
+  - Women’s Rights
+  - Women in Politics
+  - Democracy
+
+default_selection:
+  - Sri Lanka
+  - India
+  - United Kingdom
+  - Germany
+  - New Zealand
+  - Liberia
+  - Brazil
+
+default_dimensions:
+  leader: chief_executive
+  period: by_year
+  aggregation: country
+
+definitions:
+  # Share of countries led by a man or a woman, stacked to 100%.
+  by_year_region: &by_year_region
+    chartTypes:
+      - StackedArea
+      - StackedDiscreteBar
+    stackMode: relative
+    hideRelativeToggle: false
+    entityType: region
+    entityTypePlural: regions
+    selectedEntityNames:
+      - World
+  # Share of today's countries that have had a woman in the role, overall and democratically elected.
+  ever_region: &ever_region
+    chartTypes:
+      - LineChart
+    # The subtitle and the x-axis already give the years.
+    hideAnnotationFieldsInTitle:
+      time: true
+    yAxis:
+      min: 0
+    selectedEntityNames:
+      - World
+  common_views:
+    - config:
+        originUrl: /women-rights
+
+dimensions:
+  - slug: leader
+    name: Role
+    choices:
+      - slug: head_of_government
+        name: Head of government
+        description: Often the prime minister.
+      - slug: head_of_state
+        name: Head of state
+        description: Often the president or a constitutional monarch.
+      - slug: chief_executive
+        name: Chief executive
+        description: Either the head of government or the head of state, whoever has more power over the cabinet.
+  - slug: period
+    name: Time
+    choices:
+      - slug: by_year
+        name: By year
+        description: Who held the office on December 31 of each year.
+      - slug: ever
+        name: Ever
+        description: Whether a woman has held the office at least once since 1789.
+  - slug: aggregation
+    name: Show
+    choices:
+      - slug: country
+        name: By country
+      - slug: region
+        name: By region
+
+views:
+  #
+  # Chief executive
+  #
+  - dimensions:
+      leader: chief_executive
+      period: by_year
+      aggregation: country
+    indicators:
+      y:
+        - catalogPath: vdem_uni_without_regions#wom_hoe_vdem
+          display:
+            name: ""
+
+  - dimensions:
+      leader: chief_executive
+      period: ever
+      aggregation: country
+    indicators:
+      y:
+        - catalogPath: vdem_uni_without_regions#wom_hoe_ever
+
+  - dimensions:
+      leader: chief_executive
+      period: by_year
+      aggregation: region
+    indicators:
+      y:
+        - catalogPath: vdem_num_countries#num_countries_hoe__category_man
+        - catalogPath: vdem_num_countries#num_countries_hoe__category_woman
+    config:
+      <<: *by_year_region
+      title: Share of countries with a woman as chief executive
+      subtitle: '“Chief executive” is defined here as the head of state or the head of government, whoever has more power over the appointment and dismissal of cabinet ministers.'
+      note: Recorded on December 31 of each year.
+    metadata:
+      presentation:
+        title_public: Share of countries by gender of the chief executive
+      description_short: Share of countries in which the chief executive in office on December 31 is a man or a woman.
+
+  - dimensions:
+      leader: chief_executive
+      period: ever
+      aggregation: region
+    indicators:
+      y:
+        - catalogPath: vdem_share_countries#share_countries_wom_hoe_ever
+        - catalogPath: vdem_share_countries#share_countries_wom_hoe_ever_demelect
+    config:
+      <<: *ever_region
+      title: Share of countries that have had a woman as chief executive
+      subtitle: Share of current countries that have had a woman as chief executive since 1789.
+      note: '“Chief executive” is defined here as the head of government (such as Germany’s Angela Merkel) or the head of state (such as Mexico’s Claudia Sheinbaum), whoever has more power over the appointment and dismissal of cabinet ministers. A woman counts as democratically elected if she took office through multi-party elections and the country was a democracy, as classified by [Lührmann et al. (2018)](#dod:regimes-of-the-world).'
+    metadata:
+      presentation:
+        title_public: Share of countries that have had a woman as chief executive
+      description_short: Share of today’s countries that have had a woman as chief executive by the end of the given year, and the share that have had one who was elected democratically.
+
+  #
+  # Head of government
+  #
+  - dimensions:
+      leader: head_of_government
+      period: by_year
+      aggregation: country
+    indicators:
+      y:
+        - catalogPath: vdem_uni_without_regions#wom_hog_vdem
+          display:
+            name: ""
+
+  - dimensions:
+      leader: head_of_government
+      period: ever
+      aggregation: country
+    indicators:
+      y:
+        - catalogPath: vdem_uni_without_regions#wom_hog_ever
+
+  - dimensions:
+      leader: head_of_government
+      period: by_year
+      aggregation: region
+    indicators:
+      y:
+        - catalogPath: vdem_num_countries#num_countries_hog__category_man
+        - catalogPath: vdem_num_countries#num_countries_hog__category_woman
+    config:
+      <<: *by_year_region
+      title: Share of countries with a woman as head of government
+      subtitle: The head of government is the chief officer of the executive branch of their country, often the prime minister.
+      note: Recorded on December 31 of each year.
+    metadata:
+      presentation:
+        title_public: Share of countries by gender of the head of government
+      description_short: Share of countries in which the head of government in office on December 31 is a man or a woman.
+
+  - dimensions:
+      leader: head_of_government
+      period: ever
+      aggregation: region
+    indicators:
+      y:
+        - catalogPath: vdem_share_countries#share_countries_wom_hog_ever
+        - catalogPath: vdem_share_countries#share_countries_wom_hog_ever_demelect
+    config:
+      <<: *ever_region
+      title: Share of countries that have had a woman as head of government
+      subtitle: Share of current countries that have had a woman as head of government since 1789.
+      note: 'The head of government is the chief officer of the executive branch of their country, often the prime minister. A woman counts as democratically elected if she took office through multi-party elections and the country was a democracy, as classified by [Lührmann et al. (2018)](#dod:regimes-of-the-world).'
+    metadata:
+      presentation:
+        title_public: Share of countries that have had a woman as head of government
+      description_short: Share of today’s countries that have had a woman as head of government by the end of the given year, and the share that have had one who was elected democratically.
+
+  #
+  # Head of state
+  #
+  - dimensions:
+      leader: head_of_state
+      period: by_year
+      aggregation: country
+    indicators:
+      y:
+        - catalogPath: vdem_uni_without_regions#wom_hos_vdem
+          display:
+            name: ""
+
+  - dimensions:
+      leader: head_of_state
+      period: ever
+      aggregation: country
+    indicators:
+      y:
+        - catalogPath: vdem_uni_without_regions#wom_hos_ever
+
+  - dimensions:
+      leader: head_of_state
+      period: by_year
+      aggregation: region
+    indicators:
+      y:
+        - catalogPath: vdem_num_countries#num_countries_hos__category_man
+        - catalogPath: vdem_num_countries#num_countries_hos__category_woman
+    config:
+      <<: *by_year_region
+      title: Share of countries with a woman as head of state
+      subtitle: The head of state is the chief public representative of their country, often the president or a constitutional monarch.
+      note: Recorded on December 31 of each year.
+    metadata:
+      presentation:
+        title_public: Share of countries by gender of the head of state
+      description_short: Share of countries in which the head of state in office on December 31 is a man or a woman.
+
+  - dimensions:
+      leader: head_of_state
+      period: ever
+      aggregation: region
+    indicators:
+      y:
+        - catalogPath: vdem_share_countries#share_countries_wom_hos_ever
+        - catalogPath: vdem_share_countries#share_countries_wom_hos_ever_demelect
+    config:
+      <<: *ever_region
+      title: Share of countries that have had a woman as head of state
+      subtitle: Share of current countries that have had a woman as head of state since 1789.
+      note: 'The head of state is the chief public representative of their country, often the president or a constitutional monarch. A woman counts as democratically elected if she took office through multi-party elections and the country was a democracy, as classified by [Lührmann et al. (2018)](#dod:regimes-of-the-world).'
+    metadata:
+      presentation:
+        title_public: Share of countries that have had a woman as head of state
+      description_short: Share of today’s countries that have had a woman as head of state by the end of the given year, and the share that have had one who was elected democratically.

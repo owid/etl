@@ -27,7 +27,6 @@ views:
         min: 0
       hasMapTab: true
       originUrl: "/child-mortality"
-      variantName: ""
       selectedEntityNames:
         - "World"
       selectedEntityColors:

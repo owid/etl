@@ -88,6 +88,9 @@ Maintainer notes — how the version is bumped, how a release reaches PyPI, and 
 
 ## Changelog
 
+### `v1.5.2`
+- Dev tooling: ty 1.1.0; type-ignore comments use the rule names ty 1.0 introduced. No change in behavior
+
 ### `v1.5.1`
 - Docstrings and error messages use the poverty explorer as their example explorer URL, since the CO₂ explorer they used is being retired. No change in behavior
 

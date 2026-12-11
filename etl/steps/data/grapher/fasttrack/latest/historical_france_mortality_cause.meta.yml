@@ -22,6 +22,8 @@ dataset:
     External causes (injury and poisoning) = 800*-999*
   licenses:
     - {}
+  owners:
+    - Fiona Spooner
 tables:
   historical_france_mortality_cause:
     variables:

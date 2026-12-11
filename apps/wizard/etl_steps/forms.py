@@ -67,7 +67,7 @@ class StepForm(BaseModel):
         data = cls.filter_relevant_fields(step_name=st.session_state["step_name"], data=session_state)
         return cls(**data)
 
-    def validate(self: Self) -> None:  # ty: ignore[invalid-method-override]
+    def validate(self: Self) -> None:  # ty: ignore[incompatible-method-override]
         """Validate form fields."""
         raise NotImplementedError("Needs to be implemented in the child class!")
 

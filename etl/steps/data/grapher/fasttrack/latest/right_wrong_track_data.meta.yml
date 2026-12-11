@@ -1,6 +1,8 @@
 dataset:
   title: DRAFT right-wrong-track-data
   description: ''
+  owners:
+    - Pablo Arriagada
 tables:
   right_wrong_track_data:
     variables:

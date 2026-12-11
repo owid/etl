@@ -332,7 +332,7 @@ def resolve(ref: str, branch: str, use_db: bool) -> dict[str, Any]:
 
     if parsed["ref_type"] == "explorer_slug":
         result["kind"] = "explorer"
-        result["note"] = "Explorers are out of scope for edit-faust-metadata — use /create-explorer."
+        result["note"] = "Explorers are out of scope for edit-faust-metadata: they are not authored in ETL."
         return result
 
     if not use_db:

@@ -46,6 +46,13 @@ steps:
   data://grapher/artificial_intelligence/2025-03-12/epoch_regressions:
     - data://garden/artificial_intelligence/2025-03-12/epoch_regressions:
       - data://garden/artificial_intelligence/2025-03-12/epoch
+  #
+  # Notable AI models with their trend lines — charts authored in ETL, which select the trend lines found in the data.
+  #
+  viz://chart/artificial_intelligence/latest/exponential_growth_of_computation_in_the_training_of_notable_ai_systems:
+    - data://grapher/artificial_intelligence/2025-03-12/epoch_regressions
+  viz://chart/artificial_intelligence/latest/exponential_growth_of_parameters_in_notable_ai_systems:
+    - data://grapher/artificial_intelligence/2025-03-12/epoch_regressions
 
   # EPOCH aggregates by researcher affiliaiton
   data://grapher/artificial_intelligence/2025-03-12/epoch_aggregates_affiliation:

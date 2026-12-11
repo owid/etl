@@ -10,8 +10,6 @@ from functools import cache
 from pathlib import Path
 from typing import Any, Literal
 
-import deprecated
-import pandas as pd
 import structlog
 from owid import catalog
 from owid.catalog import CHANNEL, DatasetMeta, Table
@@ -33,7 +31,6 @@ from etl.grapher.helpers import grapher_checks
 from etl.snapshot import Snapshot, SnapshotMeta
 from etl.viz import Chart, ChartSet
 from etl.viz.chart.core.create import Listable, create_chart
-from etl.viz.explorer import Explorer, ExplorerLegacy, create_explorer_legacy
 
 log = structlog.get_logger()
 
@@ -106,6 +103,7 @@ def create_dataset(
     """
     from etl.steps.data.converters import convert_snapshot_metadata
 
+    metadata_from_tables = default_metadata is None
     if default_metadata is None:
         # Get titles and descriptions from the tables.
         # Note: If there are different titles or description, the result will be None.
@@ -136,6 +134,12 @@ def create_dataset(
     # Only the metadata file of the step itself opts the dataset into a dataset page: a dataset built from another
     # one's metadata (even its own grapher step) doesn't inherit the flag.
     ds.metadata.dataset_page = False
+    # A dataset built from its tables keeps the owners of the datasets those tables were read from, if they all have the
+    # same owners (as with the title and description). Otherwise there's no telling who maintains it, so it gets none.
+    if metadata_from_tables:
+        owners = {tuple(table.metadata.dataset.owners) for table in tables if table.metadata.dataset}
+        if len(owners) == 1:
+            ds.metadata.owners = list(owners.pop())
 
     meta_path = get_metadata_path(str(dest_dir))
 
@@ -202,6 +206,14 @@ def create_dataset(
 
     gh.check_annotation_scopes_match(flattened_tables_with_scopes + gh.tables_with_scoped_annotations(ds))
 
+    # For now, a dataset page shows only the first table, so it would hide the others.
+    # NOTE: Remove this check if dataset pages are redesigned to show several tables.
+    if ds.metadata.dataset_page and len(used_short_names) > 1:
+        raise ValueError(
+            f"This dataset opts in to a dataset page (`dataset_page: true`), but it has more than one table "
+            f"({sorted(used_short_names)}). A dataset page shows only one table."
+        )
+
     # run grapher checks
     if ds.metadata.channel == "grapher" and run_grapher_checks:
         grapher_checks(ds)
@@ -252,7 +264,7 @@ def render_yaml_metadata(ds: catalog.Dataset) -> None:
     for table_name in ds.table_names:
         table = ds[table_name]
         for col in table.columns:
-            table[col].metadata = table[col].metadata.render({})  # ty: ignore[unresolved-attribute]
+            table[col].metadata = table[col].metadata.render({})  # ty: ignore[missing-attribute]
         table._save_metadata(os.path.join(ds.path, table.metadata.checked_name + ".meta.json"))
 
 
@@ -402,7 +414,7 @@ class PathFinder:
 
     @property
     def config_path(self) -> Path:
-        """Config file. Used in `viz://chart` and `viz://explorer` ETL steps."""
+        """Config file. Used in `viz://chart` ETL steps."""
         return self.directory / (self.short_name + ".config.yml")
 
     @property
@@ -657,7 +669,7 @@ class PathFinder:
         dependency = self._get_attributes_from_step_name(step_name=dependency_step_name)
         if dependency["channel"] == "snapshot":
             dataset = Snapshot(f"{dependency['namespace']}/{dependency['version']}/{dependency['short_name']}")
-        elif (step_type == "viz") and (dependency["channel"] in ("chart", "explorer")):
+        elif (step_type == "viz") and (dependency["channel"] == "chart"):
             viz_path = (
                 paths.VIZ_DIR
                 / dependency["channel"]
@@ -671,7 +683,7 @@ class PathFinder:
             )
             dataset = catalog.Dataset(dataset_path)
 
-        return dataset  # ty: ignore[invalid-return-type]
+        return dataset  # ty: ignore[invalid-explicit-return]
 
     def load_snapshot(self, short_name: str | None = None, **kwargs) -> Snapshot:
         """Load snapshot dependency. short_name defaults to the current step's short_name."""
@@ -704,12 +716,11 @@ class PathFinder:
         short_name: str | None = None,
         namespace: str | None = None,
         version: str | int | None = None,
-        channel: Literal["chart", "explorer"] = "chart",
     ) -> ChartSet:
         cs = self.load_dependency(
             step_type="viz",
             short_name=short_name or self.short_name,
-            channel=channel,
+            channel="chart",
             namespace=namespace,
             version=version,
         )
@@ -886,69 +897,6 @@ class PathFinder:
         -----
         When `tb` is a list of tables, the parameters `indicator_names`, `dimensions`, `common_view_config`, and `choice_renames` can also be lists where each element corresponds to a table in `tb`. List lengths must match `tb` length. If these parameters are not lists, the same value is applied to all tables.
         """
-        return self._create_viz(
-            config=config,
-            short_name=short_name,
-            tb=tb,
-            indicator_names=indicator_names,
-            dimensions=dimensions,
-            common_view_config=common_view_config,
-            indicators_slug=indicators_slug,
-            indicator_as_dimension=indicator_as_dimension,
-            choice_renames=choice_renames,
-            catalog_path_full=catalog_path_full,
-            explorer=False,
-        )
-
-    def create_explorer(
-        self,
-        config: dict[str, Any],
-        short_name: str | None = None,
-        tb: list[Table] | Table | None = None,
-        indicator_names: Listable[list[str] | None] | str = None,
-        dimensions: Listable[list[str] | dict[str, list[str] | str] | None] = None,
-        common_view_config: Listable[dict[str, Any] | None] = None,
-        indicators_slug: str | None = None,
-        indicator_as_dimension: bool = False,
-        choice_renames: Listable[dict[str, dict[str, str] | Callable] | None] = None,
-        catalog_path_full: bool = False,
-    ) -> Explorer:
-        """Create an explorer with the given configuration and data.
-
-        Explorers are built on the chart model, so the parameters are those of `create_chart`
-        (see its docstring). The result is an `Explorer`, whose `.save()` upserts it to the
-        grapher DB as an explorer.
-        """
-        explorer = self._create_viz(
-            config=config,
-            short_name=short_name,
-            tb=tb,
-            indicator_names=indicator_names,
-            dimensions=dimensions,
-            common_view_config=common_view_config,
-            indicators_slug=indicators_slug,
-            indicator_as_dimension=indicator_as_dimension,
-            choice_renames=choice_renames,
-            catalog_path_full=catalog_path_full,
-            explorer=True,
-        )
-        assert isinstance(explorer, Explorer)
-        return explorer
-
-    def _create_viz(
-        self,
-        config: dict[str, Any],
-        short_name: str | None,
-        tb: list[Table] | Table | None,
-        indicator_names: Listable[list[str] | None] | str,
-        dimensions: Listable[list[str] | dict[str, list[str] | str] | None],
-        common_view_config: Listable[dict[str, Any] | None],
-        indicators_slug: str | None,
-        indicator_as_dimension: bool,
-        choice_renames: Listable[dict[str, dict[str, str] | Callable] | None],
-        catalog_path_full: bool,
-        explorer: bool,
-    ) -> Chart:
         return create_chart(
             config_yaml=config,
             dependencies=self.dependencies,
@@ -961,51 +909,7 @@ class PathFinder:
             indicator_as_dimension=indicator_as_dimension,
             choice_renames=choice_renames,
             catalog_path_full=catalog_path_full,
-            explorer=explorer,
         )
-
-    @deprecated.deprecated(
-        reason="We should slowly migrate to YAML-based explorers, and use `paths.create_explorer` instead."
-    )
-    def create_explorer_legacy(
-        self,
-        config: dict[str, Any],
-        df_graphers: pd.DataFrame,
-        df_columns: pd.DataFrame | None = None,
-        reset: bool = False,
-    ) -> ExplorerLegacy:
-        """NOTE: We should slowly migrate to YAML-based explorers, and use `paths.create_explorer` instead.
-
-        This function is used to create an Explorer object using the legacy configuration.
-
-        To use the new tools, first migrate the explorer to use the new MDIM-based configuration.
-
-        Param `reset` is False by default, because many explorers have manually set map brackets or fields like
-        pickerColumnSlugs. Ideally, everything should be set in ETL.
-        """
-        log.warning(
-            "This function is operative, but relies on legacy configuration. To use latest tools, consider migrating your explorer to use MDIM-based configuration."
-        )
-        # If the name of the explorer is specified in config, take that, otherwise use the step's short_name.
-        # NOTE: This is the expected name of the explorer tsv file.
-        if "name" in config:
-            explorer_name = config["name"]
-        else:
-            explorer_name = self.short_name
-        assert isinstance(explorer_name, str)
-
-        explorer_catalog_path = f"{self.namespace}/{self.version}/{self.short_name}#{explorer_name}"
-
-        explorer = create_explorer_legacy(
-            catalog_path=explorer_catalog_path,
-            config=config,
-            df_graphers=df_graphers,
-            explorer_name=explorer_name,
-            df_columns=df_columns,
-            reset=reset,
-        )
-
-        return explorer
 
     def export_fig(self, fig, filename: str, extensions: list[str], **kwargs) -> None:
         """Export a matplotlib figure to multiple formats.

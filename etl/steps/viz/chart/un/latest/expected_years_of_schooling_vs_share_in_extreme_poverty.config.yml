@@ -1,0 +1,29 @@
+chart_config_id: 0191b6c7-4f7e-7e83-b915-cdbc8f7956f3
+grapher_schema: "012"
+slug: expected-years-of-schooling-vs-share-in-extreme-poverty
+topic_tags:
+  - "Poverty"
+  - "Global Education"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      note: "Poverty data is expressed in [international-$](#dod:int_dollar_abbreviation) at 2021 prices. Depending on the country and year, it relates to income measured after taxes and benefits, or to consumption, [per capita](#dod:per-capita)."
+      title: "Expected years of schooling vs. share in extreme poverty"
+      xAxis:
+        scaleType: "log"
+        canChangeScaleType: true
+      minTime: "latest"
+      subtitle: "Expected years of schooling is the number of years a child of school entrance age can expect to receive if the current age-specific enrollment rates persist throughout the child’s years of schooling. Extreme poverty is defined as living below the [International Poverty Line](#dod:international-poverty-line) of $3 per day."
+      originUrl: "/global-education"
+      chartTypes:
+        - "ScatterPlot"
+      matchingEntitiesOnly: true
+    indicators:
+      y:
+        - catalogPath: "undp_hdr/undp_hdr_sex#eys__sex_total"
+          display:
+            name: "Expected years of schooling"
+      x: "world_bank_pip/poverty#headcount_ratio__ppp_version_2021__poverty_line_300__welfare_type_income_or_consumption__table_income_or_consumption_consolidated__survey_comparability_no_spells"
+      size: "population/historical#population_historical"
+      color: "regions/regions#owid_region"

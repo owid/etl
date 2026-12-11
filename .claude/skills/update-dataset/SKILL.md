@@ -52,7 +52,7 @@ Assumptions:
 - [ ] Surface new indicators: check meadow + garden diffs (and snapshot columns when meadow hardcodes a column subset) for new-version columns absent from the old; warn user + PR body, flag new-but-dropped columns, route rename pairs to the step-7 mapping
 - [ ] Review `sanity_checks` output (enable log flag, re-run, scan log, revert flag) — if none found and the garden step does non-trivial logic, recommend adding them; if present but missing value bounds (positive / [0,1] / [0,100] per indicator type), suggest those too (see 5b-bis)
 - [ ] Country harmonization audit: validate `.countries.json` against canonical regions (flag provider regions not yet in the regions dataset → `/add-provider-regions`), audit `.excluded_countries.json`, scan garden log for missing/unused/unknown warnings
-- [ ] Region-provider drift: if this dataset's aggregates are in `regions.yml` (`defined_by: <provider>`), check whether the new version changed the provider's region set or country membership; if so, update `regions.yml` and re-propagate via `/add-provider-regions`
+- [ ] Region-provider drift: if this dataset's producer has sets in `regions.yml` (`defined_by: <provider>`, membership sets included), check whether the new version, or the reference page a set's `# NOTE:` names, changed the provider's region set or country membership; if so, update `regions.yml` and re-propagate via `/add-provider-regions`
 - [ ] Grapher step: run + verify (skip diffs), or explicitly mark N/A
 - [ ] Re-evaluate each catalogued `# NOTE:` / `# TODO:` against fresh data; delete resolved workarounds + comments together, or record status in PR body
 - [ ] Run `/check-metadata-typos` and `/check-metadata-style` on the new steps (see 6b)
@@ -464,7 +464,8 @@ For the **long-format with dimensions** sub-case specifically (e.g. one row per 
 5d) Region-provider drift — if this dataset *defines* OWID regions, propagate the change
    The harmonization audit (5c-3) catches providers **not yet** in `regions.yml`. This check is the counterpart: a provider whose aggregates are **already** in `regions.yml` can change its regions on a version bump (new/removed/renamed regions, or shifted country membership), and `regions.yml` won't update itself.
 
-   - **Does this dataset own regions?** `grep "defined_by: <provider>" etl/steps/data/garden/regions/2023-01-01/regions.yml` (e.g. `ilo_1`/`ilo_2`, `maddison`, `wid`, `wb`, `who`). No matches ⇒ skip this step.
+   - **Does this dataset own regions?** `grep "defined_by: <provider>" etl/steps/data/garden/regions/2023-01-01/regions.yml` (e.g. `ilo_1`/`ilo_2`, `maddison`, `wid`, `wb`, `who`), matching every set of the producer, not just the one named after the dataset: membership sets such as `oecd_members`, `oecd_dac` and `oecd_oda` belong to any OECD dataset. No matches ⇒ skip this step.
+   - **Sets defined by a reference page** (a members page or an official list, rather than the dataset) get their own check: the set's section header in `regions.yml` names that page, and its `# NOTE:` says what to re-check at an update and against which dataset. Follow it, and diff the page's current list against the members the same way.
    - **Re-extract** the provider's region→country mapping from the **new** version — from the same source the regions were originally derived from (a `region`/`subregion` column, region entities, or a table-of-contents tier; see `/add-provider-regions` Step 1) — and **diff it against `regions.yml`** (`defined_by: <provider>` members), set-equality per region, plus new/removed/renamed regions. If the new version no longer carries the composition, the provider's section in the [world-region-map-definitions](https://ourworldindata.org/world-region-map-definitions) article links to the defining source — use it to re-derive the provider's **existing** regions (regions newly introduced by this update won't be documented there yet — get those from the source or ask the user).
    - **If it drifted:** **stop and decide with the user** (composition changes move every region-aggregated value downstream), then update `regions.yml` and re-propagate via **`/add-provider-regions`** — rebuild garden regions, refresh the `{provider}_region` grapher indicators + metadata, regenerate owid-grapher `regions.data.ts` (`runRegionsUpdater`), and update the article section.
    - **If unchanged:** note it and move on.
@@ -705,15 +706,12 @@ For the **long-format with dimensions** sub-case specifically (e.g. one row per 
      .venv/bin/etl chart-pull --dataset <namespace>/<short_name> --env <production env file> --apply
      ```
      Read production (`--env` with a production env file, or `ENV_FILE_PROD`): without it the command falls back to `staging-site-master`, which can lag production by hours. Fold whatever it pulls into this PR, and list it per chart in the PR description. Judge every field it reports as replacing an ETL value, as the skill describes. After the chart steps are pushed to staging, re-run it with `--env <branch>` (no `--apply`): every chart must report `in sync`. A `stale variable pins` finding means the admin layer still names the old variable ids. The YAML already points at the new ones, so clear the pinned fields in the branch's staging admin, as the skill describes.
-   - **The auto-upgrader only remaps grapher charts — NOT ETL-defined explorers or MDims.** Explorers (`viz://explorer/...`) and multidims (`viz://chart/...`) reference indicators by catalog path and are rebuilt by running their **viz steps**, which the indicator-upgrader never touches. If the dataset has any (check the DAG: `rg "viz://(explorer|chart)/.*/<short_name>" dag/ -g "*.yml"`), they'll still point at the **old** variables on staging until you re-run them:
+   - **The auto-upgrader only remaps grapher charts — NOT ETL-defined MDims.** Multidims (`viz://chart/...`) reference indicators by catalog path and are rebuilt by running their **viz steps**, which the indicator-upgrader never touches. If the dataset has any (check the DAG: `rg "viz://chart/.*/<short_name>" dag/ -g "*.yml"`), they'll still point at the **old** variables on staging until you re-run them:
      ```bash
-     STAGING=<branch> .venv/bin/etlr viz://explorer/<ns>/latest/<short> viz://chart/<ns>/latest/<short> ... --grapher
+     STAGING=<branch> .venv/bin/etlr viz://chart/<ns>/latest/<short> ... --grapher
      ```
-     Verify none still reference the old version (both queries should return empty):
+     Verify none still reference the old version (the query should return empty):
      ```bash
-     # explorers
-     mysql -h "staging-site-<branch>" -u owid -P 3306 -D owid -e "SELECT DISTINCT ev.explorerSlug FROM explorer_variables ev JOIN variables v ON ev.variableId=v.id WHERE v.catalogPath LIKE '%<ns>/<old_version>%'"
-     # mdims
      mysql -h "staging-site-<branch>" -u owid -P 3306 -D owid -e "SELECT DISTINCT mdp.slug FROM multi_dim_x_chart_configs mx JOIN variables v ON mx.variableId=v.id JOIN multi_dim_data_pages mdp ON mdp.id=mx.multiDimId WHERE v.catalogPath LIKE '%<ns>/<old_version>%'"
      ```
    - **Also verify narrative charts.** Narrative-chart configs can pin a `variableId` in their own patch (not inherited from the parent chart), and that id can date from a version *older* than the one this update started from — left stale by a previous cycle. The auto-upgrader only carries `old_version → new_version` mappings, so it can never remap those, and the `chart_dimensions` count above can't catch them either: narrative-chart variable ids live only inside `chart_configs`. The upgrader **warns** about this case ("was NOT remapped: it pins indicators from a version of the upgraded dataset that the mapping does not cover") — watch its output for that warning. But the upgrader only visits narrative charts whose **parent chart was affected** by the mapping; a stale narrative chart whose parent no longer uses any mapped indicator is never visited and stays silent. So always run this catch-all scan over all narrative-chart configs:
@@ -969,7 +967,7 @@ For the **long-format with dimensions** sub-case specifically (e.g. one row per 
    - **This post is optional.** Suggest it to the user; don't draft it unasked. First run the prior-coverage check of `/owid-staff:draft-data-update-post` (its step 2), which looks at what OWID has already published about this data. When the last announcement or data insight is less than six months old, don't suggest the post: say so in one line with the date it becomes eligible, and record the prior post(s) and that date under `announcement:` in `update-context.yml`.
    - Otherwise, ask once, with a yes/no question (`AskUserQuestion`), whether to draft a /latest post, with one line on what it is: a short post for OWID readers on [https://ourworldindata.org/latest](https://ourworldindata.org/latest), separate from the internal Slack post of step 9. When the user says no, or doesn't answer, record `decision: skipped (user)` under `announcement:` and move on. A skipped or ruled-out post is a finished item, not an open one: leave it out of the PR's open items and the closing report.
    - When the user says yes, run the skill in **Mode A**, with `workbench/<short_name>/update-context.yml` and `workbench/<short_name>/slack-announcement.md` as input. That skill is the canonical owner of the CMS format, the house style, the CTA link rules, the Google Doc creation and styling, and the handoff wording. Do not duplicate any of it here.
-   - The skill drafts **two versions** for the user to choose between, saves the chosen one to `workbench/<short_name>/data-update.md`, and only then creates the Google Doc. Don't create the Doc yourself, and don't shortcut the sign-off: the Drive API can't edit or delete a Doc once created. Later fixes to the text go in place through the Google Docs connector when it is available.
+   - The skill drafts **two versions** for the user to choose between, saves the chosen one to `workbench/<short_name>/data-update.md`, and only then creates the Google Doc. Don't create the Doc yourself, and don't shortcut the sign-off: the Doc's text can be fixed later with the Google Docs connector, but the Doc itself can't be trashed from the shared `/Data updates` drive.
    - If the skill reports a missing fact, gather it (snapshot `.dvc`, garden `.meta.yml`, `url_main`), **persist it back** to `update-context.yml`, and re-run rather than inventing a value.
    - **Do not put the post in the PR at all** — no embed and no pointer. Like the Slack draft, it stays in `workbench/`.
 
@@ -1235,7 +1233,7 @@ Tell the user something like: "Final QA: please review **[Anomalist](http://<con
 
 These pages need a fresh staging build, so they're only meaningful after the PR's grapher upload to staging has completed and the staging server has rebuilt. Metadata Diff is the one that *tells* you when the server is behind — a 🚧 banner naming each stale dataset and the `etlr grapher://grapher/<dataset> --grapher` that fixes it. Read that banner before trusting any count: a stale dataset reports its diffs backwards, showing its older text as this branch's change.
 
-**The 5 most-viewed data pages — a human read, not a check you run.** Most readers meet this dataset through a handful of pages, so those few deserve a person's full attention before the update ships. Find the 5 published charts using the new indicators with the most views over the past year. Run it against the branch's staging DB after the indicator upgrade, so the charts already point at the new version. Escape literal underscores in the path as `\_`, as in step 7. "Published" means the live `isPublished` flag in the config: `charts.publishedAt` is the first-publish date and stays set after a chart is unpublished. Use Python rather than `make query` here, because Make would swallow the `$` in `'$.isPublished'`:
+**The 5 most-viewed data pages — a human read, not a check you run.** Most readers meet this dataset through a handful of pages, so those few deserve a person's full attention before the update ships. Find the 5 published charts using the new indicators with the most views over the past year. Run it against the branch's staging DB after the indicator upgrade, so the charts already point at the new version. Escape literal underscores in the path as `\_`, as in step 7. "Published" means the `charts.published` column: `charts.publishedAt` is the first-publish date and stays set after a chart is unpublished. Run:
 
 ```bash
 STAGING=<branch> .venv/bin/python - <<'EOF'
@@ -1252,7 +1250,7 @@ df = OWIDEnv.from_staging("<branch>").read_sql(
       ON ap.url = CONCAT('https://ourworldindata.org/grapher/', cc.slug)
       AND ap.day = (SELECT MAX(day) FROM analytics_pageviews)
     WHERE v.catalogPath LIKE %(path)s
-      AND cc.config->>'$.isPublished' = 'true'
+      AND c.published
     ORDER BY views_365d DESC
     LIMIT 5
     """,

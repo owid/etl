@@ -37,27 +37,35 @@ dimensions:
       - slug: safely_managed
         name: Safely managed sanitation
         description: The highest level of service. Improved facilities not shared with other households, where excreta are safely disposed of on site or removed and treated elsewhere.
+        group: Individual levels
       - slug: basic
         name: Basic sanitation
         description: Improved facilities not shared with other households, but not safely managed.
+        group: Individual levels
       - slug: limited
         name: Limited sanitation
         description: Improved facilities shared between two or more households.
+        group: Individual levels
       - slug: unimproved
         name: Unimproved sanitation
         description: Pit latrines without a slab or platform, hanging latrines, or bucket latrines.
+        group: Individual levels
       - slug: open_defecation
         name: Open defecation
         description: The lowest level. Disposal of human feces in fields, forests, bushes, open bodies of water, beaches, or other open spaces.
+        group: Individual levels
       - slug: at_least_basic
         name: Safely managed or basic (at least basic)
         description: Improved facilities not shared with other households.
+        group: Aggregates
       - slug: improved
         name: Improved (at least limited)
         description: Safely managed, basic, or limited service. Facilities designed to separate excreta from human contact, whether or not they are shared.
+        group: Aggregates
       - slug: comparison
         name: Comparison across levels
         description: All five levels of the ladder, from safely managed to open defecation, stacked.
+        group: Comparison
     presentation:
       type: dropdown
   - slug: residence

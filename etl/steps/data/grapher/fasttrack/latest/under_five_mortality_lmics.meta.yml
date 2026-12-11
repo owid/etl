@@ -4,7 +4,7 @@ dataset:
   licenses:
     - {}
   owners:
-    - Saloni Dattani  # fasttrack
+    - Fiona Spooner
 tables:
   under_five_mortality_lmics:
     variables:

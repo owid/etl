@@ -1,4 +1,4 @@
-"""Tests for the `migrate-explorer-to-chart` skill's `gdoc_suggestions.py`.
+"""Tests for the `map-explorer-to-mdim` skill's `gdoc_suggestions.py`.
 
 Nothing under `.claude/` is collected by any other test, so a link the script silently fails to
 swap only shows up when someone notices an old explorer link left in a published article.
@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-SCRIPT = Path(__file__).resolve().parents[1] / ".claude/skills/migrate-explorer-to-chart/scripts/gdoc_suggestions.py"
+SCRIPT = Path(__file__).resolve().parents[1] / ".claude/skills/map-explorer-to-mdim/scripts/gdoc_suggestions.py"
 
 OLD = "https://ourworldindata.org/explorers/democracy?Dataset=V-Dem&Metric=%C2%ADElectoral+democracy"
 NEW = "https://ourworldindata.org/grapher/democracy?dataset=vdem&metric=electoral_democracy"

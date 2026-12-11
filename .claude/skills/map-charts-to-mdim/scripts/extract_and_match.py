@@ -139,9 +139,9 @@ JOIN chart_configs cc ON cc.id = c.configId
 # `charts.publishedAt` records the *first* publish and stays set after an unpublish — 308
 # production charts are unpublished with the timestamp still on them. Selecting on it would
 # put charts an editor has already retired into the migration CSV, and applying that CSV
-# would make their dead URLs resolve again. The live state is `isPublished` in the config,
+# would make their dead URLs resolve again. The live state is `charts.published`,
 # the same test `preflight.py:unpublished_sources` uses.
-LIVE_PUBLISHED = "COALESCE(cc.config->>'$.isPublished', 'false') = 'true'"
+LIVE_PUBLISHED = "c.published = 1"
 
 
 def resolve_charts(args) -> tuple[list[dict], dict]:

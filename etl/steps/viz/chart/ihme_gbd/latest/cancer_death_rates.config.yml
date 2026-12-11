@@ -30,7 +30,6 @@ views:
       hasMapTab: true
       originUrl: "/cancer"
       variantName: "IHME, age-standardized, estimated"
-      internalNotes: ""
       selectedEntityNames:
         - "World"
         - "United States"

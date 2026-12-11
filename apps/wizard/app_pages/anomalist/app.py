@@ -466,7 +466,7 @@ def _change_chart_selection(df, key_table, key_selection):
     st.session_state[key_selection] = df.iloc[rows]["entity_name"].tolist()
 
 
-def _score_table(df: pd.DataFrame) -> "pd.io.formats.style.Styler":  # ty: ignore[invalid-return-type]
+def _score_table(df: pd.DataFrame) -> "pd.io.formats.style.Styler":  # ty: ignore[invalid-explicit-return]
     """Return a table of scores and other useful columns for a given indicator. Return styled dataframe."""
     # Filter df_all for the indicator and anomaly type currently displayed.
     df_show = df.copy()

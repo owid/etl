@@ -5,6 +5,8 @@ dataset:
   licenses:
     - name: Open access
       url: https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0065514
+  owners:
+    - Fiona Spooner
 tables:
   baxter_2013_gbd_adult_coverage:
     variables:

@@ -3,6 +3,9 @@ dataset:
   description: ''
   licenses:
     - {}
+  owners:
+    - Hannah Ritchie
+    - Fiona Spooner
 tables:
   deforestation_trade_singh:
     variables:

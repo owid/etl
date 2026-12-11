@@ -1,0 +1,43 @@
+chart_config_id: 0191b6c7-5976-7c33-ac67-194c61b76f14
+grapher_schema: "012"
+slug: homelessness-rate-flow-count
+topic_tags:
+  - Homelessness
+dimensions: []
+views:
+  - dimensions: {}
+    indicators:
+      y:
+        - catalogPath: "homelessness#flow_1"
+          display:
+            name: "Living in the streets or public spaces"
+            shortUnit: ""
+        - catalogPath: "homelessness#flow_2_3"
+          display:
+            name: "Staying in temporary accommodation or shelters"
+    config:
+      title: "Homelessness rate"
+      subtitle: "Population reported as experiencing homelessness over the course of the year per 100,000 people. The data is collected by counting the people who at any point lived on the street or stayed in a shelter. Countries use different definitions and data collection methods, which are harmonized to the extent possible."
+      originUrl: "/homelessness"
+      chartTypes:
+        - "StackedDiscreteBar"
+      variantName: "Annual count"
+      hideTimeline: true
+      addCountryMode: "disabled"
+      baseColorScheme: "OwidCategoricalD"
+      relatedQuestions:
+        - url: "https://ourworldindata.org/grapher/homelessness-rate-point-in-time-count"
+          text: "Other countries collect homelessness figures at a single point during the year."
+      hideRelativeToggle: false
+      hideTotalValueLabel: true
+      selectedEntityNames:
+        - "Turkey"
+        - "Lithuania"
+        - "Latvia"
+        - "Israel"
+        - "Cyprus"
+        - "Chile"
+        - "Austria"
+        - "Slovenia"
+        - "Hungary"
+        - "Romania"

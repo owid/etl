@@ -47,6 +47,8 @@ log = get_logger()
 
 QUALITY_REPORT_FILENAME = "jsonld_quality_report.json"
 SITEMAP_FILENAME = "sitemap.xml"
+# One object per dataset with a page, for the grapher bake to link to them: its namespace, short name and version.
+DATASET_PAGES_FILENAME = "dataset_pages.json"
 
 _VERSION_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
@@ -110,7 +112,7 @@ def build_catalog_page_artifacts(
     published_build_checksum: Callable[[str], str | None] | None = None,
     steps_dir: Path | None = None,
 ) -> JsonLdBuildResult:
-    """Generate the page files of every opted-in dataset, plus sitemap and JSON-LD quality report, locally.
+    """Generate the page files of every opted-in dataset, plus sitemap, dataset page list and JSON-LD quality report, locally.
 
     The datasets are read from ``catalog_dir``, and the files are written into ``output_dir``, laid out as they
     are published: a stable, version-agnostic short-key tree (``output_dir / "<namespace>" / "<dataset>" / ...``),
@@ -292,6 +294,11 @@ def build_catalog_page_artifacts(
     if not dry_run:
         output_dir.mkdir(parents=True, exist_ok=True)
         (output_dir / SITEMAP_FILENAME).write_text(sitemap_xml(sitemap_entries))
+        dataset_pages = [
+            {"namespace": entry.namespace, "short_name": entry.dataset, "version": entry.version}
+            for entry in sorted(result.page_entries, key=lambda entry: entry.short_key)
+        ]
+        (output_dir / DATASET_PAGES_FILENAME).write_text(json.dumps(dataset_pages, indent=2) + "\n")
         (output_dir / QUALITY_REPORT_FILENAME).write_text(json.dumps(quality_report(result), indent=2) + "\n")
 
     return result

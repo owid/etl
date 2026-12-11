@@ -165,10 +165,29 @@ steps:
       - snapshot://cedlas/2025-04-01/sedlac_inequality.xlsx
 
   # OECD Affordable Housing Database - Homelessness
-  data://grapher/oecd/2024-04-30/affordable_housing_database:
-    - data://garden/oecd/2024-04-30/affordable_housing_database:
-      - data://meadow/oecd/2024-04-30/affordable_housing_database:
-        - snapshot://oecd/2024-04-30/affordable_housing_database_homelessness.xlsx
+  data://grapher/oecd/2026-11-24/homelessness:
+    - data://garden/oecd/2026-11-24/homelessness:
+      - data://meadow/oecd/2026-11-24/homelessness:
+        - snapshot://oecd/2026-11-24/affordable_housing_database_homelessness.xlsx
+        - snapshot://oecd/2026-11-24/affordable_housing_database_strategies.pdf
+  #
+  # Reported number of people experiencing homelessness, comparable over time — chart authored in ETL.
+  #
+  viz://chart/oecd/latest/reported_number_of_people_experiencing_homelessness:
+    - data://grapher/oecd/2026-11-24/homelessness
+  #
+  # Homelessness rates, and share of women and men — charts authored in ETL.
+  #
+  viz://chart/oecd/latest/homelessness_rate_point_in_time_count:
+    - data://grapher/oecd/2026-11-24/homelessness
+  viz://chart/oecd/latest/homelessness_rate_flow_count:
+    - data://grapher/oecd/2026-11-24/homelessness
+  viz://chart/oecd/latest/share_of_women_homeless_point_in_time_count:
+    - data://grapher/oecd/2026-11-24/homelessness
+  viz://chart/oecd/latest/share_of_women_homeless_flow_count:
+    - data://grapher/oecd/2026-11-24/homelessness
+  viz://chart/oecd/latest/homelessness_by_gender_point_in_time_count:
+    - data://grapher/oecd/2026-11-24/homelessness
 
   # Institute of Global Homelessness - Better Data Project
   data://grapher/igh/2024-07-05/better_data_homelessness:

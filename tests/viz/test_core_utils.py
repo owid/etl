@@ -12,7 +12,6 @@ import pytest
 from etl.viz.chart.core.utils import create_chart_from_config, normalize_metadata_annotations, process_views
 from etl.viz.chart.model.core import Chart
 from etl.viz.chart.model.view import CommonView, View
-from etl.viz.explorer import Explorer
 
 
 def create_test_config():
@@ -44,15 +43,6 @@ def create_test_config_with_common_views():
     config["definitions"]["common_views"] = [
         {"dimensions": {"country": "usa"}, "config": {"chartTypes": ["LineChart"], "hasMapTab": True}}
     ]
-    return config
-
-
-def create_test_explorer_config():
-    """Create a basic test configuration for explorers."""
-    config = create_test_config()
-    # Explorers reject `grapher_schema`: the legacy TSV path has no `grapherConfigSchema`.
-    config.pop("grapher_schema")
-    config["config"] = {"hasMapTab": True, "chartTypes": ["LineChart"]}
     return config
 
 
@@ -128,22 +118,6 @@ class TestProcessViews:
             # Currently this just passes, but test ensures no errors
             view1.expand_paths.assert_called_once()
 
-    def test_process_views_with_explorer(self):
-        """Test process_views works with Explorer objects too."""
-        explorer = Mock(spec=Explorer)
-        view1 = Mock(spec=View)
-        explorer.views = [view1]
-        explorer.definitions = None
-
-        dependencies = {"test#indicator1"}
-
-        with patch("etl.viz.chart.core.utils.get_tables_by_name_mapping") as mock_mapping:
-            mock_mapping.return_value = {"table": ["test/latest/data#table"]}
-
-            process_views(explorer, dependencies)
-
-            view1.expand_paths.assert_called_once()
-
 
 class TestCreateChartFromConfig:
     """Test suite for create_chart_from_config function."""
@@ -155,7 +129,7 @@ class TestCreateChartFromConfig:
         catalog_path = "test/latest/data#table"
 
         with patch("etl.viz.chart.core.utils.process_views") as mock_process:
-            chart = create_chart_from_config(config, dependencies, catalog_path, explorer=False)
+            chart = create_chart_from_config(config, dependencies, catalog_path)
 
             # Verify it returns a Chart
             assert isinstance(chart, Chart)
@@ -164,24 +138,6 @@ class TestCreateChartFromConfig:
 
             # Verify process_views was called
             mock_process.assert_called_once_with(chart, dependencies=dependencies)
-
-    def test_create_explorer_from_config(self):
-        """Test explorer creation from config."""
-        config = create_test_explorer_config()
-        dependencies = {"test#indicator1", "test#indicator2"}
-        catalog_path = "test/latest/data#table"
-
-        with patch("etl.viz.chart.core.utils.process_views") as mock_process:
-            with patch.object(Explorer, "validate_schema"):
-                explorer = create_chart_from_config(config, dependencies, catalog_path, explorer=True)
-
-                # Verify it returns an Explorer
-                assert isinstance(explorer, Explorer)
-                assert explorer.catalog_path == catalog_path
-                assert explorer.title == {"title": "Test Chart", "title_variant": "Test Chart Variant"}
-
-                # Verify process_views was called
-                mock_process.assert_called_once_with(explorer, dependencies=dependencies)
 
     def test_create_chart_with_validation_disabled(self):
         """Test chart creation with schema validation disabled."""
@@ -232,46 +188,6 @@ class TestCreateChartFromConfig:
                 expected_config = {"title": {"title": "Test"}, "catalog_path": catalog_path}
                 mock_from_dict.assert_called_once_with(expected_config)
 
-    def test_create_explorer_config_merging(self):
-        """Test that catalog_path is properly merged into config for Explorer."""
-        config = {"title": {"title": "Test"}}
-        dependencies = set()
-        catalog_path = "test/path#table"
-
-        with (
-            patch("etl.viz.chart.core.utils.process_views"),
-            patch("etl.viz.chart.core.utils.normalize_metadata_annotations"),
-        ):
-            with patch.object(Explorer, "from_dict") as mock_from_dict:
-                mock_from_dict.return_value = Mock(spec=Explorer)
-
-                create_chart_from_config(config, dependencies, catalog_path, explorer=True, validate_schema=False)
-
-                # Verify from_dict was called with merged config
-                expected_config = {"title": {"title": "Test"}, "catalog_path": catalog_path}
-                mock_from_dict.assert_called_once_with(expected_config)
-
-    def test_overload_return_types(self):
-        """Test that overloaded functions have correct return type hints."""
-        # This is more of a static type checking test, but we can verify runtime behavior
-        chart_config = create_test_config()
-        explorer_config = create_test_explorer_config()
-        dependencies = set()
-        catalog_path = "test/path#table"
-
-        with patch("etl.viz.chart.core.utils.process_views"):
-            # Test Chart return type
-            chart = create_chart_from_config(
-                chart_config, dependencies, catalog_path, explorer=False, validate_schema=False
-            )
-            assert isinstance(chart, Chart)
-
-            # Test Explorer return type
-            explorer = create_chart_from_config(
-                explorer_config, dependencies, catalog_path, explorer=True, validate_schema=False
-            )
-            assert isinstance(explorer, Explorer)
-
 
 class TestIntegration:
     """Integration tests that test the full pipeline."""
@@ -295,27 +211,6 @@ class TestIntegration:
 
                 # Verify process_views was called
                 mock_process.assert_called_once_with(chart, dependencies=dependencies)
-
-    def test_full_pipeline_explorer(self):
-        """Test complete explorer creation and processing pipeline."""
-        config = create_test_explorer_config()
-        dependencies = {"test#indicator1", "test#indicator2"}
-        catalog_path = "test/latest/data#table"
-
-        with patch("etl.viz.chart.core.utils.process_views") as mock_process:
-            with patch.object(Explorer, "validate_schema"):
-                explorer = create_chart_from_config(
-                    config, dependencies, catalog_path, explorer=True, validate_schema=True
-                )
-
-                # Verify explorer was created with proper structure
-                assert isinstance(explorer, Explorer)
-                assert len(explorer.views) == 2
-                assert len(explorer.dimensions) == 1
-                assert explorer.catalog_path == catalog_path
-
-                # Verify process_views was called
-                mock_process.assert_called_once_with(explorer, dependencies=dependencies)
 
 
 class TestNormalizeMetadataAnnotations:

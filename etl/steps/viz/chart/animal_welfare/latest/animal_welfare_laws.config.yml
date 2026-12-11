@@ -1,0 +1,116 @@
+grapher_schema: "012"
+
+title:
+  title: Animal welfare laws
+  title_variant: ""
+slug: animal-welfare-laws
+presentation:
+  page_type: data-explorer
+  explorer_subtitle: Explore animal welfare laws across the world.
+topic_tags:
+  - Animal Welfare
+default_selection:
+  - World
+  - United States
+  - China
+  - India
+  - Brazil
+  - United Kingdom
+  - Spain
+default_dimensions:
+  policy: chick_culling
+
+definitions:
+  common_views:
+    - config:
+        originUrl: https://ourworldindata.org/animal-welfare
+        entityType: country
+        hasMapTab: true
+
+dimensions:
+  - slug: policy
+    name: Policy
+    presentation:
+      type: dropdown
+    choices:
+      - slug: bullfighting
+        name: Bullfighting
+      - slug: chick_culling
+        name: Chick culling
+      - slug: fur_farming
+        name: Fur farming
+      - slug: fur_trading
+        name: Fur trading
+
+views:
+  - dimensions:
+      policy: fur_farming
+    indicators:
+      y:
+        - catalogPath: fur_laws#fur_farming_status
+    config:
+      title: Which countries have banned fur farming?
+      subtitle: Fur farming is the breeding and raising of animals like minks and foxes for their fur, mainly to be used in clothing.
+      chartTypes: []
+      # NOTE: The map colors come from the indicator, which gives each status-year value (e.g. "Banned (2005)") the
+      # color of its status.
+  - dimensions:
+      policy: fur_trading
+    indicators:
+      y:
+        - catalogPath: fur_laws#fur_trading_status
+    config:
+      title: Which countries have banned fur trading?
+      subtitle: Fur trading is the buying and selling of animal fur, mainly to be used in clothing.
+      chartTypes: []
+      map:
+        colorScale:
+          baseColorScheme: OwidCategoricalC
+          binningStrategy: manual
+          customCategoryColors:
+            Banned: "#759AC8"
+            Not banned: "#AE2E3F"
+            Partially banned: "#A46F49"
+  - dimensions:
+      policy: bullfighting
+    indicators:
+      y:
+        - catalogPath: bullfighting_laws#status
+    config:
+      title: Which countries have banned bullfighting?
+      subtitle: Bullfighting is a physical contest that involves a bullfighter attempting to subdue, immobilize, or kill a bull.
+      note: Countries where bullfighting is not banned may have sub-national bans. Partially banned means that the bull cannot be severely injured or killed during the event.
+      chartTypes: []
+      tab: map
+      map:
+        hideTimeline: true
+        # The step expands these colors into one entry per status-year value found in the data (e.g. "Banned (2015)").
+        colorScale:
+          baseColorScheme: OwidCategoricalC
+          binningStrategy: manual
+          customCategoryColors:
+            Banned: "#759AC8"
+            Banned but not yet in effect: "#058580"
+            Not banned: "#AE2E3F"
+            Partially banned: "#A46F49"
+  - dimensions:
+      policy: chick_culling
+    indicators:
+      y:
+        - catalogPath: chick_culling_laws#status
+    config:
+      title: Which countries have banned chick culling?
+      subtitle: Chick culling is the routine killing of newly hatched male chicks, which cannot lay eggs and are of no commercial value to the egg industry.
+      # Same footnote as in the chart on chick culling.
+      note: In Switzerland grinding is banned but gassing is still allowed. Belgium has only regional measures.
+      chartTypes: []
+      map:
+        # The step expands these colors into one entry per status-year value found in the data (e.g. "Banned (2023)").
+        colorScale:
+          baseColorScheme: OwidCategoricalC
+          binningStrategy: manual
+          customCategoryColors:
+            Banned: "#759AC8"
+            Banned but not yet in effect: "#058580"
+            Not banned: "#AE2E3F"
+            Partially banned: "#A46F49"

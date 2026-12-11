@@ -29,7 +29,6 @@ views:
       hasMapTab: true
       originUrl: "/causes-of-death"
       variantName: "WHO Mortality Database, age-standardized, reported"
-      internalNotes: ""
       selectedEntityNames:
         - "United States"
         - "Russia"

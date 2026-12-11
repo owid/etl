@@ -29,7 +29,7 @@ nav = [
             { "New data" = "guides/data-work/add-data.md" },
             { "Updating data" = "guides/data-work/update-data.md" },
             { "Update charts" = "guides/data-work/update-charts.md" },
-            { "MDIMs and Explorers" = "guides/data-work/mdims.md" },
+            { "MDIMs" = "guides/data-work/mdims.md" },
             { "Redirect to MDIMs" = "guides/data-work/redirect-to-mdims.md" },
             { "Export data" = "guides/data-work/export-data.md" },
             { "Publish indicator metadata" = "guides/data-work/create-gsheet.md" },
@@ -62,9 +62,6 @@ nav = [
             { "Types in Tables" = "guides/types-tables.md" },
             { "OpenAI API" = "guides/openai.md" },
             { "Google API" = "guides/configure-google-api.md" },
-        ] },
-        { "Analytics" = [
-            { "GA Events" = "guides/analytics-events.md" },
         ] },
 
     ] },

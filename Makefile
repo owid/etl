@@ -51,7 +51,6 @@ docs.pre: .venv
 	@.venv/bin/python -m docs.ignore.pre-build.bake_search_api
 	@.venv/bin/python -m docs.ignore.pre-build.bake_chart_api
 	@.venv/bin/python -m docs.ignore.pre-build.bake_semantic_search_api
-	@.venv/bin/python docs/ignore/pre-build/generate_analytics_docs.py
 
 docs.llms: .venv
 	@echo '==> Generating llms.txt'
@@ -113,7 +112,7 @@ test: check-formatting check-linting check-typing unittest version-tracker
 
 check-typing: .venv
 	@echo '==> Checking types'
-	.venv/bin/ty check $(SRC) --exclude "etl/steps/**" --exclude "snapshots/**" --python .venv
+	.venv/bin/ty check $(SRC) --exclude "etl/steps/data/*/**" --exclude "etl/steps/export/**" --exclude "etl/steps/viz/**" --exclude "snapshots/**" --python .venv
 
 test-integration: .venv
 	@echo '==> Running integration tests'

@@ -759,6 +759,7 @@ class UnstableNumberOfPoultryBirdsInEurope(DataAnomaly):
         2021,
         2022,
         2023,
+        2024,
     ]
     # Countries affected by the anomaly.
     affected_countries = [
@@ -781,6 +782,13 @@ class UnstableNumberOfPoultryBirdsInEurope(DataAnomaly):
             & (tb["element_code"].isin(self.affected_element_codes))
             & (tb["year"].isin([2023]))
         ].empty
+        # Check that the affected years are exactly those when Germany, Spain or Italy lack data on chickens.
+        # NOTE: If this fails after an update, a year has been added or fixed by FAOSTAT: update affected_years.
+        chickens = tb[(tb["item_code"] == "00001057") & (tb["element_code"] == "005112") & (tb["value"].notnull())]
+        years_missing = set()
+        for country in ["Germany", "Spain", "Italy"]:
+            years_missing |= set(chickens["year"]) - set(chickens[chickens["country"] == country]["year"])
+        assert years_missing == set(self.affected_years), f"Years with missing data: {sorted(years_missing)}."
 
     def inspect(self, tb):
         log.info(

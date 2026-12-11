@@ -11,7 +11,7 @@ tables:
         short_unit: kgCO₂e
         display:
           name: Carbon opportunity costs per kilogram of food
-        description: |-
+        description_short: |-
           The Carbon Opportunity Cost (COC) of each crop is equal to the amount of carbon lost from native vegetation and soils in order to produce a given food product. If food products were not produced on a given plot of land, this land could be used to restore native vegetation and sequester carbon.
     dimensions:
       - name: year

@@ -7,6 +7,9 @@ dataset:
   licenses:
     - name: CC BY 4.0
       url: https://link.springer.com/article/10.1186/s12888-018-1696-9#rightslink
+  owners:
+    - Hannah Ritchie
+    - Fiona Spooner
 tables:
   tomitaka_2018:
     variables:

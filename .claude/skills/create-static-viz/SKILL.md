@@ -49,6 +49,7 @@ say-so — same rule as `/owid-staff:create-figma-chart`.
 > | The sketch marker — page `… [sketch]`, frame `<slug>--sketch`; no sketch carries the bare website slug | that skill | this skill reports it |
 > | Finalize mode as the re-entry point once a sketch has its `viz://static` step | that skill | this skill's Sketch mode, §8 (its own finalize hands off to it) |
 > | The finalize split for a sketch with no step: both halves, the ETL steps only, or the Figma checks only, asked by whichever skill the finalize starts in | the Figma-checks-only rules: that skill (`SKETCH-AND-FINALIZE.md` F1); the ETL half: this skill ([reference/SKETCHING.md](reference/SKETCHING.md) §7) | both |
+> | The desktop + mobile pair as the default, offered once more when desktop-only, and the outcome reported | that skill (`reference/MOBILE-VERSION.md`) | both; this skill draws the mobile layout |
 >
 > The asymmetry worth remembering: **this skill owns the data, the geometry and the proportions; that
 > one owns the type and the palette.** A change that crosses that line belongs in both files. In
@@ -145,8 +146,10 @@ rather than letting it pass as polish.
 >   version as readable as possible on mobile.
 
 The second line is why this skill exists: an `viz://static` step *is* the reproducibility
-requirement, met. The third is not optional — @mrwbkrm signs off on every one. The fourth means a
-mobile version is a question to ask, not a default to assume.
+requirement, met. The third is not optional — @mrwbkrm signs off on every one. The fourth means
+every viz is proposed as a **desktop + mobile pair**, unless the chart would not survive at 540 wide,
+which you then say, with why; the rule, the shape read and the one late offer are
+`/owid-staff:create-figma-chart` → `reference/MOBILE-VERSION.md`.
 
 **Pace.** Work in progress stays at roughly one or two open child issues. Don't start a new
 refresh to avoid finishing one.
@@ -320,7 +323,8 @@ Put the whole proposal in front of the user at once, and get an explicit go-ahea
 
 - the dataset and its vintage, plus what Step 2 found upstream
 - what the viz shows, and how it differs from the image it replaces
-- which template(s), and **desktop and/or mobile**
+- which template(s): **desktop + mobile, recommended**, each with its shape (wide or tall) and why,
+  or desktop only with the reason the chart would not survive at 540 wide
 - **the author credit and the license line** — the templates leave
   `Licensed under CC-BY by the author [Name of author]`. Propose the name(s) per the Author credit
   rules above, resolving the refresher from `git config user.name`, and say which of the two cases
@@ -403,7 +407,9 @@ fixes those without a confirmation step.
 
 ## Step 7 — Hand off to `/owid-staff:create-figma-chart`
 
-Give it the local SVG path and say **full build**: this flow has already chosen it, so that skill skips
+**A desktop-only step: offer the mobile layout once before handing off**, with its shape, since here it is
+another `LAYOUTS` key and after the handoff a second import (WRITING-THE-STEP.md → *Keep the desktop
+and mobile versions paired*). Give it the local SVG path and say **full build**: this flow has already chosen it, so that skill skips
 its sketch-or-full-build question. That skill's Step 1/3 cover the local-file route: there is nothing to
 export, and none of the `.metadata.json` text sourcing applies because the text is already in the
 file. Its `upload_assets` import is already file-based.
@@ -540,7 +546,8 @@ not checks — from `#2459`'s workflow, with the parts this skill touches in bol
    changed, a short before-and-after message when it did not
    ([reference/PUBLISHING.md](reference/PUBLISHING.md) → *Announce it*).
 
-Report which of these are done and which are outstanding — the surrounding prose in particular
+Report which of these are done and which are outstanding, and whether the viz has its mobile frame
+(built, declined, or not worth it and why) — the surrounding prose in particular
 tends to be forgotten, and a corrected chart under an uncorrected caption is worse than neither.
 
 Finally, **remind the user to set the viz's status in the tracker themselves.** Give them the

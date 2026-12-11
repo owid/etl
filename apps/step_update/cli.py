@@ -66,7 +66,7 @@ class StepUpdater:
         # Get info for step to be updated.
         step_info = self.steps_df[self.steps_df["step"] == step].iloc[0].to_dict()
 
-        return step_info  # ty: ignore[invalid-return-type]
+        return step_info  # ty: ignore[invalid-explicit-return]
 
     def _update_snapshot_step(
         self,
@@ -294,7 +294,6 @@ class StepUpdater:
             "s3",
             "github",
             "chart",
-            "explorer",
             "static",
             "bespoke",
         ]:
@@ -592,13 +591,6 @@ def cli(
         ```
         $ etl update snapshot://animal_welfare/2023-10-24/fur_laws.xlsx --include-usages --dry-run
         ```
-
-    * To update all dependencies of the climate change impacts explorer:
-        ```
-        $ etl update data://explorers/climate/latest/climate_change_impacts --include-dependencies --dry-run
-        ```
-
-        Note that the code of the explorers step itself will not be updated (since it has version "latest"), but its dependencies will be updated in the dag.
 
     * To update all snapshots in a namespace/version directory using wildcards:
         ```

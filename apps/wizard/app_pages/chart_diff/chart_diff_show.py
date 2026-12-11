@@ -674,6 +674,14 @@ class ChartDiffShow:
             "We detected this diff to be a chart modification, but couldn't find target chart!"
         )
 
+        # Publication state lives in `charts.published`, not in the config, so the diff below doesn't show it.
+        if self.diff.publication_edited:
+            st.info(
+                f"**Publication:** {'published' if self.diff.target_chart.published else 'draft'} on production, "
+                f"{'published' if self.diff.source_chart.published else 'draft'} here. Approving syncs this.",
+                icon=":material/public:",
+            )
+
         # config_1 = self.diff.target_chart.config
         config_2 = self.diff.source_chart.config
 

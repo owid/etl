@@ -82,7 +82,7 @@ def main(
     meta_dict = metadata_export(
         ds,
         prune=True,
-        decimals=int(decimals) if decimals.isnumeric() else decimals,  # ty: ignore[unresolved-attribute]
+        decimals=int(decimals) if decimals.isnumeric() else decimals,  # ty: ignore[missing-union-attribute]
     )  # ty: ignore
 
     output_path = Path(output) if output else paths.STEP_DIR / "data" / f"{ds.metadata.uri}.meta.yml"

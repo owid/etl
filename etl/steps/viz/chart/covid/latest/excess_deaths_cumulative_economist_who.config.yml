@@ -16,7 +16,6 @@ views:
         min: 0
       subtitle: "Cumulative difference between the number of reported or estimated deaths in 2020–2021 and the projected number of deaths for the same period based on previous years. Estimates differ because the models differ in the data and methods used."
       originUrl: "/coronavirus"
-      variantName: ""
       addCountryMode: "change-country"
       timelineMaxTime: 713
       selectedEntityNames:

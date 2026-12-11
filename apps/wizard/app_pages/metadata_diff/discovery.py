@@ -229,9 +229,9 @@ def branch_scope() -> BranchScope:
     datasets = {p for p in paths if "://" not in p} | _shared_step_file_datasets(files_changed)
     # Only recipes the DAG still builds. A retired recipe left in the tree derives a URI that publishes
     # nothing, yet still *reads* like the product it used to build, and `_export_scope_names` takes the
-    # names out of its source: `explorers/wash/2024-02-15/water_and_sanitation.py` is in no DAG but still
-    # emits `water-and-sanitation`, so editing it claimed the live `wash/latest` explorer and filed that
-    # explorer's baseline lag as this branch's work. Erring narrow is the right direction on the export
+    # names out of its source: a retired `<ns>/<old version>/<short>.py` in no DAG still emits the live
+    # product's name, so editing it would claim the live `<ns>/latest` recipe and file that product's
+    # baseline lag as this branch's work. Erring narrow is the right direction on the export
     # side — `covers_export` has no second gate and hands over every config difference in the product it
     # matches — and a dropped URI is still reported, under "other differences".
     active_exports = _active_export_uris()
@@ -424,7 +424,7 @@ def _export_scope_names(export_uri: str) -> set[str]:
 
     A recipe URI is `viz://explorer/<ns>/<version>/<short>`, whose tail is the recipe's **file
     name**. That is usually also the explorer slug or the MDim catalogPath tail, but not always:
-    `explorer/emissions/latest/ipcc_scenarios.py` publishes `ipcc-scenarios`, and
+    an explorer step `ipcc_scenarios.py` can publish `ipcc-scenarios`, and
     `chart/un/latest/un_wpp.py` publishes `population-and-demography`. Matching on the file name
     alone files a recipe edit of those as baseline lag and drops it from the review, so read the names
     the recipe emits and accept either.

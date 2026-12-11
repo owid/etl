@@ -12,11 +12,6 @@ views:
           baseColorScheme: "YlOrRd"
           binningStrategy: "manual"
           legendDescription: "Age-standardized death rate from indoor pollution (per 100,000)"
-          customNumericColors:
-            - "#fceb8c"
-            - 
-            - 
-            - 
           customNumericValues:
             - 0
             - 25

@@ -1,0 +1,65 @@
+chart_config_id: 0191b6c7-5974-708c-8523-0686d01443f0
+grapher_schema: "012"
+slug: homelessness-rate-point-in-time-count
+topic_tags:
+  - Homelessness
+dimensions: []
+views:
+  - dimensions: {}
+    indicators:
+      y:
+        - catalogPath: "homelessness#point_in_time_1"
+          display:
+            name: "Living in the streets or public spaces"
+            shortUnit: ""
+        - catalogPath: "homelessness#point_in_time_2_3"
+          display:
+            name: "Staying in temporary accommodation or shelters"
+            shortUnit: ""
+        - catalogPath: "homelessness#point_in_time_1_2_3"
+          display:
+            name: "Both (no breakdown)"
+            shortUnit: ""
+    config:
+      note: "Data for the United Kingdom only considers England. Its figures for people in emergency or temporary accommodation count households instead of individuals."
+      title: "Homelessness rate"
+      minTime: "latest"
+      subtitle: "Population reported as experiencing homelessness at a single point in time, per 100,000 people. The data usually comes from counting the people living on the street or staying in shelters on a given night. Countries use different definitions and data collection methods, which are harmonized to the extent possible."
+      originUrl: "/homelessness"
+      chartTypes:
+        - "StackedDiscreteBar"
+      variantName: "One-night count"
+      hideTimeline: true
+      addCountryMode: "disabled"
+      baseColorScheme: "OwidCategoricalD"
+      relatedQuestions:
+        - url: "https://ourworldindata.org/grapher/homelessness-rate-flow-count"
+          text: "Other countries collect homelessness figures over the course of an entire year."
+      hideRelativeToggle: false
+      hideTotalValueLabel: true
+      selectedEntityNames:
+        - "United Kingdom"
+        - "Australia"
+        - "Canada"
+        - "Czechia"
+        - "Denmark"
+        - "Finland"
+        - "France"
+        - "Germany"
+        - "Greece"
+        - "Iceland"
+        - "Ireland"
+        - "Japan"
+        - "United States"
+        - "Mexico"
+        - "Sweden"
+        - "Spain"
+        - "South Korea"
+        - "Portugal"
+        - "Poland"
+        - "Norway"
+        - "New Zealand"
+        - "Croatia"
+        - "Italy"
+        - "Luxembourg"
+        - "Slovakia"

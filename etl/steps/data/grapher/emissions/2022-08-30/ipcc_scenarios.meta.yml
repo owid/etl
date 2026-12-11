@@ -1,33 +1,62 @@
 definitions:
   common:
-    display:
-      entityAnnotationsMap: |-
-        SSP1 - 1.9: Sustainability - Taking the Green Road
-        SSP1 - 2.6: Sustainability - Taking the Green Road
-        SSP1 - 3.4: Sustainability - Taking the Green Road
-        SSP1 - 4.5: Sustainability - Taking the Green Road
-        SSP1 - Baseline: Sustainability - Taking the Green Road
-        SSP2 - 1.9: Middle of the Road
-        SSP2 - 2.6: Middle of the Road
-        SSP2 - 3.4: Middle of the Road
-        SSP2 - 4.5: Middle of the Road
-        SSP2 - 6.0: Middle of the Road
-        SSP2 - Baseline: Middle of the Road
-        SSP3 - 3.4: Regional Rivalry - A Rocky Road
-        SSP3 - 4.5: Regional Rivalry - A Rocky Road
-        SSP3 - 6.0: Regional Rivalry - A Rocky Road
-        SSP3 - Baseline: Regional Rivalry - A Rocky Road
-        SSP4 - 2.6: Inequality - A Road Divided
-        SSP4 - 3.4: Inequality - A Road Divided
-        SSP4 - 4.5: Inequality - A Road Divided
-        SSP4 - 6.0: Inequality - A Road Divided
-        SSP4 - Baseline: Inequality - A Road Divided
-        SSP5 - 1.9: Fossil-fueled Development - Taking the Highway
-        SSP5 - 2.6: Fossil-fueled Development - Taking the Highway
-        SSP5 - 3.4: Fossil-fueled Development - Taking the Highway
-        SSP5 - 4.5: Fossil-fueled Development - Taking the Highway
-        SSP5 - 6.0: Fossil-fueled Development - Taking the Highway
-        SSP5 - Baseline: Fossil-fueled Development - Taking the Highway
+    description_key: |-
+      **What are the Shared Socioeconomic Pathways (SSPs)?**
+
+      The Shared Socioeconomic Pathways are a set of scenarios which are central to the work of the UN climate reports produced by the Intergovernmental Panel on Climate Change (IPCC).
+
+      Why are these scenarios so important for the IPCC report?
+
+      How much greenhouse gas the world will emit in the coming decades is unknown. It is up to us. It will depend on what people around the world will do now and in the future.
+
+      In this situation, it’s helpful to create scenarios that cover a range of possible futures. This is what the “Shared Socioeconomic Pathways” (SSPs) are. SSPs are the possible futures that climate researchers in the IPCC consider in their models.
+
+      SSPs *do not* tell us what the world *will* look like. Instead, they tell us what the world *could* look like.
+
+      The key aspect of these scenarios is the emissions of greenhouse gases that result. This is the key aspect because that is what will determine the future of the climate.
+
+      To understand how our emissions might evolve we need to know how the world might change from a socioeconomic and technological perspective. These scenarios therefore differ in their assumptions about socioeconomic and technological development in the coming decades.
+
+      The socioeconomic and technological factors that the SSPs include are: population growth, economic growth, urbanization, trade, energy, and agricultural systems.
+
+      For more details on how SSPs are constructed, Zeke Hausfather [has written](https://www.carbonbrief.org/explainer-how-shared-socioeconomic-pathways-explore-future-climate-change) an excellent explainer for Carbon Brief on this topic.
+
+      **Summaries of the five Shared Socioeconomic Pathways**
+
+      There are five key SSPs that are used in the research, and adopted by the IPCC.
+
+      In summary, **SSP1** provides the most positive scenario for both human development and environmental action. We continue to see improvements [in education](https://ourworldindata.org/children-not-in-school) [and health](https://ourworldindata.org/life-expectancy-globally) across the world; large reductions in poverty; and a shrinking in global inequalities. This is a scenario in which the researchers at the same time envision that the world is moving into a much more sustainable direction.
+
+      **SSP5** is similarly optimistic in terms of human development, but achieves this through a large growth in fossil fuels. This is therefore leading to continued large negative effects on the environment.
+
+      **SSP3** and **SSP4** are pessimistic about development: they envision a divided future with high levels of nationalism and large persistent global inequalities as a result. **SSP2** sits in the middle of these scenarios: development is not as slow or divided as in SSP3 and SSP4, but progress is slow and unequal.
+
+      **How are SSPs modeled to fit specific climate scenario outcomes?**
+
+      Each of the five SSPs also have variations of each scenario that would deliver a particular climate target. These variations correspond to the level of radiative forcing that they would lead to.
+
+      Let’s take “SSP1 – 2.6” as an example.
+
+      It is a scenario with the socioeconomic development pathway of SSP1 (the same scenario in terms of population and economic growth) that would lead to a forcing of 2.6 watts per meter squared in 2100.
+
+      To achieve that under these socioeconomic conditions would mean that something else would have to change to reduce emissions. For example, it lays out a future in which the world implements a carbon price globally; or total energy consumption is lower because we improve efficiency; or we have more nuclear energy; or we have much more carbon capture and storage.
+
+      For some SSPs, the changes would have to be extreme to meet these climate pathways. For example, in SSP5 – the fossil-fuel-heavy development path – we would need a very high carbon price, and lots of carbon capture and storage.
+    annotations:
+      - entities: ["SSP1 - 1.9", "SSP1 - 2.6", "SSP1 - 3.4", "SSP1 - 4.5", "SSP1 - Baseline"]
+        text: Sustainability - Taking the Green Road.
+      - entities: ["SSP2 - 1.9", "SSP2 - 2.6", "SSP2 - 3.4", "SSP2 - 4.5", "SSP2 - 6.0", "SSP2 - Baseline"]
+        text: Middle of the Road.
+      - entities: ["SSP3 - 3.4", "SSP3 - 4.5", "SSP3 - 6.0", "SSP3 - Baseline"]
+        text: Regional Rivalry - A Rocky Road.
+      - entities: ["SSP4 - 2.6", "SSP4 - 3.4", "SSP4 - 4.5", "SSP4 - 6.0", "SSP4 - Baseline"]
+        text: Inequality - A Road Divided.
+      - entities: ["SSP5 - 1.9", "SSP5 - 2.6", "SSP5 - 3.4", "SSP5 - 4.5", "SSP5 - 6.0", "SSP5 - Baseline"]
+        text: Fossil-fueled Development - Taking the Highway.
+dataset:
+  owners:
+    - Hannah Ritchie
+    - Pablo Rosado
 tables:
   ipcc_scenarios:
     variables:
@@ -103,7 +132,7 @@ tables:
         unit: tonnes
         short_unit: t
       ch4_per_capita:
-        title: Methane emisisons per capita
+        title: Methane emissions per capita
         unit: tonnes per person
         short_unit: t
       emissions_n2o:

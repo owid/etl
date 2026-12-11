@@ -1,0 +1,29 @@
+chart_config_id: 0191b6c7-55af-71bd-bc26-65045e2a3295
+grapher_schema: "012"
+slug: gender-development-index-vs-gdp-per-capita
+topic_tags:
+  - "Human Development Index (HDI)"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      note: "GDP per capita is expressed in [international-$](#dod:int_dollar_abbreviation) at 2021 prices."
+      title: "Gender Development Index vs. GDP per capita"
+      xAxis:
+        scaleType: "log"
+        canChangeScaleType: true
+      yAxis:
+        min: 0.45
+      minTime: "latest"
+      subtitle: "The Gender Development Index (GDI) measures gender inequalities in the achievement of key dimensions of human development: a long and healthy life, a good education, and a decent standard of living. GDP per capita is adjusted for inflation and differences in living costs between countries."
+      originUrl: "/human-development-index"
+      chartTypes:
+        - "ScatterPlot"
+      hideRelativeToggle: false
+      matchingEntitiesOnly: true
+    indicators:
+      y:
+        - "undp_hdr/undp_hdr#gdi"
+      x: "wdi/wdi#ny_gdp_pcap_pp_kd"
+      size: "population/population#population"
+      color: "regions/regions#owid_region"

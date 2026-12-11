@@ -1,0 +1,11 @@
+chart_config_id: "01a25610-ed27-70d2-b306-618686941967"
+grapher_schema: "012"
+slug: vulnerabilities-published-cve-list
+topic_tags:
+  - "Technological Change"
+dimensions: []
+views:
+  - dimensions: {}
+    indicators:
+      y:
+        - catalogPath: "cve_records#published_cves"

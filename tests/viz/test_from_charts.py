@@ -63,3 +63,14 @@ def test_saved_single_chart_can_be_read_back(tmp_path):
 
     assert loaded.views[0].dimensions == {}
     assert view_from_chart(loaded, {"indicator": "infant_mortality"}).config == {"title": "Infant mortality rate"}
+
+
+def test_view_keeps_empty_items_that_hold_a_position():
+    # A map's custom colors are matched to bins by position: the fourth bin is the orange one.
+    colors = {"map": {"colorScale": {"customNumericColors": [None, None, None, "#fca55a", None]}}}
+    chart = _single_chart(config=colors)
+
+    view = view_from_chart(chart, {"indicator": "malaria"})
+
+    # Empty items at the end go; the ones before a value stay.
+    assert view.to_dict()["config"]["map"]["colorScale"]["customNumericColors"] == [None, None, None, "#fca55a"]

@@ -24,13 +24,6 @@ views:
             - '#b10026'
           customNumericLabels:
             - No cases recorded
-            - 
-            - 
-            - 
-            - 
-            - 
-            - 
-            - 
           customNumericValues:
             - 0
             - 0.99

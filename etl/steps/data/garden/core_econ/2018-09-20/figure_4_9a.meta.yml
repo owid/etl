@@ -1,14 +1,14 @@
 dataset:
   title: Figure 4.9a
   owners:
-    - Gyorgy Attila Ruzicska  # backport
+    - Pablo Arriagada
 tables:
   figure_4_9a:
     variables:
       contribution:
         title: Contribution
         unit: $
-        description: Contribution to worldwide public goods game in US dollars.
+        description_short: Contribution to worldwide public goods game in US dollars.
     dimensions:
       - name: year
         slug: year

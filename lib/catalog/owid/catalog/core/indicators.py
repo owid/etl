@@ -220,7 +220,7 @@ class Indicator(pd.Series):
         return self._name
 
     @name.setter
-    def name(self, name: str) -> None:
+    def name(self, name: str) -> None:  # ty: ignore[incompatible-property-override]
         # None name does not modify _fields, it is usually triggered on pandas operations
         if name is not None:
             # move metadata when you rename a field
@@ -273,7 +273,7 @@ class Indicator(pd.Series):
         v.name = self.name
         return cast(Indicator, v)
 
-    def replace(  # ty: ignore[invalid-method-override]
+    def replace(  # ty: ignore[incompatible-method-override]
         self,
         to_replace: Any = None,
         value: Any = no_default,
@@ -467,9 +467,9 @@ class Indicator(pd.Series):
         # The parent to_frame() already returns a Table via _constructor_expanddim
         # Don't pass name=None explicitly, as that would make pandas use None as column name
         if name is None:
-            return super().to_frame()  # ty: ignore[invalid-return-type]
+            return super().to_frame()  # ty: ignore[invalid-explicit-return]
         else:
-            tb = super().to_frame(name=name)  # ty: ignore[invalid-return-type]
+            tb = super().to_frame(name=name)  # ty: ignore[invalid-explicit-return]
             if self.name is not None:
                 tb[name].metadata = self.metadata.copy()
             return tb  # ty: ignore
@@ -502,7 +502,7 @@ class Indicator(pd.Series):
         if deep:
             field_names = [n for n in self.index.names + [self.name] if n is not None]
             new_var._fields = defaultdict(VariableMeta, {k: self._fields[k].copy(deep=deep) for k in field_names})  # ty: ignore[invalid-assignment]
-        return new_var  # ty: ignore[invalid-return-type]
+        return new_var  # ty: ignore[invalid-explicit-return]
 
 
 # Backwards-compatible alias

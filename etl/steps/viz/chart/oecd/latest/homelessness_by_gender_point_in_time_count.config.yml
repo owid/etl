@@ -1,0 +1,55 @@
+chart_config_id: 0191b6c7-5a50-748b-a50a-46743862560b
+grapher_schema: "012"
+slug: homelessness-by-gender-point-in-time-count
+topic_tags:
+  - Homelessness
+dimensions: []
+views:
+  - dimensions: {}
+    indicators:
+      y:
+        - catalogPath: "homelessness#share_of_women_point_in_time_1_2_3"
+          display:
+            name: "Women"
+            color: "#E56E5A"
+        - catalogPath: "homelessness#share_of_men_point_in_time_1_2_3"
+          display:
+            name: "Men"
+            color: "#4C6A9C"
+    config:
+      note: "Other countries collect data [only for some forms of homelessness](https://ourworldindata.org/grapher/share-of-women-homeless-point-in-time-count) or [over the course of an entire year](https://ourworldindata.org/grapher/share-of-women-homeless-flow-count)."
+      title: "Homelessness by gender"
+      sortBy: "column"
+      subtitle: "The data is collected at a single point in time, usually by counting the people living on the street or staying in shelters on a given night. Countries use different definitions and data collection methods, which are harmonized to the extent possible."
+      originUrl: "/homelessness"
+      chartTypes:
+        - "StackedDiscreteBar"
+      variantName: ""
+      hideTimeline: true
+      addCountryMode: "disabled"
+      sortColumnSlug: "homelessness#share_of_women_point_in_time_1_2_3"
+      baseColorScheme: "owid-distinct"
+      invertColorScheme: true
+      hideTotalValueLabel: true
+      selectedEntityNames:
+        - "Costa Rica"
+        - "Australia"
+        - "Canada"
+        - "Denmark"
+        - "Finland"
+        - "Germany"
+        - "Iceland"
+        - "Spain"
+        - "South Korea"
+        - "Portugal"
+        - "Poland"
+        - "Norway"
+        - "New Zealand"
+        - "Colombia"
+        - "Estonia"
+        - "Netherlands"
+        - "Slovakia"
+        - "Italy"
+        - "Luxembourg"
+        - "South Africa"
+      facettingLabelByYVariables: "gender"

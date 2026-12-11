@@ -1,0 +1,27 @@
+meta:
+  origin:
+    producer: UNDP, Human Development Report
+    title: Human Development Report
+    description: |-
+      The 2026 Human Development Report, "Thriving Together", finds that human development is losing momentum as pressures on the planet grow. The global Human Development Index (HDI) rose by just 0.001 in 2025, compared with about 0.005 a year before 2020. Outside the pandemic years, this is the slowest progress since the index began.
+
+      The report argues that stalling progress and strained natural systems are connected, and traces both to broken relationships between people, and between people and nature. It introduces the Nature Relationship Index (NRI), which measures how well countries' relationships with nature are going.
+
+      This dataset contains the complete time series of the report's composite indices: the Human Development Index, the Inequality-adjusted Human Development Index, the Gender Development Index, the Gender Inequality Index, and the Planetary pressures-adjusted Human Development Index, together with their components.
+
+      For more details, refer to https://hdr.undp.org/data-center/documentation-and-downloads
+    citation_full: |-
+      UNDP (United Nations Development Programme). 2026. Human Development Report 2026: Thriving Together: Advancing Human Development on a Shared Path for People and Nature. New York.
+    attribution_short: UNDP
+    url_main: https://hdr.undp.org/
+    # Link extracted from https://hdr.undp.org/data-center/documentation-and-downloads
+    url_download: https://hdr.undp.org/sites/default/files/2026_HDR/HDR26_Composite_indices_complete_time_series.csv
+    date_accessed: "2026-12-07"
+    date_published: "2026-12-01"
+    license:
+      name: CC BY 3.0 IGO
+      url: https://hdr.undp.org/copyright-and-terms-use
+outs:
+  - md5: 8fe97e930c22da64da7827b2a8ac32c1
+    size: 2170730
+    path: undp_hdr.csv

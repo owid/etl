@@ -1,0 +1,215 @@
+definitions:
+  common:
+    presentation:
+      topic_tags:
+        - Animal Welfare
+    short_unit: ""
+  description_short_meat_production: &description_short_meat_production Animals are attributed to the country where they are killed, not where their meat is consumed.
+  # Subtitles of chickens killed for eggs: the subtitle of our chart of chickens killed in egg production (in
+  # chickens_killed_for_eggs), followed by the country they are attributed to.
+  description_short_eggs_production: &description_short_eggs_production |-
+    Around half of the estimated total are laying hens, killed when their productivity declines. The other half are male chickens, most of which are killed within a day of hatching. Animals are attributed to the country where they are killed, not where the eggs are consumed.
+  description_short_eggs_consumption: &description_short_eggs_consumption |-
+    Around half of the estimated total are laying hens, killed when their productivity declines. The other half are male chickens, most of which are killed within a day of hatching. Animals are attributed to the country where the eggs are consumed, not where they are killed.
+  # Name of each land animal killed for meat.
+  animal_killed: |-
+    <% if animal == "pigeons" %>Pigeons and other birds<% elif animal == "rabbits" %>Rabbits and hares<% elif animal == "other_rodents" %>Rodents<% elif animal == "other_camelids" %>Llamas and alpacas<% else %><< animal.replace("_", " ").capitalize() >><% endif %>
+  # Name of each live animal, in lower case.
+  live_animal: |-
+    <% if animal == "other_rodents" %>rodents<% elif animal == "other_camelids" %>llamas and alpacas<% else %><< animal.replace("_", " ") >><% endif %>
+  # End of the title of the lower and upper limits of an estimate.
+  estimate: |-
+    <% if estimate == "upper_limit" %> (upper limit)<% elif estimate == "lower_limit" %> (lower limit)<% endif %>
+
+dataset:
+  title: Animals used for food
+  update_period_days: 365
+  owners:
+    - Pablo Rosado
+
+tables:
+  land_animals_killed:
+    title: Land animals killed for meat
+    variables:
+      land_animals_killed: &land_animals_killed
+        title: &title_land_animals_killed |-
+          {definitions.animal_killed} killed for meat production
+        unit: animals
+        description_short: *description_short_meat_production
+        description_key:
+          - Additional deaths that happen during meat and dairy production prior to the slaughter, for example due to disease or accidents, are not included.
+          - <% if animal == "chickens" %>This data does not include male chicks killed soon after hatching in the egg industry, or laying hens that are killed but not used for meat.<% endif %>
+        processing_level: minor
+        display: &display_land_animals_killed
+          # Numbers are estimates, so they are shown rounded to three significant figures.
+          roundingMode: significantFigures
+          numSignificantFigures: 3
+          name: |-
+            <% if animal == "land_animals" %>All land animals<% else %>{definitions.animal_killed}<% endif %>
+        presentation:
+          title_public: *title_land_animals_killed
+      land_animals_killed_per_capita:
+        <<: *land_animals_killed
+        title: &title_land_animals_killed_per_capita |-
+          {definitions.animal_killed} killed for meat production per person
+        unit: animals per person
+        presentation:
+          title_public: *title_land_animals_killed_per_capita
+      land_animals_killed_based_on_consumption: &land_animals_killed_based_on_consumption
+        title: &title_land_animals_killed_based_on_consumption |-
+          {definitions.animal_killed} killed for meat consumption
+        unit: animals
+        display: *display_land_animals_killed
+        presentation:
+          title_public: *title_land_animals_killed_based_on_consumption
+      land_animals_killed_based_on_consumption_per_capita:
+        <<: *land_animals_killed_based_on_consumption
+        title: &title_land_animals_killed_based_on_consumption_per_capita |-
+          {definitions.animal_killed} killed for meat consumption per person
+        unit: animals per person
+        presentation:
+          title_public: *title_land_animals_killed_based_on_consumption_per_capita
+  chickens_killed_for_eggs:
+    title: Chickens killed for eggs
+    variables:
+      chickens_killed_for_eggs: &chickens_killed_for_eggs
+        title: &title_chickens_killed_for_eggs Chickens killed for egg production
+        unit: animals
+        description_short: *description_short_eggs_production
+        display: &display_chickens_killed_for_eggs
+          roundingMode: significantFigures
+          numSignificantFigures: 3
+          name: Chickens killed for eggs
+        presentation:
+          title_public: *title_chickens_killed_for_eggs
+      chickens_killed_for_eggs_per_capita:
+        <<: *chickens_killed_for_eggs
+        title: &title_chickens_killed_for_eggs_per_capita Chickens killed for egg production per person
+        unit: animals per person
+        presentation:
+          title_public: *title_chickens_killed_for_eggs_per_capita
+      chickens_killed_for_eggs_based_on_consumption: &chickens_killed_for_eggs_based_on_consumption
+        title: &title_chickens_killed_for_eggs_based_on_consumption Chickens killed for egg consumption
+        unit: animals
+        description_short: *description_short_eggs_consumption
+        display: *display_chickens_killed_for_eggs
+        presentation:
+          title_public: *title_chickens_killed_for_eggs_based_on_consumption
+      chickens_killed_for_eggs_based_on_consumption_per_capita:
+        <<: *chickens_killed_for_eggs_based_on_consumption
+        title: &title_chickens_killed_for_eggs_based_on_consumption_per_capita Chickens killed for egg consumption per person
+        unit: animals per person
+        presentation:
+          title_public: *title_chickens_killed_for_eggs_based_on_consumption_per_capita
+  fish_and_crustaceans_killed:
+    title: Fish and crustaceans killed for food
+    variables:
+      wild_caught_fish: &wild_caught_fish
+        title: &title_wild_caught_fish |-
+          Wild-caught fish killed for food{definitions.estimate}
+        unit: animals
+        # Same subtitle as our chart of fishes caught from the wild (countries only have an average of several years).
+        description_short: This data does not include unrecorded fish capture, such as fish caught illegally and those caught as bycatch and discarded. Data for countries and regions is based on the average tonnage of annual catch from 2003 to 2022, and estimated mean weights for fish species.
+        display:
+          roundingMode: significantFigures
+          numSignificantFigures: 3
+          name: |-
+            <% if estimate == "upper_limit" %>Upper estimate<% elif estimate == "lower_limit" %>Lower estimate<% else %>Midpoint estimate<% endif %>
+        presentation:
+          title_public: *title_wild_caught_fish
+      wild_caught_fish_per_capita:
+        <<: *wild_caught_fish
+        title: &title_wild_caught_fish_per_capita |-
+          Wild-caught fish killed for food per person{definitions.estimate}
+        unit: animals per person
+        presentation:
+          title_public: *title_wild_caught_fish_per_capita
+      # NOTE: Only world totals, and no values per person.
+      wild_caught_fish_for_fishmeal_and_fish_oil:
+        title: &title_wild_caught_fish_for_fishmeal_and_fish_oil |-
+          Wild fish caught for fishmeal and fish oil{definitions.estimate}
+        unit: animals
+        description_short: Fishmeal and fish oil are mostly used as feed on fish and shrimp farms.
+        display:
+          roundingMode: significantFigures
+          numSignificantFigures: 3
+          name: |-
+            <% if estimate == "upper_limit" %>Upper estimate<% elif estimate == "lower_limit" %>Lower estimate<% else %>Midpoint estimate<% endif %>
+        presentation:
+          title_public: *title_wild_caught_fish_for_fishmeal_and_fish_oil
+      farmed_fish: &farmed_fish
+        title: &title_farmed_fish |-
+          Farmed fish killed for food{definitions.estimate}
+        unit: animals
+        description_short: This data does not include crustaceans, wild-caught fish, on-farm mortalities, or farmed fish used as bait.
+        display:
+          roundingMode: significantFigures
+          numSignificantFigures: 3
+          name: |-
+            <% if estimate == "upper_limit" %>Upper estimate<% elif estimate == "lower_limit" %>Lower estimate<% else %>Midpoint estimate<% endif %>
+        presentation:
+          title_public: *title_farmed_fish
+      farmed_fish_per_capita:
+        <<: *farmed_fish
+        title: &title_farmed_fish_per_capita |-
+          Farmed fish killed for food per person{definitions.estimate}
+        unit: animals per person
+        presentation:
+          title_public: *title_farmed_fish_per_capita
+      farmed_crustaceans: &farmed_crustaceans
+        title: &title_farmed_crustaceans |-
+          Farmed crustaceans killed for food{definitions.estimate}
+        unit: animals
+        description_short: The data includes farmed crustaceans such as shrimps, crabs, lobsters, prawns, and crayfish.
+        display:
+          roundingMode: significantFigures
+          numSignificantFigures: 3
+          name: |-
+            <% if estimate == "upper_limit" %>Upper estimate<% elif estimate == "lower_limit" %>Lower estimate<% else %>Midpoint estimate<% endif %>
+        presentation:
+          title_public: *title_farmed_crustaceans
+      farmed_crustaceans_per_capita:
+        <<: *farmed_crustaceans
+        title: &title_farmed_crustaceans_per_capita |-
+          Farmed crustaceans killed for food per person{definitions.estimate}
+        unit: animals per person
+        presentation:
+          title_public: *title_farmed_crustaceans_per_capita
+  live_animals:
+    title: Live farmed animals
+    variables:
+      live_animals: &live_animals
+        title: &title_live_animals |-
+          Live {definitions.live_animal}
+        unit: animals
+        description_short: |-
+          Number of <% if animal == "land_animals" %>farmed land animals<% else %>animals<% endif %> alive at a given time of the year. This is different from the number of animals killed in a given year.
+        description_processing: |-
+          <% if animal == "land_animals" %>We add up all live land animals in FAO's data, except laying hens and dairy cows, which are already counted among chickens and cattle. We leave out the total in years when FAO has no data on chickens, since chickens are usually the most numerous land animal.<% endif %>
+        processing_level: minor
+        display:
+          roundingMode: significantFigures
+          numSignificantFigures: 3
+          tolerance: 5
+          name: |-
+            <% if animal == "land_animals" %>All land animals<% elif animal == "other_rodents" %>Rodents<% elif animal == "other_camelids" %>Llamas and alpacas<% else %><< animal.replace("_", " ").capitalize() >><% endif %>
+        presentation:
+          title_public: *title_live_animals
+      live_animals_per_capita: &live_animals_per_capita
+        <<: *live_animals
+        title: &title_live_animals_per_capita |-
+          Live {definitions.live_animal} per person
+        unit: animals per person
+        presentation:
+          title_public: *title_live_animals_per_capita
+  # Live animals, only in the years with data on chickens, for the view that stacks them.
+  live_animals_stacked:
+    title: Live farmed animals (for the stacked view)
+    variables:
+      live_animals:
+        <<: *live_animals
+        description_processing: &description_processing_live_animals_stacked |-
+          We leave out the years when FAO has no data on chickens, since chickens are usually the most numerous land animal.
+      live_animals_per_capita:
+        <<: *live_animals_per_capita
+        description_processing: *description_processing_live_animals_stacked

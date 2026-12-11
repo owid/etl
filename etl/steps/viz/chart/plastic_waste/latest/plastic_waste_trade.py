@@ -18,39 +18,39 @@ INDICATOR_NAME = "plastic_waste_trade"
 # Define dimensions for all variables
 DIMENSIONS_DETAILS = {
     # Exports
-    "export_total_mot": {
+    "exports": {
         "dimensions": {
             "metric": "exports",
             "rate": "total",
         },
     },
-    "export_total_mot_per_capita": {
+    "exports_per_capita": {
         "dimensions": {
             "metric": "exports",
             "rate": "per_capita",
         },
     },
     # Imports
-    "import_total_mot": {
+    "imports": {
         "dimensions": {
             "metric": "imports",
             "rate": "total",
         },
     },
-    "import_total_mot_per_capita": {
+    "imports_per_capita": {
         "dimensions": {
             "metric": "imports",
             "rate": "per_capita",
         },
     },
     # Net exports
-    "net_export": {
+    "net_exports": {
         "dimensions": {
             "metric": "net_exports",
             "rate": "total",
         },
     },
-    "net_export_per_capita": {
+    "net_exports_per_capita": {
         "dimensions": {
             "metric": "net_exports",
             "rate": "per_capita",
@@ -70,8 +70,8 @@ def run() -> None:
     config = paths.load_config()
 
     # Load grapher dataset
-    ds_grapher = paths.load_dataset("plastic_waste_2023_2024")
-    tb = ds_grapher.read("plastic_waste_2023_2024", load_data=False)
+    ds_grapher = paths.load_dataset("plastic_waste_trade")
+    tb = ds_grapher.read("plastic_waste_trade", load_data=False)
 
     #
     # Process data.

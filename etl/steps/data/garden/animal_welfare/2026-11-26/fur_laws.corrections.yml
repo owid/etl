@@ -1,0 +1,12 @@
+# Known gaps in the Fur Free Alliance data, corrected locally until fixed at the source.
+# See etl/data_corrections.py for the format.
+- indicator: ban_effective_year
+  entity: Poland
+  years: all
+  action: override
+  value: "2033"
+  reason: The spreadsheet marks Poland's fur farming ban as YES but leaves its effective year empty. The same row
+    says the ban "will go into effect after an 8-year phase-out period", and the producer's page
+    (https://www.furfreealliance.com/fur-bans/) lists it as enacted in 2025 and effective in 2033.
+  producer: Fur Free Alliance
+  status: open

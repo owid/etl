@@ -9,12 +9,12 @@ tables:
         title: Prevalence of night blindness (WHO (2017))
         unit: '%'
         short_unit: '%'
-        description: Percentage of children with night blindness during the period 1995-2005.
+        description_short: Percentage of children with night blindness during the period 1995-2005.
       prevalence_of_vitamin_a_deficiency__who__2017:
         title: Prevalence of vitamin-A deficiency (WHO (2017))
         unit: '%'
         short_unit: '%'
-        description: Share of population with serum retinol levels <0.7µmol/l
+        description_short: Share of population with serum retinol levels <0.7µmol/l.
     dimensions:
       - name: year
         slug: year

@@ -1,0 +1,28 @@
+# NOTE: The USPTO retired this page in mid-2026 (it returns 404 since at least July 2026), and its last version, published
+#  in spring 2021, ends with calendar year 2020. The file is the copy we downloaded in May 2023, which is byte-identical to
+#  the Internet Archive's last capture of the page (February 2026). It can't be downloaded again from the USPTO, so to
+#  recreate the snapshot pass that file with:
+#    etls research_development/<version>/us_patents.htm --path-to-file <file>
+#  The years after 2020 come from the PatentsView snapshot (patentsview_granted_patents.zip) instead.
+meta:
+  origin:
+    producer: United States Patent and Trademark Office
+    title: U.S. patent activity calendar years 1790 to the present
+    description: |-
+      The Patent Technology Monitoring Team of the United States Patent and Trademark Office (USPTO) published a table of the patent applications the office received and the patents it granted in each calendar year since 1790.
+
+      It counts applications and grants separately for the three kinds of U.S. patents: utility patents (for inventions), design patents, and plant patents. It also counts the patents whose first-named inventor lived outside the United States.
+
+      The table was last updated in 2021, with data up to 2020. The USPTO has since taken the page down.
+    citation_full: U.S. Patent and Trademark Office (2021). U.S. Patent Activity Calendar Years 1790 to the Present.
+    attribution_short: USPTO
+    url_main: https://web.archive.org/web/20260215180753/https://www.uspto.gov/web/offices/ac/ido/oeip/taf/h_counts.htm
+    date_accessed: '2026-12-10'
+    date_published: '2021'
+    license:
+      name: Public domain
+      url: https://www.uspto.gov/terms-use-uspto-websites
+outs:
+  - md5: f3c6d86e711ed577cbcb34ca83212eef
+    size: 48933
+    path: us_patents.htm

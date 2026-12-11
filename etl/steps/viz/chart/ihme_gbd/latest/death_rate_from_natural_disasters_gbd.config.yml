@@ -13,22 +13,8 @@ views:
           binningStrategy: "manual"
           customNumericColors:
             - "#eeeeee"
-            - 
-            - 
-            - 
-            - 
-            - 
-            - 
-            - 
           customNumericLabels:
             - "No deaths"
-            - ""
-            - 
-            - 
-            - 
-            - 
-            - 
-            - 
           customNumericValues:
             - 0
             - 0.001

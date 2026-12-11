@@ -274,7 +274,7 @@ FORCE_UPLOAD: bool = False
 # Write permissions, set by `etlr` from its --grapher / --export flags (see `etl.command.main`, which
 # `etl browser` and fasttrack call directly, so they get the same gating).
 # A step whose destination is gated builds its output locally and skips the upsert/upload when its
-# permission is off: chart, explorer and bespoke steps under GRAPHER_ENABLED, export:// steps under
+# permission is off: chart and bespoke steps under GRAPHER_ENABLED, export:// steps under
 # EXPORT_ENABLED. Outside `etlr` (a notebook calling `chart.save()`, a step module run directly)
 # nothing is gated, hence the defaults. `etlr` also exports them to the environment so that a step
 # run in a subprocess sees the same permissions.
@@ -357,7 +357,7 @@ GRAPHER_SCHEMA_LATEST_URL = "https://files.ourworldindata.org/schemas/grapher-sc
 # `test_no_newer_grapher_schema_version` watches for a new version upstream. Bump the version only
 # once grapher has deployed it; everything else (URL, scaffolds, error hints) derives from it.
 GRAPHER_SCHEMA_URL_TEMPLATE = "https://files.ourworldindata.org/schemas/grapher-schema.{version}.json"
-DEFAULT_GRAPHER_SCHEMA_VERSION = "012"
+DEFAULT_GRAPHER_SCHEMA_VERSION = "013"
 DEFAULT_GRAPHER_SCHEMA = GRAPHER_SCHEMA_URL_TEMPLATE.format(version=DEFAULT_GRAPHER_SCHEMA_VERSION)
 
 # Google Cloud service account path (used for BigQuery)
@@ -671,17 +671,9 @@ class OWIDEnv:
         """Get chart admin url."""
         return f"{self.admin_site}/charts/{chart_id}/edit"
 
-    def explorer_admin_site(self, explorer_slug: str) -> str:
-        """Get explorer admin url."""
-        return f"{self.admin_site}/explorers/{explorer_slug}"
-
     def chart_site(self, slug: str) -> str:
         """Get chart url."""
         return f"{self.site}/grapher/{slug}"
-
-    def explorer_site(self, slug: str) -> str:
-        """Get explorer url."""
-        return f"{self.site}/explorers/{slug}"
 
     def data_page_preview(self, variable_id: str | int) -> str:
         """Get indicator admin url."""

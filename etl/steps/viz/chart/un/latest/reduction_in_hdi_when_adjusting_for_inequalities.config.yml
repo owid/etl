@@ -1,0 +1,52 @@
+chart_config_id: 0191b6c7-5628-7688-9457-be99ed5e823a
+grapher_schema: "012"
+slug: reduction-in-hdi-when-adjusting-for-inequalities
+topic_tags:
+  - "Human Development Index (HDI)"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "OrRd"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 5
+            - 10
+            - 15
+            - 20
+            - 25
+            - 30
+            - 35
+            - 40
+            - -1
+      tab: "map"
+      title: "Reduction in Human Development Index when adjusting for inequalities"
+      yAxis:
+        min: 0
+      subtitle: "The Human Development Index (HDI) is a summary measure of key dimensions of human development: a long and healthy life, a good education, and a decent standard of living. The Inequality-adjusted HDI (IHDI) is adjusted for inequalities in these dimensions. The indicator below is the percentage difference between both values."
+      hasMapTab: true
+      originUrl: "/human-development-index"
+      chartTypes:
+        - "DiscreteBar"
+        - "LineChart"
+        - "SlopeChart"
+        - "Marimekko"
+      baseColorScheme: "OwidDistinctLines"
+      selectedEntityNames:
+        - "United States"
+        - "United Kingdom"
+        - "Chile"
+        - "China"
+        - "South Korea"
+        - "Brazil"
+        - "India"
+        - "Democratic Republic of Congo"
+        - "Niger"
+        - "Nigeria"
+    indicators:
+      y:
+        - "undp_hdr/undp_hdr#loss"
+      color: "regions/regions#owid_region"

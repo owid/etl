@@ -1,0 +1,51 @@
+definitions:
+  common:
+    processing_level: major
+    presentation:
+      topic_tags:
+        - Technological Change
+      attribution_short: Microsoft
+
+dataset:
+  update_period_days: 30
+  owners:
+    - Edouard Mathieu
+
+tables:
+  microsoft_security_vulnerabilities:
+    variables:
+      vulnerabilities_fixed:
+        title: Number of vulnerabilities fixed in Microsoft products
+        unit: vulnerabilities
+        short_unit: ""
+        description_short: Number of security flaws in Microsoft’s own products and services that Microsoft fixed each month.
+        description_key: |-
+          Microsoft lists the security flaws it fixes in its Security Update Guide. We only count flaws for which Microsoft itself issued the Common Vulnerabilities and Exposures (CVE) ID, the standard identifier for security flaws. This covers its own products and services, such as Windows, Office, and Azure. The guide also lists flaws in other organizations’ software that Microsoft ships, such as the Chromium engine inside Microsoft Edge and open-source packages in its Azure Linux system, which we leave out.
+
+          Since June 2024, Microsoft also issues IDs for critical flaws in its cloud services that it fixed itself, with nothing for customers to install. These are included; they add a few dozen to a few hundred flaws a year.
+
+          The number of fixed flaws depends on how many flaws Microsoft and outside researchers find and report, not only on how secure the products are. It rose sharply from mid-2026, which Microsoft puts down to its own and outside researchers using AI tools to find flaws.
+        description_processing: |-
+          We counted the entries in Microsoft’s Security Update Guide by the month Microsoft published them in the guide, which for nearly all is the month it released the fix. We kept security vulnerabilities whose CVE ID Microsoft issued, and left out advisories. We start in February 2020, because before then the guide does not record who issued the ID for many months. We only show months that had ended when we accessed the data.
+        presentation:
+          title_public: Number of vulnerabilities fixed in Microsoft products
+          grapher_config:
+            title: Cybersecurity flaws fixed by Microsoft
+            subtitle: Number of security flaws in Microsoft’s own products and services that Microsoft fixed each month.
+            chartTypes:
+              - StackedBar
+            hasMapTab: false
+            hideAnnotationFieldsInTitle:
+              entity: true
+              time: true
+            addCountryMode: disabled
+            selectedEntityNames:
+              - World
+            selectedEntityColors:
+              World: "#4c6a9c"
+        display:
+          name: Vulnerabilities fixed
+          numDecimalPlaces: 0
+          tolerance: 0
+          timeInterval: month
+          color: "#4c6a9c"

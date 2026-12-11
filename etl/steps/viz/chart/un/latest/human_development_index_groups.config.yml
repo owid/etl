@@ -1,0 +1,47 @@
+chart_config_id: 0191b6c7-561f-7439-9226-cea0c4a97652
+grapher_schema: "012"
+slug: human-development-index-groups
+topic_tags:
+  - "Human Development Index (HDI)"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "RdYlBu"
+          binningStrategy: "manual"
+          customNumericColors:
+            - 
+            - "#fdd161"
+          customNumericLabels:
+            - "Low"
+            - "Medium"
+            - "High"
+            - "Very high"
+            - "Low"
+          customNumericValues:
+            - 0
+            - 0.55
+            - 0.699
+            - 0.799
+            - 1
+          customNumericColorsActive: true
+        tooltipUseCustomLabels: true
+      tab: "map"
+      title: "Human Development Index groups"
+      yAxis:
+        max: 1
+        min: 0
+      subtitle: "The Human Development Index (HDI) is a summary measure of key dimensions of human development: a long and healthy life, a good education, and a decent standard of living. The groups below define different levels of human development depending on the HDI values."
+      hasMapTab: true
+      originUrl: "/human-development-index"
+      chartTypes: []
+      selectedEntityNames:
+        - "Armenia"
+        - "Serbia"
+        - "Moldova"
+        - "Morocco"
+    indicators:
+      y:
+        - "undp_hdr_sex#hdi__sex_total"
