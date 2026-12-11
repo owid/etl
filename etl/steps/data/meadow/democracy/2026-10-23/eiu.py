@@ -1,7 +1,8 @@
 """Load a snapshot and create a meadow dataset.
 
 The dataset has two tables:
-- `eiu`: overall score, rank and regime type for every edition, from a spreadsheet EIU provided to us.
+- `eiu`: overall score (unrounded), rank and regime type for every edition, from a spreadsheet EIU provided to us. We
+  don't use the spreadsheet's category scores.
 - `eiu_reports`: the five category scores (and the overall score, to check against the spreadsheet), from Gapminder's
   compilation of EIU's yearly reports (2006-2020) and our transcriptions of the yearly reports (2021-2024).
 """
@@ -14,11 +15,19 @@ from etl.helpers import PathFinder
 # Get paths and naming conventions for current step.
 paths = PathFinder(__file__)
 
-# Series in the EIU spreadsheet, and the columns we map them to.
+# Series in the EIU spreadsheet that we use, and the columns we map them to.
 XLSX_SERIES = {
-    "Overall score (0-10)": "democracy_eiu",
+    "Overall score": "democracy_eiu",
     "Rank": "rank_eiu",
     "Regime type": "regime_type_eiu",
+}
+# Series in the EIU spreadsheet that we don't use: the five category scores.
+XLSX_SERIES_UNUSED = {
+    "I Electoral process and pluralism",
+    "II Functioning of government",
+    "III Political participation",
+    "IV Political culture",
+    "V Civil liberties",
 }
 
 
@@ -151,7 +160,10 @@ def add_datapoints(tb: Table) -> Table:
 def reshape_xlsx(tb: Table) -> Table:
     """Reshape the EIU spreadsheet (one row per country and series, one column per year) to one row per country-year."""
     # Check the spreadsheet still has the expected series.
-    assert set(tb["Series"]) == set(XLSX_SERIES), f"Unexpected series in EIU spreadsheet: {set(tb['Series'])}"
+    assert set(tb["Series"]) == set(XLSX_SERIES) | XLSX_SERIES_UNUSED, (
+        f"Unexpected series in EIU spreadsheet: {set(tb['Series'])}"
+    )
+    tb = tb[tb["Series"].isin(XLSX_SERIES)]
 
     # Wide to long, then one column per series.
     year_columns = [col for col in tb.columns if str(col).isdigit()]
@@ -161,9 +173,11 @@ def reshape_xlsx(tb: Table) -> Table:
     tb = tb.rename(columns={"Country": "country", **XLSX_SERIES})
     tb["year"] = tb["year"].astype(int)
 
-    # Set types.
+    # Set types. EIU marks some tied ranks with "=" (e.g. "162=").
     tb["democracy_eiu"] = tb["democracy_eiu"].astype(float)
-    tb["rank_eiu"] = tb["rank_eiu"].astype("UInt16")
+    rank = tb["rank_eiu"]
+    tb["rank_eiu"] = rank.astype("string").str.rstrip("=").astype("UInt16")
+    tb["rank_eiu"] = tb["rank_eiu"].copy_metadata(rank)
     tb["regime_type_eiu"] = tb["regime_type_eiu"].astype("string")
 
     return tb
