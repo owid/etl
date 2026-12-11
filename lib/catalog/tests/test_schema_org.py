@@ -473,9 +473,9 @@ def test_no_citation_emitted_and_is_based_on_leads_with_most_used_origin() -> No
     assert {item["url"] for item in jsonld["isBasedOn"]} >= {"https://example.com/population"}
 
 
-def test_no_license_is_declared_even_when_sources_and_dataset_have_one() -> None:
+def test_no_license_is_declared_even_when_sources_and_indicators_have_one() -> None:
     """OWID republishes data produced by others, so the record makes no license claim; the sources' own
-    terms are what applies, and a dataset-level license in .meta.yml is not a license of the data."""
+    terms are what applies."""
     icos = License(name="ICOS", url="https://www.icos-cp.eu/data-services/about-data-portal/data-license")
     cc_by = License(name="CC BY 4.0", url="https://creativecommons.org/licenses/by/4.0/")
     gcb = Origin(producer="Global Carbon Project", title="Global Carbon Budget", license=icos)
@@ -488,9 +488,7 @@ def test_no_license_is_declared_even_when_sources_and_dataset_have_one() -> None
     jsonld = dataset_to_schema_org(
         dataset_path="garden/emissions/2025-12-04/owid_co2",
         page_path="emissions/owid_co2",
-        dataset_meta=DatasetMeta(
-            short_name="owid_co2", title="CO2 dataset", description="Dataset description", licenses=[cc_by]
-        ),
+        dataset_meta=DatasetMeta(short_name="owid_co2", title="CO2 dataset", description="Dataset description"),
         tables=[table],
     )
     assert "license" not in jsonld

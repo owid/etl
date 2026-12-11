@@ -17,7 +17,6 @@ from deprecated import deprecated
 from owid.catalog import Table, s3_utils
 from owid.catalog.core.meta import (
     DatasetMeta,
-    License,
     MetaBase,
     Origin,
     TableMeta,
@@ -783,13 +782,6 @@ class SnapshotMeta(MetaBase):
     name: str | None = None
     description: str | None = None
 
-    # DEPRECATED top-level license. The license belongs under `origin.license` so it travels with
-    # the origin (and reaches Grapher's per-origin metadata). This field only exists for backward
-    # compatibility; new snapshots must set `meta.origin.license`, not `meta.license`. Enforced by
-    # `tests/test_metadata_schemas.py::test_snapshot_license_lives_under_origin` and the `not`
-    # constraint in `schemas/snapshot-schema.json`.
-    license: License | None = None
-
     access_notes: str | None = None
 
     is_public: bool | None = True
@@ -944,13 +936,6 @@ class SnapshotMeta(MetaBase):
 
             assert meta.get("origin"), '"origin" must be set'
 
-            if "license" not in meta:
-                if "license_name" in meta or "license_url" in meta:
-                    meta["license"] = License(
-                        name=meta.pop("license_name", None),
-                        url=meta.pop("license_url", None),
-                    )
-
             snap_meta = cls.from_dict(dict(**meta, outs=yml.get("outs", [])))
 
             return snap_meta
@@ -976,7 +961,6 @@ class SnapshotMeta(MetaBase):
                         "short_name": self.short_name,
                         "title": self.origin.title,
                         "description": self.origin.description,
-                        "licenses": [self.license] if self.license else [],
                         "is_public": self.is_public,
                         "version": self.version,
                     }

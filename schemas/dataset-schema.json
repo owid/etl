@@ -442,16 +442,6 @@
             }
           }
         },
-        "licenses": {
-          "type": "array",
-          "description": "List of all licenses that have been involved in the processing history of the indicators in this dataset.",
-          "guidelines": [
-            "**Note:** Licenses should be propagated automatically from snapshots. Therefore, this field should only be manually filled out if automatic propagation fails. In the near future, this field may not even exist, since `licenses` should only exist inside `origins`."
-          ],
-          "items": {
-            "$ref": "definitions.json#/license"
-          }
-        },
         "owners": {
           "type": "array",
           "title": "Dataset owners",

@@ -19,7 +19,6 @@ from owid.catalog.core.tables import (
     combine_tables_description,
     combine_tables_title,
     combine_tables_update_period_days,
-    get_unique_licenses_from_tables,
 )
 from owid.datautils.common import ExceptionFromDocstring, ExceptionFromDocstringWithKwargs
 
@@ -109,11 +108,9 @@ def create_dataset(
         # Note: If there are different titles or description, the result will be None.
         title = combine_tables_title(tables=tables)
         description = combine_tables_description(tables=tables)
-        # Gather licenses from the metadata of the tables.
-        licenses = get_unique_licenses_from_tables(tables=tables)
         update_period_days_combined = combine_tables_update_period_days(tables=tables)
         default_metadata = DatasetMeta(
-            licenses=licenses, title=title, description=description, update_period_days=update_period_days_combined
+            title=title, description=description, update_period_days=update_period_days_combined
         )
     elif isinstance(default_metadata, SnapshotMeta):
         # convert snapshot SnapshotMeta to DatasetMeta

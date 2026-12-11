@@ -16,7 +16,7 @@ tb = Table(df, metadata={"short_name": "population"})
 
 ```
 Dataset
-├── metadata: DatasetMeta (sources, licenses, title)
+├── metadata: DatasetMeta (sources, title)
 └── Tables
     ├── metadata: TableMeta (table-level info)
     └── Variables (columns)
