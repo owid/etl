@@ -42,7 +42,7 @@ def run() -> None:
     # Load the meadow tables.
     ds_meadow = paths.load_dataset("us_patents")
     tb = ds_meadow.read("us_patents")
-    tb_patentsview = ds_meadow.read("patentsview_granted_patents")
+    tb_patentsview = ds_meadow.read("patentsview_granted_patents", safe_types=False)
 
     sanity_check_inputs(tb=tb, tb_patentsview=tb_patentsview)
 
@@ -76,7 +76,7 @@ def run() -> None:
 
 def count_patentsview_grants(tb_patentsview: Table) -> Table:
     """Count non-withdrawn utility, design, and plant patents granted in each calendar year."""
-    tb = tb_patentsview[tb_patentsview["withdrawn"] == 0].reset_index()
+    tb = tb_patentsview[tb_patentsview["withdrawn"] == 0].reset_index(drop=True)
     tb["year"] = tb["patent_date"].astype("string").str[:4].astype(int)
     tb = tb[tb["patent_type"].isin(GRANT_COLUMNS.values())]
     tb_counts = tb.groupby(["year", "patent_type"], observed=True, as_index=False).agg(n_patents=("patent_id", "count"))
@@ -116,7 +116,7 @@ def sanity_check_inputs(tb: Table, tb_patentsview: Table) -> None:
     )
     assert set(tb_patentsview["withdrawn"].dropna()) <= {0, 1}, "Unexpected values in PatentsView's withdrawn flag."
     assert tb_patentsview["patent_date"].notna().all(), "PatentsView patents without a grant date."
-    assert tb_patentsview.index.is_unique, "Duplicate patent numbers in PatentsView."
+    assert not tb_patentsview["patent_id"].duplicated().any(), "Duplicate patent numbers in PatentsView."
 
 
 def sanity_check_overlap(tb: Table, tb_counts: Table) -> None:
