@@ -72,11 +72,14 @@ measures the string that is actually drawn.
 Label placement
 ---------------
 21 labelled points, 11 of them between 1600 and 1900, do not fit beside their marks by luck. The
-placement is a deterministic greedy search (`place_labels`): points are taken from the highest rate
-down, and each is offered candidate slots - either side of its mark, at growing vertical offsets -
-until one is found whose *measured* text box clears every box already placed, the average rule and
-its label, the global series, and the plot's own edges. Widths come from `TextPath`, never from a
-character count.
+placement is a deterministic search (`place_labels`). Each label is offered candidate slots, either side
+of its mark at growing vertical offsets, and a slot is only one when its *measured* text box clears the
+average rules and their labels, the global series, the plot's edges and every other label. Each slot
+costs its drift from the mark, growing faster than linearly, plus a price for needing a leader and a
+higher one for each crossing (a leader through a label, a mark or an average, or two leaders across
+each other). A greedy pass places the labels, repair passes re-place each against the rest until
+nothing moves, and the cheapest of four greedy orders is kept. Widths come from `TextPath`, never from
+a character count.
 
 That is deliberately not a table of hand-tuned offsets. The historical half of this chart never
 changes, but the global series gains a year annually, and a search re-solves around it where fixed
@@ -95,9 +98,11 @@ search simply returns a worse answer:
   occupies and blocked the band between the pre-modern cluster and the modern line, which is the room
   the lowest labels need.
 
-With both fixed, all 21 place at a median 3.8 percentage points from their marks and a worst case of
-8.4. For comparison, stacking the period onto a second line - same content, same sizes - needed 19.1
-at worst and stranded four labels in the empty band, which is why the ranking is done on one line.
+With both fixed and the cost search in place, all 21 place at a median 1.4 percentage points from
+their marks and a worst case of 7.7, with 11 leaders and 2 crossings, where first-fit placement left a
+median of 3.8 and 14 leaders. The step logs all four numbers on each run. For comparison, stacking the
+period onto a second line - same content, same sizes - needed 19.1 at worst and stranded four labels in
+the empty band, which is why the ranking is done on one line.
 
 Figma
 -----
@@ -339,16 +344,27 @@ AVERAGE_LABEL_DROP = 1.4
 # adjacency and only a genuinely displaced one is drawn a line.
 LEADER_THRESHOLD = 1.4
 
-# Candidate vertical offsets for a label, in percentage points, tried in this order: level with its
-# mark first, then alternating above and below.
 # Candidate vertical offsets for a label, as multiples of its own height: level with its mark first,
 # then alternating above and below. Derived rather than listed, because the useful step is a property
-# of the label - a ladder whose rungs are finer than the block is tall just offers the search slots
-# that cannot clear, and one whose rungs are coarser skips slots that would have. Half a block per
-# rung lets two labels interleave where their x ranges differ. Fourteen rungs is what the 1600-1900
-# cluster needs: eleven marks inside 16 percentage points, most of them wanting the same column.
-LABEL_OFFSET_STEP = 0.55
-LABEL_OFFSET_RUNGS = 14
+# of the label. A quarter of a block per rung lets the search hold a label as close to its mark as its
+# neighbours allow, which is what keeps the labels tight; forty rungs, ten blocks either way, is room
+# enough for the 1600-1900 cluster, eleven marks inside 16 percentage points.
+LABEL_OFFSET_STEP = 0.25
+LABEL_OFFSET_RUNGS = 40
+
+# What the label search pays, in percentage points of drift, for a label that needs a leader at all,
+# and for setting a label to the left of its mark rather than reading on from it. A leader costs more
+# than a few points of drift, so the search prefers nudging a label a little over drawing a line.
+LEADER_COST = 3.0
+SIDE_COST = 0.2
+# The drift, in percentage points, at which a label's distance from its mark costs twice its length.
+DRIFT_SCALE = 4.0
+# And for each crossing: a leader through another label, or two leaders across each other. Crossings
+# are what make a dense cluster read as a tangle, so one costs more than a leader does.
+CROSSING_COST = 12.0
+
+# How many times the search re-places every label against the others before settling.
+REPAIR_PASSES = 6
 
 
 def run() -> None:
@@ -798,7 +814,19 @@ def draw_global_series(ax, tb_global: Table, tb_extremes: Table, tb_summary: Tab
     """
     years = tb_global["year"].to_numpy()
     rates = tb_global["share_dying_before_15"].to_numpy()
-    ax.plot(years, rates, color=accent, linewidth=2.2, zorder=5, gid="line__World")
+    # 74 years fit in about 11px here, so the 1959-61 rise (the Chinese famine, 21.4% in 1958 back up to
+    # 25.7% in 1960) folds the line back over itself. Round joins draw that fold as one stroke; the
+    # default miter joins leave notched corners at each reversal, which read as two lines.
+    ax.plot(
+        years,
+        rates,
+        color=accent,
+        linewidth=2.2,
+        solid_joinstyle="round",
+        solid_capstyle="round",
+        zorder=5,
+        gid="line__World",
+    )
 
     first_year, first_rate = int(years[0]), float(rates[0])
     last_year, last_rate = int(years[-1]), float(rates[-1])
@@ -1145,65 +1173,154 @@ def label_offsets(height: float) -> list[float]:
 
 
 def place_labels(ax, tb_historical: Table, reserved: list[tuple[float, float, float, float]], own_marks: dict):
-    """Find a slot for every society's label, or report the ones with nowhere to go.
+    """Find a slot for every society's label, as close to its mark as the others allow, or report the ones with nowhere to go.
 
-    Greedy and deterministic: highest rate first, and for each, the first candidate slot whose
-    measured box clears everything placed so far. Returns the accepted anchors and any failures.
+    Deterministic, in two phases. First a greedy pass, highest rate first, gives each label the
+    cheapest slot that clears everything placed so far. Then repair passes take each label out in turn
+    and put it back in the cheapest slot left, until a whole pass moves nothing: the greedy order
+    fixes the early labels before the later ones are seen, and a label placed early is often the one
+    standing in a later label's way. Several greedy orders are tried and the cheapest result kept.
 
-    A two-line label is measured as its widest line by its summed line heights, so ranking the lines
-    trades width for height - which is the trade this chart wants, because the binding constraint in
-    the 1600-1900 cluster is horizontal.
+    A slot costs its distance from the mark, plus a fixed price for needing a leader at all, so a short
+    hop that saves a leader wins over a level slot that forces one on a neighbour, and a price for each
+    crossing: a leader through another label, or two leaders across each other. Those are what make a
+    dense cluster read as a tangle, and a check on boxes alone allows them. A box that overlaps a
+    reserved area or another label is never a slot.
 
     **A label is never tested against its own mark.** The gap it sits at is smaller than the clearance
     the mark reserves, so every label overlapped its own mark's box and the slot level with it - the
-    one the ladder tries first and the one that needs no leader - was rejected for all 21. That is
-    invisible in the output: the search just quietly returns its second choice.
+    one that needs no leader - was rejected for all 21. That is invisible in the output: the search
+    just quietly returns a worse answer.
     """
-    boxes = list(reserved)
-    placements: dict[tuple[str, str], tuple[list[tuple[str, float]], float, float, str, float, float]] = {}
-    unplaced: list[str] = []
-
     x_min, x_max = ax.get_xlim()
     y_min, y_max = ax.get_ylim()
     gap_x = _px_to_data_x(ax, LABEL_GAP_PX)
     pad_x = _px_to_data_x(ax, LABEL_PADDING_PX)
     pad_y = _px_to_data_y(ax, LABEL_PADDING_PX)
 
-    tb = tb_historical.sort_values("share_dying_before_15", ascending=False)
+    # Every label's candidate slots, cheapest first: (cost, box, anchor_x, y, alignment).
+    labels = []
     for society, period, mid, rate in zip(
-        tb["society"], tb["period_label"], tb["period_mid"], tb["share_dying_before_15"]
+        tb_historical["society"],
+        tb_historical["period_label"],
+        tb_historical["period_mid"],
+        tb_historical["share_dying_before_15"],
     ):
         runs = society_label(society, period, rate)
-        own = own_marks.get((float(mid), float(rate)))
         width = _px_to_data_x(ax, run_line_width_px(runs))
         height = _px_to_data_y(ax, LINE_SPACING * max(size for _, size in runs) / POINTS_PER_PIXEL)
-
+        mid, rate = float(mid), float(rate)
+        candidates = []
         for offset in label_offsets(height):
             for alignment, left in (("left", mid + gap_x), ("right", mid - gap_x - width)):
                 y = rate + offset
                 box = (left - pad_x, y - height / 2 - pad_y, left + width + pad_x, y + height / 2 + pad_y)
                 if box[0] < x_min or box[2] > x_max or box[1] < y_min or box[3] > y_max:
                     continue
-                if any(_overlaps(box, other) for other in boxes if other is not own):
+                if any(_overlaps(box, other) for other in reserved if other is not own_marks.get((mid, rate))):
                     continue
-                boxes.append(box)
+                needs_leader = abs(offset) > LEADER_THRESHOLD
                 anchor_x = mid + gap_x if alignment == "left" else mid - gap_x
-                placements[(society, period)] = (runs, anchor_x, y, alignment, float(mid), float(rate))
-                break
-            else:
-                continue
-            break
-        else:
-            unplaced.append(f"{society} {period}")
+                leader = ((mid, rate), (anchor_x, y)) if needs_leader else None
+                # Distance grows the cost faster than linearly, so one long hop never buys several short ones.
+                cost = abs(offset) + offset**2 / DRIFT_SCALE + (SIDE_COST if alignment == "right" else 0.0)
+                if leader is not None:
+                    # A leader through the averages, another society's mark or the global series is a crossing too.
+                    own = own_marks.get((mid, rate))
+                    cost += LEADER_COST + CROSSING_COST * sum(
+                        _segment_hits_box(leader, other) for other in reserved if other is not own
+                    )
+                candidates.append((cost, box, anchor_x, y, alignment, leader))
+        candidates.sort(key=lambda candidate: candidate[0])
+        labels.append({"key": (society, period), "runs": runs, "mid": mid, "rate": rate, "candidates": candidates})
 
-    # How far the search had to push, so a run that only just fits is visible rather than silent.
+    def price(candidate, others) -> float:
+        """A slot's cost among the labels already placed: infinite on an overlap, more for each crossing."""
+        cost, box, _, _, _, leader = candidate
+        for other in others:
+            if _overlaps(box, other[1]):
+                return math.inf
+            crossings = (other[5] is not None and _segment_hits_box(other[5], box)) + (
+                leader is not None
+                and (_segment_hits_box(leader, other[1]) + bool(other[5] and _segments_cross(leader, other[5])))
+            )
+            cost += CROSSING_COST * crossings
+        return cost
+
+    def cheapest(index: int, others: list) -> tuple[float, tuple] | None:
+        priced = [(price(candidate, others), candidate) for candidate in labels[index]["candidates"]]
+        best = min(priced, key=lambda pair: pair[0], default=None)
+        return best if best is not None and best[0] < math.inf else None
+
+    def solve(order: list[int]) -> dict[int, tuple] | None:
+        chosen: dict[int, tuple] = {}
+        for index in order:
+            found = cheapest(index, list(chosen.values()))
+            if found is None:
+                return None
+            chosen[index] = found[1]
+        # Repair: re-place each label in the cheapest slot the others leave it, until nothing moves.
+        for _ in range(REPAIR_PASSES):
+            moved = False
+            for index in order:
+                others = [slot for other, slot in chosen.items() if other != index]
+                found = cheapest(index, others)
+                if found is not None and found[0] < price(chosen[index], others) - 1e-9:
+                    chosen[index], moved = found[1], True
+            if not moved:
+                break
+        return chosen
+
+    def total(solution: dict[int, tuple]) -> float:
+        return sum(price(slot, [o for j, o in solution.items() if j != i]) for i, slot in solution.items())
+
+    by_rate = sorted(range(len(labels)), key=lambda i: -labels[i]["rate"])
+    by_x = sorted(range(len(labels)), key=lambda i: (labels[i]["mid"], -labels[i]["rate"]))
+    orders = [by_rate, by_rate[::-1], by_x, by_x[::-1]]
+    solutions = [solution for solution in (solve(order) for order in orders) if solution is not None]
+    if not solutions:
+        return {}, [f"{society} {period}" for society, period in (label["key"] for label in labels)]
+    best = min(solutions, key=total)
+
+    placements: dict[tuple[str, str], tuple[list[tuple[str, float]], float, float, str, float, float]] = {}
+    for index, (_, _, anchor_x, y, alignment, _) in best.items():
+        label = labels[index]
+        placements[label["key"]] = (label["runs"], anchor_x, y, alignment, label["mid"], label["rate"])
+
+    # How far the search had to push, and what it could not avoid, so a run that only just fits is
+    # visible rather than silent.
     drifts = sorted((abs(y - rate) for _, _, y, _, _, rate in placements.values()), reverse=True)
-    paths.log.info(
-        f"Placed {len(placements)} of {len(tb)} society labels; largest drift from a mark "
-        f"{drifts[0]:.1f}pp, median {drifts[len(drifts) // 2]:.1f}pp, "
-        f"{sum(1 for d in drifts if d > LEADER_THRESHOLD)} needing a leader"
+    leaders = [slot[5] for slot in best.values() if slot[5] is not None]
+    crossings = sum(_segments_cross(a, b) for i, a in enumerate(leaders) for b in leaders[i + 1 :]) + sum(
+        _segment_hits_box(leader, slot[1]) for leader in leaders for slot in best.values() if slot[5] is not leader
     )
-    return placements, unplaced
+    paths.log.info(
+        f"Placed {len(placements)} of {len(labels)} society labels; largest drift from a mark "
+        f"{drifts[0]:.1f}pp, median {drifts[len(drifts) // 2]:.1f}pp, "
+        f"{len(leaders)} needing a leader, {crossings} leader crossings"
+    )
+    return placements, []
+
+
+def _segment_hits_box(segment, box) -> bool:
+    """Whether a straight segment passes through a (x0, y0, x1, y1) box, in data coordinates."""
+    (ax_, ay), (bx, by) = segment
+    x0, y0, x1, y1 = box
+    if x0 < ax_ < x1 and y0 < ay < y1 or x0 < bx < x1 and y0 < by < y1:
+        return True
+    corners = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+    return any(_segments_cross(segment, (corners[i], corners[(i + 1) % 4])) for i in range(4))
+
+
+def _segments_cross(first, second) -> bool:
+    """Whether two straight segments cross, touching ends excluded."""
+
+    def side(a, b, c) -> float:
+        return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+
+    (p1, p2), (p3, p4) = first, second
+    d1, d2, d3, d4 = side(p3, p4, p1), side(p3, p4, p2), side(p1, p2, p3), side(p1, p2, p4)
+    return d1 * d2 < 0 and d3 * d4 < 0
 
 
 def reserve_drawn_areas(
