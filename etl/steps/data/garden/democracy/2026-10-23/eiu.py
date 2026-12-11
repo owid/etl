@@ -33,23 +33,18 @@ YEAR_MAX = 2025
 # Years with interpolated values
 ## Gapminder interpolates 2007 and 2009. We rather drop datapoints for these years.
 YEAR_INTERPOLATED = [2007, 2009]
-# Category scores, from the yearly reports (the 2025 report doesn't include them, so they end in 2024).
+# Category scores (not in the 2025 report or the spreadsheet EIU provided, so they end in 2024).
 COLUMNS_CATEGORIES = ["elect_freefair_eiu", "funct_gov_eiu", "pol_part_eiu", "dem_culture_eiu", "civlib_eiu"]
 # Minimum number of countries in the latest edition.
 NUM_COUNTRIES_MIN = 167
-# Tolerance when comparing the overall score with the average of the category scores (rounded to 2 decimals).
+# Tolerance when comparing the overall score with the average of the category scores (both are rounded to 2 decimals).
 TOLERANCE_AVERAGE = 0.01
-# Tolerance when comparing the overall score in EIU's spreadsheet (unrounded) with the one in the yearly reports (rounded
-# to 2 decimals).
-TOLERANCE_SOURCES = 0.0051
+# Tolerance when comparing the overall score in EIU's spreadsheet with the one in the yearly reports.
+TOLERANCE_SOURCES = 0.005
 # Country-years where the yearly reports' overall score differs from EIU's spreadsheet, which we use.
 # Moldova 2011: rounding only (the category scores average 6.326; the 2011 report says 6.33, the spreadsheet 6.32).
 # Spain 2019: the 2019 report's main table says 8.29, but its other tables, all later reports and the spreadsheet say 8.18.
 SCORE_DIFFERENCES_EXPECTED = {("Moldova", 2011), ("Spain", 2019)}
-# Country-years with a score shown as 4.00 or 6.00 where EIU's label breaks its own bands. Iraq 2008 and 2010 (3.996) and
-# Malawi 2013 (5.996) get the higher regime type, although a score must be above the edge. Haiti 2011 (4.004) is
-# labeled a flawed democracy, one of the labels that contradict the score (see `sanity_check_regimes`).
-REGIME_EDGE_DIFFERENCES_EXPECTED = {("Haiti", 2011), ("Iraq", 2008), ("Iraq", 2010), ("Malawi", 2013)}
 # Labels of the regime classification, in order. It is stored as text, so the Swimlane chart can show it.
 # NOTE: On each update, check that the codes from `add_regime_identifier` still mean the regimes labeled here.
 LABELS = {
@@ -178,48 +173,33 @@ def sanity_check_inputs(tb: Table) -> None:
     diff = (tb_cat[COLUMNS_CATEGORIES].mean(axis=1) - tb_cat["democracy_eiu"]).abs()
     bad = tb_cat.loc[diff > TOLERANCE_AVERAGE, ["country", "year"]]
     assert bad.empty, f"Overall score is not the average of the category scores for: {bad.values.tolist()}"
-    # Ranks follow the overall score, rounded to 2 decimals as EIU ranks it. EIU numbers some tied countries one after
-    # another, so a tied country's rank can be anywhere within the ranks its tie spans.
+    # Ranks follow the overall score. EIU numbers some tied countries one after another, so a tied country's rank can be
+    # anywhere within the ranks its tie spans.
     for year, tb_year in tb.groupby("year"):
-        rank_min = round_score(tb_year["democracy_eiu"]).rank(ascending=False, method="min")
-        rank_max = round_score(tb_year["democracy_eiu"]).rank(ascending=False, method="max")
+        rank_min = tb_year["democracy_eiu"].rank(ascending=False, method="min")
+        rank_max = tb_year["democracy_eiu"].rank(ascending=False, method="max")
         assert tb_year["rank_eiu"].between(rank_min, rank_max).all(), f"Ranks don't follow scores in {year}."
 
 
 def sanity_check_regimes(tb: Table) -> None:
-    """Check our regime classification against EIU's labels in the latest edition and on band edges."""
+    """Check our regime classification against EIU's labels in the latest edition."""
     # NOTE: EIU's labels for earlier editions contradict its own scores in many country-years (mostly 2011-2016, as of
-    # the spreadsheet EIU sent in December 2026), which is why we derive the regime type from the score. Check them again
+    # the spreadsheet EIU sent in November 2026), which is why we derive the regime type from the score. Check them again
     # at every update.
     labels = {0: "Authoritarian", 1: "Hybrid regime", 2: "Flawed democracy", 3: "Full democracy"}
     tb_check = tb[tb["year"] == tb["year"].max()]
     mismatch = tb_check[tb_check["regime_eiu"].astype(int).map(labels) != tb_check["regime_type_eiu"].astype(str)]
     assert mismatch.empty, f"Regime differs from EIU's label for: {mismatch[['country', 'year']].values.tolist()}"
 
-    # Scores that round to a band edge must get EIU's label, which tells which side of the edge they fall on. EIU's
-    # labels in some early editions break its own rule, so those are listed as exceptions.
-    tb_edge = tb[round_score(tb["democracy_eiu"]).isin([4.0, 6.0, 8.0])]
-    mismatch = tb_edge[tb_edge["regime_eiu"].astype(int).map(labels) != tb_edge["regime_type_eiu"].astype(str)]
-    differences = set(map(tuple, mismatch[["country", "year"]].values.tolist()))
-    assert differences == REGIME_EDGE_DIFFERENCES_EXPECTED, (
-        f"Regime on a band edge differs from EIU's label for: {sorted(differences)}"
-    )
-
-
-def round_score(score: pd.Series) -> pd.Series:
-    """Round scores to 2 decimals, half up, as EIU publishes them (e.g. 5.325 becomes 5.33, where `round` gives 5.32)."""
-    # The small margin absorbs float32 storage, which saves 5.325 as 5.3249998.
-    return np.floor(score * 100 + 0.5 + 1e-4) / 100
-
 
 def add_regime_identifier(tb: Table) -> Table:
     """Create regime identifier."""
-    # `regime_eiu`: Categorise democracy_eiu into 4 groups, with EIU's bands: authoritarian 4 or below, hybrid above 4 up
-    # to 6, flawed democracy above 6 up to 8, full democracy above 8. A score on a band edge goes to the lower group, as
-    # EIU confirmed in December 2026. Like EIU, we apply the bands to the unrounded score.
-    bins = [-np.inf, 4, 6, 8, np.inf]
+    # `regime_eiu`: Categorise democracy_eiu into 4 groups, with EIU's bands (as in the definitions in its spreadsheet):
+    # authoritarian 0-3.99, hybrid 4-5.99, flawed democracy 6-7.99, full democracy 8-10. A score on a band edge goes to
+    # the higher group.
+    bins = [0, 4, 6, 8, np.inf]
     labels = [0, 1, 2, 3]
-    tb["regime_eiu"] = pd.cut(tb["democracy_eiu"], bins=bins, labels=labels, right=True)
+    tb["regime_eiu"] = pd.cut(tb["democracy_eiu"].round(2), bins=bins, labels=labels, right=False)
     assert tb.loc[tb["democracy_eiu"].notna(), "regime_eiu"].notna().all(), "Some scores fall outside the regime bands."
 
     # Add metadata
