@@ -12,7 +12,6 @@ meta:
   name: Heat deaths attributed to climate change (Vicedo-Cabrera et al. 2021)
   description: |-
     Estimates of the fraction of "warm season" deaths that are attributed to heat from natural forcings, and human-induced climate change over the period from 1991 to 2018.
-  license: {}
 outs:
   - md5: 3b646d4d59d3e0cd9ba1c061d3499750
     size: 1103

@@ -1,8 +1,6 @@
 dataset:
   title: Air conditioning rates by country (IEA, 2018)
   description: Share of households that have air conditioning for a select number of countries.
-  licenses:
-    - {}
   owners:
     - Hannah Ritchie  # fasttrack
 tables:

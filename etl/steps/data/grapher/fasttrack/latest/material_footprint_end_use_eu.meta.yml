@@ -1,8 +1,6 @@
 dataset:
   title: Material footprint in EU-27 by end use (Eurostat, 2025)
   description: Raw material consumption in the EU-27, broken down by the end use of the final products.
-  licenses:
-    - {}
   owners:
     - Hannah Ritchie  # fasttrack
 tables:

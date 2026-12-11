@@ -7,7 +7,6 @@ meta:
     date_accessed: '2026-06-30'
   name: DRAFT US wealth distribution share top 1
   description: ''
-  license: {}
   is_public: false
 outs:
   - md5: 98f5ded19c80414e811f4f228ed3de5a

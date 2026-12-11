@@ -2,8 +2,6 @@ dataset:
   title: Heat deaths attributed to climate change (Vicedo-Cabrera et al. 2021)
   description: |-
     Estimates of the fraction of "warm season" deaths that are attributed to heat from natural forcings, and human-induced climate change over the period from 1991 to 2018.
-  licenses:
-    - {}
   owners:
     - Hannah Ritchie  # fasttrack
 tables:

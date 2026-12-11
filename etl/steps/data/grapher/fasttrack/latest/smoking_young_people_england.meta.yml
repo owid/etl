@@ -1,8 +1,6 @@
 dataset:
   title: Smoking rates among young people in England  (NHS England)
   description: ''
-  licenses:
-    - {}
   owners:
     - Hannah Ritchie  # fasttrack
 tables:

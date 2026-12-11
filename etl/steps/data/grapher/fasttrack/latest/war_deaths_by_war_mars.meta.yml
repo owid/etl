@@ -8,8 +8,6 @@ dataset:
 
 
     You can find more details on the dataset in its notes at https://web.archive.org/web/20230717140532/https://dataverse.harvard.edu/file.xhtml?fileId=5857673&version=2.0
-  licenses:
-    - {}
   owners:
     - Bastian Herre  # fasttrack
 tables:

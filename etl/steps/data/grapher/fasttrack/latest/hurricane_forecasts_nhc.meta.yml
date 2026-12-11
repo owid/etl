@@ -1,8 +1,6 @@
 dataset:
   title: Hurricane forecasting error (National Hurricane Center, 2023)
   description: Track error of hurricanes and tropical cyclones from the National Hurricane Center.
-  licenses:
-    - {}
   owners:
     - Hannah Ritchie  # fasttrack
 tables:

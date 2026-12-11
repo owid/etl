@@ -97,7 +97,6 @@ class FasttrackImport:
         origin = self.origin
         origin.date_accessed = str(dt.date.today())
         origin.url_download = dataset_uri
-        license = self.meta.licenses[0] if self.meta.licenses else None
 
         return SnapshotMeta(
             namespace=self.meta.namespace,  # ty: ignore
@@ -107,7 +106,6 @@ class FasttrackImport:
             file_extension="csv",
             description=self.meta.description,  # ty: ignore
             origin=origin,
-            license=license,
             is_public=self.meta.is_public,
         )
 

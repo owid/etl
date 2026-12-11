@@ -7,8 +7,6 @@ meta:
     date_accessed: '2025-04-02'
   name: Measles cases by state (CDC)
   description: Reported measles cases by state from CDC reports. Used to supplement Project Tycho dataset.
-  license:
-    url: Public resource
 outs:
   - md5: 83c3a5a143d7408cc3a6473d6e54e88d
     size: 61900

@@ -29,9 +29,6 @@ meta:
     Microlensing: Microlensing occurs when the gravitational field of a star acts like a lens, magnifying the light of a distant background star. Planets orbiting the lensing star can cause detectable anomalies in the magnification as it varies over time.
 
     Details on other methods of discovery are available on Wikipedia: https://en.wikipedia.org/wiki/Exoplanet#Detection_methods
-  license:
-    name: Public domain
-    url: https://exoplanetarchive.ipac.caltech.edu/docs/acknowledge.html
 outs:
   - md5: b987687752e529d6efcb1fdef008ae4d
     size: 180014

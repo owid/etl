@@ -11,7 +11,6 @@ meta:
     date_accessed: '2024-11-28'
   name: Cumulative lives saved from vaccinations since 1974 (Shattock et al. 2024)
   description: The cumulative number of lives saved thanks to vaccinations, from 1974 onwards.
-  license: {}
 outs:
   - md5: e9b81b59cf7b8f9254054e86bf84a4b9
     size: 9046

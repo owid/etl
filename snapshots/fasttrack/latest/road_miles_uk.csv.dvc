@@ -10,7 +10,6 @@ meta:
     date_published: '2024'
   name: Road miles in the UK (Department for Transport)
   description: ''
-  license: {}
 outs:
   - md5: fa75204e914273d0ea4e4a0a5bee41d3
     size: 1728

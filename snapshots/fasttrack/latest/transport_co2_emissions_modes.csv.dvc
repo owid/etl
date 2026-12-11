@@ -12,7 +12,6 @@ meta:
     transport modes, as provided by the UK Government's Department for Energy Security
     and Net Zero. It is based on average emissions of transport modes in the UK, based
     on standard vehicle standards and the UK's electricity mix.
-  license: {}
 wdir: ../../../data/snapshots/fasttrack/latest
 outs:
 - md5: 5f5b4103dafa16ccf88b09852747cfaa

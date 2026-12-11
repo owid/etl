@@ -14,7 +14,6 @@ meta:
   name: Causal attribution of HPV genotypes to invasive cervical cancer worldwide
   description: |-
     A systematic review of literature on the fraction of invasive cervical cancer cases that are attributed to each type of human papillomavirus, based on PCR tests of cervical cancer cells or biopsies in people with normal cervical cells or invasive cervical carcinoma.
-  license: {}
   is_public: false
 outs:
   - md5: 3a15a7163cb4f17d3aa744fda747e10b

@@ -1,8 +1,6 @@
 dataset:
   title: Number with and without electricity and clean fuels (WB)
   description: ''
-  licenses:
-    - {}
   owners:
     - Hannah Ritchie  # fasttrack
 tables:

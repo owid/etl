@@ -10,7 +10,6 @@ meta:
     date_accessed: '2024-11-07'
   name: Useful energy costs (Way et al. 2022)
   description: ''
-  license: {}
 outs:
   - md5: fc62ac8d1f10a2f067db04834fecd331
     size: 3543

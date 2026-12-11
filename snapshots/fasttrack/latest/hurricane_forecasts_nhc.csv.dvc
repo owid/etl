@@ -11,7 +11,6 @@ meta:
   name: Hurricane forecasting error (National Hurricane Center, 2023)
   description: Track error of hurricanes and tropical cyclones from the National Hurricane
     Center.
-  license: {}
 wdir: ../../../data/snapshots/fasttrack/latest
 outs:
 - md5: 6cb9d08e940049e706320e73e1eb3f17

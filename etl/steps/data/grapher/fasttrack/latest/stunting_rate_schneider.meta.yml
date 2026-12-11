@@ -1,8 +1,6 @@
 dataset:
   title: Long-run stunting rates (Schneider et al. 2026)
   description: Long-run estimates of childhood stunting rates
-  licenses:
-    - {}
   owners:
     - Hannah Ritchie  # fasttrack
 tables:

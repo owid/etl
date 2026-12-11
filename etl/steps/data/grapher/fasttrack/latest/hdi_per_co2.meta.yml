@@ -1,8 +1,6 @@
 dataset:
   title: HDI per capita CO2 (UNDP Project)
   description: ''
-  licenses:
-    - {}
   owners:
     - Hannah Ritchie  # fasttrack
 tables:

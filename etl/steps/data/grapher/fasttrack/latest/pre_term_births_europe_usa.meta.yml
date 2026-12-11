@@ -1,8 +1,6 @@
 dataset:
   title: Pre-term births (Eurostat and US CDC)
   description: ''
-  licenses:
-    - {}
   owners:
     - Hannah Ritchie  # fasttrack
 tables:

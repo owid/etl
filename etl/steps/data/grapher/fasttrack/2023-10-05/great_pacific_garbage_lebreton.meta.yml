@@ -1,8 +1,6 @@
 dataset:
   title: Plastics in Great Pacific Garbage Patch (Lebreton)
   description: ''
-  licenses:
-    - {}
   owners:
     - Hannah Ritchie  # fasttrack
 tables:

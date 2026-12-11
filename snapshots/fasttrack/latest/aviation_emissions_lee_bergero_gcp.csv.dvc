@@ -11,7 +11,6 @@ meta:
     date_accessed: '2024-03-21'
   name: Aviation share of CO2 emissions (Lee, Bergero et al. and GCP)
   description: Aviation's share of global CO2 emissions since 1940.
-  license: {}
 outs:
   - md5: 374006652297a7aca80d0df2d114f331
     size: 2207

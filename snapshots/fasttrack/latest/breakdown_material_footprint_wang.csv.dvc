@@ -9,7 +9,6 @@ meta:
     date_accessed: '2024-07-24'
   name: Breakdown of material footprint of electricity (Wang et al. 2024)
   description: Material footprint of electricity sources, measured without waste rock from mining.
-  license: {}
 outs:
   - md5: eea58625997fe93d806972a7933ae333
     size: 1114

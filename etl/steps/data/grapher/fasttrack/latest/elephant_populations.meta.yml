@@ -1,8 +1,6 @@
 dataset:
   title: Elephant populations (African and Asian Elephant Specialist Group)
   description: ''
-  licenses:
-    - {}
   owners:
     - Hannah Ritchie  # fasttrack
 tables:

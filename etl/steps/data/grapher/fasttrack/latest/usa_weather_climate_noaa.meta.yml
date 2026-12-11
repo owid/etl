@@ -1,8 +1,6 @@
 dataset:
   title: US Weather and Climate (NOAA via EPA, 2024)
   description: Weather and climate indicators such as temperature, precipitation, and droughts in the United States.
-  licenses:
-    - {}
   owners:
     - Hannah Ritchie  # fasttrack
 tables:

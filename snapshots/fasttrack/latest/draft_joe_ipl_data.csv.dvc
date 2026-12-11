@@ -7,7 +7,6 @@ meta:
     date_accessed: '2025-07-17'
   name: 'DRAFT: Joe''s National poverty lines used for $2.15 and $3 International povety line'
   description: ''
-  license: {}
 outs:
   - md5: 4e5d09678e12c08d1f6be5ac2bcfdef2
     size: 1151

@@ -1,8 +1,6 @@
 dataset:
   title: USA Hurricanes by category (HURDAT, NOAA 2024)
   description: The number of landfalling hurricanes in the United States, by category.
-  licenses:
-    - {}
   owners:
     - Hannah Ritchie  # fasttrack
 tables:

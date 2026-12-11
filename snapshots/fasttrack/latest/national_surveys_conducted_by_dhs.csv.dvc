@@ -11,7 +11,6 @@ meta:
     date_accessed: '2025-06-20'
   name: Number of national surveys in Demographic and Health Surveys
   description: The cumulative number of surveys conducted per country in the Demographic and Health surveys since it began in 1984.
-  license: {}
 outs:
   - md5: c709cb457904de0e5041071fc07482e0
     size: 3368

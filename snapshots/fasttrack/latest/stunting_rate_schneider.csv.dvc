@@ -11,7 +11,6 @@ meta:
     date_accessed: '2026-03-11'
   name: Long-run stunting rates (Schneider et al. 2026)
   description: Long-run estimates of childhood stunting rates
-  license: {}
 outs:
   - md5: f165100ca378c5409c192e2194d809d1
     size: 12418

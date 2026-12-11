@@ -7,7 +7,6 @@ meta:
     date_accessed: '2024-06-16'
   name: 'Draft: Joe – Difference in Top 1 percent share, 1993-2018, PIP vs WID data'
   description: ''
-  license: {}
   is_public: false
 outs:
   - md5: 4be4e363aeff5d9635629e80e6f6b03f
