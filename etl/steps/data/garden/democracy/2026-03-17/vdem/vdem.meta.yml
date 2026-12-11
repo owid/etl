@@ -1575,8 +1575,8 @@ tables:
                 # NOTE: Cut-offs are the "Estimate Ranges" in V-Dem's codebook (v16, 3.7.1.2, v2dlcommon). Update them with each release.
                 customNumericValues: [-5, -1.56, -0.75, 0.12, 1.3, 4]
                 customNumericLabels:
-                  - Little or none
-                  - Specific interests dominant
+                  - Little common good
+                  - Mostly specific interests
                   - Even mix
                   - Broader groups
                   - Common good
@@ -1622,9 +1622,9 @@ tables:
                 customNumericValues: [-4, -1.26, 0.32, 1.91, 4]
                 customNumericLabels:
                   - No justification
-                  - False, illogical, or incomplete
-                  - Simplified
-                  - Nuanced and complete
+                  - Flawed
+                  - Simple
+                  - Nuanced
             colorScale: *colorscale_justified_polch_vdem
         description_from_producer: |-
           Question: When important policy changes are being considered, i.e. before a decision has been made, to what extent do political elites give public and reasoned justifications for their positions?
@@ -1758,10 +1758,10 @@ tables:
                 customNumericValues: [-4, -1.96, -0.52, 0.63, 2.18, 5]
                 customNumericLabels:
                   - Law not respected
-                  - Weakly respected
+                  - Weakly
                   - Modestly
                   - Mostly
-                  - Fully
+                  - Fully respected
             colorScale: *colorscale_public_admin_vdem
         description_from_producer: |-
           Question: Are public officials rigorous and impartial in the performance of their duties?
@@ -1809,7 +1809,7 @@ tables:
                   - Substantially fewer
                   - Moderately fewer
                   - Slightly fewer
-                  - Same liberties
+                  - Equal liberties
             colorScale: *colorscale_socgr_civ_libs_vdem
         description_from_producer: |-
           Question: Do all social groups, as distinguished by language, ethnicity, religion, race, region, or caste, enjoy the same level of civil liberties, or are some groups generally in a more favorable position?
@@ -2327,7 +2327,7 @@ tables:
                 customNumericLabels:
                   - Not allowed
                   - Ignored
-                  - Degraded
+                  - Disparaged
                   - Acknowledged
                   - Valued
                   - Often heeded
@@ -2469,12 +2469,12 @@ tables:
                 # NOTE: Cut-offs are the "Estimate Ranges" in V-Dem's codebook (v16, 3.7.1.4, v2dlconslt). Update them with each release.
                 customNumericValues: [-4, -1.52, 0.02, 0.83, 1.31, 2.61, 5]
                 customNumericLabels:
-                  - None
+                  - No consultation
                   - Narrow circle
                   - Loyal groups
-                  - Other parties as well
-                  - Broader society
-                  - All parts and sectors
+                  - Other parties too
+                  - Select society groups
+                  - All sectors
             colorScale: *colorscale_elitecons_polch_vdem
         description_from_producer: |-
           Question: When important policy changes are being considered, how wide is the range of consultation at elite levels?
@@ -2826,7 +2826,7 @@ tables:
                 customNumericValues: [-4, -2.13, -0.83, 0.17, 1.34, 4]
                 customNumericLabels:
                   - Not polarized
-                  - Mainly not
+                  - Slightly
                   - Somewhat
                   - Noticeably
                   - Largely polarized
@@ -2951,10 +2951,10 @@ tables:
                 customNumericValues: [-4, -1.29, -0.62, 0.27, 1.77, 4]
                 customNumericLabels:
                   - State-directed media
-                  - Payments routine
+                  - Paid coverage routine
                   - Common
                   - Occasional
-                  - Payments rare
+                  - Rare
             colorScale: *colorscale_v2mecorrpt
         description_from_producer: |-
           Question: Do journalists, publishers, or broadcasters accept payments in exchange for altering news coverage?
