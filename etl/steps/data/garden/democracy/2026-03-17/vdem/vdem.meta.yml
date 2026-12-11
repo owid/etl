@@ -1508,7 +1508,7 @@ tables:
                 # NOTE: Cut-offs are the "Estimate Ranges" in V-Dem's codebook (v16, 3.6.1.6, v2lgcrrpt). Update them with each release.
                 customNumericValues: [-4, -2.04, -0.62, 0.72, 2.27, 4]
                 customNumericLabels:
-                  - Corruption common
+                  - Corruption widespread
                   - Corruption frequent
                   - Sometimes
                   - Very occasionally
