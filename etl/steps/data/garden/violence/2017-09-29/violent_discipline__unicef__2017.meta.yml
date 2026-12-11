@@ -1,7 +1,7 @@
 dataset:
   title: Violent discipline – UNICEF (2017)
   owners:
-    - Esteban Ortiz-Ospina  # backport
+    - Pablo Arriagada
 tables:
   violent_discipline__unicef__2017:
     variables:

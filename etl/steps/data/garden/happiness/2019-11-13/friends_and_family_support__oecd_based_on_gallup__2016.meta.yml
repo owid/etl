@@ -1,7 +1,7 @@
 dataset:
   title: Friends and family support – OECD based on Gallup (2016)
   owners:
-    - Esteban Ortiz-Ospina  # backport
+    - Pablo Arriagada
 tables:
   friends_and_family_support__oecd_based_on_gallup__2016:
     variables:

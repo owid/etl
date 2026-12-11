@@ -1,7 +1,7 @@
 dataset:
   title: Child violence – Ending Violence in Childhood Report (2017)
   owners:
-    - Esteban Ortiz-Ospina  # backport
+    - Pablo Arriagada
 tables:
   child_violence__ending_violence_in_childhood_report__2017:
     variables:
