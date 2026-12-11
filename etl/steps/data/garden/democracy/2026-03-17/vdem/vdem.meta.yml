@@ -1154,7 +1154,7 @@ tables:
           ({definitions.aux.estimate} estimate)
           <%- endif %>
         attribution_short: V-Dem
-        grapher_config:
+        grapher_config: &gconfig_multi_w_regions
           selectedEntityNames:
             - "Africa"
             - "Asia"
@@ -1495,6 +1495,25 @@ tables:
         presentation:
           <<: *ppt_multi_w_regions
           title_public: Legislative Corruption Score
+          grapher_config:
+            <<: *gconfig_multi_w_regions
+            hasMapTab: true
+            tab: map
+            subtitle: |-
+              {definitions.grapher_configs.subtitle_vdem}. Expert estimates of the extent to which members of the legislature abuse their position for financial gain, such as bribes, government contracts, future employment, or stealing from the state. Higher scores mean less corruption.
+            map:
+              colorScale: &colorscale_corr_leg_vdem
+                baseColorScheme: RdYlBu
+                binningStrategy: manual
+                # NOTE: Cut-offs are the "Estimate Ranges" in V-Dem's codebook (v16, 3.6.1.6, v2lgcrrpt). Update them with each release.
+                customNumericValues: [-4, -2.04, -0.62, 0.72, 2.27, 4]
+                customNumericLabels:
+                  - Corruption widespread
+                  - Frequent
+                  - Occasional
+                  - Rare
+                  - No corruption
+            colorScale: *colorscale_corr_leg_vdem
         description_from_producer: |-
           Question: Do members of the legislature abuse their position for financial gain?
 
@@ -1547,8 +1566,21 @@ tables:
           title_public: Common good justifications
           grapher_config:
             title: Common Good Justifications Score
-            subtitle: "{definitions.grapher_configs.subtitle_vdem}. Expert estimates of the extent to which political leaders justify their views with what is best for society overall. Higher scores mean more justification. A score of 0 is approximately the average across all countries and years."
+            subtitle: "{definitions.grapher_configs.subtitle_vdem}. Expert estimates of the extent to which political leaders justify their views with what is best for society overall. Higher scores mean more justification."
             <<: *gconfig_c1
+            map:
+              colorScale: &colorscale_justcomgd_polch_vdem
+                baseColorScheme: RdYlBu
+                binningStrategy: manual
+                # NOTE: Cut-offs are the "Estimate Ranges" in V-Dem's codebook (v16, 3.7.1.2, v2dlcommon). Update them with each release.
+                customNumericValues: [-5, -1.56, -0.75, 0.12, 1.3, 4]
+                customNumericLabels:
+                  - Little common good
+                  - Mostly specific interests
+                  - Even mix
+                  - Leaning common good
+                  - Common good
+            colorScale: *colorscale_justcomgd_polch_vdem
         description_from_producer: |-
           Question: Question: When important policy changes are being considered, to what extent do political elites justify their positions in terms of the common good?
 
@@ -1580,8 +1612,20 @@ tables:
           title_public: Justified political positions
           grapher_config:
             title: Justified Political Positions Score
-            subtitle: "{definitions.grapher_configs.subtitle_vdem}. Expert estimates of the extent to which political leaders give reasons for their views. Higher scores mean more justification. A score of 0 is approximately the average across all countries and years."
+            subtitle: "{definitions.grapher_configs.subtitle_vdem}. Expert estimates of the extent to which political leaders give reasons for their views. Higher scores mean more justification."
             <<: *gconfig_c1
+            map:
+              colorScale: &colorscale_justified_polch_vdem
+                baseColorScheme: RdYlBu
+                binningStrategy: manual
+                # NOTE: Cut-offs are the "Estimate Ranges" in V-Dem's codebook (v16, 3.7.1.1, v2dlreason). Update them with each release.
+                customNumericValues: [-4, -1.26, 0.32, 1.91, 4]
+                customNumericLabels:
+                  - No justification
+                  - Flawed
+                  - Simple
+                  - Nuanced
+            colorScale: *colorscale_justified_polch_vdem
         description_from_producer: |-
           Question: When important policy changes are being considered, i.e. before a decision has been made, to what extent do political elites give public and reasoned justifications for their positions?
 
@@ -1611,8 +1655,22 @@ tables:
           title_public: Engaged society
           grapher_config:
             title: Engaged Society Score
-            subtitle: "{definitions.grapher_configs.subtitle_vdem}. Expert estimates of the extent to which many ordinary people discuss policies freely in private and public. Higher scores mean more engagement. A score of 0 is approximately the average across all countries and years."
+            subtitle: "{definitions.grapher_configs.subtitle_vdem}. Expert estimates of the extent to which many ordinary people discuss policies freely in private and public. Higher scores mean more engagement."
             <<: *gconfig_c1
+            map:
+              colorScale: &colorscale_soccons_polch_vdem
+                baseColorScheme: RdYlBu
+                binningStrategy: manual
+                # NOTE: Cut-offs are the "Estimate Ranges" in V-Dem's codebook (v16, 3.7.1.5, v2dlengage). Update them with each release.
+                customNumericValues: [-4, -1.44, -0.26, 0.61, 1.54, 2.53, 4]
+                customNumericLabels:
+                  - Not allowed
+                  - Very limited
+                  - Controlled
+                  - Narrow
+                  - Broad
+                  - Widespread
+            colorScale: *colorscale_soccons_polch_vdem
         description_from_producer: |-
           Question: When important policy changes are being considered, how wide and how independent are public deliberations?
 
@@ -1654,6 +1712,25 @@ tables:
         presentation:
           <<: *ppt_multi_w_regions
           title_public: Judicial Corruption Score
+          grapher_config:
+            <<: *gconfig_multi_w_regions
+            hasMapTab: true
+            tab: map
+            subtitle: |-
+              {definitions.grapher_configs.subtitle_vdem}. Expert estimates of how often individuals or businesses make undocumented extra payments or bribes to obtain a favorable judicial decision, or speed up or delay the process. Higher scores mean less corruption.
+            map:
+              colorScale: &colorscale_corr_jud_vdem
+                baseColorScheme: RdYlBu
+                binningStrategy: manual
+                # NOTE: Cut-offs are the "Estimate Ranges" in V-Dem's codebook (v16, 3.8.1.6, v2jucorrdc). Update them with each release.
+                customNumericValues: [-4, -2.79, -0.78, 0.09, 2.22, 4]
+                customNumericLabels:
+                  - Bribes always used
+                  - Usually
+                  - Half the time
+                  - Not usually
+                  - Never used
+            colorScale: *colorscale_corr_jud_vdem
         unit: ""
         description_processing: |-
           {definitions.aux.description_processing_corruption}
@@ -1667,6 +1744,25 @@ tables:
         presentation:
           <<: *ppt_multi_w_regions
           title_public: Rigorous and impartial public administration
+          grapher_config:
+            <<: *gconfig_multi_w_regions
+            hasMapTab: true
+            tab: map
+            subtitle: |-
+              {definitions.grapher_configs.subtitle_vdem}. Expert estimates of the extent to which public officials follow the law and show no favoritism or discrimination. Higher scores mean more rigor and impartiality.
+            map:
+              colorScale: &colorscale_public_admin_vdem
+                baseColorScheme: RdYlBu
+                binningStrategy: manual
+                # NOTE: Cut-offs are the "Estimate Ranges" in V-Dem's codebook (v16, 3.9.2.1, v2clrspct). Update them with each release.
+                customNumericValues: [-4, -1.96, -0.52, 0.63, 2.18, 5]
+                customNumericLabels:
+                  - Law not respected
+                  - Weakly
+                  - Modestly
+                  - Mostly
+                  - Fully respected
+            colorScale: *colorscale_public_admin_vdem
         description_from_producer: |-
           Question: Are public officials rigorous and impartial in the performance of their duties?
 
@@ -1696,6 +1792,25 @@ tables:
         presentation:
           <<: *ppt_multi_w_regions
           title_public: Equality of civil liberties across social groups
+          grapher_config:
+            <<: *gconfig_multi_w_regions
+            hasMapTab: true
+            tab: map
+            subtitle: |-
+              {definitions.grapher_configs.subtitle_vdem}. Expert estimates of the extent to which social groups — defined by language, ethnicity, religion, race, region, and/or caste — are free from forced labor, have property rights and access to the justice system, and enjoy freedom of movement. Higher scores mean more equality.
+            map:
+              colorScale: &colorscale_socgr_civ_libs_vdem
+                baseColorScheme: RdYlBu
+                binningStrategy: manual
+                # NOTE: Cut-offs are the "Estimate Ranges" in V-Dem's codebook (v16, 3.9.2.6, v2clsocgrp). Update them with each release.
+                customNumericValues: [-4, -1.24, -0.24, 0.57, 1.7, 4]
+                customNumericLabels:
+                  - Some have much fewer liberties
+                  - Substantially fewer
+                  - Moderately fewer
+                  - Slightly fewer
+                  - Equal liberties
+            colorScale: *colorscale_socgr_civ_libs_vdem
         description_from_producer: |-
           Question: Do all social groups, as distinguished by language, ethnicity, religion, race, region, or caste, enjoy the same level of civil liberties, or are some groups generally in a more favorable position?
 
@@ -1722,6 +1837,23 @@ tables:
         presentation:
           <<: *ppt_multi_w_regions
           title_public: Domestic policymaking free from foreign influence
+          grapher_config:
+            <<: *gconfig_multi_w_regions
+            hasMapTab: true
+            tab: map
+            subtitle: |-
+              Expert estimates by [V-Dem](#dod:v-dem). International treaties, organizations, and confederations not considered if the state negotiated its entry and is free to exit. International market forces and transnational corporations not considered. Higher scores mean more freedom.
+            map:
+              colorScale: &colorscale_dom_auton_vdem
+                baseColorScheme: RdYlBu
+                binningStrategy: manual
+                # NOTE: Cut-offs are the "Estimate Ranges" in V-Dem's codebook (v16, 3.10.1.1, v2svdomaut). Update them with each release.
+                customNumericValues: [-4, -1.61, 0.02, 3]
+                customNumericLabels:
+                  - Non-autonomous
+                  - Semi-autonomous
+                  - Autonomous
+            colorScale: *colorscale_dom_auton_vdem
         description_from_producer: |-
           Question: Is the state autonomous from the control of other states with respect to the conduct of domestic policy?
 
@@ -1746,6 +1878,23 @@ tables:
         presentation:
           <<: *ppt_multi_w_regions
           title_public: Foreign policymaking free from foreign influence
+          grapher_config:
+            <<: *gconfig_multi_w_regions
+            hasMapTab: true
+            tab: map
+            subtitle: |-
+              Expert estimates by [V-Dem](#dod:v-dem). International treaties, organizations, and confederations not considered if the state negotiated its entry and is free to exit. Higher scores mean more freedom.
+            map:
+              colorScale: &colorscale_int_auton_vdem
+                baseColorScheme: RdYlBu
+                binningStrategy: manual
+                # NOTE: Cut-offs are the "Estimate Ranges" in V-Dem's codebook (v16, 3.10.1.2, v2svinlaut). Update them with each release.
+                customNumericValues: [-4, -1.41, 0.22, 3]
+                customNumericLabels:
+                  - Non-autonomous
+                  - Semi-autonomous
+                  - Autonomous
+            colorScale: *colorscale_int_auton_vdem
         description_from_producer: |-
           Question: Is the state autonomous from the control of other states with respect to the conduct of its foreign policy?
 
@@ -1786,6 +1935,25 @@ tables:
         presentation:
           <<: *ppt_multi_w_regions
           title_public: Equality of political power across social groups
+          grapher_config:
+            <<: *gconfig_multi_w_regions
+            hasMapTab: true
+            tab: map
+            subtitle: |-
+              {definitions.grapher_configs.subtitle_vdem}. Expert estimates of the extent to which social groups — defined by language, ethnicity, religion, race, region, and/or caste — are irrelevant to politics, or have similar political power. Higher scores mean more equality.
+            map:
+              colorScale: &colorscale_socgr_pow_vdem
+                baseColorScheme: RdYlBu
+                binningStrategy: manual
+                # NOTE: Cut-offs are the "Estimate Ranges" in V-Dem's codebook (v16, 3.13.1.2, v2pepwrsoc). Update them with each release.
+                customNumericValues: [-3, -1, 0.04, 1.01, 2.45, 4]
+                customNumericLabels:
+                  - Power held by one minority group
+                  - Several minority groups
+                  - Groups forming a majority
+                  - Shared unequally
+                  - Shared roughly equally
+            colorScale: *colorscale_socgr_pow_vdem
         description_from_producer: |-
           Question: Is political power distributed according to social groups?
 
@@ -2148,8 +2316,22 @@ tables:
           title_public: Respect for counterarguments
           grapher_config:
             title: Respect for Counterarguments Score
-            subtitle: "{definitions.grapher_configs.subtitle_vdem}. Expert estimates of the extent to which political leaders acknowledge and respect different views and sometimes change their own. Higher scores mean more respect. A score of 0 is approximately the average across all countries and years."
+            subtitle: "{definitions.grapher_configs.subtitle_vdem}. Expert estimates of the extent to which political leaders acknowledge and respect different views and sometimes change their own. Higher scores mean more respect."
             <<: *gconfig_c1
+            map:
+              colorScale: &colorscale_counterarg_polch_vdem
+                baseColorScheme: RdYlBu
+                binningStrategy: manual
+                # NOTE: Cut-offs are the "Estimate Ranges" in V-Dem's codebook (v16, 3.7.1.3, v2dlcountr). Update them with each release.
+                customNumericValues: [-4, -1.44, -0.36, 0.97, 1.64, 2.98, 4]
+                customNumericLabels:
+                  - Not allowed
+                  - Ignored
+                  - Disparaged
+                  - Acknowledged
+                  - Valued
+                  - Often heeded
+            colorScale: *colorscale_counterarg_polch_vdem
         description_from_producer: |-
           Question: When important policy changes are being considered, to what extent do political elites acknowledge and respect counterarguments?
 
@@ -2278,8 +2460,22 @@ tables:
           title_public: Elite consultation
           grapher_config:
             title: Elite Consultations Score
-            subtitle: "{definitions.grapher_configs.subtitle_vdem}. Expert estimates of the extent to which leaders across the political spectrum, society, and business are consulted when deciding on policies. Higher scores mean more consultation. A score of 0 is approximately the average across all countries and years."
+            subtitle: "{definitions.grapher_configs.subtitle_vdem}. Expert estimates of the extent to which leaders across the political spectrum, society, and business are consulted when deciding on policies. Higher scores mean more consultation."
             <<: *gconfig_c1
+            map:
+              colorScale: &colorscale_elitecons_polch_vdem
+                baseColorScheme: RdYlBu
+                binningStrategy: manual
+                # NOTE: Cut-offs are the "Estimate Ranges" in V-Dem's codebook (v16, 3.7.1.4, v2dlconslt). Update them with each release.
+                customNumericValues: [-4, -1.52, 0.02, 0.83, 1.31, 2.61, 5]
+                customNumericLabels:
+                  - No consultation
+                  - Narrow circle
+                  - Loyal groups
+                  - Other parties too
+                  - Select society groups
+                  - All sectors
+            colorScale: *colorscale_elitecons_polch_vdem
         description_from_producer: |-
           Question: When important policy changes are being considered, how wide is the range of consultation at elite levels?
 
@@ -2615,6 +2811,26 @@ tables:
         presentation:
           <<: *ppt_multi_w_regions
           title_public: Political polarization score
+          grapher_config:
+            <<: *gconfig_multi_w_regions
+            hasMapTab: true
+            tab: map
+            subtitle: |-
+              {definitions.grapher_configs.subtitle_vdem}. Expert estimates of the extent to which society is divided into hostile political camps, and political differences undermine social relationships and discourage interaction across ideological lines. Higher scores indicate more polarization.
+            map:
+              colorScale: &colorscale_v2cacamps
+                baseColorScheme: RdYlBu
+                colorSchemeInvert: true
+                binningStrategy: manual
+                # NOTE: Cut-offs are the "Estimate Ranges" in V-Dem's codebook (v16, 3.15.1.1, v2cacamps). Update them with each release.
+                customNumericValues: [-4, -2.13, -0.83, 0.17, 1.34, 4]
+                customNumericLabels:
+                  - Not polarized
+                  - Slightly
+                  - Somewhat
+                  - Noticeably
+                  - Largely polarized
+            colorScale: *colorscale_v2cacamps
         description_from_producer: |-
           Question: Is society polarized into antagonistic, political camps?
 
@@ -2721,6 +2937,25 @@ tables:
         presentation:
           <<: *ppt_multi_w_regions
           title_public: Media Corruption Score
+          grapher_config:
+            <<: *gconfig_multi_w_regions
+            hasMapTab: true
+            tab: map
+            subtitle: |-
+              {definitions.grapher_configs.subtitle_vdem}. Expert estimates of the extent to which journalists, publishers, and broadcasters accept payments to modify news content and go unpunished. Higher scores mean less corruption.
+            map:
+              colorScale: &colorscale_v2mecorrpt
+                baseColorScheme: RdYlBu
+                binningStrategy: manual
+                # NOTE: Cut-offs are the "Estimate Ranges" in V-Dem's codebook (v16, 3.12.1.10, v2mecorrpt). Update them with each release.
+                customNumericValues: [-4, -1.29, -0.62, 0.27, 1.77, 4]
+                customNumericLabels:
+                  - State-directed media
+                  - Paid coverage routine
+                  - Common
+                  - Occasional
+                  - Rare
+            colorScale: *colorscale_v2mecorrpt
         description_from_producer: |-
           Question: Do journalists, publishers, or broadcasters accept payments in exchange for altering news coverage?
 
