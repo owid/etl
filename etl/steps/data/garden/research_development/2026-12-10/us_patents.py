@@ -1,5 +1,6 @@
 """Combine the USPTO table of patent activity since 1790 with patent counts from PatentsView for the years after 2020."""
 
+import pandas as pd
 from owid.catalog import Table
 from owid.catalog import processing as pr
 
@@ -33,6 +34,9 @@ OVERLAP_YEARS = range(1977, LAST_YEAR_USPTO + 1)
 MAX_RELATIVE_DIFFERENCE = 0.005
 MAX_ABSOLUTE_DIFFERENCE = 5
 
+# First day of the last week of December: a year whose latest grant date is earlier is incomplete.
+LAST_WEEK_START_DAY = 24
+
 
 def run() -> None:
     # Load the meadow tables.
@@ -48,8 +52,11 @@ def run() -> None:
     ).astype("Float64")
 
     # Count the patents PatentsView records as granted each year, by type. We leave out the patents that the USPTO
-    # withdrew after announcing them, as the USPTO table did.
+    # withdrew after announcing them, which makes the counts match the USPTO table.
     tb_counts = count_patentsview_grants(tb_patentsview=tb_patentsview)
+
+    # PatentsView releases data every quarter, so its latest year can stop partway through: keep complete years only.
+    tb_counts = drop_incomplete_last_year(tb_counts=tb_counts, tb_patentsview=tb_patentsview)
 
     sanity_check_overlap(tb=tb, tb_counts=tb_counts)
 
@@ -80,6 +87,21 @@ def count_patentsview_grants(tb_patentsview: Table) -> Table:
     tb_counts["country"] = "United States"
 
     return tb_counts[["country", "year", *GRANT_COLUMNS]]
+
+
+def drop_incomplete_last_year(tb_counts: Table, tb_patentsview: Table) -> Table:
+    """Drop the latest year when the data doesn't reach its last week of December.
+
+    The USPTO grants patents every Tuesday, so a complete year has a grant date on or after December 24.
+    """
+    last_date = pd.Timestamp(str(tb_patentsview["patent_date"].astype("string").max()))
+    if (last_date.month, last_date.day) < (12, LAST_WEEK_START_DAY):
+        paths.log.warning(
+            f"PatentsView data ends on {last_date.date()}, so we drop the incomplete year {last_date.year}."
+        )
+        tb_counts = tb_counts[tb_counts["year"] < last_date.year].reset_index(drop=True)
+
+    return tb_counts
 
 
 def sanity_check_inputs(tb: Table, tb_patentsview: Table) -> None:

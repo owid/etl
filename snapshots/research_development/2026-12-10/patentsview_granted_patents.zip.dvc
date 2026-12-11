@@ -5,7 +5,7 @@
 #  Then set date_published to the file's "Release Date" shown on that page.
 meta:
   origin:
-    producer: PatentsView
+    producer: United States Patent and Trademark Office
     title: PatentsView Granted Patent Disambiguated Data
     description: |-
       PatentsView is a patent data platform funded by the Office of the Chief Economist of the U.S. Patent and Trademark Office (USPTO). It turns the full text of every U.S. patent granted since 1976 into tables that researchers can analyze.
@@ -13,8 +13,9 @@ meta:
       This snapshot is the main patents table: one row per granted patent, with its number, type (utility, design, plant, reissue, and others), grant date, title, and number of claims. It also flags patents that the USPTO withdrew after announcing them.
 
       PatentsView moved from its own website to the USPTO’s Open Data Portal in 2026. Before the move, it updated its data every quarter.
-    citation_full: PatentsView (2026). PatentsView Granted Patent Disambiguated Data, g_patent table. U.S. Patent and Trademark Office, Office of the Chief Economist.
-    attribution_short: PatentsView
+    citation_full: U.S. Patent and Trademark Office (2026). PatentsView Granted Patent Disambiguated Data, g_patent table. PatentsView, USPTO Open Data Portal. https://data.uspto.gov/bulkdata/datasets/pvgpatdis
+    attribution: United States Patent and Trademark Office – PatentsView (2026)
+    attribution_short: USPTO
     version_producer: g_patent.tsv.zip, released 2026-04-10
     url_main: https://data.uspto.gov/bulkdata/datasets/pvgpatdis
     date_accessed: '2026-12-10'
