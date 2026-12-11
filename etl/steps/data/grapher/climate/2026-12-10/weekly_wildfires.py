@@ -30,9 +30,15 @@ def run() -> None:
         "The source now reports burnt area in late 2018: remove the annotations on those weeks, here and in "
         "wildfires_by_week."
     )
+    # Line charts only show annotations that name their entities, so list every country and region.
     for column in ["area_ha", "share_area_ha"]:
         tb[column].metadata.annotations = [
-            Annotation(text="Wildfire data is incomplete during these weeks.", time="2018-11-11", time_end="2018-12-09")
+            Annotation(
+                text="Wildfire data is incomplete during these weeks.",
+                entities=sorted(set(tb["country"])),
+                time="2018-11-11",
+                time_end="2018-12-09",
+            )
         ]
 
     tb["days_since_2000"] = (tb["date"] - pd.to_datetime("2000-01-01")).dt.days

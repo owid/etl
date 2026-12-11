@@ -62,10 +62,12 @@ def run() -> None:
         axis=1,
     )
 
+    # Line charts only show annotations that name their entities, so list every country and region.
     for column in ["2018_area_ha_cumulative", "2018_share_area_ha_cumulative"]:
         tb_pivot_all[column].metadata.annotations = [
             Annotation(
                 text="Wildfire data is incomplete during these weeks.",
+                entities=sorted(set(tb["country"])),
                 time=int(incomplete_weeks.min()),
                 time_end=int(incomplete_weeks.max()),
             )
