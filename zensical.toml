@@ -128,6 +128,7 @@ nav = [
         { "Global food trade data" = "analyses/food_trade/food_trade.html" },
         { "Population projection tool" = "analyses/population_tool/index.md" },
         { "How many chickens are killed in egg production?" = "analyses/chickens_killed_in_egg_production/chickens_killed_in_egg_production.html" },
+        { "Food balances in calories and protein, from crops to food" = "analyses/food_supply_chain/food_supply_chain.html" },
     ] },
 ]
 
