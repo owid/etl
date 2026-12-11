@@ -2,6 +2,7 @@
 
 import owid.catalog.processing as pr
 import pandas as pd
+from owid.catalog import Annotation
 
 from etl.helpers import PathFinder
 
@@ -25,6 +26,9 @@ def run() -> None:
     # Sort by date and get week numbers
     tb = tb.sort_values("date")
     tb["week_of_year"] = (tb.groupby("year").date.transform(lambda x: pd.qcut(x, 52, labels=range(1, 53)))).astype(int)
+
+    # Weeks of 2018 with almost no burnt area in the source (see the weekly_wildfires grapher step).
+    incomplete_weeks = tb.loc[tb["date"].between("2018-11-11", "2018-12-09"), "week_of_year"]
 
     tb = tb.drop(columns=["date"], errors="raise")
 
@@ -57,6 +61,15 @@ def run() -> None:
         ],
         axis=1,
     )
+
+    for column in ["2018_area_ha_cumulative", "2018_share_area_ha_cumulative"]:
+        tb_pivot_all[column].metadata.annotations = [
+            Annotation(
+                text="Wildfire data is incomplete during these weeks.",
+                time=int(incomplete_weeks.min()),
+                time_end=int(incomplete_weeks.max()),
+            )
+        ]
 
     #
     # Save outputs.
