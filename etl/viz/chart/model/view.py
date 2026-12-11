@@ -212,7 +212,8 @@ class ViewIndicators(MDIMBase):
 class View(MDIMBase):
     """MDIM/Explorer view configuration."""
 
-    dimensions: dict[str, str]
+    # Dimension slug -> choice slug. In mdims, `None` means that the dimension doesn't apply to the view.
+    dimensions: dict[str, str | None]
     indicators: ViewIndicators
     config: dict[str, Any] | None = None
     metadata: dict[str, Any] | None = None
@@ -413,7 +414,7 @@ class View(MDIMBase):
         """Evaluate if a view matches a set of dimensions.
 
         kwargs:
-            Key-value pairs representing the dimension names and values to match. Keys are function arguments, and values are the argument values, which can either be a single value or a list of values. If a list, it evaluates to True if any value is matched.
+            Key-value pairs representing the dimension names and values to match. Keys are function arguments, and values are the argument values, which can either be a single value or a list of values. If a list, it evaluates to True if any value is matched. `None` matches views where the dimension doesn't apply.
 
         ```python
         for v in c.views:
@@ -430,7 +431,7 @@ class View(MDIMBase):
                 # If the dimension value is a list, check if it matches any of the values in the view dimensions
                 if dim_value and self.dimensions[dim_name] not in dim_value:
                     return False
-            elif isinstance(dim_value, (str, int, float)):
+            elif dim_value is None or isinstance(dim_value, (str, int, float)):
                 if self.dimensions[dim_name] != dim_value:
                     return False
         return True
