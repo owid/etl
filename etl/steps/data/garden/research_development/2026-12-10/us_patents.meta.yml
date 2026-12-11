@@ -10,11 +10,11 @@ definitions:
         - Research & Development
       attribution_short: USPTO
   types_of_patents: |-
-    The U.S. Patent and Trademark Office (USPTO) grants [three types of patents](https://www.uspto.gov/patents/basics/essentials#types). Utility patents protect a new or improved and useful process, machine, product, or chemical composition, and they are what people usually mean by an invention. Design patents protect a new, original, and ornamental design for a manufactured object. Plant patents protect a new variety of plant that someone has invented or discovered and reproduced without seeds, for example from cuttings.
+    The United States Patent and Trademark Office (USPTO) grants [three types of patents](https://www.uspto.gov/patents/basics/essentials#types). Utility patents protect a new or improved and useful process, machine, product, or chemical composition, and they are what people usually mean by an invention. Design patents protect a new, original, and ornamental design for a manufactured object. Plant patents protect a new variety of plant that someone has invented or discovered and reproduced without seeds, for example from cuttings.
   uspto_ends_2020: |-
     The USPTO published these figures in a table that it last updated in 2021, with data up to 2020, and has since taken offline. The data ends in 2020.
   grants_processing: |-
-    Up to 2020, the figures come from the table of patent activity since 1790 published by the U.S. Patent and Trademark Office (USPTO). From 2021 on, we count the patents of this type that PatentsView, a patent data platform funded by the USPTO, records as granted in each calendar year. We leave out the patents that the USPTO withdrew after announcing them, which makes the counts match the USPTO table. In the years both sources cover (1977–2020), the two counts are almost identical.
+    Up to 2020, the figures come from the table of patent activity since 1790 published by the United States Patent and Trademark Office (USPTO). From 2021 on, we count the patents of this type that PatentsView, a patent data platform funded by the USPTO, records as granted in each calendar year. We leave out the patents that the USPTO withdrew after announcing them, which makes the counts match the USPTO table. In the years both sources cover (1977–2020), the two counts are almost identical.
   grants_timing: |-
     Patents are counted in the year the USPTO grants them, usually one to three years after the application was filed. So the number granted in a year also depends on how many applications the office examines that year, and it can rise or fall as its backlog of applications waiting for review grows or shrinks.
   grants_switch: |-
@@ -36,7 +36,7 @@ tables:
     variables:
       utility_patents__e__inventions:
         title: Utility patents granted
-        description_short: Number of utility patents, also known as patents for inventions, that the U.S. Patent and Trademark Office granted each year.
+        description_short: Number of utility patents, also known as patents for inventions, that the United States Patent and Trademark Office granted each year.
         description_key:
           - "{definitions.types_of_patents}"
           - "{definitions.grants_switch}"
@@ -48,7 +48,7 @@ tables:
           attribution: United States Patent and Trademark Office (2021; 2026)
       design_patents:
         title: Design patents granted
-        description_short: Number of design patents that the U.S. Patent and Trademark Office granted each year.
+        description_short: Number of design patents that the United States Patent and Trademark Office granted each year.
         description_key:
           - "{definitions.types_of_patents}"
           - "{definitions.grants_switch}"
@@ -60,7 +60,7 @@ tables:
           attribution: United States Patent and Trademark Office (2021; 2026)
       plant_patents:
         title: Plant patents granted
-        description_short: Number of plant patents that the U.S. Patent and Trademark Office granted each year.
+        description_short: Number of plant patents that the United States Patent and Trademark Office granted each year.
         description_key:
           - "{definitions.types_of_patents}"
           - "{definitions.grants_switch}"
@@ -71,28 +71,28 @@ tables:
           attribution: United States Patent and Trademark Office (2021; 2026)
       patent_grants__to_foreign_residents__a:
         title: Patents granted to foreign residents
-        description_short: Number of patents that the U.S. Patent and Trademark Office granted each year whose first-named inventor lived outside the United States. It includes utility, design, and plant patents.
+        description_short: Number of patents that the United States Patent and Trademark Office granted each year whose first-named inventor lived outside the United States. It includes utility, design, and plant patents.
         description_key:
           - "{definitions.types_of_patents}"
           - "{definitions.uspto_ends_2020}"
       utility__patent__applications__e__inventions:
         title: Utility patent applications
         unit: applications
-        description_short: Number of applications for utility patents, also known as patents for inventions, that the U.S. Patent and Trademark Office received each year.
+        description_short: Number of applications for utility patents, also known as patents for inventions, that the United States Patent and Trademark Office received each year.
         description_key:
           - "{definitions.types_of_patents}"
           - "{definitions.uspto_ends_2020}"
       design__patent_applications:
         title: Design patent applications
         unit: applications
-        description_short: Number of applications for design patents that the U.S. Patent and Trademark Office received each year.
+        description_short: Number of applications for design patents that the United States Patent and Trademark Office received each year.
         description_key:
           - "{definitions.types_of_patents}"
           - "{definitions.uspto_ends_2020}"
       plant_patent__applications:
         title: Plant patent applications
         unit: applications
-        description_short: Number of applications for plant patents that the U.S. Patent and Trademark Office received each year.
+        description_short: Number of applications for plant patents that the United States Patent and Trademark Office received each year.
         description_key:
           - "{definitions.types_of_patents}"
           - "{definitions.uspto_ends_2020}"

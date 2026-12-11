@@ -8,7 +8,7 @@ meta:
     producer: United States Patent and Trademark Office
     title: PatentsView Granted Patent Disambiguated Data
     description: |-
-      PatentsView is a patent data platform funded by the Office of the Chief Economist of the U.S. Patent and Trademark Office (USPTO). It turns the full text of every U.S. patent granted since 1976 into tables that researchers can analyze.
+      PatentsView is a patent data platform funded by the Office of the Chief Economist of the United States Patent and Trademark Office (USPTO). It turns the full text of every U.S. patent granted since 1976 into tables that researchers can analyze.
 
       This snapshot is the main patents table: one row per granted patent, with its number, type (utility, design, plant, reissue, and others), grant date, title, and number of claims. It also flags patents that the USPTO withdrew after announcing them.
 
