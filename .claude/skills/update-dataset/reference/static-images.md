@@ -14,7 +14,8 @@ STAGING=<branch> .venv/bin/python .claude/skills/update-dataset/scripts/find_sta
 ```
 
 It searches the published posts carrying the dataset's topic tags (the tags of the charts that plot its
-variables), and keeps the images whose OCR text, alt text or filename names the dataset's source. It leaves out
+variables), takes the images they place (by image block or by `{.static-viz}` block), and keeps those whose OCR
+text, alt text or filename names the dataset's source. It leaves out
 data insights and /latest announcements: they are dated pieces, and their images are not refreshed in place.
 `--tag <name>` adds a topic the charts don't carry; `--term <name>` adds a source name the origins don't spell out.
 

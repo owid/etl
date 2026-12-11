@@ -8,8 +8,9 @@ chart does. This finds the ones an update leaves stale, so the updater can offer
   2. the dataset's topic tags: the tags of every chart that plots one of its variables;
   3. the published posts with any of those tags, leaving out data insights and /latest announcements (dated pieces,
      not refreshed in place);
-  4. the current images those posts place (`posts_gdocs_x_images`, latest version only), kept when their OCR text
-     (`images.extractedText`), alt text or filename names one of the source names.
+  4. the current images those posts place, latest version only: by image block (`posts_gdocs_x_images`) or by
+     `{.static-viz}` block (`posts_gdocs_links` to a static viz's desktop and mobile images), kept when their OCR
+     text (`images.extractedText`), alt text or filename names one of the source names.
 
 For each image it says whether a pipeline already rebuilds it: a registered static viz (`static_viz`) or an
 `viz://static` step whose files mention its filename. It reads the grapher DB through `OWID_ENV`, so it honours
@@ -74,27 +75,37 @@ def main() -> None:
     if tags.empty:
         sys.exit("No topic tags found on the dataset's charts; pass --tag <name>.")
 
-    # Find the current images placed in the tagged posts.
+    # Find the current images placed in the tagged posts, by image block or by `{.static-viz}` block.
     images = OWID_ENV.read_sql(
         """SELECT DISTINCT i.id, i.filename, i.originalWidth AS width, i.originalHeight AS height,
-            i.extractedText, i.defaultAlt, g.slug, g.type
+            i.extractedText, i.defaultAlt, g.slug, g.type, 'image' AS block
         FROM posts_gdocs g
         JOIN posts_gdocs_x_tags xt ON xt.gdocId = g.id
         JOIN posts_gdocs_x_images xi ON xi.gdocId = g.id
         JOIN images i ON i.id = xi.imageId
-        WHERE g.published = 1 AND g.type NOT IN %(excluded)s AND xt.tagId IN %(tags)s AND i.replacedBy IS NULL""",
+        WHERE g.published = 1 AND g.type NOT IN %(excluded)s AND xt.tagId IN %(tags)s AND i.replacedBy IS NULL
+        UNION
+        SELECT DISTINCT i.id, i.filename, i.originalWidth AS width, i.originalHeight AS height,
+            i.extractedText, i.defaultAlt, g.slug, g.type, 'static-viz' AS block
+        FROM posts_gdocs g
+        JOIN posts_gdocs_x_tags xt ON xt.gdocId = g.id
+        JOIN posts_gdocs_links pgl ON pgl.sourceId = g.id AND pgl.linkType = 'static-viz'
+        JOIN static_viz sv ON sv.name = pgl.target
+        JOIN images shown ON shown.id IN (sv.imageId, sv.mobileImageId)
+        JOIN images i ON i.filename = shown.filename AND i.replacedBy IS NULL
+        WHERE g.published = 1 AND g.type NOT IN %(excluded)s AND xt.tagId IN %(tags)s""",
         params={"excluded": EXCLUDED_POST_TYPES, "tags": tuple(tags["id"].tolist())},
     )
+    # Matched by filename: a static viz keeps the id of the image it was made with, even after that image is replaced.
     registered = set(
-        OWID_ENV.read_sql("SELECT imageId FROM static_viz UNION SELECT mobileImageId FROM static_viz")
-        .dropna()
-        .iloc[:, 0]
-        .astype(int)
+        OWID_ENV.read_sql(
+            "SELECT DISTINCT i.filename FROM static_viz sv JOIN images i ON i.id IN (sv.imageId, sv.mobileImageId)"
+        )["filename"]
     )
 
     # Keep the images that name a source, and report them.
     found = []
-    for image_id, rows in images.groupby("id"):
+    for _, rows in images.groupby("id"):
         first = rows.iloc[0]
         evidence = match_evidence(
             {"OCR text": first["extractedText"], "alt text": first["defaultAlt"], "filename": first["filename"]},
@@ -107,9 +118,12 @@ def main() -> None:
             {
                 "filename": first["filename"],
                 "size": f"{first['width']}×{first['height']}",
-                "posts": ", ".join(f"{r.slug} ({r.type})" for r in rows.itertuples()),
+                "posts": ", ".join(
+                    f"{r.slug} ({r.type}{', static-viz block' if r.block == 'static-viz' else ''})"
+                    for r in rows.itertuples()
+                ),
                 "evidence": evidence,
-                "pipeline": pipeline_for(first["filename"], int(image_id) in registered),
+                "pipeline": pipeline_for(first["filename"], first["filename"] in registered),
             }
         )
     print(render_report(catalog_path, names, acronyms, tags["name"].tolist(), found))
