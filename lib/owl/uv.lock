@@ -1179,7 +1179,7 @@ wheels = [
 
 [[package]]
 name = "owid-catalog"
-version = "1.5.2"
+version = "1.6.0"
 source = { editable = "../catalog" }
 dependencies = [
     { name = "brotli" },

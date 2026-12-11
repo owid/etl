@@ -297,7 +297,7 @@ def test_snapshot_schemas():
 
 
 # Top-level (2-space indented) license keys: `meta.license` and the legacy `meta.license_name` /
-# `meta.license_url`. SnapshotMeta no longer reads them; the license lives in `meta.origin.license`.
+# `meta.license_url`. SnapshotMeta ignores them; the license lives in `meta.origin.license`.
 _TOP_LEVEL_LICENSE_KEYS = ("license", "license_name", "license_url")
 _TOP_LEVEL_LICENSE_RE = re.compile(r"^  license(_name|_url)?:", re.MULTILINE)
 
@@ -306,7 +306,7 @@ def test_snapshot_license_lives_under_origin():
     """Guardrail: an origin-based snapshot must declare its license under `meta.origin.license`,
     never as a top-level `meta.license` (nor the legacy `meta.license_name` / `meta.license_url`).
 
-    SnapshotMeta no longer reads the top-level fields, so a license written there would be silently
+    SnapshotMeta ignores the top-level fields, so a license written there would be silently
     ignored. See CLAUDE.md.
 
     We check key *presence* (not value) so an explicit `license: null` is caught too, keeping this

@@ -6,7 +6,7 @@
     "meta": {
       "type": "object",
       "additionalProperties": false,
-      "comment": "A license must live under `origin.license`. SnapshotMeta no longer reads a top-level `meta.license` (nor the legacy `meta.license_name` / `meta.license_url`), so one would be silently ignored. Enforce this by forbidding `origin` together with any top-level license field (legacy `source:`-based snapshots have no `origin`, so they keep their own license location).",
+      "comment": "A license must live under `origin.license`. SnapshotMeta ignores a top-level `meta.license` (and the legacy `meta.license_name` / `meta.license_url`), so one would be silently dropped. Enforce this by forbidding `origin` together with any top-level license field (legacy `source:`-based snapshots have no `origin`, so they keep their own license location).",
       "not": {
         "anyOf": [
           {
