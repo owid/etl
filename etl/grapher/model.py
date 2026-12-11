@@ -1672,7 +1672,7 @@ class Origin(Base):
     def _upsert_select(self) -> Select:
         # match on all fields for now, otherwise we could get an origin from a different dataset
         # and modify it, which would make it out of sync with origin from its recipe
-        # NOTE: we don't match on license because it's JSON and hard to compare
+        # NOTE: the license is JSON and hard to compare in SQL, so `upsert` compares it in Python
         cls = self.__class__
         return select(cls).where(
             cls.producer == self.producer,
@@ -1711,7 +1711,8 @@ class Origin(Base):
         return session.scalars(self._upsert_select).one()
         """
 
-        origins = session.scalars(self._upsert_select).all()
+        # Reuse a saved origin only if its license matches too, so that a license fix is saved.
+        origins = [o for o in session.scalars(self._upsert_select).all() if o.license == self.license]
         if not origins:
             # create new origin
             origin = self
