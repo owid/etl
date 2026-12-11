@@ -1578,7 +1578,7 @@ tables:
                   - Little common good
                   - Mostly specific interests
                   - Even mix
-                  - Broader groups
+                  - Leaning common good
                   - Common good
             colorScale: *colorscale_justcomgd_polch_vdem
         description_from_producer: |-
@@ -1948,11 +1948,11 @@ tables:
                 # NOTE: Cut-offs are the "Estimate Ranges" in V-Dem's codebook (v16, 3.13.1.2, v2pepwrsoc). Update them with each release.
                 customNumericValues: [-3, -1, 0.04, 1.01, 2.45, 4]
                 customNumericLabels:
-                  - One minority monopolizes power
-                  - Several minorities monopolize power
-                  - A majority monopolizes power
-                  - All have power, but unequally
-                  - All have roughly equal power
+                  - Power held by one minority group
+                  - Several minority groups
+                  - Groups forming a majority
+                  - Shared unequally
+                  - Shared roughly equally
             colorScale: *colorscale_socgr_pow_vdem
         description_from_producer: |-
           Question: Is political power distributed according to social groups?
