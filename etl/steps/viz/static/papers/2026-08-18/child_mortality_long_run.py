@@ -111,44 +111,61 @@ and "where in Figma is this?" then means searching a ~200-page file by eye.
 
 **Where.** File `Charts (2026)`, key `s6Sv60bakebRRW2TxsMQbF`. Page
 `20260827 The long-run history of child mortality (Pablo A)` (`26888:5`), first placed 2026-08-27 and
-sitting at the top of the dated block, immediately after the `-----------` divider page.
+dated by that. The frame was rebuilt on 2026-12-11 from a clone of `Static Chart Template_Vertical`
+(`5332:93`, 850x1095), after the design team re-spaced the templates.
 
-| Frame | Node | Deep link |
+| Frame | Node | What |
 |---|---|---|
-| `long-run-history-child-mortality` | `26888:6` | https://www.figma.com/design/s6Sv60bakebRRW2TxsMQbF/Charts--2026-?node-id=26888-6 |
-| `long-run-history-child-mortality - step render (reference)` | `27044:817` | this step's own PNG, parked 80px to the left |
+| `original published image — Youth-mortality-rates-over-last-two-millennia-updated-to-2022.png (2024)` | `28794:553` | the image readers see today, leftmost |
+| `long-run-history-child-mortality — step render (reference)` | `33065:283` | this step's PNG |
+| `long-run-history-child-mortality` | `33065:290` | the frame: https://www.figma.com/design/s6Sv60bakebRRW2TxsMQbF/Charts--2026-?node-id=33065-290 |
+| `…--superseded-2026-08`, `… step render 2026-08 (superseded)` | `26888:6`, `27044:817` | the August build; delete once design signs off |
 
 **The node ids are a convenience and go stale; the frame name is the durable join.** It is the same
 kebab-case slug the website exports the PNG by, so it is the one string shared by the layer panel, the
-exported filename and this file. Search the file for it, or for the page name above.
+exported filename and this file.
 
-**How it was built**, so it can be redone rather than reverse-engineered:
+**How to rebuild it**, with `/owid-staff:create-figma-chart`'s driver (`figma_step.py`, in a run
+directory under `ai/`):
 
-- Clone `5332:93` (`Static Chart Template_Vertical`, 850x1095) onto a new page. Run
-  `create-figma-chart/scripts/verify_templates.js` first - a `DRIFT` verdict stops the run.
-- Import both files with `upload_assets` + a POST to the returned `submitUrl`, never
-  `createNodeFromSvg`. The raster arrives in a 400x300 frame with a FILL-mode fill, so the PNG has to
-  be resized to the frame's own 850x1095 or it ships cropped.
-- Run `create-figma-chart/scripts/restyle_static_import.js` over the SVG. It rescales by
-  `850 / 816` - matplotlib writes the root in points, Figma imports at 96px/in, and this figure is
-  built at 100 template px per inch - drops this step's own copies of the six template slots, restyles
-  the text to Lato and re-anchors every label.
-- Its `families.members` list must name **every** gid suffix the accent covers, or a mark keeps its
-  matplotlib colour while the rest move: `points`, `mean_rule`, `mean_marker`, `series`,
-  `marker-start`, `marker-end`, `highest-marker`, `lowest-marker`, and the four red annotation blocks
-  `mean_label-1/-2`, `label-start-1/-2`, `label-end-1/-2`. All at weight 0, bound to
-  `Default Palette/Coral`, key `e9f3a0fed2eeeae607b6aaf75f79806830fcda78`. Gray labels take
-  `Text/Gray 80`, key `5a7394f8beea1df86bd3ad44cd77182c6625f525`.
-- Fill the template's own slots from this file's constants. The footer on this template is entirely
-  **unbound**, so nothing needs re-binding - only the weight runs, which assigning `characters`
-  collapses to the first character's: `Note:` is `Bold + Medium + Regular`, `Data source:` is
-  `Bold + Regular`, and the license is `Medium + Bold + Medium + Bold`. The tagline is left alone.
-- The tagline/license row is `SPACE_BETWEEN` auto-layout, so a license wider than its 263px
-  placeholder is right-aligned by the layout rather than needing a nudge.
+1. `figma_step.py local-svg --run <dir> --svg <this step's SVG> --png <its PNG> --format "static
+   vertical" --slug long-run-history-child-mortality --page-name "<the page name>"`. The stage is a
+   sketch's, so it adds ` [sketch]` to the page name and `--sketch` to the frame: set `pageName` in the
+   run's `state.json` back to the page name above, so `build_page.js` builds on the existing page
+   rather than making one. In `texts.json`, give the subtitle an explicit `\n` between its two
+   sentences, and `authors` as `["Max Roser", "Pablo Arriagada"]` (the template's phrasing,
+   `by the authors`, fits the slot beside the tagline).
+2. `upload_assets` with the count the stage names and `currentPageId` `26888:5`, then
+   `local-svg --run <dir> --uploads-file <the URLs> --config restyle_static_import.js:families='<F>'`,
+   and send the call it prints. `<F>` is one family: base `#c44e52` (this step's accent), style
+   `Default Palette/Coral` (key `e9f3a0fed2eeeae607b6aaf75f79806830fcda78`), members at weight 0:
+   `World`, `World-start`, `World-end`, `historical-societies`, `mean_rule`, `hunter-gatherer-mean`,
+   `highest-country`, `lowest-country`, `historical-mean-1`, `historical-mean-2`, `World-start-1`,
+   `World-start-2`, `World-end-1`, `World-end-2`. Every other text takes the house body style,
+   `Text/Gray 80` (key `5a7394f8beea1df86bd3ad44cd77182c6625f525`), without being named.
+3. A later re-import (`reimport --frame <name> --svg <the SVG>`) sets `inheritStyles: true`, which
+   refuses this chart: `#c44e52` is a stroke on both the average rule and the dots, bound two ways. Send
+   its call with `inheritStyles` set to `false`, so the families above style the import from scratch.
+4. **After every import, close each society label's run gap.** The two runs of a label are laid out in
+   matplotlib's face, so in Lato the gap between them comes back anywhere from -4px to +10px. For each
+   `label__<slug>-1` / `-2` pair, put the period one Lato space (3px at 13px) right of the name and
+   rate when the label is left-aligned, or the name and rate one space left of the period when it is
+   right-aligned, so the edge against the mark stays put.
+5. The gate: `finalize --frame <name>`, `finalize --record '<its record>'`,
+   `gate --format <name> --render`, then `finalize --rename` for the bare slug.
 
-**Expected afterwards:** `diff_against_template.js` reports the frame matches `5332:93`, and the
-header's own `headerBottom` reads **83** (`12 + 29 + 4 + 2 x 19`) - the same number `derive_header`
-predicts for this chart's one-line title over a two-line subtitle.
+**Expected gate result**, so the next run can tell a regression from the known state:
+`diff_against_template.js` reports the frame matches `5332:93` (the subtitle's logo crop and the
+license's bold runs accepted), and the header's bottom is **83** (`12 + 29 + 4 + 2 x 19`).
+`verify_page.js` fails two rows, both accepted:
+
+- `text-floor`: the tagline and license at 11px. That is the template's own footer size, untouched.
+- `annotation-overlap`: China 1700–1800's leader starts on a dot, because Italy 1700–1800 has the same
+  mark (1750, 40%). Two societies on one point cannot be separated without moving one off its data.
+
+And reviews three: the page census, the gray text left unbound, and the Coral labels at 4.38:1 on the
+cream background, which is the palette's own colour. `fill_texts.js` also flags the one-line title over
+a two-line subtitle, the inverse of the template's shape: an open design question, not a defect.
 
 **One thing that does not apply here but is worth not re-deriving.** Figma fits a whole number of dash
 repetitions into each *segment* of a path, so a dashed line's rendered dash follows its vertex spacing
@@ -711,9 +728,11 @@ def create_visualization(
         # happens, a hairline joins the two; where the label sits level with its mark, adjacency does
         # the work and no line is drawn.
         if abs(y - mark_y) > LEADER_THRESHOLD:
+            # The leader starts just off the mark rather than at its centre, so it never draws over the dot.
+            start_x, start_y = _step_toward(ax, (mark_x, mark_y), (x, y), MARKER_CLEARANCE_PX)
             ax.plot(
-                [mark_x, x],
-                [mark_y, y],
+                [start_x, x],
+                [start_y, y],
                 color=GRID_COLOR,
                 linewidth=0.6,
                 solid_capstyle="butt",
@@ -784,7 +803,10 @@ def style_dated_axis(ax, ticks: list[int]) -> None:
     for name, spine in ax.spines.items():
         spine.set_visible(name == "bottom")
     spine = ax.spines["bottom"]
-    spine.set_bounds(ticks[0], ticks[-1])
+    # The line runs on half a tick's width past each end tick, to the tick's outer edge, so the corner
+    # has no notch.
+    half_tick = _px_to_data_x(ax, 0.5)
+    spine.set_bounds(ticks[0] - half_tick, ticks[-1] + half_tick)
     spine.set_capstyle("butt")
     spine.set_linewidth(AXIS_LINE_PT)
     spine.set_color(AXIS_LINE_COLOR)
@@ -821,7 +843,8 @@ def draw_global_series(ax, tb_global: Table, tb_extremes: Table, tb_summary: Tab
         years,
         rates,
         color=accent,
-        linewidth=2.2,
+        # 3px, the house weight for a highlighted series.
+        linewidth=3 * POINTS_PER_PIXEL,
         solid_joinstyle="round",
         solid_capstyle="round",
         zorder=5,
@@ -1546,6 +1569,19 @@ def _px_to_data_y(ax, value_px: float) -> float:
     y_min, y_max = ax.get_ylim()
     height_px = ax.get_position().height * LAYOUT["size"][1]
     return value_px / height_px * (y_max - y_min)
+
+
+def _step_toward(ax, start: tuple[float, float], end: tuple[float, float], distance_px: float) -> tuple[float, float]:
+    """The point `distance_px` template pixels from `start` towards `end`, in data coordinates."""
+    dx_px = _data_x_to_px(ax, end[0] - start[0])
+    dy_px = (end[1] - start[1]) / _px_to_data_y(ax, 1.0)
+    length = math.hypot(dx_px, dy_px)
+    if length == 0:
+        return start
+    return (
+        start[0] + _px_to_data_x(ax, dx_px / length * distance_px),
+        start[1] + _px_to_data_y(ax, dy_px / length * distance_px),
+    )
 
 
 def _overlaps(a: tuple[float, float, float, float], b: tuple[float, float, float, float]) -> bool:

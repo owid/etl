@@ -155,62 +155,62 @@ L 600.48 69.84
     </g>
    </g>
    <g id="axes__spine-bottom">
-    <path d="M 150.254072 678.1032 
-L 405.921797 678.1032 
+    <path d="M 149.894072 678.1032 
+L 406.281797 678.1032 
 " style="fill: none; stroke: #999999; stroke-width: 0.72; stroke-linejoin: miter"/>
    </g>
    <g id="annotation__leader-wari-peru-600-1100">
-    <path d="M 282.095927 221.9058 
+    <path d="M 281.598429 219.803873 
 L 279.215927 209.7378 
 " style="fill: none; stroke: #dddddd; stroke-width: 0.6"/>
    </g>
    <g id="annotation__leader-anhausen-bavaria-germany-1750-99">
-    <path d="M 379.606163 243.629486 
+    <path d="M 379.809749 241.479101 
 L 382.486163 213.209486 
 " style="fill: none; stroke: #dddddd; stroke-width: 0.6"/>
    </g>
    <g id="annotation__leader-teotihuacan-mexico-300-550-ce">
-    <path d="M 237.269696 248.843157 
+    <path d="M 237.015846 246.698126 
 L 234.389696 224.507157 
 " style="fill: none; stroke: #dddddd; stroke-width: 0.6"/>
    </g>
    <g id="annotation__leader-japan-1300-1400">
-    <path d="M 334.832669 261.008434 
+    <path d="M 334.696608 263.164145 
 L 331.952669 306.638434 
 " style="fill: none; stroke: #dddddd; stroke-width: 0.6"/>
    </g>
    <g id="annotation__leader-nasca-peru-400-bce-550-ce">
-    <path d="M 200.353977 265.353171 
+    <path d="M 200.168755 267.505215 
 L 197.473977 298.815171 
 " style="fill: none; stroke: #dddddd; stroke-width: 0.6"/>
    </g>
    <g id="annotation__leader-west-indies-1820-32">
-    <path d="M 385.038047 269.697909 
+    <path d="M 385.535545 271.799835 
 L 387.918047 281.865909 
 " style="fill: none; stroke: #dddddd; stroke-width: 0.6"/>
    </g>
    <g id="annotation__leader-france-1600-1700">
-    <path d="M 366.474714 287.076857 
+    <path d="M 366.304828 289.230166 
 L 363.594714 323.580857 
 " style="fill: none; stroke: #dddddd; stroke-width: 0.6"/>
    </g>
    <g id="annotation__leader-imperial-china-1650-1800">
-    <path d="M 374.385225 287.076857 
+    <path d="M 374.265119 289.233515 
 L 371.505225 338.790857 
 " style="fill: none; stroke: #dddddd; stroke-width: 0.6"/>
    </g>
    <g id="annotation__leader-mallorca-spain-400-200-bce">
-    <path d="M 160.80142 287.076857 
+    <path d="M 160.894287 289.23486 
 L 163.68142 354.000857 
 " style="fill: none; stroke: #dddddd; stroke-width: 0.6"/>
    </g>
    <g id="annotation__leader-china-1700-1800">
-    <path d="M 377.022062 330.524229 
+    <path d="M 377.275912 332.66926 
 L 379.902062 354.860229 
 " style="fill: none; stroke: #dddddd; stroke-width: 0.6"/>
    </g>
    <g id="annotation__leader-italy-1700-1800">
-    <path d="M 377.022062 330.524229 
+    <path d="M 376.865172 332.678523 
 L 374.142062 370.070229 
 " style="fill: none; stroke: #dddddd; stroke-width: 0.6"/>
    </g>
@@ -300,7 +300,7 @@ L 405.605376 638.305761
 L 405.71085 637.877161 
 L 405.816323 639.538574 
 L 405.921797 640.533453 
-" style="fill: none; stroke: #c44e52; stroke-width: 2.2; stroke-linecap: round"/>
+" style="fill: none; stroke: #c44e52; stroke-width: 2.16; stroke-linecap: round"/>
    </g>
    <g id="dot__hunter-gatherer-mean">
     <path d="M 86.969981 254.056861 
