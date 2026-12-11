@@ -185,6 +185,23 @@ tables:
         description_short: |-
           Number of historical societies the average is taken over.
         unit: "societies"
+      historical_sources:
+        title: Number of sources behind the historical societies
+        description_short: |-
+          Number of separate studies and databases the historical societies' rates come from.
+        description_processing: |-
+          Counted by first author, so a study the source cites in two forms, or the Human Mortality Database cited with and without a year, counts once, and a cell citing two studies counts twice.
+        unit: "sources"
+      sweden_life_tables_first_year:
+        title: First year of Sweden's Human Mortality Database life tables
+        description_short: |-
+          First year for which the Human Mortality Database publishes life tables for Sweden.
+        unit: "year"
+      extremes_minimum_population:
+        title: Smallest population counted for the highest and lowest national rates
+        description_short: |-
+          Countries with fewer people than this are left out when finding the highest and lowest national rates.
+        unit: "people"
       global_splice_year:
         title: Year the global series changes source
         description_short: |-

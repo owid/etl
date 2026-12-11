@@ -17,6 +17,11 @@ Design choices carried over from the published chart, deliberately rather than b
   compared against one another. Adding labels would be cheap and is worth asking design about.
 - **Each society sits at the middle of the period it covers**, and the average rule spans the first
   to the last of those midpoints.
+- **The year axis runs from the data's first year to its last**: 400 BCE, where the earliest
+  dated periods begin, to the global series' last year, with grapher's 1px `#999` line, 5px marks,
+  14px labels and the end labels inset. The plot is wider than the axis on both sides, for the undated
+  hunter-gatherer average on the left and the label margin on the right; see `style_dated_axis` for
+  why the axis carries the `axes__x-axis-calendar` name.
 - **The hunter-gatherer average is drawn as a short rule, left of the first tick.** It has no date,
   so putting it on the time axis would date it; keeping it inside the same frame is what lets a
   reader compare it with the dated points.
@@ -26,25 +31,35 @@ faded line from Sweden's 18th-century point down to the 1950 global rate. No dat
 IGME and UN WPP begin at 1990 and 1950 - and it reads as one country's history continuing into the
 world's. It is dropped, and the global series simply begins where its sources do.
 
+Mobile version: picked, as the pair. It is built once the desktop frame is settled, as a second
+layout of this step on the tall mobile template (540x824), not by shrinking this one: 21 direct
+labels do not fit a 508px plot as they stand, so each label loses its period or the 1600-1900 cluster
+changes layout there.
+
 Colors, fonts and the logo are deliberately not set here; those are applied in Figma. What this step
 fixes is the data, the structure, the proportions and the axis conventions.
 
 Template geometry
 -----------------
-Laid out against `Static Chart Template_Vertical` (`5332:93`), verified against the live frame on
-2026-08-27 with `create-figma-chart/scripts/verify_templates.js` (no drift on any of the ten
-templates). Two things about it are not obvious and both are load-bearing:
+Laid out against `Static Chart Template_Vertical` (`5332:93`), as `TEMPLATES.md` in `/create-static-viz`
+records it after the design team re-spaced the templates (re-measured 2026-11-11): the header starts at
+y=12, with a 4px gap between title and subtitle. Three things about it are not obvious and all are
+load-bearing:
 
 - **Almost none of the template's y values are constants.** Header and footer are auto-layout blocks
   that hug their text, so the title's line count moves everything below it. `derive_header` implements
   the rhythm and `assert_header_rhythm` checks it against both positions measured off the frame - the
-  two-line placeholder the template ships (band at 118) and the one-line case (70).
+  two-line placeholder the template ships (band at 112) and the one-line case (64).
 - **The logo is the header's SIBLING, not its child**, so it contributes nothing to the header's height
   and the band moves with the text alone. That changed under this step: until the design team flattened
   the header, the logo sat inside the title row and set it whenever the title was shorter than 41.26px,
   which cost this chart's one-line title 12.5px of dead space above the subtitle. What keeps the title
   clear of the logo now is the width of the template's own title node - 737.84px against an 818px
   content box - which is what `assert_title_clears_logo` measures against.
+- **Under a one-line title the subtitle is cropped clear of the logo too**, to 731px rather than 818,
+  because it starts level with the logo's bottom edge. `wrap_subtitle` wraps it there, starts each
+  sentence on its own line where that costs no extra line, and lifts a last line shorter than 40% of
+  the slot.
 
 The step's own title, subtitle, note and footer are drawn at the template's measured sizes (25, 16, 12
 and 11 template px) rather than at sizes that merely look right, so the PNG previews the frame's
@@ -127,8 +142,8 @@ exported filename and this file. Search the file for it, or for the page name ab
   placeholder is right-aligned by the layout rather than needing a nudge.
 
 **Expected afterwards:** `diff_against_template.js` reports the frame matches `5332:93`, and the
-header's own `headerBottom` reads **89** - the same number `derive_header` predicts for this chart's
-one-line title over a two-line subtitle.
+header's own `headerBottom` reads **83** (`12 + 29 + 4 + 2 x 19`) - the same number `derive_header`
+predicts for this chart's one-line title over a two-line subtitle.
 
 **One thing that does not apply here but is worth not re-deriving.** Figma fits a whole number of dash
 repetitions into each *segment* of a path, so a dashed line's rendered dash follows its vertex spacing
@@ -147,7 +162,17 @@ from matplotlib.textpath import TextPath
 from owid.catalog import Table
 
 from etl.helpers import PathFinder
-from etl.viz.static import PIXELS_PER_INCH, TEMPLATES, apply_svg_rcparams, export_frame, source_citation
+from etl.viz.static import (
+    AXIS_LINE_COLOR,
+    AXIS_LINE_PT,
+    PIXELS_PER_INCH,
+    TEMPLATES,
+    TICK_LABEL_COLOR,
+    TICK_LENGTH_PT,
+    apply_svg_rcparams,
+    export_frame,
+    source_citation,
+)
 
 paths = PathFinder(__file__)
 
@@ -162,7 +187,7 @@ TEMPLATE = "vertical"
 TITLE = "The long-run history of child mortality"
 
 SUBTITLE = (
-    "Shown is the share of children who died before reaching the end of puberty. The age cut-off varies "
+    "Shown is the share of children who died before reaching the end of puberty. The age cutoff varies "
     "slightly between studies, but is generally around 15 years."
 )
 
@@ -170,24 +195,21 @@ SUBTITLE = (
 # broadly preserved, so the original author is credited alongside whoever refreshed it.
 AUTHOR = "Max Roser and Pablo Arriagada"
 
-TAGLINE = "OurWorldinData.org — Research and data to make progress against the world's largest problems."
+TAGLINE = "OurWorldinData.org — Research and data to make progress against the world’s largest problems."
 
 # Source abbreviations written out for the footer, as the citation renders them (name, space, bracket).
 # Only the ones a reader of the chart would not recognise: "UN WPP" and "UN IGME" stay as they are.
 SOURCE_NAME_EXPANSIONS = {"HMD (": "Human Mortality Database ("}
 
-# Axis treatment copied from grapher so the static chart reads like our interactive ones. Values from
-# owid-grapher: GRID_LINE_DASH_PATTERN and TICK_COLOR in
-# packages/@ourworldindata/grapher/src/axis/AxisViews.tsx, GRAPHER_DARK_TEXT (= GRAY_80) in
-# .../color/ColorConstants.ts.
+# Axis treatment copied from grapher so the static chart reads like our interactive ones. The axis
+# line, tick marks and tick-label colour come from etl.viz.static, which every static viz shares; the
+# gridlines are GRID_LINE_DASH_PATTERN and TICK_COLOR in
+# packages/@ourworldindata/grapher/src/axis/AxisViews.tsx.
 GRID_COLOR = "#ddd"
 GRID_DASHES = (0, (4, 4))
 GRID_LINEWIDTH = 1.0
-TEXT_COLOR = "#5b5b5b"
+TEXT_COLOR = TICK_LABEL_COLOR
 MUTED_COLOR = "#777777"
-TICK_COLOR = "#999999"
-TICK_LENGTH = 5
-TICK_WIDTH = 1
 
 # Gridline spacing on the value axis, in percentage points. The limits are snapped out to whole steps
 # of this so the outermost gridlines land on the plot's edges, as grapher's domain does.
@@ -201,21 +223,17 @@ HUNTER_GATHERER_LEAD_YEARS = 700
 # Half-width of the two average rules, in years, so each reads as a level rather than a point.
 HUNTER_GATHERER_RULE_HALF_WIDTH = 110
 
-# The dated ticks. Neither outermost tick sits at an edge of the axis, which is a deliberate
-# departure from grapher's convention of pinning the range to them: the axis carries an undated
-# lead-in on the left for the hunter-gatherer marker, and a margin on the right wide enough for the
-# labels of the 1600-1900 cluster, whose marks are only ~50px from the last year. The published chart
-# does the same, and without that margin eleven labels have nowhere to go.
+# The round ticks between the axis' two ends. The ends themselves come from the data, as grapher adds
+# them: the axis opens on the first year any dated society's period starts (400 BCE, where the
+# Mallorca and Nasca periods begin) and closes on the global series' last year. The x range still runs
+# past both ends, which grapher's never does: the plot carries the undated hunter-gatherer average to
+# the left of the axis, and to the right a margin for the labels of the 1600-1900 cluster and the
+# global series. Neither is part of the time axis, so its line stops at the end ticks.
 #
 # **There is no tick at 0, because there is no year 0** - the calendar runs 1 BCE straight into 1 CE,
 # so 0 on this scale is the boundary between them rather than a year to label. The published chart
 # labelled it "0".
-#
-# The BCE tick is the other half of that fix: three of the societies are dated in BCE and the axis
-# used to carry no tick left of the era boundary at all, so a third of it had no scale. -500 is the
-# round century that falls between the hunter-gatherer marker and the earliest dated society, so it
-# gives the BCE stretch a reading without landing under the undated marker and appearing to date it.
-YEAR_TICKS = [-500, 500, 1000, 1500]
+YEAR_TICKS = [500, 1000, 1500]
 
 LAYOUT = {
     # "Static Chart Template_Vertical", node 5332:93, re-read from the file on 2026-08-18 and matching
@@ -230,7 +248,9 @@ LAYOUT = {
     "size": (TEMPLATES[TEMPLATE].width_px, TEMPLATES[TEMPLATE].height_px),
     "margin": 16,
     # The header block's own top edge. It carries no inner padding, so the title's ink starts here.
-    "origin_y": 16.0,
+    # Re-measured after the design team re-spaced the templates (TEMPLATES.md, 2026-11-11): the header
+    # moved up from 16 to 12 and the title-subtitle gap closed from 6 to 4.
+    "origin_y": 12.0,
     # The header is a flat auto-layout of [title, subtitle] and the logo is its SIBLING, so the logo
     # contributes nothing to the header's height and the band moves with the text alone. It was not
     # always so: until the design team flattened it (between 2026-08-18 and 2026-08-20) the logo sat
@@ -240,7 +260,12 @@ LAYOUT = {
     "title_line_px": 29.0,
     "subtitle_line_px": 19.0,
     "note_line_px": 14.0,
-    "title_subtitle_gap_px": 6.0,
+    "title_subtitle_gap_px": 4.0,
+    # Under a one-line title the subtitle starts level with the logo's bottom edge, so the frame crops
+    # its box to end 24px left of the logo (x=771): 731px rather than the 818px content width. The
+    # subtitle is wrapped there, or it can come out a line shorter here than in the frame.
+    "logo_x": 771.0,
+    "subtitle_logo_clearance_px": 24.0,
     # The Note's ink bottom. The footer's rows are pinned to the frame's bottom margin, so the source
     # and tagline rows do not move when the Note reflows - only the Note's own top edge does, upwards,
     # eating the chart's height.
@@ -256,8 +281,10 @@ LAYOUT = {
     "note_font_px": 12,
     "source_font_px": 12,
     "tagline_font_px": 11,
-    # In-plot type, which the template says nothing about because the import replaces the plot.
-    "body_fontsize": 10.5,
+    # In-plot type: the tick labels, the axis label and the four labels beside the global series.
+    # 14px, grapher's own download size for tick labels on an 850-wide frame, and the M rung of the
+    # annotation ladder below - `verify_static_viz.py` fails any other tick-label size.
+    "body_fontsize": 14 * 0.72,
     # Each society's label is two ranked lines: who and how many, then when, a step smaller. Sizes are
     # template pixels on the annotation ladder (XL 16 / L 15 / M 14 / S 13 / XS 12), and the smaller of
     # the two sits on the 12px floor rather than under it - the single-line label this replaced ran at
@@ -275,8 +302,12 @@ BAND_INSET = 14
 
 # The two calibration points for the header rhythm on this frame, as
 # (title_lines, subtitle_lines) -> band_top. The first is the template's own placeholder, measured at
-# headerBottom 118; the second is what a one-line title and subtitle reflow it to.
-HEADER_CALIBRATION = {(2, 2): 118.0, (1, 1): 70.0}
+# headerBottom 112; the second is what a one-line title and subtitle reflow it to.
+HEADER_CALIBRATION = {(2, 2): 112.0, (1, 1): 64.0}
+
+# A subtitle whose last line is shorter than this share of the slot reads as a widow, so words move
+# down from the lines above until it is not.
+SUBTITLE_MIN_LAST_LINE = 0.4
 
 # A template pixel in points: the figure is 100 template px per inch and there are 72 points to the
 # inch. Used to convert the template's geometry for text measurement, which matplotlib does in points.
@@ -386,15 +417,39 @@ def build_note(tb_global: Table, tb_historical: Table, tb_summary: Table) -> str
         str(name): (int(group["year"].min()), int(group["year"].max()))
         for name, group in tb_global.groupby("data_source", observed=True)
     }
-    n_studies = tb_historical["study"].nunique()
+    # Counted in garden by first author, because the paper cites some studies in more than one form.
+    n_sources = int(tb_summary["historical_sources"].iloc[0])
     splice_year = int(tb_summary["global_splice_year"].iloc[0])
     difference = float(tb_summary["global_splice_difference"].iloc[0])
 
     return (
-        f"Note: Each pre-modern point is a single estimate for one population, drawn from {n_studies} separate "
-        "studies, and the periods they cover differ in length. The global series joins two sources: "
-        + ", ".join(f"{name} for {start}-{end}" for name, (start, end) in sorted(spans.items(), key=lambda x: x[1]))
+        f"Note: Each pre-modern point is a single estimate for one population, drawn from {n_sources} separate "
+        "sources, and the periods they cover differ in length. "
+        + sweden_caveat(tb_historical, tb_summary)
+        + " The global series joins two sources: "
+        + ", ".join(f"{name} for {start}–{end}" for name, (start, end) in sorted(spans.items(), key=lambda x: x[1]))
         + f". For {splice_year}, the year both estimate, they differ by {difference:.1f} percentage points."
+    )
+
+
+def sweden_caveat(tb_historical: Table, tb_summary: Table) -> str:
+    """Say that the paper's Sweden 1600-1700 rate predates the database it cites.
+
+    Volk & Atkinson attribute it to the Human Mortality Database, whose Swedish life tables begin in
+    1751, so the point is kept as published but its source cannot be traced. Both the row and the
+    year are read from the data, so the sentence goes stale loudly rather than quietly.
+    """
+    first_year = int(tb_summary["sweden_life_tables_first_year"].iloc[0])
+    rows = tb_historical[
+        (tb_historical["society"] == "Sweden")
+        & tb_historical["study"].str.startswith("Human Mortality Database,")
+        & (tb_historical["period_end"] < first_year)
+    ]
+    assert len(rows) == 1, f"Expected one Swedish row from the paper that predates {first_year}, found {len(rows)}"
+    period = rows["period_label"].iloc[0]
+    return (
+        f"Volk and Atkinson attribute Sweden’s {period} rate to the Human Mortality Database, whose Swedish "
+        f"data begin in {first_year}."
     )
 
 
@@ -434,7 +489,7 @@ def create_visualization(
     assert_header_rhythm()
 
     title = wrap_to_content_width(TITLE, LAYOUT, _points(LAYOUT["title_font_px"]))
-    subtitle = wrap_to_content_width(SUBTITLE, LAYOUT, _points(LAYOUT["subtitle_font_px"]))
+    subtitle = wrap_subtitle(SUBTITLE, subtitle_slot_px(_lines(title)), _points(LAYOUT["subtitle_font_px"]))
     note = wrap_to_content_width(
         build_note(tb_global, tb_historical, tb_summary), LAYOUT, _points(LAYOUT["note_font_px"])
     )
@@ -543,7 +598,7 @@ def create_visualization(
             *(run_line_width_px(runs) for runs in build_society_labels(tb_historical)),
             *(
                 _measure_px(line, LAYOUT["body_fontsize"])
-                for _, _, text, _ in build_modern_labels(tb_global, tb_extremes, accent)
+                for _, _, text, _ in build_modern_labels(tb_global, tb_extremes, tb_summary, accent)
                 for line in text.split("\n")
             ),
         )
@@ -566,37 +621,19 @@ def create_visualization(
     ax.yaxis.grid(True, color=GRID_COLOR, linewidth=GRID_LINEWIDTH, linestyle=GRID_DASHES)
     ax.xaxis.grid(False)
 
-    # No spines except the baseline the tick marks hang from, in the zero line's own colour and
-    # weight. This axis does reach zero, so that baseline *is* grapher's VerticalAxisZeroLine.
-    for name, spine in ax.spines.items():
-        spine.set_visible(name == "bottom")
-    ax.spines["bottom"].set_color(TICK_COLOR)
-    ax.spines["bottom"].set_linewidth(TICK_WIDTH * POINTS_PER_PIXEL)
     # The baseline already draws a solid line at the lowest tick, so its gridline would be a dashed
     # lighter stroke laid over the top of it.
     ax.yaxis.get_gridlines()[0].set_visible(False)
-
-    ticks = [*YEAR_TICKS, latest_year]
-    ax.set_xticks(ticks)
-    ax.set_xticklabels([year_tick_label(tick) for tick in ticks])
-    # Every tick label stays centred on its mark. Grapher's inward anchoring exists to stop the
-    # outermost label half-overhanging the plot, and neither of these sits at an edge - see YEAR_TICKS.
     # The value axis carries no labels; every mark is labelled with its own rate instead.
     ax.tick_params(axis="y", length=0, labelleft=False)
-    ax.tick_params(
-        axis="x",
-        length=TICK_LENGTH * POINTS_PER_PIXEL,
-        width=TICK_WIDTH * POINTS_PER_PIXEL,
-        color=TICK_COLOR,
-        direction="out",
-        labelsize=LAYOUT["body_fontsize"],
-        labelcolor=TEXT_COLOR,
-    )
+    first_year = int(tb_historical["period_start"].min())
+    assert first_year < YEAR_TICKS[0], f"The data now starts in {first_year}, after the first round tick"
+    style_dated_axis(ax, [first_year, *YEAR_TICKS, latest_year])
     ax.set_xlabel("Year", fontsize=LAYOUT["body_fontsize"], color=TEXT_COLOR, fontweight="bold", labelpad=8)
 
     # --- the global series ---
-    draw_global_series(ax, tb_global, tb_extremes, accent, LAYOUT["body_fontsize"])
-    assert_modern_labels_fit(ax, tb_global, tb_extremes, accent)
+    draw_global_series(ax, tb_global, tb_extremes, tb_summary, accent, LAYOUT["body_fontsize"])
+    assert_modern_labels_fit(ax, tb_global, tb_extremes, tb_summary, accent)
 
     # --- the two averages ---
     historical_mean = float(tb_summary["historical_mean"].iloc[0])
@@ -628,7 +665,7 @@ def create_visualization(
         markersize=4,
         color=accent,
         zorder=5,
-        gid="hunter_gatherer__mean_marker",
+        gid="dot__hunter-gatherer-mean",
     )
 
     # --- the 21 dated societies, and their labels ---
@@ -640,7 +677,7 @@ def create_visualization(
         markersize=2.6,
         color=accent,
         zorder=6,
-        gid="historical__points",
+        gid="dot__historical-societies",
     )
 
     reserved, own_marks = reserve_drawn_areas(
@@ -665,7 +702,7 @@ def create_visualization(
                 linewidth=0.6,
                 solid_capstyle="butt",
                 zorder=3,
-                gid=f"historical__leader-{slug}",
+                gid=f"annotation__leader-{slug}",
             )
         draw_run_line(
             ax,
@@ -674,7 +711,7 @@ def create_visualization(
             runs,
             align=horizontal_alignment,
             color=TEXT_COLOR,
-            gid=f"historical__label-{slug}",
+            gid=f"label__{slug}",
         )
 
     # --- the two average labels ---
@@ -686,7 +723,7 @@ def create_visualization(
         ha="center",
         va="top",
         color=TEXT_COLOR,
-        gid="hunter_gatherer__mean_label",
+        gid="annotation__hunter-gatherer-mean",
     )
     draw_text_block(
         ax,
@@ -700,7 +737,7 @@ def create_visualization(
         ha="center",
         va="top",
         color=accent,
-        gid="historical__mean_label",
+        gid="annotation__historical-mean",
     )
 
     # Drop clipping everywhere so labels that sit outside the axes survive into the SVG and Figma
@@ -711,7 +748,48 @@ def create_visualization(
     return fig
 
 
-def draw_global_series(ax, tb_global: Table, tb_extremes: Table, accent, fontsize: float) -> None:
+def style_dated_axis(ax, ticks: list[int]) -> None:
+    """Draw the year axis as grapher does, from the data's first year to its last, in a wider plot.
+
+    `etl.viz.static.style_year_axis` is the shared version, but it pins the x range to the end ticks,
+    and this chart's range is wider than its axis (see YEAR_TICKS). So the same treatment is applied by
+    hand: no spine but the baseline, which is grapher's VerticalAxisZeroLine here because the value axis
+    reaches zero; that line 1px, `#999`, butt-capped and bounded to the first and last tick; 5px x 1px
+    `#999` tick marks; and the first label left-aligned to its tick and the last right-aligned, every
+    one between centred.
+
+    The axis is marked `axes__x-axis-calendar`. Figma's `restyle_static_import.js` takes a year axis
+    from its four-digit `axes__x-tick-<year>` names, so on this one it would see 1000 to 2024, centre
+    the 400 BCE and 500 CE labels and run the line from 1000. The calendar marker makes it keep the line
+    as drawn and set each label that would overhang an end inwards, which is the result above. The
+    marker and the alignments are set after `set_xticks`, because matplotlib copies the first tick's
+    properties onto every tick it creates later.
+    """
+    for name, spine in ax.spines.items():
+        spine.set_visible(name == "bottom")
+    spine = ax.spines["bottom"]
+    spine.set_bounds(ticks[0], ticks[-1])
+    spine.set_capstyle("butt")
+    spine.set_linewidth(AXIS_LINE_PT)
+    spine.set_color(AXIS_LINE_COLOR)
+
+    ax.set_xticks(ticks, [year_tick_label(tick) for tick in ticks])
+    ax.tick_params(
+        axis="x",
+        length=TICK_LENGTH_PT,
+        width=AXIS_LINE_PT,
+        color=AXIS_LINE_COLOR,
+        direction="out",
+        labelsize=LAYOUT["body_fontsize"],
+        labelcolor=TEXT_COLOR,
+    )
+    major = ax.xaxis.get_major_ticks(len(ticks))
+    for index, tick in enumerate(major):
+        tick.label1.set_horizontalalignment("left" if index == 0 else "right" if index == len(major) - 1 else "center")
+    ax.xaxis.set_gid("axes__x-axis-calendar")
+
+
+def draw_global_series(ax, tb_global: Table, tb_extremes: Table, tb_summary: Table, accent, fontsize: float) -> None:
     """Draw the global series and label its ends, plus the highest and lowest countries today.
 
     All four labels sit in the axis margin to the right of the latest year, as the published chart
@@ -720,37 +798,68 @@ def draw_global_series(ax, tb_global: Table, tb_extremes: Table, accent, fontsiz
     """
     years = tb_global["year"].to_numpy()
     rates = tb_global["share_dying_before_15"].to_numpy()
-    ax.plot(years, rates, color=accent, linewidth=2.2, zorder=5, gid="global__series")
+    ax.plot(years, rates, color=accent, linewidth=2.2, zorder=5, gid="line__World")
 
     first_year, first_rate = int(years[0]), float(rates[0])
     last_year, last_rate = int(years[-1]), float(rates[-1])
     for year, rate, name in ((first_year, first_rate, "start"), (last_year, last_rate, "end")):
-        ax.plot([year], [rate], marker="o", markersize=5, color=accent, zorder=6, gid=f"global__marker-{name}")
+        ax.plot([year], [rate], marker="o", markersize=5, color=accent, zorder=6, gid=f"dot__World-{name}")
 
     gap = _px_to_data_x(ax, LABEL_GAP_PX * 2)
-    # A two-line label centred on a mark puts its lower line half a block below it. The lowest-rate
-    # mark sits at a few tenths of a percent, so centring that one would hang its second line under
-    # the axis - it sits on the mark instead.
-    half_block = _px_to_data_y(ax, LINE_SPACING * fontsize / POINTS_PER_PIXEL)
-    for gid, rate, text, color in build_modern_labels(tb_global, tb_extremes, accent):
+    labels = build_modern_labels(tb_global, tb_extremes, tb_summary, accent)
+    centres = stack_modern_labels(ax, labels, fontsize)
+    for gid, rate, text, color in labels:
         # The 1950 label hangs off the start of the series, the other three off its latest year.
-        anchor = first_year if gid == "global__label-start" else last_year
-        if gid.startswith("country__"):
-            marker_gid = gid.removesuffix("-label") + "-marker"
+        anchor = first_year if gid == "label__World-start" else last_year
+        if gid.startswith("annotation__"):
+            marker_gid = gid.replace("annotation__", "dot__")
             ax.plot([last_year], [rate], marker="o", markersize=2.6, color=accent, zorder=6, gid=marker_gid)
         draw_text_block(
             ax,
             anchor + gap,
-            rate,
+            centres[gid],
             uniform_lines(text, fontsize),
             ha="left",
-            va="bottom" if rate - half_block < ax.get_ylim()[0] else "center",
+            va="center",
             color=color,
             gid=gid,
         )
 
 
-def build_modern_labels(tb_global: Table, tb_extremes: Table, accent) -> list[tuple[str, float, str, object]]:
+def stack_modern_labels(ax, labels: list[tuple[str, float, str, object]], fontsize: float) -> dict[str, float]:
+    """Where each margin label's block is centred, so the three beside the latest year never touch.
+
+    Each wants to sit centred on its mark. The lowest mark sits at a few tenths of a percent, so
+    centring that one would hang its second line under the axis - it sits on the mark instead. The
+    lowest and the global 2024 rate are then only about 4 percentage points apart, less than the two
+    blocks need, so the blocks are stacked from the bottom up and any that would overlap the one below
+    is lifted just clear of it. Without this the 2024 rate printed on top of the lowest-rate label.
+    """
+    y_min = ax.get_ylim()[0]
+    pad = _px_to_data_y(ax, LABEL_PADDING_PX * 2)
+    centres: dict[str, float] = {}
+    previous_top = -math.inf
+    for gid, rate, text, _ in sorted(
+        (label for label in labels if label[0] != "label__World-start"), key=lambda label: label[1]
+    ):
+        half = _px_to_data_y(ax, _lines(text) * LINE_SPACING * fontsize / POINTS_PER_PIXEL) / 2
+        # The lowest block keeps the same clearance off the baseline as it keeps off the block above it.
+        centre = max(rate, y_min + pad + half, previous_top + pad + half)
+        # A label lifted more than its own height from its mark no longer reads as that mark's.
+        assert centre - rate <= 2 * half, (
+            f"{gid} had to be lifted {centre - rate:.1f} percentage points off its mark to clear the label below it. "
+            "Shorten the margin labels or give the plot more height."
+        )
+        centres[gid] = centre
+        previous_top = centre + half
+    start = next(label for label in labels if label[0] == "label__World-start")
+    centres[start[0]] = start[1]
+    return centres
+
+
+def build_modern_labels(
+    tb_global: Table, tb_extremes: Table, tb_summary: Table, accent
+) -> list[tuple[str, float, str, object]]:
     """The four labels that sit in the axis margin, as (gid, rate, text, color).
 
     Built in one place so the same strings that get drawn are the ones whose measured widths decide
@@ -764,19 +873,24 @@ def build_modern_labels(tb_global: Table, tb_extremes: Table, accent) -> list[tu
 
     return [
         (
-            "global__label-start",
+            "label__World-start",
             float(rates[0]),
             f"Global rate in {int(years[0])}:\n{_round_half_up(float(rates[0]))}%",
             accent,
         ),
-        ("global__label-end", float(rates[-1]), f"Global rate in {int(years[-1])}:\n{float(rates[-1]):.1f}%", accent),
+        ("label__World-end", float(rates[-1]), f"Global rate in {int(years[-1])}:\n{float(rates[-1]):.1f}%", accent),
         (
-            "country__highest-label",
+            "annotation__highest-country",
             float(highest["share_dying_before_15"]),
             f"{highest['country']} has the highest\nrate: {_round_half_up(float(highest['share_dying_before_15']))}%",
             TEXT_COLOR,
         ),
-        ("country__lowest-label", float(lowest["share_dying_before_15"].max()), _lowest_label(lowest), TEXT_COLOR),
+        (
+            "annotation__lowest-country",
+            float(lowest["share_dying_before_15"].max()),
+            _lowest_label(lowest, int(tb_summary["extremes_minimum_population"].iloc[0])),
+            TEXT_COLOR,
+        ),
     ]
 
 
@@ -785,7 +899,7 @@ def derive_header(title_lines: int, subtitle_lines: int) -> tuple[float, float]:
 
     The header is an auto-layout block that hugs its text, so neither position is a constant: a title
     that wraps to a different number of lines than the template's placeholder moves everything below
-    it. Hard-coding the template's own 80 and 118 is right for its two-line placeholder and wrong for
+    it. Hard-coding the template's own 74 and 112 is right for its two-line placeholder and wrong for
     any other length - which is what leaves a line of dead space above a plot, invisibly to every
     contract check.
     """
@@ -840,7 +954,7 @@ def assert_license_clears_tagline(license_text: str) -> None:
     )
 
 
-def assert_modern_labels_fit(ax, tb_global: Table, tb_extremes: Table, accent) -> None:
+def assert_modern_labels_fit(ax, tb_global: Table, tb_extremes: Table, tb_summary: Table, accent) -> None:
     """Check the four margin labels stay inside the plot, by measurement rather than by eye.
 
     The axis reserves room for the widest of them, so this is the check that the reservation and the
@@ -853,8 +967,8 @@ def assert_modern_labels_fit(ax, tb_global: Table, tb_extremes: Table, accent) -
     first_year = int(tb_global["year"].min())
 
     overflowing = []
-    for gid, _, text, _ in build_modern_labels(tb_global, tb_extremes, accent):
-        anchor = first_year if gid == "global__label-start" else last_year
+    for gid, _, text, _ in build_modern_labels(tb_global, tb_extremes, tb_summary, accent):
+        anchor = first_year if gid == "label__World-start" else last_year
         widest = max(_measure_px(line, LAYOUT["body_fontsize"]) for line in text.split("\n"))
         right_edge = anchor + gap + _px_to_data_x(ax, widest)
         if right_edge > x_max:
@@ -1183,20 +1297,70 @@ def wrap_to_content_width(text: str, layout: dict, fontsize: float) -> str:
     return "\n".join(lines)
 
 
-def _lowest_label(lowest: Table) -> str:
-    """Name the countries at the lowest rate, naming the leader and counting the rest when many share it.
+def subtitle_slot_px(title_lines: int) -> float:
+    """The subtitle's width in the frame: cropped clear of the logo under a one-line title, full otherwise."""
+    content_px = LAYOUT["size"][0] - 2 * LAYOUT["margin"]
+    if title_lines == 1:
+        return LAYOUT["logo_x"] - LAYOUT["subtitle_logo_clearance_px"] - LAYOUT["margin"]
+    return content_px
+
+
+def wrap_subtitle(text: str, slot_px: float, fontsize: float) -> str:
+    """Wrap the subtitle into full lines, as the static-viz guidance asks.
+
+    Three rules, in order of precedence. Wrap to the fewest lines the slot allows. Start each sentence
+    on a new line wherever that costs no extra line. And when the last line is shorter than
+    SUBTITLE_MIN_LAST_LINE of the slot, narrow the wrap until it is not, which moves words down from
+    every line above rather than from the one just before it. The frame is given the same breaks as
+    explicit newlines, so Figma's own wrap cannot move them.
+    """
+    greedy = _greedy_wrap(text, slot_px, fontsize)
+    sentences = [sentence for sentence in text.replace(". ", ".\n").split("\n") if sentence]
+    by_sentence = [line for sentence in sentences for line in _greedy_wrap(sentence, slot_px, fontsize)]
+    lines = by_sentence if len(by_sentence) == len(greedy) else greedy
+    if len(lines) > 1 and lines is greedy:
+        width = slot_px
+        while _measure_px(lines[-1], fontsize) < SUBTITLE_MIN_LAST_LINE * slot_px:
+            width -= 1
+            narrower = _greedy_wrap(text, width, fontsize)
+            if len(narrower) > len(greedy):
+                break
+            lines = narrower
+    return "\n".join(lines)
+
+
+def _greedy_wrap(text: str, width_px: float, fontsize: float) -> list[str]:
+    """Fill each line with as many words as fit the width, measured on the rendered glyphs."""
+    lines: list[str] = []
+    current = ""
+    for word in text.split():
+        candidate = f"{current} {word}".strip()
+        if current and _measure_px(candidate, fontsize) > width_px:
+            lines.append(current)
+            current = word
+        else:
+            current = candidate
+    if current:
+        lines.append(current)
+    return lines
+
+
+def _lowest_label(lowest: Table, minimum_population: int) -> str:
+    """Name the countries at the lowest rate, and the population floor the ranking applies.
 
     Several countries round to the same tenth of a percentage point, and how many depends on the year,
-    so the label has to hold either case. Naming the lowest and counting the others keeps it to two
-    lines and still tells the reader who is there.
+    so the label has to hold either case: naming the lowest and counting the others keeps it short and
+    still tells the reader who is there. The floor is part of the claim, not a footnote to it - below
+    it, microstates such as San Marino and Luxembourg have lower rates still.
     """
     countries = lowest.sort_values("share_dying_before_15")["country"].tolist()
     rate = float(lowest["share_dying_before_15"].max())
+    floor = f"{minimum_population / 1e6:g} million people"
     if len(countries) == 1:
-        return f"{countries[0]} has the\nlowest rate: {rate:.1f}%"
+        return f"{countries[0]} has the lowest rate among countries\nwith over {floor}: {rate:.1f}%"
     if len(countries) == 2:
-        return f"{countries[0]} and {countries[1]} have\nthe lowest rate: {rate:.1f}%"
-    return f"Lowest rate: {rate:.1f}%, in {countries[0]}\nand {len(countries) - 1} other countries"
+        return f"{countries[0]} and {countries[1]} have the lowest rate among\ncountries with over {floor}: {rate:.1f}%"
+    return f"Lowest rate: {rate:.1f}%, in {countries[0]} and {len(countries) - 1} other\ncountries with over {floor}"
 
 
 def _lines(text: str) -> int:

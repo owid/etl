@@ -91,9 +91,16 @@ KNODEL_COHORT = (1750, 1799)
 # UN IGME estimates a global rate from this year on; UN WPP life tables carry the years before it.
 SPLICE_YEAR = 1990
 
-# There is no year 0: the calendar runs 1 BCE straight into 1 CE. Volk & Atkinson print "0 A.D." for
-# the Roman Egypt census data, meaning the turn of the era, and this is the real year that names.
-TURN_OF_THE_ERA = 1
+# Periods Volk & Atkinson print as a placeholder rather than as the span their source covers, keyed by
+# (culture, time) as the paper prints them. Their "0 A.D." for Roman Egypt is not a year (there is no
+# year 0) but the turn of the era; Bagnall & Frier's census declarations, the study they cite, run from
+# AD 12 to AD 259 (The Demography of Roman Egypt, 1994, ch. "Census returns").
+PERIOD_OVERRIDES = {
+    ("Roman Egypt", "0 A.D."): (12, 259),
+}
+
+# Knodel's village. His table names the region, and the village is what lets a reader place the point.
+KNODEL_VILLAGE = "Anhausen"
 
 # How a printed rate is read. A range becomes its midpoint and keeps its bounds; an open-ended value
 # ("40%+") becomes its lower bound, which is what the chart labels "higher than 40%".
@@ -107,6 +114,10 @@ PERIOD_PATTERNS = (
     (re.compile(r"^(\d+)-(\d+) A\.D\.$"), 1, 1),
 )
 PERIOD_SINGLE_YEAR = re.compile(r"^(\d+) A\.D\.$")
+
+# A citation as the paper prints it: its first author (up to the first comma, ampersand or "et al."),
+# then optionally the year.
+CITATION = re.compile(r"^(?P<author>[^,&]+?)(?: et al\.)?(?:,| &|$).*?(?P<year>\d{4})?$")
 
 
 def run() -> None:
@@ -128,7 +139,9 @@ def run() -> None:
     tb_hunter_gatherer = build_hunter_gatherer_societies(tb_volk)
     tb_global = build_global_series(tb_igme, tb_wpp)
     tb_extremes = build_country_extremes(tb_igme)
-    tb_summary = build_summary(tb_volk, tb_historical, tb_hunter_gatherer, compute_splice_difference(tb_igme, tb_wpp))
+    tb_summary = build_summary(
+        tb_volk, tb_historical, tb_hunter_gatherer, tb_life_tables, compute_splice_difference(tb_igme, tb_wpp)
+    )
     tb_summary = _splice_columns_cite_the_global_sources(tb_summary, tb_global)
 
     sanity_check_outputs(tb_historical, tb_hunter_gatherer, tb_global, tb_extremes, tb_summary)
@@ -195,10 +208,9 @@ def parse_period(printed: str) -> tuple[int, int]:
             return start_sign * int(match.group(1)), end_sign * int(match.group(2))
     if match := PERIOD_SINGLE_YEAR.match(text):
         year = int(match.group(1))
-        # The paper prints "0 A.D." for the Roman Egypt census data, and there is no year 0 - the
-        # calendar runs 1 BCE straight into 1 CE. Read it as the turn of the era, which is the year
-        # the source means.
-        return (TURN_OF_THE_ERA, TURN_OF_THE_ERA) if year == 0 else (year, year)
+        # There is no year 0, so a printed "0 A.D." is a placeholder: its real span goes in PERIOD_OVERRIDES.
+        assert year != 0, f"{printed!r} names no year; give the span its source covers in PERIOD_OVERRIDES"
+        return year, year
     raise ValueError(f"Cannot read {printed!r} as a period")
 
 
@@ -258,7 +270,9 @@ def _historical_from_volk_atkinson(tb_volk: Table) -> Table:
     keys = [key for key, keep in zip(keys, kept) if keep]
 
     rates = [parse_rate(value) for value in tb["cmr"].astype(str)]
-    periods = [parse_period(time) for _, time in keys]
+    unused = set(PERIOD_OVERRIDES) - set(keys)
+    assert not unused, f"Period overrides name rows that are not in the table: {sorted(unused)}"
+    periods = [PERIOD_OVERRIDES.get(key) or parse_period(key[1]) for key in keys]
 
     out = Table(
         {
@@ -327,13 +341,14 @@ def _bavaria_from_knodel(tb_knodel: Table) -> Table:
         f"not {KNODEL_COHORT[1]}"
     )
 
+    assert row["region"] == "Bavaria", f"Knodel's village is in Bavaria, but the table now names {row['region']!r}"
     born = float(row["children_ever_born"])
     surviving = float(row["children_surviving_to_age_15"])
     share = (born - surviving) / born * 100
 
     out = Table(
         {
-            "society": [f"{row['region']} (Germany)"],
+            "society": [f"{KNODEL_VILLAGE} ({row['region']}, Germany)"],
             "period_start": [int(row["marriage_cohort_start"])],
             "period_end": [int(row["marriage_cohort_end"])],
             "share_dying_before_15": [share],
@@ -456,7 +471,13 @@ def build_country_extremes(tb_igme: Table) -> Table:
     return pr.concat([highest, lowest], ignore_index=True)
 
 
-def build_summary(tb_volk: Table, tb_historical: Table, tb_hunter_gatherer: Table, splice_difference: float) -> Table:
+def build_summary(
+    tb_volk: Table,
+    tb_historical: Table,
+    tb_hunter_gatherer: Table,
+    tb_life_tables: Table,
+    splice_difference: float,
+) -> Table:
     """The averages and counts the chart states in words.
 
     The hunter-gatherer average is Volk & Atkinson's published figure, not a recomputation - see the
@@ -474,16 +495,47 @@ def build_summary(tb_volk: Table, tb_historical: Table, tb_hunter_gatherer: Tabl
             "hunter_gatherer_societies": [published_n],
             "historical_mean": [float(tb_historical["share_dying_before_15"].mean())],
             "historical_societies": [len(tb_historical)],
+            "historical_sources": [count_sources(tb_historical["study"])],
+            "sweden_life_tables_first_year": [
+                int(tb_life_tables.loc[tb_life_tables["country"] == "Sweden", "year"].min())
+            ],
+            "extremes_minimum_population": [MINIMUM_POPULATION],
             "global_splice_year": [SPLICE_YEAR],
             "global_splice_difference": [splice_difference],
         }
     )
     out = _carry_origins(out, tb_volk["cmr"])
+    out["sweden_life_tables_first_year"].metadata.origins = list(tb_life_tables["number_survivors"].metadata.origins)
     # The historical average is computed over three sources, so it must cite all three rather than
     # only the paper the majority of its rows come from.
-    for column in ("historical_mean", "historical_societies"):
+    for column in ("historical_mean", "historical_societies", "historical_sources"):
         out[column].metadata.origins = list(tb_historical["share_dying_before_15"].metadata.origins)
     return out
+
+
+def count_sources(studies) -> int:
+    """How many separate sources the historical rows draw on, however each citation is written.
+
+    Volk & Atkinson cite the same study in more than one form ("Drusini et al., 2001" and "Drusini,
+    Carrara, Orefici, & Bonati, 2001"), give the Human Mortality Database a year where our own row
+    does not, and put two studies in one cell ("Anderson, 1996; Lachiver, 1969"). So each cell is split
+    into its citations, and each citation is keyed on its first author. A first author cited with two
+    different years would be two studies under one key, so that fails rather than undercounting.
+    """
+    years_by_author: dict[str, set[str]] = {}
+    for cell in studies:
+        for citation in str(cell).split(";"):
+            match = CITATION.match(citation.strip())
+            assert match, f"Cannot read {citation!r} as a citation"
+            author, year = match.group("author"), match.group("year")
+            years_by_author.setdefault(author, set())
+            if year:
+                years_by_author[author].add(year)
+    repeated = {author: sorted(years) for author, years in years_by_author.items() if len(years) > 1}
+    assert not repeated, (
+        f"These first authors are cited for more than one year, so they are separate studies: {repeated}"
+    )
+    return len(years_by_author)
 
 
 def _splice_columns_cite_the_global_sources(tb_summary: Table, tb_global: Table) -> Table:
@@ -516,6 +568,18 @@ def sanity_check_outputs(
     mean = float(tb_historical["share_dying_before_15"].mean())
     assert abs(mean - 48.1) < 0.1, f"The historical average should be 48.1%, got {mean:.3f}%"
     assert round(mean) == 48, f"The historical average should round to 48%, got {round(mean)}"
+
+    # NOTE: 16 once each citation is keyed on its first author (see count_sources); the raw strings give 18.
+    n_sources = int(tb_summary["historical_sources"].iloc[0])
+    assert n_sources == 16, f"The 21 historical societies should draw on 16 sources, counted {n_sources}"
+    # The chart's note says the paper's Sweden 1600-1700 row predates the database it cites.
+    first_year = int(tb_summary["sweden_life_tables_first_year"].iloc[0])
+    sweden_1600s = tb_historical[
+        (tb_historical["society"] == "Sweden") & tb_historical["study"].str.startswith("Human Mortality Database")
+    ]
+    assert (sweden_1600s["period_end"] < first_year).sum() == 1, (
+        f"Expected one Swedish row attributed to the Human Mortality Database ending before its first year, {first_year}"
+    )
 
     sources = tb_historical["data_source"].value_counts().to_dict()
     assert sources == {"Volk and Atkinson (2013)": 19, "Human Mortality Database": 1, "Knodel (1970)": 1}, (
