@@ -1,0 +1,26 @@
+# Learn more at:
+# http://docs.owid.io/projects/etl/architecture/metadata/reference/
+meta:
+  origin:
+    # Data product / Snapshot
+    title: "Photos of species in the Living Planet Database"
+    description: |-
+      One photo for each species in the 2026 Living Planet Report, where a usable one exists, chosen from iNaturalist's curated taxon photos and, for species without one, from Wikimedia Commons. Each photo has its creator's name and license, and photos under no-derivatives licenses are left out. The photos themselves are not part of this file.
+    date_published: "2026-12-01"
+
+    # Citation
+    producer: "iNaturalist and Wikimedia Commons contributors"
+    citation_full: |-
+      iNaturalist and Wikimedia Commons contributors (2026). Photos of species in the Living Planet Database, retrieved in November 2026. https://www.inaturalist.org and https://commons.wikimedia.org
+
+    # Files
+    url_main: https://www.inaturalist.org
+    date_accessed: 2026-12-01
+
+    # License
+    license:
+      name: "Various licenses, given for each photo"
+outs:
+  - md5: 46d022ae5d54c0708a4206937698fbb2
+    size: 896481
+    path: living_planet_database_species_images.json

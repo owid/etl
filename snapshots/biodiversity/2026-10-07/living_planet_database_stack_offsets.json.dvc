@@ -1,0 +1,33 @@
+# Learn more at:
+# http://docs.owid.io/projects/etl/architecture/metadata/reference/
+meta:
+  origin:
+    # Data product / Snapshot
+    title: "Living Planet Database"
+    description: |-
+      The Living Planet Database is a collection of tens of thousands of time series of vertebrate population abundance from around the world, maintained by ZSL and WWF. Each record is one monitored population of a single species or subspecies, with its location given as a latitude and longitude.
+    date_published: "2026-10-07"
+    version_producer: "2026.1"
+    title_snapshot: "Living Planet Database - Map offsets for populations that share a position"
+    description_snapshot: |-
+      Offsets that spread out populations of the 2026 Living Planet Report that share an exact position, so the wildlife population explorer can show them as separate dots on its map. Prepared by Our World in Data from the populations' published coordinates. Each listed population has an offset east and north of its recorded position, in units of 100 meters. Populations that don't share a position with another are left out.
+
+    # Citation
+    producer: "Zoological Society of London and World Wildlife Fund"
+    citation_full: |-
+      ZSL/WWF 2026. Living Planet Database 2026.1, https://www.livingplanetindex.org/data_portal. Downloaded on November 3, 2026.
+    attribution_short: "ZSL/WWF"
+
+    # Files
+    url_main: https://www.livingplanetindex.org/data_portal
+    date_accessed: 2026-12-03
+
+    # License
+    license:
+      name: "© ZSL/WWF (2026)"
+      url: https://www.livingplanetindex.org/documents/LPI_Data_Use_Policy_2026.pdf
+  is_public: false
+outs:
+  - md5: 7538aab6a61854ec40c4549676428514
+    size: 380399
+    path: living_planet_database_stack_offsets.json
