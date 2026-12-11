@@ -19,7 +19,7 @@ default_selection:
   - Solar PV, cadmium (on-ground)
 default_dimensions:
   impact_metric: ghg_emissions
-  sub_metric: na
+  sub_metric: null
 
 definitions:
   metals_note: &metals_note |-
@@ -76,15 +76,13 @@ dimensions:
         name: Zinc
       - slug: uranium
         name: Uranium
-      - slug: na
-        name: ""
     presentation:
       type: dropdown
 
 views:
   - dimensions:
       impact_metric: ghg_emissions
-      sub_metric: na
+      sub_metric: null
     indicators:
       y:
         - catalogPath: life_cycle_assessment_of_electricity#ghg_emissions
@@ -94,7 +92,7 @@ views:
         Lifecycle greenhouse gas emissions measure amount of total greenhouse gases emitted over a technology's full supply chain. This includes emissions from the burning of fuels, in addition to those generated through the mining of materials, and production of energy technologies. This is measured per megawatt-hour of electricity.
   - dimensions:
       impact_metric: land_use
-      sub_metric: na
+      sub_metric: null
     indicators:
       y:
         - catalogPath: life_cycle_assessment_of_electricity#land_use_energy
@@ -109,7 +107,7 @@ views:
           text: How does the land use of different energy sources compare?
   - dimensions:
       impact_metric: water_use
-      sub_metric: na
+      sub_metric: null
     indicators:
       y:
         - catalogPath: life_cycle_assessment_of_electricity#water_use
@@ -230,7 +228,7 @@ views:
       note: *metals_note
   - dimensions:
       impact_metric: freshwater_eutrophication
-      sub_metric: na
+      sub_metric: null
     indicators:
       y:
         - catalogPath: life_cycle_assessment_of_electricity#freshwater_eutrophication
