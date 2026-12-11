@@ -393,7 +393,7 @@ The provider's regions (with member countries) live in `regions.data.ts`. This i
    ```bash
    yarn runRegionsUpdater
    ```
-   This fetches the catalog CSV and rewrites `packages/@ourworldindata/utils/src/regions/regions.data.ts` (auto-generated — never hand-edit). The new `PROVIDER_XXX` aggregates appear with `definedBy: "<provider>"` and `publisher: "<suffix slug>"`. The `RegionSet` / `RegionPublisher` / `TooltipKey` union types are *derived* from this file, so the new keys become known to the type system automatically. The updater prints a warning for each aggregate whose name has no `(Publisher)` suffix and leaves it out of its set: that is expected only for membership groups, which `reference/membership-groups.md` registers explicitly.
+   This fetches the catalog CSV and rewrites `packages/@ourworldindata/utils/src/regions/regions.data.ts` (auto-generated — never hand-edit). The new `PROVIDER_XXX` aggregates appear with `definedBy: "<provider>"` and `publisher: "<suffix slug>"`. The `RegionSet` / `RegionPublisher` / `TooltipKey` union types are *derived* from this file, so the new keys become known to the type system automatically. The updater prints a warning for each aggregate whose name has no `(Publisher)` suffix and leaves it out of its set: that is expected only for membership groups, whose publisher goes in the updater's `UNSUFFIXED_REGION_SET_PUBLISHERS` (`reference/membership-groups.md`).
 
 2. **Add the hand-maintained labels** (TypeScript will fail to compile until each exhaustive `Record<…>` has an entry — that's your checklist):
    - `adminSiteClient/EntityPresets.ts` → `regionSetLabels`: `<defined_by>: "<Short> regions"`, one per set (short, for the admin dropdown).
@@ -411,7 +411,7 @@ The frontend recognizes the provider's entities purely by the `(Provider)` name 
 
 **Multi-level providers** define one region set *per level* (e.g. `un_m49_1/2/3`; ILO uses `ilo_1`/`ilo_2`) — each level gets its own `regionSetLabels` entry, sort order, and tooltip, while all levels share one publisher (`un_m49`, `ilo`) and so one `regionGroupLabels` entry.
 
-> **An entity is matched to its publisher by its name suffix**, lowercased with spaces and underscores dropped (`parseLabel`, `toPublisherLookupKey`) — never by `definedBy`. So the suffix must be spelled the way the updater derives the publisher, or `publisherKey` comes back undefined, which **silently breaks both entity-selector grouping and the hover** even though the set exists. Check one region of each new set in a staging chart before calling the registration done.
+> **An entity is matched to its publisher by its name suffix**, lowercased with spaces and underscores dropped (`parseLabel`, `toPublisherLookupKey`) — never by `definedBy`. So the suffix must be spelled the way the updater derives the publisher, or `publisherKey` comes back undefined, which **silently drops the entity from its group in the entity selector** even though the set exists (the hover still works: it follows the region's set). Check one region of each new set in a staging chart before calling the registration done.
 
 ### The region hover (tooltip) — region sets only, fully data-driven
 

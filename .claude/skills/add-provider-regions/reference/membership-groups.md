@@ -37,10 +37,9 @@ A membership group is a set of countries defined by belonging to something: OECD
 
 ## owid-grapher (Step 9)
 
-- **Register the publisher of each set** in `MEMBERSHIP_REGION_SET_PUBLISHERS` (`regionsUtils.ts`). The regions updater reads it before falling back to the name suffix; without it the set is dropped with a warning, and a name like "European Union (27)" parses as the publisher `27`.
-- **The hover attaches to the name itself**: `SeriesLabelState.regionTooltipTarget` accepts a region whose set is a membership set (`checkIsMembershipRegionSet`) even though its name has no suffix.
-- **Aliases** in `RegionTooltipData.ts` give the hover to entities that aren't regions: `tooltipRegionAliases` maps an entity to a region whose hover it shows, with that region highlighted; `tooltipSetAliases` maps an entity to a set whose hover it shows with nothing highlighted (an entity that stands for the whole set).
-- **Zoom the mini map** for a set inside one continent with `mapRegions` (`getMapRegionForKey`), which takes the viewport from `MAP_VIEWPORTS`.
-- **Entity presets**: a two-group set never reaches the preset minimum of three entities, so it is offered in the admin only when all its groups are available (`isCompleteSmallPreset`) and never auto-selected.
+- **Register the publisher of each set** in `UNSUFFIXED_REGION_SET_PUBLISHERS`, in the regions updater (`devTools/regionsUpdater/update.ts`). The updater reads it before falling back to the name suffix; without it the set is dropped with a warning, and a name like "European Union (27)" parses as the publisher `27`.
+- **The hover needs nothing more**: `SeriesLabelState.regionTooltipTarget` shows it for any region in the regions file that has a set and a publisher, whether or not its name has a suffix.
+- **Aliases** give the hover to entities that aren't regions: `tooltipTargetAliases` in `RegionTooltipData.ts` maps an entity to the hover it shows, with a region of the set highlighted (`{ tooltipKey, regionName }`), or with nothing highlighted for an entity that stands for the whole set (`{ tooltipKey }`).
+- **Zoom the mini map** for a set inside one continent with `mapRegionByTooltipKey` (`getMapRegionForKey`), which takes the viewport from `MAP_VIEWPORTS`.
 - **Colors**: the group gets a strong curated hue, as a region would. Every outside group ("Not in …") shares one light neutral, the same in every set, so the map reads as the group against the rest.
 - **Descriptions** link each set to its own article section, and say in one clause what the map can't show: that a total also includes institutions, or aid not assigned to a single country.
