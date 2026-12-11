@@ -1508,11 +1508,11 @@ tables:
                 # NOTE: Cut-offs are the "Estimate Ranges" in V-Dem's codebook (v16, 3.6.1.6, v2lgcrrpt). Update them with each release.
                 customNumericValues: [-4, -2.04, -0.62, 0.72, 2.27, 4]
                 customNumericLabels:
-                  - Common
-                  - Often
+                  - Corruption common
+                  - Corruption frequent
                   - Sometimes
                   - Very occasionally
-                  - Never
+                  - No corruption
             colorScale: *colorscale_corr_leg_vdem
         description_from_producer: |-
           Question: Do members of the legislature abuse their position for financial gain?
@@ -1576,7 +1576,7 @@ tables:
                 customNumericValues: [-5, -1.56, -0.75, 0.12, 1.3, 4]
                 customNumericLabels:
                   - Little or none
-                  - Specific interest dominant
+                  - Specific interests dominant
                   - Even mix
                   - Broader groups
                   - Common good
@@ -1729,7 +1729,7 @@ tables:
                   - Usually
                   - Half the time
                   - Not usually
-                  - Never
+                  - Never used
             colorScale: *colorscale_corr_jud_vdem
         unit: ""
         description_processing: |-
@@ -1759,9 +1759,9 @@ tables:
                 customNumericLabels:
                   - Law not respected
                   - Weakly respected
-                  - Modestly respected
-                  - Mostly respected
-                  - Fully respected
+                  - Modestly
+                  - Mostly
+                  - Fully
             colorScale: *colorscale_public_admin_vdem
         description_from_producer: |-
           Question: Are public officials rigorous and impartial in the performance of their duties?
@@ -2829,7 +2829,7 @@ tables:
                   - Mainly not
                   - Somewhat
                   - Noticeably
-                  - Largely
+                  - Largely polarized
             colorScale: *colorscale_v2cacamps
         description_from_producer: |-
           Question: Is society polarized into antagonistic, political camps?
@@ -2954,7 +2954,7 @@ tables:
                   - Payments routine
                   - Common
                   - Occasional
-                  - Rare
+                  - Payments rare
             colorScale: *colorscale_v2mecorrpt
         description_from_producer: |-
           Question: Do journalists, publishers, or broadcasters accept payments in exchange for altering news coverage?
