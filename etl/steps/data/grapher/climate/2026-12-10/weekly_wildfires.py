@@ -28,7 +28,7 @@ def run() -> None:
     incomplete = tb[(tb["country"] == "World") & tb["date"].between("2018-11-18", "2018-12-09")]
     assert (len(incomplete) == 4) and (incomplete["area_ha"] == 0).all(), (
         "The source now reports burnt area in late 2018: remove the annotations on those weeks, here and in "
-        "wildfires_by_week."
+        "wildfires_by_week, and the line that clears them in wildfires_by_week_average."
     )
     # Line charts only show annotations that name their entities, so list every country and region.
     for column in ["area_ha", "share_area_ha"]:
