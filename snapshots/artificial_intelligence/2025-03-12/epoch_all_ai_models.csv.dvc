@@ -21,7 +21,7 @@ meta:
     # Files
     url_main: https://epoch.ai/data/ai-models
     url_download: https://epoch.ai/data/all_ai_models.csv
-    date_accessed: '2026-12-10'
+    date_accessed: '2026-12-11'
     date_published: '2026-11-24'
 
     # License
@@ -29,6 +29,6 @@ meta:
       name: CC BY 4.0
       url: https://epoch.ai/data/ai-models
 outs:
-  - md5: ebbe4ed95071247f097c8cca1ab915de
-    size: 6969795
+  - md5: aa2e7ada4cb5acb0376625e62ca4a668
+    size: 6970266
     path: epoch_all_ai_models.csv
