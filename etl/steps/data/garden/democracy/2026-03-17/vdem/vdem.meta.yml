@@ -1509,9 +1509,9 @@ tables:
                 customNumericValues: [-4, -2.04, -0.62, 0.72, 2.27, 4]
                 customNumericLabels:
                   - Corruption widespread
-                  - Corruption frequent
-                  - Sometimes
-                  - Very occasionally
+                  - Frequent
+                  - Occasional
+                  - Rare
                   - No corruption
             colorScale: *colorscale_corr_leg_vdem
         description_from_producer: |-
