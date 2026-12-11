@@ -7,7 +7,6 @@ meta:
     date_accessed: '2024-07-28'
   name: HDI per capita CO2 (UNDP Project)
   description: ''
-  license: {}
 outs:
   - md5: c890f3d8be714bd20d2569921cd18782
     size: 293140

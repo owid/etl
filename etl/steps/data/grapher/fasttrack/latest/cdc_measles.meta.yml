@@ -1,8 +1,6 @@
 dataset:
   title: CDC Summary of Notifiable Infectious Diseases - Measles (2002-2015)
   description: ''
-  licenses:
-    - url: https://wonder.cdc.gov/wonder/help/faq.html#8
   owners:
     - Fiona Spooner
 tables:

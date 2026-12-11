@@ -12,7 +12,6 @@ meta:
     date_published: '2025'
   name: Annual number of DHS surveys by type
   description: The annual number of Demographic and Health Surveys conducted by type of survey
-  license: {}
 outs:
   - md5: 0fb077b01a636fd9cfcf7494a889d2a2
     size: 1022

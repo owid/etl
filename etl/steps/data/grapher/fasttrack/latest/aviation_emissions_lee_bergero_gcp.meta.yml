@@ -1,8 +1,6 @@
 dataset:
   title: Aviation share of CO2 emissions (Lee, Bergero et al. and GCP)
   description: Aviation's share of global CO2 emissions since 1940.
-  licenses:
-    - {}
   owners:
     - Hannah Ritchie  # fasttrack
 tables:

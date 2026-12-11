@@ -10,7 +10,6 @@ meta:
     date_accessed: '2025-09-08'
   name: Share and number of smokers and vapers in Great Britain (ONS and ASH)
   description: ''
-  license: {}
 outs:
   - md5: ae18be21475a5bf8d03e845c5335731f
     size: 1430

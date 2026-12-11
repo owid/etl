@@ -1,8 +1,6 @@
 dataset:
   title: DRAFT short_period_owid_upload
   description: ''
-  licenses:
-    - {}
 tables:
   short_period_owid_upload:
     variables:

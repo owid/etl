@@ -11,7 +11,6 @@ meta:
     date_accessed: '2024-02-18'
   name: Support for climate action (Vlasceanu et al. 2024)
   description: The share of populations across the world that support climate action.
-  license: {}
 wdir: ../../../data/snapshots/fasttrack/latest
 outs:
 - md5: 2a98d530d47d4b79fe1b898f09c18182

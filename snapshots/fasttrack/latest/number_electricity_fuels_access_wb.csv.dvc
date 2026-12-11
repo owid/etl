@@ -10,7 +10,6 @@ meta:
     date_accessed: '2025-03-20'
   name: Number with and without electricity and clean fuels (WB)
   description: ''
-  license: {}
 outs:
   - md5: 018f16cfd05a462d97dadd584a19b469
     size: 441138

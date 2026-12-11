@@ -10,7 +10,6 @@ meta:
     date_accessed: '2025-08-15'
   name: Wolbachia impact on dengue in Indonesia (Indriani et al. 2020)
   description: ''
-  license: {}
 outs:
   - md5: 2dd96c5893acc321d45ec010f64ea6b0
     size: 4996

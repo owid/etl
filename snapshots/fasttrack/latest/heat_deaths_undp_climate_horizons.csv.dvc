@@ -11,7 +11,6 @@ meta:
     date_published: "2024"
   name: Heat-related deaths (UNDP, 2024)
   description: The estimated increase in heat-related deaths per 100,000 people in a RCP4.5 warming scenario.
-  license: {}
 outs:
   - md5: 69a3ea492a3cb70e66f173a30c03982a
     size: 16354

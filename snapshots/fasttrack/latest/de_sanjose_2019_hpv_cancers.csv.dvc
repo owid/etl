@@ -14,7 +14,6 @@ meta:
   name: Burden of Human Papillomavirus (HPV)-Related Cancers Attributable to HPVs 6/11/16/18/31/33/45/52 and 58
   description: |-
     A global study examining the fraction of cancers attributable to different types of HPV. The study analyzed 18,247 samples of cancers of the genitals, anus, and head and neck, from 50 countries. Researchers tested for HPV DNA, and for cancers other than cervical cancer, they also looked for specific biomarkers of HPV infection. This dataset shows the estimated fraction of global cancers of each type that is attributable to HPV DNA or biomarkers (in Table 2 and 3 of the study).
-  license: {}
   is_public: false
 outs:
   - md5: a51b6dea80e44d15da1d65dd04d7d218

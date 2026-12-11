@@ -12,7 +12,6 @@ meta:
   name: Public support for climate action (Andre et al, 2024)
   description: |-
     The share of populations across the world that support climate action, and would be willing to give 1% of their income to it.
-  license: {}
 wdir: ../../../data/snapshots/fasttrack/latest
 outs:
 - md5: 503e4ae64eb01c2e65110e5d52737635

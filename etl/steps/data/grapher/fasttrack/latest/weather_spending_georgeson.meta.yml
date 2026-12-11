@@ -1,8 +1,6 @@
 dataset:
   title: Weather forecast spending by income group (Georgeson et al. 2017)
   description: Spending on weathering forecasting and services across income groups in 2015.
-  licenses:
-    - {}
   owners:
     - Hannah Ritchie  # fasttrack
 tables:

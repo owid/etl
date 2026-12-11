@@ -10,7 +10,6 @@ meta:
     date_accessed: '2024-04-19'
   name: Pig production impacts (Bartlett et al. 2024)
   description: The environmental and animal welfare footprint of different pig production systems in the UK and Brazil.
-  license: {}
 outs:
   - md5: 3af5156c713b6a2cbef42f8d3b1625e3
     size: 8899

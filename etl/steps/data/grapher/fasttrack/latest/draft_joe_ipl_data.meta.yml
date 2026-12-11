@@ -1,8 +1,6 @@
 dataset:
   title: 'DRAFT: Joe''s National poverty lines used for $2.15 and $3 International povety line'
   description: ''
-  licenses:
-    - {}
   owners:
     - Joe Hasell  # fasttrack
 tables:

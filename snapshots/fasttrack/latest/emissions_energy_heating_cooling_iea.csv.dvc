@@ -11,7 +11,6 @@ meta:
     date_accessed: '2024-06-21'
   name: Emissions and energy demand from cooling and heating (IEA, 2023)
   description: Carbon emissions from heating and cooling, and estimated energy demand of air conditioning.
-  license: {}
 outs:
   - md5: 1294d405632ede368fea027935e3bcaa
     size: 710

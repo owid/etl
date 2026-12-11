@@ -9,7 +9,6 @@ meta:
     date_accessed: '2025-02-04'
   name: Number of people in poverty in Latin America and Caribbean countries
   description: ''
-  license: {}
 outs:
   - md5: d7f994b9efe053a841df8f3a8a418454
     size: 358

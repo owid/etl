@@ -1,8 +1,6 @@
 dataset:
   title: North Atlantic Hurricanes (HURDAT, NOAA 2024)
   description: The number of hurricanes in the North Atlantic and landfalling in the United States since 1851.
-  licenses:
-    - {}
   owners:
     - Hannah Ritchie  # fasttrack
 tables:

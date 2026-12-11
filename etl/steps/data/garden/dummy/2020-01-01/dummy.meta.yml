@@ -13,7 +13,6 @@ tables:
     variables:
       dummy_variable:
         title: Dummy
-        licenses: []
         unit: Dummy unit
         short_unit: Du
         display:

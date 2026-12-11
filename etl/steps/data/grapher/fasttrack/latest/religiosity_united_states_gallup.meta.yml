@@ -1,8 +1,6 @@
 dataset:
   title: Religiosity in the United States (Gallup)
   description: Trends in religiosity, and participation in public services in the United States.
-  licenses:
-    - {}
   owners:
     - Hannah Ritchie  # fasttrack
 tables:

@@ -23,7 +23,6 @@ meta:
     date_accessed: '2025-05-30'
   name: Elephant populations (African and Asian Elephant Specialist Group)
   description: ''
-  license: {}
 outs:
   - md5: d9ff908ce3e453d1257c8e3b67ba4230
     size: 3200

@@ -1,8 +1,6 @@
 dataset:
   title: Annual number of DHS surveys by type
   description: The annual number of Demographic and Health Surveys conducted by type of survey
-  licenses:
-    - {}
   owners:
     - Marcel Gerber  # fasttrack
 tables:

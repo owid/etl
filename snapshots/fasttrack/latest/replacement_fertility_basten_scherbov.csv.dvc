@@ -14,7 +14,6 @@ meta:
     date_published: '2019'
   name: Replacement rate of fertility - Gietel-Basten and Scherbov (2019)
   description: ''
-  license: {}
   is_public: false
 outs:
   - md5: cdcb9054610b15b7c40b988311eaf35c

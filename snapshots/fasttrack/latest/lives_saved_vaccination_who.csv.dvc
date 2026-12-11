@@ -11,7 +11,6 @@ meta:
     date_accessed: '2024-11-28'
   name: Lives saved by vaccinations (WHO, 2024)
   description: Estimates of the number of lives saved by vaccination over the last 50 years (from 1974 to 2024).
-  license: {}
 outs:
   - md5: 2b0f85dec741032eea08b20e3cb91180
     size: 983

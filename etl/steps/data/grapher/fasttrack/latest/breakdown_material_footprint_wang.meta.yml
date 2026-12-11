@@ -1,8 +1,6 @@
 dataset:
   title: Breakdown of material footprint of electricity (Wang et al. 2024)
   description: Material footprint of electricity sources, measured without waste rock from mining.
-  licenses:
-    - {}
   owners:
     - Hannah Ritchie  # fasttrack
 tables:

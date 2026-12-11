@@ -9,7 +9,6 @@ meta:
     date_accessed: '2024-05-29'
   name: Projections of air conditioning units (IEA, 2018)
   description: Projected number of air conditioning units.
-  license: {}
 outs:
   - md5: 1b65f973fb5b209ffad8528056eabd76
     size: 15037

@@ -14,7 +14,6 @@ meta:
     date_published: '2025'
   name: Countries where DHS surveys were ongoing before termination
   description: Countries where the Demographic and Health Surveys were ongoing in 2025 before termination.
-  license: {}
 outs:
   - md5: 0369272ecc4148aba7c0c3e9327d486f
     size: 940

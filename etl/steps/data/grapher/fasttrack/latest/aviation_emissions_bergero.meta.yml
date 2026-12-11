@@ -1,8 +1,6 @@
 dataset:
   title: Global aviation emissions (Bergero et al. 2023)
   description: Global trends in aviation demand, energy use, and carbon emissions from 1990 onwards.
-  licenses:
-    - {}
   owners:
     - Hannah Ritchie  # fasttrack
 tables:

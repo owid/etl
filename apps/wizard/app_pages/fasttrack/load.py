@@ -335,7 +335,7 @@ def _parse_origins(origins_meta_df: pd.DataFrame) -> Origin | None:
     return Origin(**origin)
 
 
-def _parse_dataset(dataset_meta_df: pd.DataFrame) -> DatasetMeta:
+def _parse_dataset(dataset_meta_df: pd.DataFrame) -> tuple[DatasetMeta, License]:
     dataset_dict = _prune_empty(dataset_meta_df.set_index(0)[1].to_dict())  # ty: ignore
     dataset_dict["namespace"] = "fasttrack"  # or should it be owid? or institution specific?
     dataset_dict.pop("updated")
@@ -358,10 +358,7 @@ def _parse_dataset(dataset_meta_df: pd.DataFrame) -> DatasetMeta:
 
     license = License(name=dataset_dict.pop("license_name", None), url=dataset_dict.pop("license_url", None))
 
-    dataset_meta = DatasetMeta(**dataset_dict)
-    dataset_meta.licenses = [license]
-
-    return dataset_meta
+    return DatasetMeta(**dataset_dict), license
 
 
 def _parse_variables(variables_meta_df: pd.DataFrame) -> dict[str, VariableMeta]:
@@ -405,7 +402,10 @@ def parse_metadata_from_sheets(
         raise ValidationError(
             "Fasttrack now requires Origin metadata; the legacy 'sources_meta' sheet is no longer supported."
         )
-    dataset_meta = _parse_dataset(dataset_meta_df)
+    dataset_meta, license = _parse_dataset(dataset_meta_df)
+    # The license belongs in the origin; the dataset's license fields are only a fallback.
+    if not origin.license and license:
+        origin.license = license
     variables_meta_dict = _parse_variables(variables_meta_df)
 
     return dataset_meta, variables_meta_dict, origin

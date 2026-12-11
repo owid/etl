@@ -1,8 +1,6 @@
 dataset:
   title: Material prices and Simon-Ehrlich wager (USGS)
   description: ''
-  licenses:
-    - {}
   owners:
     - Hannah Ritchie  # fasttrack
 tables:

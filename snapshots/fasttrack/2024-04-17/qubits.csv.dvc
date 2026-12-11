@@ -14,9 +14,6 @@ meta:
       url: https://en.wikipedia.org/wiki/Wikipedia:Copyrights
   name: Quantum processors over time
   description: ''
-  license:
-    name: Creative Commons Attribution-ShareAlike 3.0
-    url: https://en.wikipedia.org/wiki/Wikipedia:Text_of_the_Creative_Commons_Attribution-ShareAlike_3.0_Unported_License
 outs:
   - md5: 33a1d150a0261088258fa8b4b4a51a34
     size: 135
