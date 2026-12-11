@@ -1,0 +1,42 @@
+chart_config_id: 0191b6c7-4952-71b1-9db8-9d4c01b3cb86
+grapher_schema: "012"
+slug: maternal-deaths-ihme
+topic_tags:
+  - "Maternal Mortality"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "BuPu"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 300
+            - 1000
+            - 3000
+            - 5000
+            - 10000
+            - 30000
+            - 100000
+      tab: "map"
+      title: "Number of maternal deaths"
+      yAxis:
+        max: 0
+        min: 0
+      subtitle: "Estimated number of women who die from [maternal conditions](#dod:maternal-mortality)."
+      hasMapTab: true
+      originUrl: "/maternal-mortality"
+      variantName: "IHME"
+      selectedEntityNames:
+        - "World"
+      hideAnnotationFieldsInTitle:
+        time: true
+        entity: true
+        changeInPrefix: true
+    indicators:
+      y:
+        - catalogPath: "maternal_mortality#maternal_deaths"
+          display:
+            shortUnit: ""

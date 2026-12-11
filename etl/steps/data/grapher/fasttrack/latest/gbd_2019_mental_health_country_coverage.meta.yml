@@ -7,7 +7,7 @@ dataset:
   licenses:
     - url: https://www.thelancet.com/journals/lancet/article/PIIS0140-6736(20)30925-9/fulltext
   owners:
-    - Saloni Dattani  # fasttrack
+    - Fiona Spooner
 tables:
   gbd_2019_mental_health_country_coverage:
     variables:

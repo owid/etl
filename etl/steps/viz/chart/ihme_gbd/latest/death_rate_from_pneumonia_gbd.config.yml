@@ -1,0 +1,41 @@
+chart_config_id: 0191b6c7-5109-7b3e-83c1-12383f7f8bbc
+grapher_schema: "012"
+slug: death-rate-from-pneumonia-gbd
+topic_tags:
+  - "Pneumonia"
+  - "Causes of Death"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "GnBu"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 20
+            - 40
+            - 60
+            - 80
+            - 100
+            - 120
+            - -1
+      tab: "map"
+      title: "Death rate from pneumonia"
+      yAxis:
+        min: 0
+      subtitle: "The annual number of deaths from pneumonia per 100,000 people."
+      hasMapTab: true
+      originUrl: "/pneumonia"
+      variantName: "IHME, crude"
+      selectedEntityNames:
+        - "Low-income countries"
+        - "High-income countries"
+        - "Upper-middle-income countries"
+        - "Lower-middle-income countries"
+      hideAnnotationFieldsInTitle:
+        time: true
+    indicators:
+      y:
+        - "gbd_cause_deaths#value__metric_rate__age_all_ages__cause_lower_respiratory_infections"

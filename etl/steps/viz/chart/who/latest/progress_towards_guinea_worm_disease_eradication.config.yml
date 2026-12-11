@@ -1,0 +1,42 @@
+chart_config_id: 0191b6c7-4f18-71a2-825e-cc072a43ea99
+grapher_schema: "012"
+slug: progress-towards-guinea-worm-disease-eradication
+topic_tags:
+  - "Neglected Tropical Diseases"
+  - "Eradication of Diseases"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          customCategoryColors:
+            Endemic: "#ed6c2d"
+            Not yet certified: "#fbb707"
+            Pre-certification: "#e3ae76"
+            Pending surveillance: "#ffd53e"
+            Certified disease free: "#8fdbe7"
+            Certified Guinea worm disease free: "#2088b2"
+            Guinea worm disease free (pre-certification): "#f8e6b1"
+            Certified Guinea worm disease free (previously endemic): "#46b4c2"
+          customNumericColorsActive: true
+      tab: "map"
+      note: "A disease outbreak is endemic in a country if it is consistently present in the country. Countries labeled pre-certification are endemic countries that have reported zero indigenous cases in the calendar year. Countries labeled pending surveillance have not had sufficient testing to determine their status or the number of cases in the country."
+      title: "Countries where guinea worm disease is endemic"
+      yAxis:
+        min: 0
+      subtitle: "To be certified as free of [guinea worm disease](#dod:guinea-worm), a country must have reported zero indigenous cases through active surveillance for at least three consecutive years."
+      hasMapTab: true
+      originUrl: "/guinea-worm-path-eradication"
+      chartTypes: []
+      relatedQuestions:
+        - url: "https://ourworldindata.org/guinea-worm-path-eradication"
+          text: "How did cases of guinea worm disease decline?"
+      selectedEntityNames:
+        - "Uruguay"
+        - "Lebanon"
+        - "Estonia"
+        - "Morocco"
+    indicators:
+      y:
+        - "guinea_worm#certification_status"

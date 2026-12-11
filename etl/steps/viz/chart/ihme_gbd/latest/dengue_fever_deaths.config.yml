@@ -1,0 +1,51 @@
+chart_config_id: 0191b6c7-561a-78ce-b978-37acb30a8c8f
+grapher_schema: "012"
+slug: dengue-fever-deaths
+topic_tags:
+  - "Neglected Tropical Diseases"
+  - "Causes of Death"
+  - "Eradication of Diseases"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: YlOrRd
+          binningStrategy: manual
+          customNumericColors:
+            - '#e4eadf'
+          customNumericLabels:
+            - No deaths
+          customNumericValues:
+            - 0
+            - 0.9999999
+            - 30
+            - 100
+            - 300
+            - 1000
+            - 3000
+            - 10000
+            - 30000
+          customNumericColorsActive: true
+        tooltipUseCustomLabels: true
+      tab: "map"
+      title: "Dengue fever deaths"
+      yAxis:
+        min: 0
+      subtitle: "Estimated annual number of deaths from [dengue fever](#dod:dengue). Dengue is a debilitating disease of joint pain that is caused by the dengue virus and spread by bites from infected mosquitoes."
+      hasMapTab: true
+      originUrl: "/causes-of-death"
+      selectedEntityNames:
+        - "East Asia and Pacific (WB)"
+        - "Europe and Central Asia (WB)"
+        - "Latin America and Caribbean (WB)"
+        - "Middle East and North Africa (WB)"
+        - "North America (WB)"
+        - "South Asia (WB)"
+        - "Sub-Saharan Africa (WB)"
+      hideAnnotationFieldsInTitle:
+        time: true
+    indicators:
+      y:
+        - "gbd_cause_deaths#value__metric_number__age_all_ages__cause_dengue"

@@ -1,0 +1,36 @@
+chart_config_id: 0191b6c7-4599-718c-9f6b-a24f2a79e582
+grapher_schema: "012"
+slug: pneumonia-death-rates-age-standardized
+topic_tags:
+  - "Pneumonia"
+  - "Causes of Death"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "GnBu"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 50
+            - 100
+            - 150
+            - 200
+            - 250
+      tab: "map"
+      note: "To allow for comparisons between countries and over time, this metric is [age-standardized](#dod:age_standardized)."
+      title: "Death rate from pneumonia"
+      yAxis:
+        max: 0
+        min: 0
+      subtitle: "The estimated annual death rate from [pneumonia](#dod:pneumonia) and other lower respiratory tract infections per 100,000 people."
+      hasMapTab: true
+      originUrl: "/pneumonia"
+      variantName: "IHME, age-standardized"
+      selectedEntityNames:
+        - "World"
+    indicators:
+      y:
+        - catalogPath: "gbd_cause_deaths#value__metric_rate__age_age_standardized__cause_lower_respiratory_infections"

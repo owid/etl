@@ -1,0 +1,38 @@
+chart_config_id: 0191b6c7-493f-7a95-ad94-78f445b3832b
+grapher_schema: "012"
+slug: ipv1-number-unvaccinated
+topic_tags:
+  - "Vaccination"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "OrRd"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 10000
+            - 30000
+            - 100000
+            - 300000
+            - 1000000
+            - 3000000
+      tab: "map"
+      note: "Polio is a highly infectious viral disease. The polio virus invades the nervous system and can cause irreversible paralysis. "
+      title: "Number of one-year-olds who have not received the inactivated polio vaccine"
+      yAxis:
+        min: 0
+      subtitle: "The [inactivated polio vaccine](#dod:inactivated-polio-vaccine) (IPV1) protects children against polioviruses types 1, 2 and 3. In countries where risk of polio is higher, IPV is given alongside the [oral polio vaccine](#dod:oral-polio-vaccine) (OPV). In countries where the risk of polio is low, only the IPV is recommended."
+      hasMapTab: true
+      originUrl: "/vaccination"
+      selectedEntityNames:
+        - "World"
+      hideAnnotationFieldsInTitle:
+        time: true
+        entity: true
+        changeInPrefix: true
+    indicators:
+      y:
+        - "vaccination_coverage#unvaccinated__antigen_ipv1"

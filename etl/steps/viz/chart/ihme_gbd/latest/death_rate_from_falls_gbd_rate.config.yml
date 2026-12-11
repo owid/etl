@@ -1,0 +1,41 @@
+chart_config_id: 0191b6c7-50bd-71a0-b429-47f7fe9a9853
+grapher_schema: "012"
+slug: death-rate-from-falls-gbd-rate
+topic_tags:
+  - "Causes of Death"
+  - "Global Health"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "PuBu"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 5
+            - 10
+            - 15
+            - 25
+            - 30
+            - 35
+      tab: "map"
+      title: "Death rate from falls"
+      yAxis:
+        min: 0
+      subtitle: "Annual number of deaths from all types of falls per 100,000 people."
+      hasMapTab: true
+      originUrl: "/causes-of-death"
+      variantName: "IHME, crude"
+      selectedEntityNames:
+        - "Africa"
+        - "Asia"
+        - "Europe"
+        - "Oceania"
+        - "North America"
+        - "South America"
+        - "World"
+    indicators:
+      y:
+        - "gbd_cause_deaths#value__metric_rate__age_all_ages__cause_falls"

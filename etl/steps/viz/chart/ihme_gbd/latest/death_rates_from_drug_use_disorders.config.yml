@@ -1,0 +1,46 @@
+chart_config_id: 0191b6c7-3e03-7997-9a5b-ff41be6ff12b
+grapher_schema: "012"
+slug: death-rates-from-drug-use-disorders
+topic_tags:
+  - "Illicit Drug Use"
+  - "Substance Use"
+  - "Burden of Disease"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "GnBu"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 0.1
+            - 0.2
+            - 0.5
+            - 1
+            - 2
+            - 5
+            - 10
+            - 20
+      tab: "map"
+      note: "To allow for comparisons between countries and over time, this metric is [age-standardized](#dod:age_standardized)."
+      title: "Drug use disorder death rate"
+      yAxis:
+        max: 0
+        min: 0
+      subtitle: "Estimated annual number of deaths from [drug use disorders](#dod:drug_use_disorder) per 100,000 people."
+      hasMapTab: true
+      originUrl: "/illicit-drug-use"
+      variantName: "IHME, age-standardized"
+      selectedEntityNames:
+        - "United States"
+        - "United Arab Emirates"
+        - "Canada"
+        - "China"
+        - "Brazil"
+        - "Chile"
+        - "Angola"
+    indicators:
+      y:
+        - catalogPath: "gbd_cause_deaths#value__metric_rate__age_age_standardized__cause_drug_use_disorders"

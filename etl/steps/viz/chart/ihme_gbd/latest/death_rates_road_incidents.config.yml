@@ -1,0 +1,42 @@
+chart_config_id: 0191b6c7-3bd4-7905-a796-b229464dd3e5
+grapher_schema: "012"
+slug: death-rates-road-incidents
+topic_tags:
+  - "Causes of Death"
+  - "Transport"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "OrRd"
+          binningStrategy: "manual"
+          legendDescription: "Age-standardized death rate from road accidents (per 100,000)"
+          customNumericValues:
+            - 0
+            - 10
+            - 20
+            - 30
+            - 40
+            - 50
+            - 60
+            - 70
+      tab: "map"
+      note: "To allow for comparisons between countries and over time, this metric is [age-standardized](#dod:age_standardized)."
+      title: "Death rate from road injuries"
+      yAxis:
+        max: 0
+        min: 0
+      subtitle: "Annual number of deaths from road injuries per 100,000 people. Deaths include those from drivers and passengers, motorcyclists, cyclists, and pedestrians."
+      hasMapTab: true
+      originUrl: "/causes-of-death"
+      variantName: "IHME, age-standardized"
+      selectedEntityNames:
+        - "Low-income countries"
+        - "High-income countries"
+        - "Upper-middle-income countries"
+        - "Lower-middle-income countries"
+    indicators:
+      y:
+        - catalogPath: "gbd_cause_deaths#value__metric_rate__age_age_standardized__cause_road_injuries"

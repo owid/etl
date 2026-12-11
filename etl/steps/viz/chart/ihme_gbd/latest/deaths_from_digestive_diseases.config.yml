@@ -1,0 +1,36 @@
+chart_config_id: 0191b6c7-50fc-7b4d-b465-d1664f05695c
+grapher_schema: "012"
+slug: deaths-from-digestive-diseases
+topic_tags:
+  - "Burden of Disease"
+  - "Causes of Death"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "YlOrBr"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 5000
+            - 10000
+            - 50000
+            - 100000
+            - 500000
+      tab: "map"
+      title: "Deaths from digestive diseases"
+      yAxis:
+        min: 0
+      subtitle: "Annual number of deaths from [digestive diseases](#dod:digestive_disease), including cirrhosis."
+      hasMapTab: true
+      originUrl: "/causes-of-death"
+      selectedEntityNames:
+        - "United States"
+        - "India"
+        - "China"
+        - "Indonesia"
+    indicators:
+      y:
+        - catalogPath: "gbd_cause_deaths#value__metric_number__age_all_ages__cause_digestive_diseases"

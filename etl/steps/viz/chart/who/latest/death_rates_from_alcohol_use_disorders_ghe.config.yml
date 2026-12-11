@@ -1,0 +1,34 @@
+chart_config_id: 0191b6c7-513e-70d9-8b94-182a0c506c3f
+grapher_schema: "012"
+slug: death-rates-from-alcohol-use-disorders-ghe
+topic_tags:
+  - "Alcohol Consumption"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: OrRd
+          binningStrategy: manual
+          customNumericValues:
+            - 0
+            - 1
+            - 2.5
+            - 5
+            - 10
+            - 25
+            - 50
+      tab: "map"
+      title: "Death rates from alcohol use disorders"
+      yAxis:
+        min: 0
+      subtitle: "Annual number of deaths from [alcohol use disorders](#dod:alcohol_use_disorder) per 100,000 people."
+      hasMapTab: true
+      originUrl: "/alcohol-consumption"
+      selectedEntityNames:
+        - "Belarus"
+        - "Guatemala"
+    indicators:
+      y:
+        - catalogPath: "ghe#death_rate100k__age_group_allages__sex_both_sexes__cause_alcohol_use_disorders"

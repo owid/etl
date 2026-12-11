@@ -1,0 +1,52 @@
+chart_config_id: 0191b6c7-5705-7017-ad3b-87c4adacc00a
+grapher_schema: "012"
+slug: reported-cases-of-acute-african-trypanosomiasis
+topic_tags:
+  - "Neglected Tropical Diseases"
+  - "Burden of Disease"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        region: "Africa"
+        colorScale:
+          baseColorScheme: "YlOrRd"
+          binningStrategy: "manual"
+          customNumericColors:
+            - "#e4eadf"
+          customNumericLabels:
+            - "No cases"
+          customNumericValues:
+            - 0
+            - 0
+            - 10
+            - 30
+            - 100
+            - 300
+            - 1000
+          customNumericColorsActive: true
+      note: "Reported case numbers are limited by surveillance capacity."
+      title: "Reported cases of acute African trypanosomiasis"
+      yAxis:
+        min: "auto"
+      subtitle: "The number of reported cases of acute [African trypanosomiasis](#dod:african-trypanosomiasis) (sleeping sickness). The disease is caused by parasites that are spread by tsetse flies and other insects. The disease is typically fatal if not treated."
+      hasMapTab: true
+      originUrl: "/neglected-tropical-diseases"
+      selectedEntityNames:
+        - "Kenya"
+        - "Malawi"
+        - "Mozambique"
+        - "Rwanda"
+        - "Uganda"
+        - "Tanzania"
+        - "Zambia"
+        - "Zimbabwe"
+      hideAnnotationFieldsInTitle:
+        time: true
+    indicators:
+      y:
+        - catalogPath: "number_of_new_reported_cases_of_human_african_trypanosomiasis__t_b__rhodesiense#number_of_new_reported_cases_of_human_african_trypanosomiasis__t_b__rhodesiense"
+          display:
+            unit: "reported cases"
+            numDecimalPlaces: 0

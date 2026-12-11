@@ -1,0 +1,43 @@
+chart_config_id: 0191b6c7-50d6-745d-809c-ed066c19336e
+grapher_schema: "012"
+slug: death-rates-due-to-low-physical-activity-gbd
+topic_tags:
+  - "Causes of Death"
+  - "Obesity"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "YlGn"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 5
+            - 10
+            - 15
+            - 20
+            - 25
+            - 30
+      tab: "map"
+      title: "Death rate due to low physical activity"
+      yAxis:
+        min: 0
+      minTime: 1990
+      subtitle: "Estimated annual number of deaths attributed to [low physical activity](#dod:low_physical_activity) per 100,000 people."
+      hasMapTab: true
+      originUrl: "/causes-of-death"
+      variantName: "IHME, crude"
+      selectedEntityNames:
+        - "Africa"
+        - "Europe"
+        - "Asia"
+        - "Oceania"
+        - "North America"
+        - "South America"
+      hideAnnotationFieldsInTitle:
+        time: true
+    indicators:
+      y:
+        - "gbd_risk_deaths#value__metric_rate__measure_deaths__rei_low_physical_activity__age_all_ages__cause_all_causes"

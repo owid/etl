@@ -1,0 +1,45 @@
+chart_config_id: 0191b6c7-3c68-75e1-9c86-d558e166c466
+grapher_schema: "012"
+slug: respiratory-disease-death-rate
+topic_tags:
+  - "Causes of Death"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "YlOrBr"
+          binningStrategy: "manual"
+          legendDescription: "Age-standardized death rate from respiratory disease (per 100,000)"
+          customNumericValues:
+            - 0
+            - 20
+            - 40
+            - 60
+            - 80
+            - 100
+            - 120
+      tab: "map"
+      note: "To allow for comparisons between countries and over time, this metric is [age-standardized](#dod:age_standardized)."
+      title: "Chronic respiratory diseases death rate"
+      yAxis:
+        max: 0
+        min: 0
+      subtitle: "Estimated death rate from [chronic respiratory disease](#dod:chronic_respiratory_disease) per 100,000 people."
+      hasMapTab: true
+      originUrl: "/causes-of-death"
+      variantName: "IHME, age-standardized"
+      selectedEntityNames:
+        - "World"
+        - "High-income countries"
+        - "Low-income countries"
+        - "Lower-middle-income countries"
+        - "Upper-middle-income countries"
+      hideAnnotationFieldsInTitle:
+        time: true
+    indicators:
+      y:
+        - catalogPath: "gbd_cause_deaths#value__metric_rate__age_age_standardized__cause_chronic_respiratory_diseases"
+          display:
+            unit: "deaths per 100,000 individuals"

@@ -1,0 +1,36 @@
+chart_config_id: 0191b6c7-50e7-7a8d-a5cb-685902a2e2e3
+grapher_schema: "012"
+slug: deaths-from-diarrheal-diseases-who
+topic_tags:
+  - "Diarrheal Diseases"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: OrRd
+          binningStrategy: manual
+          customNumericValues:
+            - 0
+            - 300
+            - 1000
+            - 3000
+            - 10000
+            - 30000
+            - 100000
+            - 300000
+            - 1000000
+      tab: "map"
+      title: "Diarrheal disease deaths"
+      yAxis:
+        min: 0
+      subtitle: "Estimated annual number of deaths from [diarrheal diseases](#dod:diarrheal-diseases)."
+      hasMapTab: true
+      originUrl: "/diarrheal-diseases"
+      variantName: "WHO GHE"
+      selectedEntityNames:
+        - "World"
+    indicators:
+      y:
+        - catalogPath: "ghe#death_count__age_group_allages__sex_both_sexes__cause_diarrhoeal_diseases"

@@ -1,11 +1,11 @@
-"""Logic and code to combine multiple charts (MDIMs or Explorers) into a single one.
+"""Logic and code to combine multiple charts into a single one.
 
 Additional: combine dimensions (using raw dictionaries)
 """
 
 from collections.abc import Mapping
 from copy import deepcopy
-from typing import Any, TypeVar, overload
+from typing import Any
 
 import pandas as pd
 from structlog import get_logger
@@ -14,18 +14,13 @@ from etl.viz.chart.core.utils import create_chart_from_config
 from etl.viz.chart.model.core import Chart
 from etl.viz.chart.model.dimension import Dimension, DimensionChoice
 from etl.viz.chart.utils import records_to_dictionary
-from etl.viz.explorer import Explorer
 
 log = get_logger()
 
 # Dimension added when the combined charts have overlapping views and the caller gave no
-# `chart_dimension_slug` / `chart_dimension_name`. The slug ends up in multidim and explorer URLs.
+# `chart_dimension_slug` / `chart_dimension_name`. The slug ends up in multidim URLs.
 DEFAULT_SOURCE_DIMENSION_SLUG = "chart__slug"
 DEFAULT_SOURCE_DIMENSION_NAME = "Chart"
-
-# Define type variables to use in overloads
-T = TypeVar("T", bound=Chart)
-E = TypeVar("E", bound=Explorer)
 
 
 # COMBINE DIMENSIONS
@@ -161,41 +156,9 @@ def _order(config_yaml, config_combined):
     return config_sort + config_others
 
 
-@overload
-def combine_charts(
-    charts: list[E],
-    chart_name: str | None = None,
-    catalog_path: str | None = None,
-    config: dict[str, Any] | None = None,
-    dependencies: set[str] | None = None,
-    force_chart_dimension: bool = False,
-    chart_dimension_name: str | None = None,
-    chart_dimension_slug: str | None = None,
-    chart_choices_names: list[str] | None = None,
-    is_explorer: bool | None = None,
-    _slug_changes_out: dict | None = None,
-) -> E: ...
-
-
-@overload
-def combine_charts(
-    charts: list[T],
-    chart_name: str | None = None,
-    catalog_path: str | None = None,
-    config: dict[str, Any] | None = None,
-    dependencies: set[str] | None = None,
-    force_chart_dimension: bool = False,
-    chart_dimension_name: str | None = None,
-    chart_dimension_slug: str | None = None,
-    chart_choices_names: list[str] | None = None,
-    is_explorer: bool | None = None,
-    _slug_changes_out: dict | None = None,
-) -> T: ...
-
-
 # COMBINE CHARTS
 def combine_charts(
-    charts: list[Chart] | list[Explorer],
+    charts: list[Chart],
     chart_name: str | None = None,
     catalog_path: str | None = None,
     config: dict[str, Any] | None = None,
@@ -204,17 +167,13 @@ def combine_charts(
     chart_dimension_name: str | None = None,
     chart_dimension_slug: str | None = None,
     chart_choices_names: list[str] | None = None,
-    is_explorer: bool | None = None,
     _slug_changes_out: dict | None = None,
-) -> Chart | Explorer:
-    """Combine multiple charts (MDIMs or Explorers) into a single one.
-
-    This function serves as a unified interface to combine either Explorers
-    or MDIMs (Charts), abstracting the common logic between the two.
+) -> Chart:
+    """Combine multiple charts into a single one.
 
     Args:
         charts:
-            List of charts (either all MDIMs or all Explorers) to combine
+            List of charts to combine
         chart_name:
             Name of the resulting combined chart. This is used to define the `catalog_path` of the resulting combined chart (re-uses the catalog_path of the first chart, and replaced its short_name with the `chart_name`). Alternatively, you can use `catalog_path` to force a specific path.
         catalog_path:
@@ -231,8 +190,6 @@ def combine_charts(
             Name for the dimension that identifies the source chart. If None, defaults to "Chart".
         chart_choices_names:
             Names for the choices in the source dimension (should match the length of charts)
-        is_explorer:
-            Force the result to be an Explorer (True) or MDIM (False). If None (default), inferred from the input charts.
         _slug_changes_out:
             Internal. When a non-None dict is passed, it is mutated in-place with
             the slug changes produced by conflict resolution. Structure:
@@ -240,7 +197,7 @@ def combine_charts(
             Used by ``create_chart`` to remap per-table ``choice_renames``.
 
     Returns:
-        A combined Chart or Explorer, matching the type of the input charts
+        The combined Chart
 
     Notes:
         - All charts must have the same dimensions structure (slug, name, etc.)
@@ -255,13 +212,7 @@ def combine_charts(
     if chart_name is None and catalog_path is None:
         raise ValueError("Either chart_name or catalog_path must be provided.")
 
-    # Determine chart type if not specified
-    if is_explorer is None:
-        is_explorer = all(isinstance(c, Explorer) for c in charts)
-        if not (is_explorer or all(not isinstance(c, Explorer) for c in charts)):
-            raise ValueError("All charts must be of the same type (either all Explorers or all Charts)")
-
-    # Set appropriate default dimension name based on chart type
+    # Default name and slug of the dimension that identifies the source chart
     if chart_dimension_name is None:
         chart_dimension_name = DEFAULT_SOURCE_DIMENSION_NAME
     if chart_dimension_slug is None:
@@ -277,25 +228,6 @@ def combine_charts(
             assert chart_dims == dimensions_flatten, (
                 "Dimensions are not the same across charts. Please review that dimensions are listed in the same order, have the same slugs, names, description, etc."
             )
-
-    # Checkbox dimensions are only safe to combine when all charts share the same
-    # definition (same slug/name/presentation AND same choice set). When they match, the
-    # merge is structurally identical to a 2-choice radio. The structural equality of
-    # everything except `choices` was already asserted above (see `dimensions_flatten`);
-    # we additionally require the choice slugs to match, since `_combine_dimensions`
-    # currently rebuilds the choice list by union and that would silently flip a checkbox
-    # into a 3+-choice widget if the sub-charts disagreed on the off/on slugs.
-    for dim in charts[0].dimensions:
-        if dim.ui_type == "checkbox" and is_explorer:
-            ref_slugs = sorted(dim.choice_slugs)
-            for other in charts[1:]:
-                other_dim = next((d for d in other.dimensions if d.slug == dim.slug), None)
-                if other_dim is None or sorted(other_dim.choice_slugs) != ref_slugs:
-                    raise NotImplementedError(
-                        f"Checkbox dimension '{dim.slug}' has different choices across "
-                        "charts — merging is not supported. Ensure every sub-chart "
-                        "declares the same checkbox slug, choices, and `choice_slug_true`."
-                    )
 
     # Detect duplicate views + save dependencies
     seen_dims = set()
@@ -383,20 +315,11 @@ def combine_charts(
         "title": f"Combined Chart: {chart_name_new}",
         "title_variant": "Use a YAML to define these attributes",
     }
-    if not is_explorer:
-        if "title" not in cconfig:
-            cconfig["title"] = default_title
-        else:
-            cconfig["title"] = {**default_title, **cconfig["title"]}
-        if "default_selection" not in cconfig:
-            cconfig["default_selection"] = charts[0].default_selection
-    else:
-        if "config" not in cconfig:
-            cconfig["config"] = {}
-        if "explorerTitle" not in cconfig["config"]:
-            cconfig["config"]["explorerTitle"] = default_title["title"]
-        if "explorerSubtitle" not in cconfig["config"]:
-            cconfig["config"]["explorerSubtitle"] = default_title["title_variant"]
+    # Fill in placeholders only when the config gives no title at all (a given title has no variant to fill).
+    if "title" not in cconfig:
+        cconfig["title"] = default_title
+    if "default_selection" not in cconfig:
+        cconfig["default_selection"] = charts[0].default_selection
 
     # Set dimensions and views
     # cconfig["dimensions"] = dimensions
@@ -406,7 +329,7 @@ def combine_charts(
     )
     # Hand-listed YAML views (from the user's config) belong here — alongside the views
     # accumulated from sub-charts. Sub-chart views are View instances; YAML views
-    # are dicts. `create_chart_from_config` (via Explorer.from_dict / Chart.from_dict)
+    # are dicts. `create_chart_from_config` (via Chart.from_dict)
     # accepts both shapes.
     yaml_views = cconfig.get("views") or []
     cconfig["views"] = views + list(yaml_views)
@@ -416,8 +339,6 @@ def combine_charts(
         config=cconfig,
         dependencies=dependencies if dependencies is not None else set(),
         catalog_path=catalog_path_new,
-        validate_schema=True if not is_explorer else False,
-        explorer=is_explorer,
         dependencies_combined=dependencies_combined,
     )
 
@@ -455,8 +376,8 @@ def _extract_choice_slug_changes(df_choices) -> dict[str, Any]:
     return slug_changes
 
 
-def _combine_dimensions(df_choices: pd.DataFrame, cols_choices: list[str], chart: Explorer | Chart) -> list[Dimension]:
-    """Combine dimensions from different explorers"""
+def _combine_dimensions(df_choices: pd.DataFrame, cols_choices: list[str], chart: Chart) -> list[Dimension]:
+    """Combine dimensions from different charts"""
     # Dimension bucket
     dimensions = chart.dimensions.copy()
 
@@ -482,8 +403,8 @@ def _combine_dimensions(df_choices: pd.DataFrame, cols_choices: list[str], chart
     return dimensions
 
 
-def _update_choice_slugs_in_views(choice_slug_changes, charts_by_id) -> Mapping[str, Chart | Explorer]:
-    """Access each explorer, and update choice slugs in views"""
+def _update_choice_slugs_in_views(choice_slug_changes, charts_by_id) -> Mapping[str, Chart]:
+    """Access each chart, and update choice slugs in views"""
     for chart_id, change in choice_slug_changes.items():
         # `change` is the column from `_extract_choice_slug_changes`'s unstacked frame —
         # dimensions with no conflicts in this chart come through as NaN. Drop them;
@@ -512,11 +433,11 @@ def _update_choice_slugs_in_views(choice_slug_changes, charts_by_id) -> Mapping[
     return charts_by_id
 
 
-def _build_df_choices(charts_by_id: Mapping[str, Chart | Explorer]) -> tuple[pd.DataFrame, list[str]]:
+def _build_df_choices(charts_by_id: Mapping[str, Chart]) -> tuple[pd.DataFrame, list[str]]:
     # Collect all choices in a dataframe: choice_slug, choice_name, ..., chart_id, dimension_slug.
     records = []
-    for i, explorer in charts_by_id.items():
-        for dim in explorer.dimensions:
+    for i, chart in charts_by_id.items():
+        for dim in chart.dimensions:
             for choice in dim.choices:
                 records.append(
                     {
@@ -531,7 +452,7 @@ def _build_df_choices(charts_by_id: Mapping[str, Chart | Explorer]) -> tuple[pd.
     # Get column names of fields from choice objects
     cols_choices = [col for col in df_choices.columns if col not in ["slug", "chart_id", "dimension_slug"]]
 
-    # For each choice slug, assign an ID (choice_slug_id) that identifies that "slug flavour". E.g. if a slug has different names (or descriptions) across explorers, each "flavour" will have a different ID. This will be useful later to identify conflicts & rename slugs.
+    # For each choice slug, assign an ID (choice_slug_id) that identifies that "slug flavour". E.g. if a slug has different names (or descriptions) across charts, each "flavour" will have a different ID. This will be useful later to identify conflicts & rename slugs.
     df_choices["choice_slug_id"] = (
         df_choices.groupby(["dimension_slug", "slug"], group_keys=False)
         .apply(
@@ -543,7 +464,7 @@ def _build_df_choices(charts_by_id: Mapping[str, Chart | Explorer]) -> tuple[pd.
         )
         .astype("str")
     )
-    # Mark choice slugs as "in conflict": A choice slug maps to different names (or descriptions) across explorers
+    # Mark choice slugs as "in conflict": A choice slug maps to different names (or descriptions) across charts
     df_choices["in_conflict"] = (
         df_choices.groupby(["dimension_slug", "slug"], as_index=False)["choice_slug_id"].transform("nunique").ne(1)
     )

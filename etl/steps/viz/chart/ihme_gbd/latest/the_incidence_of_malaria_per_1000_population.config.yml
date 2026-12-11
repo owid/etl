@@ -1,0 +1,56 @@
+chart_config_id: 0191b6c7-4199-7e9e-99ef-ea7abf5d02cf
+grapher_schema: "012"
+slug: the-incidence-of-malaria-per-1000-population
+topic_tags:
+  - "Eradication of Diseases"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "Oranges"
+          binningStrategy: "manual"
+          # Colors are matched to bins by position: only the fourth bin has its own, so the empty entries stay.
+          customNumericColors:
+            - 
+            - 
+            - 
+            - "#fca55a"
+          customNumericValues:
+            - 0
+            - 10
+            - 25
+            - 50
+            - 100
+            - 250
+            - 500
+          customNumericColorsActive: true
+      tab: "map"
+      title: "Incidence of malaria"
+      yAxis:
+        max: 0
+        min: 0
+      subtitle: "Incidence refers to the number of new [malaria](#dod:malaria) infections per 1,000 people at risk."
+      hasMapTab: true
+      originUrl: "/malaria"
+      variantName: "IHME"
+      baseColorScheme: "OwidDistinctLines"
+      selectedEntityNames:
+        - "Eastern Mediterranean (WHO)"
+        - "Niger"
+        - "Nigeria"
+        - "Mali"
+        - "Democratic Republic of Congo"
+        - "Central African Republic"
+      hideAnnotationFieldsInTitle:
+        time: true
+        entity: true
+        changeInPrefix: true
+    indicators:
+      y:
+        - catalogPath: "gbd_incidence#value__metric_rate__age_all_ages__cause_malaria"
+          display:
+            unit: "new cases per 1,000 people"
+            shortUnit: ""
+            conversionFactor: 0.01

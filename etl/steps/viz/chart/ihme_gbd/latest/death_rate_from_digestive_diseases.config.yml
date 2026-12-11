@@ -1,0 +1,40 @@
+chart_config_id: 0191b6c7-510c-7a96-a6f9-1d237ed99e8e
+grapher_schema: "012"
+slug: death-rate-from-digestive-diseases
+topic_tags:
+  - "Burden of Disease"
+  - "Causes of Death"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "YlOrRd"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 20
+            - 40
+            - 60
+            - 80
+            - 100
+            - 120
+            - 140
+            - 160
+      tab: "map"
+      note: "To allow for comparisons between countries and over time, this metric is [age-standardized](#dod:age_standardized)."
+      title: "Death rate from digestive diseases"
+      yAxis:
+        min: 0
+      subtitle: "Annual number of deaths from [digestive diseases](#dod:digestive_disease), including cirrhosis, per 100,000 people."
+      hasMapTab: true
+      originUrl: "/causes-of-death"
+      variantName: "IHME, age-standardized"
+      selectedEntityNames:
+        - "World"
+      hideAnnotationFieldsInTitle:
+        time: true
+    indicators:
+      y:
+        - "gbd_cause_deaths#value__metric_rate__age_age_standardized__cause_digestive_diseases"

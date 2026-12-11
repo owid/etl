@@ -32,5 +32,5 @@ tables:
       normalized_hci:
         title: Normalized  harmonized test scores among << sex >>
         unit: index
-        description_short: The quality of schooling is assessed using the [harmonized learning scores](#dod:harmonized-scores), adjusted relative to the country with the highest performance, in this instance, Singapore.
-        description_processing: Harmonized test scores are normalized to the country with the highest performance, in this case, Singapore. The normalization process involves dividing the country's score by the highest score.
+        description_short: Quality of schooling, measured as [harmonized learning scores](#dod:harmonized-scores) divided by the highest score in the data, across all countries, years, and both sexes.
+        description_processing: We divide each harmonized test score by the highest score in the data, across all countries, years, and both sexes. A value of 1 means a score as high as that one. Because the highest score can come from boys or girls alone, scores for all students can stay below 1, even in the country with the highest scores.

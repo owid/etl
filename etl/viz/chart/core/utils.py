@@ -1,12 +1,33 @@
-from typing import Any, overload
+from typing import Any
+
+from owid.catalog import Annotation
 
 from etl.viz.chart.model.core import Chart
 from etl.viz.chart.utils import get_tables_by_name_mapping
-from etl.viz.explorer import Explorer
+
+
+def normalize_metadata_annotations(chart: Chart) -> None:
+    """Check the annotations in view-level metadata overrides, and write their times as years or YYYY-MM-DD strings
+    (YAML reads unquoted dates as date objects)."""
+    for metadata in (view.metadata for view in chart.views):
+        if not metadata or not metadata.get("annotations"):
+            continue
+        annotations = [Annotation(**annotation) for annotation in metadata["annotations"]]
+        if any(annotation.dimensions for annotation in annotations):
+            raise ValueError(
+                f"Annotations in the metadata of '{chart.catalog_path}' set `dimensions`, which only applies to "
+                "indicators of long tables."
+            )
+        if any(annotation.time_end == "latest" for annotation in annotations):
+            raise ValueError(
+                f"Annotations in the metadata of '{chart.catalog_path}' set `time_end: latest`, which only applies to "
+                "indicators of a dataset. Give the year or date instead."
+            )
+        metadata["annotations"] = [annotation.to_dict() for annotation in annotations]  # ty: ignore[invalid-assignment]
 
 
 def process_views(
-    chart: Chart | Explorer,
+    chart: Chart,
     dependencies: set[str],
     combine_metadata_when_mult: bool = False,
 ):
@@ -41,7 +62,6 @@ def process_views(
             pass
 
 
-@overload
 def create_chart_from_config(
     config: dict[str, Any],
     dependencies: set[str],
@@ -49,48 +69,23 @@ def create_chart_from_config(
     *,  # Force keyword-only arguments after this
     dependencies_combined: set[str] | None = None,
     validate_schema: bool = True,
-    explorer: bool,
-) -> Explorer: ...
-
-
-@overload
-def create_chart_from_config(
-    config: dict[str, Any],
-    dependencies: set[str],
-    catalog_path: str,
-    *,  # Force keyword-only arguments after this
-    dependencies_combined: set[str] | None = None,
-    validate_schema: bool = True,
-    explorer: bool = False,
-) -> Chart: ...
-
-
-def create_chart_from_config(
-    config: dict[str, Any],
-    dependencies: set[str],
-    catalog_path: str,
-    *,  # Force keyword-only arguments after this
-    dependencies_combined: set[str] | None = None,
-    validate_schema: bool = True,
-    explorer: bool = False,
-) -> Explorer | Chart:
-    """Create a Chart or Explorer instance from a configuration dictionary.
+) -> Chart:
+    """Create a Chart instance from a configuration dictionary.
 
     config: Configuration of the chart.
     dependencies: Set of dependencies (dataset URIs) for the chart.
     catalog_path: Path to the step.
     dependencies_combined: Optional set of combined dependencies.
     validate_schema: Whether to validate the schema of the chart.
-    explorer: Whether to create an Explorer instance instead of a Chart.
     """
     # Read config as structured object
-    if explorer:
-        c = Explorer.from_dict(dict(**config, catalog_path=catalog_path))
-    else:
-        c = Chart.from_dict(dict(**config, catalog_path=catalog_path))
+    c = Chart.from_dict(dict(**config, catalog_path=catalog_path))
 
     # Edit views
     process_views(c, dependencies=dependencies)
+
+    # Check the annotations of metadata overrides, with their dates as YYYY-MM-DD strings
+    normalize_metadata_annotations(c)
 
     # Require a schema pin before `validate_schema()`, which also enforces it (`required` in
     # multidim-schema.json) but only reports the missing key — not how to fill it in.

@@ -1,0 +1,40 @@
+chart_config_id: 0191b6c7-5193-72a9-8769-93d4aa326438
+grapher_schema: "012"
+slug: life-expectancy-unwpp
+topic_tags:
+  - "Life Expectancy"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "YlGnBu"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 50
+            - 40
+            - 45
+            - 50
+            - 55
+            - 60
+            - 65
+            - 70
+            - 75
+            - 80
+            - 85
+            - -1
+      tab: "map"
+      title: "Life expectancy at birth"
+      yAxis:
+        min: 0
+      hasMapTab: true
+      originUrl: "/life-expectancy"
+      variantName: "UN WPP data"
+      selectedEntityNames:
+        - "World"
+      selectedEntityColors:
+        World: "#18470f"
+    indicators:
+      y:
+        - catalogPath: "life_expectancy#life_expectancy__sex_all__age_0__variant_estimates"

@@ -855,7 +855,6 @@ steps:
   data://grapher/oecd/2025-02-19/official_development_assistance:
     - data://garden/oecd/2025-02-19/official_development_assistance
 
-
     ### WHO/UNICEF WASH JMP
   # archived; last active in e4f7d2612282 on 2026-01-16
   data://meadow/wash/2024-01-06/who:
@@ -869,7 +868,7 @@ steps:
   data://grapher/wash/2024-01-06/who:
     - data://garden/wash/2024-01-06/who
 
-# UNWTO tourism datasets
+  # UNWTO tourism datasets
   # archived; last active in 409ab33bb761 on 2026-02-05
   data://meadow/tourism/2024-08-17/unwto:
     - snapshot://tourism/2024-08-17/unwto.xlsx
@@ -879,12 +878,12 @@ steps:
     - data://garden/demography/2024-07-15/population
     - data://garden/oecd/2024-08-19/ppp_exchange_rates
     - data://garden/bls/2025-04-12/us_consumer_prices
-    - data://garden/worldbank_wdi/2024-05-20/wdi  # includes inflation data for every country up to 2022
+    - data://garden/worldbank_wdi/2024-05-20/wdi # includes inflation data for every country up to 2022
   # archived; last active in 409ab33bb761 on 2026-02-05
   data://grapher/tourism/2024-08-17/unwto:
     - data://garden/tourism/2024-08-17/unwto
 
-# UNWTO tourism datasets on environmental and economic impacts
+  # UNWTO tourism datasets on environmental and economic impacts
   # archived; last active in 409ab33bb761 on 2026-02-05
   data://meadow/tourism/2024-08-17/unwto_environment:
     - snapshot://tourism/2024-08-17/unwto_environment.xlsx
@@ -904,14 +903,13 @@ steps:
   data://grapher/tourism/2024-08-17/unwto_gdp:
     - data://garden/tourism/2024-08-17/unwto_gdp
 
-# OECD PPP exchange rates used for tourism data
+  # OECD PPP exchange rates used for tourism data
   # archived; last active in 409ab33bb761 on 2026-02-05
   data://meadow/oecd/2024-08-19/ppp_exchange_rates:
     - snapshot://oecd/2024-08-19/ppp_exchange_rates.csv
   # archived; last active in 409ab33bb761 on 2026-02-05
   data://garden/oecd/2024-08-19/ppp_exchange_rates:
     - data://meadow/oecd/2024-08-19/ppp_exchange_rates
-
 
   # World Happiness report (2025)
   # archived; last active in 5f33a465058a on 2026-03-18
@@ -1254,8 +1252,6 @@ steps:
   data://grapher/unesco/2025-05-01/education_sdgs:
     - data://garden/unesco/2025-05-01/education_sdgs
 
-
-
     # Child Mortality Estimates - UN IGME
   # archived; last active in 0fb4cab7c33f on 2026-06-25
   data://garden/un/2025-03-25/igme:
@@ -1347,6 +1343,12 @@ steps:
   # archived; last active in e2c57887abcb on 2026-09-07
   export://multidim/owid/latest/ig_countries:
     - data-private://grapher/owid/latest/ig_countries
+  # archived; last active in 46e84ce73f67 on 2026-09-24
+  data-private://grapher/language/2025-09-03/ethnologue:
+    - data-private://garden/language/2025-09-03/ethnologue:
+      - data-private://meadow/language/2025-09-03/ethnologue:
+        - snapshot-private://language/2025-09-03/ethnologue.zip
+      - data://garden/regions/2023-01-01/regions
   # archived; last active in 1561731bf7ef on 2026-10-02
   data://garden/bls/2026-08-18/us_ppi_construction:
     - snapshot://bls/2026-08-18/us_ppi_construction.csv
@@ -1400,6 +1402,18 @@ steps:
       - data://meadow/imf/2025-07-08/trade:
         - snapshot://imf/2025-07-08/trade.csv
       - data://garden/worldbank_wdi/2026-07-27/wdi
+  # archived; last active in 23a55118d30d on 2026-12-07
+  data://grapher/un/2025-05-07/undp_hdr:
+    - data://garden/un/2025-05-07/undp_hdr:
+      - data://garden/wb/2026-07-01/income_groups
+      - data://garden/regions/2023-01-01/regions
+      - data://meadow/un/2025-05-07/undp_hdr:
+        - snapshot://un/2025-05-07/undp_hdr.csv
+  # archived; last active in 60e3b5882af7 on 2026-12-11
+  data://grapher/research_development/2023-05-25/us_patents:
+    - data://garden/research_development/2023-05-25/us_patents:
+      - data://meadow/research_development/2023-05-24/us_patents:
+        - snapshot://research_development/2023-05-24/us_patents.htm
 include:
   # Include all active steps plus all archive steps.
   - dag/main.yml

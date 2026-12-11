@@ -135,6 +135,47 @@ class AdminAPI:
             raise AdminAPIError({"error": js["error"], "chart_config": chart_config})
         return js
 
+    def get_chart_settings(self, chart_id: int) -> dict:
+        """Chart-level settings kept outside the config: `{"published": bool, "forceDatapage": bool}`."""
+        resp = http_session.get(
+            f"{self.owid_env.admin_api}/charts/{chart_id}.settings.json",
+            headers=self._headers(),
+            timeout=TIMEOUT,
+        )
+        return self._json_from_response(resp)
+
+    def patch_chart(
+        self,
+        chart_id: int,
+        published: bool | None = None,
+        force_datapage: bool | None = None,
+        user_id: int | None = None,
+    ) -> dict:
+        """Publish or unpublish a chart, or set its `forceDatapage` flag.
+
+        This is the only way to change publication state: config saves (`update_chart`,
+        `create_chart`) don't, once grapher stops honouring `isPublished` in the config body.
+        Publishing requires the chart to have a valid, unique slug.
+        """
+        body: dict[str, bool] = {}
+        if published is not None:
+            body["published"] = published
+        if force_datapage is not None:
+            body["forceDatapage"] = force_datapage
+        if not body:
+            raise ValueError("patch_chart needs `published` or `force_datapage`")
+
+        resp = http_session.patch(
+            f"{self.owid_env.admin_api}/charts/{chart_id}",
+            headers=self._headers(user_id),
+            json=body,
+            timeout=TIMEOUT,
+        )
+        js = self._json_from_response(resp)
+        if not js["success"]:
+            raise AdminAPIError({"error": js["error"], "chart_id": chart_id, "body": body})
+        return js
+
     def set_tags(self, chart_id: int, tags: list[dict[str, Any]], user_id: int | None = None) -> dict:
         resp = http_session.post(
             f"{self.owid_env.admin_api}/charts/{chart_id}/setTags",
@@ -269,6 +310,7 @@ class AdminAPI:
         self._raise_for_response(resp)
 
     def put_grapher_config(self, variable_id: int, grapher_config: dict[str, Any]) -> dict:
+        _reject_publication_state(grapher_config, f"indicator {variable_id}")
         # If schema is missing, use the default one
         grapher_config.setdefault("$schema", DEFAULT_GRAPHER_SCHEMA)
 
@@ -310,6 +352,7 @@ class AdminAPI:
         chart carrying that UUID as its identity and attaches the ETL config to
         it. The response contains the numeric `chartId` and a `created` flag.
         """
+        _reject_publication_state(grapher_config, f"chart {chart_config_id}")
         # Mirror put_grapher_config: default the schema if missing.
         grapher_config.setdefault("$schema", DEFAULT_GRAPHER_SCHEMA)
 
@@ -510,6 +553,18 @@ class AdminAPI:
         if not js.get("success", True):
             raise AdminAPIError({"error": js.get("error"), "dataset_id": dataset_id, "is_archived": is_archived})
         return js
+
+
+def _reject_publication_state(grapher_config: dict[str, Any], owner: str) -> None:
+    """An ETL-authored config layer must not carry `isPublished`.
+
+    Publication is chart state, set with `patch_chart`, and the grapher schema drops the key.
+    """
+    if "isPublished" in grapher_config:
+        raise AdminAPIError(
+            f"The ETL config for {owner} sets `isPublished`. Remove it: publication state is not part of "
+            "a config layer, and charts are published in the admin."
+        )
 
 
 @cache

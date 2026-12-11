@@ -1,7 +1,7 @@
 dataset:
   title: TE-9.19
   owners:
-    - Gyorgy Attila Ruzicska  # backport
+    - Pablo Arriagada
 tables:
   te_9_19:
     variables:
@@ -11,7 +11,7 @@ tables:
         short_unit: '%'
         display:
           numDecimalPlaces: 1
-        description: Share of employees covered by collective bargaining agreements (%)
+        description_short: Share of employees covered by collective bargaining agreements (%).
     dimensions:
       - name: year
         slug: year

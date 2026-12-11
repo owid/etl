@@ -1,0 +1,39 @@
+chart_config_id: 0191b6c7-494f-702b-9924-a356dea35e58
+grapher_schema: "012"
+slug: deaths-from-aids-un
+topic_tags:
+  - "HIV/AIDS"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "YlOrRd"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 1000
+            - 5000
+            - 10000
+            - 50000
+            - 100000
+            - 1
+      title: "HIV/AIDS deaths"
+      yAxis:
+        min: 0
+      subtitle: "Estimated annual number of deaths from [HIV/AIDS](#dod:hiv_aids)-related causes."
+      hasMapTab: true
+      originUrl: "/hiv-aids"
+      variantName: "UNAIDS"
+      selectedEntityNames:
+        - "World"
+      selectedEntityColors:
+        World: "#18470f"
+      hideAnnotationFieldsInTitle:
+        time: true
+        entity: true
+        changeInPrefix: true
+    indicators:
+      y:
+        - "epi#aids_deaths__age_total__sex_total__estimate_central"

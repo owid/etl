@@ -1,3 +1,7 @@
+from unittest.mock import MagicMock
+
+from owid.catalog import Annotation, DatasetMeta, VariableMeta
+
 from etl.grapher import model as gm
 
 
@@ -98,3 +102,28 @@ def test_chart_load_patch_config_reads_the_authored_layer():
         select(ChartConfig.config).join(Chart, ChartConfig.id == Chart.patchConfigId).where(Chart.id == 7118)
     )
     assert compiled == expected
+
+
+def test_variable_from_metadata_writes_annotations_in_camel_case():
+    meta = VariableMeta(unit="", annotations=[Annotation(text="Note.", entities=["France"], time=2003, time_end=2017)])
+    variable = gm.Variable.from_variable_metadata(
+        meta,
+        short_name="a",
+        timespan="",
+        dataset_id=1,
+        source_id=None,
+        catalog_path="grapher/a/2020/a/a#a",
+        dimensions=None,
+    )
+    assert variable.annotations == [{"text": "Note.", "entities": ["France"], "time": 2003, "timeEnd": 2017}]
+
+
+def test_repushing_a_dataset_credits_the_edit_but_keeps_its_creator():
+    meta = DatasetMeta(short_name="energy", version="2026-01-01", title="Energy")
+    existing = gm.Dataset.from_dataset_metadata(meta, namespace="energy", user_id=47, table_names=["energy"])
+    pushed = gm.Dataset.from_dataset_metadata(meta, namespace="energy", user_id=62, table_names=["energy"])
+
+    ds = pushed.upsert(MagicMock(**{"scalar.return_value": existing}))
+
+    assert ds is existing
+    assert (ds.createdByUserId, ds.dataEditedByUserId, ds.metadataEditedByUserId) == (47, 62, 62)

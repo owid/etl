@@ -29,7 +29,7 @@ nav = [
             { "New data" = "guides/data-work/add-data.md" },
             { "Updating data" = "guides/data-work/update-data.md" },
             { "Update charts" = "guides/data-work/update-charts.md" },
-            { "MDIMs and Explorers" = "guides/data-work/mdims.md" },
+            { "MDIMs" = "guides/data-work/mdims.md" },
             { "Redirect to MDIMs" = "guides/data-work/redirect-to-mdims.md" },
             { "Export data" = "guides/data-work/export-data.md" },
             { "Publish indicator metadata" = "guides/data-work/create-gsheet.md" },
@@ -41,7 +41,6 @@ nav = [
         { "Other tasks" = [
             { "Harmonize names" = "guides/harmonize-countries.md" },
             { "Auto data updates" = "guides/autoupdate-cli.md" },
-            { "Grapher schema sync" = "guides/grapher-schema-sync.md" },
             { "Access archived data" = "guides/data-work/access-archived-data.md" },
             # { "Regular updates" = "guides/auto-regular-updates.md" },
             { "Pull requests" = "guides/pull-requests.md" },
@@ -63,9 +62,6 @@ nav = [
             { "Types in Tables" = "guides/types-tables.md" },
             { "OpenAI API" = "guides/openai.md" },
             { "Google API" = "guides/configure-google-api.md" },
-        ] },
-        { "Analytics" = [
-            { "GA Events" = "guides/analytics-events.md" },
         ] },
 
     ] },
@@ -131,6 +127,7 @@ nav = [
         { "Tracking historical progress against slavery and forced labor: a long-run data view" = "analyses/slavery_historical_data/index.md" },
         { "Global food trade data" = "analyses/food_trade/food_trade.html" },
         { "Population projection tool" = "analyses/population_tool/index.md" },
+        { "How many chickens are killed in egg production?" = "analyses/chickens_killed_in_egg_production/chickens_killed_in_egg_production.html" },
     ] },
 ]
 

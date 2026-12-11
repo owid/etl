@@ -1,0 +1,47 @@
+chart_config_id: 0191b6c7-5141-7ff6-b5e6-acfa650c77bf
+grapher_schema: "012"
+slug: death-rates-from-drug-use-disorders-who
+topic_tags:
+  - "Illicit Drug Use"
+  - "Substance Use"
+  - "Burden of Disease"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: GnBu
+          binningStrategy: manual
+          customNumericValues:
+            - 0
+            - 0.1
+            - 0.2
+            - 0.5
+            - 1
+            - 2
+            - 5
+            - 10
+            - 20
+      tab: "map"
+      title: "Drug use disorder death rate"
+      yAxis:
+        min: 0
+      subtitle: "Estimated annual number of deaths from [drug use disorders](#dod:drug_use_disorder) per 100,000 people."
+      hasMapTab: true
+      originUrl: "/illicit-drug-use"
+      chartTypes:
+        - "LineChart"
+        - "SlopeChart"
+        - "DiscreteBar"
+      variantName: "WHO"
+      selectedEntityNames:
+        - "United States"
+        - "Russia"
+        - "China"
+    indicators:
+      y:
+        - catalogPath: "ghe#death_rate100k__age_group_allages__sex_both_sexes__cause_drug_use_disorders"
+          display:
+            includeInTable: true
+            numDecimalPlaces: 2

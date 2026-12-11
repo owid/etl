@@ -1,0 +1,39 @@
+chart_config_id: 0191b6c7-570c-7224-9499-286546edb073
+grapher_schema: "012"
+slug: status-of-trachoma-as-a-public-health-problem
+topic_tags:
+  - "Neglected Tropical Diseases"
+  - "Burden of Disease"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "Accent"
+          binningStrategy: "manual"
+          customCategoryColors:
+            Known to require interventions: "#ed6c2d"
+            Validated as having eliminated: "#8fdbe7"
+            Thought to not require interventions: "#e4f3da"
+            May require interventions, investigation needed: "#ffff99"
+            Thought to not require interventions, claims to have eliminated: "#e3ae76"
+          customCategoryLabels:
+            Known to require interventions: "Confirmed public health problem"
+            Validated as having eliminated: "Certified eliminated as a public health problem"
+            Thought to not require interventions: "Non-endemic"
+            May require interventions, investigation needed: "Suspected public health problem"
+            Thought to not require interventions, claims to have eliminated: "Pre-certification"
+          customNumericColorsActive: true
+        tooltipUseCustomLabels: true
+      tab: "map"
+      title: "Countries where trachoma is a public health problem"
+      yAxis:
+        min: "auto"
+      subtitle: "Progress towards trachoma's [elimination as a public health problem](#dod:trachoma-elimination). [Trachoma](#dod:trachoma) is a bacterial eye infection and is a major infectious cause of blindness."
+      hasMapTab: true
+      originUrl: "/neglected-tropical-diseases"
+      chartTypes: []
+    indicators:
+      y:
+        - "status_of_elimination_of_trachoma_as_a_public_health_problem#status_of_elimination_of_trachoma_as_a_public_health_problem"

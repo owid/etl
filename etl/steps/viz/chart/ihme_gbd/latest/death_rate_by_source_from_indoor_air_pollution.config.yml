@@ -1,0 +1,46 @@
+chart_config_id: 0191b6c7-37d5-7f82-9ab4-ced3df333850
+grapher_schema: "012"
+slug: death-rate-by-source-from-indoor-air-pollution
+topic_tags:
+  - "Indoor Air Pollution"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "YlOrRd"
+          binningStrategy: "manual"
+          legendDescription: "Age-standardized death rate from indoor pollution (per 100,000)"
+          customNumericValues:
+            - 0
+            - 25
+            - 50
+            - 75
+            - 100
+            - 125
+            - 150
+            - 175
+            - 200
+            - -1
+        timeTolerance: 1
+      tab: "map"
+      note: "To allow for comparisons between countries and over time, this metric is [age-standardized](#dod:age_standardized)."
+      title: "Death rate from indoor air pollution"
+      yAxis:
+        max: 0
+        min: 0
+      subtitle: "Estimated annual number of deaths attributed to [indoor air pollution](#dod:indoor_air_pollution) per 100,000 people."
+      hasMapTab: true
+      originUrl: "/indoor-air-pollution/"
+      variantName: "Age-standardized"
+      selectedEntityNames:
+        - "Low-income countries"
+        - "High-income countries"
+        - "Lower-middle-income countries"
+        - "Upper-middle-income countries"
+      hideAnnotationFieldsInTitle:
+        time: true
+    indicators:
+      y:
+        - "gbd_risk_deaths#value__metric_rate__measure_deaths__rei_household_air_pollution_from_solid_fuels__age_age_standardized__cause_all_causes"

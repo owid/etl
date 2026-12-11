@@ -1,7 +1,7 @@
 dataset:
   title: Figure1.3b
   owners:
-    - Gyorgy Attila Ruzicska  # backport
+    - Pablo Arriagada
 tables:
   figure1_3b:
     variables:

@@ -1,0 +1,42 @@
+chart_config_id: 0191b6c7-3bea-7206-9442-26bc1d5de646
+grapher_schema: "012"
+slug: death-rates-from-disasters
+topic_tags:
+  - "Natural Disasters"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "YlOrRd"
+          binningStrategy: "manual"
+          legendDescription: "Death rates from natural disasters (per 100,000 people)"
+          customNumericValues:
+            - 0
+            - 0.01
+            - 0.1
+            - 1
+            - 10
+            - 100
+            - 1000
+            - 10000
+      title: "Death rate from natural disasters"
+      yAxis:
+        max: 0
+        min: 0
+      subtitle: "The annual number of deaths from all forms of natural disaster per 100,000 people."
+      hasMapTab: true
+      originUrl: "/natural-disasters"
+      chartTypes:
+        - "StackedBar"
+      variantName: "IHME, crude"
+      selectedEntityNames:
+        - "World"
+      hideAnnotationFieldsInTitle:
+        time: true
+    indicators:
+      y:
+        - catalogPath: "gbd_cause_deaths#value__metric_rate__age_all_ages__cause_exposure_to_forces_of_nature"
+          display:
+            shortUnit: ""

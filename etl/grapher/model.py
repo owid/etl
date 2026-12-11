@@ -23,7 +23,7 @@ import json
 from datetime import date, datetime, timezone
 from enum import Enum
 from pathlib import Path
-from typing import Any, Literal, Optional, Union, get_args, overload
+from typing import Any, Literal, NamedTuple, Optional, Union, get_args, overload
 
 import humps
 import numpy as np
@@ -31,7 +31,7 @@ import pandas as pd
 import structlog
 from deprecated import deprecated
 from owid import catalog
-from owid.catalog.core.meta import VARIABLE_TYPE, validate_description_key_list
+from owid.catalog.core.meta import PROCESSING_LEVELS, VARIABLE_TYPE, FaqLink, validate_description_key_list
 from owid.catalog.core.paths import CatalogPath
 from pyarrow import feather
 from sqlalchemy import (
@@ -407,6 +407,8 @@ class Chart(Base):
     )
     publishedAt: Mapped[datetime | None] = mapped_column(DateTime)
     publishedByUserId: Mapped[int | None] = mapped_column(Integer)
+    # Whether the chart is live. `publishedAt` records only the first publish and survives an unpublish.
+    published: Mapped[int] = mapped_column(TINYINT(1), server_default=text("'0'"), init=False)
 
     # `charts` now has two FKs into chart_configs, so each relationship must name its own.
     chart_config: Mapped["ChartConfig"] = relationship(
@@ -475,7 +477,7 @@ class Chart(Base):
 
         # there can be multiple charts with the same slug, pick the published one
         if len(charts) > 1:
-            charts = [c for c in charts if c.publishedAt is not None]
+            charts = [c for c in charts if c.published]
         elif len(charts) == 0:
             raise NoResultFound()
 
@@ -792,7 +794,6 @@ class Dataset(Base):
             ds.description = self.description
             ds.metadataEditedByUserId = self.metadataEditedByUserId
             ds.dataEditedByUserId = self.dataEditedByUserId
-            ds.createdByUserId = self.createdByUserId
             ds.isPrivate = self.isPrivate
             ds.updatePeriodDays = self.updatePeriodDays
             ds.nonRedistributable = self.nonRedistributable
@@ -1038,7 +1039,7 @@ class PostsGdocsVariablesFaqsLink(Base):
     displayOrder: Mapped[int] = mapped_column(SmallInteger, server_default=text("'0'"))
 
     @classmethod
-    def link_with_variable(cls, session: Session, variable_id: int, new_faqs: list[catalog.core.meta.FaqLink]) -> None:
+    def link_with_variable(cls, session: Session, variable_id: int, new_faqs: list[FaqLink]) -> None:
         """Link the given Variable ID with Faqs"""
         # Fetch current linked Faqs for the given Variable ID
         existing_faqs = session.query(cls).filter(cls.variableId == variable_id).all()
@@ -1179,7 +1180,7 @@ class Variable(Base):
     shortName: Mapped[str | None] = mapped_column(VARCHAR(255), default=None)
     catalogPath: Mapped[str | None] = mapped_column(VARCHAR(767), default=None)
     dimensions: Mapped[Dimensions | None] = mapped_column(JSON, default=None)
-    processingLevel: Mapped[catalog.core.meta.PROCESSING_LEVELS | None] = mapped_column(VARCHAR(30), default=None)
+    processingLevel: Mapped[PROCESSING_LEVELS | None] = mapped_column(VARCHAR(30), default=None)
     processingLog: Mapped[dict | None] = mapped_column(JSON, default=None)
     titlePublic: Mapped[str | None] = mapped_column(VARCHAR(512), default=None)
     titleVariant: Mapped[str | None] = mapped_column(VARCHAR(255), default=None)
@@ -1189,6 +1190,7 @@ class Variable(Base):
     descriptionFromProducer: Mapped[str | None] = mapped_column(TEXT, default=None)
     descriptionKey: Mapped[str | None] = mapped_column(JSON, default=None)
     descriptionProcessing: Mapped[str | None] = mapped_column(TEXT, default=None)
+    annotations: Mapped[list[dict] | None] = mapped_column(JSON, default=None)
     # NOTE: Use of `licenses` is discouraged, they should be captured in origins.
     licenses: Mapped[list[dict] | None] = mapped_column(JSON, default=None)
     # NOTE: License should be the resulting license, given all licenses of the indicator’s origins and given the indicator’s processing level.
@@ -1239,6 +1241,7 @@ class Variable(Base):
             ds.descriptionFromProducer = self.descriptionFromProducer
             ds.descriptionKey = self.descriptionKey
             ds.descriptionProcessing = self.descriptionProcessing
+            ds.annotations = self.annotations
             ds.licenses = self.licenses
             ds.license = self.license
             ds.type = self.type
@@ -1290,6 +1293,15 @@ class Variable(Base):
                 validate_description_key_list(metadata.description_key, context=catalog_path)
             assert isinstance(metadata.description_key, str), "descriptionKey should be a markdown string"
 
+        # Scopes on dimensions are resolved when the table is flattened
+        assert not any(a.dimensions for a in metadata.annotations), (
+            f"Unresolved annotation dimensions in {catalog_path}"
+        )
+        # `time_end: latest` is replaced with a time when the table is flattened
+        assert not any(a.time_end == "latest" for a in metadata.annotations), (
+            f"Unresolved annotation `time_end: latest` in {catalog_path}"
+        )
+
         return cls(
             shortName=short_name,
             name=metadata.title,
@@ -1309,6 +1321,7 @@ class Variable(Base):
             descriptionFromProducer=metadata.description_from_producer,
             descriptionKey=metadata.description_key,
             descriptionProcessing=metadata.description_processing,
+            annotations=[humps.camelize(a.to_dict()) for a in metadata.annotations] or None,
             licenses=[license.to_dict() for license in metadata.licenses] if metadata.licenses else None,
             license=metadata.license.to_dict() if metadata.license else None,
             type=metadata.type,
@@ -1468,7 +1481,7 @@ class Variable(Base):
         return _infer_variable_type(values)
 
     def update_links(
-        self, session: Session, db_origins: list["Origin"], faqs: list[catalog.core.meta.FaqLink], tag_names: list[str]
+        self, session: Session, db_origins: list["Origin"], faqs: list[FaqLink], tag_names: list[str]
     ) -> None:
         """
         Establishes relationships between the current variable and a list of origins and a list of posts.
@@ -1724,6 +1737,38 @@ CHART_DIFF_STATUS = Literal[
 ]
 
 
+class TargetVersion(NamedTuple):
+    """The target chart's timestamps that a chart-diff review is checked against."""
+
+    updated_at: datetime
+    edited_at: datetime
+
+
+def review_still_holds(recorded_at: datetime | None, target: TargetVersion | None) -> bool:
+    """Whether a chart-diff review (approval or resolved conflict) still applies to the target chart.
+
+    A review records the target's `lastEditedAt` and holds until someone edits the target after it.
+    `updatedAt` is not a sign of an edit: grapher also moves it when it rebuilds a chart's config
+    from its indicators, which the production ETL does on every deploy that changes indicator
+    metadata, just before chart-sync runs. `lastEditedAt` moves only on real edits (admin saves,
+    tag changes, an ETL push that changes the rendered chart). Chart-diff passes an earlier `edited_at`
+    when that ETL push is the target's own deploy writing the ETL layer staging already has
+    (see `ChartDiff._get_target_edited_at`).
+
+    Reviews recorded before this rule hold the target's `updatedAt`, which sits below `lastEditedAt`
+    when the last edit was a tag change; for those an exact `updatedAt` match is taken to mean the
+    target is untouched, as it was before. That match can't see a tag change (it moves only
+    `lastEditedAt`), so a tag added after the review doesn't expire it when the two timestamps were
+    equal at review time — the old rule's blind spot, kept until reviews recorded before it are gone.
+
+    `target=None` means there was no target version to record (a chart the branch created), and
+    matches only reviews that recorded none.
+    """
+    if target is None or recorded_at is None:
+        return target is None and recorded_at is None
+    return recorded_at >= target.edited_at or recorded_at == target.updated_at
+
+
 class ChartDiffApprovals(Base):
     __tablename__ = "chart_diff_approvals"
     __table_args__ = (
@@ -1737,45 +1782,38 @@ class ChartDiffApprovals(Base):
     chartId: Mapped[int] = mapped_column(Integer)
     sourceUpdatedAt: Mapped[datetime] = mapped_column(DateTime)
     status: Mapped[CHART_DIFF_STATUS] = mapped_column(VARCHAR(255))
+    # The target chart's `lastEditedAt` at review time (`updatedAt` in rows recorded before that rule)
     targetUpdatedAt: Mapped[datetime | None] = mapped_column(DateTime)
     updatedAt: Mapped[datetime] = mapped_column(DateTime, default=func.utc_timestamp())
 
     @classmethod
     def latest_chart_approval_batch(
-        cls, session: Session, chart_ids: list[int], source_updated_ats: list, target_updated_ats: list
+        cls,
+        session: Session,
+        chart_ids: list[int],
+        source_updated_ats: list,
+        targets: list[TargetVersion | None],
     ) -> list[Optional["ChartDiffApprovals"]]:
-        """Load the latest approval of the charts.
+        """Load the latest approval of the charts that still applies (see `review_still_holds`).
 
         Returns: List of same length of chart_ids. First item in returned list corresponds to first chart_id in input list.
         """
-        if not (len(chart_ids) == len(source_updated_ats) == len(target_updated_ats)):
+        if not (len(chart_ids) == len(source_updated_ats) == len(targets)):
             raise ValueError("All input lists must have the same length")
 
-        # Get matches from DB
-        criteria = list(zip(chart_ids, source_updated_ats, target_updated_ats))
+        criteria = dict(zip(chart_ids, zip(source_updated_ats, targets)))
 
         raw_results = session.scalars(
-            select(cls)
-            .where(
-                or_(
-                    *[
-                        and_(
-                            cls.chartId == chart_id,
-                            cls.sourceUpdatedAt == source_updated_at,
-                            cls.targetUpdatedAt == target_updated_at,
-                        )
-                        for chart_id, source_updated_at, target_updated_at in criteria
-                    ]
-                )
-            )
-            .order_by(cls.updatedAt.desc())
+            select(cls).where(cls.chartId.in_(chart_ids)).order_by(cls.updatedAt.desc())
         ).all()
 
-        # Take the latest approval for each chart - note that it's sorted by updatedAt, so we take just the
-        # first element
+        # Take the latest approval that still applies, for each chart (rows are sorted by updatedAt)
         results = {}
         for r in raw_results:
-            if r.chartId not in results:
+            if r.chartId in results:
+                continue
+            source_updated_at, target = criteria[r.chartId]
+            if r.sourceUpdatedAt == source_updated_at and review_still_holds(r.targetUpdatedAt, target):
                 results[r.chartId] = r
 
         # List with approval objects corresponding to charts specified by IDs in chart_ids
@@ -1814,48 +1852,35 @@ class ChartDiffConflicts(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, init=False)
     chartId: Mapped[int] = mapped_column(Integer)
+    # The target chart's `lastEditedAt` when the conflict was resolved (see `ChartDiffApprovals.targetUpdatedAt`)
     targetUpdatedAt: Mapped[datetime | None] = mapped_column(DateTime)
     conflict: Mapped[Literal["resolved", "pending"]] = mapped_column(VARCHAR(255))
     updatedAt: Mapped[datetime] = mapped_column(DateTime, default=func.utc_timestamp())
 
     @classmethod
     def get_conflict_batch(
-        cls, session: Session, chart_ids: list[int], target_updated_ats: list
+        cls, session: Session, chart_ids: list[int], targets: list[TargetVersion | None]
     ) -> list[Optional["ChartDiffConflicts"]]:
-        """Load the latest conflict of charts (if exist).
+        """Load the latest conflict of charts (if exist) that still applies (see `review_still_holds`).
 
         Returns: List of same length of chart_ids. First item in returned list corresponds to first chart_id in input list.
         """
-        if not (len(chart_ids) == len(target_updated_ats)):
+        if not (len(chart_ids) == len(targets)):
             raise ValueError("All input lists must have the same length")
 
-        # Get matches from DB
-        criteria = list(zip(chart_ids, target_updated_ats))
+        criteria = dict(zip(chart_ids, targets))
 
         raw_results = session.scalars(
-            select(cls)
-            .where(
-                or_(
-                    *[
-                        and_(
-                            cls.chartId == chart_id,
-                            cls.targetUpdatedAt == target_updated_at,
-                        )
-                        for chart_id, target_updated_at in criteria
-                    ]
-                )
-            )
-            .order_by(cls.updatedAt.desc())
+            select(cls).where(cls.chartId.in_(chart_ids)).order_by(cls.updatedAt.desc())
         ).all()
 
-        # Take the latest conflict for each chart - note that it's sorted by updatedAt, so we take just the
-        # first element
+        # Take the latest conflict that still applies, for each chart (rows are sorted by updatedAt)
         results = {}
         for r in raw_results:
-            if r.chartId not in results:
+            if r.chartId not in results and review_still_holds(r.targetUpdatedAt, criteria[r.chartId]):
                 results[r.chartId] = r
 
-        # List with conflicts objects corresponding to charts specified by IDs in chart_ids and timestamp in target_updated_ats
+        # List with conflicts objects corresponding to charts specified by IDs in chart_ids
         conflicts = []
         for chart_id in chart_ids:
             conflict = None

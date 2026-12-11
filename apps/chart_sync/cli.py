@@ -186,8 +186,8 @@ def cli(
                 source_session=source_session,
                 target_session=target_session,
                 ignore_conflicts=ignore_conflicts,
-                # chart-sync never reads `error`, so skip the metadata fetches behind it
-                check_selected_entities=False,
+                # chart-sync never reads `error` or `masked_etl_edits`, so skip the queries behind them
+                review_checks=False,
             )
 
             if chart_id:
@@ -275,17 +275,14 @@ def cli(
                         tags_equal = tags_are_equal(source_tags, target_tags)
                         target_etl_config = diff.target_chart.load_etl_config(target_session)
                         etl_configs_equal = migrated_etl_config == target_etl_config
-                        publication_equal = migrated_config.get("isPublished") == diff.target_chart.config.get(
-                            "isPublished"
-                        )
+                        source_published = bool(diff.source_chart.published)
+                        target_published = bool(diff.target_chart.published)
+                        publication_equal = source_published == target_published
 
-                        # Skip if both configs and tags are equal
-                        if (
-                            configs_equal
-                            and tags_equal
-                            and etl_configs_equal
-                            and (not cross_env_twin or publication_equal)
-                        ):
+                        # Skip if configs, tags and publication state are all equal. Publication is compared
+                        # for every chart: it is applied by a PATCH after the save, so if that PATCH failed,
+                        # the configs already match and only this tells the next sync to retry it.
+                        if configs_equal and tags_equal and etl_configs_equal and publication_equal:
                             log.info(
                                 "chart_sync.skip",
                                 slug=diff.target_chart.slug,
@@ -300,14 +297,13 @@ def cli(
                             # A chart this branch created has no counterpart in the target at
                             # review time, so its approval records no target version and never
                             # goes stale (unlike an existing chart's — see
-                            # `_target_updated_at_for_review`). The target's own ETL creates the
+                            # `_target_version_for_review`). The target's own ETL creates the
                             # chart after the merge, and if someone edits it there before this
                             # runs, the approval still matches and we would overwrite them.
                             # Compare what each side authored and refuse instead. Tags count too:
-                            # `set_tags` below replaces the target's set wholesale, and adding a
-                            # tag in the target moves no timestamp (grapher's `setChartTags`
-                            # rewrites `chart_tags` without touching `charts.updatedAt`), so
-                            # nothing else would notice one going missing.
+                            # `set_tags` below replaces the target's set wholesale, and with no
+                            # target version recorded, nothing else would notice a tag added in
+                            # the target going missing.
                             # A field the reviewer *deleted* on the source looks the same from
                             # here as one added in the target, so `--ignore-conflicts` is the way
                             # to say "I know, sync anyway", as it is for every other conflict.
@@ -352,8 +348,17 @@ def cli(
                                         catalog_path=diff.source_chart.etlConfigCatalogPath,
                                         user_id=user_id,
                                     )
-                                target_api.update_chart(target_chart_id, migrated_config, user_id=user_id)
+                                target_api.update_chart(
+                                    target_chart_id,
+                                    _config_for_save(
+                                        migrated_config, target_published, target_config=diff.target_chart.config
+                                    ),
+                                    user_id=user_id,
+                                )
                                 target_api.set_tags(target_chart_id, source_tags, user_id=user_id)
+                                _sync_publication(
+                                    target_api, target_chart_id, source_published, target_published, user_id
+                                )
 
                         # Rejected chart diff
                         elif diff.is_rejected:
@@ -368,6 +373,7 @@ def cli(
                                 target_chart_id=target_chart_id,
                                 source_updatedAt=str(diff.source_chart.updatedAt),
                                 target_updatedAt=str(diff.target_chart.updatedAt),
+                                target_lastEditedAt=str(diff.target_chart.lastEditedAt),
                                 staging_created_at=SERVER_CREATION_TIME,
                             )
                             _notify_slack_chart_update(chart_id, str(source), diff, dry_run)
@@ -390,6 +396,8 @@ def cli(
                                 # match the two rows directly instead of relying
                                 # on the id+createdAt heuristic.
                                 source_config_id = diff.source_chart.configId
+                                # Both routes create a draft; publishing is the PATCH below.
+                                config_to_save = _config_for_save(migrated_config, target_published=False)
                                 if migrated_etl_config is not None:
                                     resp = target_api.upsert_chart_etl_config(
                                         chart_config_id=source_config_id,
@@ -397,17 +405,24 @@ def cli(
                                         catalog_path=diff.source_chart.etlConfigCatalogPath,
                                         user_id=user_id,
                                     )
-                                    target_api.update_chart(resp["chartId"], migrated_config, user_id=user_id)
+                                    target_api.update_chart(resp["chartId"], config_to_save, user_id=user_id)
                                 else:
                                     resp = target_api.create_chart(
-                                        migrated_config, user_id=user_id, config_id=source_config_id
+                                        config_to_save, user_id=user_id, config_id=source_config_id
                                     )
                                 target_api.set_tags(resp["chartId"], source_tags, user_id=user_id)
+                                _sync_publication(
+                                    target_api,
+                                    resp["chartId"],
+                                    bool(diff.source_chart.published),
+                                    target_published=False,
+                                    user_id=user_id,
+                                )
                             else:
                                 resp = {"chartId": None}
                             log.info(
                                 "chart_sync.create_chart",
-                                published=migrated_config.get("isPublished"),
+                                published=bool(diff.source_chart.published),
                                 slug=chart_slug,
                                 new_chart_id=resp["chartId"],
                             )
@@ -479,6 +494,39 @@ def cli(
         print("\n[bold green]No charts, narrative charts, DoDs, or datasets need to be synced[/bold green]")
 
 
+def _config_for_save(
+    config: dict[str, Any], target_published: bool, target_config: dict[str, Any] | None = None
+) -> dict[str, Any]:
+    """The config to `PUT`/`POST`, with publication state left as the target has it.
+
+    Publication changes go through `_sync_publication`, so the save mustn't change it. Whether the
+    body needs `isPublished` depends on the target admin, not on the source: an admin that still
+    reads the key takes a missing one as "unpublish", while one that ignores it would store a stray
+    key. The target's stored config tells them apart, since only an admin that reads the key keeps
+    it in its configs. So when `target_config` has the key, the body gets it, set to the target's
+    current state; when it hasn't, the body goes without it.
+
+    A new chart has no `target_config`. Its body keeps the source's key, held at draft, and it is
+    published afterwards by `_sync_publication`.
+    """
+    if target_config is None:
+        keep_key = "isPublished" in config
+    else:
+        keep_key = "isPublished" in target_config
+    body = {k: v for k, v in config.items() if k != "isPublished"}
+    if keep_key:
+        body["isPublished"] = target_published
+    return body
+
+
+def _sync_publication(
+    target_api: AdminAPI, chart_id: int, source_published: bool, target_published: bool, user_id: int | None
+) -> None:
+    """Give the target chart the source's publication state, after its config has been saved."""
+    if source_published != target_published:
+        target_api.patch_chart(chart_id, published=source_published, user_id=user_id)
+
+
 def _is_commit_sha(source: str) -> bool:
     return re.match(r"[0-9a-f]{40}", source) is not None
 
@@ -499,7 +547,7 @@ def _notify_slack_target_edited(chart_id: int, source: str, diff: ChartDiff, los
 <http://{get_container_name(source)}/admin/charts/{chart_id}/edit|View Staging Chart> | <https://admin.owid.io/admin/charts/{target_chart_id}/edit|View Admin Chart>
 Syncing would have dropped these fields, authored in the target's admin: `{"`, `".join(lost)}`
 *Staging Edited*: {str(diff.source_chart.updatedAt)} UTC
-*Production Edited*: {str(diff.target_chart.updatedAt)} UTC
+*Production Edited*: {str(diff.target_chart.lastEditedAt)} UTC
 ```
 {_chart_config_diff(diff.target_chart.config, diff.source_chart.config, tabs=0, color=False)}
 ```
@@ -519,7 +567,7 @@ def _notify_slack_chart_update(chart_id: int, source: str, diff: ChartDiff, dry_
 :warning: *ETL chart-sync: Pending Chart Update Not Synced* from `{source}`
 <http://{get_container_name(source)}/admin/charts/{chart_id}/edit|View Staging Chart> | <https://admin.owid.io/admin/charts/{target_chart_id}/edit|View Admin Chart>
 *Staging        Edited*: {str(diff.source_chart.updatedAt)} UTC
-*Production Edited*: {str(diff.target_chart.updatedAt)} UTC
+*Production Edited*: {str(diff.target_chart.lastEditedAt)} UTC
 ```
 {_chart_config_diff(diff.target_chart.config, diff.source_chart.config, tabs=0, color=False)}
 ```

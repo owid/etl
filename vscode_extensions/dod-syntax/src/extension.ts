@@ -2,6 +2,13 @@ import * as vscode from 'vscode';
 import { spawn } from 'child_process';
 import * as path from 'path';
 
+// fetch_dod.py prints its JSON reply as the last line of stdout. Read only that line, so a stray log line
+// printed before it can't break parsing.
+function parseScriptOutput(stdout: string): any {
+    const lines = stdout.trim().split('\n');
+    return JSON.parse(lines[lines.length - 1]);
+}
+
 export function activate(context: vscode.ExtensionContext) {
     console.log('DoD Syntax extension activated.');
 
@@ -96,7 +103,7 @@ export function activate(context: vscode.ExtensionContext) {
             pythonProcess.on('close', (code) => {
                 try {
                     if (code === 0 && stdout.trim()) {
-                        const batchResult = JSON.parse(stdout.trim());
+                        const batchResult = parseScriptOutput(stdout);
                         if (batchResult.success && batchResult.dods) {
                             // Process each DOD result
                             for (const [key, dodData] of Object.entries(batchResult.dods)) {
@@ -218,7 +225,7 @@ export function activate(context: vscode.ExtensionContext) {
             pythonProcess.on('close', (code) => {
                 try {
                     if (code === 0 && stdout.trim()) {
-                        const result = JSON.parse(stdout.trim());
+                        const result = parseScriptOutput(stdout);
                         if (result.success && result.dod_names) {
                             allDodNames = result.dod_names;
                             dodNamesLoaded = true;
@@ -415,38 +422,31 @@ export function activate(context: vscode.ExtensionContext) {
                     hoverContent.appendMarkdown(`**${title}**\n\n`);
                     hoverContent.appendMarkdown(`*DoD Key:* \`${key}\`\n\n`);
 
-                    // Handle both old single result format and new batch result format
                     if (result && result.success !== false && result.content) {
-                        // New batch format: DOD data directly in the result
-                        hoverContent.appendMarkdown(`**Definition:**\n\n${result.content}\n\n`);
-                        if (result.lastUpdatedBy) {
-                            hoverContent.appendMarkdown(`*Last updated by:* ${result.lastUpdatedBy}\n`);
+                        // Say up front when the staging text differs from production's. The staging text comes first.
+                        if (result.staging_status === 'edited_on_staging') {
+                            hoverContent.appendMarkdown(`⚠️ **Edited on staging, not on production yet.** The staging text comes first, then the production text.\n\n`);
+                        } else if (result.staging_status === 'production_newer') {
+                            hoverContent.appendMarkdown(`⚠️ **Production has a newer version than this staging copy.** The staging text comes first, then the production text.\n\n`);
+                        } else if (result.staging_status === 'differs_from_production') {
+                            hoverContent.appendMarkdown(`⚠️ **Staging and production differ, and it's unknown which is newer.** The staging text comes first, then the production text.\n\n`);
+                        } else if (result.staging_status === 'staging_only') {
+                            hoverContent.appendMarkdown(`⚠️ **Only on staging, not on production.**\n\n`);
                         }
-                        if (result.updatedAt) {
-                            const updateDate = new Date(result.updatedAt).toLocaleDateString();
-                            hoverContent.appendMarkdown(`*Updated:* ${updateDate}\n`);
+                        appendDodText(hoverContent, result.production ? 'On staging' : 'Definition', result);
+                        if (result.production) {
+                            hoverContent.appendMarkdown(`---\n\n`);
+                            appendDodText(hoverContent, 'On production', result.production);
                         }
-                        if (result.source) {
-                            hoverContent.appendMarkdown(`\n*Source: \`${result.source}\`*\n`);
-                        }
-                    } else if (result && result.success && result.dod) {
-                        // Old single result format: DOD data in nested 'dod' property
-                        const dod = result.dod;
-                        hoverContent.appendMarkdown(`**Definition:**\n\n${dod.content}\n\n`);
-                        if (dod.lastUpdatedBy) {
-                            hoverContent.appendMarkdown(`*Last updated by:* ${dod.lastUpdatedBy}\n`);
-                        }
-                        if (dod.updatedAt) {
-                            const updateDate = new Date(dod.updatedAt).toLocaleDateString();
-                            hoverContent.appendMarkdown(`*Updated:* ${updateDate}\n`);
-                        }
-                        if (dod.source) {
-                            hoverContent.appendMarkdown(`\n*Source: \`${dod.source}\`*\n`);
+                        if (result.production_error) {
+                            hoverContent.appendMarkdown(`*${result.production_error}*\n\n`);
                         }
                     } else {
                         hoverContent.appendMarkdown(`**Definition not available**\n\n`);
-                        const errorMsg = result?.error || 'Unknown error';
-                        hoverContent.appendMarkdown(`*Database not accessible:* ${errorMsg}`);
+                        hoverContent.appendMarkdown(`${result?.error || 'Unknown error'}\n\n`);
+                    }
+                    if (result?.staging_error) {
+                        hoverContent.appendMarkdown(`*${result.staging_error}*\n\n`);
                     }
 
                     return new vscode.Hover(hoverContent, range);
@@ -456,6 +456,22 @@ export function activate(context: vscode.ExtensionContext) {
             return undefined;
         }
     };
+
+    // Append one DoD text with its date, author and source.
+    function appendDodText(hoverContent: vscode.MarkdownString, heading: string, dod: any) {
+        hoverContent.appendMarkdown(`**${heading}:**\n\n${dod.content}\n\n`);
+        const details: string[] = [];
+        if (dod.updatedAt) {
+            const updated = new Date(dod.updatedAt).toLocaleDateString();
+            details.push(`*Last updated:* ${updated}${dod.lastUpdatedBy ? ` by ${dod.lastUpdatedBy}` : ''}`);
+        }
+        if (dod.source) {
+            details.push(`*Source:* ${dod.source}`);
+        }
+        if (details.length) {
+            hoverContent.appendMarkdown(details.join('  \n') + '\n\n');
+        }
+    }
 
     // Function to check if a position is within a Python string (raw or regular)
     function isInPythonString(document: vscode.TextDocument, position: number): boolean {

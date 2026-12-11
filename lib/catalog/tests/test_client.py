@@ -13,7 +13,6 @@ from owid.catalog.api import (
     TableResult,
 )
 from owid.catalog.api.charts import parse_chart_slug
-from owid.catalog.api.datasette import DatasetteAPI, DatasetteTable
 from owid.catalog.api.search import PageSearchResult
 from owid.catalog.core.charts import ChartTable, ChartTableMeta
 
@@ -686,14 +685,14 @@ class TestDataclassModels:
 
     def test_chart_result_explorer_url(self):
         result = ChartResult(
-            slug="covid",
-            title="COVID Explorer",
+            slug="poverty-explorer",
+            title="Poverty Data Explorer",
             type="explorerView",
-            query_params="?Metric=Cases",
+            query_params="?Indicator=Share+in+poverty",
             site_url="https://ourworldindata.org",
         )
 
-        assert result.url == "https://ourworldindata.org/explorers/covid?Metric=Cases"
+        assert result.url == "https://ourworldindata.org/explorers/poverty-explorer?Indicator=Share+in+poverty"
         assert result.chart_base_url == "https://ourworldindata.org/explorers"
 
     def test_indicator_result(self):
@@ -766,15 +765,17 @@ class TestParseChartSlug:
         assert parsed.type == "chart"
 
     def test_explorer_url(self):
-        parsed = parse_chart_slug("https://ourworldindata.org/explorers/covid")
-        assert parsed.slug == "covid"
+        parsed = parse_chart_slug("https://ourworldindata.org/explorers/poverty-explorer")
+        assert parsed.slug == "poverty-explorer"
         assert parsed.query_params == ""
         assert parsed.type == "explorerView"
 
     def test_explorer_url_with_params(self):
-        parsed = parse_chart_slug("https://ourworldindata.org/explorers/covid?Metric=Cases&Interval=Weekly")
-        assert parsed.slug == "covid"
-        assert parsed.query_params == "?Metric=Cases&Interval=Weekly"
+        parsed = parse_chart_slug(
+            "https://ourworldindata.org/explorers/poverty-explorer?Indicator=Share+in+poverty&Poverty+line=%243+per+day"
+        )
+        assert parsed.slug == "poverty-explorer"
+        assert parsed.query_params == "?Indicator=Share+in+poverty&Poverty+line=%243+per+day"
         assert parsed.type == "explorerView"
 
     def test_slug_with_query_params(self):
@@ -788,159 +789,120 @@ class TestParseChartSlug:
             parse_chart_slug("https://example.com/some-chart")
 
 
-class TestDatasetteAPI:
-    """Test the DatasetteAPI for Datasette integration."""
+class TestPopularityAPI:
+    """Test the PopularityAPI that ranks search results."""
 
-    def test_client_has_datasette(self):
-        """Test that Client has _datasette attribute."""
-        client = Client()
-        assert hasattr(client, "_datasette")
-        assert isinstance(client._datasette, DatasetteAPI)
+    URL = "https://example.com/analytics_popularity.parquet"
 
-    def test_datasette_repr(self):
-        """Test DatasetteAPI repr."""
-        api = DatasetteAPI()
-        assert "DatasetteAPI" in repr(api)
-        assert "datasette-public.owid.io" in repr(api)
+    @pytest.fixture
+    def parquet_server(self, monkeypatch):
+        """Serve a small popularity file and count the downloads."""
+        import io
 
-    @pytest.mark.integration
-    def test_query(self):
-        """Test executing raw SQL query."""
         import pandas as pd
-
-        api = DatasetteAPI()
-        df = api.query("SELECT 1 as value")
-
-        assert isinstance(df, pd.DataFrame)
-        assert len(df) == 1
-        assert df["value"].iloc[0] == 1
-
-    @pytest.mark.integration
-    def test_query_raises_on_error(self):
-        """Test that invalid SQL raises an exception."""
         import requests
 
-        api = DatasetteAPI()
-        with pytest.raises(requests.HTTPError):
-            api.query("SELECT * FROM nonexistent_table_12345")
+        from owid.catalog.api import popularity
+
+        monkeypatch.setattr(popularity, "_scores", {})
+        buf = io.BytesIO()
+        pd.DataFrame(
+            {
+                "type": ["indicator", "dataset", "chart", "article"],
+                "slug": ["grapher/a/2024/b/b#c", "a/2024/b", "https://ourworldindata.org/grapher/x", "some-article"],
+                "popularity": [0.5, 0.25, 1.0, 0.75],
+            }
+        ).to_parquet(buf)
+        calls = []
+
+        def get(url, timeout):
+            calls.append(url)
+            resp = requests.Response()
+            resp.status_code = 200
+            resp._content = buf.getvalue()
+            return resp
+
+        monkeypatch.setattr(popularity.session, "get", get)
+        return calls
+
+    def test_client_has_popularity(self):
+        from owid.catalog.api.popularity import PopularityAPI
+
+        assert isinstance(Client()._popularity, PopularityAPI)
+
+    def test_fetch_popularity(self, parquet_server):
+        from owid.catalog.api.popularity import PopularityAPI
+
+        api = PopularityAPI(url=self.URL)
+        assert api.fetch_popularity(["grapher/a/2024/b/b#c", "missing"], "indicator") == {"grapher/a/2024/b/b#c": 0.5}
+        assert api.fetch_popularity(["a/2024/b"], "dataset") == {"a/2024/b": 0.25}
+        assert api.fetch_popularity(["https://ourworldindata.org/grapher/x"], "chart") == {
+            "https://ourworldindata.org/grapher/x": 1.0
+        }
+        # A slug only scores for its own type
+        assert api.fetch_popularity(["a/2024/b"], "indicator") == {}
+        assert api.scores("dataset") == {"a/2024/b": 0.25}
+
+    def test_scores_returns_a_copy(self, parquet_server):
+        from owid.catalog.api.popularity import PopularityAPI
+
+        api = PopularityAPI(url=self.URL)
+        api.scores("dataset").clear()
+        assert api.fetch_popularity(["a/2024/b"], "dataset") == {"a/2024/b": 0.25}
+
+    def test_downloads_once_per_process(self, parquet_server):
+        from owid.catalog.api.popularity import PopularityAPI
+
+        PopularityAPI(url=self.URL).fetch_popularity(["a/2024/b"], "dataset")
+        PopularityAPI(url=self.URL).fetch_popularity(["a/2024/b"], "dataset")
+        assert parquet_server == [self.URL]
+
+    def test_empty_slugs_skip_download(self, parquet_server):
+        from owid.catalog.api.popularity import PopularityAPI
+
+        assert PopularityAPI(url=self.URL).fetch_popularity([], "indicator") == {}
+        assert parquet_server == []
+
+    def test_invalid_type_raises(self):
+        from owid.catalog.api.popularity import PopularityAPI
+
+        with pytest.raises(ValueError, match="Invalid type"):
+            PopularityAPI().fetch_popularity(["x"], "article")  # ty: ignore[invalid-argument-type]
+        with pytest.raises(ValueError, match="Invalid type"):
+            PopularityAPI().scores("article")  # ty: ignore[invalid-argument-type]
+
+    @pytest.mark.parametrize("failure", ["http", "not-parquet"])
+    def test_failed_download_warns_and_retries(self, monkeypatch, failure):
+        import requests
+
+        from owid.catalog.api import popularity
+
+        monkeypatch.setattr(popularity, "_scores", {})
+
+        def get(url, timeout):
+            resp = requests.Response()
+            resp.status_code = 530 if failure == "http" else 200
+            resp._content = b"<html>error</html>"
+            resp.url = url
+            return resp
+
+        monkeypatch.setattr(popularity.session, "get", get)
+        api = popularity.PopularityAPI(url=self.URL)
+        with pytest.warns(UserWarning, match="not ranked by popularity"):
+            assert api.fetch_popularity(["a/2024/b"], "dataset") == {}
+        # A failure isn't cached, so the next search tries again
+        assert popularity._scores == {}
 
     @pytest.mark.integration
-    def test_list_tables(self):
-        """Test listing available tables (fast mode, names only)."""
-        api = DatasetteAPI()
-        tables = api.list_tables()
+    def test_published_file(self):
+        """The published file has scores for all three types."""
+        from owid.catalog.api import popularity
 
-        assert isinstance(tables, list)
-        assert len(tables) > 0
-        assert all(isinstance(t, DatasetteTable) for t in tables)
-
-        # Check for known table
-        table_names = [t.name for t in tables]
-        assert "analytics_popularity" in table_names
-
-        # Fast mode should have empty columns
-        assert tables[0].columns == []
-        assert tables[0].row_count is None
-
-    @pytest.mark.integration
-    def test_list_tables_with_metadata(self):
-        """Test listing tables with full metadata (slow mode)."""
-        api = DatasetteAPI()
-        # Just fetch metadata for first 2 tables to keep test fast
-        all_tables = api.list_tables()
-        tables_with_meta = [api.get_table(t.name) for t in all_tables[:2]]
-
-        assert len(tables_with_meta) == 2
-        for t in tables_with_meta:
-            assert isinstance(t, DatasetteTable)
-            assert len(t.columns) > 0  # Should have columns
-            assert t.row_count is not None  # Should have row count
-
-    @pytest.mark.integration
-    def test_get_table(self):
-        """Test getting metadata for a single table."""
-        api = DatasetteAPI()
-        table = api.get_table("analytics_popularity")
-
-        assert isinstance(table, DatasetteTable)
-        assert table.name == "analytics_popularity"
-        assert table.row_count is not None
-        assert table.row_count > 0
-        assert table.is_view is False
-
-    @pytest.mark.integration
-    def test_table_fetch(self):
-        """Test fetching full metadata for a table from list_tables()."""
-        api = DatasetteAPI()
-        tables = api.list_tables()
-
-        # Fast mode tables should have empty columns
-        table = tables[0]
-        assert table.columns == []
-        assert table.row_count is None
-
-        # .fetch() should return a new table with full metadata
-        full_table = table.fetch()
-        assert isinstance(full_table, DatasetteTable)
-        assert full_table.name == table.name
-        assert len(full_table.columns) > 0
-        assert full_table.row_count is not None
-
-    def test_fetch_popularity_empty_slugs(self):
-        """Test that empty slugs returns empty dict."""
-        api = DatasetteAPI()
-        result = api.fetch_popularity([], "indicator")
-
-        assert result == {}
-
-    @pytest.mark.integration
-    def test_fetch_popularity_indicator(self):
-        """Test fetching indicator popularity."""
-        api = DatasetteAPI()
-        # Use a known indicator path that should exist
-        df = api.query("SELECT slug FROM analytics_popularity WHERE type = 'indicator' LIMIT 1")
-
-        if not df.empty:
-            slug = df["slug"].iloc[0]
-            popularity = api.fetch_popularity([slug], "indicator")
-
-            assert isinstance(popularity, dict)
-            if slug in popularity:
-                assert 0.0 <= popularity[slug] <= 1.0
-
-    @pytest.mark.integration
-    def test_fetch_popularity_dataset(self):
-        """Test fetching dataset popularity."""
-        api = DatasetteAPI()
-        # Use a known dataset path that should exist
-        df = api.query("SELECT slug FROM analytics_popularity WHERE type = 'dataset' LIMIT 1")
-
-        if not df.empty:
-            slug = df["slug"].iloc[0]
-            popularity = api.fetch_popularity([slug], "dataset")
-
-            assert isinstance(popularity, dict)
-            if slug in popularity:
-                assert 0.0 <= popularity[slug] <= 1.0
-
-    def test_fetch_popularity_nonexistent_slugs(self):
-        """Test that nonexistent slugs are not in result dict."""
-        api = DatasetteAPI()
-        result = api.fetch_popularity(["nonexistent_slug_12345"], "indicator")
-
-        assert isinstance(result, dict)
-        assert "nonexistent_slug_12345" not in result
-
-    @pytest.mark.integration
-    def test_custom_timeout(self):
-        """Test that custom timeout is respected."""
-        api = DatasetteAPI(timeout=5)
-        assert api.timeout == 5
-
-        # Can override per-request
-        tables = api.list_tables(timeout=10)
-        assert isinstance(tables, list)
-        assert all(isinstance(t, DatasetteTable) for t in tables)
+        api = popularity.PopularityAPI()
+        for type in ("indicator", "dataset", "chart"):
+            scores = api.scores(type)
+            assert len(scores) > 100
+            assert all(0.0 <= v <= 1.0 for v in scores.values())
 
 
 class TestQuickSearch:

@@ -1,0 +1,78 @@
+grapher_schema: "012"
+title:
+  title: Handwashing facilities
+  title_variant: ""
+slug: handwashing-facilities
+topic_tags:
+  - Sanitation
+  - Clean Water & Sanitation
+# High-income countries have no handwashing data, so the selection uses the UN SDG regions.
+default_selection:
+  - World
+  - Sub-Saharan Africa (UN SDG)
+  - Central and Southern Asia (UN SDG)
+  - Eastern and South-Eastern Asia (UN SDG)
+  - Northern Africa and Western Asia (UN SDG)
+  - Oceania (UN SDG)
+default_dimensions:
+  service_level: basic
+  residence: total
+  metric: share_of_population
+definitions:
+  common_views:
+    - config:
+        originUrl: /sanitation
+        tab: map
+        hasMapTab: true
+        chartTypes:
+          - LineChart
+          - DiscreteBar
+        yAxis:
+          min: 0
+
+# Views are built in handwashing_facilities.py from the JMP hygiene ladder.
+dimensions:
+  - slug: service_level
+    name: Service level
+    description: Hygiene services are ranked on a ladder of three levels from basic (the highest level) to no facility (the lowest level).
+    choices:
+      - slug: basic
+        name: Basic handwashing facilities
+        description: The highest level of service. A handwashing facility at home with soap and water.
+      - slug: limited
+        name: Limited handwashing facilities
+        description: A handwashing facility at home without soap or water.
+      - slug: no_facility
+        name: No handwashing facility
+        description: The lowest level. No handwashing facility at home.
+      - slug: comparison
+        name: Comparison across levels
+        description: All three levels of the ladder, from basic to no facility, stacked.
+    presentation:
+      type: dropdown
+  - slug: residence
+    name: Urban/Rural
+    choices:
+      - slug: total
+        name: Total
+      - slug: urban
+        name: Urban
+      - slug: rural
+        name: Rural
+      - slug: urban_vs_rural
+        name: Urban vs. rural
+        description: The urban share next to the rural share in one scatter plot. Each dot represents one country.
+    presentation:
+      type: dropdown
+  - slug: metric
+    name: Metric
+    choices:
+      - slug: share_of_population
+        name: Share of population
+      - slug: number_using
+        name: Number of people using
+      - slug: number_not_using
+        name: Number of people not using
+    presentation:
+      type: dropdown
+views: []

@@ -1,0 +1,23 @@
+chart_config_id: 0191b6c7-55ae-7c40-9809-f2a93b3a7032
+grapher_schema: "012"
+slug: gender-development-index-vs-human-development-index
+topic_tags:
+  - "Human Development Index (HDI)"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      title: "Gender Development Index vs. Human Development Index"
+      minTime: "latest"
+      subtitle: "The Human Development Index (HDI) is a summary measure of key dimensions of human development: a long and healthy life, a good education, and a decent standard of living. The Gender Development Index (GDI) measures gender inequalities in the achievement of these dimensions."
+      originUrl: "/human-development-index"
+      chartTypes:
+        - "ScatterPlot"
+      hideRelativeToggle: false
+      matchingEntitiesOnly: true
+    indicators:
+      y:
+        - "undp_hdr/undp_hdr#gdi"
+      x: "undp_hdr/undp_hdr_sex#hdi__sex_total"
+      size: "population/population#population"
+      color: "regions/regions#owid_region"

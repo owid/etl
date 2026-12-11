@@ -15,9 +15,12 @@ views:
     config:
       title: 'Fertility rate: births per woman'
       subtitle: The [total fertility rate](#dod:fertility-rate) summarizes the total number of births a woman would have, if she experienced the birth rates seen in women of each age group in one particular year across her childbearing years.
-      note: ''
       variantName: Long-run
       originUrl: /fertility-rate
+      chartTypes:
+        - LineChart
+        - DiscreteBar
+        - SlopeChart
       hasMapTab: true
       hideAnnotationFieldsInTitle:
         time: true
@@ -26,15 +29,6 @@ views:
           baseColorScheme: BuPu
           binningStrategy: manual
           legendDescription: Children per woman
-          customNumericColors:
-            - null
-            - null
-            - null
-            - null
-            - null
-            - null
-            - null
-            - null
           customNumericValues:
             - 0
             - 1

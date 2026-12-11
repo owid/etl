@@ -1,0 +1,42 @@
+chart_config_id: 0191b6c7-43f7-769f-a03b-f5a797e5e4b0
+grapher_schema: "012"
+slug: number-of-infant-deaths
+topic_tags:
+  - "Child & Infant Mortality"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "OrRd"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 10000
+            - 30000
+            - 100000
+            - 300000
+            - 1000000
+            - 3000000
+      tab: "map"
+      title: "Number of infant deaths"
+      yAxis:
+        max: 0
+        min: 0
+      subtitle: "The estimated number of [infants](#dod:infant) – babies under one year old – who die each year."
+      hasMapTab: true
+      originUrl: "/child-mortality"
+      variantName: "UN IGME"
+      selectedEntityNames:
+        - "United Kingdom"
+        - "Ghana"
+        - "Sweden"
+        - "Peru"
+      hideAnnotationFieldsInTitle:
+        time: true
+        entity: true
+        changeInPrefix: true
+    indicators:
+      y:
+        - catalogPath: "igme#observation_value__indicator_infant_deaths__sex_total__wealth_quintile_total__unit_of_measure_deaths"

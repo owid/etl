@@ -3,13 +3,13 @@
  *
  *   node vscode_extensions/detect-outdated-practices/src/cli.mts <file-or-dir> [...] [--json]
  *
- * Paths may be files or directories (searched recursively for .py files), relative to the current
- * directory. Rule scopes are matched against each file's path relative to the repo root. Runs with
+ * Paths may be files or directories (searched recursively for .py, .yml and .yaml files), relative to
+ * the current directory. Rule scopes are matched against each file's path relative to the repo root. Runs with
  * Node's built-in TypeScript support (Node >= 22.18), so it needs no build step and no npm install.
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { detect } from './detector.mts';
+import { detect, fileTypeOf } from './detector.mts';
 
 const repoRoot = path.resolve(import.meta.dirname, '..', '..', '..');
 const args = process.argv.slice(2);
@@ -21,7 +21,7 @@ if (targets.length === 0) {
     process.exit(2);
 }
 
-function pythonFiles(target: string): string[] {
+function checkedFiles(target: string): string[] {
     const abs = path.resolve(target);
     if (!fs.existsSync(abs)) {
         console.error(`Not found: ${target}`);
@@ -31,11 +31,11 @@ function pythonFiles(target: string): string[] {
         return [abs];
     }
     return fs.readdirSync(abs, { recursive: true, withFileTypes: true })
-        .filter(entry => entry.isFile() && entry.name.endsWith('.py'))
+        .filter(entry => entry.isFile() && fileTypeOf(entry.name) !== undefined)
         .map(entry => path.join(entry.parentPath, entry.name));
 }
 
-const files = [...new Set(targets.flatMap(pythonFiles))].sort();
+const files = [...new Set(targets.flatMap(checkedFiles))].sort();
 const results = files.flatMap(file => {
     const relativePath = path.relative(repoRoot, file);
     return detect(fs.readFileSync(file, 'utf8'), relativePath).map(finding => ({

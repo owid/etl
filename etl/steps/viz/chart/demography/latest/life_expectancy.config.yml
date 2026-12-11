@@ -1,0 +1,54 @@
+chart_config_id: 0191b6c7-364e-7cf2-be6e-8cee8e073203
+grapher_schema: "012"
+slug: life-expectancy
+topic_tags:
+  - "Life Expectancy"
+  - "Global Health"
+  - "Human Development Index (HDI)"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "YlGnBu"
+          binningStrategy: "manual"
+          legendDescription: "Life expectancy (at birth)"
+          customNumericValues:
+            - 45
+            - 50
+            - 55
+            - 60
+            - 65
+            - 70
+            - 75
+            - 80
+            - -1
+          customCategoryColors:
+            No data: "#8b8b8b"
+        timeTolerance: 10
+      title: "Life expectancy"
+      yAxis:
+        min: 0
+      hasMapTab: true
+      originUrl: "/life-expectancy"
+      variantName: "over the long-run"
+      selectedEntityNames:
+        - "World"
+        - "Americas"
+        - "Europe"
+        - "Africa"
+        - "Asia"
+        - "Oceania"
+      selectedEntityColors:
+        Asia: "#00847e"
+        World: "#18470f"
+        Africa: "#a2559c"
+        Europe: "#4c6a9c"
+        Oceania: "#9a5129"
+        Americas: "#c4523e"
+      hideAnnotationFieldsInTitle:
+        time: true
+    indicators:
+      y:
+        - catalogPath: "life_expectancy_at_birth#life_expectancy_0"

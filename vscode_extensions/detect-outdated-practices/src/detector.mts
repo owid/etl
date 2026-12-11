@@ -16,6 +16,24 @@ export interface OutdatedPattern {
      * Can use glob patterns (e.g., "etl/steps/data/**")
      */
     scope?: string | string[];
+    /**
+     * Optional: file types the rule checks. Defaults to Python only.
+     */
+    fileTypes?: FileType[];
+}
+
+/** File types the detector reads: Python code and YAML metadata. */
+export type FileType = 'python' | 'yaml';
+
+/** The file type of a path, from its extension, or undefined for a file the detector doesn't read. */
+export function fileTypeOf(relativePath: string): FileType | undefined {
+    if (relativePath.endsWith('.py')) {
+        return 'python';
+    }
+    if (relativePath.endsWith('.yml') || relativePath.endsWith('.yaml')) {
+        return 'yaml';
+    }
+    return undefined;
 }
 
 // The wizard's cookiecutter templates generate the files the scopes below cover, so a stale
@@ -152,6 +170,24 @@ export const OUTDATED_PATTERNS: OutdatedPattern[] = [
         pattern: /\.set_index\([^()]*\)(?!\s*[.\[])/g,
         message: '`set_index` is outdated for finalizing a table. Use `tb.format()` instead, which sets the index and also sorts rows, checks the key is unique, and normalizes column names/types. `format()` expects `country` and `year` by default; pass custom keys with `tb.format(["disease", "year"])`. For year-less tables use `set_index("country")` plus `tb.metadata.short_name`.',
         scope: STEP_SCOPE
+    },
+    {
+        // Matches the deprecated `display.entityAnnotationsMap` field, in YAML metadata and in Python:
+        // - entityAnnotationsMap: |-                       (.meta.yml)
+        // - "entityAnnotationsMap": ENTITY_ANNOTATIONS,    (a display dict)
+        // - tb[col].display["entityAnnotationsMap"] = ...
+        // The indicator field `annotations` replaces it, and setting both makes the grapher step fail
+        // (`_validate_annotations` in etl/grapher/helpers.py).
+        pattern: /\bentityAnnotationsMap\b/g,
+        message: '`display.entityAnnotationsMap` is deprecated. Use the indicator field `annotations` instead, a list placed next to `display` (not inside it). '
+            + 'Each `Entity: text` line becomes an item `- entities: [Entity]` with `text: Text.`, and entities that share a text go into one item, e.g. `entities: [France, Spain]`. '
+            + 'The text starts with a capital letter and ends with a period. The grapher step fails if an entity annotation (one with no `time`) is not plain text of at most 80 characters, or if an entity is not in the table. '
+            + 'Remove `display:` if nothing else is left in it. A Jinja conditional around one line becomes a conditional `text`: an annotation whose text renders empty is dropped. '
+            + 'In Python, drop the key from the display dict and set `tb[col].metadata.annotations = [Annotation(entities=[...], text="...")]` (`from owid.catalog import Annotation`). '
+            + 'Never set both fields on one indicator, also through inheritance from an upstream step: the grapher step fails. '
+            + 'See `annotations` in the metadata reference for points and ranges in time (`time`, `time_end`).',
+        scope: STEP_SCOPE,
+        fileTypes: ['python', 'yaml']
     }
 ];
 
@@ -219,11 +255,12 @@ export function matchesScope(relativePath: string, scope?: string | string[]): b
 }
 
 /**
- * Run every outdated-practice rule over a Python file's text.
- * `relativePath` is the file's path relative to the repo root; it decides which scoped rules apply.
+ * Run every outdated-practice rule over the text of a Python or YAML file.
+ * `relativePath` is the file's path relative to the repo root; its location decides which scoped rules apply, and
+ * its type (by default, from its extension) which rules run on it.
  * This is the single implementation behind both the VS Code diagnostics and the command-line checker.
  */
-export function detect(text: string, relativePath: string): Finding[] {
+export function detect(text: string, relativePath: string, fileType: FileType | undefined = fileTypeOf(relativePath)): Finding[] {
     const findings: Finding[] = [];
     const lines = text.split('\n');
 
@@ -232,6 +269,9 @@ export function detect(text: string, relativePath: string): Finding[] {
         const line = lines[lineIndex];
         for (const outdatedPattern of OUTDATED_PATTERNS) {
             if (!matchesScope(relativePath, outdatedPattern.scope)) {
+                continue;
+            }
+            if (!fileType || !(outdatedPattern.fileTypes ?? ['python']).includes(fileType)) {
                 continue;
             }
             const regex = typeof outdatedPattern.pattern === 'string'
@@ -249,7 +289,7 @@ export function detect(text: string, relativePath: string): Finding[] {
     // Table. This `load_dataset` signal is more reliable than a name heuristic: it flags genuine
     // reads (including in non-assignment positions) while never flagging Table/DataFrame column
     // access (e.g. after `ds_x = ds_x["t"].reset_index()`, a later `ds_x["col"]` is not flagged).
-    if (matchesScope(relativePath, STEP_SCOPE)) {
+    if (fileType === 'python' && matchesScope(relativePath, STEP_SCOPE)) {
         const datasetVars = new Set<string>();
         const assignRe = /^\s*(\w+)\s*=\s*(.*)$/;
         for (let lineIndex = 0; lineIndex < lines.length; lineIndex++) {

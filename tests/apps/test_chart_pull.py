@@ -90,9 +90,9 @@ def _step(repo):
     return step
 
 
-def _pull(step, patch, skip_fields=(), edited_after_adoption=None, pull_leftovers=False):
+def _pull(step, patch, skip_fields=(), patch_before_adoption=None, pull_leftovers=False):
     config = load_config(step.config_path)
-    layers = ChartLayers(chart_id=9287, patch=patch, edited_after_adoption=edited_after_adoption)
+    layers = ChartLayers(chart_id=9287, patch=patch, patch_before_adoption=patch_before_adoption)
     layers.variable_paths = {i: VARIABLE_PATHS.get(i) for i in variable_ids_in_patch(patch)}
     result = Result(step=step)
     pull_fields(step, config, layers, result, skip_fields, pull_leftovers)
@@ -297,9 +297,9 @@ def test_stale_dimensions_with_other_admin_edits_keep_those_edits(repo):
     assert result.overrides_etl == ["dimensions"]
 
 
-def test_stale_dimensions_with_other_edits_are_leftovers_when_nobody_edited(repo):
+def test_stale_dimensions_unchanged_since_the_move_are_leftovers(repo):
     patch = {"dimensions": [{"property": "y", "variableId": 6}, {"property": "y", "variableId": 2}]}
-    config, result = _pull(_step(repo), patch, edited_after_adoption=False)
+    config, result = _pull(_step(repo), patch, patch_before_adoption=patch)
     assert result.stale_pins == ["dimensions"]
     assert result.leftovers == ["dimensions"]
     assert config["views"][0]["indicators"]["y"][0]["display"]["name"] == "Non-climate-related"
@@ -327,8 +327,8 @@ LEFTOVER_PATCH = {
 
 
 def test_admin_values_from_before_the_move_to_etl_are_left_out(repo):
-    # Nobody saved the chart since it moved to ETL: values that differ from the YAML are leftovers.
-    config, result = _pull(_step(repo), LEFTOVER_PATCH, edited_after_adoption=False)
+    # Unchanged since the chart moved to ETL: values that differ from the YAML are leftovers.
+    config, result = _pull(_step(repo), LEFTOVER_PATCH, patch_before_adoption=LEFTOVER_PATCH)
     view = config["views"][0]
     assert view["config"]["title"] == "Foreign aid given for climate"
     assert view["indicators"]["y"][0]["display"]["name"] == "Non-climate-related"
@@ -343,7 +343,7 @@ def test_leftover_inside_an_object_keeps_its_admin_only_keys(repo):
     patch = {
         "map": {"colorScale": {"baseColorScheme": "Reds", "binningStrategy": "manual"}, "columnSlug": "1", "time": 2020}
     }
-    config, result = _pull(_step(repo), patch, edited_after_adoption=False)
+    config, result = _pull(_step(repo), patch, patch_before_adoption=patch)
     map_config = config["views"][0]["config"]["map"]
     assert map_config["colorScale"]["baseColorScheme"] == "YlGn"
     assert map_config["colorScale"]["binningStrategy"] == "manual"
@@ -355,16 +355,39 @@ def test_leftover_inside_an_object_keeps_its_admin_only_keys(repo):
 
 
 def test_admin_values_edited_after_the_move_are_pulled(repo):
-    config, result = _pull(_step(repo), LEFTOVER_PATCH, edited_after_adoption=True)
+    before_move = {"title": "Older admin title", "dimensions": [{"property": "y", "variableId": 1}]}
+    config, result = _pull(_step(repo), LEFTOVER_PATCH, patch_before_adoption=before_move)
     assert config["views"][0]["config"]["title"] == "Old admin title"
     assert result.leftovers == []
     assert result.pulled == ["title", "hideTimeline", "dimensions"]
 
 
-@pytest.mark.parametrize("edited_after_adoption, pull_leftovers", [(None, False), (False, True)])
-def test_leftovers_are_pulled_when_unknown_or_asked_for(repo, edited_after_adoption, pull_leftovers):
+def test_a_save_after_the_move_only_makes_the_values_it_changed_edits(repo):
+    # Someone changed the note after the move. Their save also carries the old title along, which is
+    # still a leftover however recent the save, and whoever made it.
+    before_move = {"title": "Old admin title", "note": "Note from before the move."}
+    patch = {"title": "Old admin title", "note": "Note edited after the move."}
+    config, result = _pull(_step(repo), patch, patch_before_adoption=before_move)
+    assert config["views"][0]["config"]["title"] == "Foreign aid given for climate"
+    assert config["views"][0]["config"]["note"] == "Note edited after the move."
+    assert result.leftovers == ["title"]
+    assert result.pulled == ["note"]
+
+
+def test_a_leaf_edited_after_the_move_is_pulled_next_to_a_leftover_one(repo):
+    before_move = {"map": {"colorScale": {"baseColorScheme": "Reds"}, "time": 2010}}
+    patch = {"map": {"colorScale": {"baseColorScheme": "Reds"}, "time": 2020}}
+    config, result = _pull(_step(repo), patch, patch_before_adoption=before_move)
+    map_config = config["views"][0]["config"]["map"]
+    assert map_config["colorScale"]["baseColorScheme"] == "YlGn"
+    assert map_config["time"] == 2020
+    assert result.leftovers == ["map.colorScale.baseColorScheme"]
+
+
+@pytest.mark.parametrize("patch_before_adoption, pull_leftovers", [(None, False), (LEFTOVER_PATCH, True)])
+def test_leftovers_are_pulled_when_unknown_or_asked_for(repo, patch_before_adoption, pull_leftovers):
     _, result = _pull(
-        _step(repo), LEFTOVER_PATCH, edited_after_adoption=edited_after_adoption, pull_leftovers=pull_leftovers
+        _step(repo), LEFTOVER_PATCH, patch_before_adoption=patch_before_adoption, pull_leftovers=pull_leftovers
     )
     assert result.leftovers == []
     assert result.overrides_etl == ["title", "dimensions"]

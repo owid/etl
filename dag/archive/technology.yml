@@ -8,3 +8,12 @@ steps:
   # archived; last active in f3bf5d031d45 on 2026-03-17
   data://grapher/technology/2024-05-30/mobile_money:
     - data://garden/technology/2024-05-30/mobile_money
+  # archived; last active in 6e131d155544 on 2026-11-30
+  data://grapher/technology/2026-02-01/top500_supercomputers:
+    - data://garden/technology/2026-02-01/top500_supercomputers
+  # archived; last active in 6e131d155544 on 2026-11-30
+  data://meadow/technology/2026-02-01/top500_supercomputers:
+    - snapshot://technology/2026-02-01/top500_supercomputers.csv
+  # archived; last active in 6e131d155544 on 2026-11-30
+  data://garden/technology/2026-02-01/top500_supercomputers:
+    - data://meadow/technology/2026-02-01/top500_supercomputers

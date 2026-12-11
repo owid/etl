@@ -1,0 +1,39 @@
+chart_config_id: 0191b6c7-4083-7b45-a317-558d615e3ea3
+grapher_schema: "012"
+slug: hdi-vs-augmented-hdi
+topic_tags:
+  - "Human Development Index (HDI)"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      title: "Human Development Index vs. Augmented Human Development Index"
+      xAxis:
+        max: 1
+        min: 0
+      yAxis:
+        max: 1
+        min: 0
+        facetDomain: "independent"
+        canChangeScaleType: true
+      minTime: "latest"
+      subtitle: "The Human Development Index (HDI) is a summary measure of key dimensions of human development: a long and healthy life, a good education, and a decent standard of living. The Augmented Human Development Index (AHDI) includes a fourth dimension related to civil and political freedom."
+      originUrl: "/human-development-index"
+      chartTypes:
+        - "ScatterPlot"
+      comparisonLines:
+        - yEquals: "x"
+      hideRelativeToggle: false
+      matchingEntitiesOnly: true
+    indicators:
+      y:
+        - catalogPath: "undp_hdr/undp_hdr_sex#hdi__sex_total"
+          display:
+            name: "Human Development Index"
+            unit: ""
+      x:
+        catalogPath: "augmented_hdi/augmented_hdi#ahdi"
+        display:
+          unit: ""
+      size: "population/historical#population_historical"
+      color: "regions/regions#owid_region"

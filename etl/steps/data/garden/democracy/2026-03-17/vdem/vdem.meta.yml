@@ -33,6 +33,7 @@ definitions:
       - SlopeChart
       - DiscreteBar
       - Marimekko
+      - Dumbbell
     # 0-1 (10 bins), YlGnBu
     gconfig_a1: &gconfig_a1
       <<: *gconfig_base
@@ -70,31 +71,29 @@ definitions:
           baseColorScheme: Blues
           <<: *map_colorscale_1
 
-    # 0-1 (binary), RdYlBu
+    # No/Yes categories
     gconfig_b1: &gconfig_b1
-      <<: *gconfig_base
-      selectedFacetStrategy: entity
+      hasMapTab: true
+      tab: map
+      chartTypes:
+        - Swimlane
       colorScale: &color_b1
-        binningStrategy: manual
-        customNumericColorsActive: true
-        customNumericColors:
-          - "#ef8a62"
-          - "#2c7bb6"
-        customNumericLabels:
-          - "No"
-          - "Yes"
-        customNumericValues:
-          - 0
-          - 0
-          - 1
+        customCategoryColors:
+          "No": "#ef8a62"
+          "Yes": "#2c7bb6"
       map:
         colorScale: *color_b1
-        tooltipUseCustomLabels: true
 
     # -4 to 4, RdBu
     gconfig_c1: &gconfig_c1
       hasMapTab: true
       tab: map
+      # Scores centered on zero: no Marimekko, which can't draw negative values.
+      chartTypes:
+        - LineChart
+        - SlopeChart
+        - DiscreteBar
+        - Dumbbell
       yAxis:
         max: 4
         min: -4
@@ -148,21 +147,39 @@ definitions:
         tooltipUseCustomLabels: true
   aux:
     description_processing_row: |-
-      While RoW covers the years since 1900, we use V-Dem's historical data from 1789 to 1899 to expand the classification's coverage back in time.
+      While RoW covers the years since 1900, we use V-Dem’s historical data from 1789 to 1899 to expand the classification’s coverage back in time.
 
       {definitions.aux.description_imputes}
+    description_processing_row_no_legislative_elections: |-
+      We classify a country as a closed autocracy in any year in which it had no regularly scheduled legislative elections on course (V-Dem’s `v2xlg_elecreg` indicator), for example because the country had no elected legislature, the legislature was suspended, or elections were postponed. In those years, citizens could not choose the legislature through multi-party elections, which the classification requires of electoral autocracies. This follows Lührmann et al.’s definition, but V-Dem’s own Regimes of the World (RoW) data codes some of these years as electoral autocracies, so our classification differs from V-Dem’s in those years.
     description_processing_corruption: |-
       ### Region aggregates
-      The default regional aggregates have been estimated by averaging the country values. These are only estimated since 1900 and when data for most countries and populations is available (i.e. 70% for most continents). We have used the list of countries in 1900 as a reference.
+      The default regional aggregates are averages of the country values. They are only estimated since 1900. We only estimate an average for a region and year when at least two-thirds of the region’s countries in the data that year have a value for the indicator, and at least five do.
 
-      In addition, regional aggregates with names like "Region (population-weighted)" have been estimated by averaging the country values weighted by population. The population values are from the UN WPP 2024 revision dataset. These are only estimated when 70% of people in region have data for the given year.
+      In addition, regional aggregates with names like “Region (population-weighted)” are averages of the country values weighted by population, counting only the countries with data. We use Our World in Data’s population data, which combines several sources ([learn more](https://ourworldindata.org/population-sources)). These averages are only estimated when the countries with data are home to at least two-thirds of the region’s population in that year.
+      Population estimates from 2024 onward are projections released by the UN.
     description_imputes: |-
       ### Data imputation
-      We expand the years covered by V-Dem further: To expand the time coverage of today's countries and include more of the period when they were still non-sovereign territories, we identified the historical entity they were a part of and used that regime's data whenever available
+      We expand the years covered by V-Dem further: To expand the time coverage of today’s countries and include more of the period when they were still non-sovereign territories, we identified the historical entity they were a part of and used that regime’s data whenever available
 
-      For example, V-Dem only provides regime data since Bangladesh's independence in 1971. There is, however, regime data for Pakistan and the colony of India, both of which the current territory of Bangladesh was a part. We, therefore, use the regime data of Pakistan for Bangladesh from 1947 to 1970, and the regime data of India from 1789 to 1946. We did so for all countries with a past or current population of more than one million.
+      For example, V-Dem only provides regime data since Bangladesh’s independence in 1971. There is, however, regime data for Pakistan and the colony of India, both of which the current territory of Bangladesh was a part. We, therefore, use the regime data of Pakistan for Bangladesh from 1947 to 1970, and the regime data of India from 1789 to 1946. We did so for all countries with a past or current population of more than 1 million.
 
-      For more details on the imputation methodology and which countries are affected, refer to [this file](https://github.com/owid/etl/blob/master/etl/steps/data/garden/democracy/2025-03-17/vdem/vdem.countries_impute.yml).
+      For more details on the imputation methodology and which countries are affected, refer to [this file](https://github.com/owid/etl/blob/master/etl/steps/data/garden/democracy/2026-03-17/vdem/vdem.countries_impute.yml).
+    description_conservative: |-
+      Wherever the record is unclear, we read it the conservative way: an unrecorded gender as a man, an unrecorded political regime as non-democratic, and an unrecorded way of filling the office as not elected. Unclear genders sit almost entirely in the 19th century, where V-Dem either names the officeholder but leaves the gender field empty, or faced a collective body or a succession of short-lived officeholders it could not code. Every country-year therefore comes out as either yes or no, and these indicators can only understate how many countries had a woman leader.
+    description_gender_corrections: |-
+      We correct V-Dem’s data where it codes a woman as a man:
+
+      - Heads of state: Moldova in 2020 (Maia Sandu), Mongolia in 1953 (Sükhbaataryn Yanjmaa), and Switzerland in 2024 (Viola Amherd). V-Dem names the first two women itself, and codes the gender of the Swiss president in every other year.
+      - Heads of government: Latvia in 2014–2015 (Laimdota Straujuma), whom V-Dem names itself, and the Philippines in 1986, where V-Dem keeps the outgoing prime minister for the whole year although Corazon Aquino held both offices from March.
+      - Collective heads of state with women members and no single member holding the most power, which V-Dem’s coding rules count as a woman: the Presidency of Bosnia and Herzegovina in 2022–2025, China in 1968–1971 and 1976–1977, and Sudan’s Sovereignty Council in 2019–2020.
+
+      We also correct one case where V-Dem codes a man as a woman: the head of state of Côte d’Ivoire in 1932, Dieudonné Reste, the colonial governor.
+    description_only_current: |-
+      This indicator is only estimated for countries that V-Dem lists in the most recent year of the data.
+    description_no_imputes: |-
+      ### Data imputation
+      Unlike most indicators in this dataset, this one is not extended back in time with the data of the historical entity a country was part of. Who led a country is a fact about that country rather than about the power that ruled its territory earlier, so the years before a country appears in V-Dem’s data are left empty.
     estimate: |-
       << "central" if estimate == 'best' else estimate >>
     estimate_title: |-
@@ -170,7 +187,71 @@ definitions:
     key_regions: &key_regions |-
       V-Dem covers many more countries since 1900, which affects regional averages.
     key_regions_agg: &key_regions_agg |-
-      We provide two kinds of regional averages: **country averages** and **population-weighted averages**. Country averages weigh each country equally and give a sense of how the typical country is doing. Population-weighted averages weigh countries with larger populations more and therefore better reflect the average person's experience.
+      We provide two kinds of regional averages: **country averages** and **population-weighted averages**. Country averages weigh each country equally and give a sense of how the typical country is doing. Population-weighted averages weigh countries with larger populations more and therefore better reflect the average person’s experience. These population-weighted averages use our [long-term population estimates](https://ourworldindata.org/population-sources). From 2024 onward, these population estimates are projections released by the UN.
+  # "What you should know" of the women political leaders indicators.
+  women_leaders:
+    # Colors of the old charts: purple for women, beige for men.
+    color_man: &color_man "#e2b99c"
+    color_woman: &color_woman "#863d8c"
+    color_any_woman: &color_any_woman "#b13507"
+    color_democratically_elected_woman: &color_democratically_elected_woman "#4c6a9c"
+    # Whether a woman held the office on December 31: a map, plus a strip per country showing each year. The timeline (Swimlane) takes its colors from the chart's own colorScale, not the map's.
+    grapher_config_december_31: &grapher_config_december_31
+      hasMapTab: true
+      tab: map
+      chartTypes:
+        - Swimlane
+      colorScale: &colors_gender
+        baseColorScheme: BinaryMapPaletteE
+        colorSchemeInvert: true
+        customCategoryColors:
+          Man: *color_man
+          Woman: *color_woman
+      map:
+        colorScale: *colors_gender
+    # Whether a woman has ever held the office: a map, plus a strip per country showing each year.
+    grapher_config_ever: &grapher_config_ever
+      hasMapTab: true
+      tab: map
+      chartTypes:
+        - Swimlane
+      colorScale: &colors_yes_no
+        customCategoryColors:
+          "No": *color_man
+          "Yes": *color_woman
+      map:
+        colorScale: *colors_yes_no
+    key_offices: &key_offices |-
+      The head of government is the chief officer of the executive branch of their country, often the prime minister (such as Germany’s Angela Merkel). The head of state is the chief public representative of their country, often the president (such as Mexico’s Claudia Sheinbaum) or a constitutional monarch. In many countries, they are the same person.
+    key_chief_executive_equal_power: &key_chief_executive_equal_power |-
+      When the head of state and head of government hold equal power, the head of government is considered the chief executive.
+    key_chief_executive_proxy: &key_chief_executive_proxy |-
+      The appointment and dismissal of cabinet ministers can be an imperfect proxy for who is the most powerful political leader overall. For example, the head of state might have little power over the cabinet, but lots of influence over foreign policy or the passing of laws.
+    key_december_31: &key_december_31 |-
+      Because the gender is recorded on December 31 of each year, this data misses women who served only part of the year and left before then.
+    key_part_of_year: &key_part_of_year |-
+      This data includes most women who served only part of the year. V-Dem doesn’t include leaders who were in office for less than 100 days.
+    description_key_hoe_december_31: &description_key_hoe_december_31
+      - *key_offices
+      - *key_chief_executive_equal_power
+      - *key_chief_executive_proxy
+      - *key_december_31
+    description_key_hoe_ever: &description_key_hoe_ever
+      - *key_offices
+      - *key_chief_executive_equal_power
+      - *key_chief_executive_proxy
+      - *key_part_of_year
+      - When V-Dem didn’t record the gender of a chief executive, we counted them as a man.
+    description_key_hog_december_31: &description_key_hog_december_31
+      - *key_december_31
+    description_key_hog_ever: &description_key_hog_ever
+      - *key_part_of_year
+      - When V-Dem didn’t record the gender of a head of government, we counted them as a man.
+    description_key_hos_december_31: &description_key_hos_december_31
+      - *key_december_31
+    description_key_hos_ever: &description_key_hos_ever
+      - *key_part_of_year
+      - When V-Dem didn’t record the gender of a head of state, we counted them as a man.
   common:
     presentation:
       topic_tags:
@@ -181,6 +262,9 @@ definitions:
 dataset:
   title: V-Dem Country-Year (Full + Others)
   update_period_days: 365
+  owners:
+    - Pablo Arriagada
+    - Bastian Herre
 
 tables:
   ##################################################################################################
@@ -221,9 +305,10 @@ tables:
         numDecimalPlaces: 0
       description_processing: &processing_regions |-
         ### Region aggregates
-        The default regional aggregates (including values for the World) have been estimated by averaging the country values. These are only estimated when data for most countries and populations is available (i.e. 70% for most continents). We have used the list of countries in 1900 as a reference.
+        The default regional aggregates (including values for the World) are averages of the country values. We only estimate an average for a region and year when at least two-thirds of the region’s countries in the data that year have a value for the indicator, and at least five do. V-Dem covers few colonies before 1900, so we also require at least a third of the region’s countries in the 1900 data to be in the data that year. Otherwise, an average could rest on the few independent states of the time.
 
-        In addition, regional aggregates with names like "Region (population-weighted)" (including values for World) have been estimated by averaging the country values weighted by population. The population values are from the UN WPP 2024 revision dataset. These are only estimated when 70% of people in region have data for the given year.
+        In addition, regional aggregates with names like “Region (population-weighted)” (including values for World) are averages of the country values weighted by population, counting only the countries with data. We use Our World in Data’s population data, which combines several sources ([learn more](https://ourworldindata.org/population-sources)). These averages are only estimated when the countries with data are home to at least two-thirds of the region’s population in that year.
+        Population estimates from 2024 onward are projections released by the UN.
 
         {definitions.aux.description_imputes}
       description_key:
@@ -281,7 +366,7 @@ tables:
       suffr_vdem:
         title: "Share of population with suffrage"
         description_short: |-
-          Share of adult citizens which have the legal right to vote in national elections.
+          Share of adult citizens who have the legal right to vote in national elections.
         description_from_producer: |-
           Question: What share of adult citizens as defined by statute has the legal right to vote in national elections?
 
@@ -333,16 +418,26 @@ tables:
           - Measures the percentage of registered voters who cast a ballot in national elections, based on official results.
           - Reported as a continuous percentage; higher values indicate greater voter participation.
           - Data sourced from IPU, IFES, IDEA, and various electoral databases.
-          - *key_regions
-          - *key_regions_agg
+          - &key_no_regions_turnout We don’t estimate regional or World averages for turnout. It only has values in years with a national election, so an average would rest on whichever few countries voted that year.
+        description_processing: &processing_no_regions_turnout |-
+          {definitions.aux.description_imputes}
         description_from_producer: |-
           Question: In this national election, what percentage (%) of all registered voters cast a vote according to official results?
 
           V-Dem indicator name: `v2eltrnout`
         unit: "%"
         presentation:
-          <<: *ppt_uni_w_regions
           title_public: Voter turnout of registered voters
+          grapher_config: &grapher_config_turnout
+            selectedEntityNames:
+              - "United States"
+              - "United Kingdom"
+              - "France"
+              - "Germany"
+              - "Japan"
+              - "India"
+              - "Brazil"
+              - "South Africa"
         display:
           numDecimalPlaces: 2
 
@@ -350,14 +445,17 @@ tables:
         title: "Voter turnout of voting-age population"
         description_short: |-
           Denotes the voter turnout as a share of the voting age population in the national election according to official results.
+        description_key:
+          - *key_no_regions_turnout
+        description_processing: *processing_no_regions_turnout
         description_from_producer: |-
           Question: In this national election, what percentage (%) of all registered voters cast a vote according to official results?
 
           V-Dem indicator name: `v2elvaptrn`
         unit: "%"
         presentation:
-          <<: *ppt_uni_w_regions
           title_public: Voter turnout of voting-age population
+          grapher_config: *grapher_config_turnout
         display:
           numDecimalPlaces: 2
 
@@ -421,7 +519,7 @@ tables:
       goveffective_vdem_wbgi:
         title: Government effectiveness
         description_short: |-
-          Denotes perceptions of the quality of public services, the civil service, and policy formulation and implementation (positive values mean higher effectiveness) based on the data from the World Governance Indicators.
+          Denotes perceptions of the quality of public services, the civil service, and policy formulation and implementation (positive values mean higher effectiveness) based on the data from the Worldwide Governance Indicators.
 
         description_from_producer: |-
           "Government Effectiveness" combines into a single grouping responses on the quality of public service provision, the quality of the bureaucracy, the competence of civil servants, the independence of the civil service from political pressures, and the credibility of the government's commitment to policies. The main focus of this index is on "inputs" required for the government to be able to produce and implement good policies and deliver public goods.
@@ -432,18 +530,11 @@ tables:
           numDecimalPlaces: 2
 
       # NEW
-      num_years_in_electdem: # electdem_exp_row_owid
-        title: Experience with electoral democracy
-        description_short: |-
-          Number of total years in electoral democracy. It sums all periods of electoral democracy.
-        description_key: &description_key_num_electdem
-          - In electoral democracies, citizens have the right to participate in meaningful, free and fair, and multi-party elections.
-        unit: years
-
       num_years_in_electdem_consecutive: # electdem_age_row_owid
         title: Age of electoral democracy
         description_short: Number of consecutive years in electoral democracy.
-        description_key: *description_key_num_electdem
+        description_key: &description_key_num_electdem
+          - In electoral democracies, citizens have the right to participate in meaningful, free and fair, and multi-party elections.
         unit: years
         short_unit: years
         presentation:
@@ -457,22 +548,15 @@ tables:
 
       num_years_in_electdem_consecutive_cat: # electdem_age_group_row_owid
         title: Electoral democracy age group
-        description_short: Category of electoral democracies based on the country's age of electoral democracy.
+        description_short: Category of electoral democracies based on the country’s age of electoral democracy.
         description_key: *description_key_num_electdem
         unit: ""
-
-      num_years_in_libdem: # libdem_exp_row_owid
-        title: Experience with liberal democracy
-        description_short: |-
-          Number of total years in liberal democracy. It sums all periods of liberal democracy.
-        description_key: &description_key_num_libdem
-          - In liberal democracies, citizens have further individual and minority rights, are equal before the law, and the actions of the executive are constrained by the legislative and the courts.
-        unit: years
 
       num_years_in_libdem_consecutive: # libdem_age_row_owid
         title: Age of liberal democracy
         description_short: Number of consecutive years in electoral democracy.
-        description_key: *description_key_num_libdem
+        description_key: &description_key_num_libdem
+          - In liberal democracies, citizens have further individual and minority rights, are equal before the law, and the actions of the executive are constrained by the legislature and the courts.
         unit: years
         short_unit: years
         presentation:
@@ -480,13 +564,13 @@ tables:
             <<: *gconfig_d1
             chartTypes: []
             title: Age of liberal democracy
-            subtitle: "{definitions.grapher_configs.subtitle_luhrmann_2}. Liberal democracies are political systems that hold meaningful, free and fair, and multi-party elections, and their citizens have further individual rights, are equal before the law, and the legislative and the courts constrain the executive."
+            subtitle: "{definitions.grapher_configs.subtitle_luhrmann_2}. Liberal democracies are political systems that hold meaningful, free and fair, and multi-party elections, and their citizens have further individual rights, are equal before the law, and the legislature and the courts constrain the executive."
         display:
           numDecimalPlaces: 0
 
       num_years_in_libdem_consecutive_cat: # libdem_age_group_row_owid
         title: Liberal democracy age group
-        description_short: Category of liberal democracies based on the country's age of liberal democracy.
+        description_short: Category of liberal democracies based on the country’s age of liberal democracy.
         description_processing: |-
           Different categories for different number of consecutive years in liberal democracy.
 
@@ -498,57 +582,121 @@ tables:
       v2exfemhos: # wom_hos_vdem_owid
         title: Woman head of state
         description_short: |-
-          Denotes whether the head of state in office is a woman at any time during the year.
+          Denotes whether the head of state is a woman. V-Dem records the gender on the dates a leader takes office and on December 31.
         description_from_producer: |-
           If the head of state is a collective body, provide the gender of the person executing the most effective power over this body, or, if no such person exists, answer if any persons in the body are female.
 
           Indicator name: `v2exfemhos`
+        description_processing: |-
+          {definitions.aux.description_gender_corrections}
+
+          {definitions.aux.description_no_imputes}
         unit: ""
 
       wom_hos_vdem: # (corrected)
         title: Woman head of state (31st December)
         description_short: |-
           Denotes whether the head of state in office on December 31 is a woman.
+        description_key: *description_key_hos_december_31
+        presentation:
+          grapher_config:
+            <<: *grapher_config_december_31
+            title: Gender of the head of state
+            subtitle: The head of state is the chief public representative of their country, often the president or a constitutional monarch.
+            note: Recorded on December 31 of each year.
         description_from_producer: |-
           If the head of state is a collective body, provide the gender of the person executing the most effective power over this body, or, if no such person exists, answer if any persons in the body are female.
 
           Indicator name: `v2exfemhos`
         description_processing: |-
-          Equivalent to V-Dem's `v2exfemhos` indicator, but it is modified to reflect the gender of the head of state by the end of the year, December 31. V-Dem, instead, seems to refer to other points during the year.
+          Equivalent to V-Dem’s `v2exfemhos` indicator, but it is modified to reflect the gender of the head of state by the end of the year, December 31. V-Dem’s indicator also records the gender on the dates a leader takes office, so it counts a woman who took office during the year even if she no longer held it on December 31.
 
           Affected by change are:
 
           - Ali Ben Bongo Ondimba:
-            - 2009-2022 Gabon
+            - 2009–2022 Gabon
           - Chulalongkorn (Rama V):
-            - 1873-1909 Kingdom of Siam	(Thailand)
+            - 1873–1909 Kingdom of Siam (Thailand)
           - Dieudonné François Joseph Marie Reste:
-            - 1923-1925 Tchad [part of French Equatorial Africa]
-            - 1929-1930 French Dahomey [colony within French West Africa]
-            - 1932-1934 Ivory Coast [part of French West Africa]
-            - 1936-1938 Middle Congo as part of the French Equatorial Africa
+            - 1923–1925 Tchad [part of French Equatorial Africa]
+            - 1929–1930 French Dahomey [colony within French West Africa]
+            - 1932–1934 Ivory Coast [part of French West Africa]
+            - 1936–1938 Middle Congo as part of the French Equatorial Africa
           - Letsie III:
-            - 1990-1994, 1996-2024 Lesotho
-          - Miguel I "o Rei Absoluto":
-            - 1828-1833 Portugal
+            - 1990–1994, 1996–2024 Lesotho
+          - Miguel I “o Rei Absoluto”:
+            - 1828–1833 Portugal
           - Moshoeshoe II:
-            - 1960-1965 British Protectorate of Basutoland (Lesotho)
-            - 1966-1989, 1995 Lesotho
+            - 1960–1965 British Protectorate of Basutoland (Lesotho)
+            - 1966–1989, 1995 Lesotho
           - Prince Zaifeng:
-            - 1908-1911 China
+            - 1908–1911 China
           - Rajkeswur Purryag:
-            - 2012-2014 Mauritius
+            - 2012–2014 Mauritius
           - Shimon Peres:
-            - 2007-2013 Israel
+            - 2007–2013 Israel
 
-          {definitions.aux.description_imputes}
+          {definitions.aux.description_gender_corrections}
+
+          {definitions.aux.description_no_imputes}
+        unit: ""
+
+      # Had female HOS ever
+      wom_hos_ever:
+        title: Country had a woman head of state at least once
+        description_short: |-
+          Denotes whether a country ever had a woman head of state.
+        description_key: *description_key_hos_ever
+        presentation:
+          grapher_config:
+            <<: *grapher_config_ever
+            title: Country has ever had a woman as head of state
+            subtitle: Denotes whether a country had a woman head of state at least once since 1789. The head of state is the chief public representative of their country, often the president or a constitutional monarch.
+        description_processing: |-
+          We derive this indicator as follows:
+
+          1) Take the gender of the head of state in a given year from V-Dem’s `v2exfemhos` indicator. V-Dem records the gender on the dates a leader takes office and on December 31, and leaves out leaders who held the office for less than 100 days in total. A woman therefore counts from the year she took office, even if she left before the end of that year.
+          2) Once 1) evaluates to “female”, we assign the value “Yes” to the indicator for the given year and all following years.
+
+          {definitions.aux.description_conservative}
+
+          {definitions.aux.description_only_current}
+
+          {definitions.aux.description_gender_corrections}
+
+          {definitions.aux.description_no_imputes}
+        unit: ""
+
+      # Had female democratically elected HOS ever
+      wom_hos_ever_dem:
+        title: Country had a woman head of state democratically elected at least once
+        description_short: |-
+          Denotes whether a country ever had a democratically elected woman head of state.
+        description_key: *description_key_hos_ever
+        description_processing: |-
+          We derive this indicator as follows:
+
+          1) Take the gender of the head of state in a given year from V-Dem’s `v2exfemhos` indicator, which V-Dem records on the dates a leader takes office and on December 31, leaving out leaders who held the office for less than 100 days in total.
+          2) If 1) evaluates to “female”, the office was filled through multi-party elections, and the country was an electoral or liberal democracy, we assign the value “Yes” to the indicator for the given year and all following years.
+
+          Both conditions in 2) are required, and for the head of state both do work. Asking only whether the country was a democracy would count hereditary monarchs, since many democracies have an unelected head of state. Asking only whether the office was filled through multi-party elections would count monarchs of countries that had an elected legislature alongside a hereditary throne. The election condition alone rules out 314 country-years across nine countries — the monarchs and governors-general of Australia, Barbados, Canada, Denmark, Luxembourg, the Netherlands, New Zealand, the Philippines, and the United Kingdom.
+
+          To assess whether the office was filled through multi-party elections, we use V-Dem’s `v2elmulpar_osp` together with `v2expathhs` and `v2expathhg`, following the approach by Lührmann et al. for their Regimes of the World data. To assess whether the country was a democracy, we use our political regime classification, which is also based on their work.
+
+          {definitions.aux.description_conservative}
+
+          {definitions.aux.description_only_current}
+
+          {definitions.aux.description_gender_corrections}
+
+          {definitions.aux.description_no_imputes}
         unit: ""
 
       ## 3.4.3.16 HOG female
       v2exfemhog:
         title: Woman head of government
         description_short: |-
-          Denotes whether the head of government in office is a woman at any time during the year.
+          Denotes whether the head of government is a woman. V-Dem records the gender on the dates a leader takes office and on December 31.
         description_from_producer: |-
           Question: What is the gender of the head of government?
 
@@ -559,12 +707,23 @@ tables:
           1: Female
 
           Indicator name: `v2exfemhog`
+        description_processing: |-
+          {definitions.aux.description_gender_corrections}
+
+          {definitions.aux.description_no_imputes}
         unit: ""
 
       wom_hog_vdem: # (corrected)
         title: Woman head of government  (31st December)
         description_short: |-
           Denotes whether the head of government in office on December 31 is a woman.
+        description_key: *description_key_hog_december_31
+        presentation:
+          grapher_config:
+            <<: *grapher_config_december_31
+            title: Gender of the head of government
+            subtitle: The head of government is the chief officer of the executive branch of their country, often the prime minister.
+            note: Recorded on December 31 of each year.
         description_from_producer: |-
           Question: What is the gender of the head of government?
 
@@ -576,24 +735,78 @@ tables:
 
           Indicator name: `v2exfemhog`
         description_processing: |-
-          Equivalent to V-Dem's `v2exfemhog` indicator, but it is modified to reflect the gender of the head of government by the end of the year, December 31. V-Dem, instead, seems to refer to other points during the year.
+          Equivalent to V-Dem’s `v2exfemhog` indicator, but it is modified to reflect the gender of the head of government by the end of the year, December 31. V-Dem’s indicator also records the gender on the dates a leader takes office, so it counts a woman who took office during the year even if she no longer held it on December 31.
 
           Affected by change are:
 
-          Diango Cissoko: 2012 Mali
-          Ion Chicu: 2019-2020 Moldova
-          Joseph Jacques Jean Chrétien: 1993-2002 Canada
-          KåreIsaachsen Willoch: 1981-1985 Norway
-          YuriiIvanovych Yekhanurov: 2005 Ukraine
+          - Diango Cissoko: 2012 Mali
+          - Ion Chicu: 2019–2020 Moldova
+          - Joseph Jacques Jean Chrétien: 1993–2002 Canada
+          - Kåre Isaachsen Willoch: 1981–1985 Norway
+          - Yurii Ivanovych Yekhanurov: 2005 Ukraine
 
-          {definitions.aux.description_imputes}
+          {definitions.aux.description_gender_corrections}
+
+          {definitions.aux.description_no_imputes}
+        unit: ""
+
+      # Had female HOG ever
+      wom_hog_ever:
+        title: Country had a woman head of government at least once
+        description_short: |-
+          Denotes whether a country ever had a woman head of government.
+        description_key: *description_key_hog_ever
+        presentation:
+          grapher_config:
+            <<: *grapher_config_ever
+            title: Country has ever had a woman as head of government
+            subtitle: Denotes whether a country had a woman head of government at least once since 1789. The head of government is the chief officer of the executive branch of their country, often the prime minister.
+        description_processing: |-
+          We derive this indicator as follows:
+
+          1) Take the gender of the head of government in a given year from V-Dem’s `v2exfemhog` indicator. V-Dem records the gender on the dates a leader takes office and on December 31, and leaves out leaders who held the office for less than 100 days in total. A woman therefore counts from the year she took office, even if she left before the end of that year.
+          2) Where the head of state was also the head of government, given by V-Dem’s `v2exhoshog` indicator, we use the gender of the head of state instead. V-Dem only fills its head-of-government columns when the two offices are held by different people, so without this step the gender of the head of government would be unknown for more than half of all observations. Where V-Dem fills both, the two never disagree.
+          3) Once 1) or 2) evaluates to “female”, we assign the value “Yes” to the indicator for the given year and all following years.
+
+          {definitions.aux.description_conservative}
+
+          {definitions.aux.description_only_current}
+
+          {definitions.aux.description_gender_corrections}
+
+          {definitions.aux.description_no_imputes}
+        unit: ""
+
+      # Had female democratically elected HOG ever
+      wom_hog_ever_dem:
+        title: Country had a woman head of government democratically elected at least once
+        description_short: |-
+          Denotes whether a country ever had a democratically elected woman head of government.
+        description_key: *description_key_hog_ever
+        description_processing: |-
+          We derive this indicator as follows:
+
+          1) Take the gender of the head of government in a given year from V-Dem’s `v2exfemhog` indicator, which V-Dem records on the dates a leader takes office and on December 31, leaving out leaders who held the office for less than 100 days in total. Where the head of state was also the head of government, given by V-Dem’s `v2exhoshog` indicator, we use the gender of the head of state instead.
+          2) If 1) evaluates to “female”, the office was filled through multi-party elections, and the country was an electoral or liberal democracy, we assign the value “Yes” to the indicator for the given year and all following years.
+
+          Both conditions in 2) are required by the definition, but the election condition rarely binds for the head of government: it rules out three country-years, all in the Philippines, and changes no country’s answer. A head of government in a democracy has in practice always come through an elected legislature or a direct election, so this indicator is almost entirely settled by the regime classification. The condition does bite for the head of state, where it rules out monarchs and governors-general.
+
+          To assess whether the office was filled through multi-party elections, we use V-Dem’s `v2elmulpar_osp` together with `v2expathhs` and `v2expathhg`, following the approach by Lührmann et al. for their Regimes of the World data. To assess whether the country was a democracy, we use our political regime classification, which is also based on their work.
+
+          {definitions.aux.description_conservative}
+
+          {definitions.aux.description_only_current}
+
+          {definitions.aux.description_gender_corrections}
+
+          {definitions.aux.description_no_imputes}
         unit: ""
 
       ## HOE female (custom)
-      v2exfemhoe:
+      femhoe_owid:
         title: Woman chief executive
         description_short: |-
-          The variable denotes whether the chief executive of government in office is a woman at any time during the year.
+          Denotes whether the chief executive is a woman. V-Dem records the gender on the dates a leader takes office and on December 31.
         description_processing: |-
           Assigns the value based on the gender of the most powerful chief: either Head of state or Head of government.
 
@@ -607,13 +820,22 @@ tables:
 
           We derive this indicator from V-Dem indicators: `v2exfemhos`, `v2exfemhog`, `v2ex_hosw`, and `v2ex_hogw`.
 
-          {definitions.aux.description_imputes}
+          {definitions.aux.description_gender_corrections}
+
+          {definitions.aux.description_no_imputes}
         unit: ""
 
       wom_hoe_vdem: # (corrected)
         title: Woman chief executive (31st December)
         description_short: |-
           The variable denotes whether the chief executive of government in office on December 31 is a woman.
+        description_key: *description_key_hoe_december_31
+        presentation:
+          grapher_config:
+            <<: *grapher_config_december_31
+            title: Gender of the chief executive
+            subtitle: '“Chief executive” is defined here as the head of state or the head of government, whoever has more power over the appointment and dismissal of cabinet ministers.'
+            note: Recorded on December 31 of each year.
         description_processing: |-
           Assigns the value based on the gender of the most powerful chief: either Head of state or Head of government.
 
@@ -627,7 +849,9 @@ tables:
 
           We derive this indicator from V-Dem indicators: `v2exfemhos`, `v2exfemhog`, `v2ex_hosw`, and `v2ex_hogw`.
 
-          {definitions.aux.description_imputes}
+          {definitions.aux.description_gender_corrections}
+
+          {definitions.aux.description_no_imputes}
         unit: ""
 
       # Had female HOE ever
@@ -635,11 +859,17 @@ tables:
         title: Country had a woman chief executive at least once
         description_short: |-
           Denotes whether a country ever had a woman chief executive.
+        description_key: *description_key_hoe_ever
+        presentation:
+          grapher_config:
+            <<: *grapher_config_ever
+            title: Country has ever had a woman as chief executive
+            subtitle: Denotes whether a country had a woman chief executive at least once since 1789. “Chief executive” is defined here as the head of state or the head of government, whoever has more power over the appointment and dismissal of cabinet ministers.
         description_processing: |-
           We derive this indicator as follows:
 
           1) Estimate the gender of the chief executive for a given year. We have used the gender of the most powerful chief: either Head of state or Head of government.
-          2) Once 1) evaluates to "female", we assign the value 1 to the indicator for the given year and all following years.
+          2) Once 1) evaluates to “female”, we assign the value “Yes” to the indicator for the given year and all following years.
 
           To get the gender of the chief executive for a given year, we have used the gender of the most powerful chief: either Head of state or Head of government.
 
@@ -653,9 +883,13 @@ tables:
 
           We derive this indicator from V-Dem indicators: `v2exfemhos`, `v2exfemhog`, `v2ex_hosw`, and `v2ex_hogw`.
 
-          This indicator is only estimated for countries that V-Dem lists in the most recent year of the data.
+          {definitions.aux.description_conservative}
 
-          {definitions.aux.description_imputes}
+          {definitions.aux.description_only_current}
+
+          {definitions.aux.description_gender_corrections}
+
+          {definitions.aux.description_no_imputes}
         unit: ""
 
       # Had female democratically elected HOE ever
@@ -663,11 +897,12 @@ tables:
         title: Country had a woman chief executive democratically elected at least once
         description_short: |-
           Denotes whether a country ever had a democratically elected woman chief executive.
+        description_key: *description_key_hoe_ever
         description_processing: |-
           We derive this indicator as follows:
 
           1) Estimate the gender of the chief executive for a given year. We have used the gender of the most powerful chief: either Head of state or Head of government.
-          2) If 1) evaluates to "female" and the country is an electoral or liberal democracy, we assign the value 1 to the indicator for the given year and all following years.
+          2) If 1) evaluates to “female”, the office was filled through multi-party elections, and the country was an electoral or liberal democracy, we assign the value “Yes” to the indicator for the given year and all following years.
 
           To get the gender of the chief executive for a given year, we have used the gender of the most powerful chief: either Head of state or Head of government.
 
@@ -681,14 +916,22 @@ tables:
 
           We derive this indicator from V-Dem indicators: `v2exfemhos`, `v2exfemhog`, `v2ex_hosw`, and `v2ex_hogw`.
 
-          In addition, we used our political regime classification (`regime_row_owid`), which is based on V-Dem's "Regimes of the World" measure, to identify the years in which the country was an electoral or a liberal democracy.
+          Both conditions in 2) are required by the definition, but the election condition rarely binds for the chief executive: it rules out three country-years, all in the Philippines, and changes no country’s answer. Where the chief executive is the head of state, the condition is the one that keeps out monarchs; where it is the head of government, a democracy has in practice always filled the office through elections.
 
-          {definitions.aux.description_imputes}
+          To assess whether the office was filled through multi-party elections, we use V-Dem’s `v2elmulpar_osp` together with `v2expathhs` and `v2expathhg`, following the approach by Lührmann et al. for their Regimes of the World data. To assess whether the country was a democracy, we use our political regime classification, which is also based on their work.
+
+          {definitions.aux.description_conservative}
+
+          {definitions.aux.description_only_current}
+
+          {definitions.aux.description_gender_corrections}
+
+          {definitions.aux.description_no_imputes}
         unit: ""
 
       wom_parl_vdem_cat: # wom_parl_gr_vdem_owid
         title: Women in parliament (category)
-        description_short: Categorisation of women's political representation in parliament.
+        description_short: Categorization of women’s political representation in parliament.
         unit: ""
 
       ## Other regime indicators
@@ -697,41 +940,46 @@ tables:
         description_short: |-
           Identifies the political regime of a country by distinguishing between closed autocracies, electoral autocracies, electoral democracies, and liberal democracies.
         unit: ""
-        description_key:
-          - The indicator uses the Regimes of the World classification by political scientists Anna Lührmann, Marcus Tannenberg and Staffan Lindberg.
-          - The classification distinguishes between closed autocracies (score 0), electoral autocracies (score 1), electoral democracies (score 2), and liberal democracies (score 3).
+        description_key: &regime_row_owid_key
+          - The indicator uses the Regimes of the World classification by political scientists Anna Lührmann, Marcus Tannenberg, and Staffan Lindberg.
+          - The classification distinguishes between closed autocracies, electoral autocracies, electoral democracies, and liberal democracies.
           - In _closed autocracies_, citizens do not have the right to either choose the chief executive of the government or the legislature through multi-party elections.
           - In _electoral autocracies_, citizens have the right to choose the chief executive and the legislature through multi-party elections; but they lack some freedoms, such as the freedoms of association or expression, that make the elections meaningful, free, and fair.
           - In _electoral democracies_, citizens have the right to participate in meaningful, free and fair, and multi-party elections.
           - In _liberal democracies_, citizens have further individual and minority rights, are equal before the law, and the actions of the executive are constrained by the legislature and the courts.
+        description_processing: |-
+          {definitions.aux.description_processing_row_no_legislative_elections}
+
+          {definitions.aux.description_processing_row}
 
         presentation:
           grapher_config:
             title: Democracy
             subtitle: "{definitions.grapher_configs.subtitle_luhrmann_2}."
+            chartTypes:
+              - Swimlane
             hasMapTab: true
             tab: map
-            yAxis:
-              max: 0
-              min: 0
-            selectedFacetStrategy: entity
             colorScale: &colorscale_regime
               baseColorScheme: RdYlBu
-              binningStrategy: manual
-              customNumericLabels:
-                - Closed autocracy
-                - Electoral autocracy
-                - Electoral democracy
-                - Liberal democracy
-              customNumericValues:
-                - 0
-                - 0
-                - 1
-                - 2
-                - 3
             map:
               colorScale: *colorscale_regime
-              tooltipUseCustomLabels: true
+        display:
+          numDecimalPlaces: 0
+
+      regime_row_owid_score:
+        title: Political regime (score)
+        description_short: |-
+          Identifies the political regime of a country by distinguishing between closed autocracies (0), electoral autocracies (1), electoral democracies (2), and liberal democracies (3).
+        unit: ""
+        description_key: *regime_row_owid_key
+        description_processing: |-
+          {definitions.aux.description_processing_row_no_legislative_elections}
+
+          {definitions.aux.description_processing_row}
+        presentation:
+          title_public: Political regime
+          title_variant: score
         display:
           numDecimalPlaces: 0
 
@@ -739,15 +987,18 @@ tables:
         title: Political regime (inc. ambiguous categories)
         unit: ""
         description_short: |-
-          Political regime of a country using the Regimes of the World classification by political scientists Anna Lührmann, Marcus Tannenberg and Staffan Lindberg, including ambiguous categories.
+          Political regime of a country using the Regimes of the World classification by political scientists Anna Lührmann, Marcus Tannenberg, and Staffan Lindberg, including ambiguous categories.
         description_key:
-          - It distinguishes between closed autocracies (score 0), electoral autocracies (score 3), electoral democracies (score 6), and liberal democracies (score 9) as the main types.
+          - It distinguishes between closed autocracies, electoral autocracies, electoral democracies, and liberal democracies as the main types.
           - In closed autocracies, citizens do not have the right to either choose the chief executive of the government or the legislature through multi-party elections.
           - In electoral autocracies, citizens have the right to choose the chief executive and the legislature through multi-party elections; but they lack some freedoms, such as the freedoms of association or expression, that make the elections meaningful, free, and fair.
           - In electoral democracies, citizens have the right to participate in meaningful, free and fair, and multi-party elections.
           - In liberal democracies, citizens have further individual and minority rights, are equal before the law, and the actions of the executive are constrained by the legislature and the courts.
-          - It further includes intermediate categories for closed autocracies that may be electoral autocracies (score 1), electoral autocracies that may be closed autocracies (score 2), electoral autocracies that may be electoral democracies (score 4), electoral democracies that may be electoral autocracies (score 5), electoral democracies that may be liberal democracies (score 7) and liberal democracies that may be electoral democracies (score 8).
-        description_processing: "{definitions.aux.description_processing_row}"
+          - It further includes intermediate categories for closed autocracies that may be electoral autocracies, electoral autocracies that may be closed autocracies, electoral autocracies that may be electoral democracies, electoral democracies that may be electoral autocracies, electoral democracies that may be liberal democracies, and liberal democracies that may be electoral democracies.
+        description_processing: |-
+          {definitions.aux.description_processing_row_no_legislative_elections}
+
+          {definitions.aux.description_processing_row}
         presentation:
           title_public: "Political regime"
           title_variant: "inc. ambiguous categories"
@@ -755,68 +1006,39 @@ tables:
           grapher_config:
             title: Democracy
             subtitle: "{definitions.grapher_configs.subtitle_luhrmann_2}. The intermediate categories indicate that the country may belong in the next-higher or next-lower group."
+            chartTypes:
+              - Swimlane
             hasMapTab: true
             tab: map
-            yAxis:
-              max: 9
-              min: 0
-            selectedFacetStrategy: entity
             colorScale: &colorscale_regime_amb
               baseColorScheme: RdYlBu
-              binningStrategy: manual
-              customNumericColors:
-                - "#d7191c"
-                - "#e74731"
-                - "#f88e52"
-                -
-                - "#f0cda5"
-                - "#d0dcc1"
-                -
-                - "#8dc1dc"
-                - "#5496c5"
-                - "#2c7bb6"
-              customNumericLabels:
-                - Closed autocracy
-                - ""
-                - "2"
-                - Electoral autocracy
-                - ""
-                - "5"
-                - Electoral democracy
-                - ""
-                - "8"
-                - Liberal democracy
-              customNumericValues:
-                - 0
-                - 0
-                - 1
-                - 2
-                - 3
-                - 4
-                - 5
-                - 6
-                - 7
-                - 8
-                - 9
-              customCategoryLabels:
-                No data: No data
-              customNumericColorsActive: true
+              customCategoryColors:
+                Closed autocracy: "#d7191c"
+                Closed autocracy, maybe electoral: "#e74731"
+                Electoral autocracy, maybe closed: "#f88e52"
+                Electoral autocracy, maybe democracy: "#f0cda5"
+                Electoral democracy, maybe autocracy: "#d0dcc1"
+                Electoral democracy, maybe liberal: "#8dc1dc"
+                Liberal democracy, maybe electoral: "#5496c5"
+                Liberal democracy: "#2c7bb6"
             map:
               colorScale: *colorscale_regime_amb
-              tooltipUseCustomLabels: true
         display:
           numDecimalPlaces: 0
 
       regime_redux_row_owid:
         title: Political regime (reduced)
         description_short: |-
-          Identifies the political regime of a country using the Regimes of the World classification by political scientists Anna Lührmann, Marcus Tannenberg and Staffan Lindberg.
+          Identifies the political regime of a country using the Regimes of the World classification by political scientists Anna Lührmann, Marcus Tannenberg, and Staffan Lindberg.
         description_key:
-          - It distinguishes between closed autocracies (score 0), electoral autocracies (score 1), and electoral democracies (score 2, including liberal democracies).
+          - It distinguishes between closed autocracies, electoral autocracies, and electoral democracies (including liberal democracies).
           - In closed autocracies, citizens do not have the right to either choose the chief executive of the government or the legislature through multi-party elections.
           - In electoral autocracies, citizens have the right to choose the chief executive and the legislature through multi-party elections; but they lack some freedoms, such as the freedoms of association or expression, that make the elections meaningful, free, and fair.
           - In electoral democracies, citizens have the right to participate in meaningful, free and fair, and multi-party elections.
-        description_processing: "{definitions.aux.description_processing_row}"
+        description_processing: |-
+          {definitions.aux.description_processing_row_no_legislative_elections}
+
+          {definitions.aux.description_processing_row}
         unit: ""
         presentation:
           title_public: "Political regime"
@@ -825,30 +1047,17 @@ tables:
           grapher_config:
             title: Electoral democracy
             subtitle: "{definitions.grapher_configs.subtitle_luhrmann_2}. Electoral democracies are political systems that hold meaningful, free and fair, and multi-party elections."
+            chartTypes:
+              - Swimlane
             hasMapTab: true
             tab: map
-            selectedFacetStrategy: entity
-
             colorScale: &colorscale_regime_redux
-              baseColorScheme: RdYlBu
-              binningStrategy: manual
-              customNumericColors:
-                - "#8d6e71"
-                - "#c6a1a5"
-                - "#abd9e9"
-              customNumericLabels:
-                - Closed autocracy
-                - Electoral autocracy
-                - Electoral democracy
-              customNumericValues:
-                - 0
-                - 0
-                - 1
-                - 3
-              customNumericColorsActive: true
+              customCategoryColors:
+                Closed autocracy: "#8d6e71"
+                Electoral autocracy: "#c6a1a5"
+                Electoral democracy: "#abd9e9"
             map:
               colorScale: *colorscale_regime_redux
-              tooltipUseCustomLabels: true
         display:
           numDecimalPlaces: 0
 
@@ -857,7 +1066,7 @@ tables:
         title: |-
           Political parties support democracy
         description_short: |-
-          Extent to which the overall party system adheres to democratic norms prior to elections, based on weighted assessments of anti-pluralism among all parties in a given electoral year​.
+          Extent to which the overall party system adheres to democratic norms prior to elections, based on weighted assessments of anti-pluralism among all parties in a given electoral year.
         description_from_producer: |-
           Question: To what extent does the party system show commitment to democratic norms prior to elections?
 
@@ -877,7 +1086,7 @@ tables:
         title: |-
           Government supports democracy
         description_short: |-
-          Extent to which political parties in the governing coalition commit to democratic principles ahead of elections, excluding opposition parties from the assessment​.
+          Extent to which political parties in the governing coalition commit to democratic principles ahead of elections, excluding opposition parties from the assessment.
         description_from_producer: |-
           Question: To what extent do the parties in the government show commitment to democratic norms prior to elections?
 
@@ -897,7 +1106,7 @@ tables:
         title: |-
           Opposition parties support democracy
         description_short: |-
-          Extent to which opposition parties support democratic norms before elections, measured independently from government-affiliated parties​.
+          Extent to which opposition parties support democratic norms before elections, measured independently from government-affiliated parties.
         description_from_producer: |-
           Question: To what extent do the parties in the opposition show commitment to democratic norms prior to elections?
 
@@ -970,9 +1179,9 @@ tables:
         description_short: &description_prod_electdem_vdem |-
           {definitions.aux.estimate_title} estimate of the extent to which political leaders are elected under comprehensive suffrage in free and fair elections, and freedoms of association and expression are guaranteed.
         description_key:
-          - This index, produced by Varieties of Democracy (V-Dem), is useful if you are interested in big and small differences in democracy, want scores for almost all countries, and prefer a narrow understanding of democracy. For data that focuses on big differences in political systems or has a broad understanding of democracy, other sources will be more useful. You can explore these alternatives in our [Key Democracy Charts](https://ourworldindata.org/democracy#all-charts) and [Democracy Data Explorer](https://ourworldindata.org/explorers/democracy?Dataset=Varieties+of+Democracy&Metric=Electoral+democracy&Sub-metric=Main+index&country=ARG~AUS~BWA~CHN~OWID_WRL).
+          - This index, produced by Varieties of Democracy (V-Dem), is useful if you are interested in big and small differences in democracy, want scores for almost all countries, and prefer a narrow understanding of democracy. For data that focuses on big differences in political systems or has a broad understanding of democracy, other sources will be more useful. You can explore these alternatives in our [Key Democracy Charts](https://ourworldindata.org/democracy#all-charts) and [Democracy Data Explorer](https://ourworldindata.org/grapher/democracy?country=ARG~AUS~BWA~CHN~OWID_WRL&dataset=vdem&metric=electoral_democracy&sub_metric=main_index).
           - "It takes a narrow view of democracy by focusing on electoral political institutions: broad voting rights and free, fair, and meaningful elections."
-          - The index is based mainly on assessments by V-Dem's country experts. It also uses some factual information coded by its own researchers.
+          - The index is based mainly on assessments by V-Dem’s country experts. It also uses some factual information coded by its own researchers.
           - |-
             It is made up of five sub-indices: [elected officials](https://ourworldindata.org/grapher/elected-political-leaders-index), [free and fair elections](https://ourworldindata.org/grapher/free-and-fair-elections-index), [freedom of expression](https://ourworldindata.org/grapher/freedom-of-expression-index), [freedom of association](https://ourworldindata.org/grapher/freedom-of-association-index), and the [share of adult citizens who have the right to vote](https://ourworldindata.org/grapher/suffrage).
           - *key_regions
@@ -1011,9 +1220,9 @@ tables:
             chartTypes: *chart_types
             <<: *gconfig_a1
         description_key:
-          - This index, produced by Varieties of Democracy (V-Dem), is useful if you are interested in big and small differences in democracy, want scores for almost all countries, and prefer a narrow understanding of democracy. For data that focuses on big differences in political systems or has a broad understanding of democracy, other sources will be more useful. You can explore these alternatives in our [Key Democracy Charts](https://ourworldindata.org/democracy#all-charts) and [Democracy Data Explorer](https://ourworldindata.org/explorers/democracy?Dataset=Varieties+of+Democracy&Metric=Electoral+democracy&Sub-metric=Main+index&country=ARG~AUS~BWA~CHN~OWID_WRL).
+          - This index, produced by Varieties of Democracy (V-Dem), is useful if you are interested in big and small differences in democracy, want scores for almost all countries, and prefer a narrow understanding of democracy. For data that focuses on big differences in political systems or has a broad understanding of democracy, other sources will be more useful. You can explore these alternatives in our [Key Democracy Charts](https://ourworldindata.org/democracy#all-charts) and [Democracy Data Explorer](https://ourworldindata.org/grapher/democracy?country=ARG~AUS~BWA~CHN~OWID_WRL&dataset=vdem&metric=electoral_democracy&sub_metric=main_index).
           - It takes a narrow view of democracy by focusing on electoral (free and fair elections) and liberal political institutions (civil rights and protection from the state).
-          - The index is based mainly on assessments by V-Dem's country experts. It also uses some factual information coded by its own researchers.
+          - The index is based mainly on assessments by V-Dem’s country experts. It also uses some factual information coded by its own researchers.
           - |-
             It is made up of eight sub-indices: the [share of adult citizens who have the right to vote](https://ourworldindata.org/grapher/suffrage), [elected officials](https://ourworldindata.org/grapher/elected-political-leaders-index), [free and fair elections](https://ourworldindata.org/grapher/free-and-fair-elections-index), [freedom of expression](https://ourworldindata.org/grapher/freedom-of-expression-index), [freedom of association](https://ourworldindata.org/grapher/freedom-of-association-index), [legislative constraints on the executive](https://ourworldindata.org/grapher/legislative-constraints-on-the-executive-index), [judicial constraints on the executive](https://ourworldindata.org/grapher/judicial-constraints-on-the-executive-index), and [individual liberties and equality before the law](https://ourworldindata.org/grapher/individual-liberties-and-equality-before-the-law-index).
           - *key_regions
@@ -1129,7 +1338,7 @@ tables:
           title_public: Legislative constraints on the executive index
           grapher_config:
             title: Legislative Checks on Government Index
-            subtitle: "{definitions.grapher_configs.subtitle_vdem}. Expert estimates of the extent to which the legislature and government agencies can question, investigate and oversee the executive. The index ranges from 0 to 1 (most constrained)."
+            subtitle: "{definitions.grapher_configs.subtitle_vdem}. Expert estimates of the extent to which the legislature and government agencies can question, investigate, and oversee the executive. The index ranges from 0 to 1 (most constrained)."
             chartTypes: *chart_types
             <<: *gconfig_a1
         description_from_producer: |-
@@ -1625,7 +1834,7 @@ tables:
           - This index, produced by Varieties of Democracy (V-Dem), is useful if you are especially interested in all people’s political, civil, and physical integrity rights. For data that focuses on specific groups and people’s economic and social rights, our topic pages on [Women’s Rights](https://ourworldindata.org/women-rights), [LGBT+ Rights](https://ourworldindata.org/lgbt-rights), [Food](https://ourworldindata.org/hunger-and-undernourishment), [Health](https://ourworldindata.org/health-meta), and [Education](https://ourworldindata.org/global-education) will be more useful.
           - |-
             It is made up of three sub-indices: [physical integrity rights](https://ourworldindata.org/grapher/physical-integrity-rights-index-vdem), [private civil liberties](https://ourworldindata.org/grapher/private-civil-liberties-index), and [political civil liberties](https://ourworldindata.org/grapher/political-civil-liberties-index).
-          - It is based on assessments by V-Dem's country experts.
+          - It is based on assessments by V-Dem’s country experts.
           - *key_regions
           - *key_regions_agg
           # - The Civil Liberties Index measures the extent to which individuals are free from government-imposed physical harm and unjust restrictions on private and political liberties.
@@ -1647,7 +1856,7 @@ tables:
         title: |-
           Private civil liberties index ({definitions.aux.estimate} estimate)
         description_short: |-
-          {definitions.aux.estimate_title} estimate the extent to which people are free from forced labor, have property rights, and enjoy freedom of movement and religion.
+          {definitions.aux.estimate_title} estimate of the extent to which people are free from forced labor, have property rights, and enjoy freedom of movement and religion.
         presentation:
           <<: *ppt_multi_w_regions
           title_public: Private civil liberties index
@@ -1709,8 +1918,8 @@ tables:
           <<: *ppt_multi_w_regions
           title_public: Political Corruption Index
         description_key:
-          - This index, produced by Varieties of Democracy (V-Dem), is useful if you are interested in bribery and embezzlement, especially at high levels, want scores for almost all countries, or are also interested in corruption in the more distant past. For data that focuses on people's or firms' everyday experiences and perceptions of corruption, other sources will be more useful. You can explore these alternatives on our [Corruption topic page](https://ourworldindata.org/corruption).
-          - The index is based on assessments by V-Dem's country experts.
+          - This index, produced by Varieties of Democracy (V-Dem), is useful if you are interested in bribery and embezzlement, especially at high levels, want scores for almost all countries, or are also interested in corruption in the more distant past. For data that focuses on people’s or firms’ everyday experiences and perceptions of corruption, other sources will be more useful. You can explore these alternatives on our [Corruption topic page](https://ourworldindata.org/corruption).
+          - The index is based on assessments by V-Dem’s country experts.
           - |-
             Experts can be biased because they may rely on limited networks, be influenced by media narratives, or bring in their own political views. At the same time, they often draw on broader knowledge, follow national politics closely, monitor the media, speak with insiders in government and civil society, and some conduct direct investigations.
           - |-
@@ -1773,20 +1982,20 @@ tables:
       ## 5.8.1 Women political empowerment index
       wom_emp_vdem:
         title: |-
-          Women's political empowerment index ({definitions.aux.estimate} estimate)
+          Women’s political empowerment index ({definitions.aux.estimate} estimate)
         description_short: |-
           {definitions.aux.estimate_title} estimate of the extent to which women enjoy civil liberties, can participate in civil society, and are represented in politics.
         description_key:
-          - This index, produced by Varieties of Democracy (V-Dem), is useful if you are especially interested in women's political, civil, and physical integrity rights and want scores for almost all countries. For data that focuses on women's economic and social rights, other sources will be more useful. You can explore these alternatives on our [Women's Rights topic page](https://ourworldindata.org/women-rights).
-          - The index is based mainly on assessments by V-Dem's country experts. It also uses factual information on the share of women in parliament.
+          - This index, produced by Varieties of Democracy (V-Dem), is useful if you are especially interested in women’s political, civil, and physical integrity rights and want scores for almost all countries. For data that focuses on women’s economic and social rights, other sources will be more useful. You can explore these alternatives on our [Women’s Rights topic page](https://ourworldindata.org/women-rights).
+          - The index is based mainly on assessments by V-Dem’s country experts. It also uses factual information on the share of women in parliament.
           - |-
-            It is made up of three sub-indices: [women's civil liberties](https://ourworldindata.org/grapher/women-civil-liberties-index), [women's civil society participation](https://ourworldindata.org/grapher/women-civil-society-participation-index), and [women's political participation](https://ourworldindata.org/grapher/women-political-participation-index).
+            It is made up of three sub-indices: [women’s civil liberties](https://ourworldindata.org/grapher/women-civil-liberties-index), [women’s civil society participation](https://ourworldindata.org/grapher/women-civil-society-participation-index), and [women’s political participation](https://ourworldindata.org/grapher/women-political-participation-index).
           - *key_regions
           - *key_regions_agg
 
         presentation:
           <<: *ppt_multi_w_regions
-          title_public: Women's political empowerment index
+          title_public: Women’s political empowerment index
         description_from_producer: |-
           Question: How politically empowered are women?
 
@@ -1800,12 +2009,12 @@ tables:
       ## 5.8.2 Women civil liberties index
       wom_civ_libs_vdem:
         title: |-
-          Women's civil rights index ({definitions.aux.estimate} estimate)
+          Women’s civil rights index ({definitions.aux.estimate} estimate)
         description_short: |-
           {definitions.aux.estimate_title} estimate of the extent to which women are free from forced labor, have property rights and access to the justice system, and enjoy freedom of movement.
         presentation:
           <<: *ppt_multi_w_regions
-          title_public: Women's civil rights index
+          title_public: Women’s civil rights index
         description_from_producer: |-
           Question: Do women have the ability to make meaningful decisions in key areas of their lives?
 
@@ -1819,12 +2028,12 @@ tables:
       ## 5.8.3 Women civil society participation index
       wom_civ_soc_vdem:
         title: |-
-          Women's civil society participation index ({definitions.aux.estimate} estimate)
+          Women’s civil society participation index ({definitions.aux.estimate} estimate)
         description_short: |-
           {definitions.aux.estimate_title} estimate of the extent to which women can discuss political issues, participate in civil society organizations, and are represented among journalists.
         presentation:
           <<: *ppt_multi_w_regions
-          title_public: Women's civil society participation index
+          title_public: Women’s civil society participation index
         description_from_producer: |-
           Question: Do women have the ability to express themselves and to form and participate in groups?
 
@@ -1838,12 +2047,12 @@ tables:
       ## 5.8.4 Women political participation index
       wom_pol_par_vdem:
         title: |-
-          Women's political participation index ({definitions.aux.estimate} estimate)
+          Women’s political participation index ({definitions.aux.estimate} estimate)
         description_short: |-
           {definitions.aux.estimate_title} estimate of the extent to which women are represented in the legislature and have an equal share of political power.
         presentation:
           <<: *ppt_multi_w_regions
-          title_public: Women's political participation index
+          title_public: Women’s political participation index
         description_from_producer: |-
           Question: Are women descriptively represented in formal political positions?
 
@@ -2038,8 +2247,8 @@ tables:
             chartTypes: *chart_types
             <<: *gconfig_a1
         description_key:
-          - This index, produced by Varieties of Democracy (V-Dem), is useful if you are exclusively interested in how free and fair elections are. For data that focuses on how democratic a country's political system is more broadly, other sources will be more useful. You can explore these alternatives in our [Key Democracy Charts](https://ourworldindata.org/democracy#all-charts) and [Democracy Data Explorer](https://ourworldindata.org/explorers/democracy?Dataset=Varieties+of+Democracy&Metric=Electoral+democracy&Sub-metric=Main+index&country=ARG~AUS~BWA~CHN~OWID_WRL).
-          - It is based on assessments by V-Dem's country experts.
+          - This index, produced by Varieties of Democracy (V-Dem), is useful if you are exclusively interested in how free and fair elections are. For data that focuses on how democratic a country’s political system is more broadly, other sources will be more useful. You can explore these alternatives in our [Key Democracy Charts](https://ourworldindata.org/democracy#all-charts) and [Democracy Data Explorer](https://ourworldindata.org/grapher/democracy?country=ARG~AUS~BWA~CHN~OWID_WRL&dataset=vdem&metric=electoral_democracy&sub_metric=main_index).
+          - It is based on assessments by V-Dem’s country experts.
           - It combines information on free and fair elections, the autonomy and capacity of the electoral management body, election voter registry, election vote buying, electoral intimidation by the government, electoral violence by non-state actors, and other voting irregularities.
           - *key_regions
           - *key_regions_agg
@@ -2182,7 +2391,7 @@ tables:
             subtitle: "{definitions.grapher_configs.subtitle_vdem}. Expert estimates of the extent of free speech and the freedom of the press. The index ranges from 0 to 1 (most free)."
         description_key:
           - This index, produced by Varieties of Democracy (V-Dem), combines information on freedom of discussion, freedom of academic and cultural expression, media censorship, media self-censorship, media bias, harassment of journalists, and the existence of critical and different perspectives in print and broadcast media.
-          - It is based on assessments by V-Dem's country experts.
+          - It is based on assessments by V-Dem’s country experts.
           - *key_regions
           - *key_regions_agg
           # - Measures the extent to which governments respect freedoms of expression, academic and cultural expression, and access to alternative sources of information.
@@ -2205,7 +2414,7 @@ tables:
         title: |-
           Equality before the law and individual liberty index ({definitions.aux.estimate} estimate)
         description_short: |-
-          {definitions.aux.estimate_title} estimate of the extent to which extent to which citizens enjoy physical integrity rights, freedoms of religion, of movement, and from forced labor, as well as access to justice, laws are transparent, and public administration is impartial.
+          {definitions.aux.estimate_title} estimate of the extent to which citizens enjoy physical integrity rights, freedoms of religion, of movement, and from forced labor, as well as access to justice, laws are transparent, and public administration is impartial.
         presentation:
           <<: *ppt_multi_w_regions
           title_public: Equality before the law and individual liberty index
@@ -2301,7 +2510,7 @@ tables:
         title: |-
           Journalist harassment ({definitions.aux.estimate} estimate)
         description_short: |-
-          {definitions.aux.estimate_title} estimate of the extent to which journalists are threatened, arrested, imprisoned, beaten, or killed by government or powerful non-government actors while carrying out legitimate journalistic activities​.
+          {definitions.aux.estimate_title} estimate of the extent to which journalists are threatened, arrested, imprisoned, beaten, or killed by government or powerful non-government actors while carrying out legitimate journalistic activities.
         presentation:
           <<: *ppt_multi_w_regions
           title_public: Journalist harassment
@@ -2348,7 +2557,7 @@ tables:
         title: |-
           Mass mobilization for democracy ({definitions.aux.estimate} estimate)
         description_short: |-
-          {definitions.aux.estimate_title} estimate of the frequency and scale of mass mobilization events—such as protests or strikes—organized to advance or protect democratic institutions and civil liberties.
+          {definitions.aux.estimate_title} estimate of the frequency and scale of mass mobilization events — such as protests or strikes — organized to advance or protect democratic institutions and civil liberties.
         presentation:
           <<: *ppt_multi_w_regions
           title_public: Mass mobilization for democracy
@@ -2430,7 +2639,7 @@ tables:
         title: |-
           Political violence by non-state actors ({definitions.aux.estimate} estimate)
         description_short: |-
-          {definitions.aux.estimate_title} estimate of the frequency with which non-state actors use physical force to achieve political goals, excluding symbolic or profit-driven violence, and focusing on assaults, killings, or beatings committed by militias or informal groups​.
+          {definitions.aux.estimate_title} estimate of the frequency with which non-state actors use physical force to achieve political goals, excluding symbolic or profit-driven violence, and focusing on assaults, killings, or beatings committed by militias or informal groups.
         presentation:
           <<: *ppt_multi_w_regions
           title_public: Political violence by non-state actors
@@ -2458,7 +2667,7 @@ tables:
         title: |-
           Election vote buying ({definitions.aux.estimate} estimate)
         description_short: |-
-          Captures how extensively parties or candidates distribute money or gifts to sway voters' turnout or choice in national elections, excluding broader "pork-barrell" policies.
+          Captures how extensively parties or candidates distribute money or gifts to sway voters’ turnout or choice in national elections, excluding broader “pork-barrel” policies.
         presentation:
           <<: *ppt_multi_w_regions
           title_public: Election vote buying
@@ -2585,7 +2794,7 @@ tables:
         title: |-
           Property rights ({definitions.aux.estimate} estimate)
         description_short: |-
-          Gauges the security of private-property rights—acquiring, possessing, inheriting, and selling assets—by averaging indicators for men and women.
+          Gauges the security of private-property rights — acquiring, possessing, inheriting, and selling assets — by averaging indicators for men and women.
         presentation:
           <<: *ppt_multi_w_regions
           title_public: Property rights
@@ -2646,7 +2855,7 @@ tables:
       accessjust_m_row:
         title: Access to justice for men ({definitions.aux.estimate} estimate) (re-estimate)
         description_short: |-
-          {definitions.aux.estimate_title} estimate whether men have access to justice.
+          {definitions.aux.estimate_title} estimate of whether men have access to justice.
         presentation:
           <<: *ppt_multi_wo_regions
           title_public: "Access to justice for men"
@@ -2670,7 +2879,7 @@ tables:
 
           Scale: Ordinal, converted to interval by the measurement model.
         description_processing: |-
-          We employ Lührmann et al.'s criteria and use a threshold of 3 to classify the original indicator (`v2clacjstm_osp*`) into two categories: 0 ("No") and 1 ("Yes").
+          We employ Lührmann et al.’s criteria and use a threshold of 3 to classify the original indicator (`v2clacjstm_osp*`) into two categories: “No” and “Yes”.
 
           {definitions.aux.description_processing_row}
         unit: ""
@@ -2683,7 +2892,7 @@ tables:
       accessjust_w_row:
         title: Access to justice for women ({definitions.aux.estimate} estimate) (re-estimate)
         description_short: |-
-          {definitions.aux.estimate_title} estimate whether women have access to justice.
+          {definitions.aux.estimate_title} estimate of whether women have access to justice.
         presentation:
           <<: *ppt_multi_wo_regions
           title_public: "Access to justice for women"
@@ -2706,7 +2915,7 @@ tables:
 
           Scale: Ordinal, converted to interval by the measurement model.
         description_processing: |-
-          We employ Lührmann et al.'s criteria and use a threshold of 3 to classify the original indicator (`v2clacjstw_osp*`) into two categories: 0 ("No") and 1 ("Yes").
+          We employ Lührmann et al.’s criteria and use a threshold of 3 to classify the original indicator (`v2clacjstw_osp*`) into two categories: “No” and “Yes”.
 
           {definitions.aux.description_processing_row}
         unit: ""
@@ -2729,7 +2938,7 @@ tables:
             <<: *gconfig_b1
         description_from_producer: *description_prod_electdem_vdem
         description_processing: |-
-          We employ Lührmann et al.'s criteria and use a threshold of 0.5 to classify the original indicator (`v2x_polyarchy_osp*`) into two categories: 0 ("No") and 1 ("Yes").
+          We employ Lührmann et al.’s criteria and use a threshold of 0.5 to classify the original indicator (`v2x_polyarchy_osp*`) into two categories: “No” and “Yes”.
 
           {definitions.aux.description_processing_row}
         unit: ""
@@ -2753,7 +2962,7 @@ tables:
         description_key:
           - Measures the extent to which elections are free from fraud, irregularities, intimidation, vote buying, and violence.
           - Based on indicators such as EMB autonomy/capacity, voter registry quality, and fairness of election procedures.
-          - Higher values (0–1 scale) indicate cleaner, more democratic electoral processes.
+          - We classify each election as free and fair (“Yes”) or not (“No”).
         description_from_producer: |-
           Question: Taking all aspects of the pre-election period, election day, and the post-election process into account, would you consider this national election to be free and fair?
 
@@ -2768,7 +2977,7 @@ tables:
 
           Scale: Ordinal, converted to interval by the measurement model.
         description_processing: |-
-          We employ Lührmann et al.'s criteria and use a threshold of 2 to classify the original indicator (`v2elfrfair_osp*`) into two categories: 0 ("No") and 1 ("Yes").
+          We employ Lührmann et al.’s criteria and use a threshold of 2 to classify the original indicator (`v2elfrfair_osp*`) into two categories: “No” and “Yes”.
 
           {definitions.aux.description_processing_row}
         unit: ""
@@ -2779,25 +2988,25 @@ tables:
 
       ## [CUSTOM] TODOO
       electmulpar_hoe_row_owid:
-        title: Multi-party elections for government's chief executive ({definitions.aux.estimate} estimate)
+        title: Multi-party elections for government’s chief executive ({definitions.aux.estimate} estimate)
         description_short: |
 
         presentation:
           <<: *ppt_multi_wo_regions
-          title_public: Multi-party elections for government's chief executive
+          title_public: Multi-party elections for government’s chief executive
           grapher_config:
-            title: Multi-party elections for government's chief executive
+            title: Multi-party elections for government’s chief executive
             subtitle: "{definitions.grapher_configs.subtitle_luhrmann}."
             <<: *gconfig_b1
         unit: ""
         description_processing: |-
-          While RoW covers the years since 1900, we use V-Dem's historical data from 1789 to 1899 to expand the classification's coverage back in time.
+          While RoW covers the years since 1900, we use V-Dem’s historical data from 1789 to 1899 to expand the classification’s coverage back in time.
 
           Finally, we make some additional minor changes to the coding rules.
 
-          The two most consequential changes we make relate to RoW's identification of whether a country's chief executive is elected. First, one way RoW considers a chief executive to have been elected — even if they are not directly elected or appointed by the legislature — is if they are the head of state, they depend on the approval of the legislature, and there were multi-party elections for the executive. This last part is likely a coding error because to be consistent with RoW's other definitions, this should depend on multi-party legislative, not executive, elections. Only if the legislature has been chosen in multi-party elections does it make an otherwise unelected chief executive—who must be approved by that legislature—dependent on multi-party elections. We correct this error.
+          The two most consequential changes we make relate to RoW’s identification of whether a country’s chief executive is elected. First, one way RoW considers a chief executive to have been elected — even if they are not directly elected or appointed by the legislature — is if they are the head of state, they depend on the approval of the legislature, and there were multi-party elections for the executive. This last part is likely a coding error because to be consistent with RoW’s other definitions, this should depend on multi-party legislative, not executive, elections. Only if the legislature has been chosen in multi-party elections does it make an otherwise unelected chief executive — who must be approved by that legislature — dependent on multi-party elections. We correct this error.
 
-          Second, RoW considers a chief executive to have been elected if the country had chosen both its legislature and executive in multi-party elections. But this considers some chief executives as elected even if they came to power through force after elections were previously held. Examples include the coup d'états led by Fulgencio Batista in Cuba in 1952 and by Muhammadu Buhari in Nigeria in 1983. We instead consider such chief executives as unelected.
+          Second, RoW considers a chief executive to have been elected if the country had chosen both its legislature and executive in multi-party elections. But this considers some chief executives as elected even if they came to power through force after elections were previously held. Examples include the coups d’état led by Fulgencio Batista in Cuba in 1952 and by Muhammadu Buhari in Nigeria in 1983. We instead consider such chief executives as unelected.
 
           {definitions.aux.description_imputes}
         display:
@@ -2818,7 +3027,7 @@ tables:
             subtitle: "{definitions.grapher_configs.subtitle_luhrmann}."
             <<: *gconfig_b1
         description_processing: |-
-          We use the value from `v2elmulpar_osp` whenever `v2eltype` is 0, 1, 4 or 5. Otherwise the value is missing.
+          We use the value from `v2elmulpar_osp` whenever `v2eltype` is 0, 1, 4, or 5. Otherwise the value is missing.
 
           {definitions.aux.description_imputes}
         unit: ""
@@ -2831,7 +3040,7 @@ tables:
       electmulpar_row:
         title: Multiparty elections ({definitions.aux.estimate} estimate) (re-estimate)
         description_short: |-
-          {definitions.aux.estimate_title} estimate whether national multi-party elections were held.
+          {definitions.aux.estimate_title} estimate of whether national multi-party elections were held.
         presentation:
           <<: *ppt_multi_wo_regions
           title_public: Multiparty elections
@@ -2851,7 +3060,7 @@ tables:
 
           Scale: Ordinal, converted to interval by the measurement model.
         description_processing: |-
-          We use a threshold of 2 on `v2elmulpar_osp` to classify the original indicator into 0 ("No") and 1 ("Yes") categories.
+          We use a threshold of 2 on `v2elmulpar_osp` to classify the original indicator into “No” and “Yes” categories.
 
           {definitions.aux.description_processing_row}
         unit: ""
@@ -2870,11 +3079,11 @@ tables:
           title_public: Liberal political institutions
           grapher_config:
             title: Liberal political institutions
-            subtitle: "{definitions.grapher_configs.subtitle_luhrmann}. Expert estimates of whether the country has liberal political institutions, meaning citizens have individual and minority rights, are equal before the law, and the actions of the executive are constrained by the legislative and the courts."
+            subtitle: "{definitions.grapher_configs.subtitle_luhrmann}. Expert estimates of whether the country has liberal political institutions, meaning citizens have individual and minority rights, are equal before the law, and the actions of the executive are constrained by the legislature and the courts."
             <<: *gconfig_b1
         description_from_producer: *description_prod_lib_vdem
         description_processing: |-
-          We employ Lührmann et al.'s criteria and use a threshold of 0.8 to classify the original indicator (`v2x_liberal*`) into two categories: 0 ("No") and 1 ("Yes").
+          We employ Lührmann et al.’s criteria and use a threshold of 0.8 to classify the original indicator (`v2x_liberal*`) into two categories: “No” and “Yes”.
 
           {definitions.aux.description_processing_row}
         unit: ""
@@ -2909,7 +3118,7 @@ tables:
 
           Scale: Ordinal, converted to interval by the measurement model.
         description_processing: |-
-          We employ Lührmann et al.'s criteria and use a threshold of 3 to classify the original indicator (`v2cltrnslw_osp*`) into two categories: 0 ("No") and 1 ("Yes").
+          We employ Lührmann et al.’s criteria and use a threshold of 3 to classify the original indicator (`v2cltrnslw_osp*`) into two categories: “No” and “Yes”.
 
           {definitions.aux.description_processing_row}
         unit: ""
@@ -2929,7 +3138,7 @@ tables:
       # `vdem_population` deliberately keeps the default instead: population figures only exist for today's
       # borders, so imputed observations must be counted there to avoid leaving people out of the totals.
       description_processing: |-
-        We only count the countries that V-Dem covers in the given year. Where we impute a country's data from a historical entity it was part of, those imputed values are excluded from the count, because the country did not yet exist separately at the time.
+        We only count the countries that V-Dem covers in the given year. Where we impute a country’s data from a historical entity it was part of, those imputed values are excluded from the count, because the country did not yet exist separately at the time.
     variables:
       num_countries_regime:
         title: |-
@@ -2949,24 +3158,69 @@ tables:
       num_countries_hoe:
         title: |-
           <%- if category == '-1' -%>
-          Number of countries in which chief executive's gender is unknown
+          Number of countries in which chief executive’s gender is unknown
           <%- else -%>
           Number of countries in which chief executive is a << category.lower() >>
           <%- endif -%>
+        description_key: *description_key_hoe_december_31
+        display:
+          name: |-
+            <%- if category == '-1' -%>
+            Gender of the chief executive unknown
+            <%- else -%>
+            << category >> is chief executive
+            <%- endif -%>
+          color: |-
+            <%- if category == 'Woman' -%>
+            #863d8c
+            <%- else -%>
+            #e2b99c
+            <%- endif -%>
+          numDecimalPlaces: 0
       num_countries_hog:
         title: |-
           <%- if category == '-1' -%>
-          Number of countries in which head of government's gender is unknown
+          Number of countries in which head of government’s gender is unknown
           <%- else -%>
           Number of countries in which head of government is a << category.lower() >>
           <%- endif -%>
+        description_key: *description_key_hog_december_31
+        display:
+          name: |-
+            <%- if category == '-1' -%>
+            Gender of the head of government unknown
+            <%- else -%>
+            << category >> is head of government
+            <%- endif -%>
+          color: |-
+            <%- if category == 'Woman' -%>
+            #863d8c
+            <%- else -%>
+            #e2b99c
+            <%- endif -%>
+          numDecimalPlaces: 0
       num_countries_hos:
         title: |-
           <%- if category == '-1' -%>
-          Number of countries in which head of state's gender is unknown
+          Number of countries in which head of state’s gender is unknown
           <%- else -%>
           Number of countries in which head of state is a << category.lower() >>
           <%- endif -%>
+        description_key: *description_key_hos_december_31
+        display:
+          name: |-
+            <%- if category == '-1' -%>
+            Gender of the head of state unknown
+            <%- else -%>
+            << category >> is head of state
+            <%- endif -%>
+          color: |-
+            <%- if category == 'Woman' -%>
+            #863d8c
+            <%- else -%>
+            #e2b99c
+            <%- endif -%>
+          numDecimalPlaces: 0
       num_countries_wom_parl:
         title: |
           <%- if category == '-1' -%>
@@ -3012,7 +3266,7 @@ tables:
       num_countries_wom_hoe_ever:
         title: |-
           <%- if category == '-1' -%>
-          Number of countries with unknown female chief executive history
+          Number of countries without data on whether they had a woman chief executive
           <%- elif category == "yes" %>
           Number of countries that had a woman chief executive
           <%- elif category == "no" %>
@@ -3022,7 +3276,7 @@ tables:
           <%- if category == '-1' -%>
           Countries for which we do not know whether they had ever had a woman chief executive by the end of the given year.
           <%- elif category == "yes" %>
-          Countries that had ever had a woman chief executive by the end of the given year. A woman counts for a given year if she held the office at any point during that year.
+          Countries that had ever had a woman chief executive by the end of the given year. This data includes most women who served only part of the year.
           <%- elif category == "no" %>
           Countries that had never had a woman chief executive by the end of the given year.
           <%- endif -%>
@@ -3030,7 +3284,7 @@ tables:
       num_countries_wom_hoe_ever_demelect:
         title: |-
           <%- if category == '-1' -%>
-          Number of countries with unknown democratically elected female chief executive history
+          Number of countries without data on whether they had a democratically elected woman chief executive
           <%- elif category == "yes" %>
           Number of countries that had a woman chief executive elected democratically
           <%- elif category == "no" %>
@@ -3038,11 +3292,83 @@ tables:
           <%- endif -%>
         description_short: |-
           <%- if category == '-1' -%>
-          Countries for which we do not know whether they had ever had a woman chief executive while being a democracy, by the end of the given year.
+          Countries for which we do not know whether they had ever had a woman chief executive who took office through multi-party elections while the country was a democracy, by the end of the given year.
           <%- elif category == "yes" %>
-          Countries that had ever had a woman chief executive while being an electoral or a liberal democracy, by the end of the given year. A woman counts for a given year if she held the office at any point during that year.
+          Countries that had ever had a woman chief executive who took office through multi-party elections while the country was an electoral or a liberal democracy, by the end of the given year. This data includes most women who served only part of the year.
           <%- elif category == "no" %>
-          Countries that had never had a woman chief executive while being an electoral or a liberal democracy, by the end of the given year.
+          Countries that had never had a woman chief executive who took office through multi-party elections while the country was an electoral or a liberal democracy, by the end of the given year.
+          <%- endif -%>
+
+      num_countries_wom_hos_ever:
+        title: |-
+          <%- if category == '-1' -%>
+          Number of countries without data on whether they had a woman head of state
+          <%- elif category == "yes" %>
+          Number of countries that had a woman head of state
+          <%- elif category == "no" %>
+          Number of countries that never had a woman head of state
+          <%- endif -%>
+        description_short: |-
+          <%- if category == '-1' -%>
+          Countries for which we do not know whether they had ever had a woman head of state by the end of the given year.
+          <%- elif category == "yes" %>
+          Countries that had ever had a woman head of state by the end of the given year. This data includes most women who served only part of the year.
+          <%- elif category == "no" %>
+          Countries that had never had a woman head of state by the end of the given year.
+          <%- endif -%>
+
+      num_countries_wom_hos_ever_demelect:
+        title: |-
+          <%- if category == '-1' -%>
+          Number of countries without data on whether they had a democratically elected woman head of state
+          <%- elif category == "yes" %>
+          Number of countries that had a woman head of state elected democratically
+          <%- elif category == "no" %>
+          Number of countries that never had a woman head of state elected democratically
+          <%- endif -%>
+        description_short: |-
+          <%- if category == '-1' -%>
+          Countries for which we do not know whether they had ever had a woman head of state who took office through multi-party elections while the country was a democracy, by the end of the given year.
+          <%- elif category == "yes" %>
+          Countries that had ever had a woman head of state who took office through multi-party elections while the country was an electoral or a liberal democracy, by the end of the given year. This data includes most women who served only part of the year.
+          <%- elif category == "no" %>
+          Countries that had never had a woman head of state who took office through multi-party elections while the country was an electoral or a liberal democracy, by the end of the given year.
+          <%- endif -%>
+
+      num_countries_wom_hog_ever:
+        title: |-
+          <%- if category == '-1' -%>
+          Number of countries without data on whether they had a woman head of government
+          <%- elif category == "yes" %>
+          Number of countries that had a woman head of government
+          <%- elif category == "no" %>
+          Number of countries that never had a woman head of government
+          <%- endif -%>
+        description_short: |-
+          <%- if category == '-1' -%>
+          Countries for which we do not know whether they had ever had a woman head of government by the end of the given year.
+          <%- elif category == "yes" %>
+          Countries that had ever had a woman head of government by the end of the given year. This data includes most women who served only part of the year.
+          <%- elif category == "no" %>
+          Countries that had never had a woman head of government by the end of the given year.
+          <%- endif -%>
+
+      num_countries_wom_hog_ever_demelect:
+        title: |-
+          <%- if category == '-1' -%>
+          Number of countries without data on whether they had a democratically elected woman head of government
+          <%- elif category == "yes" %>
+          Number of countries that had a woman head of government elected democratically
+          <%- elif category == "no" %>
+          Number of countries that never had a woman head of government elected democratically
+          <%- endif -%>
+        description_short: |-
+          <%- if category == '-1' -%>
+          Countries for which we do not know whether they had ever had a woman head of government who took office through multi-party elections while the country was a democracy, by the end of the given year.
+          <%- elif category == "yes" %>
+          Countries that had ever had a woman head of government who took office through multi-party elections while the country was an electoral or a liberal democracy, by the end of the given year. This data includes most women who served only part of the year.
+          <%- elif category == "no" %>
+          Countries that had never had a woman head of government who took office through multi-party elections while the country was an electoral or a liberal democracy, by the end of the given year.
           <%- endif -%>
 
   ##################################################################################################
@@ -3058,13 +3384,73 @@ tables:
         title: |-
           Share of countries that had a woman chief executive
         description_short: |-
-          Share of today's countries that had ever had a woman chief executive by the end of the given year. A woman counts for a given year if she held the office at any point during that year.
+          Share of today’s countries that had ever had a woman chief executive by the end of the given year. This data includes most women who served only part of the year.
+        description_key: *description_key_hoe_ever
+        display:
+          name: Any woman chief executive
+          color: *color_any_woman
+          roundingMode: significantFigures
+          numSignificantFigures: 2
 
       share_countries_wom_hoe_ever_demelect:
         title: |-
           Share of countries that had a woman chief executive elected democratically
         description_short: |-
-          Share of today's countries that had ever had a woman chief executive while being an electoral or a liberal democracy, by the end of the given year. A woman counts for a given year if she held the office at any point during that year.
+          Share of today’s countries that had ever had a woman chief executive who took office through multi-party elections while the country was an electoral or a liberal democracy, by the end of the given year. This data includes most women who served only part of the year.
+        description_key: *description_key_hoe_ever
+        display:
+          name: Democratically elected woman chief executive
+          color: *color_democratically_elected_woman
+          roundingMode: significantFigures
+          numSignificantFigures: 2
+
+      share_countries_wom_hos_ever:
+        title: |-
+          Share of countries that had a woman head of state
+        description_short: |-
+          Share of today’s countries that had ever had a woman head of state by the end of the given year. This data includes most women who served only part of the year.
+        description_key: *description_key_hos_ever
+        display:
+          name: Any woman head of state
+          color: *color_any_woman
+          roundingMode: significantFigures
+          numSignificantFigures: 2
+
+      share_countries_wom_hos_ever_demelect:
+        title: |-
+          Share of countries that had a woman head of state elected democratically
+        description_short: |-
+          Share of today’s countries that had ever had a woman head of state who took office through multi-party elections while the country was an electoral or a liberal democracy, by the end of the given year. This data includes most women who served only part of the year.
+        description_key: *description_key_hos_ever
+        display:
+          name: Democratically elected woman head of state
+          color: *color_democratically_elected_woman
+          roundingMode: significantFigures
+          numSignificantFigures: 2
+
+      share_countries_wom_hog_ever:
+        title: |-
+          Share of countries that had a woman head of government
+        description_short: |-
+          Share of today’s countries that had ever had a woman head of government by the end of the given year. This data includes most women who served only part of the year.
+        description_key: *description_key_hog_ever
+        display:
+          name: Any woman head of government
+          color: *color_any_woman
+          roundingMode: significantFigures
+          numSignificantFigures: 2
+
+      share_countries_wom_hog_ever_demelect:
+        title: |-
+          Share of countries that had a woman head of government elected democratically
+        description_short: |-
+          Share of today’s countries that had ever had a woman head of government who took office through multi-party elections while the country was an electoral or a liberal democracy, by the end of the given year. This data includes most women who served only part of the year.
+        description_key: *description_key_hog_ever
+        display:
+          name: Democratically elected woman head of government
+          color: *color_democratically_elected_woman
+          roundingMode: significantFigures
+          numSignificantFigures: 2
 
   ##################################################################################################
   ##################################################################################################
@@ -3072,6 +3458,8 @@ tables:
   vdem_population:
     common:
       unit: "people"
+      description_processing: &description_population |-
+        We calculate the number of people living under each type of regime using our [long-term population estimates](https://ourworldindata.org/population-sources). Population estimates from 2024 onward are projections released by the UN.
     variables:
       population_regime:
         title: |-
@@ -3086,28 +3474,6 @@ tables:
           People living in countries without regime (ambiguous) data
           <%- else -%>
           People living in << category.replace('cracy', 'cracies') >> (ambiguous)
-          <%- endif -%>
-
-      population_hoe:
-        title: |-
-          <%- if category == '-1' -%>
-          People living in countries in which chief executive's gender is unknown
-          <%- else -%>
-          People living in countries in which chief executive is a << category.lower() >>
-          <%- endif -%>
-      population_hog:
-        title: |-
-          <%- if category == '-1' -%>
-          People living in countries in which head of government's gender is unknown
-          <%- else -%>
-          People living in countries in which head of government is a << category.lower() >>
-          <%- endif -%>
-      population_hos:
-        title: |-
-          <%- if category == '-1' -%>
-          People living in countries in which head of state's gender is unknown
-          <%- else -%>
-          People living in countries in which head of state is a << category.lower() >>
           <%- endif -%>
 
       population_wom_parl:
@@ -3150,39 +3516,3 @@ tables:
           People living in countries that << category >> in the given year.
           <%- endif -%>
         description_processing: *country_natelect_processing
-
-      population_wom_hoe_ever:
-        title: |-
-          <%- if category == '-1' -%>
-          People living in countries with unknown female chief executive history
-          <%- elif category == "yes" %>
-          People living in countries that had a woman chief executive
-          <%- elif category == "no" %>
-          People living in countries that never had a woman chief executive
-          <%- endif -%>
-        description_short: |-
-          <%- if category == '-1' -%>
-          People living in countries for which we do not know whether they had ever had a woman chief executive by the end of the given year.
-          <%- elif category == "yes" %>
-          People living in countries that had ever had a woman chief executive by the end of the given year. A woman counts for a given year if she held the office at any point during that year.
-          <%- elif category == "no" %>
-          People living in countries that had never had a woman chief executive by the end of the given year.
-          <%- endif -%>
-
-      population_wom_hoe_ever_demelect:
-        title: |-
-          <%- if category == '-1' -%>
-          People living in countries with unknown democratically elected female chief executive history
-          <%- elif category == "yes" %>
-          People living in countries that had a woman chief executive elected democratically
-          <%- elif category == "no" %>
-          People living in countries that never had a woman chief executive elected democratically
-          <%- endif -%>
-        description_short: |-
-          <%- if category == '-1' -%>
-          People living in countries for which we do not know whether they had ever had a woman chief executive while being a democracy, by the end of the given year.
-          <%- elif category == "yes" %>
-          People living in countries that had ever had a woman chief executive while being an electoral or a liberal democracy, by the end of the given year. A woman counts for a given year if she held the office at any point during that year.
-          <%- elif category == "no" %>
-          People living in countries that had never had a woman chief executive while being an electoral or a liberal democracy, by the end of the given year.
-          <%- endif -%>

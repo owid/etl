@@ -1,0 +1,55 @@
+chart_config_id: 0191b6c7-39a3-7096-9384-4334c6293585
+grapher_schema: "012"
+slug: child-mortality-around-the-world
+topic_tags:
+  - "Child & Infant Mortality"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "OrRd"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 0.5
+            - 1
+            - 2
+            - 5
+            - 10
+            - 20
+            - 50
+            - 100
+      tab: "map"
+      title: "Child mortality rate"
+      yAxis:
+        max: 0
+        min: 0
+      subtitle: "Share of newborns who die before reaching the age of five."
+      hasMapTab: true
+      originUrl: "/child-mortality"
+      chartTypes:
+        - "LineChart"
+        - "DiscreteBar"
+        - "SlopeChart"
+      variantName: "UN"
+      selectedEntityNames:
+        - "Latin America and the Caribbean (UN)"
+        - "Northern America (UN)"
+        - "Europe (UN)"
+        - "Asia (UN)"
+        - "Africa (UN)"
+        - "Oceania (UN)"
+      hideAnnotationFieldsInTitle:
+        time: true
+        entity: true
+        changeInPrefix: true
+    indicators:
+      y:
+        - catalogPath: "mortality_rate#mortality_rate__sex_all__age_0_4__variant_estimates"
+          display:
+            name: "Child mortality rate"
+            unit: "%"
+            shortUnit: "%"
+            conversionFactor: 1

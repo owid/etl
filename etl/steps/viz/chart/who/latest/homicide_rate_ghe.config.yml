@@ -1,0 +1,54 @@
+chart_config_id: 0191b6c7-5130-7e20-b18e-ec213097a000
+grapher_schema: "012"
+slug: homicide-rate-ghe
+topic_tags:
+  - "Homicides"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "YlOrRd"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 1
+            - 2
+            - 5
+            - 10
+            - 20
+            - 50
+            - 100
+      tab: "map"
+      title: "Homicide rate"
+      yAxis:
+        min: 0
+      dumbbell:
+        trendColorMap:
+          decrease: "#00875e"
+          increase: "#d73c50"
+      subtitle: "Annual number of deaths from [homicides](#dod:homicide) per 100,000 people."
+      hasMapTab: true
+      originUrl: "/homicides"
+      chartTypes:
+        - "LineChart"
+        - "DiscreteBar"
+        - "SlopeChart"
+        - "Marimekko"
+        - "Dumbbell"
+      variantName: "WHO-GHE"
+      relatedQuestions:
+        - url: "https://ourworldindata.org/homicide-data-how-sources-differ-and-when-to-use-which-one"
+          text: "Homicide data: how sources differ and when to use which one"
+      selectedEntityNames:
+        - "Venezuela"
+        - "El Salvador"
+        - "Honduras"
+    indicators:
+      y:
+        - catalogPath: "ghe/ghe#death_rate100k__age_group_allages__sex_both_sexes__cause_interpersonal_violence"
+          display:
+            unit: "homicides per 100,000 people"
+            includeInTable: true
+      color: "regions/regions#owid_region"

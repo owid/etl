@@ -1,0 +1,38 @@
+chart_config_id: 0191b6c7-509e-72e7-a0f2-d1485e64df19
+grapher_schema: "012"
+slug: deaths-from-alzheimers
+topic_tags:
+  - "Alzheimer's & Dementia"
+  - "Causes of Death"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "OrRd"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 20000
+            - 40000
+            - 60000
+            - 80000
+            - 100000
+            - 120000
+      tab: "map"
+      title: "Deaths from Alzheimer's disease and other dementias"
+      yAxis:
+        min: 0
+      subtitle: "Estimated annual number of deaths from [Alzheimer's](#dod:alzheimers) disease and other forms of dementia."
+      hasMapTab: true
+      originUrl: "/causes-of-death"
+      variantName: "IHME"
+      selectedEntityNames:
+        - "Low-income countries"
+        - "High-income countries"
+        - "Upper-middle-income countries"
+        - "Lower-middle-income countries"
+    indicators:
+      y:
+        - catalogPath: "gbd_cause_deaths#value__metric_number__age_all_ages__cause_alzheimers_disease_and_other_dementias"

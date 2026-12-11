@@ -1,0 +1,40 @@
+chart_config_id: 0191b6c7-5158-7183-8830-f7f9356afc4f
+grapher_schema: "012"
+slug: death-rate-from-cancer
+topic_tags:
+  - "Cancer"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: OrRd
+          binningStrategy: manual
+          customNumericValues:
+            - 0
+            - 50
+            - 100
+            - 150
+            - 200
+            - 250
+            - 300
+            - 350
+      tab: "map"
+      title: "Death rate from cancer"
+      yAxis:
+        min: 0
+      subtitle: "Estimated annual number of deaths from all types of [cancer](#dod:cancer) per 100,000 people. This is given as the [crude death rate](#dod:crude-death-rate)."
+      hasMapTab: true
+      originUrl: "/cancer"
+      variantName: "WHO, crude, estimated"
+      selectedEntityNames:
+        - "France"
+        - "Poland"
+        - "Ukraine"
+    indicators:
+      y:
+        - catalogPath: "ghe#death_rate100k__age_group_allages__sex_both_sexes__cause_malignant_neoplasms"
+          display:
+            includeInTable: true
+            numDecimalPlaces: 2

@@ -1,0 +1,54 @@
+chart_config_id: 0191b6c7-44c8-72c4-b6d8-30bb71c7be44
+grapher_schema: "012"
+slug: share-of-one-year-olds-who-received-the-rotavirus-vaccine
+topic_tags:
+  - "Diarrheal Diseases"
+  - "Vaccination"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          customNumericValues:
+            - 0
+            - 10
+            - 20
+            - 30
+            - 40
+            - 50
+            - 60
+            - 70
+            - 80
+            - 90
+            - 100
+        timeTolerance: 1
+        selectedEntityNames:
+          - "Africa (WHO)"
+          - "Europe (WHO)"
+          - "Americas (WHO)"
+          - "Western Pacific (WHO)"
+          - "South-East Asia (WHO)"
+          - "Eastern Mediterranean (WHO)"
+      tab: "map"
+      title: "Share of one-year-olds vaccinated against rotavirus"
+      yAxis:
+        max: 100
+        min: 0
+      subtitle: "The share of one-year-old children who received the final recommended dose of [rotavirus](#dod:rotavirus) vaccine."
+      selectedEntityNames:
+        - "Africa (WHO)"
+        - "Europe (WHO)"
+        - "Americas (WHO)"
+        - "Western Pacific (WHO)"
+        - "South-East Asia (WHO)"
+        - "Eastern Mediterranean (WHO)"
+      hideAnnotationFieldsInTitle:
+        entity: true
+        changeInPrefix: true
+    indicators:
+      y:
+        - catalogPath: "vaccination_coverage#coverage__antigen_rotac"
+          display:
+            includeInTable: true
+            numDecimalPlaces: 0

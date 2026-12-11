@@ -84,15 +84,7 @@ showing each explorer view beside the MDIM view it would redirect to, with appro
 controls; decisions persist in the browser and export to JSON. You can let Claude know about
 these corrections in the matches.
 
-It writes two JSON files per explorer, and only one of them is for posting:
-
-- **`admin_bulk_payload.json`** — this is the file you paste in step 4.
-- `mapping.json` — the record of the mapping, useful for reference and diffing.
-
-Posting `mapping.json` by mistake is not obvious, so it is worth knowing why: it keeps the
-blank dimension values that a view leaves unset, and a blank never matches a real URL. Those
-views would quietly land on the MDIM's default view instead of the one you mapped them to. The
-payload has them removed.
+It writes one **`mapping.json`** per explorer. That is the file you paste in step 4.
 
 The skill also sweeps the site for everything pointing at the explorer, which is step 2.
 
@@ -144,7 +136,8 @@ redirect darkens the explorer, so after step 4 you can no longer add a row for a
 
 ### 4. Apply
 
-At `/admin/multi-dim-redirects`, use **Bulk-create redirects from JSON**, once per explorer.
+At `/admin/multi-dim-redirects`, use **Bulk-create redirects from JSON**, once per explorer, and
+paste that explorer's `mapping.json`.
 Rehearse on staging if you like, but the real redirect is created **in production**.
 
 If you want, you can verify in the terminal:
@@ -156,8 +149,9 @@ curl -sI "https://ourworldindata.org/explorers/<slug>?<one view's params>" \
 
 Allow the bake plus a couple of minutes for the edge cache.
 
-!!! note "The redirect darkens the explorer immediately"
-    It is checked on *every* `/explorers/*` request, before the explorer page is served. So
+!!! note "The redirect darkens the explorer with the next deploy"
+    Once the deploy the paste queues goes out, it is checked on *every* `/explorers/*` request,
+    before the explorer page is served. So
     creating it is what retires the explorer — you cannot stage the two separately.
 
 ### 5. Retire the explorer and its ETL step
@@ -241,7 +235,7 @@ migrates their old slugs in one transaction.
 
 | | Explorers | Charts |
 |---|---|---|
-| Applied with | admin **Bulk-create redirects from JSON**, one payload per explorer | `createMultiDimRedirectsFromCsv`, run by a Grapher developer |
+| Applied with | admin **Bulk-create redirects from JSON**, one `mapping.json` per explorer | `createMultiDimRedirectsFromCsv`, run by a Grapher developer |
 | Redirect fires | every request — the source goes dark at once | only on a 404, so the source must be unpublished |
 | Embeds break | when the redirect is created | when the chart is unpublished |
 | Featured metrics stop matching | when the redirect is created | when the chart is unpublished |

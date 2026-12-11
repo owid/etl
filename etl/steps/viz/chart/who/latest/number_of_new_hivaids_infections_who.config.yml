@@ -1,0 +1,41 @@
+chart_config_id: 0191b6c7-5152-7e2a-a4eb-a43d9ab67488
+grapher_schema: "012"
+slug: number-of-new-hivaids-infections-who
+topic_tags:
+  - "HIV/AIDS"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "OrRd"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 5000
+            - 10000
+            - 25000
+            - 50000
+            - 100000
+            - 500000
+            - 1000000
+        timeTolerance: 3
+      tab: "map"
+      title: "Number of new HIV infections"
+      yAxis:
+        min: 0
+      subtitle: "The estimated annual number of new HIV infections each year."
+      hasMapTab: true
+      originUrl: "/hiv-aids"
+      variantName: "WHO"
+      internalNotes: "Data is rounded to 2 significant figures by source."
+      selectedEntityNames:
+        - "South Africa"
+        - "Nigeria"
+    indicators:
+      y:
+        - catalogPath: "number_of_new_hiv_infections#number_of_new_hiv_infections"
+          display:
+            unit: "new infections"
+            numDecimalPlaces: 0

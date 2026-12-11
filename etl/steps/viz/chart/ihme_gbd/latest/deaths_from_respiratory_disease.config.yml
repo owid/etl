@@ -1,0 +1,40 @@
+chart_config_id: 0191b6c7-509a-7d25-8b1a-e52fb5210422
+grapher_schema: "012"
+slug: deaths-from-respiratory-disease
+topic_tags:
+  - "Respiratory Diseases"
+  - "Burden of Disease"
+  - "Causes of Death"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "OrRd"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 1000
+            - 3000
+            - 10000
+            - 30000
+            - 100000
+            - 300000
+            - 1000000
+            - 3000000
+      tab: "map"
+      title: "Deaths from chronic respiratory diseases"
+      yAxis:
+        min: 0
+      subtitle: "Annual number of deaths from [chronic respiratory disease](#dod:chronic_respiratory_disease)."
+      hasMapTab: true
+      originUrl: "/causes-of-death"
+      selectedEntityNames:
+        - "China"
+        - "India"
+      hideAnnotationFieldsInTitle:
+        time: true
+    indicators:
+      y:
+        - "gbd_cause_deaths#value__metric_number__age_all_ages__cause_chronic_respiratory_diseases"

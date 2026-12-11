@@ -1,5 +1,8 @@
 dataset:
   title: Real Commodity Price Index since 1850 - Jacks (2016)
+  owners:
+    - Pablo Rosado
+    - Mojmír Vinkler
 tables:
   commodity_prices:
     variables:

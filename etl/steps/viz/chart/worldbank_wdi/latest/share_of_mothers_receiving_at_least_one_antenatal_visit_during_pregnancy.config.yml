@@ -1,0 +1,48 @@
+chart_config_id: 0191b6c7-4674-7bac-b037-9b61fce71243
+grapher_schema: "012"
+slug: share-of-mothers-receiving-at-least-one-antenatal-visit-during-pregnancy
+topic_tags:
+  - "Child & Infant Mortality"
+  - "Global Health"
+  - "Maternal Mortality"
+  - "Sexual & Reproductive Health"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "YlGnBu"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 50
+            - 80
+            - 90
+            - 95
+            - 98
+            - 99
+            - 100
+        timeTolerance: 8
+      tab: "map"
+      title: "Share of mothers visited by a health professional during pregnancy"
+      yAxis:
+        max: 0
+        min: 0
+      subtitle: "The estimated share of women who have had a live birth who were visited at least once during pregnancy by a skilled health personnel for reasons related to pregnancy."
+      hasMapTab: true
+      originUrl: "/maternal-mortality"
+      selectedEntityNames:
+        - "China"
+        - "Indonesia"
+        - "Nepal"
+        - "Senegal"
+      hideAnnotationFieldsInTitle:
+        time: true
+        entity: true
+        changeInPrefix: true
+    indicators:
+      y:
+        - catalogPath: "wdi#sh_sta_anvc_zs"
+          display:
+            tolerance: 8

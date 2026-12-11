@@ -1,0 +1,37 @@
+chart_config_id: 0191b6c7-5136-7acc-b954-2c24fcb79c33
+grapher_schema: "012"
+slug: death-rate-from-drowning-ghe
+topic_tags:
+  - "Causes of Death"
+  - "Global Health"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: YlGnBu
+          binningStrategy: manual
+          customNumericValues:
+            - 0
+            - 1
+            - 2.5
+            - 5
+            - 10
+            - 25
+            - 50
+            - 100
+      tab: "map"
+      title: "Death rate from drowning"
+      yAxis:
+        min: 0
+      subtitle: "Annual number of deaths from drowning per 100,000 people."
+      hasMapTab: true
+      originUrl: "/causes-of-death"
+      variantName: "WHO"
+      selectedEntityNames:
+        - "Guyana"
+        - "Armenia"
+    indicators:
+      y:
+        - catalogPath: "ghe#death_rate100k__age_group_allages__sex_both_sexes__cause_drowning"

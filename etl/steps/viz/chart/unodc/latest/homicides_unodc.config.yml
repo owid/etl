@@ -1,0 +1,62 @@
+chart_config_id: 0191b6c7-51cd-75a0-85cf-8c51f092dc91
+grapher_schema: "012"
+slug: homicides-unodc
+topic_tags:
+  - "Homicides"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "OrRd"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 100
+            - 300
+            - 1000
+            - 3000
+            - 10000
+            - 30000
+            - -1
+        timeTolerance: 5
+      tab: "map"
+      title: "Homicides"
+      yAxis:
+        min: 0
+      maxTime: 2023
+      dumbbell:
+        trendColorMap:
+          decrease: "#00875e"
+          increase: "#d73c50"
+      subtitle: "Annual number of [homicides](#dod:homicide)."
+      hasMapTab: true
+      originUrl: "/homicides"
+      chartTypes:
+        - "LineChart"
+        - "DiscreteBar"
+        - "SlopeChart"
+        - "Marimekko"
+        - "Dumbbell"
+      sourceDesc: "United Nations Office on Drugs and Crime (2025)"
+      variantName: "UNODC"
+      relatedQuestions:
+        - url: "https://ourworldindata.org/homicide-data-how-sources-differ-and-when-to-use-which-one"
+          text: "Homicide data: how sources differ and when to use which one"
+      selectedEntityNames:
+        - "United States"
+        - "Brazil"
+        - "Mexico"
+        - "Colombia"
+        - "Japan"
+        - "Germany"
+        - "Canada"
+        - "Philippines"
+      matchingEntitiesOnly: true
+    indicators:
+      y:
+        - catalogPath: "homicide/total#value__category_total__sex_total__age_total__unit_of_measurement_counts"
+          display:
+            tolerance: 5
+      color: "regions/regions#owid_region"

@@ -3,6 +3,8 @@ dataset:
   description: Countries where the Demographic and Health Surveys were ongoing in 2025 before termination.
   licenses:
     - {}
+  owners:
+    - Fiona Spooner
 tables:
   countries_dhs_surveys_ongoing_before_termination:
     variables:

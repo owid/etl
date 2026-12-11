@@ -1,0 +1,56 @@
+chart_config_id: 0191b6c7-382e-7928-b707-8e48d400b9be
+grapher_schema: "012"
+slug: maternal-mortality
+topic_tags:
+  - "Global Health"
+  - "Maternal Mortality"
+  - "Women's Rights"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          minValue: 5
+          baseColorScheme: "YlOrRd"
+          customNumericValues:
+            - 0
+            - 10
+            - 20
+            - 50
+            - 2000
+        timeTolerance: 5
+        tooltipUseCustomLabels: true
+      tab: "map"
+      note: "Prior to 1985, only reported data are available, which are likely to underestimate the true maternal mortality rate. From 1985, estimates are shown, which aim to adjust for underreporting and misclassification."
+      title: "Maternal mortality ratio"
+      yAxis:
+        max: 0
+        min: 0
+        canChangeScaleType: true
+      subtitle: "Estimated number of women who die from [maternal conditions](#dod:maternal-mortality) per 100,000 live births, based on data from death certificates, large-scale surveys, and statistical modeling."
+      hasMapTab: true
+      originUrl: "/maternal-mortality"
+      chartTypes:
+        - "LineChart"
+        - "DiscreteBar"
+        - "Marimekko"
+        - "SlopeChart"
+      hideRelativeToggle: false
+      selectedEntityNames:
+        - "United States"
+        - "Sweden"
+        - "Australia"
+        - "Japan"
+        - "Turkey"
+      selectedEntityColors:
+        World: "#b077b1"
+        Sweden: "#f07f59"
+        Malaysia: "#34983f"
+        United States: "#df3c64"
+    indicators:
+      y:
+        - catalogPath: "maternal_mortality/maternal_mortality#mmr"
+          display:
+            roundingMode: "significantFigures"
+      color: "regions/regions#owid_region"

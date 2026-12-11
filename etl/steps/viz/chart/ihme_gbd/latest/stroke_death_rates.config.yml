@@ -1,0 +1,42 @@
+chart_config_id: 0191b6c7-3c55-7722-b462-2526dedb7731
+grapher_schema: "012"
+slug: stroke-death-rates
+topic_tags:
+  - "Cardiovascular Diseases"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "Blues"
+          binningStrategy: "manual"
+          legendDescription: "Age-standardized death rates from stroke (per 100,000)"
+          customNumericValues:
+            - 0
+            - 50
+            - 100
+            - 150
+            - 200
+            - 250
+      tab: "map"
+      note: "To allow for comparisons between countries and over time, this metric is [age-standardized](#dod:age_standardized)."
+      title: "Death rate from stroke"
+      yAxis:
+        max: 0
+        min: 0
+      subtitle: "Estimated annual death rate from [stroke](#dod:stroke), per 100,000 people."
+      hasMapTab: true
+      originUrl: "/causes-of-death"
+      variantName: "IHME, age-standardized"
+      selectedEntityNames:
+        - "World"
+        - "Low-income countries"
+        - "High-income countries"
+        - "Upper-middle-income countries"
+        - "Lower-middle-income countries"
+    indicators:
+      y:
+        - catalogPath: "gbd_cause_deaths#value__metric_rate__age_age_standardized__cause_stroke"
+          display:
+            unit: "deaths per 100,000 individuals"

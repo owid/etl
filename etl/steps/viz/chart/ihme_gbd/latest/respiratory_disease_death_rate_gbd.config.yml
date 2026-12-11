@@ -1,0 +1,38 @@
+chart_config_id: 0191b6c7-5098-75b7-a0ba-6874667a89ef
+grapher_schema: "012"
+slug: respiratory-disease-death-rate-gbd
+topic_tags:
+  - "Burden of Disease"
+  - "Causes of Death"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "YlOrBr"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 20
+            - 40
+            - 60
+            - 80
+            - 100
+            - -1
+      tab: "map"
+      title: "Death rate from chronic respiratory diseases"
+      yAxis:
+        min: 0
+      minTime: 1990
+      subtitle: "Estimated annual number of deaths from [chronic respiratory disease](#dod:chronic_respiratory_disease) per 100,000 people."
+      hasMapTab: true
+      originUrl: "/causes-of-death"
+      variantName: "IHME"
+      selectedEntityNames:
+        - "World"
+      hideAnnotationFieldsInTitle:
+        time: true
+    indicators:
+      y:
+        - "gbd_cause_deaths#value__metric_rate__age_all_ages__cause_chronic_respiratory_diseases"

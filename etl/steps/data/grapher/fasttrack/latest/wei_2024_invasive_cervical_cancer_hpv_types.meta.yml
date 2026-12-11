@@ -4,6 +4,8 @@ dataset:
     A systematic review of literature on the fraction of invasive cervical cancer cases that are attributed to each type of human papillomavirus, based on PCR tests of cervical cancer cells or biopsies in people with normal cervical cells or invasive cervical carcinoma.
   licenses:
     - {}
+  owners:
+    - Lucas Rodés-Guirao
 tables:
   wei_2024_invasive_cervical_cancer_hpv_types:
     variables:

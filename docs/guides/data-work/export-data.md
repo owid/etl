@@ -11,21 +11,16 @@ Viz steps (`viz://`) produce visualizations and export steps (`export://`) ship 
 The channel of a viz step says what it produces:
 
 - `viz://chart/`: a chart or an MDIM (a chart is just an MDIM with no dimensions), upserted to the grapher DB. A chart step can be a bare `<name>.config.yml` with no Python file.
-- `viz://explorer/`: an explorer, upserted to the grapher DB.
 - `viz://static/`: a static image (PNG/SVG) rendered with matplotlib next to the recipe and committed.
 - `viz://bespoke/`: the data feed of a bespoke interactive visualization. The step only writes JSON files into `viz/bespoke/<ns>/<version>/<name>/`; the framework syncs that folder to R2, see [Bespoke feeds](#bespoke-feeds).
 
-Chart and explorer steps also write their expanded config to the gitignored `viz/<channel>/...` folder, like `data/` for data steps.
+Chart steps also write their expanded config to the gitignored `viz/chart/...` folder, like `data/` for data steps.
 
 ```bash
-etlr viz://explorer/minerals/latest/minerals --grapher
+etlr viz://chart/minerals/latest/minerals --grapher
 ```
 
 The `def run():` function doesn't save a dataset, but calls a method that performs the action. For instance `paths.create_chart(...)` or `gh.commit_file_to_github(...)`. Once the step is executed successfully, it won't be run again unless its code or dependencies change (it won't be "dirty").
-
-## Creating explorers
-
-Explorers are created with `paths.create_explorer(config=...)` from a configuration YAML file, and upserted to the grapher DB by `.save()`. They follow the same structure as MDIMs, see [MDIMs and Explorers](mdims.md).
 
 ## Creating multi-dimensional indicators
 

@@ -13,9 +13,9 @@ so the two compose:
 Without `--emit`, only the human-readable report is printed (stdout stays clean of JSON).
 The report goes to stderr so it stays visible when piping.
 
-Configs are read from the PUBLIC DATASETTE, i.e. production — which is the state a
-staging DB was cloned from. That is deliberate: it reflects the pre-run baseline even if
-an earlier run already touched staging.
+Configs are read from the internal Datasette's copy of production (reachable only over
+Tailscale) — which is the state a staging DB was cloned from. That is deliberate: it
+reflects the pre-run baseline even if an earlier run already touched staging.
 """
 
 import argparse
@@ -23,6 +23,7 @@ import json
 import sys
 import urllib.parse
 
+from etl.analytics.config import OWID_DATASETTE_JSON_URL
 from etl.http import session
 
 # Any GDP-per-capita variable, current or superseded: a source's non-GDP indicator is
@@ -37,7 +38,7 @@ def chart_id_from_url(url: str) -> int:
 
 
 def datasette(sql: str) -> list[dict]:
-    url = "https://datasette-public.owid.io/owid.json?" + urllib.parse.urlencode({"sql": sql, "_shape": "array"})
+    url = f"{OWID_DATASETTE_JSON_URL}?" + urllib.parse.urlencode({"sql": sql, "_shape": "array"})
     r = session.get(url, timeout=90)
     r.raise_for_status()
     return r.json()
@@ -61,7 +62,7 @@ def main() -> int:
         for r in datasette(
             "select c.id, cc.slug, json_extract_string(cc.config,'$.chartTypes') as types, "
             "json_extract_string(cc.config,'$.dimensions') as dims, "
-            "json_extract_string(cc.config,'$.isPublished') as pub "
+            "c.isPublished as pub "
             f"from charts c join chart_configs cc on cc.id=c.configId where c.id in ({','.join(map(str, ids))})"
         )
     }
@@ -92,7 +93,7 @@ def main() -> int:
             problems.append(f"target is stacked-family {sorted(set(types) & STACKED)}")
         if len(ty) != 1:
             problems.append(f"target has {len(ty)} y indicators, need exactly 1")
-        if cfgs[tgt]["pub"] != "true":
+        if not cfgs[tgt]["pub"]:
             problems.append("target is not published")
         if not set(ty) & set(non_gdp):
             problems.append("target's y is not the source's non-GDP indicator")

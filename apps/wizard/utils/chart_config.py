@@ -64,7 +64,6 @@ CONFIG_BASE = {
     "hasMapTab": True,
     "hideScatterLabels": False,
     "missingDataStrategy": "auto",
-    "isPublished": False,
     "timelineMinTime": "earliest",
     "timelineMaxTime": "latest",
     "sortBy": "total",

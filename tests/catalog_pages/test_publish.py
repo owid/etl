@@ -9,8 +9,13 @@ from owid.catalog import Dataset, DatasetMeta, License, Origin, Table, VariableM
 from owid.catalog.api.legacy import LocalCatalog
 
 from etl import files
-from etl.catalog_pages.artifacts import DATASET_JSONLD_FILENAME, QUALITY_REPORT_FILENAME, SITEMAP_FILENAME
-from etl.catalog_pages.publish import build_and_publish_catalog_pages, sync_page_files
+from etl.catalog_pages.artifacts import (
+    DATASET_JSONLD_FILENAME,
+    DATASET_PAGES_FILENAME,
+    QUALITY_REPORT_FILENAME,
+    SITEMAP_FILENAME,
+)
+from etl.catalog_pages.publish import build_and_publish_catalog_pages, published_build_checksum, sync_page_files
 
 
 def _step_uri(catalog_path: str) -> str:
@@ -27,8 +32,11 @@ class FakeS3:
         self.objects: dict[str, bytes] = {}
         self.uploaded: list[str] = []
         self.deleted: list[str] = []
+        self.heads: list[str] = []
+        self.listed: list[str] = []
 
     def head_object(self, Bucket: str, Key: str) -> dict[str, Any]:
+        self.heads.append(Key)
         if Key not in self.remote_md5:
             raise ClientError({"Error": {"Code": "404", "Message": "Not Found"}}, "HeadObject")
         return {"ETag": f'"{self.remote_md5[Key]}"'}
@@ -45,6 +53,10 @@ class FakeS3:
 
     def delete_object(self, Bucket: str, Key: str) -> None:
         self.deleted.append(Key)
+
+    def list_objects(self, Bucket: str, Prefix: str, MaxKeys: int = 1000) -> dict[str, Any]:
+        self.listed.append(Prefix)
+        return {"Contents": [{"Key": key} for key in self.remote_md5 if key.startswith(Prefix)], "IsTruncated": False}
 
 
 def _add_eligible_dataset(
@@ -74,7 +86,7 @@ def _add_eligible_dataset(
             description=f"{dataset} description",
             non_redistributable=non_redistributable,
             # Opt in via metadata: the publish default only considers flagged datasets.
-            jsonld=True,
+            dataset_page=True,
         ),
     )
     tb = Table(pd.DataFrame({"year": [2020], "value": [1]}), short_name="example_table")
@@ -120,6 +132,20 @@ def test_sync_page_files_skips_delete_for_local_file_not_on_remote(tmp_path: Pat
     assert s3.deleted == []
 
 
+def test_sync_page_files_lists_each_folder_once_instead_of_checking_every_stale_key(tmp_path: Path) -> None:
+    existing = "animals/fish/fish.csv"
+    # A file listed in a stale key's folder that is not itself a stale key must be left alone.
+    other = "animals/fish/sub/fish.csv"
+    s3 = FakeS3(remote_md5={existing: "a" * 32, other: "b" * 32})
+    stale = [existing, "animals/fish/fish.parquet", "animals/fish/readme.md", "garden/animals/2025-01-01/fish/x.json"]
+
+    sync_page_files(s3, "test-bucket", tmp_path, [], delete_keys=stale)
+
+    assert s3.deleted == [existing]
+    assert s3.heads == []
+    assert sorted(s3.listed) == ["animals/fish/", "garden/animals/2025-01-01/fish/"]
+
+
 def test_build_and_publish_catalog_pages_uses_short_keys_and_deletes_old_dated_paths(
     tmp_path: Path, monkeypatch
 ) -> None:
@@ -129,7 +155,7 @@ def test_build_and_publish_catalog_pages_uses_short_keys_and_deletes_old_dated_p
 
     captured: dict[str, Any] = {}
 
-    def fake_sync_page_files(s3, bucket, catalog_dir, keys, delete_keys=None):
+    def fake_sync_page_files(s3, bucket, catalog_dir, keys, delete_keys=None, key_prefix=""):
         captured["keys"] = keys
         captured["delete_keys"] = delete_keys
 
@@ -142,6 +168,7 @@ def test_build_and_publish_catalog_pages_uses_short_keys_and_deletes_old_dated_p
 
     assert f"emissions/owid_co2/{DATASET_JSONLD_FILENAME}" in captured["keys"]
     assert SITEMAP_FILENAME in captured["keys"]
+    assert DATASET_PAGES_FILENAME in captured["keys"]
     assert QUALITY_REPORT_FILENAME in captured["keys"]
     # The stable short-key path is not itself scheduled for deletion...
     assert f"emissions/owid_co2/{DATASET_JSONLD_FILENAME}" not in captured["delete_keys"]
@@ -159,7 +186,7 @@ def test_build_and_publish_catalog_pages_deletes_short_key_for_skipped_dataset(t
 
     captured: dict[str, Any] = {}
 
-    def fake_sync_page_files(s3, bucket, catalog_dir, keys, delete_keys=None):
+    def fake_sync_page_files(s3, bucket, catalog_dir, keys, delete_keys=None, key_prefix=""):
         captured["keys"] = keys
         captured["delete_keys"] = delete_keys
 
@@ -187,7 +214,7 @@ def test_build_and_publish_catalog_pages_deletes_both_locations_for_archived_dat
 
     captured: dict[str, Any] = {}
 
-    def fake_sync_page_files(s3, bucket, catalog_dir, keys, delete_keys=None):
+    def fake_sync_page_files(s3, bucket, catalog_dir, keys, delete_keys=None, key_prefix=""):
         captured["keys"] = keys
         captured["delete_keys"] = delete_keys
 
@@ -213,7 +240,7 @@ def test_build_and_publish_catalog_pages_deletes_dated_path_for_superseded_versi
 
     captured: dict[str, Any] = {}
 
-    def fake_sync_page_files(s3, bucket, catalog_dir, keys, delete_keys=None):
+    def fake_sync_page_files(s3, bucket, catalog_dir, keys, delete_keys=None, key_prefix=""):
         captured["keys"] = keys
         captured["delete_keys"] = delete_keys
 
@@ -285,3 +312,20 @@ def test_sync_page_files_uploads_manifest_only_after_the_other_files(tmp_path: P
     with pytest.raises(OSError):
         sync_page_files(failing, "test-bucket", tmp_path, keys)
     assert failing.uploaded == []
+
+
+def test_sync_page_files_puts_the_files_inside_the_key_prefix(tmp_path: Path) -> None:
+    key = "energy/owid_energy/manifest.json"
+    (tmp_path / "energy" / "owid_energy").mkdir(parents=True)
+    (tmp_path / "energy" / "owid_energy" / "manifest.json").write_text('{"build_checksum": "abc"}')
+    stale_key = "energy/owid_energy/old.csv"
+    prefix = "staging-site-my-branch/v1/dataset-pages"
+    s3 = FakeS3(remote_md5={f"{prefix}/{stale_key}": "deadbeefdeadbeefdeadbeefdeadbeef"})
+
+    sync_page_files(s3, "test-bucket", tmp_path, [key], delete_keys=[stale_key], key_prefix=prefix)
+
+    assert s3.uploaded == [f"{prefix}/{key}"]
+    assert s3.deleted == [f"{prefix}/{stale_key}"]
+    assert published_build_checksum(s3, "test-bucket", "energy/owid_energy", key_prefix=prefix) == "abc"
+    # The same page at the top level of the bucket is another page, and it is not there.
+    assert published_build_checksum(s3, "test-bucket", "energy/owid_energy") is None

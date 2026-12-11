@@ -1,6 +1,6 @@
 [project]
 name = "owid-datautils"
-version = "0.6.13"
+version = "0.6.15"
 description = "Data utils library by the Data Team at Our World in Data"
 authors = [
     {name = "Our World in Data", email = "tech@ourworldindata.org"},
@@ -48,15 +48,20 @@ dev = [
     "ipykernel>=6.13.0",
     "openpyxl>=3.0.10",
     "lxml>=6.1.0",
-    "ty==0.0.85",
+    "ty==1.1.0",
     "ruff==0.16.10"
 ]
 
 [tool.uv]
 exclude-newer = "3 days"
+# Lock only for Python >= 3.11.5: soupsieve 4 (the first patched release of its CVEs) requires it,
+# and resolving for 3.11.0-3.11.4 too would keep a vulnerable soupsieve 2.x in the lockfile.
+# This narrows the lockfile, not `requires-python`, so the published package metadata is unchanged.
+environments = ["python_full_version >= '3.11.5'"]
 # certifi is the CA trust store; its releases distrust compromised CAs, so a cooldown would
 # only keep forged certificates trusted for longer.
-exclude-newer-package = { certifi = false }
+# ty is pinned exactly, so the pin bump is the review gate; we adopt its releases as soon as they are out.
+exclude-newer-package = { certifi = false, ty = false }
 
 [tool.ruff]
 extend = "../../pyproject.toml"
@@ -65,7 +70,7 @@ extend = "../../pyproject.toml"
 unused-type-ignore-comment = "ignore"
 unused-ignore-comment = "ignore"
 possibly-missing-submodule = "ignore"
-call-top-callable = "ignore"
+call-to-function-with-unknown-signature = "ignore"
 unsupported-operator = "ignore"
 redundant-cast = "ignore"
 no-matching-overload = "ignore"

@@ -133,7 +133,7 @@ Writes into `--out`:
 | `_sources.json` | machine record of run inputs (don't hand-edit) |
 
 **Handoff convention: one source per JSON.** Like the explorer→MDIM redirect
-deliverables (`ai/explorer-mdim-redirects/`, one `admin_bulk_payload.json` per
+deliverables (`ai/explorer-mdim-redirects/`, one `mapping.json` per
 explorer), each JSON handed over must describe exactly ONE source page. For
 charts that means one file per chart, in `payloads/`. The combined
 `mapping.json` is the machine record that `preflight.py` and
@@ -566,8 +566,8 @@ them:
   mirror of a source chart's `configMd5`. Both md5s are in the review
   fingerprint and in `preflight.py`'s staleness checks.
 - **`charts.publishedAt` is not the live publication flag.** It records the first
-  publish and stays set after an unpublish, so chart selection and reference grading both read `isPublished` from
-  the config instead.
+  publish and stays set after an unpublish, so chart selection and reference grading both read
+  `charts.published` instead.
 - Stored MDIM configs mostly carry `{id, catalogPath}` per indicator, but older
   ones may have catalogPath-only or bare entries — the extractor normalizes all
   shapes and batch-resolves against `variables`.

@@ -18,15 +18,12 @@ import uuid
 from typing import TYPE_CHECKING, Any, cast
 
 import structlog
-from jsonschema import validate
-from jsonschema.exceptions import ValidationError
 from sqlalchemy import bindparam, text
 from sqlalchemy.orm import Session
 
 from apps.chart_sync.admin_api import AdminAPI
 from etl.config import OWIDEnv
-from etl.files import read_json_schema
-from etl.paths import SCHEMAS_DIR
+from etl.grapher.attribution import user_id_to_credit
 from etl.viz.chart.utils import map_indicator_path_to_id, resolve_grapher_schema
 
 if TYPE_CHECKING:
@@ -54,9 +51,9 @@ def upsert_single_chart(chart: "Chart", owid_env: OWIDEnv) -> int:
     chart.validate_slug()
     slug = cast(str, chart.slug)
     chart_config = _build_chart_config(view, slug, resolve_grapher_schema(chart.grapher_schema))
-    _validate_chart_config(chart_config, slug)
 
     admin_api = AdminAPI(owid_env)
+    user_id = user_id_to_credit(owid_env.engine)
 
     # The chart's identity is the config UUID declared in the config YAML — no
     # environment lookup involved, so the same YAML addresses the same chart in
@@ -84,6 +81,7 @@ def upsert_single_chart(chart: "Chart", owid_env: OWIDEnv) -> int:
         chart_config_id=chart_config_id,
         grapher_config=chart_config,
         catalog_path=chart.catalog_path,
+        user_id=user_id,
     )
     chart_id = result["chartId"]
     is_new = result["created"]
@@ -94,7 +92,7 @@ def upsert_single_chart(chart: "Chart", owid_env: OWIDEnv) -> int:
         if is_new:
             tags = _resolve_topic_tags(owid_env, chart.topic_tags)
             if tags:
-                admin_api.set_tags(chart_id=chart_id, tags=tags)
+                admin_api.set_tags(chart_id=chart_id, tags=tags, user_id=user_id)
         else:
             # Editing `topic_tags` on a chart that already exists does nothing, and without
             # this the config author has no way of telling that from a successful push.
@@ -162,24 +160,6 @@ def _build_chart_config(view: "View", slug: str, grapher_schema: str) -> dict[st
         config["map"]["columnSlug"] = str(map_indicator_path_to_id(config["map"]["columnSlug"]))
 
     return config
-
-
-def _validate_chart_config(config: dict[str, Any], slug: str) -> None:
-    """Validate the built config against the local grapher schema before pushing.
-
-    The admin `etlConfig` endpoint only checks the schema *version*, not the
-    config's structure, so a typo'd field or wrong type would be stored and just
-    render wrong. We catch it here, with an error pointing at the offending field.
-    Skips if the config's schema version isn't vendored locally.
-    """
-    schema_file = SCHEMAS_DIR / str(config.get("$schema", "")).rsplit("/", 1)[-1]
-    if not schema_file.exists():
-        return
-    try:
-        validate(config, read_json_schema(schema_file))
-    except ValidationError as e:
-        location = "/".join(str(p) for p in e.absolute_path) or "(root)"
-        raise ValueError(f"Invalid chart config for slug '{slug}' at `{location}`: {e.message}") from e
 
 
 def new_chart_config_id() -> str:

@@ -1,0 +1,51 @@
+chart_config_id: 0191b6c7-4396-7a7c-be42-66d72b7a6a89
+grapher_schema: "012"
+slug: trachoma-prevalence-age-standardized-ihme
+topic_tags:
+  - "Neglected Tropical Diseases"
+  - "Burden of Disease"
+  - "Eradication of Diseases"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "YlOrRd"
+          binningStrategy: "manual"
+          customNumericColors:
+            - "#e4eadf"
+          customNumericLabels:
+            - "No cases"
+          customNumericValues:
+            - 0
+            - 0
+            - 10
+            - 30
+            - 100
+            - 300
+            - 1000
+            - 3000
+            - 10000
+          customHiddenCategories:
+            No data: true
+          customNumericColorsActive: true
+        tooltipUseCustomLabels: true
+      tab: "map"
+      note: "To allow for comparisons between countries and over time, this metric is [age-standardized](#dod:age_standardized)."
+      title: "Number of people with trachoma per 100,000"
+      yAxis:
+        max: 0
+        min: 0
+      subtitle: "Estimated number of people living with [trachoma](#dod:trachoma), per 100,000 people in the population. Trachoma is a bacterial eye infection and is a major infectious cause of blindness."
+      hasMapTab: true
+      originUrl: "/eradication-of-diseases"
+      selectedEntityNames:
+        - "Ethiopia"
+        - "Niger"
+        - "Chad"
+        - "South Sudan"
+        - "Burkina Faso"
+    indicators:
+      y:
+        - "gbd_prevalence#value__metric_rate__age_age_standardized__cause_trachoma"

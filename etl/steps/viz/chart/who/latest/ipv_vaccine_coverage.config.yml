@@ -1,0 +1,39 @@
+chart_config_id: 0191b6c7-4936-708e-a310-d9a19b40159a
+grapher_schema: "012"
+slug: ipv-vaccine-coverage
+topic_tags:
+  - "Polio"
+  - "Vaccination"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          customNumericValues:
+            - 0
+            - 20
+            - 40
+            - 60
+            - 70
+            - 80
+            - 90
+            - 95
+            - 100
+      tab: "map"
+      note: "Polio is a highly infectious viral disease. The polio virus invades the nervous system and can cause irreversible paralysis. This indicator tracks children who have received at least one dose in a two or three dose course of IPV."
+      title: "Share of one-year-olds who received one dose of the inactivated polio vaccine"
+      yAxis:
+        min: 0
+      subtitle: "The [inactivated polio vaccine](#dod:inactivated-polio-vaccine) (IPV) protects children against [polioviruses](#dod:polio) types 1, 2 and 3. In countries where risk of polio is higher, IPV is given alongside the [oral polio vaccine](#dod:oral-polio-vaccine) (OPV). In countries where the risk of polio is low, only the IPV is recommended."
+      selectedEntityNames:
+        - "Czechia"
+        - "Dominica"
+      hideAnnotationFieldsInTitle:
+        entity: true
+        changeInPrefix: true
+    indicators:
+      y:
+        - catalogPath: "vaccination_coverage#coverage__antigen_ipv1"
+          display:
+            numDecimalPlaces: 0

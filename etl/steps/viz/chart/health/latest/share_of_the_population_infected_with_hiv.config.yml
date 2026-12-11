@@ -1,0 +1,54 @@
+chart_config_id: 0191b6c7-3855-7319-a784-3d4f271328fd
+grapher_schema: "012"
+slug: share-of-the-population-infected-with-hiv
+topic_tags:
+  - "Sexual & Reproductive Health"
+  - "HIV/AIDS"
+  - "Pandemics"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "YlOrRd"
+          binningStrategy: "manual"
+          legendDescription: "Prevalence of HIV (% of population ages 15-49)"
+          customNumericValues:
+            - 0
+            - 0.1
+            - 0.2
+            - 0.5
+            - 1
+            - 2
+            - 5
+            - 10
+            - 20
+            - 1
+        timeTolerance: 2
+      tab: "map"
+      title: "Share of the population living with HIV"
+      yAxis:
+        min: 0
+      subtitle: "Estimated share of the population aged 15–49 living with [HIV](#dod:hiv)."
+      hasMapTab: true
+      originUrl: "/hiv-aids/"
+      variantName: "UNAIDS"
+      selectedEntityNames:
+        - "South Africa"
+        - "Mozambique"
+        - "Zambia"
+        - "Zimbabwe"
+        - "Eswatini"
+        - "Brazil"
+        - "Kenya"
+      hideAnnotationFieldsInTitle:
+        time: true
+        entity: true
+        changeInPrefix: true
+    indicators:
+      y:
+        - catalogPath: "epi#hiv_prevalence__age_15_49__sex_total__estimate_central"
+          display:
+            name: "HIV Prevalence in adults (15-49)"
+            unit: "% of population aged 15-49"

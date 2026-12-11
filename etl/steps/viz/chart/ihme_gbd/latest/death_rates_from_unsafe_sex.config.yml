@@ -1,0 +1,38 @@
+chart_config_id: 0191b6c7-50df-7c3c-8bee-075801725425
+grapher_schema: "012"
+slug: death-rates-from-unsafe-sex
+topic_tags:
+  - "Causes of Death"
+  - "HIV/AIDS"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "OrRd"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 3
+            - 10
+            - 30
+            - 100
+            - 300
+            - 1000
+      tab: "map"
+      note: "To allow for comparisons between countries and over time, this metric is [age-standardized](#dod:age_standardized)."
+      title: "Death rate from unsafe sex"
+      yAxis:
+        min: 0
+      subtitle: "Estimated annual number of deaths attributed to [unsafe sex](#dod:unsafe_sex) per 100,000 people. Unsafe sex is defined as the risk of disease due to sexual transmission. Unsafe sex is an important risk factor in cervical cancer, HIV and sexually-transmitted infections."
+      hasMapTab: true
+      originUrl: "/causes-of-death"
+      variantName: "IHME, age-standardized"
+      selectedEntityNames:
+        - "Botswana"
+        - "South Africa"
+        - "Mali"
+    indicators:
+      y:
+        - "gbd_risk_deaths#value__metric_rate__measure_deaths__rei_unsafe_sex__age_age_standardized__cause_all_causes"

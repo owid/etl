@@ -1,0 +1,40 @@
+chart_config_id: 0191b6c7-50dd-7d63-a60a-210fb6621bbe
+grapher_schema: "012"
+slug: death-rates-from-high-blood-sugar-gbd
+topic_tags:
+  - "Burden of Disease"
+  - "Causes of Death"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "OrRd"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 40
+            - 80
+            - 120
+            - 160
+            - 200
+            - 240
+      tab: "map"
+      title: "Death rate from high blood sugar"
+      yAxis:
+        min: 0
+      subtitle: "Estimated annual number of deaths attributed to [high blood sugar](#dod:hyperglycaemia) per 100,000 people."
+      hasMapTab: true
+      originUrl: "/causes-of-death"
+      variantName: "IHME, crude"
+      selectedEntityNames:
+        - "Africa"
+        - "Asia"
+        - "Europe"
+        - "Oceania"
+        - "North America"
+        - "South America"
+    indicators:
+      y:
+        - "gbd_risk_deaths#value__metric_rate__measure_deaths__rei_high_fasting_plasma_glucose__age_all_ages__cause_all_causes"

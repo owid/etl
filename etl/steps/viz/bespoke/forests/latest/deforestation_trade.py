@@ -40,6 +40,7 @@ def run() -> None:
         title="Deforestation embedded in trade",
         columns={"Deforestation risk embedded in trade": tb["deforestation_risk"]},
         update_period_days=ds.metadata.update_period_days,
+        non_redistributable=ds.metadata.non_redistributable,
     )
 
     #

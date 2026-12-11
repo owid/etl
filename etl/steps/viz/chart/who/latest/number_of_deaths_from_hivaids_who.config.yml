@@ -1,0 +1,36 @@
+chart_config_id: 0191b6c7-514f-76e7-9738-d8eb4c0996c9
+grapher_schema: "012"
+slug: number-of-deaths-from-hivaids-who
+topic_tags:
+  - "Causes of Death"
+  - "HIV/AIDS"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: OrRd
+          binningStrategy: manual
+          customNumericValues:
+            - 0
+            - 1000
+            - 5000
+            - 10000
+            - 50000
+            - 100000
+            - 500000
+      tab: "map"
+      title: "Number of deaths from HIV/AIDS"
+      yAxis:
+        min: 0
+      subtitle: "Annual number of deaths from [HIV/AIDS](#dod:hiv_aids)."
+      hasMapTab: true
+      originUrl: "/hiv-aids"
+      variantName: "WHO GHE"
+      selectedEntityNames:
+        - "South Africa"
+        - "Nigeria"
+    indicators:
+      y:
+        - catalogPath: "ghe#death_count__age_group_allages__sex_both_sexes__cause_hiv_aids"

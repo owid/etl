@@ -1,0 +1,36 @@
+chart_config_id: 0191b6c7-50bb-7837-8620-5848f774d073
+grapher_schema: "012"
+slug: deaths-from-falls-gbd
+topic_tags:
+  - "Causes of Death"
+  - "Global Health"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "PuBu"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 1000
+            - 3000
+            - 10000
+            - 30000
+            - 100000
+            - 300000
+      tab: "map"
+      title: "Deaths from falls"
+      yAxis:
+        min: 0
+      subtitle: "Annual number of deaths from all types of falls."
+      hasMapTab: true
+      originUrl: "/causes-of-death"
+      variantName: "IHME"
+      selectedEntityNames:
+        - "China"
+        - "India"
+    indicators:
+      y:
+        - catalogPath: "gbd_cause_deaths#value__metric_number__age_all_ages__cause_falls"

@@ -1,0 +1,57 @@
+chart_config_id: 0191b6c7-3fe2-7f2f-9080-ef5855ada4bd
+grapher_schema: "012"
+slug: child-mortality
+topic_tags:
+  - "Child & Infant Mortality"
+  - "Global Health"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "YlOrRd"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 0.2
+            - 0.5
+            - 1
+            - 2
+            - 5
+            - 10
+            - 20
+            - 50
+        timeTolerance: 5
+      title: "Child mortality rate"
+      yAxis:
+        max: 0
+        min: 0
+      subtitle: "Estimated share of newborns who die before age 5."
+      hasMapTab: true
+      originUrl: "/child-mortality"
+      chartTypes:
+        - "LineChart"
+        - "SlopeChart"
+        - "DiscreteBar"
+      variantName: "Long-run data – Gapminder; UN IGME"
+      hideFacetControl: false
+      selectedEntityNames:
+        - "United States"
+        - "United Kingdom"
+        - "Sweden"
+        - "France"
+        - "India"
+        - "Ghana"
+        - "Argentina"
+      hideAnnotationFieldsInTitle:
+        time: true
+    indicators:
+      y:
+        - catalogPath: "long_run_child_mortality_selected#child_mortality_rate"
+          display:
+            name: "Under-five mortality rate (selected)"
+            unit: "%"
+            tolerance: 5
+            roundingMode: "significantFigures"
+            numSignificantFigures: 2

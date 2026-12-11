@@ -1,0 +1,34 @@
+chart_config_id: 0191b6c7-50c0-7390-928d-6d1cea863acd
+grapher_schema: "012"
+slug: death-rates-from-alcohol-use-disorders-gbd
+topic_tags:
+  - "Alcohol Consumption"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "OrRd"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 1
+            - 2.5
+            - 5
+            - 10
+            - 25
+            - 50
+      tab: "map"
+      title: "Death rate from alcohol use disorders"
+      yAxis:
+        min: 0
+      subtitle: "Annual number of deaths from [alcohol use disorders](#dod:alcohol_use_disorder) per 100,000 people."
+      hasMapTab: true
+      originUrl: "/alcohol-consumption"
+      variantName: "IHME, crude"
+      selectedEntityNames:
+        - "World"
+    indicators:
+      y:
+        - "gbd_cause_deaths#value__metric_rate__age_all_ages__cause_alcohol_use_disorders"

@@ -1,0 +1,57 @@
+chart_config_id: 0191b6c7-55a6-745f-90bb-b822583ea809
+grapher_schema: "012"
+slug: inequality-adjusted-human-development-index
+topic_tags:
+  - "Human Development Index (HDI)"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "Blues"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 1
+            - 0.3
+            - 0.4
+            - 0.5
+            - 0.6
+            - 0.7
+            - 0.8
+            - 0.9
+            - 1
+      tab: "map"
+      title: "Inequality-adjusted Human Development Index"
+      yAxis:
+        max: 0
+        min: 0
+      subtitle: "The Inequality-adjusted Human Development Index (IHDI) is a summary measure of key dimensions of human development: a long and healthy life, a good education, and a decent standard of living, adjusted for inequalities in these dimensions. Higher values indicate higher and more equal human development."
+      hasMapTab: true
+      originUrl: "/human-development-index/"
+      chartTypes:
+        - "LineChart"
+        - "DiscreteBar"
+        - "SlopeChart"
+        - "Marimekko"
+      colorScale:
+        baseColorScheme: "continents"
+      baseColorScheme: "OwidDistinctLines"
+      hideRelativeToggle: false
+      selectedEntityNames:
+        - "United Kingdom"
+        - "United States"
+        - "South Korea"
+        - "China"
+        - "Chile"
+        - "Brazil"
+        - "Niger"
+        - "Nigeria"
+        - "Democratic Republic of Congo"
+        - "India"
+    indicators:
+      y:
+        - catalogPath: "undp_hdr/undp_hdr#ihdi"
+          display:
+            tolerance: 5
+      color: "regions/regions#owid_region"

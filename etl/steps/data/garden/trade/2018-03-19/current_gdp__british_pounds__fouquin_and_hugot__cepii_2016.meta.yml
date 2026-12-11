@@ -1,7 +1,7 @@
 dataset:
   title: Current GDP (British pounds) - Fouquin and Hugot (CEPII 2016)
   owners:
-    - Diana Beltekian  # backport
+    - Pablo Arriagada
 tables:
   current_gdp__british_pounds__fouquin_and_hugot__cepii_2016:
     variables:
@@ -11,7 +11,7 @@ tables:
         short_unit: £
         display:
           numDecimalPlaces: 0
-        description: GDP in British pounds at current prices.
+        description_short: GDP in British pounds at current prices.
     dimensions:
       - name: year
         slug: year

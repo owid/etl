@@ -194,7 +194,7 @@ class Table(pd.DataFrame):
             print(table.primary_key)  # ["country", "year"]
             ```
         """
-        return [n for n in self.index.names if n]  # ty: ignore[invalid-return-type]
+        return [n for n in self.index.names if n]  # ty: ignore[invalid-explicit-return]
 
     def to(self, path: str | Path, repack: bool = True) -> None:
         """Save this table to disk in a supported format.
@@ -411,9 +411,10 @@ class Table(pd.DataFrame):
         """One row per unique origin used by any column of this table.
 
         Columns: ``label`` (as printed in the codebook's ``source`` column), ``producer``, ``title``,
-        ``description``, ``date_published``, ``date_accessed``, ``url_main``, ``url_download``,
-        ``citation_full``, ``license_name``, ``license_url``. Origins that render identically are
-        one row; rows are ordered by how many columns reference them.
+        ``title_snapshot``, ``description``, ``date_published``, ``date_accessed``, ``url_main``,
+        ``url_download``, ``citation_full``, ``license_name``, ``license_url``. Origins that render
+        identically are one row; rows are ordered by how many columns reference them. Several files
+        of one data product share a ``label`` and are told apart by their ``title_snapshot``.
         """
         origins = {column: list(self.get_column_or_index(column).metadata.origins) for column in self.all_columns}
         return docs.sources_frame(origins)
@@ -1677,7 +1678,7 @@ class Table(pd.DataFrame):
         """
         return cast(Table, super().drop(*args, **kwargs))
 
-    def replace(  # ty: ignore[invalid-method-override]
+    def replace(  # ty: ignore[incompatible-method-override]
         self,
         to_replace: Any = None,
         value: Any = no_default,

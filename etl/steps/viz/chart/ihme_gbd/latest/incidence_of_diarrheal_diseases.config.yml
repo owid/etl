@@ -1,0 +1,42 @@
+chart_config_id: 0191b6c7-50e3-7308-8675-74c982690e6b
+grapher_schema: "012"
+slug: incidence-of-diarrheal-diseases
+topic_tags:
+  - "Diarrheal Diseases"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "YlOrBr"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 25000
+            - 50000
+            - 75000
+            - 100000
+            - 125000
+            - 150000
+            - -1
+      tab: "map"
+      title: "Diarrheal disease episodes"
+      yAxis:
+        min: 0
+      subtitle: "The estimated number of [diarrheal disease episodes](#dod:diarrhea) per 100,000 people per year."
+      hasMapTab: true
+      originUrl: "/diarrheal-diseases"
+      selectedEntityNames:
+        - "Africa"
+        - "Asia"
+        - "Oceania"
+        - "North America"
+        - "South America"
+        - "Europe"
+    indicators:
+      y:
+        - catalogPath: "gbd_incidence#value__metric_rate__age_all_ages__cause_diarrheal_diseases"
+          display:
+            unit: "episodes"
+            shortUnit: ""

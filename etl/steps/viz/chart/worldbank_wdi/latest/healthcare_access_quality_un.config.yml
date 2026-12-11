@@ -1,0 +1,46 @@
+chart_config_id: 0191b6c7-490f-7ab0-8565-171c6827a7f8
+grapher_schema: "012"
+slug: healthcare-access-quality-un
+topic_tags:
+  - "Global Health"
+  - "Healthcare Spending"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "GnBu"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 20
+            - 40
+            - 60
+            - 80
+            - 100
+      tab: "map"
+      note: "The healthcare index used to assess coverage of essential health services is based on a range of health quality and access indicators and risk-standardized death rates which give a measure of healthcare access and quality. This definition acknowledges that countries provide a wide range of services for health promotion, prevention, treatment, and care, including rehabilitation and palliation, and that tracer indicators should be selected to represent overall coverage of essential services."
+      title: "Coverage of essential health services"
+      yAxis:
+        max: 0
+        min: 0
+      subtitle: "Coverage of essential health services is measured as an index on a scale of 0 to 100 (where higher is better). This index is based on risk-standardized death rates – which give a measure of healthcare access and quality – and whether common interventions are carried out."
+      hasMapTab: true
+      originUrl: "/financing-healthcare"
+      variantName: "WHO"
+      selectedEntityNames:
+        - "Sub-Saharan Africa (WB)"
+        - "Middle East, North Africa, Afghanistan and Pakistan (WB)"
+        - "South Asia (WB)"
+        - "Latin America and Caribbean (WB)"
+        - "East Asia and Pacific (WB)"
+        - "Europe and Central Asia (WB)"
+        - "North America (WB)"
+      hideAnnotationFieldsInTitle:
+        time: true
+        entity: true
+        changeInPrefix: true
+    indicators:
+      y:
+        - "wdi#sh_uhc_sci"

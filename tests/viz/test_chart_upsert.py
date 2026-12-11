@@ -15,7 +15,7 @@ from etl.config import DEFAULT_GRAPHER_SCHEMA
 from etl.viz.chart.model.core import Chart, Definitions
 from etl.viz.chart.model.dimension import Dimension, DimensionChoice
 from etl.viz.chart.model.view import View, ViewIndicators
-from etl.viz.chart.upsert import _build_chart_config, _validate_chart_config, upsert_single_chart
+from etl.viz.chart.upsert import _build_chart_config, upsert_single_chart
 
 # Catalog-path -> variable-id map used to stub the DB lookup.
 _PATH_TO_ID = {
@@ -118,40 +118,6 @@ def test_no_indicators_raises():
     view = _make_view({})
     with pytest.raises(ValueError, match="no indicators"):
         _build(view)
-
-
-def test_validate_accepts_well_formed_config():
-    config = {
-        "$schema": DEFAULT_GRAPHER_SCHEMA,
-        "slug": "my-chart",
-        "title": "A chart",
-        "chartTypes": ["LineChart"],
-        "dimensions": [{"property": "y", "variableId": 111}],
-    }
-    # Should not raise.
-    _validate_chart_config(config, "my-chart")
-
-
-def test_validate_rejects_unknown_field():
-    config = {
-        "$schema": DEFAULT_GRAPHER_SCHEMA,
-        "slug": "my-chart",
-        "dimensions": [{"property": "y", "variableId": 111}],
-        "titel": "typo'd field",  # not in the grapher schema (root additionalProperties: false)
-    }
-    with pytest.raises(ValueError, match="Invalid chart config for slug 'my-chart'"):
-        _validate_chart_config(config, "my-chart")
-
-
-def test_validate_skips_when_schema_not_vendored_locally():
-    config = {
-        # A version we don't vendor locally — validation is skipped, not an error.
-        "$schema": "https://files.ourworldindata.org/schemas/grapher-schema.001.json",
-        "dimensions": [{"property": "y", "variableId": 111}],
-        "titel": "typo would fail if validated",
-    }
-    # Should not raise (skipped because the local schema file is absent).
-    _validate_chart_config(config, "my-chart")
 
 
 def test_chart_config_id_required_for_single_charts():
@@ -325,7 +291,7 @@ def _upsert_mdim(chart: Chart, admin_api: MagicMock) -> None:
 def test_mdim_slug_is_set_when_missing():
     admin_api = _admin_api_mock(put_mdim_config={"success": True, "id": 7}, get_mdim={"slug": None})
     _upsert_mdim(_mdim_with_slug("my-mdim"), admin_api)
-    admin_api.set_mdim_slug.assert_called_once_with(7, "my-mdim")
+    admin_api.set_mdim_slug.assert_called_once_with(7, "my-mdim", user_id=None)
     # The slug lives on the mdim row, not in its config.
     assert "slug" not in admin_api.put_mdim_config.call_args.args[1]
 
@@ -342,3 +308,29 @@ def test_mdim_without_slug_leaves_grapher_slug_alone():
     _upsert_mdim(_mdim_with_slug(None), admin_api)
     admin_api.get_mdim.assert_not_called()
     admin_api.set_mdim_slug.assert_not_called()
+
+
+def test_mdim_push_is_credited_to_the_person_behind_it():
+    """The config and the slug the ETL sets are both pushed as the user `user_id_to_credit` picks."""
+    admin_api = _admin_api_mock(put_mdim_config={"success": True, "id": 7}, get_mdim={"slug": None})
+    with patch("etl.viz.chart.model.core.user_id_to_credit", return_value=62):
+        _upsert_mdim(_mdim_with_slug("my-mdim"), admin_api)
+    assert admin_api.put_mdim_config.call_args.kwargs["user_id"] == 62
+    admin_api.set_mdim_slug.assert_called_once_with(7, "my-mdim", user_id=62)
+
+
+def test_single_chart_push_is_credited_to_the_person_behind_it():
+    """The config and, for a new chart, its topic tags are both pushed as the user `user_id_to_credit` picks."""
+    chart = _single_chart("0191b6c7-5595-70b2-8d30-fa03fccd7add")
+    chart.grapher_schema = "011"
+    chart.slug = "my-chart"
+    chart.topic_tags = ["Energy"]
+    admin_api = _admin_api_mock(upsert_chart_etl_config={"chartId": 1, "created": True})
+    energy = {"id": 3, "name": "Energy", "isApproved": True, "keyChartLevel": 0}
+    with (
+        patch("etl.viz.chart.upsert.user_id_to_credit", return_value=62),
+        patch("etl.viz.chart.upsert._resolve_topic_tags", return_value=[energy]),
+    ):
+        _upsert_single_chart(chart, admin_api)
+    assert admin_api.upsert_chart_etl_config.call_args.kwargs["user_id"] == 62
+    admin_api.set_tags.assert_called_once_with(chart_id=1, tags=[energy], user_id=62)

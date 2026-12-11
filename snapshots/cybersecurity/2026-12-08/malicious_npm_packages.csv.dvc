@@ -1,0 +1,33 @@
+# Learn more at:
+# http://docs.owid.io/projects/etl/architecture/metadata/reference/
+meta:
+  origin:
+    # Data product / Snapshot
+    title: "Malicious Packages"
+    description: |-
+      The OpenSSF Malicious Packages database collects reports of malicious packages found in open-source package registries. A package counts as malicious if installing or using it would compromise a computer, for example by stealing passwords or keys, and it breaks the registry’s rules or should be removed from it.
+
+      Reports come from several sources, including GitHub’s malware advisories, security companies, and the OpenSSF’s own automated analysis of new packages. Each report gets an identifier starting with “MAL-” and is published in the Open Source Vulnerabilities (OSV) database. Each report records when each source’s findings were added, and a report that turns out to be wrong is marked as withdrawn.
+
+      This snapshot covers npm, the main package registry for JavaScript.
+    date_published: "2026-12-08"
+
+    # Citation
+    producer: "OpenSSF Malicious Packages"
+    citation_full: |-
+      OpenSSF Malicious Packages, via the Open Source Vulnerabilities (OSV) database. https://github.com/ossf/malicious-packages
+    attribution: GitHub, via OpenSSF Malicious Packages (2026)
+    attribution_short: "OpenSSF"
+
+    # Files
+    url_main: https://osv.dev/list?ecosystem=npm
+    date_accessed: 2026-12-08
+
+    # License
+    license:
+      name: "Apache 2.0"
+      url: https://github.com/ossf/malicious-packages/blob/main/LICENSE
+outs:
+  - md5: 89453ec96263132ed8fe51b27afeb384
+    size: 86288695
+    path: malicious_npm_packages.csv

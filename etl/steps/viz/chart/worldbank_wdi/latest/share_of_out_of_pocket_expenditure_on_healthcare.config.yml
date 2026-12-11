@@ -1,0 +1,46 @@
+chart_config_id: 0191b6c7-369c-722b-b0c8-c7861be7f81c
+grapher_schema: "012"
+slug: share-of-out-of-pocket-expenditure-on-healthcare
+topic_tags:
+  - "Global Health"
+  - "Healthcare Spending"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "Oranges"
+          binningStrategy: "manual"
+          legendDescription: "Out-of-Pocket Expenditure (% Total)"
+          customNumericValues:
+            - 0
+            - 10
+            - 20
+            - 30
+            - 40
+            - 50
+            - 60
+            - 70
+            - 80
+            - 90
+            - 100
+        timeTolerance: 1
+      tab: "map"
+      note: "\"Out-of-pocket\" refers to direct payments made by households to healthcare providers."
+      title: "Share of out-of-pocket spending on healthcare"
+      yAxis:
+        max: 0
+        min: 0
+      subtitle: "Out-of-pocket spending on healthcare as percent of total current healthcare expenditure."
+      hasMapTab: true
+      originUrl: "/financing-healthcare/"
+      selectedEntityNames:
+        - "World"
+    indicators:
+      y:
+        - catalogPath: "wdi#sh_xpd_oopc_ch_zs"
+          display:
+            roundingMode: "significantFigures"
+            numDecimalPlaces: 1
+            numSignificantFigures: 2

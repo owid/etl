@@ -1,6 +1,8 @@
 dataset:
   title: DRAFT AidData China Fasttrack - Sheet1
   description: ''
+  owners:
+    - Pablo Arriagada
 tables:
   aiddata_china_fasttrack__sheet1:
     variables:

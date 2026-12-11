@@ -1,0 +1,39 @@
+chart_config_id: 0191b6c7-5160-7f7a-8eb3-071018b58175
+grapher_schema: "012"
+slug: number-of-youth-deaths
+topic_tags:
+  - "Child & Infant Mortality"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "OrRd"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 3000
+            - 10000
+            - 30000
+            - 100000
+            - 300000
+            - 1000000
+            - 3000000
+      tab: "map"
+      title: "Number of youth deaths"
+      yAxis:
+        min: 0
+      subtitle: "The estimated number of children under the age of 15 who die each year."
+      hasMapTab: true
+      originUrl: "/child-mortality"
+      selectedEntityNames:
+        - "World"
+      hideAnnotationFieldsInTitle:
+        time: true
+    indicators:
+      y:
+        - catalogPath: "igme_under_fifteen_mortality#observation_value__indicator_under_fifteen_deaths__unit_of_measure_deaths"
+          display:
+            unit: "number of deaths"
+            shortUnit: ""

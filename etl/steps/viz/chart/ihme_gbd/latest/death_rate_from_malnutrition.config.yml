@@ -1,0 +1,42 @@
+chart_config_id: 0191b6c7-50f7-7cf0-a527-92ceedacf974
+grapher_schema: "012"
+slug: death-rate-from-malnutrition
+topic_tags:
+  - "Causes of Death"
+  - "Hunger & Undernourishment"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "Oranges"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 1
+            - 3
+            - 10
+            - 30
+            - 100
+            - 300
+            - -1
+      tab: "map"
+      title: "Death rate from malnutrition"
+      yAxis:
+        min: 0
+      subtitle: "Annual number of deaths from protein-energy malnutrition per 100,000 people."
+      hasMapTab: true
+      originUrl: "/hunger-and-undernourishment"
+      variantName: "IHME, crude"
+      selectedEntityNames:
+        - "World"
+        - "Low-income countries"
+        - "High-income countries"
+        - "Upper-middle-income countries"
+        - "Lower-middle-income countries"
+      hideAnnotationFieldsInTitle:
+        time: true
+    indicators:
+      y:
+        - "gbd_cause_deaths#value__metric_rate__age_all_ages__cause_protein_energy_malnutrition"

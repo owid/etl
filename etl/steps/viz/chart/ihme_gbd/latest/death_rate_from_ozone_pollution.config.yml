@@ -1,0 +1,43 @@
+chart_config_id: 0191b6c7-5103-75e3-8b25-dfeffa12cf03
+grapher_schema: "012"
+slug: death-rate-from-ozone-pollution
+topic_tags:
+  - "Air Pollution"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "YlGnBu"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 1
+            - 2
+            - 3
+            - 4
+            - 5
+            - 6
+            - -1
+      tab: "map"
+      note: "To allow for comparisons between countries and over time, this metric is [age-standardized](#dod:age_standardized)."
+      title: "Death rate from ozone pollution"
+      yAxis:
+        min: 0
+      subtitle: "Estimated annual number of deaths attributed to [ozone pollution](#dod:ozone_pollution) per 100,000 people."
+      hasMapTab: true
+      originUrl: "/outdoor-air-pollution"
+      variantName: "age-standardized"
+      selectedEntityNames:
+        - "African Region (WHO)"
+        - "Americas (WHO)"
+        - "Eastern Mediterranean (WHO)"
+        - "European Region (WHO)"
+        - "South-East Asia (WHO)"
+        - "Western Pacific (WHO)"
+      hideAnnotationFieldsInTitle:
+        time: true
+    indicators:
+      y:
+        - catalogPath: "gbd_risk_deaths#value__metric_rate__measure_deaths__rei_ambient_ozone_pollution__age_age_standardized__cause_all_causes"

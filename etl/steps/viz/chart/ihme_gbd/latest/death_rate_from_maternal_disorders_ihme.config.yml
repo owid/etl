@@ -1,0 +1,39 @@
+chart_config_id: 0191b6c7-572e-76de-9909-90ad06395793
+grapher_schema: "012"
+slug: death-rate-from-maternal-disorders-ihme
+topic_tags:
+  - "Causes of Death"
+  - "Maternal Mortality"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "YlOrBr"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 0.1
+            - 0.3
+            - 1
+            - 3
+            - 10
+            - 30
+            - 100
+      tab: "map"
+      note: "To allow for comparisons between countries and over time, this metric is [age-standardized](#dod:age_standardized)."
+      title: "Death rate from pregnancy or maternal conditions"
+      yAxis:
+        min: 0
+      subtitle: "Estimated annual death rate from [maternal conditions](#dod:maternal-mortality) per 100,000 people. This includes late maternal deaths that occur up to 1 year after the end of pregnancy."
+      hasMapTab: true
+      originUrl: "/maternal-mortality"
+      variantName: "IHME"
+      selectedEntityNames:
+        - "World"
+    indicators:
+      y:
+        - catalogPath: "gbd_cause_deaths#value__metric_rate__age_age_standardized__cause_maternal_disorders"
+          display:
+            name: "Deaths that are from maternal disorders per 100,000 people, in both sexes aged age-standardized"

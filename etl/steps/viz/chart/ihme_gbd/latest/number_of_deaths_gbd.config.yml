@@ -1,0 +1,36 @@
+chart_config_id: 0191b6c7-50a8-7bf7-847a-22337ac5c67c
+grapher_schema: "012"
+slug: number-of-deaths-gbd
+topic_tags:
+  - "Causes of Death"
+  - "Global Health"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "PuBu"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 100000
+            - 300000
+            - 1000000
+            - 3000000
+            - 10000000
+            - 30000000
+      tab: "map"
+      title: "Number of deaths"
+      yAxis:
+        min: 0
+      hasMapTab: true
+      originUrl: "/causes-of-death"
+      variantName: "IHME"
+      selectedEntityNames:
+        - "World"
+      hideAnnotationFieldsInTitle:
+        time: true
+    indicators:
+      y:
+        - catalogPath: "gbd_cause_deaths#value__metric_number__age_all_ages__cause_all_causes"

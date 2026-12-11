@@ -165,8 +165,8 @@ class CountryRegionMapper:
         aliases: dict[str, str] = {}
         valid_names: set[str] = set()
         for row in rc_df.itertuples():
-            name = str(row.name)  # ty: ignore[unresolved-attribute]
-            code = str(row.Index)  # ty: ignore[unresolved-attribute]
+            name = str(row.name)  # ty: ignore[missing-attribute]
+            code = str(row.Index)  # ty: ignore[missing-attribute]
             valid_names.add(name)
             aliases[name.lower()] = name
             if code in aliases_s.index:
@@ -182,6 +182,9 @@ class CountryRegionMapper:
         self.owid_continents = set(
             rc_df[(rc_df.defined_by == "owid") & (rc_df.region_type.isin({"continent", "aggregate"}))].name
         ) - {"World"}
+        # The European Union (27) is defined by OWID too, but has its own set (eu_members) so that its map can show
+        # the countries outside it.
+        self.owid_continents.add("European Union (27)")
 
     def __contains__(self, key: str) -> bool:
         return key.lower() in self.aliases

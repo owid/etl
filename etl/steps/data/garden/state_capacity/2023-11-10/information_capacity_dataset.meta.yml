@@ -4,8 +4,14 @@ definitions:
     presentation:
       topic_tags:
         - State Capacity
+      attribution_short: Brambor et al.
+    description_key:
+      - "{definitions.coverage}"
     display: &common-display
       tolerance: 5
+
+  coverage: This data covers 67 countries from 1750 to 2015. The source also covers 18 German and Italian states from before those countries unified, which we don’t show. The authors haven’t extended the data beyond 2015.
+  regional_counts: These counts only include the 67 countries in this data, not every country in the world. A region’s count can therefore be lower than the number of its countries that have the institution.
 
   census: "A census is defined as a population count that meets three requirements: universality, well-defined territory, and simultaneity."
   modern_census: "A modern census is defined as a census that meets four requirements: universality, well-defined territory, simultaneity, and individual enumeration."
@@ -14,12 +20,11 @@ definitions:
 # http://docs.owid.io/projects/etl/architecture/metadata/reference/dataset/
 dataset:
   update_period_days: 365
-
+  owners:
+    - Pablo Arriagada
 
 # Learn more about the available fields:
 # http://docs.owid.io/projects/etl/architecture/metadata/reference/tables/
-  owners:
-    - Pablo Arriagada
 tables:
   information_capacity_dataset:
     # Learn more about the available fields:
@@ -38,6 +43,8 @@ tables:
           the value 0 to this variable when these tasks were absorbed by
           several government offices that performed other functions besides
           collecting and maintaining numerical in-formation.
+        description_processing: |-
+          We show the source’s values 1 and 0 as “Yes” and “No”.
         processing_level: minor
         display:
           name: Statistical agency operating
@@ -67,12 +74,13 @@ tables:
         unit: ""
         short_unit: ""
         description_short: "{definitions.census}"
-        description_processing: |
-          This indicator is constructed by taking the value of the `Census was run` variable for the current year and the previous nine years and summing them up. The indicator takes the value 1 if the sum is greater than 0 and 0 otherwise.
+        description_processing: |-
+          This indicator is constructed by taking the value of the `Census was run` variable for the current year and the previous nine years and summing them up. The indicator is “Yes” if the sum is greater than 0 and “No” otherwise.
         processing_level: major
         display:
           name: Census was run within 10 years
           numDecimalPlaces: 0
+          <<: *common-display
 
       first_moderncensus:
         title: Modern census first implemented
@@ -96,7 +104,7 @@ tables:
         title: Census based on population register
         unit: ""
         short_unit: ""
-        description_short: "{definitions.modern_census}. Population registers are state agencies that keep detailed and permanently updated records of every person in the territory."
+        description_short: "{definitions.modern_census} Population registers are state agencies that keep detailed and permanently updated records of every person in the territory."
         description_from_producer: >-
           Dummy variable that takes the value 1 if the
           country runs a census that is based on a continuously updated
@@ -112,13 +120,14 @@ tables:
         title: Census based on population register within 10 years
         unit: ""
         short_unit: ""
-        description_short: "{definitions.modern_census}. Population registers are state agencies that keep detailed and permanently updated records of every person in the territory."
-        description_processing: |
-          This indicator is constructed by taking the value of the `Census based on population register` variable for the current year and the previous nine years and summing them up. The indicator takes the value 1 if the sum is greater than 0 and 0 otherwise.
+        description_short: "{definitions.modern_census} Population registers are state agencies that keep detailed and permanently updated records of every person in the territory."
+        description_processing: |-
+          This indicator is constructed by taking the value of the `Census based on population register` variable for the current year and the previous nine years and summing them up. The indicator is “Yes” if the sum is greater than 0 and “No” otherwise.
         processing_level: major
         display:
           name: Census based on population register within 10 years
           numDecimalPlaces: 0
+          <<: *common-display
 
       yearbook_published:
         title: Statistical yearbook published
@@ -142,7 +151,7 @@ tables:
         title: Statistical yearbook with information for that year
         unit: ""
         short_unit: ""
-        description_short: "A statistical yearbook is defined as is an annual publication of the state that contains numerical data about the country regarding physical environment, demography, economic affairs, political affairs, and social and cultural affairs."
+        description_short: "A statistical yearbook is defined as an annual publication of the state that contains numerical data about the country regarding physical environment, demography, economic affairs, political affairs, and social and cultural affairs."
         description_from_producer: >-
           Dummy variable that takes the value 1 if the
           country published a statistical yearbook with information for that
@@ -167,6 +176,8 @@ tables:
           We include parish registers when they were administered by official
           state churches (as in the Nordic countries) but not when the Church
           was not part of the state (as in the Catholic world).
+        description_processing: |-
+          We show the source’s values 1 and 0 as “Yes” and “No”.
         processing_level: minor
         display:
           name: Civil register implemented
@@ -183,6 +194,8 @@ tables:
           maintained a population register that year and 0 otherwise.
           Population registers are centralized state agencies that keep detailed
           and permanently updated records of every person in the territory.
+        description_processing: |-
+          We show the source’s values 1 and 0 as “Yes” and “No”.
         processing_level: minor
         display:
           name: Population register implemented
@@ -233,7 +246,7 @@ tables:
         title: Ability to publish statistical yearbook index
         unit: ""
         short_unit: ""
-        description_short: Measures the ability of the country to publish a statistical yearbook over a ten-year window. It ranges between 0 (10 years without statistical yearbooks published) and 10 (country publisjed a statistical yearbook covering that year).
+        description_short: Measures the ability of the country to publish a statistical yearbook over a 10-year window. It ranges between 0 (10 years without statistical yearbooks published) and 10 (country published a statistical yearbook covering that year).
         description_from_producer: >-
           A graded index of the ability of the country to
           publish a statistical yearbook over a ten-year window. The index
@@ -249,7 +262,7 @@ tables:
           <<: *common-display
 
       infcap_irt:
-        title: Information Capacity Index (IRT)
+        title: Information capacity index (IRT)
         unit: ""
         short_unit: ""
         description_short: "Measures information capacity by combining five indicators: when the country first established a statistical agency, whether the country had in place a civil register and a population register, and indexes of census ability and yearbook ability. The indicators are combined via a hybrid two-parameter and graded Item Response Model (IRT)."
@@ -263,12 +276,12 @@ tables:
           (censusgraded_ability) and yearbook ability (ybcov_ability).
         processing_level: minor
         display:
-          name: Information Capacity Index
+          name: Information capacity index
           numDecimalPlaces: 1
           <<: *common-display
 
       infcap_pca:
-        title: Information Capacity Index (PCA)
+        title: Information capacity index (PCA)
         unit: ""
         short_unit: ""
         description_short: "Measures information capacity by combining five indicators: when the country first established a statistical agency, whether the country had in place a civil register and a population register, and indexes of census ability and yearbook ability. The indicators are combined via a Principal Components Analysis (PCA) model."
@@ -278,7 +291,7 @@ tables:
           component variables as infcap_irt.
         processing_level: minor
         display:
-          name: Information Capacity Index
+          name: Information capacity index
           numDecimalPlaces: 1
           <<: *common-display
 
@@ -287,82 +300,110 @@ tables:
         unit: ""
         short_unit: ""
         description_short: "A civil register is defined as a government agency that records key events in the life trajectories of individuals, such as births, marriages, and deaths."
-        description_processing: |
-          This indicator is constructed by counting the number of civil registers implemented by region. Data is aggregated using Our World in Data region classifications.
+        description_key:
+          - "{definitions.coverage}"
+          - "{definitions.regional_counts}"
+        description_processing: |-
+          This indicator is constructed by counting the number of civil registers implemented by region. Continents follow Our World in Data’s definitions, and income groups follow the World Bank’s latest classification, applied to all years.
         processing_level: major
         display:
           name: Number of civil registers implemented
           numDecimalPlaces: 0
+          <<: *common-display
 
       popreg_region:
         title: Number of population registers implemented by region
         unit: ""
         short_unit: ""
         description_short: "A population register is defined as a centralized state agency that keeps detailed and permanently updated records of every person in the territory."
-        description_processing: |
-          This indicator is constructed by counting the number of population registers implemented by region. Data is aggregated using Our World in Data region classifications.
+        description_key:
+          - "{definitions.coverage}"
+          - "{definitions.regional_counts}"
+        description_processing: |-
+          This indicator is constructed by counting the number of population registers implemented by region. Continents follow Our World in Data’s definitions, and income groups follow the World Bank’s latest classification, applied to all years.
         processing_level: major
         display:
           name: Number of population registers implemented
           numDecimalPlaces: 0
+          <<: *common-display
 
       statagency_region:
         title: Number of statistical agencies operating by region
         unit: ""
         short_unit: ""
         description_short: "A statistical agency is an official government organization that is tasked with gathering numerical information on a variety of topics."
-        description_processing: |
-          This indicator is constructed by counting the number of statistical agencies operating by region. Data is aggregated using Our World in Data region classifications.
+        description_key:
+          - "{definitions.coverage}"
+          - "{definitions.regional_counts}"
+        description_processing: |-
+          This indicator is constructed by counting the number of statistical agencies operating by region. Continents follow Our World in Data’s definitions, and income groups follow the World Bank’s latest classification, applied to all years.
         processing_level: major
         display:
           name: Number of statistical agencies implemented
           numDecimalPlaces: 0
+          <<: *common-display
 
       census_region:
         title: Number of censuses implemented by region
         unit: ""
         short_unit: ""
         description_short: "{definitions.census}"
-        description_processing: |
-          This indicator is constructed by counting the number of censuses implemented by region. Data is aggregated using Our World in Data region classifications.
+        description_key:
+          - "{definitions.coverage}"
+          - "{definitions.regional_counts}"
+        description_processing: |-
+          This indicator is constructed by counting the number of censuses implemented by region. Continents follow Our World in Data’s definitions, and income groups follow the World Bank’s latest classification, applied to all years.
         processing_level: major
         display:
           name: Number of censuses implemented
           numDecimalPlaces: 0
+          <<: *common-display
 
       register_based_census_region:
         title: Number of register-based censuses implemented by region
         unit: ""
         short_unit: ""
-        description_short: "{definitions.modern_census}. Population registers are state agencies that keep detailed and permanently updated records of every person in the territory."
-        description_processing: |
-          This indicator is constructed by counting the number of register-based censuses implemented by region. Data is aggregated using Our World in Data region classifications.
+        description_short: "{definitions.modern_census} Population registers are state agencies that keep detailed and permanently updated records of every person in the territory."
+        description_key:
+          - "{definitions.coverage}"
+          - "{definitions.regional_counts}"
+        description_processing: |-
+          This indicator is constructed by counting the number of register-based censuses implemented by region. Continents follow Our World in Data’s definitions, and income groups follow the World Bank’s latest classification, applied to all years.
         processing_level: major
         display:
           name: Number of register-based censuses implemented
           numDecimalPlaces: 0
+          <<: *common-display
 
       census_10_years_region:
         title: Number of censuses implemented within 10 years by region
         unit: ""
         short_unit: ""
         description_short: "{definitions.census}"
-        description_processing: |
-          This indicator is constructed by counting the number of censuses implemented within 10 years by region. Data is aggregated using Our World in Data region classifications.
+        description_key:
+          - "{definitions.coverage}"
+          - "{definitions.regional_counts}"
+        description_processing: |-
+          This indicator is constructed by counting the number of censuses implemented within 10 years by region. Continents follow Our World in Data’s definitions, and income groups follow the World Bank’s latest classification, applied to all years.
         processing_level: major
         display:
           name: Number of censuses implemented within 10 years
           numDecimalPlaces: 0
+          <<: *common-display
 
       register_based_census_10_years_region:
         title: Number of register-based censuses implemented within 10 years by region
         unit: ""
         short_unit: ""
-        description_short: "{definitions.modern_census}. Population registers are state agencies that keep detailed and permanently updated records of every person in the territory."
-        description_processing: |
-          This indicator is constructed by counting the number of register-based censuses implemented within 10 years by region. Data is aggregated using Our World in Data region classifications.
+        description_short: "{definitions.modern_census} Population registers are state agencies that keep detailed and permanently updated records of every person in the territory."
+        description_key:
+          - "{definitions.coverage}"
+          - "{definitions.regional_counts}"
+        description_processing: |-
+          This indicator is constructed by counting the number of register-based censuses implemented within 10 years by region. Continents follow Our World in Data’s definitions, and income groups follow the World Bank’s latest classification, applied to all years.
         processing_level: major
         display:
           name: Number of register-based censuses implemented within 10 years
           numDecimalPlaces: 0
+          <<: *common-display
 

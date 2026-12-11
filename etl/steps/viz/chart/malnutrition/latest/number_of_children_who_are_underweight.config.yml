@@ -1,0 +1,37 @@
+chart_config_id: 0191b6c7-508d-7594-a79a-89c61eb6351f
+grapher_schema: "012"
+slug: number-of-children-who-are-underweight
+topic_tags:
+  - "Child & Infant Mortality"
+  - "Hunger & Undernourishment"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "Oranges"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 50000
+            - 100000
+            - 500000
+            - 1000000
+            - 5000000
+            - 10000000
+            - 50000000
+            - 100000000
+        timeTolerance: 5
+      tab: "map"
+      title: "Malnutrition: Number of children who are underweight"
+      yAxis:
+        min: 0
+      subtitle: "The number of children younger than five years old whose weight for age is more than two standard deviations below the median for the international reference population for ages 0-59 months."
+      hasMapTab: true
+      originUrl: "/hunger-and-undernourishment"
+      selectedEntityNames:
+        - "India"
+    indicators:
+      y:
+        - "malnutrition#number_of_underweight_children"

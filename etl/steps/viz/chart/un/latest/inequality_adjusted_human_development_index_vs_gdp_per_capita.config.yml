@@ -1,0 +1,30 @@
+chart_config_id: 0191b6c7-55b1-7125-bda2-bcbe2c46f508
+grapher_schema: "012"
+slug: inequality-adjusted-human-development-index-vs-gdp-per-capita
+topic_tags:
+  - "Human Development Index (HDI)"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      note: "GDP per capita is expressed in [international-$](#dod:int_dollar_abbreviation) at 2021 prices to account for inflation and differences in living costs between countries."
+      title: "Inequality-adjusted Human Development Index vs. GDP per capita"
+      xAxis:
+        min: 0
+        scaleType: "log"
+        canChangeScaleType: true
+      yAxis:
+        min: 0.2
+      minTime: "latest"
+      subtitle: "The Inequality-adjusted Human Development Index (IHDI) is a summary measure of key dimensions of human development: a long and healthy life, a good education, and a decent standard of living, adjusted for inequalities in these dimensions."
+      originUrl: "/human-development-index"
+      chartTypes:
+        - "ScatterPlot"
+      hideRelativeToggle: false
+      matchingEntitiesOnly: true
+    indicators:
+      y:
+        - "undp_hdr/undp_hdr#ihdi"
+      x: "wdi/wdi#ny_gdp_pcap_pp_kd"
+      size: "population/population#population"
+      color: "regions/regions#owid_region"

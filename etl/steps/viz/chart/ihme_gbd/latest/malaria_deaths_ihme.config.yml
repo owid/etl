@@ -1,0 +1,39 @@
+chart_config_id: 0191b6c7-4951-71fe-90b8-b48602c7cfad
+grapher_schema: "012"
+slug: malaria-deaths-ihme
+topic_tags:
+  - "Malaria"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "BuPu"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 300
+            - 1000
+            - 3000
+            - 10000
+            - 30000
+            - 100000
+            - 300000
+      tab: "map"
+      title: "Number of deaths from malaria"
+      yAxis:
+        min: 0
+      subtitle: "Estimated number of deaths from [malaria](#dod:malaria)."
+      hasMapTab: true
+      originUrl: "/malaria"
+      variantName: "IHME"
+      selectedEntityNames:
+        - "World"
+      hideAnnotationFieldsInTitle:
+        time: true
+        entity: true
+        changeInPrefix: true
+    indicators:
+      y:
+        - catalogPath: "gbd_cause_deaths#value__metric_number__age_all_ages__cause_malaria"

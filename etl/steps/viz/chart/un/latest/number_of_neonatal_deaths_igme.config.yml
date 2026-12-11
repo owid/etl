@@ -1,0 +1,47 @@
+chart_config_id: 0191b6c7-46bb-77ff-bd57-38880ccfc22e
+grapher_schema: "012"
+slug: number-of-neonatal-deaths-igme
+topic_tags:
+  - "Child & Infant Mortality"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        time: 2023
+        colorScale:
+          baseColorScheme: "OrRd"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 5000
+            - 10000
+            - 25000
+            - 50000
+            - 100000
+            - 250000
+            - 500000
+            - 1000000
+      tab: "map"
+      title: "Number of neonatal deaths"
+      yAxis:
+        max: 0
+        min: 0
+      minTime: 1953
+      subtitle: "The estimated number of [neonates](#dod:neonatal) – babies under 28 days old – who die each year."
+      hasMapTab: true
+      originUrl: "/child-mortality"
+      variantName: "UN IGME"
+      selectedEntityNames:
+        - "Pakistan"
+        - "China"
+        - "India"
+        - "Indonesia"
+        - "United States"
+      hideAnnotationFieldsInTitle:
+        time: true
+        entity: true
+        changeInPrefix: true
+    indicators:
+      y:
+        - "igme#observation_value__indicator_neonatal_deaths__sex_total__wealth_quintile_total__unit_of_measure_deaths"

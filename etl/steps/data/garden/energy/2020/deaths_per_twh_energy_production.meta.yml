@@ -10,7 +10,7 @@ tables:
         unit: deaths per terawatt-hour
         display:
           name: Deaths per terawatt-hour of electricity production
-        description: |-
+        description_short: |-
           Death rates from energy sources is measured as the number of deaths from air pollution and accidents per terawatt-hour (TWh) of energy production.
     dimensions:
       - name: year

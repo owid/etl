@@ -1,0 +1,45 @@
+chart_config_id: 0191b6c7-3b7b-7188-8b38-45e86b26303a
+grapher_schema: "012"
+slug: number-of-deaths-from-tobacco-smoking
+topic_tags:
+  - "Smoking"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "YlOrRd"
+          binningStrategy: "manual"
+          legendDescription: "Number of deaths attributed to tobacco smoking"
+          customNumericValues:
+            - 0
+            - 1000
+            - 3000
+            - 10000
+            - 30000
+            - 100000
+            - 300000
+            - 1000000
+            - 3000000
+      tab: "map"
+      title: "Number of deaths from tobacco smoking"
+      yAxis:
+        max: 0
+        min: 0
+      subtitle: "Estimated annual number of deaths attributed to [smoking](#dod:smoking)."
+      hasMapTab: true
+      originUrl: "/smoking"
+      chartTypes:
+        - "LineChart"
+        - "DiscreteBar"
+        - "SlopeChart"
+      selectedEntityNames:
+        - "China"
+        - "India"
+        - "Russia"
+        - "United States"
+        - "Brazil"
+    indicators:
+      y:
+        - catalogPath: "gbd_risk_deaths#value__metric_number__measure_deaths__rei_smoking__age_all_ages__cause_all_causes"

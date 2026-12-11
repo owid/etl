@@ -1,0 +1,39 @@
+chart_config_id: 0191b6c7-50ad-7d90-bbb1-8d69d9b26ab7
+grapher_schema: "012"
+slug: death-rate-from-liver-disease-gbd
+topic_tags:
+  - "Burden of Disease"
+  - "Causes of Death"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "BuPu"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 5
+            - 10
+            - 15
+            - 20
+            - 25
+            - 30
+            - 35
+            - 40
+            - -1
+      tab: "map"
+      title: "Death rate from liver disease"
+      yAxis:
+        max: 25
+        min: 0
+      subtitle: "Annual number of deaths from cirrhosis and other chronic liver diseases per 100,000 people."
+      hasMapTab: true
+      originUrl: "/causes-of-death"
+      variantName: "IHME, crude"
+      selectedEntityNames:
+        - "World"
+    indicators:
+      y:
+        - "gbd_cause_deaths#value__metric_rate__age_all_ages__cause_cirrhosis_and_other_chronic_liver_diseases"

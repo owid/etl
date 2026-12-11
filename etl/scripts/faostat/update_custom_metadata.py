@@ -32,7 +32,7 @@ import tty
 
 import pandas as pd
 from owid.catalog import Dataset
-from shared import INCLUDED_DATASETS_CODES, VERSION  # ty: ignore[unresolved-import]
+from shared import INCLUDED_DATASETS_CODES, VERSION  # ty: ignore[import-not-found]
 from structlog import get_logger
 from tqdm.auto import tqdm
 

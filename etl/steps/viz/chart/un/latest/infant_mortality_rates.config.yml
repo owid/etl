@@ -1,0 +1,41 @@
+chart_config_id: 0191b6c7-4faa-7b8f-aafe-69edf830c524
+grapher_schema: "012"
+slug: infant-mortality-rates
+topic_tags:
+  - "Child & Infant Mortality"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "OrRd"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 0.2
+            - 0.5
+            - 1
+            - 2
+            - 5
+            - 10
+            - 20
+            - 50
+      tab: "map"
+      title: "Infant mortality rate"
+      yAxis:
+        min: 0
+      hasMapTab: true
+      originUrl: "/child-mortality"
+      variantName: "UN"
+      selectedEntityNames:
+        - "French Guiana"
+        - "Greenland"
+        - "Cambodia"
+    indicators:
+      y:
+        - catalogPath: "mortality_rate#mortality_rate__sex_all__age_0__variant_estimates"
+          display:
+            name: "UNWPP"
+            unit: "%"
+            conversionFactor: 1

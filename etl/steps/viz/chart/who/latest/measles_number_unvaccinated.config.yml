@@ -1,0 +1,23 @@
+chart_config_id: 0191b6c7-4941-7f07-8bd9-8f7ba1f86013
+grapher_schema: "012"
+slug: measles-number-unvaccinated
+topic_tags:
+  - "Measles"
+  - "Vaccination"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      tab: "map"
+      note: ""
+      title: "Number of one-year-olds who are not vaccinated against measles"
+      yAxis:
+        min: 0
+      subtitle: "Measles is a highly contagious viral disease, most common in young children. Its effects include blindness, inflammation of the brain, severe diarrhea, and severe respiratory infections. Vaccination is a safe and effective measure to protect against measles."
+      originUrl: "/vaccination"
+      hideAnnotationFieldsInTitle:
+        entity: true
+        changeInPrefix: true
+    indicators:
+      y:
+        - "vaccination_coverage#unvaccinated__antigen_mcv1"

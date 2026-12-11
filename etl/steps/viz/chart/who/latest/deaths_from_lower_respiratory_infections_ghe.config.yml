@@ -1,0 +1,38 @@
+chart_config_id: 0191b6c7-5144-7916-a921-2e9dd5dff459
+grapher_schema: "012"
+slug: deaths-from-lower-respiratory-infections-ghe
+topic_tags:
+  - "Pneumonia"
+  - "Causes of Death"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: OrRd
+          binningStrategy: manual
+          customNumericValues:
+            - 0
+            - 1000
+            - 5000
+            - 10000
+            - 50000
+            - 100000
+            - 500000
+            - 1000000
+      tab: "map"
+      title: "Deaths from pneumonia"
+      yAxis:
+        min: 0
+      subtitle: "Number of deaths from pneumonia and other lower respiratory infections."
+      hasMapTab: true
+      originUrl: "/pneumonia"
+      variantName: "WHO"
+      selectedEntityNames:
+        - "China"
+        - "Russia"
+        - "India"
+    indicators:
+      y:
+        - catalogPath: "ghe#death_count__age_group_allages__sex_both_sexes__cause_lower_respiratory_infections"

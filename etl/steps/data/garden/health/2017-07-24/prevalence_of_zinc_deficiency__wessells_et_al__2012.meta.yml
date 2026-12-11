@@ -9,7 +9,7 @@ tables:
         title: Prevalence of zinc deficiency (Wessells et al. (2012))
         unit: '%'
         short_unit: '%'
-        description: The share of the total population with intakes below physiological requirements.
+        description_short: Share of the total population with intakes below physiological requirements.
     dimensions:
       - name: year
         slug: year

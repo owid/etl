@@ -1,0 +1,42 @@
+chart_config_id: 0191b6c7-503b-7bd3-bc0f-3a4bc7f8a9fe
+grapher_schema: "012"
+slug: deaths-due-to-obesity
+topic_tags:
+  - "Causes of Death"
+  - "Obesity"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "YlOrBr"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 3000
+            - 10000
+            - 30000
+            - 100000
+            - 300000
+            - 1000000
+      tab: "map"
+      note: "Obesity is defined as having a body-mass index (BMI) ≥ 30. BMI is a person's weight (in kilograms) divided by their height (in meters) squared."
+      title: "Deaths due to obesity"
+      yAxis:
+        min: 0
+      subtitle: "Estimated annual number of deaths attributed to [obesity](#dod:obesity)."
+      hasMapTab: true
+      originUrl: "/obesity"
+      selectedEntityNames:
+        - "Africa"
+        - "Asia"
+        - "Europe"
+        - "Oceania"
+        - "South America"
+        - "North America"
+      hideAnnotationFieldsInTitle:
+        time: true
+    indicators:
+      y:
+        - catalogPath: "gbd_risk_deaths#value__metric_number__measure_deaths__rei_high_body_mass_index__age_all_ages__cause_all_causes"

@@ -1,0 +1,20 @@
+meta:
+  origin:
+    producer: NVIDIA Corporation
+    title: NVIDIA Quarterly Revenue by Market Segment
+    description: |-
+      Quarterly revenue data for NVIDIA Corporation, broken down by market segment and reported in millions of US dollars per fiscal quarter.
+
+      NVIDIA’s fiscal year is a 52/53-week period ending on the last Sunday in January. Each fiscal quarter is named after the fiscal year in which it ends, so fiscal year 2026 covers roughly February 2025 to January 2026. Its quarters are 13-week blocks counted from the end of the previous fiscal year, except that the fourth quarter of a 53-week year has 14 weeks, so a quarter usually, but not always, ends on the last Sunday of April, July, October, or January.
+    citation_full: NVIDIA Corporation – Quarterly Revenue Trends by Market Platform (2014–2026)
+    attribution_short: NVIDIA
+    url_main: https://investor.nvidia.com/financial-info/quarterly-results/default.aspx
+    date_accessed: '2026-12-01'
+    date_published: '2026-11-17'
+    license:
+      name: ©2026 NVIDIA Corporation
+      url: https://www.nvidia.com/en-us/about-nvidia/terms-of-service/
+outs:
+  - md5: de373a43d30c5b439aa33c6b5654ada3
+    size: 24749
+    path: nvidia_revenue.csv

@@ -9,6 +9,7 @@ Test that the different step types work as expected.
 import json
 import random
 import shutil
+import socket
 import string
 import sys
 import tempfile
@@ -20,9 +21,11 @@ from unittest.mock import patch
 import pandas as pd
 import pytest
 import requests
+import yaml
 from owid.catalog import Dataset
 
 from etl import paths
+from etl.dag_helpers import load_dag
 from etl.steps import (
     DataStep,
     DataStepPrivate,
@@ -59,6 +62,105 @@ def test_data_step():
         _create_mock_py_file(step_name)
         DataStep(step_name, []).run()
         Dataset((paths.DATA_DIR / step_name).as_posix())
+
+
+def test_data_step_edited_while_running_stays_dirty():
+    # The recorded checksum is of the inputs the step was built from. A file saved mid-run must
+    # leave the step dirty, or `etlr --watch` reports that edit as up to date and never builds it.
+    with temporary_step() as step_name:
+        _create_mock_py_file(step_name)
+        step = DataStep(step_name, [])
+        py_file = paths.STEP_DIR / "data" / f"{step_name}.py"
+        run_py = DataStep._run_py
+
+        def run_then_edit(self: DataStep) -> None:
+            run_py(self)
+            with open(py_file, "a") as ostream:
+                ostream.write("# edited while the step was running\n")
+
+        # DEBUG off, so the step goes through _run_py whatever the local .env says.
+        with patch.object(DataStep, "_run_py", run_then_edit), patch("etl.config.DEBUG", False):
+            step.run()
+        assert step.is_dirty()
+
+        # The next run builds from the edited file and comes out clean.
+        step.run()
+        assert not step.is_dirty()
+
+
+def test_static_viz_step_writing_its_image_comes_out_clean():
+    # A static step saves its image next to its recipe, where the image counts as one of its inputs.
+    # A changed image must not leave the step dirty, or every redraw costs a second run.
+    from etl.steps import VizStep
+
+    namespace = "".join(random.choice(string.ascii_lowercase) for i in range(10))
+    step_dir = paths.STEP_DIR / "viz" / "static" / namespace / "latest"
+    step = VizStep(f"static/{namespace}/latest/chart", dependencies=[])
+    try:
+        step_dir.mkdir(parents=True)
+        (step_dir / "chart.py").write_text(
+            "import uuid\nfrom pathlib import Path\n\n"
+            "def run() -> None:\n"
+            "    (Path(__file__).parent / 'chart.svg').write_text(uuid.uuid4().hex)\n"
+        )
+        with patch("etl.config.DEBUG", False):
+            step.run()
+        assert (step_dir / "chart.svg").exists()
+        assert not step.is_dirty()
+    finally:
+        shutil.rmtree(paths.STEP_DIR / "viz" / "static" / namespace, ignore_errors=True)
+        shutil.rmtree(paths.VIZ_DIR / "static" / namespace, ignore_errors=True)
+
+
+def test_viz_step_publishes_again_to_a_new_target(monkeypatch):
+    # A chart published to one database has to be written again when the next run targets another
+    # (STAGING=1 after a local publish), even though nothing in the repo changed.
+    from etl import config
+    from etl.steps import VizStep
+
+    namespace = "".join(random.choice(string.ascii_lowercase) for i in range(10))
+    step_dir = paths.STEP_DIR / "viz" / "chart" / namespace / "latest"
+    step = VizStep(f"chart/{namespace}/latest/chart", dependencies=[])
+    monkeypatch.setattr(config, "DEBUG", False)
+    monkeypatch.setattr(config, "GRAPHER_ENABLED", True)
+    monkeypatch.setattr(config, "DB_HOST", "staging-site-a")
+    try:
+        step_dir.mkdir(parents=True)
+        (step_dir / "chart.py").write_text("def run() -> None:\n    pass\n")
+        step.run()
+        assert not step.is_dirty()
+
+        monkeypatch.setattr(config, "DB_HOST", "staging-site-b")
+        assert step.is_dirty()
+        # A build that doesn't publish has nothing to write there.
+        monkeypatch.setattr(config, "GRAPHER_ENABLED", False)
+        assert not step.is_dirty()
+        monkeypatch.setattr(config, "GRAPHER_ENABLED", True)
+
+        step.run()
+        assert not step.is_dirty()
+
+        # staging-site-master publishes to its own DB; a server cloned from it, output and DB included,
+        # targets its own DB under its own name and must see the inherited output as published.
+        monkeypatch.setattr(socket, "gethostname", lambda: "staging-site-master")
+        monkeypatch.setattr(config, "DB_HOST", "staging-site-master")
+        step.run()
+        monkeypatch.setattr(socket, "gethostname", lambda: "staging-site-clone")
+        monkeypatch.setattr(config, "DB_HOST", "staging-site-clone")
+        assert not step.is_dirty()
+        monkeypatch.setattr(config, "DB_HOST", "127.0.0.1")
+        assert not step.is_dirty()
+
+        # An output recorded before targets were tracked counts as current, so deploying this
+        # doesn't republish every chart.
+        ds = step._output_dataset
+        ds.metadata.additional_info = None
+        ds.metadata.save(ds._index_file)
+        monkeypatch.setattr(config, "DB_HOST", "staging-site-a")
+        assert not step.is_dirty()
+    finally:
+        shutil.rmtree(paths.STEP_DIR / "viz" / "chart" / namespace, ignore_errors=True)
+        shutil.rmtree(paths.VIZ_DIR / "chart" / namespace, ignore_errors=True)
 
 
 def test_data_step_recovers_from_partial_output():
@@ -125,6 +227,43 @@ def test_data_step_becomes_dirty_when_pandas_version_changes():
 
     finally:
         pd.__version__ = pandas_version
+
+
+def test_data_step_rebuilds_once_when_a_rebuild_entry_lists_it(monkeypatch):
+    with temporary_step() as step_name:
+        _create_mock_py_file(step_name)
+        d = DataStep(step_name, [])
+        d.run()
+        assert not d.is_dirty()
+
+        # An entry that lists another step leaves this one as it is.
+        monkeypatch.setattr("etl.steps.rebuilds_by_step", lambda: {"data://garden/other/2026-01-01/other": ["entry"]})
+        assert not d.is_dirty()
+
+        # An entry that lists it makes it rebuild, and only once.
+        monkeypatch.setattr("etl.steps.rebuilds_by_step", lambda: {str(d): ["entry"]})
+        assert d.is_dirty()
+        d.run()
+        assert not d.is_dirty()
+
+
+def test_rebuilds_file_entries_are_valid():
+    text = paths.REBUILDS_FILE.read_text()
+    # YAML keeps only the last of two entries with the same name, so the first one's steps would rebuild again.
+    names = [key.value for key, _ in yaml.compose(text).value]
+    assert len(names) == len(set(names)), "Two rebuild entries have the same name."
+    # The complete DAG, with archived steps, since an entry stays in the file after its steps are archived.
+    dag = load_dag(paths.DAG_ARCHIVE_FILE)
+    for name, steps in yaml.safe_load(text).items():
+        # YAML reads a name that is only a date or a number as a non-string, which breaks the checksum of its steps.
+        assert isinstance(name, str), f"Rebuild entry {name} needs a name that is more than a date or a number."
+        assert isinstance(steps, list) and steps, f"Rebuild entry {name} lists no steps."
+        for step in steps:
+            # A grapher:// upsert or a snapshot has no checksum of its own that an entry could change.
+            assert step.startswith(("data://", "data-private://", "viz://", "export://")), (
+                f"Rebuild entry {name} lists {step}, which it can't rebuild."
+            )
+            assert step in dag, f"Rebuild entry {name} lists {step}, which is not in the DAG."
 
 
 @contextmanager
@@ -285,6 +424,37 @@ def test_select_dirty_steps():
         else:
             s.is_dirty = lambda: True  # ty: ignore
     assert all([s.is_dirty() for s in select_dirty_steps(steps, 10)])
+
+
+def test_select_dirty_steps_checksums_a_shared_upstream_once():
+    """A step that many steps depend on is checksummed once per selection, and freshly again afterwards."""
+    calls = []
+
+    class Upstream(DummyStep):
+        def checksum_output(self) -> str:
+            calls.append(self.path)
+            return "upstream"
+
+    class Downstream(DummyStep):
+        def __init__(self, name: str, dependencies: list[Step]):
+            super().__init__(name)
+            self.dependencies = dependencies
+
+        def is_dirty(self) -> bool:
+            return any(d.checksum_output() != "upstream" for d in self.dependencies)
+
+    # Each dependant gets its own object for the same upstream step, as `parse_step` builds them.
+    upstreams = [Upstream("population") for _ in range(5)]
+    steps = [Downstream(f"chart_{i}", [upstream]) for i, upstream in enumerate(upstreams)]
+
+    # One worker, so two threads can't both miss the cache and compute the checksum at the same time.
+    assert select_dirty_steps(steps, 1) == []  # ty: ignore[invalid-argument-type]
+    assert calls == ["population"]
+
+    # Outside the selection, checksums are computed again: a step that ran may have changed its inputs.
+    upstreams[0].checksum_output()
+    assert calls == ["population", "population"]
+    assert all("_checksum_output" not in vars(upstream) for upstream in upstreams)
 
 
 @pytest.mark.integration

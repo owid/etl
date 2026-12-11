@@ -1,5 +1,5 @@
 steps:
-  ## European Environment Agency - Water Information System for Europe
+  # # European Environment Agency - Water Information System for Europe
   data://grapher/wash/2024-01-04/nutrients:
     - data://garden/wash/2024-01-04/nutrients:
       - data://meadow/wash/2024-01-04/nutrients:
@@ -11,11 +11,23 @@ steps:
     - snapshot://wash/2025-12-08/definitions.xlsx
     - data://meadow/wash/2025-12-08/household:
       - snapshot://wash/2025-12-08/household.xlsx
-  viz://explorer/wash/latest/water_and_sanitation:
-    - data://grapher/wash/2025-12-08/household:
-      - data://garden/wash/2025-12-08/household
+  data://grapher/wash/2025-12-08/household:
+    - data://garden/wash/2025-12-08/household
+  #
+  # Drinking water, sanitation, and handwashing facilities — multidims authored in ETL.
+  # The regions dataset colors the urban vs. rural scatters by continent.
+  #
+  viz://chart/wash/latest/drinking_water:
+    - data://grapher/wash/2025-12-08/household
+    - data://grapher/regions/2023-01-01/regions
+  viz://chart/wash/latest/sanitation:
+    - data://grapher/wash/2025-12-08/household
+    - data://grapher/regions/2023-01-01/regions
+  viz://chart/wash/latest/handwashing_facilities:
+    - data://grapher/wash/2025-12-08/household
+    - data://grapher/regions/2023-01-01/regions
 
   # European Bathing Water Quality - European Environment Agency
   data://grapher/wash/2026-07-02/bathing_water:
     - data://garden/wash/2026-07-02/bathing_water:
-        - snapshot://wash/2026-07-02/bathing_water.zip
+      - snapshot://wash/2026-07-02/bathing_water.zip

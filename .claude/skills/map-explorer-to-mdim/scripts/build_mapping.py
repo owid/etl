@@ -18,11 +18,12 @@ Writes ``mapping_proposal.csv`` (one row per explorer view):
     shared_target_explorer_ids  (when >1 explorer view hits the same MDIM view,
                                  the comma-joined list of all those explorer ids)
 
-Also writes ``mapping.json`` — a redirect payload for an owid-grapher API to consume.
-It carries the full source + target identifiers (explorer slug + dimension name→value
-for the source; MDIM catalogPath + dimension slug→choice-slug + our internal view id for
-the target), so a redirect from an explorer view URL to an MDIM view URL can be built
-without re-reading the DB. Requires ``_sources.json`` (written by extract_views.py).
+Also writes ``mapping.json`` — the redirect payload, pasted as-is into the admin
+bulk-redirect modal (one file per explorer). It carries the full source + target identifiers
+(explorer slug + dimension name→value for the source; MDIM catalogPath + dimension
+slug→choice-slug + our internal view id for the target), so a redirect from an explorer view
+URL to an MDIM view URL can be built without re-reading the DB. Requires ``_sources.json``
+(written by extract_views.py).
 
 Usage:
     .venv/bin/python .claude/skills/map-explorer-to-mdim/scripts/build_mapping.py --out ai/<folder>
@@ -99,10 +100,8 @@ def pick_default_mdim(rules, mappings) -> str:
     return max(rules.MDIMS, key=lambda s: (counts[s], -rules.MDIMS.index(s)))
 
 
-def write_mapping_json(
-    out: Path, explorer_slug, explorer_dims, mdims_meta, ids_by_target, mappings, default_mdim
-) -> Path:
-    """Write mapping.json — a redirect payload for an owid-grapher API to consume.
+def mapping_record(explorer_slug, explorer_dims, mdims_meta, ids_by_target, mappings, default_mdim) -> dict:
+    """The redirect payload before `finalize_mapping` strips and checks it.
 
     Structure::
 
@@ -214,15 +213,13 @@ def write_mapping_json(
         "catchAll": catch_all,
         "redirects": redirects,
     }
-    path = out / "mapping.json"
-    path.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n")
-    return path
+    return payload
 
 
-def write_admin_payload(out: Path, mapping: dict, allow_duplicates: bool) -> tuple[Path, int, list[str]]:
-    """Write the apply-ready `admin_bulk_payload.json` — one explorer per file.
+def finalize_mapping(record: dict, allow_duplicates: bool) -> tuple[dict, int, list[str]]:
+    """(apply-ready mapping, empties removed, duplicate reports) — what `mapping.json` holds.
 
-    Two differences from `mapping.json`, both load-bearing:
+    Two steps, both load-bearing:
 
     1. **Empty-valued source dimensions are deleted.** The request-time matcher compares a
        condition against the incoming URL's params, and an absent param is not an empty
@@ -233,13 +230,13 @@ def write_admin_payload(out: Path, mapping: dict, allow_duplicates: bool) -> tup
        condition; the endpoint rejects the second, so the row would be unreachable. Failing
        here beats discovering it at apply time, when there is no bulk undo.
 
-    `mapping.json` keeps the empties: it is the faithful record of the explorer's view grid.
-    One file per explorer is a correctness requirement, not a convention — the endpoint's
-    schema has a single `catchAll`, so a merged file would silently drop all but one.
+    Runs before anything is written, so an abort leaves the previous `mapping_proposal.csv`
+    and `mapping.json` together, still describing the same build. The explorer's full view
+    grid, blanks included, stays in `explorer_views.csv`. One file per explorer is a
+    correctness requirement, not a convention — the endpoint's schema has a single
+    `catchAll`, so a merged file would silently drop all but one.
     """
-    # Via the shared transform, so preflight can re-derive this byte-for-byte and prove the
-    # payload on disk was built from the mapping.json beside it.
-    payload, stripped, clashes = strip_payload(mapping)
+    payload, stripped, clashes = strip_payload(record)
     errors = [
         f"views {a.source_view_id or 'catchAll'} and {b.source_view_id or 'catchAll'} both reduce to "
         f"condition {a.condition or '{}'} — the endpoint rejects the second, so it would never serve"
@@ -254,10 +251,7 @@ def write_admin_payload(out: Path, mapping: dict, allow_duplicates: bool) -> tup
         )
     if errors:
         payload = drop_duplicate_entries(payload, clashes)
-
-    path = out / "admin_bulk_payload.json"
-    path.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n")
-    return path, stripped, errors
+    return payload, stripped, errors
 
 
 def check_fingerprint(out: Path, sources: dict, dim_names: list[str], rows: list[list[str]]) -> None:
@@ -377,26 +371,32 @@ def main():
         if m.resolved and len(ids_by_target[(m.mdim, m.view_id)]) > 1:
             m.csv_row["shared_target_explorer_ids"] = ",".join(ids_by_target[(m.mdim, m.view_id)])
 
+    # Build and check the redirect payload before writing anything, so an abort cannot leave
+    # a new proposal beside an old mapping.json.
+    default_mdim = pick_default_mdim(rules, mappings)
+    record = mapping_record(
+        explorer_slug, rules.EXPLORER_DIMENSIONS, sources["mdims"], ids_by_target, mappings, default_mdim
+    )
+    mapping, stripped, dup_errors = finalize_mapping(record, args.allow_duplicate_conditions)
+
     path = out / "mapping_proposal.csv"
     with open(path, "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=header)
         w.writeheader()
         w.writerows(m.csv_row for m in mappings)
+    json_path = out / "mapping.json"
+    json_path.write_text(json.dumps(mapping, indent=2, ensure_ascii=False) + "\n")
 
-    # Redirect payload for the owid-grapher API — full source + target identifiers.
-    default_mdim = pick_default_mdim(rules, mappings)
-    json_path = write_mapping_json(
-        out, explorer_slug, rules.EXPLORER_DIMENSIONS, sources["mdims"], ids_by_target, mappings, default_mdim
-    )
-
-    mapping = json.loads(json_path.read_text())
-    payload_path, stripped, dup_errors = write_admin_payload(out, mapping, args.allow_duplicate_conditions)
+    # Remove the separate payload file older versions wrote, so nobody pastes a stale copy.
+    legacy_payload = out / "admin_bulk_payload.json"
+    if legacy_payload.exists():
+        legacy_payload.unlink()
+        print(f"removed {legacy_payload} (written by an older version; mapping.json replaces it)")
 
     # Report
     resolved = sum(1 for m in mappings if m.resolved)
     print(f"-> {path}")
-    print(f"-> {json_path}  (record: empty source dimensions kept)")
-    print(f"-> {payload_path}  (APPLY THIS: paste into the admin bulk-redirect modal)")
+    print(f"-> {json_path}  (APPLY THIS: paste into the admin bulk-redirect modal)")
     n_entries = len(mapping.get("redirects") or []) + (1 if (mapping.get("catchAll") or {}).get("target") else 0)
     print(
         f"   payload entries: {n_entries} (of which skipped at apply: {len(mappings) - resolved})"

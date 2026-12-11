@@ -1,0 +1,41 @@
+chart_config_id: 0191b6c7-37ac-72a0-ac31-5b288810f0cd
+grapher_schema: "012"
+slug: death-rate-from-air-pollution-per-100000
+topic_tags:
+  - "Air Pollution"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "OrRd"
+          binningStrategy: "manual"
+          legendDescription: "Death rate from air pollution (per 100,000)"
+          customNumericValues:
+            - 0
+            - 50
+            - 100
+            - 150
+            - 200
+            - 250
+            - 300
+            - 350
+        timeTolerance: 5
+      tab: "map"
+      note: "To allow for comparisons between countries and over time, this metric is [age-standardized](#dod:age_standardized)."
+      title: "Death rate from air pollution"
+      yAxis:
+        max: 0
+        min: 0
+      subtitle: "Estimated annual number of deaths attributed to air pollution per 100,000 people."
+      hasMapTab: true
+      originUrl: "/air-pollution"
+      internalNotes: "SDG Indicator"
+      selectedEntityNames:
+        - "World"
+    indicators:
+      y:
+        - catalogPath: "gbd_risk_deaths#value__metric_rate__measure_deaths__rei_air_pollution__age_age_standardized__cause_all_causes"
+          display:
+            unit: "deaths per 100,000 individuals"

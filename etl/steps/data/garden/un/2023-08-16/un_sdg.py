@@ -76,6 +76,7 @@ def run(dest_dir: str) -> None:
         tb_garden["value"].metadata.origins = [base_origin]
         ds_garden.add(tb_garden)
 
+    ds_garden.update_metadata(paths.metadata_path)
     ds_garden.save()
 
     log.info("un_sdg.end")

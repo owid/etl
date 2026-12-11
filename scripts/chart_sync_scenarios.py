@@ -12,7 +12,9 @@ decide whether an edit survives:
     S1  the chart is edited in production only                 -> not listed on other branches
     S2  the branch rebuilds the chart                          -> listed; conflict iff production also changed
     S3  the chart is edited in the staging admin               -> listed
-    S4  approved, then production is edited                    -> approval expires, sync refuses
+    S4  approved, then production's ETL rebuilds the chart     -> approval holds, sync writes
+        from its indicators
+        approved, then production is edited                    -> approval expires, sync refuses
     S5  a chart the branch created, then edited in production  -> sync refuses
     S6  corner case normal work never reaches: see the note under S6 below
     S7  the same indicator's numbers change (a `latest` dataset)  -> listed for review, never synced
@@ -20,6 +22,9 @@ decide whether an edit survives:
     S9  a dataset bumped to a new version, so the chart plots a   -> listed as a settings change,
         new indicator id                                             and synced
     S10 a chart made by hand on staging                           -> created in the target
+    S11 approved, then production's deploy pushes the ETL layer   -> approval holds, sync writes;
+        the branch built                                             a different layer, or an admin
+                                                                     edit before the push, expires it
 
 Read the PASS/FAIL lines, not the prose: each check states what should happen and prints what
 did. Setup checks come first, so a failure there means the situation was never reproduced and
@@ -66,7 +71,7 @@ HAND_MADE_SLUG = "zz-chart-sync-scenarios-hand-made"
 NEW_CATALOG_PATH = "animal_welfare/latest/chart_sync_scenarios#chart_sync_scenarios"
 
 # Scenarios below, counted for the progress estimate.
-TOTAL_PHASES = 12
+TOTAL_PHASES = 13
 
 # Tables the copy needs. chart_configs and variables are filtered (they are large).
 COPIED_TABLES = [
@@ -264,6 +269,12 @@ class Scenarios:
             con.execute(text(
                 f"INSERT INTO {PROD_DB}.variables ({cols}) SELECT {cols} FROM {db}.variables v "
                 f"WHERE EXISTS (SELECT 1 FROM {db}.chart_dimensions cd WHERE cd.variableId = v.id)"))
+            # chart-diff's masked-edit check reads grapher's `charts_x_parents` view; recreate it over the copy.
+            view = con.execute(text(
+                "SELECT VIEW_DEFINITION FROM information_schema.VIEWS "
+                "WHERE TABLE_SCHEMA = :db AND TABLE_NAME = 'charts_x_parents'"), {"db": db}).scalar_one()
+            view = view.replace(f"`{db}`.", f"`{PROD_DB}`.")
+            con.execute(text(f"CREATE OR REPLACE VIEW {PROD_DB}.charts_x_parents AS {view}"))
             # Approvals belong to staging, not to production.
             con.execute(text(f"DELETE FROM {PROD_DB}.chart_diff_approvals"))
             con.execute(text(f"DELETE FROM {PROD_DB}.chart_diff_conflicts"))
@@ -273,7 +284,9 @@ class Scenarios:
                  w=when, id=chart_id or self.chart_id)
 
     def edit_in_production(self, subtitle: str, chart_id: int | None = None) -> None:
-        """Someone edits the chart's subtitle in the production admin."""
+        """Someone edits the chart's subtitle in the production admin, which records a revision.
+
+        The revision is dated a second after `lastEditedAt`, as grapher's own clock reads often leave it."""
         chart_id = chart_id or self.chart_id
         self.sql(self.production,
                  "UPDATE chart_configs cc JOIN charts c ON cc.id IN (c.configId, c.patchConfigId) "
@@ -282,12 +295,45 @@ class Scenarios:
         self.sql(self.production,
                  "UPDATE charts SET updatedAt = NOW(), lastEditedAt = NOW(), lastEditedByUserId = :u WHERE id = :id",
                  u=self.user_id, id=chart_id)
+        self.sql(self.production,
+                 "INSERT INTO chart_revisions (chartId, userId, config, createdAt, updatedAt) "
+                 "SELECT c.id, :u, cc.config, NOW() + INTERVAL 1 SECOND, NOW() + INTERVAL 1 SECOND "
+                 "FROM charts c JOIN chart_configs cc ON cc.id = c.configId "
+                 "WHERE c.id = :id",
+                 u=self.user_id, id=chart_id)
+
+    def production_etl_pushes(self, etl_config: dict) -> None:
+        """Production's deploy runs the chart's `viz://chart` step: grapher stores the ETL layer and re-renders
+        the chart (the `etlConfig` endpoint), which moves `lastEditedAt` and records no revision."""
+        self.sql(self.production,
+                 "UPDATE chart_configs cc JOIN charts c ON cc.id = c.patchConfigIdETL "
+                 "SET cc.config = :c, cc.updatedAt = NOW() WHERE c.id = :id",
+                 c=json.dumps(etl_config), id=self.chart_id)
+        self.sql(self.production,
+                 "UPDATE chart_configs cc JOIN charts c ON cc.id = c.configId "
+                 "SET cc.config = JSON_SET(cc.config, '$.note', :n), cc.updatedAt = NOW() WHERE c.id = :id",
+                 n=etl_config.get("note"), id=self.chart_id)
+        self.sql(self.production,
+                 "UPDATE charts SET updatedAt = NOW(), lastEditedAt = NOW(), lastEditedByUserId = :u WHERE id = :id",
+                 u=self.user_id, id=self.chart_id)
+
+    def rebuild_in_production(self, chart_id: int | None = None) -> None:
+        """Production's ETL changes an indicator's metadata, and grapher rewrites the inheriting chart's
+        config (`updateAllChartsThatInheritFromIndicator`): `updatedAt` moves, `lastEditedAt` doesn't."""
+        self.sql(self.production,
+                 "UPDATE chart_configs cc JOIN charts c ON c.configId = cc.id "
+                 "SET cc.config = JSON_SET(cc.config, '$.originUrl', 'rebuilt-from-indicator'), "
+                 "cc.updatedAt = NOW(), c.updatedAt = NOW() WHERE c.id = :id",
+                 id=chart_id or self.chart_id)
 
     def revert_production(self, subtitle: str, when) -> None:
         self.sql(self.production,
                  "UPDATE chart_configs cc JOIN charts c ON cc.id IN (c.configId, c.patchConfigId) "
                  "SET cc.config = JSON_SET(cc.config, '$.subtitle', :s) WHERE c.id = :id",
                  s=subtitle, id=self.chart_id)
+        # The revisions of the edits being undone, which would otherwise still date the chart's last edit
+        self.sql(self.production, "DELETE FROM chart_revisions WHERE chartId = :id AND createdAt > :w",
+                 id=self.chart_id, w=when)
         self.set_stamps(self.production, when)
 
     def reset_chart(self, original_config: dict, original_etl_config: dict, last_edit) -> None:
@@ -471,6 +517,13 @@ class Scenarios:
             self.check("S4: control — while the approval holds, chart-sync would write to production",
                        took["update"], log)
             time.sleep(1.5)
+            self.rebuild_in_production()
+            d = self.diff()
+            self.check("S4: production's ETL rebuilding the chart from its indicators is not an edit",
+                       d is not None and d.is_approved and not d.in_conflict, self.describe(d))
+            took, log = self.chart_sync()
+            self.check("S4: so chart-sync still writes to production", took["update"], log)
+            time.sleep(1.5)
             self.edit_in_production("Edited in the production admin after approval (S4).")
             d = self.diff()
             self.check("S4: the later production edit invalidates the approval",
@@ -484,9 +537,7 @@ class Scenarios:
             # admin. So publishing on staging is the ordinary workflow, and it is what makes the
             # staging copy differ from the one production's ETL will build — i.e. the thing
             # chart-sync has to carry over. No contrived hand edit is needed.
-            config = self.api.get_chart_config(new_id)
-            config["isPublished"] = True
-            self.api.update_chart(new_id, config, user_id=self.user_id)
+            self.api.patch_chart(new_id, published=True, user_id=self.user_id)
             print(f"  created chart {new_id} on staging and published it, as you would before approving")
             d = self.diff(new_id)
             self.check("S5: it is listed as new, since production has no such chart",
@@ -674,6 +725,49 @@ class Scenarios:
             took, log = self.chart_sync(hand_id)
             self.check("S10: chart-sync creates it in the target, rather than updating anything",
                        took["create"] and not took["blocked"], log)
+
+            # ------------------------------------------------------------------ S11
+            self.phase("S11: approved, then production's own deploy pushes the ETL layer this branch built")
+            # A branch that changes a chart's step and edits its admin layer too, as moving an admin chart
+            # into ETL does. The deploy runs the ETL before chart-sync, and the step's push moves
+            # production's `lastEditedAt`; the admin edit is still chart-sync's to carry.
+            self.reset_chart(original_config, original_etl_config, last_edit)
+            built = {**copy.deepcopy(original_etl_config), "note": "Note changed by the ETL rebuild (S11)."}
+            self.api.upsert_chart_etl_config(chart_config_id=self.config_uuid, grapher_config=copy.deepcopy(built),
+                                             catalog_path=self.catalog_path)
+            config = self.api.get_chart_config(self.chart_id)
+            config["subtitle"] = "Subtitle changed by hand in the staging admin (S11)."
+            self.api.update_chart(self.chart_id, config, user_id=self.user_id)
+            self.approve(self.chart_id)
+            d = self.diff()
+            self.check("S11: setup — the approval is recorded", d is not None and d.is_approved, self.describe(d))
+            time.sleep(1.5)
+            self.production_etl_pushes(built)
+            d = self.diff()
+            self.check("S11: production pushing the reviewed ETL layer is not an edit",
+                       d is not None and d.is_approved and not d.in_conflict, self.describe(d))
+            took, log = self.chart_sync()
+            self.check("S11: so chart-sync still writes the admin edit to production", took["update"], log)
+            time.sleep(1.5)
+            self.production_etl_pushes({**built, "note": "Note from another branch's step (S11)."})
+            d = self.diff()
+            self.check("S11: a different ETL layer (another branch's step) invalidates the approval",
+                       d is not None and d.is_pending, self.describe(d))
+            took, log = self.chart_sync()
+            self.check("S11: so chart-sync leaves production alone", not took["update"] and took["pending"], log)
+            time.sleep(1.5)
+            self.production_etl_pushes(built)
+            self.check("S11: control — back on the reviewed layer, the approval holds again",
+                       (d := self.diff()) is not None and d.is_approved, self.describe(d))
+            time.sleep(1.5)
+            self.edit_in_production("Edited in the production admin before the deploy (S11).")
+            time.sleep(1.5)
+            self.production_etl_pushes(built)
+            d = self.diff()
+            self.check("S11: an admin edit before the push still invalidates the approval",
+                       d is not None and d.is_pending, self.describe(d))
+            took, log = self.chart_sync()
+            self.check("S11: so chart-sync leaves that edit alone", not took["update"] and took["pending"], log)
 
         finally:
             print("\nCleanup")

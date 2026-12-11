@@ -1,0 +1,37 @@
+chart_config_id: 0191b6c7-5004-7e2b-9c79-0f9d12c5ab76
+grapher_schema: "012"
+slug: number-of-infant-deaths-unwpp
+topic_tags:
+  - "Child & Infant Mortality"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "OrRd"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 10000
+            - 50000
+            - 100000
+            - 500000
+            - 1000000
+            - 5000000
+      tab: "map"
+      title: "Number of infants who die before age 1"
+      yAxis:
+        min: 0
+      hasMapTab: true
+      originUrl: "/child-mortality"
+      variantName: "UN"
+      selectedEntityNames:
+        - "Samoa"
+        - "Namibia"
+        - "Afghanistan"
+    indicators:
+      y:
+        - catalogPath: "deaths#deaths__sex_all__age_0__variant_estimates"
+          display:
+            shortUnit: ""

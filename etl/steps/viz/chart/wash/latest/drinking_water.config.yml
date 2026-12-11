@@ -1,0 +1,96 @@
+grapher_schema: "012"
+title:
+  title: Drinking water
+  title_variant: ""
+slug: drinking-water
+topic_tags:
+  - Clean Water
+  - Clean Water & Sanitation
+default_selection:
+  - World
+  - Low-income countries
+  - Lower-middle-income countries
+  - Upper-middle-income countries
+  - High-income countries
+default_dimensions:
+  service_level: safely_managed
+  residence: total
+  metric: share_of_population
+definitions:
+  common_views:
+    - config:
+        originUrl: /clean-water
+        tab: map
+        hasMapTab: true
+        chartTypes:
+          - LineChart
+          - DiscreteBar
+        yAxis:
+          min: 0
+
+# Views are built in drinking_water.py from the JMP drinking water ladder.
+dimensions:
+  - slug: service_level
+    name: Service level
+    description: Drinking water services are ranked on a ladder of five levels from safely managed (the highest level) to surface water (the lowest level).
+    choices:
+      - slug: safely_managed
+        name: Safely managed drinking water
+        description: The highest level of service. Drinking water from an improved source on premises, available when needed and free from contamination.
+        group: Individual levels
+      - slug: basic
+        name: Basic drinking water
+        description: Drinking water from an improved source within a 30-minute round trip, but not safely managed.
+        group: Individual levels
+      - slug: limited
+        name: Limited drinking water
+        description: Drinking water from an improved source more than a 30-minute round trip away.
+        group: Individual levels
+      - slug: unimproved
+        name: Unimproved drinking water
+        description: Drinking water from an unprotected dug well or spring.
+        group: Individual levels
+      - slug: surface_water
+        name: Surface water
+        description: The lowest level. Drinking water taken directly from rivers, lakes, ponds, canals or other surface water.
+        group: Individual levels
+      - slug: at_least_basic
+        name: Safely managed or basic (at least basic)
+        description: Drinking water from an improved source within a 30-minute round trip, including queuing.
+        group: Aggregates
+      - slug: improved
+        name: Improved (at least limited)
+        description: Safely managed, basic, or limited service. Sources that can deliver safe water by their design, whatever the collection time.
+        group: Aggregates
+      - slug: comparison
+        name: Comparison across levels
+        description: All five levels of the ladder, from safely managed to surface water, stacked.
+        group: Comparison
+    presentation:
+      type: dropdown
+  - slug: residence
+    name: Urban/Rural
+    choices:
+      - slug: total
+        name: Total
+      - slug: urban
+        name: Urban
+      - slug: rural
+        name: Rural
+      - slug: urban_vs_rural
+        name: Urban vs. rural
+        description: The urban share next to the rural share in one scatter plot. Each dot represents one country.
+    presentation:
+      type: dropdown
+  - slug: metric
+    name: Metric
+    choices:
+      - slug: share_of_population
+        name: Share of population
+      - slug: number_using
+        name: Number of people using
+      - slug: number_not_using
+        name: Number of people not using
+    presentation:
+      type: dropdown
+views: []

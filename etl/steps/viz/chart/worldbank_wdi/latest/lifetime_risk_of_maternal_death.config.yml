@@ -1,0 +1,43 @@
+chart_config_id: 0191b6c7-4515-733c-8d29-2ca8e1138507
+grapher_schema: "012"
+slug: lifetime-risk-of-maternal-death
+topic_tags:
+  - "Maternal Mortality"
+  - "Sexual & Reproductive Health"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "RdPu"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 0.1
+            - 0.25
+            - 0.5
+            - 1
+            - 2.5
+            - 5
+            - 10
+            - 25
+      tab: "map"
+      title: "Share of women who are expected to die from pregnancy-related causes"
+      yAxis:
+        max: 0
+        min: 0
+      subtitle: "The probability that a 15 year old girl eventually dies from a pregnancy-related cause, assuming constant levels of maternal mortality and number of births per woman."
+      hasMapTab: true
+      originUrl: "/maternal-mortality"
+      selectedEntityNames:
+        - "United States"
+        - "Poland"
+        - "Nigeria"
+        - "Niger"
+        - "China"
+        - "Brazil"
+        - "India"
+    indicators:
+      y:
+        - "wdi#sh_mmr_risk_zs"

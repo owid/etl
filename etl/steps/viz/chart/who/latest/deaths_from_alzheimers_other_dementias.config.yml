@@ -1,0 +1,39 @@
+chart_config_id: 0191b6c7-5120-7cdb-bc7b-2b1867d45159
+grapher_schema: "012"
+slug: deaths-from-alzheimers-other-dementias
+topic_tags:
+  - "Alzheimer's & Dementia"
+  - "Burden of Disease"
+  - "Causes of Death"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: OrRd
+          binningStrategy: manual
+          customNumericValues:
+            - 0
+            - 1000
+            - 5000
+            - 10000
+            - 50000
+            - 100000
+            - 500000
+      tab: "map"
+      title: "Deaths from Alzheimer's"
+      yAxis:
+        min: 0
+      subtitle: "Annual number of deaths from [Alzheimer's](#dod:alzheimers) disease and other forms of dementia."
+      hasMapTab: true
+      originUrl: "/causes-of-death"
+      variantName: "WHO"
+      selectedEntityNames:
+        - "China"
+        - "India"
+        - "United States"
+        - "Indonesia"
+    indicators:
+      y:
+        - catalogPath: "ghe#death_count__age_group_allages__sex_both_sexes__cause_alzheimer_disease_and_other_dementias"

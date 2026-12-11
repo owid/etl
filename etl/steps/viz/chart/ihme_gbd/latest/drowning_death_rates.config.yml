@@ -1,0 +1,46 @@
+chart_config_id: 0191b6c7-3c48-7c63-9533-ef1ed91cce24
+grapher_schema: "012"
+slug: drowning-death-rates
+topic_tags:
+  - "Burden of Disease"
+  - "Causes of Death"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "GnBu"
+          binningStrategy: "manual"
+          legendDescription: "Age-standardized death rate from drowning (per 100,000)"
+          customNumericValues:
+            - 0
+            - 1
+            - 2.5
+            - 5
+            - 10
+            - 25
+      tab: "map"
+      note: "To allow for comparisons between countries and over time, this metric is [age-standardized](#dod:age_standardized)."
+      title: "Death rate from drowning"
+      yAxis:
+        max: 0
+        min: 0
+      subtitle: "Estimated annual number of deaths from drowning per 100,000 people."
+      hasMapTab: true
+      originUrl: "/causes-of-death"
+      variantName: "IHME, age-standardized"
+      selectedEntityNames:
+        - "Argentina"
+        - "Croatia"
+        - "North Macedonia"
+        - "World"
+        - "India"
+        - "Canada"
+        - "Sweden"
+        - "Colombia"
+      hideAnnotationFieldsInTitle:
+        time: true
+    indicators:
+      y:
+        - catalogPath: "gbd_cause_deaths#value__metric_rate__age_age_standardized__cause_drowning"

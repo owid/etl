@@ -1,7 +1,5 @@
 steps:
-  #
   # Fishcount - Number of farmed fish.
-  #
   data://garden/animal_welfare/2024-12-12/number_of_farmed_fish:
     - data://meadow/animal_welfare/2024-12-12/number_of_farmed_fish:
       - snapshot://animal_welfare/2024-12-12/number_of_farmed_fish_2015.xlsx
@@ -16,96 +14,143 @@ steps:
     - data://garden/regions/2023-01-01/regions
     - data://garden/wb/2026-07-01/income_groups
     - data://garden/demography/2024-07-15/population
-  data://grapher/animal_welfare/2024-12-12/number_of_farmed_fish:
-    - data://garden/animal_welfare/2024-12-12/number_of_farmed_fish
-  #
-  # Number of wild-caught fish killed for food.
-  #
-  data://garden/animal_welfare/2024-12-12/number_of_wild_fish_killed_for_food:
-    - data://meadow/animal_welfare/2024-12-12/number_of_wild_fish_killed_for_food:
+
+  # Fishcount - Number of wild-caught fish killed for food, and wild fish caught for fishmeal and fish oil.
+  data://garden/animal_welfare/2026-11-24/number_of_wild_fish_killed_for_food:
+    - data://meadow/animal_welfare/2026-11-24/number_of_wild_fish_killed_for_food:
+      - snapshot://animal_welfare/2026-11-24/number_of_wild_fish_killed_for_food_global.html
+      - snapshot://animal_welfare/2026-11-24/number_of_wild_fish_killed_for_food_by_country.html
+      - snapshot://animal_welfare/2026-11-24/number_of_wild_fish_caught_for_fishmeal_and_fish_oil.html
+      # Mood and Brooke (2024), used for the world totals before 2003.
       - snapshot://animal_welfare/2024-12-12/number_of_wild_fish_killed_for_food_global.pdf
-      - snapshot://animal_welfare/2024-12-12/number_of_wild_fish_killed_for_food_by_country.pdf
     - data://garden/regions/2023-01-01/regions
     - data://garden/wb/2026-07-01/income_groups
     - data://garden/demography/2024-07-15/population
-  data://grapher/animal_welfare/2024-12-12/number_of_wild_fish_killed_for_food:
-    - data://garden/animal_welfare/2024-12-12/number_of_wild_fish_killed_for_food
-  #
+
   # Fishcount - Number of farmed crustaceans killed for food.
-  #
   data://garden/animal_welfare/2025-01-23/number_of_farmed_crustaceans:
     - data://meadow/animal_welfare/2025-01-23/number_of_farmed_crustaceans:
       - snapshot://animal_welfare/2025-01-23/number_of_farmed_crustaceans.csv
     - data://garden/regions/2023-01-01/regions
     - data://garden/wb/2026-07-01/income_groups
     - data://garden/demography/2024-07-15/population
-  data://grapher/animal_welfare/2025-01-23/number_of_farmed_crustaceans:
-    - data://garden/animal_welfare/2025-01-23/number_of_farmed_crustaceans
-  #
-  # Animal welfare data explorer.
-  #
-  viz://explorer/animal_welfare/latest/animal_welfare:
-    # Chick culling laws (Various sources).
+
+  # Eggs and hens statistics (various sources).
+  data://grapher/animal_welfare/2026-06-11/eggs_and_hens_statistics:
+    - data://garden/animal_welfare/2026-06-11/eggs_and_hens_statistics:
+      # UK egg statistics (Defra).
+      - data://garden/animal_welfare/2026-04-16/uk_egg_statistics:
+        - data://meadow/animal_welfare/2026-04-16/uk_egg_statistics:
+          - snapshot://animal_welfare/2026-04-16/uk_egg_statistics.ods
+        # UK egg statistics (Defra).
+        # This step is needed to fill barn/organic data for 2006-2011, missing in the new release.
+        - data://meadow/animal_welfare/2023-08-01/uk_egg_statistics:
+          - snapshot://animal_welfare/2023-08-01/uk_egg_statistics.ods
+        # UK livestock populations (Defra).
+        - data://meadow/animal_welfare/2026-04-16/uk_livestock_populations:
+          - snapshot://animal_welfare/2026-04-16/uk_livestock_populations.ods
+      # US egg production (USDA).
+      - data://garden/animal_welfare/2026-04-16/us_egg_production:
+        - data://meadow/animal_welfare/2026-04-16/us_egg_production:
+          - snapshot://animal_welfare/2026-04-16/us_egg_production.pdf
+        # US egg production - older data (USDA).
+        # Non updateable.
+        - data://meadow/animal_welfare/2026-04-16/us_egg_production_2007_2018:
+          - snapshot://animal_welfare/2026-04-16/us_egg_production_2007_2018.pdf
+      # EU laying hens by way of keeping (European Commission).
+      - data://garden/animal_welfare/2026-06-11/laying_hens_keeping_eu:
+        - data://meadow/animal_welfare/2026-06-11/laying_hens_keeping_eu:
+          - snapshot://animal_welfare/2026-06-11/laying_hens_keeping_eu.xlsx
+      # Global hen inventory (Welfare Footprint Institute).
+      - data://garden/animal_welfare/2026-04-28/global_hen_inventory:
+        - data://meadow/animal_welfare/2026-04-28/global_hen_inventory:
+          - snapshot://animal_welfare/2026-04-28/global_hen_inventory.csv
+
+  # Animals used for food: killed (counted where they are killed, or where their meat is consumed), and alive.
+  data://grapher/animal_welfare/2026-11-25/animals_used_for_food:
+    - data://garden/animal_welfare/2026-11-25/animals_used_for_food:
+      - data://garden/faostat/2026-11-23/faostat_qcl
+      - data://garden/animal_welfare/2026-11-24/number_of_wild_fish_killed_for_food
+      - data://garden/animal_welfare/2024-12-12/number_of_farmed_fish
+      - data://garden/animal_welfare/2025-01-23/number_of_farmed_crustaceans
+      - data://garden/animal_welfare/2026-09-14/chickens_killed_for_eggs
+      # Land animals killed to supply each country's own consumption of meat and eggs (corrected for trade).
+      - data://garden/animal_welfare/2026-09-16/animals_killed_for_domestic_consumption:
+        - data://garden/faostat/2026-11-23/faostat_fbsc
+        - data://garden/faostat/2026-11-23/faostat_qcl
+        - data://garden/faostat/2026-11-23/faostat_scl
+        - data://garden/regions/2023-01-01/regions
+        - data://garden/wb/2026-07-01/income_groups
+        - data://garden/demography/2024-07-15/population
+        - data://garden/animal_welfare/2026-09-14/chickens_killed_for_eggs
+
+  # Animals killed for food, counted where they are killed or where their meat is consumed.
+  viz://chart/animal_welfare/latest/animals_killed_for_food:
+    - data://grapher/animal_welfare/2026-11-25/animals_used_for_food
+
+  # Live farmed animals.
+  viz://chart/animal_welfare/latest/live_farmed_animals:
+    - data://grapher/animal_welfare/2026-11-25/animals_used_for_food
+
+  # Animal welfare laws.
+  viz://chart/animal_welfare/latest/animal_welfare_laws:
+    # Chick culling laws (various sources).
     - data://grapher/animal_welfare/2026-09-01/chick_culling_laws:
       - data://garden/animal_welfare/2026-09-01/chick_culling_laws:
         - data://meadow/animal_welfare/2026-09-01/chick_culling_laws:
           - snapshot://animal_welfare/2026-09-01/chick_culling_laws.csv
         - data://garden/regions/2023-01-01/regions
     # Fur laws (Fur Free Alliance).
-    - data://grapher/animal_welfare/2026-07-01/fur_laws:
-      - data://garden/animal_welfare/2026-07-01/fur_laws:
-        - data://meadow/animal_welfare/2026-07-01/fur_laws:
-          - snapshot://animal_welfare/2026-07-01/fur_laws.csv
+    - data://grapher/animal_welfare/2026-11-26/fur_laws:
+      - data://garden/animal_welfare/2026-11-26/fur_laws:
+        - data://meadow/animal_welfare/2026-11-26/fur_laws:
+          - snapshot://animal_welfare/2026-11-26/fur_laws.csv
         - data://garden/regions/2023-01-01/regions
-    # Total number of animals used for food.
-    - data://grapher/animal_welfare/2026-03-03/animals_used_for_food:
-      - data://garden/animal_welfare/2026-03-03/animals_used_for_food:
-        - data://garden/animal_welfare/2025-01-23/number_of_farmed_crustaceans
-        - data://garden/faostat/2026-02-25/faostat_qcl
-        - data://garden/animal_welfare/2024-12-12/number_of_wild_fish_killed_for_food
-        - data://garden/animal_welfare/2024-12-12/number_of_farmed_fish
-    # Eggs and hens statistics (various sources).
-    - data://grapher/animal_welfare/2026-06-11/eggs_and_hens_statistics:
-      - data://garden/animal_welfare/2026-06-11/eggs_and_hens_statistics:
-        # UK egg statistics (Defra).
-        - data://garden/animal_welfare/2026-04-16/uk_egg_statistics:
-          - data://meadow/animal_welfare/2026-04-16/uk_egg_statistics:
-            - snapshot://animal_welfare/2026-04-16/uk_egg_statistics.ods
-          # UK egg statistics (Defra).
-          # This step is needed to fill barn/organic data for 2006-2011, missing in the new release.
-          - data://meadow/animal_welfare/2023-08-01/uk_egg_statistics:
-            - snapshot://animal_welfare/2023-08-01/uk_egg_statistics.ods
-          # UK livestock populations (Defra).
-          - data://meadow/animal_welfare/2026-04-16/uk_livestock_populations:
-            - snapshot://animal_welfare/2026-04-16/uk_livestock_populations.ods
-        # US egg production (USDA).
-        - data://garden/animal_welfare/2026-04-16/us_egg_production:
-          - data://meadow/animal_welfare/2026-04-16/us_egg_production:
-            - snapshot://animal_welfare/2026-04-16/us_egg_production.pdf
-          # US egg production - older data (USDA).
-          # Non updateable.
-          - data://meadow/animal_welfare/2026-04-16/us_egg_production_2007_2018:
-            - snapshot://animal_welfare/2026-04-16/us_egg_production_2007_2018.pdf
-        # EU laying hens by way of keeping (European Commission).
-        - data://garden/animal_welfare/2026-06-11/laying_hens_keeping_eu:
-          - data://meadow/animal_welfare/2026-06-11/laying_hens_keeping_eu:
-            - snapshot://animal_welfare/2026-06-11/laying_hens_keeping_eu.xlsx
-        # Global hen inventory (Welfare Footprint Institute).
-        - data://garden/animal_welfare/2026-04-28/global_hen_inventory:
-          - data://meadow/animal_welfare/2026-04-28/global_hen_inventory:
-            - snapshot://animal_welfare/2026-04-28/global_hen_inventory.csv
-    # Various sources - Bullfighting laws.
-    - data://grapher/animal_welfare/2024-06-04/bullfighting_laws:
-      - data://garden/animal_welfare/2024-06-04/bullfighting_laws:
-        - data://meadow/animal_welfare/2024-06-04/bullfighting_laws:
-          - snapshot://animal_welfare/2024-06-04/bullfighting_laws.csv
-  #
-  # Land animals killed for food (grouped into main animals and "other").
-  #
-  data://grapher/animal_welfare/2026-03-03/land_animals_killed_for_food:
-    - data://garden/faostat/2026-02-25/faostat_qcl
-  #
-  # Banning of chick culling — chart authored in ETL.
-  #
-  viz://chart/animal_welfare/latest/banning_of_chick_culling:
-    - data://grapher/animal_welfare/2026-09-01/chick_culling_laws
+    # Bullfighting laws (various sources).
+    - data://grapher/animal_welfare/2026-11-26/bullfighting_laws:
+      - data://garden/animal_welfare/2026-11-26/bullfighting_laws:
+        - data://meadow/animal_welfare/2026-11-26/bullfighting_laws:
+          - snapshot://animal_welfare/2026-11-26/bullfighting_laws.csv
+
+  # Defra - Laying hens and chicks in the United Kingdom (poultry and poultry meat statistics, and June survey).
+  data://meadow/defra/2026-10-18/uk_laying_hens_and_chicks:
+    - snapshot://defra/2026-10-18/uk_poultry_placings.ods
+    - snapshot://defra/2026-10-18/uk_poultry_slaughterings.ods
+    - snapshot://animal_welfare/2026-04-16/uk_livestock_populations.ods
+  data://garden/defra/2026-10-18/uk_laying_hens_and_chicks:
+    - data://meadow/defra/2026-10-18/uk_laying_hens_and_chicks
+
+  # Eurostat - Laying hen chicks hatched in European countries (activity of hatcheries).
+  data://meadow/eurostat/2026-10-18/poultry_hatcheries:
+    - snapshot://eurostat/2026-10-18/poultry_hatcheries.gz
+  data://garden/eurostat/2026-10-18/laying_hen_chicks:
+    - data://meadow/eurostat/2026-10-18/poultry_hatcheries
+    - data://garden/regions/2023-01-01/regions
+
+  # USDA NASS - Laying hens and egg-type chicks in the United States (Quick Stats).
+  data://meadow/usda_nass/2026-10-18/us_laying_hens_and_chicks:
+    - snapshot://usda_nass/2026-10-18/us_laying_hens_and_chicks.csv
+  data://garden/usda_nass/2026-10-18/us_laying_hens_and_chicks:
+    - data://meadow/usda_nass/2026-10-18/us_laying_hens_and_chicks
+
+  # Chickens killed for eggs (OWID estimate based on FAOSTAT).
+  data://garden/animal_welfare/2026-09-14/chickens_killed_for_eggs:
+    - data://garden/faostat/2026-11-23/faostat_qcl
+    - data://garden/regions/2023-01-01/regions
+    - data://garden/wb/2026-07-01/income_groups
+    - data://garden/demography/2024-07-15/population
+
+  # Static chart of land animals killed for food (drawn in Figma); this step only checks the numbers it shows.
+  viz://static/animal_welfare/2026-10-28/land_animals_killed_for_food:
+    - data://garden/animal_welfare/2026-09-14/chickens_killed_for_eggs
+    - data://garden/faostat/2026-11-23/faostat_qcl
+
+  # Data used in the technical publication "How many chickens are killed in egg production?" (a notebook in
+  # docs/analyses).
+  data://external/animal_welfare/2026-11-09/chickens_killed_in_egg_production:
+    - data://garden/faostat/2026-11-23/faostat_qcl
+    - data://garden/animal_welfare/2026-09-14/chickens_killed_for_eggs
+    - data://garden/usda_nass/2026-10-18/us_laying_hens_and_chicks
+    - data://garden/defra/2026-10-18/uk_laying_hens_and_chicks
+    - data://garden/eurostat/2026-10-18/laying_hen_chicks
+    - data://garden/wb/2026-07-01/income_groups

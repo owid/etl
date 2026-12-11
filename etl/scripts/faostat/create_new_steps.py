@@ -50,8 +50,6 @@ def get_channel_from_dag_line(dag_line: str) -> str:
         channel = "garden"
     elif dag_line.startswith("data://meadow/"):
         channel = "meadow"
-    elif dag_line.startswith("data://explorers/"):
-        channel = "explorers"
     elif dag_line.startswith("snapshot://"):
         channel = "snapshot"
     elif dag_line.startswith("data://grapher"):
@@ -182,7 +180,9 @@ def list_updated_steps(channel: str, namespace: str = NAMESPACE) -> list[str]:
 
     """
     # List all relevant snapshots.
-    snapshots = [snapshot for snapshot in snapshot_catalog(match=namespace) if snapshot.metadata.namespace == namespace]
+    # The match is anchored to the namespace folder, since a bare namespace also matches backport snapshots, which have
+    # no origin and fail to load.
+    snapshots = list(snapshot_catalog(match=f"^{namespace}/"))
 
     snapshots_latest_version = sorted([snapshot.metadata.version for snapshot in snapshots])[-1]  # ty: ignore
 
@@ -252,8 +252,14 @@ def find_latest_version_for_namespace_in_channel(
     # Path to folder containing steps in this channel.
     versions_dir = get_path_to_step_files(channel=channel, namespace=namespace)
 
-    # Latest version (taken from the name of the most recent folder).
-    latest_version = sorted(list(versions_dir.glob(regex_version_pattern)))[-1].name
+    # Latest version (taken from the name of the most recent folder with a step for one of the included domains).
+    # Other folders in the namespace (e.g. the trade matrix, or steps built on FAOSTAT data) lack the shared files.
+    versions = [
+        folder.name
+        for folder in versions_dir.glob(regex_version_pattern)
+        if any((folder / f"{namespace}_{code}.py").exists() for code in INCLUDED_DATASETS_CODES)
+    ]
+    latest_version = sorted(versions)[-1]
 
     return latest_version
 
@@ -686,54 +692,45 @@ def apply_custom_rules_to_list_of_steps_to_create(step_names: list[str], channel
     return step_names
 
 
-def update_explorer_dependencies_in_dag(
+def update_chart_dependencies_in_dag(
+    step_names: list[str],
     namespace: str = NAMESPACE,
     new_version: str = VERSION,
 ) -> None:
-    """Update the dependencies of explorer steps in the dag file to point to the new grapher version.
+    """Point the chart steps of the namespace (e.g. 'viz://chart/faostat/latest/global_food') to the new version of the
+    grapher datasets they depend on.
 
-    Explorer steps use 'latest' as version, so they don't need new step files or new dag entries.
-    Instead, the existing dag entry is modified in-place to update dependency versions.
+    Chart steps use 'latest' as version, so they need no new step files or new dag entries: their dependencies are
+    edited in place. A dependency is changed only if its dataset has a new grapher step.
 
     Parameters
     ----------
+    step_names : list[str]
+        Names of the datasets with a new grapher step (e.g. 'faostat_qcl').
     namespace : str
         Namespace.
     new_version : str
-        New version to use for grapher dependencies.
+        Version of the new grapher steps.
 
     """
-    dag = load_dag()
+    # A step of the dag file, and a dependency of a step on a grapher dataset of the namespace.
+    regex_step = re.compile(r"^  (\S+):\s*$")
+    regex_dependency = re.compile(rf"^(    - data://grapher/{namespace}/)({GLOB_VERSION_PATTERN})/(\w+)\s*$")
 
-    # Find all explorer steps for this namespace.
-    explorer_steps = {
-        step: dag[step]
-        for step in dag
-        if get_channel_from_dag_line(step) == "explorers" and get_namespace_from_dag_line(step) == namespace
-    }
+    lines = DAG_FILE.read_text().split("\n")
+    current_step = None
+    for i, line in enumerate(lines):
+        if match := regex_step.match(line):
+            current_step = match.group(1)
+            continue
+        if current_step is None or not current_step.startswith(f"viz://chart/{namespace}/"):
+            continue
+        match = regex_dependency.match(line)
+        if match and match.group(3) in step_names and match.group(2) != new_version:
+            lines[i] = f"{match.group(1)}{new_version}/{match.group(3)}"
+            log.info(f"Updated dependency of {current_step}: {line.strip()[2:]} -> {lines[i].strip()[2:]}")
 
-    if not explorer_steps:
-        return
-
-    # Read the dag file content.
-    with open(DAG_FILE) as f:
-        dag_content = f.read()
-
-    for step_name, dependencies in explorer_steps.items():
-        for dependency in dependencies:
-            if get_namespace_from_dag_line(dependency) != namespace:
-                continue
-            try:
-                old_version = get_version_from_dag_line(dependency)
-            except ValueError:
-                continue
-            if old_version != new_version:
-                new_dependency = dependency.replace(old_version, new_version)
-                dag_content = dag_content.replace(dependency, new_dependency)
-                log.info(f"Updated explorer dependency: {dependency} -> {new_dependency}")
-
-    with open(DAG_FILE, "w") as f:
-        f.write(dag_content)
+    DAG_FILE.write_text("\n".join(lines))
 
 
 def run(channel: str, include_all_datasets: bool = False) -> None:
@@ -762,9 +759,9 @@ def run(channel: str, include_all_datasets: bool = False) -> None:
         header_line = f"# FAOSTAT {channel} steps for version {VERSION}"
         write_steps_to_dag_file(dag_steps=dag_steps, header_line=header_line)
 
-        # When updating grapher steps, also update explorer dependencies.
+        # Point the chart steps to the new grapher steps.
         if channel == "grapher":
-            update_explorer_dependencies_in_dag()
+            update_chart_dependencies_in_dag(step_names=step_names)
     else:
         log.info("Nothing to update.")
 

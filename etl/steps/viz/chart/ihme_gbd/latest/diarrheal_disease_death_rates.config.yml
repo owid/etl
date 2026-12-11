@@ -1,0 +1,45 @@
+chart_config_id: 0191b6c7-3c43-735d-a51a-456c10976bd7
+grapher_schema: "012"
+slug: diarrheal-disease-death-rates
+topic_tags:
+  - "Diarrheal Diseases"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "OrRd"
+          binningStrategy: "manual"
+          legendDescription: "Age-standardized death rates from diarrheal diseases (per 100,000)"
+          customNumericValues:
+            - 0
+            - 1
+            - 2
+            - 5
+            - 10
+            - 20
+            - 50
+            - 100
+            - 200
+            - 500
+      tab: "map"
+      note: "To allow for comparisons between countries and over time, this metric is [age-standardized](#dod:age_standardized)."
+      title: "Diarrheal diseases death rate"
+      yAxis:
+        max: 0
+        min: 0
+      subtitle: "Estimated annual number of deaths from [diarrheal diseases](#dod:diarrheal-diseases) per 100,000 people."
+      hasMapTab: true
+      originUrl: "/diarrheal-diseases"
+      variantName: "IHME, age-standardized"
+      selectedEntityNames:
+        - "Ethiopia"
+        - "Kenya"
+        - "World"
+        - "Equatorial Guinea"
+        - "Niger"
+        - "Chad"
+    indicators:
+      y:
+        - "gbd_cause_deaths#value__metric_rate__age_age_standardized__cause_diarrheal_diseases"

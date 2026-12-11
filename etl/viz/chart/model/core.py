@@ -9,7 +9,7 @@ from collections.abc import Callable
 from copy import deepcopy
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Literal, TypedDict, cast
+from typing import Any, Literal, TypedDict
 
 import fastjsonschema
 import pandas as pd
@@ -21,22 +21,16 @@ from typing_extensions import Self
 
 import etl.config as etl_config
 from apps.chart_sync.admin_api import AdminAPI
-from etl.config import OWID_ENV, OWIDEnv
+from etl.config import DEFAULT_GRAPHER_SCHEMA_VERSION, OWID_ENV, OWIDEnv
 from etl.files import yaml_dump
+from etl.grapher.attribution import user_id_to_credit
 from etl.paths import SCHEMAS_DIR, VIZ_DIR
 from etl.viz.chart.exceptions import DuplicateChartViews, DuplicateValuesError
 from etl.viz.chart.model.base import MDIMBase, pruned_json
 from etl.viz.chart.model.dimension import Dimension, DimensionChoice
 from etl.viz.chart.model.params import GroupViewsConfig
-from etl.viz.chart.model.schema_types import (
-    ViewConfig,
-    ViewConfigParam,
-    ViewMetadata,
-    ViewMetadataParam,
-)
 from etl.viz.chart.model.view import CommonView, View, ViewIndicators
 from etl.viz.chart.utils import (
-    default_grapher_schema_version,
     fill_placeholders,
     get_complete_dimensions_filter,
     get_tables_by_name_mapping,
@@ -50,7 +44,7 @@ from etl.viz.chart.utils import (
 log = get_logger()
 
 # Query params that Grapher reads from a chart URL. Dimension slugs are also encoded as query
-# params on multidim/explorer pages, so they must not collide with these.
+# params on multidim pages, so they must not collide with these.
 # Source: `GRAPHER_QUERY_PARAM_KEYS` in owid-grapher (packages/@ourworldindata/types/src/
 # grapherTypes/GrapherTypes.ts), plus `hideControls` (a page-level param not in that list).
 GRAPHER_RESERVED_QUERY_PARAMS = {
@@ -114,10 +108,33 @@ class Definitions(MDIMBase):
                 raise ValueError(f"Duplicate common views found! {info}")
 
 
+# Page types a multidim can be shown as (grapher's `MultiDimExplorerPresentation.pageType`).
+CHART_PAGE_TYPES = ("data-explorer",)
+
+
+@pruned_json
+@dataclass
+class ChartPresentation(MDIMBase):
+    """The kind of page a multidim is shown as. Without it, the multidim is a plain data page.
+
+    Uploaded camelCased (`pageType`, `explorerSubtitle`), as grapher expects.
+    """
+
+    page_type: str
+    # Shown on the multidim's card on the explorers page.
+    explorer_subtitle: str
+
+    def __post_init__(self):
+        if self.page_type not in CHART_PAGE_TYPES:
+            raise ValueError(f"Invalid `presentation.page_type`: {self.page_type}. Accepted values: {CHART_PAGE_TYPES}")
+        if not self.explorer_subtitle:
+            raise ValueError("`presentation.explorer_subtitle` must not be empty.")
+
+
 @pruned_json
 @dataclass
 class Chart(MDIMBase):
-    """Config of a chart or multidim; `Explorer` subclasses it for explorers."""
+    """Config of a chart or multidim."""
 
     dimensions: list[Dimension]
     views: list[View]
@@ -141,11 +158,13 @@ class Chart(MDIMBase):
 
     dependencies: set[str] = field(default_factory=set)
     topic_tags: list[str] | None = None
+    # Only valid on mdims. See `validate_presentation()`.
+    presentation: ChartPresentation | None = None
     # Grapher chart-config schema version that this chart's view configs were authored
     # against. Short ("011") or full URL form; see `resolve_grapher_schema`. Grapher uses it as the
     # `$schema` of every view config, and skips config migrations entirely when it is missing.
     # Required for mdims and single charts (`required` in multidim-schema.json, re-checked by
-    # `validate_grapher_schema_pinned()` on save); `None` only for explorers, which reject it.
+    # `validate_grapher_schema_pinned()` on save).
     grapher_schema: str | None = None
     _default_dimensions: dict[str, str] | None = None
 
@@ -158,7 +177,6 @@ class Chart(MDIMBase):
     download_package: dict | None = None
 
     # Internal use. For save() method.
-    _chart_type: str | None = field(init=False, default="multidim")
     _group_operations_done: int = field(init=False, default=0)
 
     @classmethod
@@ -178,6 +196,14 @@ class Chart(MDIMBase):
         if "default_dimensions" in data:
             data["_default_dimensions"] = data["default_dimensions"]
             del data["default_dimensions"]
+
+        # A single chart's only view has no dimensions, and saving drops empty values: restore
+        # them, so a saved single chart can be read back (e.g. by a multidim built from it).
+        if "views" in data:
+            data["views"] = [
+                {"dimensions": {}, **view} if isinstance(view, dict) and "dimensions" not in view else view
+                for view in data["views"]
+            ]
 
         # Now that data is in the expected shape, let the parent class handle the rest
         return super().from_dict(data)
@@ -241,11 +267,7 @@ class Chart(MDIMBase):
     @property
     def local_config_path(self) -> Path:
         # energy/latest/energy_prices#energy_prices -> viz/chart/energy/latest/energy_prices/energy_prices.config.json
-        if self._chart_type is None:
-            raise ValueError("_chart_type must have a value!")
-        # Charts are `viz://chart` steps, explorers `viz://explorer` steps.
-        channel = "explorer" if self._chart_type == "explorer" else "chart"
-        return VIZ_DIR / channel / (self.catalog_path.replace("#", "/") + ".config.json")
+        return VIZ_DIR / "chart" / (self.catalog_path.replace("#", "/") + ".config.json")
 
     @property
     def local_download_package_dir(self) -> Path:
@@ -261,13 +283,13 @@ class Chart(MDIMBase):
 
     @property
     def schema_path(self) -> Path:
-        return SCHEMAS_DIR / f"{self._chart_type}-schema.json"
+        return SCHEMAS_DIR / "multidim-schema.json"
 
     def save_config_local(self) -> None:
         log.info(f"Exporting chart config to {self.local_config_path}")
         self.save_file(self.local_config_path, force_create=True)
 
-    def save(  # ty: ignore[invalid-method-override]
+    def save(  # ty: ignore[incompatible-method-override]
         self,
         owid_env: OWIDEnv | None = None,
         tolerate_extra_indicators: bool = False,
@@ -314,7 +336,7 @@ class Chart(MDIMBase):
             validate_indicators_in_db(indicators, owid_env.engine)
 
         # Ensure at least one topic tag is set (needed for search)
-        # Disabled as it is not really necessary? This fails on CI/CD for explorers
+        # Disabled as it is not really necessary?
         # self.validate_topic_tags()
 
         # Top-level title / default_selection are required only for mdims (and only conditionally
@@ -328,13 +350,16 @@ class Chart(MDIMBase):
         # Single charts must declare their slug.
         self.validate_slug()
 
+        # Only mdims can set a page presentation.
+        self.validate_presentation()
+
         # Run sanity checks on grouped views
         self.validate_grouped_views()
 
         # Check that no view carries a corrupted description_key
         self.validate_description_keys()
 
-        # Require a schema pin (mdims and single charts; explorers have no equivalent)
+        # Require a schema pin
         self.validate_grapher_schema_pinned()
 
         # Warn about view configs that shadow the chart-level schema pin
@@ -384,18 +409,12 @@ class Chart(MDIMBase):
         the config gets upserted a second time here -- the first upsert necessarily
         happened before there was a package to point at.
 
-        Two kinds of chart are skipped, both because there is no page to attach a
-        package to: explorers, which have no `multi_dim_data_pages` row at all, and
-        MDIMs that have a row but that nobody has published yet. The
-        latter is not an edge case -- 13 of the 59 multidim steps are in that state on a
+        MDIMs that have a row but that nobody has published yet are skipped, because there
+        is no page to attach a package to. That is not an edge case -- 13 of the 59 multidim steps are in that state on a
         staging server -- so it must not fail the step. A chart published later
         gets its package on the next run.
         """
         from etl.viz.chart.download_package import build_download_package_for_chart, resolve_page_slug
-
-        if self._chart_type != "multidim":
-            log.info("chart.download_package.skipped_not_multidim", chart_type=self._chart_type)
-            return
 
         if resolve_page_slug(self) is None:
             log.info("chart.download_package.skipped_unpublished", catalog_path=self.catalog_path)
@@ -460,19 +479,20 @@ class Chart(MDIMBase):
 
         # Upsert config via Admin API
         admin_api = AdminAPI(owid_env)
-        mdim_id = admin_api.put_mdim_config(self.catalog_path, config)["id"]
+        user_id = user_id_to_credit(owid_env.engine)
+        mdim_id = admin_api.put_mdim_config(self.catalog_path, config, user_id=user_id)["id"]
 
         if self.slug:
-            self._set_mdim_slug_if_missing(admin_api, mdim_id)
+            self._set_mdim_slug_if_missing(admin_api, mdim_id, user_id)
 
         # Link to preview
         log.info(f"PREVIEW: {owid_env.chart_preview(self.catalog_path)}")
 
-    def _set_mdim_slug_if_missing(self, admin_api: AdminAPI, mdim_id: int) -> None:
+    def _set_mdim_slug_if_missing(self, admin_api: AdminAPI, mdim_id: int, user_id: int | None) -> None:
         """Give the mdim the config's `slug` if it has none yet. Renaming stays an admin act."""
         slug_in_grapher = admin_api.get_mdim(mdim_id)["slug"]
         if not slug_in_grapher:
-            admin_api.set_mdim_slug(mdim_id, self.slug)
+            admin_api.set_mdim_slug(mdim_id, self.slug, user_id=user_id)
             log.info("chart.mdim.slug_set", catalog_path=self.catalog_path, slug=self.slug)
         elif slug_in_grapher != self.slug:
             log.warning(
@@ -639,8 +659,6 @@ class Chart(MDIMBase):
             # support file references out of the box
             s = s.replace("dataset-schema.json#", "file://dataset-schema.json#")
             s = s.replace("definitions.json#", "file://definitions.json#")
-            # Same for $refs to the vendored grapher schema (any version), e.g. "grapher-schema.010.json#/..."
-            s = re.sub(r'"(grapher-schema\.[\w.]+\.json)#', r'"file://\1#', s)
 
             schema = json.loads(s)
 
@@ -651,20 +669,6 @@ class Chart(MDIMBase):
             with local_file.open() as f:
                 return json.load(f)
 
-        # https handler: resolve $refs to published OWID schemas (e.g. the grapher schema) from the
-        # vendored copies in SCHEMAS_DIR instead of fetching them over the network. This keeps
-        # validation offline and deterministic, and consistent with the generated
-        # etl/viz/chart/model/schema_types.py (which is built from the same vendored copy).
-        def https_handler(uri):
-            local_file = SCHEMAS_DIR / Path(uri.split("://", 1)[1]).name
-            if not local_file.exists():
-                raise FileNotFoundError(
-                    f"Schema $ref {uri} has no vendored copy at {local_file}. "
-                    "Run `python scripts/generate_schema_types.py --refresh` to vendor it."
-                )
-            with local_file.open() as f:
-                return json.load(f)
-
         # Pass custom format for date validation
         # NOTE: we use fastjsonschema because schema uses multiple $ref to an external schema.
         #   python-jsonschema doesn't cache external resources and is extremely slow. It should be
@@ -672,7 +676,7 @@ class Chart(MDIMBase):
         #   fastjsonschema becomes hard to maintain.
         validator = fastjsonschema.compile(
             schema,
-            handlers={"file": file_handler, "https": https_handler},
+            handlers={"file": file_handler},
             formats={"date": r"^\d{4}-\d{2}-\d{2}$"},
         )
 
@@ -772,7 +776,7 @@ class Chart(MDIMBase):
     def validate_dimension_slugs_not_grapher_query_params(self):
         """Validate that no dimension slug collides with a query param reserved by Grapher.
 
-        Dimension choices are encoded as query params on multidim/explorer pages (e.g.
+        Dimension choices are encoded as query params on multidim pages (e.g.
         ``?sex=female``), in the same URL where Grapher reads its own params (``time``,
         ``country``, ``tab``, ...). A colliding slug would break one or the other.
 
@@ -805,10 +809,8 @@ class Chart(MDIMBase):
 
     def validate_title(self):
         """`title.title` is required for mdim charts (the data page renders empty `<h1>` otherwise)."""
-        # Only multidims render a data page that needs a top-level title. Explorers manage their
-        # own title, and single charts (`dimensions: []`) have no data page.
-        if self._chart_type != "multidim":
-            return
+        # Only multidims render a data page that needs a top-level title: single charts
+        # (`dimensions: []`) have no data page.
         if not self.dimensions:
             return
         if not self.title or not self.title.get("title"):
@@ -825,10 +827,6 @@ class Chart(MDIMBase):
         for a new chart, mint one. Without it we couldn't tell "push this config to that chart"
         apart from "create yet another chart".
         """
-        # Only multidims can be single charts (`dimensions: []`); explorers are always multi-view.
-        if self._chart_type != "multidim":
-            return
-
         if self.dimensions:
             # An mdim is identified by its catalog path (`multi_dim_data_pages.catalogPath`).
             if self.chart_config_id:
@@ -891,13 +889,25 @@ class Chart(MDIMBase):
 
     def validate_slug(self):
         """`slug` is required for single charts, since grapher cannot create a chart without one."""
-        if self._chart_type != "multidim" or self.dimensions:
+        if self.dimensions:
             return
         if not self.slug:
             raise ValueError(
                 f"Chart '{self.catalog_path}' is a single chart (`dimensions: []`) but is missing a "
                 "top-level `slug`, the chart's public URL. For a chart that already exists, use its "
                 "current slug; for a new one, preferably the step's short name with dashes."
+            )
+
+    def validate_presentation(self):
+        """`presentation` sets the kind of multidim page, so a single chart can't carry it.
+
+        A single chart is pushed as a regular grapher chart, which has no such field: it would
+        silently do nothing.
+        """
+        if self.presentation is not None and not self.dimensions:
+            raise ValueError(
+                f"Chart '{self.catalog_path}' is a single chart (`dimensions: []`) but declares a top-level "
+                "`presentation`, which only applies to multidims. Remove it."
             )
 
     def validate_default_selection(self):
@@ -907,9 +917,7 @@ class Chart(MDIMBase):
         fallbacks; a view is only ill-defined when neither is set AND the view actually
         renders a chart tab (line/bar/scatter/etc.) where the selection matters.
         """
-        # Explorers manage their own entity selection; this fallback check is mdim-only.
-        if self._chart_type != "multidim":
-            return
+        # This fallback check is mdim-only.
         if not self.dimensions:
             return
         if self.default_selection:
@@ -945,13 +953,7 @@ class Chart(MDIMBase):
         the config YAML. That combination has bitten us before: a config pinned at an old version
         while its body used fields from a newer one, so Grapher ran migrations over a config they
         were never meant to touch. Pin the chart instead.
-
-        Skipped for explorers: they have no chart-level pin to shadow (see
-        `Explorer.__post_init__`), so a `$schema` in an explorer view config overrides nothing.
         """
-        if self._chart_type == "explorer":
-            return
-
         overrides = defaultdict(int)
         for view in self.views:
             config = view.config
@@ -970,37 +972,29 @@ class Chart(MDIMBase):
         """Fail when an mdim or single chart pins no schema version.
 
         The pin has to live in the config, because it is the only record of what the view configs
-        were authored against: without one, the version Grapher is told about is whatever this repo
-        vendors on the day the step runs, which (a) claims the config is already current, so a
+        were authored against: without one, the version Grapher is told about is whatever
+        `DEFAULT_GRAPHER_SCHEMA` is on the day the step runs, which (a) claims the config is already current, so a
         config written against an older schema skips migration, and (b) silently changes the next
         time the step runs after a version bump. `multidim-schema.json` requires the field, which
         catches every authored config; this re-check covers charts built without schema
         validation or assembled field-by-field in Python.
-
-        Explorers are exempt — they reach Grapher through the legacy TSV path, which has no
-        equivalent of `grapherConfigSchema`, and `Explorer.__post_init__` rejects the field.
         """
-        if self._chart_type == "explorer":
-            return
-
         if self.grapher_schema is None:
             raise ValueError(
                 f"Chart '{self.catalog_path}' pins no `grapher_schema`. Add a top-level "
                 "`grapher_schema` to the config YAML recording the version its view configs were "
-                f'authored against — `grapher_schema: "{default_grapher_schema_version()}"` for a '
-                "config written today (quoted: an unquoted `011` is YAML octal)."
+                f'authored against — `grapher_schema: "{DEFAULT_GRAPHER_SCHEMA_VERSION}"` for a '
+                f"config written today (quoted: an unquoted `{DEFAULT_GRAPHER_SCHEMA_VERSION}` is YAML octal)."
             )
 
     def validate_description_keys(self):
         """Fail on a view whose `description_key` list cannot be real content.
 
-        MDIMs convert these lists into a markdown string on upsert, and explorers skip
-        that conversion altogether (they override `upsert_to_db`), so neither path
-        noticed a corrupted value. `grapher_checks` doesn't help either: it only runs
+        MDIMs convert these lists into a markdown string on upsert, which does not notice a
+        corrupted value. `grapher_checks` doesn't help either: it only runs
         from `create_dataset`, never for `viz://` steps.
         """
         for view in self.views:
-            # `ViewMetadata` is a TypedDict, so view metadata is a plain dict at runtime.
             metadata = view.metadata
             if metadata is None:
                 continue
@@ -1461,7 +1455,7 @@ class Chart(MDIMBase):
 
     def set_global_config(
         self,
-        config: ViewConfigParam,
+        config: dict[str, Any],
         params: dict[str, Any] | None = None,
     ):
         self.edit_views(
@@ -1476,7 +1470,7 @@ class Chart(MDIMBase):
 
     def set_global_metadata(
         self,
-        metadata: ViewMetadataParam,
+        metadata: dict[str, Any],
         params: dict[str, Any] | None = None,
     ):
         self.edit_views(
@@ -1557,8 +1551,8 @@ class Chart(MDIMBase):
         dimension: str,
         choices: list[str],
         choice_new_slug: str,
-        view_config: ViewConfigParam | None = None,
-        view_metadata: ViewMetadataParam | None = None,
+        view_config: dict[str, Any] | None = None,
+        view_metadata: dict[str, Any] | None = None,
         params: dict[str, Any] | None = None,
     ) -> list[View]:
         """Create new grouped views."""
@@ -1616,8 +1610,8 @@ def _expand_params(params: dict[str, Any], view: View) -> dict[str, Any]:
 
 def _set_config_metadata_with_params(
     view,
-    view_config: ViewConfigParam | GrapherConfig | None = None,
-    view_metadata: ViewMetadataParam | Any | None = None,
+    view_config: dict[str, Any] | GrapherConfig | None = None,
+    view_metadata: Any | None = None,
     params: dict[str, Any] | None = None,
 ) -> View:
     # Set params to dict if None
@@ -1641,9 +1635,8 @@ def _set_config_metadata_with_params(
     new_metadata = run_callbacks(new_metadata, view)
 
     # Add config and metadata to new view
-    # For now, keep as dicts to maintain compatibility with existing merge logic
-    view.config = cast(ViewConfig, new_config)
-    view.metadata = cast(ViewMetadata, new_metadata)
+    view.config = new_config
+    view.metadata = new_metadata
 
     return view
 
@@ -1819,11 +1812,11 @@ def sanity_check_grouped_view(view: View) -> None:
         )
         return
 
-    # Convert to dict if it's a ViewMetadata object for easier checking
+    # Normalise to a dict for easier checking
     metadata_dict = (
         view.metadata
         if isinstance(view.metadata, dict)
-        else view.metadata.to_dict()  # ty: ignore[unresolved-attribute, call-non-callable]
+        else view.metadata.to_dict()  # ty: ignore[missing-attribute, not-callable]
         if hasattr(view.metadata, "to_dict")
         else {}
     )

@@ -1,0 +1,44 @@
+chart_config_id: 0191b6c7-3c5a-7cc6-a3e3-dc12cd8d0425
+grapher_schema: "012"
+slug: suicide-death-rates
+topic_tags:
+  - "Suicides"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "PuBu"
+          binningStrategy: "manual"
+          legendDescription: "Age-standardized suicide death rate (per 100,000)"
+          customNumericValues:
+            - 0
+            - 5
+            - 10
+            - 15
+            - 20
+            - 25
+            - 30
+            - 35
+            - 1
+      tab: "map"
+      note: "To allow for comparisons between countries and over time, this metric is [age-standardized](#dod:age_standardized)."
+      title: "Suicide rate"
+      yAxis:
+        max: 0
+        min: 0
+      subtitle: "Estimated annual number of suicides per 100,000 people. Suicide deaths are underreported in many countries due to social stigma and cultural or legal concerns. This data is based on modeling of global suicide patterns, and includes adjustments and extrapolations that aim to account for missing data and underreporting."
+      hasMapTab: true
+      originUrl: "/suicide"
+      variantName: "IHME data, age-standardized"
+      selectedEntityNames:
+        - "World"
+        - "United States"
+        - "United Kingdom"
+        - "India"
+        - "China"
+        - "South Africa"
+    indicators:
+      y:
+        - catalogPath: "gbd_cause_deaths#value__metric_rate__age_age_standardized__cause_self_harm"

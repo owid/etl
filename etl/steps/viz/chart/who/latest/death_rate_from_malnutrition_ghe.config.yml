@@ -1,0 +1,42 @@
+chart_config_id: 0191b6c7-5129-7f00-8dac-b1a98fb2bd3f
+grapher_schema: "012"
+slug: death-rate-from-malnutrition-ghe
+topic_tags:
+  - "Causes of Death"
+  - "Hunger & Undernourishment"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: OrRd
+          binningStrategy: manual
+          customNumericValues:
+            - 0
+            - 1
+            - 2
+            - 5
+            - 10
+            - 20
+            - 50
+            - 100
+            - 200
+            - 500
+      tab: "map"
+      title: "Death rate from malnutrition"
+      yAxis:
+        min: 0
+      subtitle: "Estimated annual number of deaths from protein-energy malnutrition per 100,000 people."
+      hasMapTab: true
+      originUrl: "/hunger-and-undernourishment"
+      variantName: "WHO"
+      hideRelativeToggle: false
+      selectedEntityNames:
+        - "Somalia"
+        - "Mali"
+    indicators:
+      y:
+        - catalogPath: "ghe#death_rate100k__age_group_allages__sex_both_sexes__cause_protein_energy_malnutrition"
+          display:
+            includeInTable: true

@@ -12,7 +12,7 @@ tables:
         display:
           name: Fish landings
           numDecimalPlaces: 0
-        description: Landings (catch brought back to land) of bottom-living fish (excluding shellfish).
+        description_short: Landings (catch brought back to land) of bottom-living fish (excluding shellfish).
       fishing_power__motor_trawlers__smack_units:
         title: Fishing power - motor trawlers (smack units)
         unit: smack units

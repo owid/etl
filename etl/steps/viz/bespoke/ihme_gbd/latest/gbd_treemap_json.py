@@ -214,6 +214,7 @@ def run() -> None:
         title="Causes of death",
         columns={"Deaths": tb_filtered["value"]},
         update_period_days=ds_garden.metadata.update_period_days,
+        non_redistributable=ds_garden.metadata.non_redistributable or ds_garden_child.metadata.non_redistributable,
     )
 
     # Create metadata

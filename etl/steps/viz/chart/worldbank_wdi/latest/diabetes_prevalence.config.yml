@@ -1,0 +1,49 @@
+chart_config_id: 0191b6c7-3bcf-77f3-aa26-a67fec364693
+grapher_schema: "012"
+slug: diabetes-prevalence
+topic_tags:
+  - "Burden of Disease"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "YlOrRd"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 2
+            - 4
+            - 6
+            - 8
+            - 10
+            - 12.5
+            - 15
+            - 17.5
+            - 20
+            - 25
+      tab: "map"
+      note: "To allow for comparisons between countries and over time, this metric is [age-standardized](#dod:age_standardized)."
+      title: "Share of people with diabetes"
+      yAxis:
+        min: 0
+      subtitle: "The share of people aged 20-79 who have type I or type II [diabetes](#dod:diabetes). Diabetes is both a major chronic disease and a [risk factor](#dod:risk-factor) for complications such as cardiovascular and kidney disease."
+      hasMapTab: true
+      originUrl: "/burden-of-disease"
+      chartTypes:
+        - "DiscreteBar"
+      variantName: "International Diabetes Federation"
+      hideTimeline: true
+      selectedEntityNames:
+        - "World"
+        - "South Asia (WB)"
+        - "North America (WB)"
+        - "Sub-Saharan Africa (WB)"
+        - "East Asia and Pacific (WB)"
+        - "Europe and Central Asia (WB)"
+        - "Latin America and Caribbean (WB)"
+        - "Middle East, North Africa, Afghanistan and Pakistan (WB)"
+    indicators:
+      y:
+        - "wdi#sh_sta_diab_zs"

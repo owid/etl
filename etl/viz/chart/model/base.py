@@ -29,13 +29,18 @@ def prune_dict(d: dict) -> dict:
             if isinstance(v, dict):
                 out[k] = prune_dict(v)
             elif isinstance(v, list):
-                out[k] = [prune_dict(x) if isinstance(x, dict) else x for x in v if x not in [None, {}]]
+                # Empty items are dropped, except a `None` that sits before a value: lists such as a map's
+                # custom colors are matched to bins by position, so dropping it would shift what follows.
+                items = [x for x in v if x != {}]
+                while items and items[-1] is None:
+                    items.pop()
+                out[k] = [prune_dict(x) if isinstance(x, dict) else x for x in items]
             else:
                 out[k] = v
     return out
 
 
-# explorer.core, model.core, model.dimensions, model.view
+# model.core, model.dimensions, model.view
 def pruned_json(cls: T) -> T:
     orig = cls.to_dict  # ty: ignore
 

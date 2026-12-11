@@ -1,7 +1,7 @@
 dataset:
   title: Corporate income tax (CIT) - Corporate Tax Statistics Database (CTSD) - OECD (2019)
   owners:
-    - Diana Beltekian  # backport
+    - Pablo Arriagada
 tables:
   corporate_income_tax__cit__corporate_tax_statistics_database__ctsd__oecd__2019:
     variables:
@@ -11,7 +11,7 @@ tables:
         short_unit: '%'
         display:
           numDecimalPlaces: 1
-        description: |-
+        description_short: |-
           The combined corporate income tax rate shows the basic combined central and sub-central (statutory) corporate income tax rate given by the central government rate (less deductions for sub-national taxes) plus the sub-central rate.
       composite_effective_average_tax_rate__ctsd__oecd__2019:
         title: Composite effective average tax rate (CTSD, OECD (2019))

@@ -55,6 +55,9 @@ console = Console()
 
 SEVERITY_COLOR = {"high": "red", "medium": "yellow", "low": "cyan"}
 SEVERITY_RANK = {"high": 0, "medium": 1, "low": 2}
+# Most to least likely to be posted: a 'producer' finding at medium severity is held back from the
+# digest, so when passes disagree the merged finding keeps the origin that keeps it visible.
+ORIGIN_RANK = {"ours": 0, "unclear": 1, "producer": 2}
 
 # Slack's documented chat.postMessage limit is one message per second per channel.
 POST_INTERVAL_SECONDS = 1.0
@@ -266,14 +269,18 @@ def _merge(issues: list[dict[str, Any]], new: dict[str, Any]) -> None:
     The model rewords freely between passes — "life expectancy of around 18–20 years" and
     "under 20 years" are one finding — so matching on a prefix counts them separately.
 
-    The merged finding keeps the highest severity any pass gave it. Severity decides whether the
-    digest posts it, and keeping the first pass's instead made that depend on pass order.
+    The merged finding keeps the highest severity any pass gave it, and the origin least likely to
+    hold it back. Both decide whether the digest posts it, and keeping the first pass's instead
+    made that depend on pass order.
     """
     tokens = claim_tokens(new["claim"])
     for existing in issues:
         if existing["kind"] == new["kind"] and same_claim(tokens, claim_tokens(existing["claim"])):
             existing["passes"] += 1
             existing["severity"] = min(existing["severity"], new["severity"], key=lambda s: SEVERITY_RANK[s])
+            existing["origin"] = min(
+                existing.get("origin", "unclear"), new.get("origin", "unclear"), key=lambda o: ORIGIN_RANK[o]
+            )
             return
     issues.append(new | {"passes": 1})
 

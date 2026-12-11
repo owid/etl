@@ -1,0 +1,45 @@
+chart_config_id: 0191b6c7-5734-7756-8b9a-ba7aed913bc7
+grapher_schema: "012"
+slug: deaths-from-snakebite-envenoming
+topic_tags:
+  - "Neglected Tropical Diseases"
+  - "Causes of Death"
+  - "Global Health"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "OrRd"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 10
+            - 30
+            - 100
+            - 300
+            - 1000
+            - 3000
+            - 10000
+          customNumericColorsActive: true
+      tab: "map"
+      title: "Deaths from venomous snakes"
+      yAxis:
+        min: "auto"
+      subtitle: "Estimated annual number of deaths from [snakebite envenoming](#dod:snakebite-envenoming). Snakebite envenoming is a potentially fatal disease caused by toxins in the bite or spit of a venomous snake."
+      hasMapTab: true
+      originUrl: "/causes-of-death"
+      chartTypes:
+        - "DiscreteBar"
+      selectedEntityNames:
+        - "India"
+        - "Pakistan"
+        - "Nigeria"
+        - "Bangladesh"
+        - "Democratic Republic of Congo"
+    indicators:
+      y:
+        - catalogPath: "snakebite#deaths_count"
+          display:
+            includeInTable: true

@@ -169,7 +169,7 @@ class SiteSearchAPI:
         # Perform search
         data = self._search(query, "charts", limit, page, extra_params, timeout=effective_timeout)
 
-        # Fetch popularity via Datasette API
+        # Fetch popularity scores
         # Popularity lookup uses grapher URLs for regular charts
         hits = data.get("results", [])
         grapher_url = f"{self._site_url}/grapher"
@@ -179,7 +179,7 @@ class SiteSearchAPI:
             if hit.get("slug") and hit.get("type", "chart") == "chart"
         ]
         popularity_data = (
-            self._client._datasette.fetch_popularity(
+            self._client._popularity.fetch_popularity(
                 sorted(set(urls)),
                 type="chart",
                 timeout=effective_timeout,

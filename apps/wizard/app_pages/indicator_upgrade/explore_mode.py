@@ -284,8 +284,8 @@ def get_similarity_score(
             "Need to provide column names for categorical values."
         )
         score["rel_diff_error"] = (
-            100 * ((df.loc[:, column_old] != df.loc[:, column_new]).astype(int).mean())  # ty: ignore[unresolved-attribute]
-        ).round(2)  # ty: ignore[unresolved-attribute]
+            100 * ((df.loc[:, column_old] != df.loc[:, column_new]).astype(int).mean())  # ty: ignore[missing-attribute]
+        ).round(2)  # ty: ignore[missing-attribute]
         # num_diff = (df.loc[:, column_old] != df.loc[:, column_new]).sum()
         # score["num_diff"] = num_diff
         # score["num_totla"] = len(df)

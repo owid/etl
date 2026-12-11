@@ -1,0 +1,45 @@
+chart_config_id: 0191b6c7-45fd-73e7-8232-06ba68c5ffbb
+grapher_schema: "012"
+slug: infant-mortality-rate
+topic_tags:
+  - "Child & Infant Mortality"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "OrRd"
+          customNumericValues:
+            - 0
+            - 0.2
+            - 0.5
+            - 1
+            - 2
+            - 5
+            - 10
+            - 20
+            - 50
+      tab: "map"
+      title: "Infant mortality rate"
+      yAxis:
+        max: 0
+        min: 0
+      subtitle: "The share of newborns who die before reaching one year of age."
+      hasMapTab: true
+      originUrl: "/child-mortality"
+      variantName: "IHME"
+      internalNotes: "IHME"
+      selectedEntityNames:
+        - "World"
+      hideAnnotationFieldsInTitle:
+        time: true
+        entity: true
+        changeInPrefix: true
+    indicators:
+      y:
+        - catalogPath: "gbd_child_mortality_deaths#value__metric_rate__age__lt_1_year__sex_both__cause_all_causes"
+          display:
+            unit: "%"
+            shortUnit: "%"
+            conversionFactor: 0.001

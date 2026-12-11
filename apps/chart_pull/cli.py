@@ -8,9 +8,9 @@ flags the chart as drifted. This command reads the admin layer and writes it bac
   next push, grapher drops those fields from the admin layer, since ETL now holds them. This never
   changes what readers see. Where the admin value replaces one the YAML set, the report says so.
 - Admin leftovers: when a chart moves into ETL, its old admin config stays in the admin layer and
-  keeps masking any ETL value that differs. If no person has saved the chart since it moved to ETL,
-  such values are leftovers: they are left out (`--pull-leftovers` copies them anyway), and should
-  be cleared in the admin so the ETL values show. `--skip-field` leaves out any other field.
+  keeps masking any ETL value that differs. Such values, unchanged since before the move, are
+  leftovers: they are left out (`--pull-leftovers` copies them anyway), and should be cleared in the
+  admin so the ETL values show. `--skip-field` leaves out any other field.
 
     # Report drift for every ETL-authored chart (dry run).
     etl chart-pull --all
@@ -50,7 +50,7 @@ from apps.chart_pull.pull import (
     variable_ids_in_patch,
 )
 from etl import config
-from etl.config import ETL_GRAPHER_USER_ID, OWIDEnv
+from etl.config import OWIDEnv
 from etl.paths import BASE_DIR, DAG_DIR, STEP_DIR
 
 console = Console()
@@ -179,7 +179,7 @@ def _select_by_chart_id(owid_env: OWIDEnv, steps: list[ChartStep], chart_ids: tu
     unknown = [str(i) for i in chart_ids if found.get(i) is None]
     if unknown:
         raise click.UsageError(f"No ETL-authored chart config in the repo for chart id(s) {', '.join(unknown)}.")
-    return [found[i] for i in chart_ids]  # ty: ignore[invalid-return-type]
+    return [found[i] for i in chart_ids]  # ty: ignore[invalid-explicit-return]
 
 
 def _step_for_config_id(steps: list[ChartStep], chart_config_id: str) -> ChartStep | None:
@@ -191,24 +191,22 @@ def _step_for_config_id(steps: list[ChartStep], chart_config_id: str) -> ChartSt
 def _fetch_layers(owid_env: OWIDEnv, config_ids: list[str]) -> dict[str, ChartLayers]:
     """Admin patch for each chart, plus the catalog paths of the variables it names."""
     # A plain SELECT, not the ORM `Chart`, as in `etl chart-config-id lookup`.
-    # `last_human_edit` is the latest admin save by a person; ETL pushes are saved as the ETL user.
+    # `patch_before_adoption` is the admin patch as last saved before the ETL layer was created. A
+    # revision in the same second as it is left out: chart-sync can create the layer and save the
+    # chart in one go, and that save holds the patch after the move.
     query = text(
-        "SELECT c.id, c.configId, pa.config AS patch, pe.createdAt AS etl_created, "
-        "(SELECT MAX(r.createdAt) FROM chart_revisions r WHERE r.chartId = c.id AND r.userId <> :etl_user) "
-        "AS last_human_edit "
+        "SELECT c.id, c.configId, pa.config AS patch, "
+        "(SELECT r.config FROM chart_revisions r WHERE r.chartId = c.id AND r.createdAt < pe.createdAt "
+        "ORDER BY r.createdAt DESC, r.id DESC LIMIT 1) AS patch_before_adoption "
         "FROM charts c JOIN chart_configs cc ON cc.id = c.configId "
         "LEFT JOIN chart_configs pa ON pa.id = c.patchConfigId "
         "LEFT JOIN chart_configs pe ON pe.id = c.patchConfigIdETL "
         "WHERE c.configId IN :ids"
     ).bindparams(bindparam("ids", expanding=True))
     layers = {}
-    for row in _query(owid_env, query, {"ids": config_ids, "etl_user": ETL_GRAPHER_USER_ID}):
-        patch = row.patch if isinstance(row.patch, dict) else json.loads(row.patch or "{}")
-        edited_after_adoption = None
-        if row.etl_created is not None:
-            edited_after_adoption = row.last_human_edit is not None and row.last_human_edit > row.etl_created
+    for row in _query(owid_env, query, {"ids": config_ids}):
         layers[str(row.configId).lower()] = ChartLayers(
-            chart_id=row.id, patch=patch, edited_after_adoption=edited_after_adoption
+            chart_id=row.id, patch=_json(row.patch) or {}, patch_before_adoption=_json(row.patch_before_adoption)
         )
 
     variable_ids = sorted(set().union(*(variable_ids_in_patch(layer.patch) for layer in layers.values())))
@@ -220,6 +218,13 @@ def _fetch_layers(owid_env: OWIDEnv, config_ids: list[str]) -> dict[str, ChartLa
         for layer in layers.values():
             layer.variable_paths = {i: paths.get(i) for i in variable_ids_in_patch(layer.patch)}
     return layers
+
+
+def _json(value) -> dict | None:
+    """A JSON column as a dict; drivers return it parsed or as a string."""
+    if value is None or isinstance(value, dict):
+        return value
+    return json.loads(value)
 
 
 def _query(owid_env: OWIDEnv, query, params: dict):

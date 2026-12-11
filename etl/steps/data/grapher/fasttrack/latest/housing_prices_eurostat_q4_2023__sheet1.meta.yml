@@ -1,6 +1,8 @@
 dataset:
   title: DRAFT housing-prices-eurostat-Q4-2023 - Sheet1
   description: ''
+  owners:
+    - Pablo Arriagada
 tables:
   housing_prices_eurostat_q4_2023__sheet1:
     variables:

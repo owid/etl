@@ -1,0 +1,41 @@
+chart_config_id: 0191b6c7-4ffb-792f-b379-b7683df47840
+grapher_schema: "012"
+slug: number-of-child-deaths-unwpp
+topic_tags:
+  - "Population Growth"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "OrRd"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 1000
+            - 3000
+            - 10000
+            - 30000
+            - 100000
+            - 300000
+            - 1000000
+            - 3000000
+            - 1
+      title: "Number of children who die before age 5"
+      yAxis:
+        min: 0
+      hasMapTab: true
+      originUrl: "/child-mortality"
+      selectedEntityNames:
+        - "World"
+      selectedEntityColors:
+        World: "#18470f"
+      hideAnnotationFieldsInTitle:
+        time: true
+    indicators:
+      y:
+        - catalogPath: "deaths#deaths__sex_all__age_0_4__variant_estimates"
+          display:
+            unit: "people"
+            shortUnit: ""

@@ -1,0 +1,54 @@
+chart_config_id: 0191b6c7-3b34-7c73-9dbc-1b926b005ac8
+grapher_schema: "012"
+slug: share-of-married-women-ages-15-49-years-whose-need-for-family-planning-is-satisfied
+topic_tags:
+  - "Fertility Rate"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "YlGn"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 10
+            - 20
+            - 30
+            - 40
+            - 50
+            - 60
+            - 70
+            - 80
+            - 90
+            - 100
+        timeTolerance: 10
+      tab: "map"
+      title: "Share of women whose family planning needs are met"
+      yAxis:
+        max: 100
+        min: 0
+      subtitle: "The proportion of women aged 15-49 years who are currently using at least one [modern contraceptive](#dod:modern-contraception) method, out of the total population of women who want to postpone their next pregnancy or have no more children."
+      hasMapTab: true
+      originUrl: "/fertility-rate"
+      hideRelativeToggle: false
+      selectedEntityNames:
+        - "Sub-Saharan Africa (UN SDG)"
+        - "Northern Africa and Western Asia (UN SDG)"
+        - "Central and Southern Asia (UN SDG)"
+        - "Eastern and South-Eastern Asia (UN SDG)"
+        - "Latin America and the Caribbean (UN SDG)"
+        - "Europe and Northern America (UN SDG)"
+        - "Australia and New Zealand (UN SDG)"
+        - "Oceania (UN SDG)"
+      hideAnnotationFieldsInTitle:
+        time: true
+        entity: true
+        changeInPrefix: true
+    indicators:
+      y:
+        - catalogPath: "_3_7_1__sh_fpl_mtmm#_3_7_1__sh_fpl_mtmm"
+          display:
+            tolerance: 10
+            numDecimalPlaces: 1
