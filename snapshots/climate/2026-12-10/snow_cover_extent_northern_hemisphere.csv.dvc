@@ -12,11 +12,11 @@ meta:
     version_producer: Version 1
     url_main: https://climate.rutgers.edu/snowcover/table_area.php?ui_set=1&ui_sort=0
     url_download: https://climate.rutgers.edu/snowcover/files/moncov.nhland.txt
-    date_accessed: '2026-11-11'
-    date_published: '2026-11-03'
+    date_accessed: '2026-12-10'
+    date_published: '2026-12-02'
     license:
       name: CC BY 4.0
 outs:
-  - md5: ada7f980c5c018baa13d6a9cdd5b4341
-    size: 13298
+  - md5: b08debe1201b0bd900393163f988cdc3
+    size: 13317
     path: snow_cover_extent_northern_hemisphere.csv

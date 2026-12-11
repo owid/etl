@@ -12,11 +12,11 @@ meta:
     version_producer: Version 1
     url_main: https://climate.rutgers.edu/snowcover/table_area.php?ui_set=1&ui_sort=0
     url_download: https://climate.rutgers.edu/snowcover/files/moncov.namgnld.txt
-    date_accessed: '2026-11-11'
-    date_published: '2026-11-03'
+    date_accessed: '2026-12-10'
+    date_published: '2026-12-02'
     license:
       name: CC BY 4.0
 outs:
-  - md5: 1ba175c44446999b4affe1e03eed8ae0
-    size: 13170
+  - md5: e31606c52a9ca59906d23b2aed522674
+    size: 13189
     path: snow_cover_extent_north_america.csv

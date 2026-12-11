@@ -11,12 +11,12 @@ meta:
     citation_full: Global Wildfire Information System
     attribution_short: GWIS (MODIS & VIIRS)
     url_main: https://gwis.jrc.ec.europa.eu/apps/gwis.statistics/seasonaltrend
-    date_accessed: 2026-11-11
-    date_published: 2026-11-11
+    date_accessed: 2026-12-10
+    date_published: 2026-12-10
     license:
       name: CC BY 4.0
       url: https://gwis.jrc.ec.europa.eu/about-gwis/data-license
 outs:
-  - md5: abb967429d7050fb73fb678d8015e981
-    size: 325239653
+  - md5: 2197d2d49915d3dd5e71beebc8abe3cb
+    size: 325485686
     path: weekly_wildfires.csv
