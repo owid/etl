@@ -12,7 +12,7 @@ meta:
 
       This snapshot is the main patents table: one row per granted patent, with its number, type (utility, design, plant, reissue, and others), grant date, title, and number of claims. It also flags patents that the USPTO withdrew after announcing them.
 
-      PatentsView moved from its own website to the USPTO's Open Data Portal in 2026. The data is updated every quarter.
+      PatentsView moved from its own website to the USPTO’s Open Data Portal in 2026. Before the move, it updated its data every quarter.
     citation_full: PatentsView (2026). PatentsView Granted Patent Disambiguated Data, g_patent table. U.S. Patent and Trademark Office, Office of the Chief Economist.
     attribution_short: PatentsView
     version_producer: g_patent.tsv.zip, released 2026-04-10

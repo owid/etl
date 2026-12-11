@@ -14,12 +14,14 @@ definitions:
   uspto_ends_2020: |-
     The USPTO published these figures in a table that it last updated in 2021, with data up to 2020, and has since taken offline. The data ends in 2020.
   grants_processing: |-
-    Up to 2020, the figures come from the USPTO's table of patent activity since 1790. From 2021 on, we count the patents of this type that PatentsView, a patent data platform funded by the USPTO, records as granted in each calendar year. We leave out the patents that the USPTO withdrew after announcing them, which makes the counts match the USPTO table. In the years both sources cover (1977–2020), the two counts differ by less than 0.2% in every year.
+    Up to 2020, the figures come from the table of patent activity since 1790 published by the U.S. Patent and Trademark Office (USPTO). From 2021 on, we count the patents of this type that PatentsView, a patent data platform funded by the USPTO, records as granted in each calendar year. We leave out the patents that the USPTO withdrew after announcing them, which makes the counts match the USPTO table. In the years both sources cover (1977–2020), the two counts are almost identical.
+  grants_timing: |-
+    Patents are counted in the year the USPTO grants them, usually one to three years after the application was filed. So the number granted in a year also depends on how many applications the office examines that year, and it can rise or fall as its backlog of applications waiting for review grows or shrinks.
   grants_switch: |-
-    Up to 2020, these figures come from the USPTO's own table of patent activity. From 2021 on, we count them from PatentsView's record of every patent the USPTO granted. The two sources give almost identical counts in the years they both cover.
+    Up to 2020, these figures come from the USPTO’s own table of patent activity. From 2021 on, we count them from PatentsView’s record of every patent the USPTO granted. The two sources give almost identical counts in the years they both cover.
 
 dataset:
-  title: U.S. patent activity since 1790
+  title: US patent activity since 1790
   update_period_days: 365
   owners:
     - Edouard Mathieu
@@ -34,6 +36,7 @@ tables:
         description_key:
           - "{definitions.types_of_patents}"
           - "{definitions.grants_switch}"
+          - "{definitions.grants_timing}"
           - Between 1836 and 1842, these counts also include design patents.
         description_processing: "{definitions.grants_processing}"
         processing_level: major
@@ -43,7 +46,8 @@ tables:
         description_key:
           - "{definitions.types_of_patents}"
           - "{definitions.grants_switch}"
-          - Between 1836 and 1842, design patents are counted with utility patents, so they don't appear separately here.
+          - "{definitions.grants_timing}"
+          - Between 1836 and 1842, design patents are counted with utility patents, so they don’t appear separately here.
         description_processing: "{definitions.grants_processing}"
         processing_level: major
       plant_patents:
@@ -52,11 +56,12 @@ tables:
         description_key:
           - "{definitions.types_of_patents}"
           - "{definitions.grants_switch}"
+          - "{definitions.grants_timing}"
         description_processing: "{definitions.grants_processing}"
         processing_level: major
       patent_grants__to_foreign_residents__a:
         title: Patents granted to foreign residents
-        description_short: Number of patents that the U.S. Patent and Trademark Office granted each year to people living outside the United States. It includes utility, design, and plant patents.
+        description_short: Number of patents that the U.S. Patent and Trademark Office granted each year whose first-named inventor lived outside the United States. It includes utility, design, and plant patents.
         description_key:
           - "{definitions.types_of_patents}"
           - "{definitions.uspto_ends_2020}"
