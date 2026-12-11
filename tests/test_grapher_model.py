@@ -127,3 +127,25 @@ def test_repushing_a_dataset_credits_the_edit_but_keeps_its_creator():
 
     assert ds is existing
     assert (ds.createdByUserId, ds.dataEditedByUserId, ds.metadataEditedByUserId) == (47, 62, 62)
+
+
+def test_origin_upsert_saves_a_new_origin_when_only_its_license_changes():
+    from owid.catalog import License, Origin
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import Session
+
+    engine = create_engine("sqlite://")
+    gm.Origin.__table__.create(engine)  # ty: ignore
+
+    def upsert(license):
+        return gm.Origin.from_origin(Origin(producer="P", title="T", license=license)).upsert(session)
+
+    with Session(engine) as session:
+        saved = upsert(License(name="CC BY 4.0"))
+        session.flush()
+
+        assert upsert(License(name="CC BY 4.0")).id == saved.id
+        fixed = upsert(License(name="CC BY 4.0", url="https://p.org/terms"))
+        session.flush()
+        assert fixed.id != saved.id
+        assert fixed.license == {"name": "CC BY 4.0", "url": "https://p.org/terms"}
