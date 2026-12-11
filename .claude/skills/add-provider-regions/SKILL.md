@@ -41,6 +41,7 @@ The two PRs, the article and the design review run in parallel, but they finish 
 9. **Propose the article sections** as suggestions (Step 10), and fix any Details on Demand (DoD) that the hover or indicator text links to.
 10. **Close both review loops**, then merge the ETL PR late in the UK day (Step 8). Request the owid-grapher code review with snapshots of the hovers in the PR body.
 11. **After the ETL merge and the production rebuild:** regenerate `regions.data.ts` from production and push it, have the article suggestions accepted, then merge the owid-grapher PR. The hover links depend on the article's headings, so they merge in that order.
+12. **After the owid-grapher deploy:** check the hovers on production, then announce the addition in #tech-updates (Step 11).
 
 A rename made during review (an entity, a region, a hover text) loops back: re-check the charts that name it (item 4), regenerate the preview `regions.data.ts` (item 7), and re-check the hover on staging.
 
@@ -627,6 +628,21 @@ The [world-region-map-definitions](https://ourworldindata.org/world-region-map-d
 - For a multi-tier provider whose tiers share one map section, both tiers' hovers can point at the **same** section (e.g. `ilo_1` and `ilo_2` both → `#international-labour-organization-ilo`).
 - **Accept the suggestions only once the maps are on production** (after the ETL merge, which carries the new charts there), and before the owid-grapher PR merges, so the hover links land on real sections. Then open each link to confirm the anchor resolves.
 - **Check the Details on Demand (DoD) that the new text links to** — in the hover, the indicator metadata and the article. A DoD that defines the same group can carry an older member list or count. Fix one in the admin's DoD editor on the ETL branch's staging server, as `.claude/rules/producer-documentation.md` says.
+
+---
+
+## Step 11 — Announce it in #tech-updates
+
+Once the owid-grapher PR is deployed, tell the team in **#tech-updates** (`C014SGT6W9X`), the channel for new features and tweaks that get deployed. Not #data-updates-comms: that channel is for dataset updates and their announcement form, and new regions are a site feature, not a data update.
+
+1. **Check the result on production first**: hover a region of each new set on a live chart, and open the article sections.
+2. **Draft a short message**, a few lines in the user's voice under the attribution line (`CLAUDE.md` → Team):
+   - what's new: which regions or groups now have a hover and a map, in one sentence;
+   - two to four links to live charts where the hover shows, each with the regions selected (`?country=…&tab=line`), so a reader can hover straight away;
+   - the link to the new section of the world-region-map-definitions article;
+   - optionally, one line on what it took or what to reuse, such as `/add-provider-regions`.
+3. **Pictures:** one to four snapshots of the hovers, taken on production as in Step 9 (*Show the hovers in the PR body*), named after the region set.
+4. **Show the draft and the pictures to the user**, and post only once they approve it. Save it as a draft in the channel with `slack_send_message_draft`: the Slack connector can't attach files, and Slack can't add images to a message once it's sent, so the user opens the draft, drags in the snapshots (give their absolute paths) and sends it. If the call fails with `attached_draft_exists`, the user already has a draft there: ask them to send or clear it, and never write over it.
 
 ---
 
