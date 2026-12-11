@@ -143,9 +143,12 @@ def test_origin_upsert_saves_a_new_origin_when_only_its_license_changes():
     with Session(engine) as session:
         saved = upsert(License(name="CC BY 4.0"))
         session.flush()
+        # Compare against licenses read back from the database, not the objects in the session.
+        session.expire_all()
 
         assert upsert(License(name="CC BY 4.0")).id == saved.id
         fixed = upsert(License(name="CC BY 4.0", url="https://p.org/terms"))
         session.flush()
+        session.expire_all()
         assert fixed.id != saved.id
         assert fixed.license == {"name": "CC BY 4.0", "url": "https://p.org/terms"}
