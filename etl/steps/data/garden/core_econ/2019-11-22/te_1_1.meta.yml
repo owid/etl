@@ -9,7 +9,7 @@ tables:
         title: Real GDP per capita in 2011 US$
         unit: 2011 US$
         short_unit: $
-        description: |-
+        description_short: |-
           Measure of real GDP per capita accounts for inflation, i.e. changes in the price level, and is suitable for cross-country income comparisons.
     dimensions:
       - name: year
