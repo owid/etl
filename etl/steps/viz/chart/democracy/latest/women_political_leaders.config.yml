@@ -53,7 +53,7 @@ definitions:
 
 dimensions:
   - slug: leader
-    name: Leader
+    name: Role
     choices:
       - slug: head_of_government
         name: Head of government
@@ -63,7 +63,7 @@ dimensions:
         description: Often the president or a constitutional monarch.
       - slug: chief_executive
         name: Chief executive
-        description: Whoever of the two has more power over the cabinet.
+        description: Either the head of government or the head of state, whoever has more power over the cabinet.
   - slug: period
     name: Time
     choices:
