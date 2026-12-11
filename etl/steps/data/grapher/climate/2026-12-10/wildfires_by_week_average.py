@@ -56,6 +56,8 @@ def run() -> None:
         # Calculate the average until current year - 1
         tb[f"sum_{group}"] = tb[group_columns_sorted].sum(axis=1)
         tb[f"avg_{group}"] = tb[f"sum_{group}"] / len(group_columns_sorted)
+        # Drop the annotation inherited from the incomplete weeks of 2018, which is about the 2018 line, not the average.
+        tb[f"avg_{group}"].metadata.annotations = []
 
         # Process data for each country
         for country in tb["country"].unique():
