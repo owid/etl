@@ -1,0 +1,31 @@
+# Learn more at:
+# http://docs.owid.io/projects/etl/architecture/metadata/reference/
+meta:
+  origin:
+    # Data product / Snapshot
+    title: Trends in body-mass index
+    title_snapshot: Trends in body-mass index – Children and adolescents
+    description: |-
+      Estimates of the share of school-aged children and adolescents aged 5 to 19 in each body-mass index (BMI) category, for boys and girls in 200 countries and territories, from 1980 to 2024. Because children are still growing, the categories are defined by how far a child's BMI is from the median of the WHO growth reference for their age and sex, measured in standard deviations (SD): thinness (more than 2 SD below the median), -2 SD to below -1 SD, -1 SD to 1 SD, above 1 SD to 2 SD, and obesity (more than 2 SD above the median).
+
+      The estimates are age-standardized and come with 95% uncertainty intervals. They are modeled from population-based studies that measured people's height and weight.
+    date_published: "2026-05-13"
+
+    # Citation
+    producer: NCD Risk Factor Collaboration
+    citation_full: |-
+      NCD Risk Factor Collaboration (NCD-RisC). Obesity rise plateaus in developed nations and accelerates in developing nations. Nature 653, 510–518 (2026). https://doi.org/10.1038/s41586-026-10383-0
+
+    # Files
+    url_main: https://www.ncdrisc.org/data-downloads-adiposity-ado.html
+    url_download: https://www.ncdrisc.org/downloads/bmi-2026/child_ado/NCD_RisC_Nature_2026_BMI_child_adolescent_country_ageStd.csv
+    date_accessed: 2026-12-07
+
+    # License
+    license:
+      name: CC BY 4.0
+      url: https://doi.org/10.1038/s41586-026-10383-0
+outs:
+  - md5: 9f64635551242ca144d056f7ef955550
+    size: 5925963
+    path: bmi_children_and_adolescents.csv

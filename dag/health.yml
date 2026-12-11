@@ -407,6 +407,26 @@ steps:
       - data://meadow/health/2024-12-31/height:
         - snapshot://health/2024-12-31/height.xlsx
 
+  # NCD-RisC: BMI, height, diabetes, blood pressure, hypertension, and cholesterol
+  data://meadow/ncd_risc/2026-12-04/ncd_risc:
+    - snapshot://ncd_risc/2026-12-04/bmi_adults.csv
+    - snapshot://ncd_risc/2026-12-04/bmi_children_and_adolescents.csv
+    - snapshot://ncd_risc/2026-12-04/height_children_and_adolescents.zip
+    - snapshot://ncd_risc/2026-12-04/diabetes.csv
+    - snapshot://ncd_risc/2026-12-04/blood_pressure.csv
+    - snapshot://ncd_risc/2026-12-04/hypertension.csv
+    - snapshot://ncd_risc/2026-12-04/cholesterol.csv
+    - snapshot://ncd_risc/2026-12-04/bmi_adults_world.csv
+    - snapshot://ncd_risc/2026-12-04/height_children_and_adolescents_world.csv
+    - snapshot://ncd_risc/2026-12-04/diabetes_world.csv
+    - snapshot://ncd_risc/2026-12-04/blood_pressure_world.csv
+    - snapshot://ncd_risc/2026-12-04/hypertension_world.csv
+    - snapshot://ncd_risc/2026-12-04/cholesterol_world.csv
+  data://garden/ncd_risc/2026-12-04/ncd_risc:
+    - data://meadow/ncd_risc/2026-12-04/ncd_risc
+  data://grapher/ncd_risc/2026-12-04/ncd_risc:
+    - data://garden/ncd_risc/2026-12-04/ncd_risc
+
   # WHO vaccine stock out
   data://grapher/who/2025-01-17/vaccine_stock_out:
     - data://garden/who/2025-01-17/vaccine_stock_out:
