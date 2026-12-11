@@ -18,11 +18,15 @@ definitions:
   grants_timing: |-
     Patents are counted in the year the USPTO grants them, usually one to three years after the application was filed. So the number granted in a year also depends on how many applications the office examines that year, and it can rise or fall as its backlog of applications waiting for review grows or shrinks.
   grants_switch: |-
-    Up to 2020, these figures come from the USPTO’s own table of patent activity. From 2021 on, we count them from PatentsView’s record of every patent the USPTO granted. The two sources give almost identical counts in the years they both cover.
+    Up to 2020, these figures come from a USPTO table of patent activity that the office no longer updates. From 2021 on, we count them from the USPTO’s record of every patent it granted. The two sources give almost identical counts in the years they both cover.
 
 dataset:
   title: US patent activity since 1790
   update_period_days: 365
+  changelog:
+    - date: 2026-12-10
+      changes:
+        - Patent grants now run to 2025. The USPTO stopped updating its table of patent activity after 2020 and has taken it offline, so we count grants from 2021 onward from the USPTO’s record of every patent it granted, published through its PatentsView platform. Patent applications and patents granted to foreign residents still end in 2020.
   owners:
     - Edouard Mathieu
     - Pablo Arriagada
@@ -40,6 +44,8 @@ tables:
           - Between 1836 and 1842, these counts also include design patents.
         description_processing: "{definitions.grants_processing}"
         processing_level: major
+        presentation:
+          attribution: United States Patent and Trademark Office (2021; 2026)
       design_patents:
         title: Design patents granted
         description_short: Number of design patents that the U.S. Patent and Trademark Office granted each year.
@@ -50,6 +56,8 @@ tables:
           - Between 1836 and 1842, design patents are counted with utility patents, so they don’t appear separately here.
         description_processing: "{definitions.grants_processing}"
         processing_level: major
+        presentation:
+          attribution: United States Patent and Trademark Office (2021; 2026)
       plant_patents:
         title: Plant patents granted
         description_short: Number of plant patents that the U.S. Patent and Trademark Office granted each year.
@@ -59,6 +67,8 @@ tables:
           - "{definitions.grants_timing}"
         description_processing: "{definitions.grants_processing}"
         processing_level: major
+        presentation:
+          attribution: United States Patent and Trademark Office (2021; 2026)
       patent_grants__to_foreign_residents__a:
         title: Patents granted to foreign residents
         description_short: Number of patents that the U.S. Patent and Trademark Office granted each year whose first-named inventor lived outside the United States. It includes utility, design, and plant patents.

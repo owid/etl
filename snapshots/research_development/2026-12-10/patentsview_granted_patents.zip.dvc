@@ -14,7 +14,6 @@ meta:
 
       PatentsView moved from its own website to the USPTO’s Open Data Portal in 2026. Before the move, it updated its data every quarter.
     citation_full: U.S. Patent and Trademark Office (2026). PatentsView Granted Patent Disambiguated Data, g_patent table. PatentsView, USPTO Open Data Portal. https://data.uspto.gov/bulkdata/datasets/pvgpatdis
-    attribution: United States Patent and Trademark Office – PatentsView (2026)
     attribution_short: USPTO
     version_producer: g_patent.tsv.zip, released 2026-04-10
     url_main: https://data.uspto.gov/bulkdata/datasets/pvgpatdis
