@@ -26,10 +26,13 @@ Design choices carried over from the published chart, deliberately rather than b
   so putting it on the time axis would date it; keeping it inside the same frame is what lets a
   reader compare it with the dated points.
 
-One departure, which needs design sign-off rather than passing as polish: the published chart drew a
-faded line from Sweden's 18th-century point down to the 1950 global rate. No data supports it - UN
-IGME and UN WPP begin at 1990 and 1950 - and it reads as one country's history continuing into the
-world's. It is dropped, and the global series simply begins where its sources do.
+- **A bridge from the historical average down to the 1950 global rate**, as the published chart drew
+  one (from Sweden's 18th-century point there). No data supports it - UN WPP and UN IGME begin in 1950
+  and 1990 - so it is drawn as plainly not data: dotted, fully transparent for its first 45% (which is
+  where it runs through the 1800s labels), fading in only to half strength at 1950, and labelled
+  "Not data: the global series starts in 1950" beside its visible part. The label sits there rather
+  than in the Note because a fourth Note line cost the plot the height the label search needs. See
+  `draw_bridge`.
 
 Mobile version: picked, as the pair. It is built once the desktop frame is settled, as a second
 layout of this step on the tall mobile template (540x824), not by shrinking this one: 21 direct
@@ -151,7 +154,13 @@ directory under `ai/`):
    `label__<slug>-1` / `-2` pair, put the period one Lato space (3px at 13px) right of the name and
    rate when the label is left-aligned, or the name and rate one space left of the period when it is
    right-aligned, so the edge against the mark stays put.
-5. The gate: `finalize --frame <name>`, `finalize --record '<its record>'`,
+5. **After every import, redraw the bridge's dots as Figma ellipses.** The import brings them in with
+   their opacity in the paint and no style. Replace the `annotation__connector-historical-to-global`
+   group with one of the same name holding 3px ellipses 6px apart along the same span, each filled
+   with `Default Palette/Coral` (bound) and its node opacity rising linearly to 0.5 at the 1950 end. A
+   single vector with a gradient stroke and a `[0, 6]` round-capped dash pattern was tried and does
+   not work: Figma draws it as dashes, not dots.
+6. The gate: `finalize --frame <name>`, `finalize --record '<its record>'`,
    `gate --format <name> --render`, then `finalize --rename` for the bare slug.
 
 **Expected gate result**, so the next run can tell a regression from the known state:
@@ -160,8 +169,9 @@ license's bold runs accepted), and the header's bottom is **83** (`12 + 29 + 4 +
 `verify_page.js` fails two rows, both accepted:
 
 - `text-floor`: the tagline and license at 11px. That is the template's own footer size, untouched.
-- `annotation-overlap`: China 1700–1800's leader starts on a dot, because Italy 1700–1800 has the same
-  mark (1750, 40%). Two societies on one point cannot be separated without moving one off its data.
+- `annotation-overlap`: the leader of China 1700–1800 or of Italy 1700–1800 (whichever has one) starts on
+  a dot, because the two societies share a mark (1750, 40%). Two societies on one point cannot be
+  separated without moving one off its data.
 
 And reviews three: the page census, the gray text left unbound, and the Coral labels at 4.38:1 on the
 cream background, which is the palette's own colour. `fill_texts.js` also flags the one-line title over
@@ -176,6 +186,7 @@ resampling. A dashed line that followed a *curve* here would.
 
 import math
 
+import matplotlib
 import matplotlib.pyplot as plt
 import numpy as np
 import seaborn as sns
@@ -352,6 +363,20 @@ MARKER_CLEARANCE_PX = 3
 # Line spacing for in-plot text, as a multiple of the font size. Used both to space the lines of a
 # multi-line label and to give a single-line label's reservation box its height.
 LINE_SPACING = 1.3
+
+# The bridge from the historical average to the 1950 global rate: its opacity where it meets the
+# modern series; the share of its length that stays fully transparent before it fades in; its dots'
+# diameter and spacing, and how far it stops short of the 1950 dot, in template px. And what a label pays, in percentage points of drift, for sitting on it:
+# a price rather than a ban, since a faded line behind a label is legal where a data mark is not.
+BRIDGE_OPACITY = 0.5
+BRIDGE_FADE_START = 0.45
+BRIDGE_VISIBLE_OPACITY = 0.1
+BRIDGE_DOT_PX = 3
+BRIDGE_DOT_SPACING_PX = 6
+BRIDGE_CLEARANCE_PX = 6
+FADED_CROSSING_COST = 12.0
+# How far past its usual slot a label may start to clear a faded line, in template px.
+MAX_SHIFT_PAST_FADED_PX = 32
 
 # How far an average's label sits below its rule, in percentage points.
 AVERAGE_LABEL_DROP = 1.4
@@ -713,10 +738,14 @@ def create_visualization(
         gid="dot__historical-societies",
     )
 
+    # --- the bridge from the historical average down to the first global estimate ---
+    bridge, bridge_note_box = draw_bridge(ax, tb_global, rule_span, historical_mean, accent)
+
     reserved, own_marks = reserve_drawn_areas(
         ax, tb_historical, tb_global, rule_span, historical_mean, hunter_gatherer_x, hunter_gatherer_mean
     )
-    placements, unplaced = place_labels(ax, tb_historical, reserved, own_marks)
+    reserved.append(bridge_note_box)
+    placements, unplaced = place_labels(ax, tb_historical, reserved, own_marks, segments=[bridge])
     assert not unplaced, (
         "No clear slot was found for these labels, so they would sit on top of something: "
         f"{unplaced}. Widen the plot, shrink the label size, or add rungs to LABEL_OFFSET_RUNGS."
@@ -825,6 +854,73 @@ def style_dated_axis(ax, ticks: list[int]) -> None:
     for index, tick in enumerate(major):
         tick.label1.set_horizontalalignment("left" if index == 0 else "right" if index == len(major) - 1 else "center")
     ax.xaxis.set_gid("axes__x-axis-calendar")
+
+
+def draw_bridge(ax, tb_global: Table, rule_span: tuple[float, float], historical_mean: float, accent):
+    """Join the end of the historical average to the first global estimate, dotted and fading in, as the published chart did.
+
+    It carries the eye from the pre-modern level down to where the modern series begins, but it is not
+    data: no source estimates the global rate between the last historical period and 1950. So it is
+    dotted, it stays fully transparent for the first BRIDGE_FADE_START of its length, and it fades in
+    only as far as BRIDGE_OPACITY by the time it reaches the modern series; the Note says what it is.
+    Returns the part that can be seen as a segment, so the label search can keep labels clear of it,
+    and the box of the note beside it, which no label may take.
+    The transparent stretch, which runs through the 1800s cluster, constrains nothing.
+
+    matplotlib has no gradient stroke, so the dots are drawn one by one, each a step more opaque, in one
+    group. In Figma the group is replaced by one line with a round-capped dot pattern and a linear
+    gradient stroke (the step's docstring, Figma section), which is what a designer can edit.
+    """
+    start = (rule_span[1], historical_mean)
+    first = (float(tb_global["year"].iloc[0]), float(tb_global["share_dying_before_15"].iloc[0]))
+    # Stop short of the 1950 dot, as the leaders do, so the line never runs into the mark.
+    end = _step_toward(ax, first, start, BRIDGE_CLEARANCE_PX)
+    n_dots = int(_px_distance(ax, start, end) // BRIDGE_DOT_SPACING_PX) + 1
+    t = np.linspace(0, 1, n_dots)
+    # Transparent up to BRIDGE_FADE_START of the way, then a linear fade in to BRIDGE_OPACITY at the end.
+    alpha = BRIDGE_OPACITY * np.clip((t - BRIDGE_FADE_START) / (1 - BRIDGE_FADE_START), 0, 1)
+    visible = alpha > 0
+    rgb = matplotlib.colors.to_rgb(accent)
+    ax.scatter(
+        start[0] + (end[0] - start[0]) * t[visible],
+        start[1] + (end[1] - start[1]) * t[visible],
+        s=(BRIDGE_DOT_PX * POINTS_PER_PIXEL) ** 2,
+        c=[(*rgb, a) for a in alpha[visible]],
+        linewidths=0,
+        zorder=4,
+        gid="annotation__connector-historical-to-global",
+    )
+    # Where the dots become visible enough to matter: below BRIDGE_VISIBLE_OPACITY they cannot be told
+    # from the background behind a label.
+    # Say what the line is, beside it, rather than in the Note: a fourth Note line costs the plot the
+    # height the label search needs. Right-aligned in the empty band left of the line's visible part.
+    note_t = (1 + BRIDGE_FADE_START) / 2
+    note_x = start[0] + (end[0] - start[0]) * note_t - _px_to_data_x(ax, LABEL_GAP_PX * 2)
+    note_y = start[1] + (end[1] - start[1]) * note_t
+    note_lines = uniform_lines(
+        f"Not data: the global series\nstarts in {int(first[0])}", _points(LAYOUT["label_period_font_px"])
+    )
+    half_height = _px_to_data_y(ax, len(note_lines) * LINE_SPACING * LAYOUT["label_period_font_px"]) / 2
+    note_box = (
+        note_x - _px_to_data_x(ax, block_width_px(note_lines)),
+        note_y - half_height,
+        note_x,
+        note_y + half_height,
+    )
+    draw_text_block(
+        ax,
+        note_x,
+        note_y,
+        note_lines,
+        ha="right",
+        va="center",
+        # The labels' own gray: the lighter MUTED_COLOR falls to 4.3:1 on the template's cream.
+        color=TEXT_COLOR,
+        gid="annotation__bridge-note",
+    )
+    seen = BRIDGE_FADE_START + (1 - BRIDGE_FADE_START) * BRIDGE_VISIBLE_OPACITY / BRIDGE_OPACITY
+    fade_from = (start[0] + (end[0] - start[0]) * seen, start[1] + (end[1] - start[1]) * seen)
+    return (fade_from, end), note_box
 
 
 def draw_global_series(ax, tb_global: Table, tb_extremes: Table, tb_summary: Table, accent, fontsize: float) -> None:
@@ -1195,7 +1291,13 @@ def label_offsets(height: float) -> list[float]:
     return offsets
 
 
-def place_labels(ax, tb_historical: Table, reserved: list[tuple[float, float, float, float]], own_marks: dict):
+def place_labels(
+    ax,
+    tb_historical: Table,
+    reserved: list[tuple[float, float, float, float]],
+    own_marks: dict,
+    segments: list | None = None,
+):
     """Find a slot for every society's label, as close to its mark as the others allow, or report the ones with nowhere to go.
 
     Deterministic, in two phases. First a greedy pass, highest rate first, gives each label the
@@ -1221,6 +1323,8 @@ def place_labels(ax, tb_historical: Table, reserved: list[tuple[float, float, fl
     pad_x = _px_to_data_x(ax, LABEL_PADDING_PX)
     pad_y = _px_to_data_y(ax, LABEL_PADDING_PX)
 
+    marks = [(float(m), float(r)) for m, r in zip(tb_historical["period_mid"], tb_historical["share_dying_before_15"])]
+
     # Every label's candidate slots, cheapest first: (cost, box, anchor_x, y, alignment).
     labels = []
     for society, period, mid, rate in zip(
@@ -1235,7 +1339,21 @@ def place_labels(ax, tb_historical: Table, reserved: list[tuple[float, float, fl
         mid, rate = float(mid), float(rate)
         candidates = []
         for offset in label_offsets(height):
-            for alignment, left in (("left", mid + gap_x), ("right", mid - gap_x - width)):
+            slots = [("left", mid + gap_x), ("right", mid - gap_x - width)]
+            # A faded line just right of the mark: also offer the slot that starts past it, a few
+            # pixels further out, so the label can clear the line without a leader.
+            for segment in segments or []:
+                past = _segment_x_max(segment, rate + offset - height / 2, rate + offset + height / 2)
+                if past is None or not 0 < _data_x_to_px(ax, past - mid) <= MAX_SHIFT_PAST_FADED_PX:
+                    continue
+                # Only while the label's start is still nearer its own mark than any other, or the
+                # reader pairs it with the wrong dot.
+                start = (past + gap_x, rate + offset)
+                if _px_distance(ax, start, (mid, rate)) < min(
+                    _px_distance(ax, start, other) for other in marks if other != (mid, rate)
+                ):
+                    slots.append(("left", past + gap_x))
+            for alignment, left in slots:
                 y = rate + offset
                 box = (left - pad_x, y - height / 2 - pad_y, left + width + pad_x, y + height / 2 + pad_y)
                 if box[0] < x_min or box[2] > x_max or box[1] < y_min or box[3] > y_max:
@@ -1243,15 +1361,19 @@ def place_labels(ax, tb_historical: Table, reserved: list[tuple[float, float, fl
                 if any(_overlaps(box, other) for other in reserved if other is not own_marks.get((mid, rate))):
                     continue
                 needs_leader = abs(offset) > LEADER_THRESHOLD
-                anchor_x = mid + gap_x if alignment == "left" else mid - gap_x
+                anchor_x = left if alignment == "left" else mid - gap_x
                 leader = ((mid, rate), (anchor_x, y)) if needs_leader else None
                 # Distance grows the cost faster than linearly, so one long hop never buys several short ones.
                 cost = abs(offset) + offset**2 / DRIFT_SCALE + (SIDE_COST if alignment == "right" else 0.0)
+                # A faded line such as the bridge to the global series may run behind a label, as a muted
+                # context line may, but a slot clear of it is preferred.
+                cost += FADED_CROSSING_COST * sum(_segment_hits_box(segment, box) for segment in segments or [])
                 if leader is not None:
                     # A leader through the averages, another society's mark or the global series is a crossing too.
                     own = own_marks.get((mid, rate))
-                    cost += LEADER_COST + CROSSING_COST * sum(
-                        _segment_hits_box(leader, other) for other in reserved if other is not own
+                    cost += LEADER_COST + CROSSING_COST * (
+                        sum(_segment_hits_box(leader, other) for other in reserved if other is not own)
+                        + sum(_segments_cross(leader, segment) for segment in segments or [])
                     )
                 candidates.append((cost, box, anchor_x, y, alignment, leader))
         candidates.sort(key=lambda candidate: candidate[0])
@@ -1320,7 +1442,9 @@ def place_labels(ax, tb_historical: Table, reserved: list[tuple[float, float, fl
     paths.log.info(
         f"Placed {len(placements)} of {len(labels)} society labels; largest drift from a mark "
         f"{drifts[0]:.1f}pp, median {drifts[len(drifts) // 2]:.1f}pp, "
-        f"{len(leaders)} needing a leader, {crossings} leader crossings"
+        f"{len(leaders)} needing a leader, {crossings} leader crossings, "
+        f"{sum(_segment_hits_box(segment, slot[1]) for slot in best.values() for segment in segments or [])} "
+        "labels on a faded line"
     )
     return placements, []
 
@@ -1333,6 +1457,23 @@ def _segment_hits_box(segment, box) -> bool:
         return True
     corners = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
     return any(_segments_cross(segment, (corners[i], corners[(i + 1) % 4])) for i in range(4))
+
+
+def _px_distance(ax, a: tuple[float, float], b: tuple[float, float]) -> float:
+    """The distance between two data points, in template pixels."""
+    return math.hypot(_data_x_to_px(ax, a[0] - b[0]), (a[1] - b[1]) / _px_to_data_y(ax, 1.0))
+
+
+def _segment_x_max(segment, y_low: float, y_high: float) -> float | None:
+    """The segment's rightmost x within a band of y, or None when it does not reach the band."""
+    (x0, y0), (x1, y1) = segment
+    if y0 == y1:
+        return max(x0, x1) if y_low <= y0 <= y_high else None
+    lo, hi = max(y_low, min(y0, y1)), min(y_high, max(y0, y1))
+    if lo > hi:
+        return None
+    at = [x0 + (x1 - x0) * (y - y0) / (y1 - y0) for y in (lo, hi)]
+    return max(at)
 
 
 def _segments_cross(first, second) -> bool:
