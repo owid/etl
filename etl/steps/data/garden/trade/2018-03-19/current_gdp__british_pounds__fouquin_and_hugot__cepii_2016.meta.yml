@@ -11,7 +11,7 @@ tables:
         short_unit: £
         display:
           numDecimalPlaces: 0
-        description: GDP in British pounds at current prices.
+        description_short: GDP in British pounds at current prices.
     dimensions:
       - name: year
         slug: year

@@ -12,7 +12,7 @@ tables:
         display:
           numDecimalPlaces: 1
           unit: '%'
-        description: Percentage of men aged 65 and older who are economically active.
+        description_short: Percentage of men aged 65 and older who are economically active.
     dimensions:
       - name: year
         slug: year

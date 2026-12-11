@@ -10,7 +10,7 @@ tables:
         unit: '%'
         display:
           unit: Rate
-        description: Percentage of children recorded as working.
+        description_short: Percentage of children recorded as working.
     dimensions:
       - name: year
         slug: year

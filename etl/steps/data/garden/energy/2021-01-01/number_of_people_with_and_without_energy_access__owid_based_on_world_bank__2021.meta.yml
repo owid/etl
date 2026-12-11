@@ -34,7 +34,7 @@ tables:
         display:
           name: Number of people without clean fuels for cooking and heating
           numDecimalPlaces: 0
-        description: The absolute number of people without access to clean fuels for cooking and heating.
+        description_short: Absolute number of people without access to clean fuels for cooking and heating.
     dimensions:
       - name: year
         slug: year

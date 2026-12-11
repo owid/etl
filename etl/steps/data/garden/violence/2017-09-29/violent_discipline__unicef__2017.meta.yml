@@ -23,7 +23,7 @@ tables:
       percentage_of_children__2_14__who_experience_any_violent_discipline__unicef_global_databases__2016:
         title: Percentage of children (2–14) who experience any violent discipline (UNICEF Global Databases (2016))
         unit: '% children 2-14'
-        description: |-
+        description_short: |-
           Percentage of children 2–14 years old who experience any violent discipline (psychological aggression and/or physical punishment).
       percentage_of_girls__2_14__who_experience_any_violent_discipline__unicef_global_databases__2016:
         title: Percentage of girls (2–14) who experience any violent discipline (UNICEF Global Databases (2016))

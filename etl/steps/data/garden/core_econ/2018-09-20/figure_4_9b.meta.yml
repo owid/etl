@@ -8,7 +8,7 @@ tables:
       contribution:
         title: Contribution
         unit: $
-        description: Contribution to worldwide public goods game in US dollars.
+        description_short: Contribution to worldwide public goods game in US dollars.
     dimensions:
       - name: year
         slug: year

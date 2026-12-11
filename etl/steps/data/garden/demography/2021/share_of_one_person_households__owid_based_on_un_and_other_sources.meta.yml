@@ -9,7 +9,7 @@ tables:
         title: Share of one person households
         unit: '%'
         short_unit: '%'
-        description: The percentage of one-person households as a ratio of total households.
+        description_short: Percentage of one-person households as a ratio of total households.
     dimensions:
       - name: year
         slug: year

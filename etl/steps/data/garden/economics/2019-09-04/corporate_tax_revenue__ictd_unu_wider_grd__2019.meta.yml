@@ -11,7 +11,7 @@ tables:
         short_unit: '%'
         display:
           numDecimalPlaces: 1
-        description: Revenue from corporate income taxes as a percentage of GDP, including natural resource taxes.
+        description_short: Revenue from corporate income taxes as a percentage of GDP, including natural resource taxes.
       share_of_corporate_income_taxes_in_total_tax_revenue__pct_of_revenue__ictd_grd__2019:
         title: Share of corporate income taxes in total tax revenue (% of revenue) (ICTD GRD (2019))
         unit: '%'

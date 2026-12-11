@@ -9,7 +9,7 @@ tables:
         title: Percentage of adults living alone
         unit: '%'
         short_unit: '%'
-        description: The percentage of adults living alone.
+        description_short: Percentage of adults living alone.
     dimensions:
       - name: year
         slug: year

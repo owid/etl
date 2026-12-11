@@ -11,7 +11,7 @@ tables:
         short_unit: '%'
         display:
           unit: Rate
-        description: |-
+        description_short: |-
           Share of people who say they are 'very satisfied' or 'fairly satisfied' with their life. Full question asks: "On the whole are you very satisfied, fairly satisfied, not very satisfied or not at all satisfied with the life you lead?"
     dimensions:
       - name: year

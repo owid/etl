@@ -11,8 +11,8 @@ tables:
         short_unit: '%'
         display:
           unit: Percent
-        description: |-
-          Percentage of the population covered by health insurance (members of health insurance or free access to health care services provided by the State)
+        description_short: |-
+          Percentage of the population covered by health insurance (members of health insurance or free access to health care services provided by the State).
     dimensions:
       - name: year
         slug: year

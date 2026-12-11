@@ -8,7 +8,7 @@ tables:
       average_weekly_hours_worked__women__15plus__oecd_labor_force_statistics__2017:
         title: Average weekly hours worked (women, 15+) (OECD Labor Force Statistics (2017))
         unit: Hours
-        description: |-
+        description_short: |-
           Average usual weekly hours worked on the main job, for women ages 15+. Estimates correspond to total declared employment. This includes part-time and full-time employment, as well as self-employment and dependent employment.
     dimensions:
       - name: year

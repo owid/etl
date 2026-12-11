@@ -8,7 +8,7 @@ tables:
       womens_income_as_a_percent_of_mens:
         title: Women's income as a percent of men's
         unit: '%'
-        description: |-
+        description_short: |-
           Unadjusted pay gaps assigning zero income to individuals who are not employed. All figures correspond to women's income as a percent of men's, including wages and profits from self-employment.
     dimensions:
       - name: year

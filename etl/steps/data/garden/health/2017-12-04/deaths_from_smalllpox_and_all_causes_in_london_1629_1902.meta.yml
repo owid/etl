@@ -14,7 +14,7 @@ tables:
       smallpox_death_rate_in_london_1629_1902__owid__2017:
         title: Smallpox death rate in London 1629-1902 (OWID, 2017)
         unit: ''
-        description: Deaths from smallpox per 100 deaths from all causes
+        description_short: Deaths from smallpox per 100 deaths from all causes.
     dimensions:
       - name: year
         slug: year

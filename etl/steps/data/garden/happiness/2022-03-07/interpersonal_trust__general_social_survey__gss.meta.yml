@@ -13,7 +13,7 @@ tables:
           numDecimalPlaces: 1
           shortUnit: '%'
           unit: '%'
-        description: |-
+        description_short: |-
           Share of survey respondents responding to the question "Generally speaking, would you say that most people can be trusted or that you can't be too careful in dealing with people?" Available replies are "Can trust", "Can't be too careful", "Depends", "Don't know" and "No answer".
     dimensions:
       - name: year
