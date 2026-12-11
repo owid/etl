@@ -357,7 +357,7 @@ GRAPHER_SCHEMA_LATEST_URL = "https://files.ourworldindata.org/schemas/grapher-sc
 # `test_no_newer_grapher_schema_version` watches for a new version upstream. Bump the version only
 # once grapher has deployed it; everything else (URL, scaffolds, error hints) derives from it.
 GRAPHER_SCHEMA_URL_TEMPLATE = "https://files.ourworldindata.org/schemas/grapher-schema.{version}.json"
-DEFAULT_GRAPHER_SCHEMA_VERSION = "012"
+DEFAULT_GRAPHER_SCHEMA_VERSION = "013"
 DEFAULT_GRAPHER_SCHEMA = GRAPHER_SCHEMA_URL_TEMPLATE.format(version=DEFAULT_GRAPHER_SCHEMA_VERSION)
 
 # Google Cloud service account path (used for BigQuery)

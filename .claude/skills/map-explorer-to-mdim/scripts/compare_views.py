@@ -33,7 +33,7 @@ from etl.http import session
 
 PROD_SITE = "https://ourworldindata.org"
 CHROMIUM_GLOB = "~/.cache/ms-playwright/chromium-*/chrome-linux64/chrome"
-GRAPHER_SCHEMA = "https://files.ourworldindata.org/schemas/grapher-schema.012.json"
+GRAPHER_SCHEMA = "https://files.ourworldindata.org/schemas/grapher-schema.013.json"
 # Config keys that say nothing about what the reader sees, or that are compared separately.
 CONFIG_IGNORE = {"$schema", "adminBaseUrl", "bakedGrapherURL", "dimensions", "isPublished", "id", "version", "slug"}
 # Read the same parts of the grapher figure on both pages (they share the grapher component).
