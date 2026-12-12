@@ -26,11 +26,11 @@ tables:
         description_from_producer: |-
           Gross household income gini, 1820-2000
 
-          **Methodologies used for data collection and processing**
+          ### Methodologies used for data collection and processing
 
           Bibliographical research, research of published and Online Databases, and cross-analysis of various datasets
 
-          **Data quality and adjustments made**
+          ### Data quality and adjustments made
 
               i. Central statistical agencies
               ii. Historical reconstructions
