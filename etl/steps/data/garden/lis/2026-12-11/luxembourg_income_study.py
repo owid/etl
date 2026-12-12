@@ -7,6 +7,12 @@ NOTE: To extract the log of the process (to review sanity checks, for example), 
     3. Run the following command in the terminal:
         nohup .venv/bin/etlr luxembourg_income_study > output_lis.log 2>&1 &
 
+NOTE: After each update, refresh the static pull chart `gini-coefficient-us-uk.png` on the Economic Inequality
+    topic page (https://ourworldindata.org/economic-inequality). It is a 302-wide thumbnail of the grapher view
+    gini-coefficient-lis?time=1970..latest&country=USA~GBR&welfare_type=dhi, so it doesn't pick up new data on its
+    own. Rebuild it with /owid-staff:create-figma-chart (its small-charts route) and upload it as a new version of
+    the same image, so the topic page shows the new version without edits.
+
 """
 
 import owid.catalog.processing as pr

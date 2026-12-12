@@ -570,10 +570,12 @@ definitions:
 # http://docs.owid.io/projects/etl/architecture/metadata/reference/
 dataset:
   update_period_days: 90
-
-
   owners:
     - Pablo Arriagada
+  changelog:
+    - date: 2026-12-11
+      changes:
+        - Adds Argentina (urban areas only, without PPP-adjusted or market-income indicators); 2025 data for Peru and the United States (US without PPP-adjusted indicators); new years for Austria, Germany, and the Netherlands; annual series for Finland, Poland, and Slovenia. LIS revised earlier years for several countries, notably Germany (1984-2022).
 tables:
   poverty:
     variables:
