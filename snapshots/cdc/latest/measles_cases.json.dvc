@@ -7,12 +7,12 @@ meta:
     attribution_short: CDC
     url_main: https://www.cdc.gov/measles/data-research/
     url_download: https://www.cdc.gov/wcms/vizdata/measles/MeaslesCasesYear.json
-    date_accessed: 2026-12-11
-    date_published: '2026-12-03'
+    date_accessed: 2026-12-12
+    date_published: '2026-12-10'
     license:
       name: Public domain
       url: https://www.cdc.gov/other/agencymaterials.html
 outs:
-  - md5: 1f35bc14d77a584ef8b87ef28f8736b7
-    size: 6087
+  - md5: 1952345a0114a81095ecccb149a02ce3
+    size: 6018
     path: measles_cases.json
