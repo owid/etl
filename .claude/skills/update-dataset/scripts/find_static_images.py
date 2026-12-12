@@ -4,7 +4,8 @@ A static image (a PNG/SVG in the admin image library, placed in a gdoc) doesn't 
 chart does. This finds the ones an update leaves stale, so the updater can offer to refresh them:
 
   1. the dataset's source names, from its origins in the grapher DB: producer, attribution_short and title, plus
-     any acronym in parentheses in those ("Luxembourg Income Study (LIS)" -> "LIS");
+     any acronym in parentheses in those ("Luxembourg Income Study (LIS)" -> "LIS") or standing alone ("WHO"),
+     matched as a whole word however short;
   2. the dataset's topic tags: the tags of every chart that plots one of its variables;
   3. the published posts with any of those tags, leaving out data insights and /latest announcements (dated pieces,
      not refreshed in place);
@@ -138,7 +139,10 @@ def source_terms(values: list) -> tuple[list[str], list[str]]:
         for acronym in re.findall(r"\(([A-Z][A-Za-z0-9&-]{1,9})\)", value):
             acronyms.add(acronym)
         name = re.sub(r"\s*\([^)]*\)", "", value).strip()
-        if len(name) >= MIN_NAME_LENGTH:
+        # A field that is itself an acronym ("WHO" in attribution_short) is matched as one, however short.
+        if re.fullmatch(r"[A-Z][A-Z0-9&-]{1,9}", name):
+            acronyms.add(name)
+        elif len(name) >= MIN_NAME_LENGTH:
             names.add(name)
     return sorted(names), sorted(acronyms)
 

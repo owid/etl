@@ -88,3 +88,12 @@ def test_render_report_empty_and_escaping():
         ],
     )
     assert "a \\| b" in report
+
+
+def test_source_terms_keeps_standalone_acronyms():
+    # A short acronym given on its own (as in attribution_short) is kept, and matched as a whole word.
+    names, acronyms = fsi.source_terms(["EX", "Example Organization", "UN"])
+    assert names == ["Example Organization"]
+    assert acronyms == ["EX", "UN"]
+    assert fsi.match_evidence({"OCR text": "Source: EX (2026)"}, names, acronyms).startswith("OCR text:")
+    assert fsi.match_evidence({"OCR text": "an example text"}, [], ["EX"]) == ""
