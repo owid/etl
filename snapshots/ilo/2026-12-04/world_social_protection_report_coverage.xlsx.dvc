@@ -1,0 +1,38 @@
+# Learn more at:
+# http://docs.owid.io/projects/etl/architecture/metadata/reference/
+# NOTE: The site blocks automated downloads, so download Annex 5 (Excel) by hand from url_main and run etls with
+# --path-to-file. Only table A5.3 is ingested, and from it only what isn’t SDG 1.3.1 (which comes from the UN SDG
+# database): old-age pensions by type of scheme, and active contributors to pension schemes. The other annexes
+# (1-4, 7-8) and the coverage tables that aren’t about pensions are left out on purpose.
+meta:
+  origin:
+    # Data product / Snapshot
+    title: "World Social Protection Report 2024–26"
+    description: |-
+      The World Social Protection Report is the International Labour Organization’s flagship report on social protection around the world. The 2024–26 edition reviews how many people are covered by social protection, what benefits they receive, and how much governments spend on it, with a focus on the role of social protection in climate action and a just transition.
+
+      Its statistical annexes give estimates for countries and territories, regions, sub-regions, and income groups, from the ILO’s World Social Protection Database. The database is mainly based on the ILO’s Social Security Inquiry, an administrative survey of national social security institutions, complemented by other sources.
+    date_published: "2024-09-12"
+    title_snapshot: "World Social Protection Report 2024–26 – Annex 5: Social protection effective coverage"
+    description_snapshot: |-
+      Annex 5 of the report gives the share of each population group that is effectively covered by social protection, for 2023 or the latest available year, by country and territory, region, sub-region, and income group. It includes SDG indicator 1.3.1 and its components, and social health protection. Table A5.3 covers old-age protection: the share of people above the statutory retirement age who receive an old-age pension, by type of scheme (contributory or tax-financed), and the share of the labor force and of the working-age population that actively contribute to a pension scheme, by sex.
+
+    # Citation
+    producer: "International Labour Organization"
+    citation_full: |-
+      International Labour Office, World Social Protection Report 2024-2026: Universal Social Protection for Climate Action and a Just Transition, Geneva: International Labour Office, 2024.
+    attribution_short: "ILO"
+
+    # Files
+    url_main: https://www.social-protection.org/gimi/ShowWiki.action?id=52
+    date_accessed: 2026-12-04
+
+    # License
+    license:
+      name: "CC BY 4.0"
+      url: https://www.ilo.org/sites/default/files/2024-09/WSPR_2024_EN_WEB_1.pdf
+
+outs:
+  - md5: e771fb2beeb412cfd778ae8ab5cf4597
+    size: 164210
+    path: world_social_protection_report_coverage.xlsx

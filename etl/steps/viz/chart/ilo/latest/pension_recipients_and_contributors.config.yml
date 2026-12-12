@@ -1,0 +1,203 @@
+grapher_schema: "012"
+slug: pension-recipients-and-contributors
+
+title:
+  title: Who receives a pension, and who pays into one
+  title_variant: ""
+topic_tags:
+  - Government Spending
+  - Work & Employment
+
+default_selection:
+  - World
+  - High-income countries
+  - Upper-middle-income countries
+  - Lower-middle-income countries
+  - Low-income countries
+  - Germany
+  - Brazil
+  - China
+  - India
+  - Nigeria
+
+default_dimensions:
+  measure: contributory
+  sex: both
+
+definitions:
+  # The ILO only gives China's share of older people receiving a pension for both sexes, not for men and women, so the
+  # views of pension recipients by sex leave it out of the default selection.
+  def_selection_recipients_by_sex: &selection_recipients_by_sex
+    - World
+    - High-income countries
+    - Upper-middle-income countries
+    - Lower-middle-income countries
+    - Low-income countries
+    - Germany
+    - Brazil
+    - India
+    - Nigeria
+  # Men vs. women: one dot per sex, joined by a plain line (the two have no order), sorted by women's value.
+  def_config_men_vs_women: &config_men_vs_women
+    hasMapTab: false
+    tab: chart
+    chartTypes: ["Dumbbell"]
+    dumbbell:
+      connectorStyle: line
+    sortBy: endValue
+    sortOrder: desc
+  common_views:
+    - config:
+        hasMapTab: true
+        tab: map
+        chartTypes: ["DiscreteBar"]
+        map:
+          hideTimeline: true
+          # Same brackets for all measures, so the maps compare.
+          colorScale:
+            baseColorScheme: Blues
+            binningStrategy: manual
+            customNumericValues: [0, 10, 20, 40, 60, 80, 100]
+
+dimensions:
+  - slug: measure
+    name: Measure
+    choices:
+      - slug: contributory
+        name: Older people receiving a contributory pension
+        description: Pensions that depend on contributions paid while working, such as social insurance
+      - slug: tax_financed
+        name: Older people receiving a tax-financed pension
+        description: Pensions paid from general taxes, which don't depend on having paid contributions
+      - slug: labor_force
+        name: Labor force contributing to a pension scheme
+        description: Among people aged 15 and older who work or are looking for work
+      - slug: working_age
+        name: Working-age population contributing to a pension scheme
+        description: Among everyone aged 15 and older
+  - slug: sex
+    name: Sex
+    choices:
+      - slug: both
+        name: Both sexes
+      - slug: men
+        name: Men
+      - slug: women
+        name: Women
+      - slug: men_vs_women
+        name: Men vs. women
+
+views:
+  # Single views: their titles and subtitles come from the indicators' metadata.
+  - dimensions: {measure: contributory, sex: both}
+    indicators:
+      y:
+        - catalogPath: pensions#share_receiving_contributory_pension__sex_both_sexes
+  - dimensions: {measure: contributory, sex: men}
+    indicators:
+      y:
+        - catalogPath: pensions#share_receiving_contributory_pension__sex_men
+    config:
+      selectedEntityNames: *selection_recipients_by_sex
+  - dimensions: {measure: contributory, sex: women}
+    indicators:
+      y:
+        - catalogPath: pensions#share_receiving_contributory_pension__sex_women
+    config:
+      selectedEntityNames: *selection_recipients_by_sex
+  - dimensions: {measure: tax_financed, sex: both}
+    indicators:
+      y:
+        - catalogPath: pensions#share_receiving_tax_financed_pension__sex_both_sexes
+  - dimensions: {measure: tax_financed, sex: men}
+    indicators:
+      y:
+        - catalogPath: pensions#share_receiving_tax_financed_pension__sex_men
+    config:
+      selectedEntityNames: *selection_recipients_by_sex
+  - dimensions: {measure: tax_financed, sex: women}
+    indicators:
+      y:
+        - catalogPath: pensions#share_receiving_tax_financed_pension__sex_women
+    config:
+      selectedEntityNames: *selection_recipients_by_sex
+  - dimensions: {measure: labor_force, sex: both}
+    indicators:
+      y:
+        - catalogPath: pensions#share_of_labor_force_contributing_to_pension__sex_both_sexes
+  - dimensions: {measure: labor_force, sex: men}
+    indicators:
+      y:
+        - catalogPath: pensions#share_of_labor_force_contributing_to_pension__sex_men
+  - dimensions: {measure: labor_force, sex: women}
+    indicators:
+      y:
+        - catalogPath: pensions#share_of_labor_force_contributing_to_pension__sex_women
+  - dimensions: {measure: working_age, sex: both}
+    indicators:
+      y:
+        - catalogPath: pensions#share_of_working_age_population_contributing_to_pension__sex_both_sexes
+  - dimensions: {measure: working_age, sex: men}
+    indicators:
+      y:
+        - catalogPath: pensions#share_of_working_age_population_contributing_to_pension__sex_men
+  - dimensions: {measure: working_age, sex: women}
+    indicators:
+      y:
+        - catalogPath: pensions#share_of_working_age_population_contributing_to_pension__sex_women
+
+  # Men vs. women.
+  - dimensions: {measure: contributory, sex: men_vs_women}
+    indicators:
+      y:
+        - catalogPath: pensions#share_receiving_contributory_pension__sex_men
+          display: {name: Men}
+        - catalogPath: pensions#share_receiving_contributory_pension__sex_women
+          display: {name: Women}
+    config:
+      <<: *config_men_vs_women
+      selectedEntityNames: *selection_recipients_by_sex
+      title: Share of older men and women receiving a contributory pension
+      subtitle: &subtitle_contributory Share of men and of women above the statutory retirement age who receive an old-age pension from a contributory scheme, such as social insurance.
+    metadata:
+      description_short: *subtitle_contributory
+  - dimensions: {measure: tax_financed, sex: men_vs_women}
+    indicators:
+      y:
+        - catalogPath: pensions#share_receiving_tax_financed_pension__sex_men
+          display: {name: Men}
+        - catalogPath: pensions#share_receiving_tax_financed_pension__sex_women
+          display: {name: Women}
+    config:
+      <<: *config_men_vs_women
+      selectedEntityNames: *selection_recipients_by_sex
+      title: Share of older men and women receiving a tax-financed pension
+      subtitle: &subtitle_tax_financed Share of men and of women above the statutory retirement age who receive an old-age pension paid from general taxes, which doesn’t depend on having paid contributions.
+    metadata:
+      description_short: *subtitle_tax_financed
+  - dimensions: {measure: labor_force, sex: men_vs_women}
+    indicators:
+      y:
+        - catalogPath: pensions#share_of_labor_force_contributing_to_pension__sex_men
+          display: {name: Men}
+        - catalogPath: pensions#share_of_labor_force_contributing_to_pension__sex_women
+          display: {name: Women}
+    config:
+      <<: *config_men_vs_women
+      title: Share of men and women in the labor force contributing to a pension scheme
+      subtitle: &subtitle_labor_force Share of men and of women in the labor force, aged 15 and older, who actively contribute to a pension scheme.
+    metadata:
+      description_short: *subtitle_labor_force
+  - dimensions: {measure: working_age, sex: men_vs_women}
+    indicators:
+      y:
+        - catalogPath: pensions#share_of_working_age_population_contributing_to_pension__sex_men
+          display: {name: Men}
+        - catalogPath: pensions#share_of_working_age_population_contributing_to_pension__sex_women
+          display: {name: Women}
+    config:
+      <<: *config_men_vs_women
+      title: Share of working-age men and women contributing to a pension scheme
+      subtitle: &subtitle_working_age Share of men and of women aged 15 and older who actively contribute to a pension scheme.
+    metadata:
+      description_short: *subtitle_working_age

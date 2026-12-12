@@ -1,0 +1,21 @@
+chart_config_id: 01a25696-4943-7121-a413-2dd457c6db3a
+grapher_schema: "012"
+slug: labor-force-participation-rate-ages-65-and-over
+topic_tags:
+  - Work & Employment
+  - Government Spending
+
+dimensions: []
+views:
+  - dimensions: {}
+    indicators:
+      y:
+        - catalogPath: ilostat#labour_force_participation_rate_by_sex_and_age__sex_total__classif1_age__aggregate__65plus
+    # Title, subtitle, footnote and the other chart settings come from the indicator's grapher_config in garden. The
+    # map's brackets depend on the age group, so they stay here.
+    config:
+      map:
+        colorScale:
+          baseColorScheme: YlGnBu
+          binningStrategy: manual
+          customNumericValues: [0, 5, 10, 20, 30, 40, 50, 60, 75]

@@ -33,6 +33,21 @@ steps:
   data://grapher/oecd/2025-12-11/social_expenditure:
     - data://garden/oecd/2025-12-11/social_expenditure
 
+  # ILO World Social Protection Report: pension coverage and contributors, and social protection spending
+  data://grapher/ilo/2026-12-04/world_social_protection_report:
+    - data://garden/ilo/2026-12-04/world_social_protection_report:
+      - data://meadow/ilo/2026-12-04/world_social_protection_report:
+        - snapshot://ilo/2026-12-04/world_social_protection_report_coverage.xlsx
+        - snapshot://ilo/2026-12-04/world_social_protection_report_expenditure.xlsx
+  # ILO World Social Protection Report multidims, authored in ETL.
+  viz://chart/ilo/latest/pension_recipients_and_contributors:
+    - data://grapher/ilo/2026-12-04/world_social_protection_report
+  viz://chart/ilo/latest/public_spending_on_social_protection:
+    - data://grapher/ilo/2026-12-04/world_social_protection_report
+  # Labor force participation of people aged 65 and over (ILO modeled estimates), for the pensions topic page.
+  viz://chart/ilo/latest/labor_force_participation_rate_ages_65_and_over:
+    - data://grapher/un/2026-02-03/ilostat
+
   # Social expenditure OMM
   data://grapher/social_expenditure/2025-03-07/social_expenditure_omm:
     - data://garden/social_expenditure/2025-03-07/social_expenditure_omm:
