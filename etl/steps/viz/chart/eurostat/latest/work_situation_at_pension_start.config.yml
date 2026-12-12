@@ -1,0 +1,48 @@
+chart_config_id: 01a25659-7d30-78f3-845d-e44d0574b203
+grapher_schema: "011"
+slug: work-situation-at-pension-start
+topic_tags:
+  - Work & Employment
+  - Government Spending
+
+dimensions: []
+views:
+  - dimensions: {}
+    indicators:
+      # OWID colors (OwidDistinctColors in owid-grapher): purple for those who stopped working, greens for those who kept
+      # working (darker without changes), and tan for those who weren’t working.
+      y:
+        - catalogPath: work_situation_at_pension_start#share__sex_both_sexes__work_situation_stopped_working
+          display: {color: "#6D3E91"}
+        - catalogPath: work_situation_at_pension_start#share__sex_both_sexes__work_situation_continued_working_without_changes
+          display: {color: "#00847E"}
+        - catalogPath: work_situation_at_pension_start#share__sex_both_sexes__work_situation_continued_working_with_changes
+          display: {color: "#58AC8C"}
+        - catalogPath: work_situation_at_pension_start#share__sex_both_sexes__work_situation_not_working
+          display: {color: "#BC8E5A"}
+    # The chart has several indicators, so it sets its own text.
+    config:
+      title: What pensioners did when their pension started
+      subtitle: Share of people aged 50 to 74 receiving an old-age pension, by what they did in the first six months after their pension started.
+      hasMapTab: false
+      tab: chart
+      chartTypes: ["StackedDiscreteBar"]
+      # Every bar adds up to 100%, so its total label says nothing.
+      hideTotalValueLabel: true
+      # The situations add up to 100%, so sort countries by the share who stopped working.
+      sortBy: column
+      sortOrder: desc
+      sortColumnSlug: work_situation_at_pension_start#share__sex_both_sexes__work_situation_stopped_working
+      # The EU, its largest countries, and the extremes: Romania (most people stopped working), Sweden (many kept
+      # working) and Ireland (many weren't working already).
+      selectedEntityNames:
+        - European Union (27)
+        - Germany
+        - France
+        - Italy
+        - Spain
+        - Poland
+        - Netherlands
+        - Sweden
+        - Romania
+        - Ireland
