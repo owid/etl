@@ -53,6 +53,11 @@ AGGREGATES = set(geo.REGIONS) | {"World"}
 # Andorra and Monaco all sit below every country in this chart's label without meaning much.
 MINIMUM_POPULATION = 1_000_000
 
+# How close, in percentage points, the runner-up may come to the highest national rate before the step
+# warns. The chart names one country as the highest, and a gap this small can reverse in the next
+# release, so it is worth a look at each update.
+HIGHEST_CLOSE_CALL_PP = 0.5
+
 # Rows of Volk & Atkinson's Table 2 that carry a child mortality rate and are still left out of the
 # chart's historical set, keyed by (culture, time) exactly as the paper prints them. Each reason is a
 # property of the row rather than a guess about intent.
@@ -469,12 +474,36 @@ def build_country_extremes(tb_igme: Table) -> Table:
     tb = tb[tb["population"] > MINIMUM_POPULATION].drop(columns=["population"])
 
     highest = tb.nlargest(1, "share_dying_before_15")
+    check_highest(tb, latest_year)
     lowest_rounded = tb["share_dying_before_15"].round(1).min()
     lowest = tb[tb["share_dying_before_15"].round(1) == lowest_rounded].sort_values("share_dying_before_15")
 
     highest["role"] = "highest"
     lowest["role"] = "lowest"
     return pr.concat([highest, lowest], ignore_index=True)
+
+
+def check_highest(tb: Table, latest_year: int) -> None:
+    """Report the highest national rate and its runner-up, and warn when the two are close.
+
+    The under-five and under-fifteen rankings can differ: a country behind on under-five mortality can
+    lead on under-fifteen when its mortality at ages 5-14 is higher. A small lead is a close call the
+    chart's "highest" label depends on, so the step names the runner-up on every run.
+    """
+    ranked = tb.sort_values("share_dying_before_15", ascending=False)
+    assert len(ranked) >= 2, "Fewer than two countries to rank"
+    top, runner_up = ranked.iloc[0], ranked.iloc[1]
+    margin = float(top["share_dying_before_15"]) - float(runner_up["share_dying_before_15"])
+    paths.log.info(
+        f"Highest under-fifteen mortality rate in {latest_year}: {top['country']} "
+        f"({float(top['share_dying_before_15']):.2f}%), then {runner_up['country']} "
+        f"({float(runner_up['share_dying_before_15']):.2f}%)"
+    )
+    if margin < HIGHEST_CLOSE_CALL_PP:
+        paths.log.warning(
+            f"{top['country']} leads {runner_up['country']} by only {margin:.2f} percentage points: check the "
+            "chart's highest-rate label against the latest UN IGME release."
+        )
 
 
 def build_summary(

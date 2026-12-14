@@ -884,6 +884,7 @@ def create_visualization(
         "No clear slot was found for these labels, so they would sit on top of something: "
         f"{unplaced}. Widen the plot, shrink the label size, or add rungs to LABEL_OFFSET_RUNGS."
     )
+    placements = drop_repeated_qualifiers(ax, placements)
     for (society, period), (runs, x, y, horizontal_alignment, mark_x, mark_y) in placements.items():
         slug = _slug(f"{society} {period}")
         # A label pushed clear of its neighbours can end up a few percentage points from the mark it
@@ -1601,6 +1602,39 @@ def draw_group(ax, group: Table) -> None:
         color=TEXT_COLOR,
         gid="annotation__group",
     )
+
+
+def drop_repeated_qualifiers(ax, placements: dict) -> dict:
+    """Name a society's country once where its two labels sit one above the other.
+
+    "Teotihuacan (Mexico)" twice on consecutive rows says the country twice for no gain, so the lower of
+    the two drops its "(Mexico)". Only when the two are stacked - overlapping horizontally, with less
+    than a label's height between them - since labels apart from each other each need the full name.
+    Shortening a label only narrows it from its free edge, so it cannot collide with anything new.
+    """
+    shortened = dict(placements)
+    by_society: dict[str, list] = {}
+    for key in placements:
+        by_society.setdefault(key[0], []).append(key)
+    for society, keys in by_society.items():
+        if len(keys) != 2 or "(" not in society:
+            continue
+        boxes = {}
+        for key in keys:
+            runs, x, y, alignment, _, _ = placements[key]
+            width = _px_to_data_x(ax, run_line_width_px(runs))
+            height = _px_to_data_y(ax, LINE_SPACING * max(size for _, size in runs) / POINTS_PER_PIXEL)
+            left = x if alignment == "left" else x - width
+            boxes[key] = (left, y - height / 2, left + width, y + height / 2)
+        upper, lower = sorted(keys, key=lambda key: -placements[key][2])
+        (ul, ub, ur, ut), (ll, _, lr, lt) = boxes[upper], boxes[lower]
+        stacked = ul < lr and ll < ur and ub - lt < (ut - ub)
+        if not stacked:
+            continue
+        runs, *rest = placements[lower]
+        short = society.split(" (")[0]
+        shortened[lower] = ([(runs[0][0].replace(society, short, 1), runs[0][1]), *runs[1:]], *rest)
+    return shortened
 
 
 def society_label(
