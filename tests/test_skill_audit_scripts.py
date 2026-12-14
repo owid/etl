@@ -373,3 +373,17 @@ def test_an_article_link_resolves_to_the_mdim_view_it_selects():
     found = sweep.subject_variables(refs, configs, mdims)
     assert found[("mdim", "gini-lis", "?welfare_type=mi&country=~USA")] == [11]  # the linked view only
     assert found[("mdim", "gini-lis", "?country=~USA")] == [10]  # unspecified dimensions take their first choice
+
+
+def test_an_article_embedding_a_narrative_chart_resolves_through_its_id():
+    configs = {("narrative chart", 42): ({"dimensions": [{"property": "y", "variableId": 10}]}, "lis-gini-story")}
+    refs = [
+        {
+            "surface": "gdoc (narrative chart)",
+            "subject_type": "narrative chart",
+            "subject": "lis-gini-story",
+            "subject_id": 42,
+            "query_string": "?country=~USA",
+        }
+    ]
+    assert sweep.subject_variables(refs, configs) == {("narrative chart", "lis-gini-story", "?country=~USA"): [10]}

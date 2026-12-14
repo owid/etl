@@ -124,8 +124,8 @@ def subject_variables(
     for (surface, key), (cfg, name) in configs.items():
         if surface in CONFIG_SURFACES and name:
             by_name.setdefault(str(name).split(":")[0], set()).update(y_ids(cfg))
-        if surface == "chart":
-            by_chart_id.setdefault(str(key), set()).update(y_ids(cfg))
+        if surface in ("chart", "narrative chart"):
+            by_chart_id.setdefault(f"{surface}:{key}", set()).update(y_ids(cfg))
     found = {}
     for ref in refs:
         if ref["surface"] not in ARTICLE_SURFACES:
@@ -134,8 +134,9 @@ def subject_variables(
         subject_type, subject = ref["subject_type"], str(ref["subject"])
         if subject_type == "indicator" and str(ref.get("subject_id", "")).isdigit():
             found[key] = [int(ref["subject_id"])]
-        elif subject_type == "chart" and str(ref.get("subject_id", "")) in by_chart_id:
-            found[key] = sorted(by_chart_id[str(ref["subject_id"])])
+        elif subject_type in ("chart", "narrative chart") and f"{subject_type}:{ref.get('subject_id')}" in by_chart_id:
+            # By the stable id: an article can use a chart's old slug; a narrative chart has no slug of its own.
+            found[key] = sorted(by_chart_id[f"{subject_type}:{ref['subject_id']}"])
         elif subject_type == "mdim" and mdims and subject in mdims:
             found[key], resolved = mdim_view_variables(mdims[subject], key[2])
             if not resolved and caveats is not None:
