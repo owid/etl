@@ -395,6 +395,10 @@ PERIOD_BAR_OPACITY = 0.3
 # secondary. #707070 is as light as the gray goes and still clears 4.5:1 on the template's cream.
 PERIOD_COLOR = "#707070"
 
+# How far from its dot's centre a leader starts, in template px: the dot's radius (1.8px) plus a clear
+# gap, so the leader never touches the dot it points at, at any angle.
+LEADER_START_PX = 5
+
 # How close, in template px, a label's start may come to another society's dot or bar end before a
 # reader could take it for that society's label, and the least gap between two labels on one row.
 MISREAD_DISTANCE_PX = 16
@@ -785,7 +789,7 @@ def create_visualization(
         # the work and no line is drawn.
         if abs(y - mark_y) > LEADER_THRESHOLD:
             # The leader starts just off the mark rather than at its centre, so it never draws over the dot.
-            start_x, start_y = _step_toward(ax, (mark_x, mark_y), (x, y), MARKER_CLEARANCE_PX)
+            start_x, start_y = _step_toward(ax, (mark_x, mark_y), (x, y), LEADER_START_PX)
             ax.plot(
                 [start_x, x],
                 [start_y, y],
