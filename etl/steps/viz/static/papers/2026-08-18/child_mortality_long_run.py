@@ -1262,7 +1262,7 @@ def build_modern_labels(
     """
     years = tb_global["year"].tolist()
     rates = tb_global["share_dying_before_15"].tolist()
-    highest = tb_extremes[tb_extremes["role"] == "highest"].iloc[0]
+    highest = tb_extremes[tb_extremes["role"] == "highest"]
     lowest = tb_extremes[tb_extremes["role"] == "lowest"]
 
     return [
@@ -1275,8 +1275,8 @@ def build_modern_labels(
         ("label__World-end", float(rates[-1]), f"Global rate in {int(years[-1])}:\n{float(rates[-1]):.1f}%", accent),
         (
             "annotation__highest-country",
-            float(highest["share_dying_before_15"]),
-            f"{highest['country']} has the highest\nrate: {_round_half_up(float(highest['share_dying_before_15']))}%",
+            float(highest["share_dying_before_15"].max()),
+            _highest_label(highest),
             TEXT_COLOR,
         ),
         (
@@ -2192,6 +2192,22 @@ def _greedy_wrap(text: str, width_px: float, fontsize: float) -> list[str]:
     if current:
         lines.append(current)
     return lines
+
+
+def _highest_label(highest: Table) -> str:
+    """Name every country at the highest rate, as rounded on the chart: garden keeps all that round to it."""
+    countries = highest.sort_values("share_dying_before_15", ascending=False)["country"].tolist()
+    rate = _round_half_up(float(highest["share_dying_before_15"].max()))
+    if len(countries) == 1:
+        return f"{countries[0]} has the highest\nrate: {rate}%"
+    named = (
+        f"{countries[0]} and {countries[1]}"
+        if len(countries) == 2
+        else f"{', '.join(countries[:-1])}, and {countries[-1]}"
+    )
+    # Three short lines: the names take the first, so the block is no wider than the other labels in the
+    # margin, which is what sets the plot's right edge.
+    return f"{named}\nhave the highest\nrate: {rate}%"
 
 
 def _lowest_label(lowest: Table) -> str:

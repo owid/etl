@@ -30,6 +30,7 @@ different age (10), and it is not among the selected societies. The modern serie
 exactly 15.
 """
 
+import math
 import re
 
 import owid.catalog.processing as pr
@@ -461,7 +462,9 @@ def build_country_extremes(tb_igme: Table) -> Table:
     """The highest and lowest national rates in the latest year UN IGME estimates.
 
     "Lowest" is every country whose rate rounds to the lowest rounded rate, because the chart labels
-    one figure and several countries share it once rounded to a tenth of a percentage point.
+    one figure and several countries share it once rounded to a tenth of a percentage point. "Highest"
+    is the same at the whole percent the chart labels it at: a country a fraction of a point behind the
+    top one is named with it, rather than left out of a label that would be just as true of it.
     """
     rates = tb_igme[tb_igme["indicator"] == "Under-fifteen mortality rate"]
     latest_year = int(rates["year"].max())
@@ -473,8 +476,10 @@ def build_country_extremes(tb_igme: Table) -> Table:
     tb = paths.regions.add_population(tb, warn_on_missing_countries=False)
     tb = tb[tb["population"] > MINIMUM_POPULATION].drop(columns=["population"])
 
-    highest = tb.nlargest(1, "share_dying_before_15")
     check_highest(tb, latest_year)
+    # Rounded half up, as the chart rounds the rate it prints.
+    whole_percent = (tb["share_dying_before_15"] + 0.5).apply(math.floor)
+    highest = tb[whole_percent == whole_percent.max()].sort_values("share_dying_before_15", ascending=False)
     lowest_rounded = tb["share_dying_before_15"].round(1).min()
     lowest = tb[tb["share_dying_before_15"].round(1) == lowest_rounded].sort_values("share_dying_before_15")
 
@@ -487,8 +492,9 @@ def check_highest(tb: Table, latest_year: int) -> None:
     """Report the highest national rate and its runner-up, and warn when the two are close.
 
     The under-five and under-fifteen rankings can differ: a country behind on under-five mortality can
-    lead on under-fifteen when its mortality at ages 5-14 is higher. A small lead is a close call the
-    chart's "highest" label depends on, so the step names the runner-up on every run.
+    lead on under-fifteen when its mortality at ages 5-14 is higher. A runner-up within a whole percent
+    is named on the chart with the top country only when the two round to the same figure, so a small
+    lead that does not is worth a look at each update.
     """
     ranked = tb.sort_values("share_dying_before_15", ascending=False)
     assert len(ranked) >= 2, "Fewer than two countries to rank"
@@ -660,12 +666,12 @@ def sanity_check_outputs(
     assert int(tb_summary["global_splice_year"].iloc[0]) == SPLICE_YEAR, "The recorded splice year is wrong"
 
     # --- the highest and lowest national rates ---
-    assert (tb_extremes["role"] == "highest").sum() == 1, "There should be exactly one highest country"
+    assert (tb_extremes["role"] == "highest").sum() >= 1, "There should be at least one highest country"
     assert (tb_extremes["role"] == "lowest").sum() >= 1, "There should be at least one lowest country"
     highest = tb_extremes.loc[tb_extremes["role"] == "highest", "share_dying_before_15"]
     lowest = tb_extremes.loc[tb_extremes["role"] == "lowest", "share_dying_before_15"]
-    assert float(highest.iloc[0]) > float(lowest.max()), "The highest rate is not above the lowest"
-    assert 5 < float(highest.iloc[0]) < 25, f"The highest national rate, {float(highest.iloc[0]):.2f}%, is implausible"
+    assert float(highest.min()) > float(lowest.max()), "The highest rate is not above the lowest"
+    assert 5 < float(highest.max()) < 25, f"The highest national rate, {float(highest.max()):.2f}%, is implausible"
     assert lowest.max() < 1, f"The lowest national rates should be below 1%, got {float(lowest.max()):.2f}%"
     assert lowest.round(1).nunique() == 1, "The countries sharing the lowest label do not share a rounded rate"
     # Every country here must sit outside the global series' range at both ends, which is the
