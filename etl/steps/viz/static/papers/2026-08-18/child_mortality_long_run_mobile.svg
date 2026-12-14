@@ -1,0 +1,575 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="388.8pt" height="593.28pt" viewBox="0 0 388.8 593.28" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:format>image/svg+xml</dc:format>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 593.28 
+L 388.8 593.28 
+L 388.8 0 
+L 0 0 
+L 0 593.28 
+z
+" style="fill: none"/>
+  </g>
+  <g id="axes_1">
+   <g id="patch_2">
+    <path d="M 11.52 498.96 
+L 377.28 498.96 
+L 377.28 77.04 
+L 11.52 77.04 
+L 11.52 498.96 
+z
+" style="fill: none"/>
+   </g>
+   <g id="axes__x-axis-calendar">
+    <g id="xtick_1">
+     <g id="axes__x-tick--400">
+      <defs>
+       <path id="m80adb0d162" d="M 0 0 
+L 0 3.6 
+" style="stroke: #999999; stroke-width: 0.72"/>
+      </defs>
+      <g>
+       <use xlink:href="#m80adb0d162" x="97.867562" y="498.96" style="fill: #999999; stroke: #999999; stroke-width: 0.72"/>
+      </g>
+     </g>
+     <g id="axes__x-tick-label--400">
+      <text style="font-size: 10.8px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: start; fill: #5b5b5b" x="97.867562" y="513.790437" transform="rotate(-0 97.867562 513.790437)">400 BCE</text>
+     </g>
+    </g>
+    <g id="xtick_2">
+     <g id="axes__x-tick-1000">
+      <g>
+       <use xlink:href="#m80adb0d162" x="196.866618" y="498.96" style="fill: #999999; stroke: #999999; stroke-width: 0.72"/>
+      </g>
+     </g>
+     <g id="axes__x-tick-label-1000">
+      <text style="font-size: 10.8px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: middle; fill: #5b5b5b" x="196.866618" y="513.790437" transform="rotate(-0 196.866618 513.790437)">1000</text>
+     </g>
+    </g>
+    <g id="xtick_3">
+     <g id="axes__x-tick-2024">
+      <g>
+       <use xlink:href="#m80adb0d162" x="269.277356" y="498.96" style="fill: #999999; stroke: #999999; stroke-width: 0.72"/>
+      </g>
+     </g>
+     <g id="axes__x-tick-label-2024">
+      <text style="font-size: 10.8px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: end; fill: #5b5b5b" x="269.277356" y="513.790437" transform="rotate(-0 269.277356 513.790437)">2024</text>
+     </g>
+    </g>
+    <g id="axes__x-label">
+     <text style="font-weight: 700; font-size: 10.8px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: middle; fill: #5b5b5b" x="194.4" y="531.667375" transform="rotate(-0 194.4 531.667375)">Year</text>
+    </g>
+   </g>
+   <g id="matplotlib.axis_1">
+    <g id="ytick_1">
+     <g id="axes__y-tick-0"/>
+    </g>
+    <g id="ytick_2">
+     <g id="axes__y-grid-10">
+      <path d="M 11.52 438.685714 
+L 377.28 438.685714 
+" style="fill: none; stroke-dasharray: 4,4; stroke-dashoffset: 0; stroke: #dddddd"/>
+     </g>
+     <g id="axes__y-tick-10"/>
+    </g>
+    <g id="ytick_3">
+     <g id="axes__y-grid-20">
+      <path d="M 11.52 378.411429 
+L 377.28 378.411429 
+" style="fill: none; stroke-dasharray: 4,4; stroke-dashoffset: 0; stroke: #dddddd"/>
+     </g>
+     <g id="axes__y-tick-20"/>
+    </g>
+    <g id="ytick_4">
+     <g id="axes__y-grid-30">
+      <path d="M 11.52 318.137143 
+L 377.28 318.137143 
+" style="fill: none; stroke-dasharray: 4,4; stroke-dashoffset: 0; stroke: #dddddd"/>
+     </g>
+     <g id="axes__y-tick-30"/>
+    </g>
+    <g id="ytick_5">
+     <g id="axes__y-grid-40">
+      <path d="M 11.52 257.862857 
+L 377.28 257.862857 
+" style="fill: none; stroke-dasharray: 4,4; stroke-dashoffset: 0; stroke: #dddddd"/>
+     </g>
+     <g id="axes__y-tick-40"/>
+    </g>
+    <g id="ytick_6">
+     <g id="axes__y-grid-50">
+      <path d="M 11.52 197.588571 
+L 377.28 197.588571 
+" style="fill: none; stroke-dasharray: 4,4; stroke-dashoffset: 0; stroke: #dddddd"/>
+     </g>
+     <g id="axes__y-tick-50"/>
+    </g>
+    <g id="ytick_7">
+     <g id="axes__y-grid-60">
+      <path d="M 11.52 137.314286 
+L 377.28 137.314286 
+" style="fill: none; stroke-dasharray: 4,4; stroke-dashoffset: 0; stroke: #dddddd"/>
+     </g>
+     <g id="axes__y-tick-60"/>
+    </g>
+    <g id="ytick_8">
+     <g id="axes__y-grid-70">
+      <path d="M 11.52 77.04 
+L 377.28 77.04 
+" style="fill: none; stroke-dasharray: 4,4; stroke-dashoffset: 0; stroke: #dddddd"/>
+     </g>
+     <g id="axes__y-tick-70"/>
+    </g>
+   </g>
+   <g id="reference-line__era-boundary">
+    <path d="M 126.153007 498.96 
+L 126.153007 494.38125 
+" style="fill: none; stroke-dasharray: 4,4; stroke-dashoffset: 0; stroke: #dddddd"/>
+    <path d="M 126.153007 479.98125 
+L 126.153007 256.343464 
+" style="fill: none; stroke-dasharray: 4,4; stroke-dashoffset: 0; stroke: #dddddd"/>
+    <path d="M 126.153007 230.093557 
+L 126.153007 201.048571 
+" style="fill: none; stroke-dasharray: 4,4; stroke-dashoffset: 0; stroke: #dddddd"/>
+    <path d="M 126.153007 194.128571 
+L 126.153007 162.720321 
+" style="fill: none; stroke-dasharray: 4,4; stroke-dashoffset: 0; stroke: #dddddd"/>
+    <path d="M 126.153007 149.760321 
+L 126.153007 77.04 
+" style="fill: none; stroke-dasharray: 4,4; stroke-dashoffset: 0; stroke: #dddddd"/>
+   </g>
+   <g id="axes__spine-bottom">
+    <path d="M 97.507562 498.96 
+L 269.637356 498.96 
+" style="fill: none; stroke: #999999; stroke-width: 0.72; stroke-linejoin: miter"/>
+   </g>
+   <g id="annotation__leader-mallorca-spain-400-200-bce">
+    <path d="M 106.463092 230.987142 
+L 114.890284 249.019714 
+" style="fill: none; stroke: #dddddd; stroke-width: 0.6"/>
+   </g>
+   <g id="annotation__leader-nasca-peru-400-bce-550-ce">
+    <path d="M 128.347682 210.841907 
+L 94.987562 191.363143 
+" style="fill: none; stroke: #dddddd; stroke-width: 0.6"/>
+   </g>
+   <g id="annotation__leader-japan-1300-1400">
+    <path d="M 220.217253 206.326437 
+L 215.200702 194.433429 
+" style="fill: none; stroke: #dddddd; stroke-width: 0.6"/>
+   </g>
+   <g id="annotation__leader-teotihuacan-mexico-300-550-ce">
+    <path d="M 156.887218 197.670003 
+L 167.925493 140.365019 
+" style="fill: none; stroke: #dddddd; stroke-width: 0.6"/>
+   </g>
+   <g id="annotation__leader-rome-200-bce-200-ce">
+    <path d="M 123.905109 194.77664 
+L 109.130284 176.294571 
+" style="fill: none; stroke: #dddddd; stroke-width: 0.6"/>
+   </g>
+   <g id="annotation__leader-wari-peru-600-1100">
+    <path d="M 188.421252 179.641257 
+L 206.817979 155.142 
+" style="fill: none; stroke: #dddddd; stroke-width: 0.6"/>
+   </g>
+   <g id="annotation__brace-group">
+    <path d="M 261.948868 260.849647 
+L 264.828868 260.849647 
+L 264.828868 165.643205 
+L 261.948868 165.643205 
+" style="fill: none; stroke: #999999; stroke-width: 0.75; stroke-linejoin: miter"/>
+   </g>
+   <g id="range__countries-latest">
+    <path d="M 269.277356 497.18156 
+L 269.277356 416.266725 
+" style="fill: none; stroke: #c44e52; stroke-opacity: 0.3; stroke-width: 1.44"/>
+   </g>
+   <g id="historical__mean_rule">
+    <path d="M 104.938923 209.039407 
+L 258.741028 209.039407 
+" style="fill: none; stroke: #c44e52; stroke-width: 2"/>
+   </g>
+   <g id="hunter_gatherer__mean_rule">
+    <path d="M 47.660898 204.82149 
+L 63.217893 204.82149 
+" style="fill: none; stroke: #c44e52; stroke-width: 2"/>
+   </g>
+   <g id="annotation__connector-historical-to-global">
+    <defs>
+     <path id="C0_0_d85cf015c6" d="M 0 1.08 
+C 0.286419 1.08 0.561146 0.966204 0.763675 0.763675 
+C 0.966204 0.561146 1.08 0.286419 1.08 -0 
+C 1.08 -0.286419 0.966204 -0.561146 0.763675 -0.763675 
+C 0.561146 -0.966204 0.286419 -1.08 0 -1.08 
+C -0.286419 -1.08 -0.561146 -0.966204 -0.763675 -0.763675 
+C -0.966204 -0.561146 -1.08 -0.286419 -1.08 0 
+C -1.08 0.286419 -0.966204 0.561146 -0.763675 0.763675 
+C -0.561146 0.966204 -0.286419 1.08 0 1.08 
+z
+"/>
+    </defs>
+    <use xlink:href="#C0_0_d85cf015c6" x="261.21707" y="270.26026" style="fill: #c44e52; fill-opacity: 0.029781"/>
+    <use xlink:href="#C0_0_d85cf015c6" x="261.39393" y="274.633178" style="fill: #c44e52; fill-opacity: 0.061129"/>
+    <use xlink:href="#C0_0_d85cf015c6" x="261.57079" y="279.006096" style="fill: #c44e52; fill-opacity: 0.092476"/>
+    <use xlink:href="#C0_0_d85cf015c6" x="261.74765" y="283.379015" style="fill: #c44e52; fill-opacity: 0.123824"/>
+    <use xlink:href="#C0_0_d85cf015c6" x="261.92451" y="287.751933" style="fill: #c44e52; fill-opacity: 0.155172"/>
+    <use xlink:href="#C0_0_d85cf015c6" x="262.101371" y="292.124851" style="fill: #c44e52; fill-opacity: 0.18652"/>
+    <use xlink:href="#C0_0_d85cf015c6" x="262.278231" y="296.497769" style="fill: #c44e52; fill-opacity: 0.217868"/>
+    <use xlink:href="#C0_0_d85cf015c6" x="262.455091" y="300.870687" style="fill: #c44e52; fill-opacity: 0.249216"/>
+    <use xlink:href="#C0_0_d85cf015c6" x="262.631951" y="305.243605" style="fill: #c44e52; fill-opacity: 0.280564"/>
+    <use xlink:href="#C0_0_d85cf015c6" x="262.808811" y="309.616523" style="fill: #c44e52; fill-opacity: 0.311912"/>
+    <use xlink:href="#C0_0_d85cf015c6" x="262.985671" y="313.989441" style="fill: #c44e52; fill-opacity: 0.34326"/>
+    <use xlink:href="#C0_0_d85cf015c6" x="263.162531" y="318.362359" style="fill: #c44e52; fill-opacity: 0.374608"/>
+    <use xlink:href="#C0_0_d85cf015c6" x="263.339391" y="322.735277" style="fill: #c44e52; fill-opacity: 0.405956"/>
+    <use xlink:href="#C0_0_d85cf015c6" x="263.516252" y="327.108195" style="fill: #c44e52; fill-opacity: 0.437304"/>
+    <use xlink:href="#C0_0_d85cf015c6" x="263.693112" y="331.481113" style="fill: #c44e52; fill-opacity: 0.468652"/>
+    <use xlink:href="#C0_0_d85cf015c6" x="263.869972" y="335.854031" style="fill: #c44e52; fill-opacity: 0.5"/>
+   </g>
+   <g id="line__World">
+    <path d="M 264.044549 340.170502 
+L 264.115263 344.178978 
+L 264.185976 349.790984 
+L 264.25669 353.006426 
+L 264.327403 357.466307 
+L 264.398117 361.2124 
+L 264.468831 364.920958 
+L 264.539544 367.153089 
+L 264.610258 370.093341 
+L 264.680972 356.311344 
+L 264.751685 344.257142 
+L 264.822399 361.1736 
+L 264.893112 380.049287 
+L 264.963826 382.813472 
+L 265.03454 385.563919 
+L 265.105253 384.642562 
+L 265.175967 387.0453 
+L 265.24668 389.442898 
+L 265.317394 393.099331 
+L 265.388108 395.287523 
+L 265.458821 396.241931 
+L 265.529535 396.546264 
+L 265.600248 400.941387 
+L 265.670962 403.031825 
+L 265.741676 404.559404 
+L 265.812389 405.774684 
+L 265.883103 407.271039 
+L 265.953817 409.674714 
+L 266.02453 411.584842 
+L 266.095244 414.492605 
+L 266.165957 416.559309 
+L 266.236671 418.629731 
+L 266.307385 420.736787 
+L 266.378098 421.324081 
+L 266.448812 422.954076 
+L 266.519525 424.669116 
+L 266.590239 426.9456 
+L 266.660953 429.31198 
+L 266.731666 429.981399 
+L 266.80238 432.140304 
+L 266.873093 434.579634 
+L 266.943807 434.90907 
+L 267.014521 435.603131 
+L 267.085234 436.498925 
+L 267.155948 437.625067 
+L 267.226662 439.248538 
+L 267.297375 439.965178 
+L 267.368089 441.405557 
+L 267.438802 442.330829 
+L 267.509516 444.736256 
+L 267.58023 446.578602 
+L 267.650943 448.08416 
+L 267.721657 450.074889 
+L 267.79237 451.976076 
+L 267.863084 453.431047 
+L 267.933798 455.82697 
+L 268.004511 457.726938 
+L 268.075225 459.437819 
+L 268.145938 460.778591 
+L 268.216652 462.019329 
+L 268.287366 463.598088 
+L 268.358079 464.340155 
+L 268.428793 466.296806 
+L 268.499507 467.427417 
+L 268.57022 468.184197 
+L 268.640934 468.892689 
+L 268.711647 469.683605 
+L 268.782361 470.24569 
+L 268.853075 471.005947 
+L 268.923788 471.31729 
+L 268.994502 471.672431 
+L 269.065215 471.354622 
+L 269.135929 471.057325 
+L 269.206643 472.209759 
+L 269.277356 472.899854 
+" style="fill: none; stroke: #c44e52; stroke-width: 2.16; stroke-linecap: round"/>
+   </g>
+   <g id="dot__hunter-gatherer-mean">
+    <path d="M 55.439395 204.82149 
+" style="fill: none; stroke: #c44e52; stroke-width: 1.5; stroke-linecap: round"/>
+    <defs>
+     <path id="m620425c7dd" d="M 0 2 
+C 0.530406 2 1.03916 1.789267 1.414214 1.414214 
+C 1.789267 1.03916 2 0.530406 2 0 
+C 2 -0.530406 1.789267 -1.03916 1.414214 -1.414214 
+C 1.03916 -1.789267 0.530406 -2 0 -2 
+C -0.530406 -2 -1.03916 -1.789267 -1.414214 -1.414214 
+C -1.789267 -1.03916 -2 -0.530406 -2 0 
+C -2 0.530406 -1.789267 1.03916 -1.414214 1.414214 
+C -1.03916 1.789267 -0.530406 2 0 2 
+z
+" style="stroke: #c44e52"/>
+    </defs>
+    <g>
+     <use xlink:href="#m620425c7dd" x="55.439395" y="204.82149" style="fill: #c44e52; stroke: #c44e52"/>
+    </g>
+   </g>
+   <g id="range__historical-societies">
+    <path d="M 249.901827 197.588571 
+L 253.366794 197.588571 
+" style="fill: none; stroke: #c44e52; stroke-opacity: 0.3; stroke-width: 1.44"/>
+    <path d="M 253.437507 251.835429 
+L 260.508868 251.835429 
+" style="fill: none; stroke: #c44e52; stroke-opacity: 0.3; stroke-width: 1.44"/>
+    <path d="M 246.366146 257.862857 
+L 253.437507 257.862857 
+" style="fill: none; stroke: #c44e52; stroke-opacity: 0.3; stroke-width: 1.44"/>
+    <path d="M 239.294785 227.725714 
+L 246.366146 227.725714 
+" style="fill: none; stroke: #c44e52; stroke-opacity: 0.3; stroke-width: 1.44"/>
+    <path d="M 254.568925 233.753143 
+L 256.973188 233.753143 
+" style="fill: none; stroke: #c44e52; stroke-opacity: 0.3; stroke-width: 1.44"/>
+    <path d="M 242.830466 227.725714 
+L 253.437507 227.725714 
+" style="fill: none; stroke: #c44e52; stroke-opacity: 0.3; stroke-width: 1.44"/>
+    <path d="M 246.366146 257.862857 
+L 253.437507 257.862857 
+" style="fill: none; stroke: #c44e52; stroke-opacity: 0.3; stroke-width: 1.44"/>
+    <path d="M 218.080702 209.643429 
+L 225.152063 209.643429 
+" style="fill: none; stroke: #c44e52; stroke-opacity: 0.3; stroke-width: 1.44"/>
+    <path d="M 251.740381 191.561143 
+L 258.741028 191.561143 
+" style="fill: none; stroke: #c44e52; stroke-opacity: 0.3; stroke-width: 1.44"/>
+    <path d="M 97.867562 227.725714 
+L 112.010284 227.725714 
+" style="fill: none; stroke: #c44e52; stroke-opacity: 0.3; stroke-width: 1.44"/>
+    <path d="M 97.867562 212.657143 
+L 165.045493 212.657143 
+" style="fill: none; stroke: #c44e52; stroke-opacity: 0.3; stroke-width: 1.44"/>
+    <path d="M 127.00157 155.396571 
+L 144.467832 155.396571 
+" style="fill: none; stroke: #c44e52; stroke-opacity: 0.3; stroke-width: 1.44"/>
+    <path d="M 112.010284 197.588571 
+L 140.295729 197.588571 
+" style="fill: none; stroke: #c44e52; stroke-opacity: 0.3; stroke-width: 1.44"/>
+    <path d="M 239.294785 197.588571 
+L 246.366146 197.588571 
+" style="fill: none; stroke: #c44e52; stroke-opacity: 0.3; stroke-width: 1.44"/>
+    <path d="M 249.97254 260.849647 
+L 252.023235 260.849647 
+" style="fill: none; stroke: #c44e52; stroke-opacity: 0.3; stroke-width: 1.44"/>
+    <path d="M 147.36709 201.205019 
+L 165.045493 201.205019 
+" style="fill: none; stroke: #c44e52; stroke-opacity: 0.3; stroke-width: 1.44"/>
+    <path d="M 165.045493 125.862162 
+L 175.652535 125.862162 
+" style="fill: none; stroke: #c44e52; stroke-opacity: 0.3; stroke-width: 1.44"/>
+    <path d="M 253.437507 191.561143 
+L 260.508868 191.561143 
+" style="fill: none; stroke: #c44e52; stroke-opacity: 0.3; stroke-width: 1.44"/>
+    <path d="M 168.581174 182.52 
+L 203.937979 182.52 
+" style="fill: none; stroke: #c44e52; stroke-opacity: 0.3; stroke-width: 1.44"/>
+    <path d="M 254.85178 215.670857 
+L 255.700343 215.670857 
+" style="fill: none; stroke: #c44e52; stroke-opacity: 0.3; stroke-width: 1.44"/>
+   </g>
+   <g id="dot__World-start">
+    <path d="M 264.044549 340.170502 
+" style="fill: none; stroke: #c44e52; stroke-width: 1.5; stroke-linecap: round"/>
+    <defs>
+     <path id="mf998daae6d" d="M 0 2.5 
+C 0.663008 2.5 1.29895 2.236584 1.767767 1.767767 
+C 2.236584 1.29895 2.5 0.663008 2.5 0 
+C 2.5 -0.663008 2.236584 -1.29895 1.767767 -1.767767 
+C 1.29895 -2.236584 0.663008 -2.5 0 -2.5 
+C -0.663008 -2.5 -1.29895 -2.236584 -1.767767 -1.767767 
+C -2.236584 -1.29895 -2.5 -0.663008 -2.5 0 
+C -2.5 0.663008 -2.236584 1.29895 -1.767767 1.767767 
+C -1.29895 2.236584 -0.663008 2.5 0 2.5 
+z
+" style="stroke: #c44e52"/>
+    </defs>
+    <g>
+     <use xlink:href="#mf998daae6d" x="264.044549" y="340.170502" style="fill: #c44e52; stroke: #c44e52"/>
+    </g>
+   </g>
+   <g id="dot__World-end">
+    <path d="M 269.277356 472.899854 
+" style="fill: none; stroke: #c44e52; stroke-width: 1.5; stroke-linecap: round"/>
+    <g>
+     <use xlink:href="#mf998daae6d" x="269.277356" y="472.899854" style="fill: #c44e52; stroke: #c44e52"/>
+    </g>
+   </g>
+   <g id="dot__highest-country">
+    <path d="M 269.277356 416.266725 
+" style="fill: none; stroke: #c44e52; stroke-width: 1.5; stroke-linecap: round"/>
+    <defs>
+     <path id="mde12fa07f4" d="M 0 1.3 
+C 0.344764 1.3 0.675454 1.163024 0.919239 0.919239 
+C 1.163024 0.675454 1.3 0.344764 1.3 0 
+C 1.3 -0.344764 1.163024 -0.675454 0.919239 -0.919239 
+C 0.675454 -1.163024 0.344764 -1.3 0 -1.3 
+C -0.344764 -1.3 -0.675454 -1.163024 -0.919239 -0.919239 
+C -1.163024 -0.675454 -1.3 -0.344764 -1.3 0 
+C -1.3 0.344764 -1.163024 0.675454 -0.919239 0.919239 
+C -0.675454 1.163024 -0.344764 1.3 0 1.3 
+z
+" style="stroke: #c44e52"/>
+    </defs>
+    <g>
+     <use xlink:href="#mde12fa07f4" x="269.277356" y="416.266725" style="fill: #c44e52; stroke: #c44e52"/>
+    </g>
+   </g>
+   <g id="dot__lowest-country">
+    <path d="M 269.277356 497.18156 
+" style="fill: none; stroke: #c44e52; stroke-width: 1.5; stroke-linecap: round"/>
+    <g>
+     <use xlink:href="#mde12fa07f4" x="269.277356" y="497.18156" style="fill: #c44e52; stroke: #c44e52"/>
+    </g>
+   </g>
+   <g id="dot__historical-societies">
+    <g>
+     <use xlink:href="#mde12fa07f4" x="251.63431" y="197.588571" style="fill: #c44e52; stroke: #c44e52"/>
+     <use xlink:href="#mde12fa07f4" x="256.973188" y="251.835429" style="fill: #c44e52; stroke: #c44e52"/>
+     <use xlink:href="#mde12fa07f4" x="249.901827" y="257.862857" style="fill: #c44e52; stroke: #c44e52"/>
+     <use xlink:href="#mde12fa07f4" x="242.830466" y="227.725714" style="fill: #c44e52; stroke: #c44e52"/>
+     <use xlink:href="#mde12fa07f4" x="255.771056" y="233.753143" style="fill: #c44e52; stroke: #c44e52"/>
+     <use xlink:href="#mde12fa07f4" x="248.133986" y="227.725714" style="fill: #c44e52; stroke: #c44e52"/>
+     <use xlink:href="#mde12fa07f4" x="249.901827" y="257.862857" style="fill: #c44e52; stroke: #c44e52"/>
+     <use xlink:href="#mde12fa07f4" x="221.616382" y="209.643429" style="fill: #c44e52; stroke: #c44e52"/>
+     <use xlink:href="#mde12fa07f4" x="255.240704" y="191.561143" style="fill: #c44e52; stroke: #c44e52"/>
+     <use xlink:href="#mde12fa07f4" x="104.938923" y="227.725714" style="fill: #c44e52; stroke: #c44e52"/>
+     <use xlink:href="#mde12fa07f4" x="131.456528" y="212.657143" style="fill: #c44e52; stroke: #c44e52"/>
+     <use xlink:href="#mde12fa07f4" x="258.741028" y="165.643205" style="fill: #c44e52; stroke: #c44e52"/>
+     <use xlink:href="#mde12fa07f4" x="135.734701" y="155.396571" style="fill: #c44e52; stroke: #c44e52"/>
+     <use xlink:href="#mde12fa07f4" x="126.153007" y="197.588571" style="fill: #c44e52; stroke: #c44e52"/>
+     <use xlink:href="#mde12fa07f4" x="242.830466" y="197.588571" style="fill: #c44e52; stroke: #c44e52"/>
+     <use xlink:href="#mde12fa07f4" x="250.997888" y="260.849647" style="fill: #c44e52; stroke: #c44e52"/>
+     <use xlink:href="#mde12fa07f4" x="156.206292" y="201.205019" style="fill: #c44e52; stroke: #c44e52"/>
+     <use xlink:href="#mde12fa07f4" x="170.349014" y="125.862162" style="fill: #c44e52; stroke: #c44e52"/>
+     <use xlink:href="#mde12fa07f4" x="256.973188" y="191.561143" style="fill: #c44e52; stroke: #c44e52"/>
+     <use xlink:href="#mde12fa07f4" x="186.259576" y="182.52" style="fill: #c44e52; stroke: #c44e52"/>
+     <use xlink:href="#mde12fa07f4" x="255.276061" y="215.670857" style="fill: #c44e52; stroke: #c44e52"/>
+    </g>
+   </g>
+   <g id="annotation__era-bce">
+    <text style="font-size: 8.64px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: end; fill: #5b5b5b" x="123.273007" y="87.769575" transform="rotate(-0 123.273007 87.769575)">← BCE</text>
+   </g>
+   <g id="annotation__era-ce">
+    <text style="font-size: 8.64px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: start; fill: #5b5b5b" x="129.033007" y="87.769575" transform="rotate(-0 129.033007 87.769575)">CE →</text>
+   </g>
+   <g id="label__World-start-1">
+    <text style="font-weight: 700; font-size: 10.8px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: start; fill: #c44e52" x="269.804549" y="337.031752" transform="rotate(-0 269.804549 337.031752)">Global rate in 1950:</text>
+   </g>
+   <g id="label__World-start-2">
+    <text style="font-weight: 700; font-size: 10.8px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: start; fill: #c44e52" x="269.804549" y="351.071752" transform="rotate(-0 269.804549 351.071752)">26%</text>
+   </g>
+   <g id="label__World-end-1">
+    <text style="font-weight: 700; font-size: 10.8px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: start; fill: #c44e52" x="275.037356" y="469.761104" transform="rotate(-0 275.037356 469.761104)">Global rate in 2024:</text>
+   </g>
+   <g id="label__World-end-2">
+    <text style="font-weight: 700; font-size: 10.8px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: start; fill: #c44e52" x="275.037356" y="483.801104" transform="rotate(-0 275.037356 483.801104)">4.3%</text>
+   </g>
+   <g id="annotation__highest-country-1">
+    <text style="font-size: 10.8px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: start; fill: #5b5b5b" x="275.037356" y="413.127975" transform="rotate(-0 275.037356 413.127975)">Niger has the highest</text>
+   </g>
+   <g id="annotation__highest-country-2">
+    <text style="font-size: 10.8px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: start; fill: #5b5b5b" x="275.037356" y="427.167975" transform="rotate(-0 275.037356 427.167975)">rate: 14%</text>
+   </g>
+   <g id="annotation__lowest-country">
+    <text style="font-size: 10.8px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: end; fill: #5b5b5b" x="263.517356" y="490.06125" transform="rotate(-0 263.517356 490.06125)">Lowest: Slovenia, Estonia, Finland, and others, 0.3%</text>
+   </g>
+   <g id="label__mallorca-spain-400-200-bce-1">
+    <text style="font-size: 9.36px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: start; fill: #5b5b5b" x="114.890284" y="252.383464" transform="rotate(-0 114.890284 252.383464)">Mallorca (Spain): 45%</text>
+   </g>
+   <g id="label__nasca-peru-400-bce-550-ce-1">
+    <text style="font-size: 9.36px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: end; fill: #5b5b5b" x="94.987562" y="194.726893" transform="rotate(-0 94.987562 194.726893)">Nasca (Peru): 48%</text>
+   </g>
+   <g id="label__japan-1300-1400-1">
+    <text style="font-size: 9.36px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: end; fill: #5b5b5b" x="215.200702" y="197.797179" transform="rotate(-0 215.200702 197.797179)">Japan: 48%</text>
+   </g>
+   <g id="label__teotihuacan-mexico-300-550-ce-1">
+    <text style="font-size: 9.36px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: start; fill: #5b5b5b" x="167.925493" y="143.728769" transform="rotate(-0 167.925493 143.728769)">Teotihuacan (Mexico): 49%</text>
+   </g>
+   <g id="label__teotihuacan-mexico-300-550-ce-2">
+    <text style="font-size: 8.64px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: start; fill: #707070" x="282.62297" y="143.728769" transform="rotate(-0 282.62297 143.728769)">300–550 CE</text>
+   </g>
+   <g id="label__rome-200-bce-200-ce-1">
+    <text style="font-size: 9.36px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: end; fill: #5b5b5b" x="109.130284" y="179.658321" transform="rotate(-0 109.130284 179.658321)">Rome: 50%</text>
+   </g>
+   <g id="label__wari-peru-600-1100-1">
+    <text style="font-size: 9.36px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: start; fill: #5b5b5b" x="206.817979" y="158.50575" transform="rotate(-0 206.817979 158.50575)">Wari (Peru): 53%</text>
+   </g>
+   <g id="label__roman-egypt-12-259-ce-1">
+    <text style="font-size: 9.36px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: end; fill: #5b5b5b" x="124.12157" y="158.760321" transform="rotate(-0 124.12157 158.760321)">Roman Egypt: 57%</text>
+   </g>
+   <g id="label__teotihuacan-mexico-550-700-ce-1">
+    <text style="font-size: 9.36px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: start; fill: #5b5b5b" x="178.532535" y="129.225912" transform="rotate(-0 178.532535 129.225912)">Teotihuacan (Mexico): 62%</text>
+   </g>
+   <g id="label__teotihuacan-mexico-550-700-ce-2">
+    <text style="font-size: 8.64px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: start; fill: #707070" x="293.230011" y="129.225912" transform="rotate(-0 293.230011 129.225912)">550–700 CE</text>
+   </g>
+   <g id="annotation__group-1">
+    <text style="font-size: 9.36px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: start; fill: #5b5b5b" x="270.588868" y="210.526176" transform="rotate(-0 270.588868 210.526176)">13 societies, 1600–1900:</text>
+   </g>
+   <g id="annotation__group-2">
+    <text style="font-size: 9.36px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: start; fill: #5b5b5b" x="270.588868" y="222.694176" transform="rotate(-0 270.588868 222.694176)">40% to 55%</text>
+   </g>
+   <g id="annotation__hunter-gatherer-mean-1">
+    <text style="font-weight: 700; font-size: 9.36px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: middle; fill: #c44e52" x="55.439395" y="222.70764" transform="rotate(-0 55.439395 222.70764)">Average across</text>
+   </g>
+   <g id="annotation__hunter-gatherer-mean-2">
+    <text style="font-weight: 700; font-size: 9.36px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: middle; fill: #c44e52" x="55.439395" y="234.87564" transform="rotate(-0 55.439395 234.87564)">17 hunter-gatherer</text>
+   </g>
+   <g id="annotation__hunter-gatherer-mean-3">
+    <text style="font-weight: 700; font-size: 9.36px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: middle; fill: #c44e52" x="55.439395" y="247.04364" transform="rotate(-0 55.439395 247.04364)">societies: 49%</text>
+   </g>
+   <g id="annotation__historical-mean-1">
+    <text style="font-weight: 700; font-size: 9.36px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: middle; fill: #c44e52" x="181.839976" y="226.925557" transform="rotate(-0 181.839976 226.925557)">Average across these</text>
+   </g>
+   <g id="annotation__historical-mean-2">
+    <text style="font-weight: 700; font-size: 9.36px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: middle; fill: #c44e52" x="181.839976" y="239.093557" transform="rotate(-0 181.839976 239.093557)">21 historical societies: 48%</text>
+   </g>
+  </g>
+  <g id="title">
+   <text style="font-size: 18px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; fill: #111111" transform="translate(11.52 21.524063)">The long-run history</text>
+   <text style="font-size: 18px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; fill: #111111" transform="translate(11.52 41.036625)">of child mortality</text>
+  </g>
+  <g id="subtitle">
+   <text style="font-size: 11.52px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: start; fill: #555555" x="11.52" y="61.6662" transform="rotate(-0 11.52 61.6662)">Share of children who died before the end of puberty, at around age 15.</text>
+  </g>
+  <g id="data-source">
+   <text style="font-size: 10.08px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; fill: #888888" transform="translate(11.52 549.497925)">Data source: Human Mortality Database (2025); Knodel (1970); UN IGME (2018;</text>
+   <text style="font-size: 10.08px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; fill: #888888" transform="translate(11.52 560.529787)">2026); UN WPP (2024); Volk and Atkinson (2013)</text>
+  </g>
+  <g id="license">
+   <text style="font-size: 10.08px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: start; fill: #888888" x="11.52" y="576.857925" transform="rotate(-0 11.52 576.857925)">Licensed under CC-BY by Max Roser and Pablo Arriagada</text>
+  </g>
+ </g>
+</svg>

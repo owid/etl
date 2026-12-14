@@ -42,10 +42,19 @@ Design choices carried over from the published chart, deliberately rather than b
 - **Four annotations are bold** (`BOLD_LABELS`): the two averages and the global rate in 1950 and in
   the latest year, the figures the chart's story runs on. The rest stay regular so those read first.
 
-Mobile version: picked, as the pair. It is built once the desktop frame is settled, as a second
-layout of this step on the tall mobile template (540x824), not by shrinking this one: 21 direct
-labels do not fit a 508px plot as they stand, so each label loses its period or the 1600-1900 cluster
-changes layout there.
+**Mobile**: a second frame from the same code, `child_mortality_long_run_mobile`, on the tall mobile
+template (540x824), drawn rather than shrunk from the desktop one. Its layout (`MOBILE`) differs only
+where the narrower frame forces it:
+
+- **The 1600-1900 cluster shares one label.** At 508px its 13 dots sit inside about 30px, and two of
+  them had no clear slot at all, so they keep their dots and period bars under a bracket labelled
+  "13 societies, 1600–1900: 40% to 55%", and the eight earlier societies keep their own labels.
+- **No Note**, as the mobile template has no Note row: the step between the two global sources is
+  under 2px at this size, and the source row names both.
+- **The BCE/CE labels sit at the top of the plot**, since the one-line lowest-rate label ("Lowest:
+  Slovenia, Estonia, Finland, and others, 0.3%") takes the space above the axis.
+- **One year tick between the ends** (1000), since 15px labels at 500 and 1500 run into their
+  neighbours; and the label search runs looser distances and a dearer crossing (see `MOBILE`).
 
 Colors, fonts and the logo are deliberately not set here; those are applied in Figma. What this step
 fixes is the data, the structure, the proportions and the axis conventions.
@@ -111,10 +120,11 @@ search simply returns a worse answer:
 
 With both fixed, the cost search in place, the period bars drawn and only the four repeated societies
 carrying their period, all 21 place at a median 1.0 percentage points from their marks and a worst
-case of 5.4, with 8 leaders and 1 crossing. A label sits at either end of its bar, or beside the dot
+case of 5.3, with 8 leaders and 1 crossing; on mobile the eight labelled societies place at a median
+3.5 and a worst case of 10.1, with 6 leaders and no crossing. A label sits at either end of its bar, or beside the dot
 just above or below the bar. Three rules keep a label from being read as a neighbour's: a leader
 always points at the dot, never at a bar end, since bars meet and overlap in the 1600-1900 cluster
-(France 1600-1700 and Imperial China are both 45%); a leader keeps LEADER_DOT_CLEARANCE_PX clear of
+(France 1600-1700 and Imperial China are both 45%); a leader keeps the layout's leader clearance clear of
 every other society's dot, except one already that close to its own (China and Italy share a point); and
 a label may not start beside another society's dot or bar end, nor sit on one row with another label
 without a clear gap. The step logs the numbers on each run. Stacking the period onto a second line
@@ -232,10 +242,6 @@ paths = PathFinder(__file__)
 # being restated here. Called at import, because svg.hashsalt is read when a figure is built.
 apply_svg_rcparams()
 
-# Which static-chart template this is laid out against. `export_frame` validates the figure against
-# it on the way out, so a figsize typo cannot ship.
-TEMPLATE = "vertical"
-
 TITLE = "The long-run history of child mortality"
 
 # One line, so the header has the template's shape under a one-line title. Volk and Atkinson define the
@@ -286,8 +292,18 @@ HUNTER_GATHERER_RULE_HALF_WIDTH = 110
 # so 0 on this scale is the boundary between them rather than a year to label. The published chart
 # labelled it "0".
 YEAR_TICKS = [500, 1000, 1500]
+# At 540 wide, 15px tick labels at 500 and 1500 run into their neighbours, so mobile keeps one.
+MOBILE_YEAR_TICKS = [1000]
 
-LAYOUT = {
+# The two frames, desktop and mobile, drawn by the same code: each layout carries everything that
+# differs between them. `run()` activates one at a time (see `_activate`), and every helper reads the
+# active one through LAYOUT, so the drawing code never branches on which frame it is in except where a
+# layout key says so.
+DESKTOP = {
+    "name": "desktop",
+    # Which static-chart template this is laid out against. `export_frame` validates the figure against
+    # it on the way out, so a figsize typo cannot ship.
+    "template": "vertical",
     # "Static Chart Template_Vertical", node 5332:93, re-read from the file on 2026-08-18 and matching
     # TEMPLATES.md exactly. Everything is in template pixels, y measured from the top edge as Figma
     # reports it.
@@ -297,7 +313,7 @@ LAYOUT = {
     # What is fixed is the rhythm - see `derive_header` - and these are its inputs.
     # From etl.viz.static rather than repeated here, so the frame this is laid out against and the one
     # `export_frame` validates against cannot drift apart.
-    "size": (TEMPLATES[TEMPLATE].width_px, TEMPLATES[TEMPLATE].height_px),
+    "size": (TEMPLATES["vertical"].width_px, TEMPLATES["vertical"].height_px),
     "margin": 16,
     # The header block's own top edge. It carries no inner padding, so the title's ink starts here.
     # Re-measured after the design team re-spaced the templates (TEMPLATES.md, 2026-11-11): the header
@@ -317,6 +333,9 @@ LAYOUT = {
     # its box to end 24px left of the logo (x=771): 731px rather than the 818px content width. The
     # subtitle is wrapped there, or it can come out a line shorter here than in the frame.
     "logo_x": 771.0,
+    # The width the template gives its title node, narrower than the 818px content box: that is what
+    # keeps the title clear of the logo beside it, so the title is wrapped and measured against it.
+    "title_node_width_px": 737.84,
     "subtitle_logo_clearance_px": 24.0,
     # The Note's ink bottom. The footer's rows are pinned to the frame's bottom margin, so the source
     # and tagline rows do not move when the Note reflows - only the Note's own top edge does, upwards,
@@ -345,7 +364,73 @@ LAYOUT = {
     "label_period_font_px": 12,
     # Reserved below the plot for the tick marks, the tick labels and the bold axis label.
     "x_label_space": 46,
+    # The footer: the Note row, then the source row, then the tagline and license sharing one row.
+    "footer": "shared-row",
+    "note": True,
+    "year_ticks": YEAR_TICKS,
+    # Every society carries its own label.
+    "group_from_year": None,
+    # The BCE/CE labels sit right above the axis.
+    "era_labels_at": "bottom",
+    # How many of the countries tied at the lowest rate the label names, and on how many lines.
+    "lowest_named": 4,
+    "lowest_one_line": False,
+    # The label search's distances, in template px, and what a crossing costs: how close a leader may
+    # pass another society's dot, and how close a label's start may come to another society's dot or
+    # bar end before a reader could take it for that society's label.
+    "leader_dot_clearance_px": 10,
+    "misread_distance_px": 16,
+    # A crossing - a leader through another label, or two leaders across each other - is what makes a
+    # dense cluster read as a tangle, so one costs more than a leader does.
+    "crossing_cost": 12.0,
 }
+
+MOBILE = {
+    **DESKTOP,
+    # "Static Chart Template_Mobile (example 2)", node 24590:32, 540x824: the tall mobile, since the
+    # chart is a tall one on desktop too (TEMPLATES.md). Same header rhythm as desktop.
+    "name": "mobile",
+    "template": "mobile",
+    "size": (TEMPLATES["mobile"].width_px, TEMPLATES["mobile"].height_px),
+    "logo_x": 460.0,
+    "title_node_width_px": 428.0,
+    # Grapher's own download size for tick labels on a 540-wide frame is 15px, and the labels beside the
+    # global series share it.
+    "body_fontsize": 15 * 0.72,
+    "year_ticks": MOBILE_YEAR_TICKS,
+    # The mobile footer has no Note row and no tagline: the source and the license stack, each on its
+    # own full-width row at 14px, pinned to the frame's bottom margin. Rows are 21px apart for one line
+    # each, which is a 17px line and a 4px gap.
+    "footer": "stacked",
+    "source_font_px": 14,
+    "license_y": 791.0,
+    "footer_line_px": 17.0,
+    "footer_gap_px": 4.0,
+    # The Note says where the global series changes source, and the step between the two at 1990 is
+    # under 2px at this size, so it has nothing left to explain here. The source row still names both.
+    "note": False,
+    # At 508px the 1600-1900 cluster is about 30px wide, with 13 dots in it: too dense for one label
+    # each, so they share one, with a bracket, and every earlier society keeps its own.
+    "group_from_year": 1600,
+    # Under the global series is where the one-line lowest-rate label has to go, so the BCE/CE labels
+    # move to the top of the plot, which is empty at the turn of the era.
+    "era_labels_at": "top",
+    # One line: two would reach up to the global series above the mark. Three names fit on it.
+    "lowest_named": 3,
+    "lowest_one_line": True,
+    # The eight labelled societies sit within 15 percentage points of each other, four of them on or
+    # next to the average rule: looser distances let their labels stay above and beside their dots, and
+    # a dearer crossing keeps every leader out of every other label, at the price of one long leader
+    # (Teotihuacan 300-550 CE, which takes the free space above Teotihuacan 550-700 CE).
+    "leader_dot_clearance_px": 8,
+    "misread_distance_px": 10,
+    "crossing_cost": 60.0,
+}
+
+LAYOUTS = (DESKTOP, MOBILE)
+
+# The active layout. Set by `_activate`, read by every helper.
+LAYOUT = DESKTOP
 
 # Inset at each end of the band between the subtitle's ink and the footer's. The design team asks for
 # 12-16 px; 14 is the middle. Both edges are ink, not frame - insetting from the footer frame's own y
@@ -365,10 +450,6 @@ SUBTITLE_MIN_LAST_LINE = 0.4
 # inch. Used to convert the template's geometry for text measurement, which matplotlib does in points.
 POINTS_PER_PIXEL = 0.72
 
-# The width the template gives its own title node, which is narrower than the 818px content box. That
-# is what keeps the title clear of the logo beside it, so a candidate title is measured against this
-# rather than against the content width.
-TITLE_NODE_WIDTH_PX = 737.84
 
 # How far a label sits from the mark it names, in template pixels, and the clearance kept between two
 # labels. Small, because adjacency is what removes the need for a leader line.
@@ -404,20 +485,22 @@ PERIOD_BAR_OPACITY = 0.3
 # secondary. #707070 is as light as the gray goes and still clears 4.5:1 on the template's cream.
 PERIOD_COLOR = "#707070"
 
-# How close a leader may pass another society's dot, in template px.
-LEADER_DOT_CLEARANCE_PX = 10
-
 # How far from its dot's centre a leader starts, in template px: the dot's radius (1.8px) plus a clear
 # gap, so the leader never touches the dot it points at, at any angle.
 LEADER_START_PX = 5
 
-# How close, in template px, a label's start may come to another society's dot or bar end before a
-# reader could take it for that society's label, and the least gap between two labels on one row.
-MISREAD_DISTANCE_PX = 16
+# How much wider the template's title face sets this title than the face the step measures in: 441px
+# in the frame against 410px here. The step wraps against the title node's width divided by this, so it
+# breaks the title where the frame will.
+TITLE_FACE_WIDTH_RATIO = 1.08
+
+# The least gap between two labels on one row, in template px.
 LABEL_ROW_GAP_PX = 16
 
-# How many of the countries tied at the lowest rate the label names.
-LOWEST_NAMED = 4
+# The group label for the societies at and after LAYOUT["group_from_year"]: a bracket this far right of
+# their last mark or bar, with ticks this long pointing back at them, in template px.
+GROUP_BRACKET_GAP_PX = 6
+GROUP_TICK_PX = 4
 
 # The four annotations that carry the chart's story, set in bold: the two averages and the global rate
 # at both ends of its series. Everything else stays regular, so the bold ones read first.
@@ -461,9 +544,6 @@ LEADER_COST = 3.0
 SIDE_COST = 0.2
 # The drift, in percentage points, at which a label's distance from its mark costs twice its length.
 DRIFT_SCALE = 4.0
-# And for each crossing: a leader through another label, or two leaders across each other. Crossings
-# are what make a dense cluster read as a tangle, so one costs more than a leader does.
-CROSSING_COST = 12.0
 
 # How many times the search re-places every label against the others before settling.
 REPAIR_PASSES = 6
@@ -496,12 +576,25 @@ def run() -> None:
     )
     paths.log.info(f"Source citation: {citation}")
 
-    fig = create_visualization(tb_historical, tb_hunter_gatherer, tb_global, tb_extremes, tb_summary, citation)
+    # The desktop frame and its mobile pair, from the same data and the same drawing code.
+    for layout in LAYOUTS:
+        _activate(layout)
+        fig = create_visualization(tb_historical, tb_hunter_gatherer, tb_global, tb_extremes, tb_summary, citation)
+        # export_frame owns the save discipline: the clip sweep, the opaque PNG, the transparent SVG,
+        # and the check that the figure still matches the template it was laid out against.
+        stem = paths.short_name if layout is DESKTOP else f"{paths.short_name}_{layout['name']}"
+        export_frame(paths, fig, stem, template=layout["template"])
+        plt.close(fig)
 
-    # export_frame owns the save discipline: the clip sweep, the opaque PNG, the transparent SVG, and
-    # the check that the figure still matches the template it was laid out against.
-    export_frame(paths, fig, paths.short_name, template=TEMPLATE)
-    plt.close(fig)
+
+def _activate(layout: dict) -> None:
+    """Make `layout` the one every helper reads.
+
+    A module global rather than a parameter, because the layout reaches some forty call sites, most of
+    them several helpers deep; threading it through every signature would bury the drawing code.
+    """
+    global LAYOUT
+    LAYOUT = layout
 
 
 def expand_opaque_source_names(citation: str) -> str:
@@ -524,12 +617,12 @@ def expand_opaque_source_names(citation: str) -> str:
     return citation
 
 
-def build_note(tb_global: Table, tb_summary: Table) -> str:
-    """Compose the Note row: what the pre-modern estimates are, and where the global series joins.
+def build_note(tb_global: Table) -> str:
+    """Compose the Note row: where the global series changes source.
 
-    The disagreement quoted is the one measured *within* the splice year, which garden computes. The
-    step visible on the chart between the last UN WPP year and the first UN IGME year is bigger, because
-    it also contains a real one-year fall.
+    The source row lists both, so the Note says which years each covers. The two disagree by about
+    0.2 percentage points in 1990, the year both estimate (garden's `global_splice_difference`), which
+    is a step too small to see on the chart, so the Note does not quote it.
     """
     spans = {
         str(name): (int(group["year"].min()), int(group["year"].max()))
@@ -538,17 +631,7 @@ def build_note(tb_global: Table, tb_summary: Table) -> str:
     # Named by the years they cover, with no ranges: a range the template wraps at its dash reads badly.
     assert len(spans) == 2, f"Expected the global series to join two sources, found {sorted(spans)}"
     (earlier, (_, earlier_end)), (later, (later_start, _)) = sorted(spans.items(), key=lambda item: item[1])
-    # Counted in garden by first author, because the paper cites some studies in more than one form.
-    n_sources = int(tb_summary["historical_sources"].iloc[0])
-    splice_year = int(tb_summary["global_splice_year"].iloc[0])
-    difference = float(tb_summary["global_splice_difference"].iloc[0])
-
-    return (
-        # The bars show that the periods differ in length, so the Note need not say it.
-        f"Note: Each historical point is a single estimate for one population, from {n_sources} separate sources. "
-        + f"The global series joins {earlier} until {earlier_end} with {later} from {later_start}."
-        + f" For {splice_year}, which both sources estimate, they differ by {difference:.1f} percentage points."
-    )
+    return f"Note: The global series joins {earlier} until {earlier_end} with {later} from {later_start}."
 
 
 def create_visualization(
@@ -586,13 +669,15 @@ def create_visualization(
     # --- header and footer: the template's own slots, at the template's own sizes ---
     assert_header_rhythm()
 
-    title = wrap_to_content_width(TITLE, LAYOUT, _points(LAYOUT["title_font_px"]))
+    # The title wraps at its own node's width, not the content width, and allowing for the template's
+    # wider serif: on mobile that is what takes it to two lines, as the frame does.
+    title = "\n".join(
+        _balanced_wrap(TITLE, LAYOUT["title_node_width_px"] / TITLE_FACE_WIDTH_RATIO, _points(LAYOUT["title_font_px"]))
+    )
     subtitle = wrap_subtitle(SUBTITLE, subtitle_slot_px(_lines(title)), _points(LAYOUT["subtitle_font_px"]))
-    note = wrap_to_content_width(build_note(tb_global, tb_summary), LAYOUT, _points(LAYOUT["note_font_px"]))
     assert_title_clears_logo(title)
 
     subtitle_y, band_top_px = derive_header(_lines(title), _lines(subtitle))
-    note_y = LAYOUT["note_ink_bottom_y"] - _lines(note) * LAYOUT["note_line_px"]
 
     fig.text(
         fx(margin_px),
@@ -614,52 +699,11 @@ def create_visualization(
         color="#555555",
         gid="subtitle",
     )
-    fig.text(
-        fx(margin_px),
-        fy(note_y),
-        note,
-        ha="left",
-        va="top",
-        fontsize=_points(LAYOUT["note_font_px"]),
-        color=MUTED_COLOR,
-        gid="note",
-    )
-    fig.text(
-        fx(margin_px),
-        fy(LAYOUT["source_y"]),
-        f"Data source: {source_citation}",
-        ha="left",
-        va="top",
-        fontsize=_points(LAYOUT["source_font_px"]),
-        color="#888888",
-        gid="data-source",
-    )
-    fig.text(
-        fx(margin_px),
-        fy(LAYOUT["footer_y"]),
-        TAGLINE,
-        ha="left",
-        va="top",
-        fontsize=_points(LAYOUT["tagline_font_px"]),
-        color="#888888",
-        gid="tagline",
-    )
-    license_text = f"Licensed under CC-BY by {AUTHOR}"
-    assert_license_clears_tagline(license_text)
-    fig.text(
-        fx(width_px - margin_px),
-        fy(LAYOUT["footer_y"]),
-        license_text,
-        ha="right",
-        va="top",
-        fontsize=_points(LAYOUT["tagline_font_px"]),
-        color="#888888",
-        gid="license",
-    )
+    footer_top_px = draw_footer(fig, fx, fy, tb_global, source_citation)
 
     # --- plot band: inset at both ends from ink, not from the footer frame's edge ---
     chart_top_px = band_top_px + BAND_INSET
-    chart_bottom_px = note_y - BAND_INSET
+    chart_bottom_px = footer_top_px - BAND_INSET
 
     fig.subplots_adjust(
         left=fx(margin_px),
@@ -700,6 +744,12 @@ def create_visualization(
                 if gid != LOWEST_GID
                 for line in text.split("\n")
             ),
+            # The group label, where the layout groups the late societies, hangs in the same margin. Its
+            # bracket stands left of the last year, so its width alone is a safe bound.
+            *(
+                _measure_px(line, label_fontsize)
+                for line in (group_label(tb_historical).split("\n") if LAYOUT["group_from_year"] else [])
+            ),
         )
         + 2 * LABEL_GAP_PX
     )
@@ -726,8 +776,9 @@ def create_visualization(
     # The value axis carries no labels; every mark is labelled with its own rate instead.
     ax.tick_params(axis="y", length=0, labelleft=False)
     first_year = int(tb_historical["period_start"].min())
-    assert first_year < YEAR_TICKS[0], f"The data now starts in {first_year}, after the first round tick"
-    style_dated_axis(ax, [first_year, *YEAR_TICKS, latest_year])
+    ticks = LAYOUT["year_ticks"]
+    assert first_year < ticks[0], f"The data now starts in {first_year}, after the first round tick"
+    style_dated_axis(ax, [first_year, *ticks, latest_year])
     ax.set_xlabel("Year", fontsize=LAYOUT["body_fontsize"], color=TEXT_COLOR, fontweight="bold", labelpad=8)
     era_box = draw_era_boundary(ax)
 
@@ -784,7 +835,7 @@ def create_visualization(
     # --- the bridge from the historical average down to the first global estimate ---
     bridge = draw_bridge(ax, tb_global, rule_span, historical_mean, accent)
 
-    reserved, own_marks = reserve_drawn_areas(
+    reserved, own_marks, text_boxes = reserve_drawn_areas(
         ax,
         tb_historical,
         tb_global,
@@ -795,7 +846,20 @@ def create_visualization(
         hunter_gatherer_label,
     )
     reserved.append(era_box)
-    placements, unplaced = place_labels(ax, tb_historical, reserved, own_marks, segments=[bridge], bars=bars)
+    text_boxes.append(era_box)
+    # Where the layout groups the late societies, only the earlier ones are labelled one by one; the
+    # group's own label is kept clear of them.
+    grouped = LAYOUT["group_from_year"] is not None
+    if grouped:
+        group = tb_historical[tb_historical["period_mid"] >= LAYOUT["group_from_year"]]
+        reserved.append(group_label_box(ax, group))
+        text_boxes.append(reserved[-1])
+        labelled = tb_historical[tb_historical["period_mid"] < LAYOUT["group_from_year"]]
+    else:
+        labelled = tb_historical
+    placements, unplaced = place_labels(
+        ax, labelled, reserved, own_marks, segments=[bridge], bars=bars, text_boxes=text_boxes
+    )
     assert not unplaced, (
         "No clear slot was found for these labels, so they would sit on top of something: "
         f"{unplaced}. Widen the plot, shrink the label size, or add rungs to LABEL_OFFSET_RUNGS."
@@ -827,6 +891,9 @@ def create_visualization(
             color=[TEXT_COLOR, PERIOD_COLOR],
             gid=f"label__{slug}",
         )
+
+    if grouped:
+        draw_group(ax, group)
 
     # --- the two average labels ---
     draw_text_block(
@@ -869,10 +936,11 @@ def draw_era_boundary(ax) -> tuple[float, float, float, float]:
     is outside both eras, which is why the era is marked by a line and not by shading. Returns the
     labels' box, which no society label may take.
     """
-    y_low, _ = ax.get_ylim()
+    y_low, y_high = ax.get_ylim()
     font_px = LAYOUT["label_period_font_px"]
     gap = _px_to_data_x(ax, LABEL_GAP_PX)
-    y = y_low + _px_to_data_y(ax, LINE_SPACING * font_px / 2 + LABEL_GAP_PX)
+    inset = _px_to_data_y(ax, LINE_SPACING * font_px / 2 + LABEL_GAP_PX)
+    y = y_high - inset if LAYOUT["era_labels_at"] == "top" else y_low + inset
     labels = (("← BCE", -gap, "right", "bce"), ("CE →", gap, "left", "ce"))
     for text, x, ha, era in labels:
         ax.text(
@@ -1214,6 +1282,83 @@ def derive_header(title_lines: int, subtitle_lines: int) -> tuple[float, float]:
     return subtitle_y, subtitle_y + subtitle_lines * LAYOUT["subtitle_line_px"]
 
 
+def draw_footer(fig, fx, fy, tb_global: Table, source_citation: str) -> float:
+    """Draw the footer rows the active template has, and return the y of its top ink edge.
+
+    Desktop: the Note, the source, then the tagline and license sharing one row. Mobile: no Note and no
+    tagline; the source and the license stack, full width, pinned to the frame's bottom margin, so a
+    source that wraps grows the footer upwards.
+    """
+    margin_px = LAYOUT["margin"]
+    width_px = LAYOUT["size"][0]
+    if LAYOUT["footer"] == "stacked":
+        size = _points(LAYOUT["source_font_px"])
+        source = wrap_to_content_width(f"Data source: {source_citation}", LAYOUT, size)
+        source_y = LAYOUT["license_y"] - LAYOUT["footer_gap_px"] - _lines(source) * LAYOUT["footer_line_px"]
+        for y, text, gid in (
+            (source_y, source, "data-source"),
+            (LAYOUT["license_y"], f"Licensed under CC-BY by {AUTHOR}", "license"),
+        ):
+            fig.text(
+                fx(margin_px),
+                fy(y),
+                text,
+                ha="left",
+                va="top",
+                fontsize=size,
+                color="#888888",
+                linespacing=LAYOUT["footer_line_px"] / LAYOUT["source_font_px"],
+                gid=gid,
+            )
+        return source_y
+
+    note = wrap_to_content_width(build_note(tb_global), LAYOUT, _points(LAYOUT["note_font_px"]))
+    note_y = LAYOUT["note_ink_bottom_y"] - _lines(note) * LAYOUT["note_line_px"]
+    fig.text(
+        fx(margin_px),
+        fy(note_y),
+        note,
+        ha="left",
+        va="top",
+        fontsize=_points(LAYOUT["note_font_px"]),
+        color=MUTED_COLOR,
+        gid="note",
+    )
+    fig.text(
+        fx(margin_px),
+        fy(LAYOUT["source_y"]),
+        f"Data source: {source_citation}",
+        ha="left",
+        va="top",
+        fontsize=_points(LAYOUT["source_font_px"]),
+        color="#888888",
+        gid="data-source",
+    )
+    fig.text(
+        fx(margin_px),
+        fy(LAYOUT["footer_y"]),
+        TAGLINE,
+        ha="left",
+        va="top",
+        fontsize=_points(LAYOUT["tagline_font_px"]),
+        color="#888888",
+        gid="tagline",
+    )
+    license_text = f"Licensed under CC-BY by {AUTHOR}"
+    assert_license_clears_tagline(license_text)
+    fig.text(
+        fx(width_px - margin_px),
+        fy(LAYOUT["footer_y"]),
+        license_text,
+        ha="right",
+        va="top",
+        fontsize=_points(LAYOUT["tagline_font_px"]),
+        color="#888888",
+        gid="license",
+    )
+    return note_y
+
+
 def assert_header_rhythm() -> None:
     """Check the rhythm still reproduces the positions measured off the live template.
 
@@ -1237,8 +1382,8 @@ def assert_title_clears_logo(title: str) -> None:
     logo in the frame.
     """
     widest = max(_measure_px(line, _points(LAYOUT["title_font_px"])) for line in title.split("\n"))
-    assert widest <= TITLE_NODE_WIDTH_PX, (
-        f"The title's widest line measures {widest:.0f}px against the {TITLE_NODE_WIDTH_PX}px the template gives its "
+    assert widest <= LAYOUT["title_node_width_px"], (
+        f"The title's widest line measures {widest:.0f}px against the {LAYOUT['title_node_width_px']}px the template gives its "
         f"title node, so it would run under the logo. Shorten it or let it wrap: {title!r}"
     )
 
@@ -1293,6 +1438,10 @@ def assert_modern_labels_fit(ax, tb_global: Table, tb_extremes: Table, tb_summar
     top = centre + _px_to_data_y(ax, _lines(text) * LINE_SPACING * fontsize / POINTS_PER_PIXEL) / 2
     widest = max(_measure_px(line, fontsize) for line in text.split("\n"))
     left_edge = last_year - gap - _px_to_data_x(ax, widest)
+    assert left_edge >= ax.get_xlim()[0], (
+        f"The lowest-rate label runs {_data_x_to_px(ax, ax.get_xlim()[0] - left_edge):.0f}px past the plot's left "
+        "edge. Name fewer countries."
+    )
     series_floor = float(tb_global.loc[tb_global["year"] >= left_edge, "share_dying_before_15"].min())
     headroom_px = (series_floor - top) / _px_to_data_y(ax, 1.0)
     assert headroom_px >= LOWEST_LABEL_CLEARANCE_PX, (
@@ -1374,6 +1523,64 @@ def build_hunter_gatherer_label(tb_summary: Table) -> str:
     # Three short lines rather than two long ones: the label is centred under its marker, so its width
     # is axis the plot has to give up on the left.
     return f"Average across\n{societies} hunter-gatherer\nsocieties: {_round_half_up(mean)}%"
+
+
+def group_label(tb_historical: Table) -> str:
+    """The shared label for the societies the layout groups: how many, their years, their range."""
+    group = tb_historical[tb_historical["period_mid"] >= LAYOUT["group_from_year"]]
+    low = _round_half_up(float(group["share_dying_before_15"].min()))
+    high = _round_half_up(float(group["share_dying_before_15"].max()))
+    first, last = int(group["period_start"].min()), int(group["period_end"].max())
+    return f"{len(group)} societies, {first}–{last}:\n{low}% to {high}%"
+
+
+def _group_geometry(ax, group: Table) -> tuple[float, float, float, list[tuple[str, float]]]:
+    """Where the group's bracket stands (x), the rates it spans, and its label's lines."""
+    x_right = max(float(group["period_end"].max()), float(group["period_mid"].max()))
+    bracket_x = x_right + _px_to_data_x(ax, GROUP_BRACKET_GAP_PX)
+    rates = group["share_dying_before_15"].astype(float)
+    lines = uniform_lines(group_label(group), _points(LAYOUT["label_font_px"]))
+    return bracket_x, float(rates.min()), float(rates.max()), lines
+
+
+def group_label_box(ax, group: Table) -> tuple[float, float, float, float]:
+    """The box the group's bracket and label take, which no society label may land on."""
+    bracket_x, low, high, lines = _group_geometry(ax, group)
+    height = sum(_px_to_data_y(ax, LINE_SPACING * size / POINTS_PER_PIXEL) for _, size in lines)
+    centre = (low + high) / 2
+    right = bracket_x + _px_to_data_x(ax, LABEL_GAP_PX * 2 + block_width_px(lines))
+    return (bracket_x, min(low, centre - height / 2), right, max(high, centre + height / 2))
+
+
+def draw_group(ax, group: Table) -> None:
+    """Bracket the grouped societies' rates and label them once, right of their marks.
+
+    Their dots and period bars stay; only their labels are pooled. The bracket spans the lowest to the
+    highest rate in the group, with short ticks pointing back at it, in the gridlines' gray so it reads
+    as furniture rather than data.
+    """
+    bracket_x, low, high, lines = _group_geometry(ax, group)
+    tick = _px_to_data_x(ax, GROUP_TICK_PX)
+    ax.plot(
+        [bracket_x - tick, bracket_x, bracket_x, bracket_x - tick],
+        [low, low, high, high],
+        color=AXIS_LINE_COLOR,
+        linewidth=0.75,
+        solid_capstyle="butt",
+        solid_joinstyle="miter",
+        zorder=3,
+        gid="annotation__brace-group",
+    )
+    draw_text_block(
+        ax,
+        bracket_x + _px_to_data_x(ax, LABEL_GAP_PX * 2),
+        (low + high) / 2,
+        lines,
+        ha="left",
+        va="center",
+        color=TEXT_COLOR,
+        gid="annotation__group",
+    )
 
 
 def society_label(
@@ -1510,6 +1717,7 @@ def place_labels(
     own_marks: dict,
     segments: list | None = None,
     bars: dict | None = None,
+    text_boxes: list | None = None,
 ):
     """Find a slot for every society's label, as close to its mark as the others allow, or report the ones with nowhere to go.
 
@@ -1588,6 +1796,9 @@ def place_labels(
                     continue
                 if any(_overlaps(box, other) for other in reserved if other is not own_marks.get((mid, rate))):
                     continue
+                # Nor on its own bar: text over its own period reads as struck through.
+                if bar is not None and _segment_hits_box(bar, box):
+                    continue
                 needs_leader = abs(offset) > LEADER_THRESHOLD
                 anchor_x = left if alignment == "left" else left + width
                 # A leader points at the dot, never at a bar end: bars of different societies meet and
@@ -1597,10 +1808,13 @@ def place_labels(
                 # few pixels beside one is as misleading as crossing it.
                 # A dot that already sits within that distance of this one (China and Italy share a
                 # point; Sweden 1751-80 is 6px from them) cannot be kept clear of, so it is not asked.
+                # Nor through another annotation's text: a line struck through a label reads as a defect.
+                if leader is not None and any(_segment_hits_box(leader, other) for other in text_boxes or []):
+                    continue
                 if leader is not None and any(
-                    _segment_hits_box(leader, _box_around(ax, mark, LEADER_DOT_CLEARANCE_PX))
+                    _segment_hits_box(leader, _box_around(ax, mark, LAYOUT["leader_dot_clearance_px"]))
                     for mark in own_marks
-                    if _px_distance(ax, mark, (mid, rate)) > 2 * LEADER_DOT_CLEARANCE_PX
+                    if _px_distance(ax, mark, (mid, rate)) > 2 * LAYOUT["leader_dot_clearance_px"]
                 ):
                     continue
                 # Distance grows the cost faster than linearly, so one long hop never buys several short ones.
@@ -1610,16 +1824,14 @@ def place_labels(
                 cost += FADED_CROSSING_COST * sum(_segment_hits_box(segment, box) for segment in segments or [])
                 # A label whose start sits beside another society's dot or bar end reads as that society's.
                 start_point = (anchor_x, y)
-                if min(_px_distance(ax, start_point, other) for other in other_points) < MISREAD_DISTANCE_PX:
-                    cost += CROSSING_COST
+                if min(_px_distance(ax, start_point, other) for other in other_points) < LAYOUT["misread_distance_px"]:
+                    cost += LAYOUT["crossing_cost"]
                 # Another society's period bar is drawn faint, so it may run behind a label, at a price.
                 cost += FADED_CROSSING_COST * sum(_segment_hits_box(other, box) for other in other_bars)
-                if bar is not None and _segment_hits_box(bar, box):
-                    cost += FADED_CROSSING_COST
                 if leader is not None:
                     # A leader through the averages, another society's mark or the global series is a crossing too.
                     own = own_marks.get((mid, rate))
-                    cost += LEADER_COST + CROSSING_COST * (
+                    cost += LEADER_COST + LAYOUT["crossing_cost"] * (
                         sum(_segment_hits_box(leader, other) for other in reserved if other is not own)
                         + sum(_segments_cross(leader, segment) for segment in segments or [])
                         + sum(_segments_cross(leader, other) for other in other_bars)
@@ -1638,11 +1850,11 @@ def place_labels(
             same_row = box[1] < other[1][3] and other[1][1] < box[3]
             if same_row and min(abs(box[0] - other[1][2]), abs(other[1][0] - box[2])) < row_gap:
                 return math.inf
-            crossings = (other[5] is not None and _segment_hits_box(other[5], box)) + (
-                leader is not None
-                and (_segment_hits_box(leader, other[1]) + bool(other[5] and _segments_cross(leader, other[5])))
+            through_label = (other[5] is not None and _segment_hits_box(other[5], box)) + (
+                leader is not None and _segment_hits_box(leader, other[1])
             )
-            cost += CROSSING_COST * crossings
+            crossings = through_label + bool(leader is not None and other[5] and _segments_cross(leader, other[5]))
+            cost += LAYOUT["crossing_cost"] * crossings
         return cost
 
     def cheapest(index: int, others: list) -> tuple[float, tuple] | None:
@@ -1756,7 +1968,7 @@ def reserve_drawn_areas(
     hunter_gatherer_x: float,
     hunter_gatherer_mean: float,
     hunter_gatherer_label: list[tuple[str, float]],
-) -> list[tuple[float, float, float, float]]:
+) -> tuple[list[tuple[float, float, float, float]], dict, list[tuple[float, float, float, float]]]:
     """Boxes the society labels must not land on: every mark, the two average rules and their labels,
     and the global series with the labels hanging off it.
 
@@ -1789,15 +2001,20 @@ def reserve_drawn_areas(
         for mid, rate in zip(tb_historical["period_mid"], tb_historical["share_dying_before_15"])
     }
     reserved = list(own_marks.values())
+    # The two average labels, which no leader may cross either (see `place_labels`).
+    mean_label_top = historical_mean - AVERAGE_LABEL_DROP
+    text_boxes = [
+        (
+            (rule_span[0] + rule_span[1]) / 2 - mean_half_x,
+            mean_label_top - 2 * height,
+            (rule_span[0] + rule_span[1]) / 2 + mean_half_x,
+            mean_label_top,
+        ),
+    ]
     reserved += [
         # The historical average rule, and the two lines of label under its middle.
         (rule_span[0], historical_mean - height, rule_span[1], historical_mean + height / 2),
-        (
-            (rule_span[0] + rule_span[1]) / 2 - mean_half_x,
-            historical_mean - 3 * height,
-            (rule_span[0] + rule_span[1]) / 2 + mean_half_x,
-            historical_mean,
-        ),
+        text_boxes[0],
         # The hunter-gatherer rule and its label, measured: the label hangs AVERAGE_LABEL_DROP below the
         # rule, centred under the marker, one line per entry.
         (
@@ -1833,7 +2050,8 @@ def reserve_drawn_areas(
             (float(year) - corridor, float(rate) - height / 2, float(year) + corridor, float(rate) + height / 2)
         )
     reserved.append((float(years[0]), 0.0, ax.get_xlim()[1], float(rates[0]) + 2 * body_height))
-    return reserved, own_marks
+    text_boxes.append(reserved[-1])
+    return reserved, own_marks, text_boxes
 
 
 def wrap_to_content_width(text: str, layout: dict, fontsize: float) -> str:
@@ -1889,6 +2107,23 @@ def wrap_subtitle(text: str, slot_px: float, fontsize: float) -> str:
     return "\n".join(lines)
 
 
+def _balanced_wrap(text: str, width_px: float, fontsize: float) -> list[str]:
+    """Wrap to the fewest lines that fit, then narrow until the last line is no widow.
+
+    A two-line title ending on one word ("child / mortality") reads as a mistake; narrowing the wrap
+    moves words down until the last line holds at least SUBTITLE_MIN_LAST_LINE of the width.
+    """
+    lines = _greedy_wrap(text, width_px, fontsize)
+    width = width_px
+    while len(lines) > 1 and _measure_px(lines[-1], fontsize) < SUBTITLE_MIN_LAST_LINE * width_px:
+        width -= 1
+        narrower = _greedy_wrap(text, width, fontsize)
+        if len(narrower) > len(lines):
+            break
+        lines = narrower
+    return lines
+
+
 def _greedy_wrap(text: str, width_px: float, fontsize: float) -> list[str]:
     """Fill each line with as many words as fit the width, measured on the rendered glyphs."""
     lines: list[str] = []
@@ -1909,7 +2144,7 @@ def _lowest_label(lowest: Table) -> str:
     """Name the countries at the lowest rate, as the published chart did.
 
     Several countries round to the same tenth of a percentage point, and how many depends on the year.
-    The label names up to LOWEST_NAMED of them, lowest first, and says "and others" when more share the
+    The label names up to the layout's `lowest_named` of them, lowest first, and says "and others" when more share the
     rate, so it never implies the named ones are the only ones. Two lines, because the block sits under
     the global series, left of its mark, and a third would reach up to the line. The ranking leaves out
     countries under garden's population floor, where microstates such as San Marino and Luxembourg have
@@ -1917,7 +2152,11 @@ def _lowest_label(lowest: Table) -> str:
     """
     countries = lowest.sort_values("share_dying_before_15")["country"].tolist()
     rate = float(lowest["share_dying_before_15"].min())
-    named = countries[:LOWEST_NAMED]
+    named = countries[: LAYOUT["lowest_named"]]
+    if LAYOUT["lowest_one_line"]:
+        others = ", and others" if len(countries) > len(named) else ""
+        # "Lowest", not "Lowest rate": the one word is what lets three names fit on the line.
+        return f"Lowest: {', '.join(named)}{others}, {rate:.1f}%"
     if len(countries) > len(named):
         return f"{', '.join(named)}, and others\nhave the lowest rate: {rate:.1f}%"
     if len(named) > 2:
