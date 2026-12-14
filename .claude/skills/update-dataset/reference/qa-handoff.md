@@ -4,6 +4,8 @@ Done when: checklist items `[qa]`, `[producer-message]`, `[release-check]` are c
 
 ## Final QA hand-off — Anomalist, Chart Diff, Metadata Diff and data-diff
 
+**Run `.venv/bin/python .claude/skills/update-dataset/scripts/update_step.py handoff <short_name>`.** It runs the `--before handoff` check, and writes the four links below, owidbot's data-diff summary and the 5 most-viewed pages to `workbench/<short_name>/handoff.md`.
+
 This is the **last step** of the pre-review work, and it comes **before the announcements** (steps 8, 9 and 9b): wait for the user's sign-off here before drafting either one. The old step files are still on disk at this point (deleting them is the final commit after review sign-off; see "Removing the old version & reordering the DAG"). These pages are for the user's own judgment: hand off the four links so the user can review and click through, together with the 5 most-viewed data pages (see "The 5 most-viewed data pages" below). The Anomalist pass of step 7 has already fact-checked Anomalist's top candidates; the Wizard page is still worth the user's look, because it shows every flagged series on a chart.
 
 - **Anomalist** — flags variables whose new values diverge from the old version beyond statistical thresholds. Catches accidental scale changes, base-year rebases that propagated the wrong way, and silent drops. Its coverage (missing or partial upgrade detectors) is settled in step 7, "Upgrade-detector coverage".
@@ -70,40 +72,7 @@ These pages need a fresh staging build, so they're only meaningful after the PR'
 
 **The 5 most-viewed data pages — a human read, not a check you run.** Most readers meet this dataset through a handful of pages, so those few deserve a person's full attention before the update ships. Find the 5 published charts and MDims using the new indicators with the most views over the past year. Count MDims too: a chart migrated to an MDim is unpublished and redirects there, so its readers now land on the MDim. Run it against the branch's staging DB after the indicator upgrade, so the charts already point at the new version. Escape literal underscores in the path as `\_`, as in step 7. "Published" means the `charts.published` column: `charts.publishedAt` is the first-publish date and stays set after a chart is unpublished. Run:
 
-```bash
-STAGING=<branch> .venv/bin/python - <<'EOF'
-from etl.config import OWIDEnv
-
-df = OWIDEnv.from_staging("<branch>").read_sql(
-    """
-    SELECT slug, kind, views_365d FROM (
-      SELECT DISTINCT cc.slug, 'chart' AS kind, COALESCE(ap.views_365d, 0) AS views_365d
-      FROM charts c
-      JOIN chart_configs cc ON cc.id = c.configId
-      JOIN chart_dimensions cd ON cd.chartId = c.id
-      JOIN variables v ON v.id = cd.variableId
-      LEFT JOIN analytics_pageviews ap
-        ON ap.url = CONCAT('https://ourworldindata.org/grapher/', cc.slug)
-        AND ap.day = (SELECT MAX(day) FROM analytics_pageviews)
-      WHERE v.catalogPath LIKE %(path)s AND c.published
-      UNION
-      SELECT DISTINCT mdp.slug, 'mdim' AS kind, COALESCE(ap.views_365d, 0) AS views_365d
-      FROM multi_dim_data_pages mdp
-      JOIN multi_dim_x_chart_configs mx ON mx.multiDimId = mdp.id
-      JOIN variables v ON v.id = mx.variableId
-      LEFT JOIN analytics_pageviews ap
-        ON ap.url = CONCAT('https://ourworldindata.org/grapher/', mdp.slug)
-        AND ap.day = (SELECT MAX(day) FROM analytics_pageviews)
-      WHERE v.catalogPath LIKE %(path)s AND mdp.published
-    ) pages
-    ORDER BY views_365d DESC
-    LIMIT 5
-    """,
-    params={"path": r"grapher/<namespace>/<new_version>/<short_name>/%"},
-)
-print(df.to_string(index=False))
-EOF
-```
+The `handoff` stage runs this query (`TOP_PAGES` in `scripts/stage_handoff.py`).
 
 Give the user the 5 staging links (`http://<container_name>/grapher/<slug>`), most-viewed first with their yearly views, and ask them to open each page and read it the way a reader would: is this the best version of this page we can produce? Can anything be fixed, improved, rewritten or made clearer, so it introduces our readers to this data as well as it can? Don't pre-review these pages or offer your own verdict on them — the point is a person looking with fresh eyes, and an AI summary next to the links invites a skim. Then **wait** until the user says they've read all 5, make the changes they ask for, and only then close the hand-off. If the dataset has fewer than 5 published pages, hand over the ones it has.
 

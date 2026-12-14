@@ -62,33 +62,10 @@ Contents:
     caveat_snippets: []
     interesting_update_snippets: []
   ```
-- Query the staging DB for **published** charts using the new dataset (filter on `c.publishedAt IS NOT NULL`). Draft/unlisted charts must not be counted in the announcement:
-  ```sql
-  SELECT c.id, cc.slug, cc.config->>'$.title' as title, cc.config->>'$.type' as type, cc.config->>'$.hasMapTab' as hasMapTab
-  FROM charts c
-  JOIN chart_configs cc ON cc.id = c.configId
-  JOIN chart_dimensions cd ON cd.chartId = c.id
-  JOIN variables v ON cd.variableId = v.id
-  WHERE v.catalogPath LIKE '%<namespace>/<new_version>%'
-    AND c.publishedAt IS NOT NULL
-  GROUP BY c.id
-  ```
+- Query the staging DB for **published** charts using the new dataset (filter on `c.published`: `publishedAt` is the first-publish date and stays set after a chart is unpublished). Draft/unlisted charts must not be counted in the announcement:
+  `.venv/bin/python .claude/skills/update-dataset/scripts/update_step.py handoff <short_name> context` counts them (and `--apply` writes the counts, the size qualifier, the coverage and the release facts into `update-context.yml`).
 - **Charts are not the only surface — also count the explorers and MDims that use this data.** Many datasets feed published OWID explorers and multi-dimensional collections, which the grapher-`charts` query above misses entirely. Run the viz steps first (step 7) so these point at the new variables, then query both:
-  ```sql
-  -- Explorers (note isPublished — only published ones count for the announcement)
-  SELECT DISTINCT ev.explorerSlug, e.isPublished
-  FROM explorer_variables ev
-  JOIN variables v ON ev.variableId = v.id
-  JOIN explorers e ON e.slug = ev.explorerSlug
-  WHERE v.catalogPath LIKE '%<namespace>/<new_version>%';
-
-  -- MDims (note published flag — drafts are published=0)
-  SELECT DISTINCT mdp.slug, mdp.published
-  FROM multi_dim_x_chart_configs mx
-  JOIN variables v ON mx.variableId = v.id
-  JOIN multi_dim_data_pages mdp ON mdp.id = mx.multiDimId
-  WHERE v.catalogPath LIKE '%<namespace>/<new_version>%';
-  ```
+  The `handoff ... context` stage runs both queries.
   Chart-based explorers can also attach via `explorer_charts.chartId` (join through `chart_dimensions`) rather than `explorer_variables` — check that table too if the variable-based query comes up empty but the DAG shows an explorer step. Record published explorers/MDims under `charts.explorers` / `charts.mdims` in `update-context.yml`, and fold them into the "How many charts did this update affect?" answer (e.g. "10 published charts, 3 explorers, plus 3 draft MDims"). **Only count published surfaces** (`isPublished=1` / `published=1`) toward the public announcement; note unpublished ones for QA.
 - Map the published **chart** count to `size_qualifier`: 1–9 = `handful`, 10–49 = `moderate`, 50–199 = `large`, 200+ = `massive`.
 - Pick 1–3 `selected_views` using these criteria (in order of preference):

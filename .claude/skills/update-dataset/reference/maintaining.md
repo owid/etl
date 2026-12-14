@@ -14,12 +14,15 @@ Read before editing any file of this skill. Nothing here is needed to run an upd
 - [checklist.md](../checklist.md) holds the checklist items, which `scripts/progress.py` reads. Each item carries an id in brackets; keep an id when you reword its item, so an update resumed on an older `progress.md` still matches.
 - `reference/` holds one file per group of steps, read at that step. New detail goes in the file of its step, not in the spine. Other skills point at steps by their id (`§5c`, `step 7`) and at sections by their title, so keep both when you move text. Those pointers name only the id or title, never a reference file: the table in SKILL.md is the one place that says which file holds a step, so a step can move between files without touching another skill.
 
+- `scripts/` holds the stages (`update_step.py` and its `stage_*.py` modules) and the checklist tracker (`progress.py`). Mechanical procedure belongs there; the reference file keeps the rule, its reason and how to judge what the stage reports, and names the stage that runs it. The stages that only read, or write in the workbench, are in the frontmatter's `allowed-tools`; the ones that write elsewhere (`bump`, `staging`, `pr`) are not, so each of their runs is seen. A stage change comes with its tests in `tests/test_skill_update_dataset_stages.py`, and a lesson moved into code becomes an assertion there.
+- `scripts/resume_hint.py` runs at every session start, resume and compaction (`.claude/settings.json`): it prints one line when the current branch has an open run, and nothing otherwise.
+
 After editing any doc of this skill:
 
 ```bash
 .venv/bin/python .claude/skills/create-static-viz/scripts/verify_docs.py --structure --skill update-dataset
-# and after moving text between files, prove nothing was dropped:
-.venv/bin/python .claude/skills/create-static-viz/scripts/verify_docs.py --against <ref-before-the-move> --skill update-dataset
+# and after moving text between files, prove nothing was dropped (a ledger lists passages a script now runs):
+.venv/bin/python .claude/skills/create-static-viz/scripts/verify_docs.py --against <ref-before-the-move> --skill update-dataset [--accounted <ledger>]
 ```
 
 `--structure` checks the links, that every reference file is reachable from the spine, the spine's size, and that every step or section of this skill another skill points at still exists.

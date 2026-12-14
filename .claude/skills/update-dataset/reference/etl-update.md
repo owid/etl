@@ -7,14 +7,16 @@ Contents:
 - Inputs
 - 0) Initial setup
 - 0b) Pipeline refresher — brief the user before changing anything
-- 1) Run ETL update command (etl-update subagent)
+- 1) Run ETL update command (`bump` stage)
 - 1a-bis) Add yourself to `dataset.owners` in the new garden `.meta.yml`
 - 1b) Check for outdated practices (check-outdated-practices skill)
 - 1c) Catalog `# NOTE:` / `# TODO:` comments in the copied step files (don't resolve yet)
 - 1d) Detect sanity-check logic in the copied step files
-- 2) Create PR and integrate update via subagent (etl-pr)
+- 2) Create PR and work branch (`pr` stage)
 
 ## Inputs
+
+**Run `.venv/bin/python .claude/skills/update-dataset/scripts/update_step.py start <dataset>`** (a `<namespace>/<old_version>/<short_name>`, or a bare short name). It settles what this section and steps 0 and 0b describe: the resolution through the active DAG, the new version, the chain's snapshots and same-date companions, the composed `etl update` command, the workbench and its checklist, `pipeline_overview.md`, the scheduled-issue workflows and open tracking issues. It writes `workbench/<short_name>/run.json`, which every later stage reads.
 
 - `<namespace>/<old_version>/<name>`
 - Get `<new_version>` as today's date by running `date -u +"%Y-%m-%d"`
@@ -36,10 +38,7 @@ Optional trailing args:
 The user may not have seen this dataset in a while, or someone else ran the last update. Before `etl update`, explain what the pipeline looks like now and whether this update is expected to change it.
 
 1. Map the chain mechanically:
-   ```bash
-   .venv/bin/python .claude/skills/update-dataset/scripts/pipeline_overview.py <namespace>/<old_version>/<short_name> \
-       > workbench/<short_name>/pipeline_overview.md
-   ```
+   The `start` stage writes it to `workbench/<short_name>/pipeline_overview.md`.
    It lists every step of the chain (including older-version upstream steps and same-version siblings such as extra snapshots or helper gardens), each step's files, the inputs from outside the chain, the direct consumers (other data steps, `viz://` charts/MDims/explorers, `export://`; readers of a shared sibling such as a common snapshot are listed apart, as they don't consume this dataset), the garden `owners`, the commit that created the garden step (= the last update), and the previous version (archived, or still active mid-update). It also warns when a newer version is already active, which means you have the wrong `old_version`.
 2. Skim the step scripts: the docstrings, `run()`, and the helper names are usually enough. Don't read every line of a 1,000-line garden.
 3. Tell the user briefly:
@@ -53,9 +52,10 @@ The user may not have seen this dataset in a while, or someone else ran the last
 
 Don't pause for approval here. Keep going unless a restructure is already visible, which is an existing stop condition. The verdict is provisional, because the real evidence (column sets, shape, row counts) only appears at steps 3–4. Re-confirm it there. Record the final verdict as `update_summary.pipeline_structure` in `update-context.yml`, and put one line in the PR Summary: `Pipeline structure: unchanged` or `Pipeline structure: changed — <what and why>`.
 
-## 1) Run ETL update command (etl-update subagent)
+## 1) Run ETL update command (`bump` stage)
 
 - Inputs: `<namespace>/<old_version>/<short_name>` plus any required flags
+- **Run `.venv/bin/python .claude/skills/update-dataset/scripts/update_step.py bump <short_name>`** for the dry run of the command `start` composed, and with `--apply` once the user approves the set of steps; it then runs the checks of steps 1, 1a-bis, 1b, 1c and 1d below (the DAG, the owner, the files for the outdated-practices check, and `notes_to_check.md`). The bullets say what each check guards against.
 - **Pick the URI that matches what's actually changing:**
   - If the source data is changing — new source files, modified extractor, anything that affects the snapshot output — run from the **snapshot URI** with `--include-usages`. This bumps the whole chain (snapshot → meadow → garden → grapher) to the new version together:
     ```
@@ -104,17 +104,14 @@ Sanity checks live in two different forms — detect **both**:
 - **Inline comment form** — `# Sanity check` / `# Sanity checks` / `# sanity check` marking an inline assertion block that isn't wrapped in a dedicated function. Very common: `etl/steps/data/garden/emdat/.../natural_disasters.py`, `etl/steps/data/garden/emissions/.../national_contributions.py`. These usually have no log flag — the block simply runs on every step execution and either passes or raises.
 
 Run a combined sweep:
-```bash
-rg -n -i "def sanity_check|sanity_check\(|#\s*sanity check" \
-    snapshots/<namespace>/<new_version>/ \
-    etl/steps/data/{meadow,garden,grapher}/<namespace>/<new_version>/
-```
+The `bump` stage runs this sweep over the new files and writes the section.
 
 Append a "Sanity checks" section to `workbench/<short_name>/notes_to_check.md` listing each hit — for each, record: file path + line number, which form (function vs. inline comment), the name of any log-control flag (function form only), and a one-line description of what's being asserted (read the surrounding 5–10 lines).
 
 Don't act yet — the review happens in step 5b once the garden step has been run on the new data.
 
-## 2) Create PR and integrate update via subagent (etl-pr)
+## 2) Create PR and work branch (`pr` stage)
 
 - Inputs: `<namespace>/<old_version>/<short_name>`
 - Create or reuse draft PR, set up work branch, and incorporate the ETL update outputs
+- `.venv/bin/python .claude/skills/update-dataset/scripts/update_step.py pr <short_name> open` shows the `etl pr` command and `--apply` runs it: the work branch `update-<short_name>` cut to 28 characters (the staging container's limit), `--base-branch` when the current branch isn't master, the update committed as `📊🤖 Update <namespace>/<short_name> to <new_version>`, then an empty "Finish init" commit whose hash marks where the update's own changes start (the PR body links `files/<that hash>..HEAD`, so reviewers see what changed after the generated copy), the push, and the PR number in `run.json`. If `etl pr` fails, read its error; if a branch of that name exists, reuse it.

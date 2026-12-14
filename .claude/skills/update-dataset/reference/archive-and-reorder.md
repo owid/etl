@@ -34,20 +34,8 @@ Workflow when the user agrees:
    Convert the relocated new entries to nested while reordering, so the active and archived blocks match. Verify it parses with `.venv/bin/python -c "from etl.dag_helpers import load_dag; load_dag()"` (a malformed nesting raises).
 
    **When only some snapshots bumped, re-declare the unchanged inputs in the new block**, including another dataset's whole chain (meadow, garden and snapshot) that the old block declared inline. If they were declared only inside the old nested block, deleting it leaves them undeclared, and the parse check above doesn't notice. Check every step reachable from the new version, not only its direct dependencies, so a re-declared chain with a bare leaf (say, the other dataset's meadow) is caught too:
-   ```bash
-   .venv/bin/python -c "
-   from etl.dag_helpers import load_dag
-   dag = load_dag()
-   todo, seen = [s for s in dag if '/<namespace>/<new_version>/' in s], set()
-   while todo:
-       s = todo.pop()
-       if s not in seen:
-           seen.add(s)
-           todo += dag.get(s, ())
-   print(sorted(s for s in seen if s.startswith(('data://', 'data-private://')) and s not in dag))  # must be []
-   "
-   ```
-5. Verify: `rg "<namespace>/<old_version>/<short_name>" dag/ -g "*.yml" | grep -v "^dag/archive"` returns nothing, and `rg "<namespace>/<new_version>/<short_name>" dag/ -g "*.yml"` shows the entries only in the main file (under the section comment), not at the bottom.
+   `.venv/bin/python .claude/skills/update-dataset/scripts/update_step.py archive <short_name>` runs this check (every step reachable from the new version must be declared), with the others of step 5.
+5. Verify with `.venv/bin/python .claude/skills/update-dataset/scripts/update_step.py archive <short_name>`; after `etl archive-dag`, `--scope` lists the archive lines that aren't this dataset's. It checks that `rg "<namespace>/<old_version>/<short_name>" dag/ -g "*.yml" | grep -v "^dag/archive"` returns nothing, and `rg "<namespace>/<new_version>/<short_name>" dag/ -g "*.yml"` shows the entries only in the main file (under the section comment), not at the bottom.
 6. Commit with `🔨🤖 Remove old <name> entries and reorder DAG` (the pre-commit hook runs `make check`).
 
 **Expect a Codex false-positive on the archive edit.** Because this step touches `dag/archive/*.yml`, Codex often flags it ("avoid updating archived DAG entries" — the AGENTS.md rule against editing archived files). This is expected: the entries are `etl archive-dag` output, which is how `CLAUDE.md` says to archive a step. Reply citing that and resolve the thread — don't revert the archive. A second recurring flag on this step: Codex warns that removing the old chain will "leave the published chart on archived variables" / "remap charts before versioning the grapher step". If the indicator upgrade already ran on staging (step 7) and the old-variable scan came back empty, reply with that verification (the remapped configs sync to production on merge) and resolve.

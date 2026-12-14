@@ -6,13 +6,9 @@ Done when: checklist item `[5b]` is closed with evidence (`scripts/progress.py c
 
 Handling depends on the form catalogued in step 1d.
 
-**Function form with a log-control flag** (e.g. `SHOW_SANITY_CHECK_LOGS`, `DEBUG`):
+**Function form with a log-control flag** (e.g. `SHOW_SANITY_CHECK_LOGS`, `DEBUG`): `.venv/bin/python .claude/skills/update-dataset/scripts/update_step.py checks <short_name> sanity` does steps 1, 2 and 4 (it turns the flags back off even when the run fails) and lists the log lines that report findings, for step 3.
 1. Flip the flag to `True` at the top of the garden step file.
 2. Re-run the garden step, capturing output:
-   ```bash
-   .venv/bin/etlr data://garden/<namespace>/<new_version>/<short_name> --force --only \
-       > workbench/<short_name>/sanity_checks.log 2>&1
-   ```
 3. Review the log: scan for `AssertionError`, `error`, `warning`, `dropped`, outliers flagged by country/year, unexpected totals. Surface actionable findings in the PR description under a "Sanity-check findings" collapsed section.
 4. **Revert the flag to its original value** (usually `False`) before committing. Verify with `git diff` that the garden file has no unintended changes.
 

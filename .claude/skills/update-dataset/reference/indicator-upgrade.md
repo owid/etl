@@ -15,36 +15,22 @@ Contents:
   ```bash
   STAGING=<branch> .venv/bin/etlr grapher://grapher/<namespace>/<new_version>/<short_name> --grapher
   ```
-  **Then confirm the variables landed in MySQL** (a `data://grapher/...` step only builds the feather; the `grapher://` step above is the upsert). If the count is 0, re-run it:
-  ```bash
-  # verify
-  STAGING=<branch> .venv/bin/python -c "from etl.config import OWIDEnv; print(OWIDEnv.from_staging('<branch>').read_sql(\"SELECT COUNT(*) n FROM variables WHERE catalogPath LIKE %(p)s\", params={'p':'%<namespace>/<new_version>/<short_name>%'}).n[0])"
-  # if 0, re-run the upsert (the checksum is written only after a complete upsert, so it is not skipped):
-  STAGING=<branch> .venv/bin/etlr grapher://grapher/<namespace>/<new_version>/<short_name> --grapher
-  ```
+  **Then confirm the variables landed in MySQL** (a `data://grapher/...` step only builds the feather; the `grapher://` step above is the upsert): `.venv/bin/python .claude/skills/update-dataset/scripts/update_step.py staging <short_name> upsert` counts them, checks that their metadata is served, and records both dataset ids. If the count is 0, re-run the upsert (the checksum is written only after a complete upsert, so it is not skipped).
 - **Locally, this upload can fail with `AccessDenied` on `PutObject`** (no write access to the staging R2 bucket). Push and let the staging rebuild upload it. The variable count doesn't prove the upload worked (rows are written before it fails): before the indicator upgrade, wait for a green `buildkite/etl-automated-staging-environment/etl-build` on your latest push and check that `<indicators_url>/<new_variable_id>.metadata.json` is served (`OWID_ENV.indicators_url` with `STAGING=<branch>`).
-- Then run the automatic upgrader:
+- **The `staging` stage runs this step's mechanical parts:** `.venv/bin/python .claude/skills/update-dataset/scripts/update_step.py staging <short_name> upsert`, then `map` (add `--apply` to store the mapping and preview), then `upgrade --apply`, then `verify`. The notes below say why each part exists and what to decide when it reports something.
+- `map` pairs every variable by `shortName`, which covers what the automatic upgrader matches and the cases below where it matches nothing; the automatic upgrader stays the alternative:
   ```bash
   STAGING=<branch> .venv/bin/etl indicator-upgrade auto
   ```
 - **`auto` matches on the variable `name`, so editing an indicator title in the same PR defeats it.** It reports "No perfect matches found (no variables with identical names)" and saves nothing, even when `shortName` is unchanged on both sides — a one-character title edit is enough, such as a straight-to-curly apostrophe fix from `/check-metadata-style`. That output looks like a matching problem but is a naming one, so don't read it as "nothing to remap": compare the two datasets' `name` and `shortName` columns to confirm, then use the explicit mapping below.
 - **`auto` can detect nothing for a legitimate version bump** ("No dataset migrations detected. Nothing to do."). Don't conclude there's nothing to remap — fall back to an explicit mapping: pair old/new variable ids by `shortName` across the two dataset ids, store with `WizardDB.add_variable_mapping(...)`, preview with `cli_upgrade_indicators(dry_run=True)`, then apply (mechanics under "Indicator Upgrader CLI for one-shot chart remaps" in Guardrails). Map **all** indicators, not just charted ones — the full mapping is also what gives Anomalist's upgrade detectors complete coverage (see Final QA). The new-version shortNames left **unpaired** by this mapping are exactly the new-indicator list from step 5 — cross-check the two; a mismatch usually means a missed rename.
 - **The mapping only covers `old_version → new_version`; charts stranded on *older* versions stay stranded.** Previous cycles leave charts behind, and the upgrader cannot see them. After the main upgrade, sweep **every** version of the dataset, not just the one you bumped from:
-  ```sql
-  SELECT d.catalogPath, COUNT(DISTINCT c.id) AS charts,
-         COUNT(DISTINCT CASE WHEN c.publishedAt IS NOT NULL THEN c.id END) AS published
-  FROM charts c
-  JOIN chart_dimensions cd ON cd.chartId=c.id JOIN variables v ON cd.variableId=v.id
-  JOIN datasets d ON d.id=v.datasetId
-  WHERE d.catalogPath LIKE '<namespace>/%/<short_name>' GROUP BY 1
-  ```
+  `.venv/bin/python .claude/skills/update-dataset/scripts/update_step.py staging <short_name> verify` runs this sweep over every version (and `map` pairs every older version, not only the one you bumped from).
   Don't filter to published charts — drafts count too: the upgrader remaps them as well, a draft left on ghost variables can be published later with stale data, and its variable references block archiving the old version exactly like a published chart's.
   **Scope the predicate to the namespace, and escape literal underscores in every substituted component — the namespace as well as the short name** (`LIKE 'worldbank\_wdi/%/fertility\_rate'`) — short names recur across namespaces (`fertility_rate` exists under both `demography` and `gapminder`), a suffix-only `LIKE '%<short_name>'` sweeps unrelated datasets into the results, and an unescaped `_` is a single-character wildcard in MySQL `LIKE`, so it can quietly match a similarly named dataset or namespace too; since the follow-on mapping pairs variables by `shortName` alone, either slip would redirect another dataset's charts onto your new variables. Anything on an older version is remappable the same way (one `WizardDB.add_variable_mapping` per old dataset id, paired by `shortName`). This matters beyond tidiness: the flagship chart for the very indicator an update exists to fix can be sitting on a version from months earlier and receive none of the new data. Whatever remains after the sweep is charts whose indicators have no `shortName` twin in the new version — which means **renamed or retired**, not automatically retired: a rename in an earlier cycle breaks the twin too, so first check the unpaired new-version shortNames and the producer's release notes for a successor, and map any true rename by hand (same `WizardDB.add_variable_mapping` mechanics, paired semantically instead of by `shortName`). Only the genuinely retired ones need a replace-or-retire decision and are the reason those old versions can't be archived.
 - **Set `GRAPHER_USER_ID` alongside `STAGING`.** `cli_upgrade_indicators(dry_run=False)` asserts on it (`AssertionError: GRAPHER_USER_ID is not set!`) only *after* computing the whole mapping and listing the affected charts, so a missing value fails late and looks like a mapping bug. The value is the human's own grapher user id — the repo's main `.env` has it; `SELECT id, fullName FROM users` confirms which is theirs (other `.env.*` files may carry a colleague's).
 - After the upgrader finishes, verify it worked by querying staging:
-  ```bash
-  mysql -h "staging-site-<branch>" -u owid --port 3306 -D owid -e "SELECT COUNT(*) FROM chart_dimensions cd JOIN variables v ON cd.variableId = v.id WHERE v.catalogPath LIKE '%<namespace>/<new_version>%'"
-  ```
+  `.venv/bin/python .claude/skills/update-dataset/scripts/update_step.py staging <short_name> verify` reports the charts on the new version.
   If the count is 0, the upgrade did not run — re-run it.
 - **Pull admin edits of ETL-authored single charts into ETL first (mandatory when the dataset has any).** A single chart in `etl/steps/viz/chart/` (one with `chart_config_id`) can carry edits made in the admin, and those win over ETL. A `dimensions` override is the dangerous one: it keeps the chart on the **old** variable ids after its step is repointed, because the admin copy of the array wins whole. Before pushing the chart steps below, run the **`pull-chart` skill**:
   ```bash
@@ -56,24 +42,9 @@ Contents:
   STAGING=<branch> .venv/bin/etlr viz://chart/<ns>/latest/<short> ... --grapher
   ```
   Verify none still reference the old version (the query should return empty):
-  ```bash
-  mysql -h "staging-site-<branch>" -u owid -P 3306 -D owid -e "SELECT DISTINCT mdp.slug FROM multi_dim_x_chart_configs mx JOIN variables v ON mx.variableId=v.id JOIN multi_dim_data_pages mdp ON mdp.id=mx.multiDimId WHERE v.catalogPath LIKE '%<ns>/<old_version>%'"
-  ```
+  `.venv/bin/python .claude/skills/update-dataset/scripts/update_step.py staging <short_name> verify` lists any MDim still reading an older version.
 - **Also verify narrative charts.** Narrative-chart configs can pin a `variableId` in their own patch (not inherited from the parent chart), and that id can date from a version *older* than the one this update started from — left stale by a previous cycle. The auto-upgrader only carries `old_version → new_version` mappings, so it can never remap those, and the `chart_dimensions` count above can't catch them either: narrative-chart variable ids live only inside `chart_configs`. The upgrader **warns** about this case ("was NOT remapped: it pins indicators from a version of the upgraded dataset that the mapping does not cover") — watch its output for that warning. But the upgrader only visits narrative charts whose **parent chart was affected** by the mapping; a stale narrative chart whose parent no longer uses any mapped indicator is never visited and stays silent. So always run this catch-all scan over all narrative-chart configs:
-  ```python
-  # STAGING=<branch> .venv/bin/python — scan narrative chart configs for variables on ANY old version
-  import json
-  from etl.config import OWID_ENV
-  old_vars = set(OWID_ENV.read_sql(
-      "SELECT v.id FROM variables v JOIN datasets d ON d.id = v.datasetId "
-      "WHERE d.catalogPath LIKE %(p)s AND d.catalogPath NOT LIKE %(new)s",
-      params={"p": "%/<short_name>", "new": "%<new_version>%"})["id"])
-  df = OWID_ENV.read_sql("SELECT nc.id, nc.name, nc.parentChartId, JSON_EXTRACT(cc.config, '$.dimensions') AS dims "
-                         "FROM narrative_charts nc JOIN chart_configs cc ON cc.id = nc.chartConfigId")
-  stale = [(r["id"], r["name"], d["variableId"]) for _, r in df.iterrows() if r["dims"]
-           for d in json.loads(r["dims"]) if d.get("variableId") in old_vars]
-  print(stale)  # must be empty
-  ```
+  `.venv/bin/python .claude/skills/update-dataset/scripts/update_step.py staging <short_name> verify` runs this scan over every narrative-chart config (it must report none).
   If any are found, remap them with an explicit mapping via the upgrader's own CLI helpers (load by parent chart id; `cli_upgrade_indicators` won't reach them because it finds charts via `chart_dimensions`):
   ```python
   from sqlalchemy.orm import Session

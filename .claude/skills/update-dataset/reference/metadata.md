@@ -64,6 +64,8 @@ The other quality checks catch *content* issues; this step catches *missing fiel
 - **`Last-Modified` header as `date_published` source.** When the producer's page states no release date (common on fully JS-rendered sites like the IMF Datamapper), the download URL's HTTP `Last-Modified` header is a defensible source — it's the server's own timestamp for the file, not an inference. Corroborate it against a release-named filename (e.g. `…Dec 2025.xlsx` + `Last-Modified: Fri, 12 Dec 2025`) and note the provenance when reporting to the user.
 - **Stale producer description on a JS-rendered page.** If the `.dvc` `meta.origin.description` is producer text that may have changed but the page is an SPA shell (static HTML empty, WebFetch 403s, Wayback archives only the shell), don't burn time probing API endpoints and don't rewrite the producer's text to match the data — the blurb can legitimately lag their own releases. **Ask the user to paste the page text from their browser**, then diff it against the existing `.dvc` text and apply only the substantive changes. Clipboard pastes flatten typography (curly quotes → straight, en-dashes → hyphens) — keep the existing typographic punctuation unless the words themselves changed.
 
+**`.venv/bin/python .claude/skills/update-dataset/scripts/update_step.py preflight <short_name>` runs the mechanical half of this step:** the `.dvc` against its old twin, the mandatory fields below on the built grapher dataset, the links and anchors, numbers in prose carried from the old version, and codespell. It writes `workbench/<short_name>/preflight.md`.
+
 **Mandatory fields per indicator.** For every indicator in the garden `.meta.yml`, confirm these are set (either on `definitions.common` or per-indicator):
 
 | Field | Notes |
@@ -94,14 +96,8 @@ dataset:
 This controls the auto-update cadence. Even when the rest of the `dataset:` block is empty, **never strip `update_period_days`** — leave the block in place with just that field.
 
 **Link verification.** Run a HEAD request on every URL in the new `.dvc` and `.meta.yml` files (all channels — meadow `.meta.yml` files matter when they exist). Anything non-2xx is a *signal*, not a guaranteed break — always double-check before acting:
-```bash
-for url in $(rg --no-filename -No "https?://[^\"' ]+" snapshots/<namespace>/<new_version>/ etl/steps/data/{meadow,garden,grapher}/<namespace>/<new_version>/ \
-    | sed -E 's/[).,;:>]+$//' \
-    | sort -u); do
-    printf "%s  %s\n" "$(curl -sI -L -o /dev/null -w '%{http_code}' --max-time 15 -A 'Mozilla/5.0' "$url")" "$url"
-done
-```
-The `--no-filename` flag prevents `rg` from prepending `path:` to each match (otherwise the for-loop tries to curl `path:url` and every check returns 000). `-A 'Mozilla/5.0'` sometimes coaxes a real response out of Cloudflare-fronted hosts, but it doesn't always work — see the next note.
+`.venv/bin/python .claude/skills/update-dataset/scripts/update_step.py preflight <short_name>` checks every one, in parallel, from the files' non-comment lines (markdown and punctuation stripped from each URL), and runs a Wayback lookup on each failure as evidence.
+The check sends `User-Agent: Mozilla/5.0`, which sometimes coaxes a real response out of Cloudflare-fronted hosts, but it doesn't always work — see the next note.
 
 **`curl` non-2xx ≠ broken.** Cloudflare-fronted sites (notably `ourworldindata.org`) can return **404** to curl on URLs that work fine in a browser, depending on edge-node routing, IP geolocation, and cached state. Before treating a 4xx as a real failure:
 
@@ -109,35 +105,18 @@ The `--no-filename` flag prevents `rg` from prepending `path:` to each match (ot
 2. **If `WebFetch` also fails**, sanity-check the Wayback Machine. `web.archive.org` is itself not fetchable by `WebFetch` — query the availability API with curl instead: `curl -sG "https://archive.org/wayback/available" --data-urlencode "url=<url>"` (the `--data-urlencode` matters: interpolating a raw URL truncates the lookup at the first `&` and can false-clear a broken link). **A capture is historical evidence, not a live-link check** — read the snapshot `timestamp`: a capture from the last few days supports the bot-blocking hypothesis; an older capture proves nothing about today (the producer may have retired the URL since).
 3. **No automated check is decisive — a suspected-broken link always ends at flag-and-ask.** curl, `WebFetch`, and Wayback only accumulate suspicion: a missing Wayback capture is **non-evidence** (plenty of live URLs were simply never archived), and a double curl+WebFetch failure can be bot-blocking (hosts like BLS block both curl *and* WebFetch while serving browsers fine), so never clear a link on Wayback evidence alone. The only decisive test is a real browser — offer to open the URL in the user's Chrome through the Claude in Chrome extension, or ask them to open it — so report the evidence trail (statuses, capture date or absence) and **ask before rewriting any external link in metadata**. Replacing a working link with a "safer" alternative because of a false-positive is worse than leaving the original. Apply the same restraint here as the global "Checkpoints — when to pause" section.
 
-Fix any genuinely-non-2xx hit on `url_main`, `url_download`, `license.url`, or URLs referenced from `description` / `description_key` before continuing. The `sed` strips trailing markdown/punctuation chars (`)`, `.`, `,`, `;`, `:`, `>`) so URLs inside `[text](url)` aren't reported as broken because of a stray closing paren.
+Fix any genuinely-non-2xx hit on `url_main`, `url_download`, `license.url`, or URLs referenced from `description` / `description_key` before continuing. The check strips trailing markdown and punctuation (`)`, `.`, `,`, `;`, `:`, `>`) so URLs inside `[text](url)` aren't reported as broken because of a stray closing paren, and keeps a closing paren the URL itself opened.
 
 **Links in chart configs.** The step files don't hold every link a reader clicks. For every published chart on the dataset, read `relatedQuestions` and the links in `note` and `subtitle` from the staging config (`AdminAPI.get_chart_config(id)`), and check that each one resolves and that its target is the chart its text describes (a "counted over a whole year" link must open the flow-count version of the same chart, not another indicator's). Fix a wrong target on staging, so it rides Chart Diff.
 
 **Anchor fragments — HTTP 200 can't validate them.** Servers ignore everything after `#`, so `https://ourworldindata.org/poverty#key-insightsfdd` (broken anchor) returns the same 200 as the real `#key-insights`. For every checked URL that carries a fragment, run a second pass against the page *body*:
-```bash
-for url in $(rg --no-filename -No "https?://[^\"' ]+" snapshots/<namespace>/<new_version>/ etl/steps/data/{meadow,garden,grapher}/<namespace>/<new_version>/ \
-    | sed -E 's/[).,;:>]+$//' | sort -u | rg '#'); do
-    page="${url%%#*}"; frag="${url#*#}"
-    case "$frag" in *=*|*/*|'!'*) continue;; esac  # non-DOM fragments — see below
-    # grep -F: fragments may contain regex metacharacters (#section.2) — ERE would false-OK id="section-2"
-    if curl -sL --max-time 20 -A 'Mozilla/5.0' "$page" | grep -qF -e "id=\"$frag\"" -e "id='$frag'" -e "name=\"$frag\"" -e "name='$frag'"; then
-        printf "OK         %s\n" "$url"
-    else
-        printf "NO-ANCHOR  %s\n" "$url"
-    fi
-done
-```
-- **Skip non-DOM fragments** (the `case` list): anything containing `=` (scroll-to-text `#:~:text=`, Google Sheets `#gid=…`, PDF `#page=…`) or `/` (hash-route state, whether slash-prefixed `#/dashboard` or not — e.g. FAOSTAT's `#data/FBS`), plus `#!…` hashbangs — none correspond to an element `id` and all would false-alarm. Real anchors are heading slugs and never contain `=` or `/`.
+`.venv/bin/python .claude/skills/update-dataset/scripts/update_step.py preflight <short_name>` runs this pass, skipping non-DOM fragments and matching `id`/`name` attributes literally.
+- **Skip non-DOM fragments** (the check does): anything containing `=` (scroll-to-text `#:~:text=`, Google Sheets `#gid=…`, PDF `#page=…`) or `/` (hash-route state, whether slash-prefixed `#/dashboard` or not — e.g. FAOSTAT's `#data/FBS`), plus `#!…` hashbangs — none correspond to an element `id` and all would false-alarm. Real anchors are heading slugs and never contain `=` or `/`.
 - **`NO-ANCHOR` is a signal, not proof** — same epistemics as the curl false-404 note above. Two false-positive modes: the page renders its anchors client-side (the raw HTML lacks the `id`), or curl got a Cloudflare challenge page instead of the real body. Confirm before flagging: check the fetched body is the real page (grep for `</html>` and a plausible `<title>`), then ask `WebFetch` whether the page has a section/heading matching the de-slugged fragment (`key-insights` → "Key insights") — OWID heading anchors are slugged headings, so heading-text presence is the authoritative check.
 - **On a confirmed missing anchor** the reader still lands on the right page, just at the top — fix the fragment (grep the body's `id="` values for the nearest real anchor) or drop it. Apply the same restraint as above: **flag and ask before rewriting** — the section may exist under a different slug, or the page may not have rebuilt yet.
 
 **Verification.** After editing, re-run the affected step (with `--grapher` if grapher) so the catalog reflects the changes. Then confirm `presentation.attribution_short` actually landed:
-```python
-from owid.catalog import Dataset
-ds = Dataset("data/grapher/<ns>/<v>/<short_name>")
-tb = ds["<table>"]
-print(tb["<col>"].metadata.presentation.attribution_short)  # must NOT be None
-```
+`.venv/bin/python .claude/skills/update-dataset/scripts/update_step.py preflight <short_name>` checks it on the built grapher dataset, with the other mandatory fields.
 Or after the staging upload:
 ```bash
 .venv/bin/python -c "from etl.config import OWIDEnv; print(OWIDEnv.from_staging('<branch>').read_sql(\"SELECT shortName, attributionShort FROM variables WHERE catalogPath LIKE %(p)s\", params={'p': '%<ns>/<v>/<short_name>%'}))"

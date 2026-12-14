@@ -6,6 +6,8 @@ Quirks of one producer (OECD SDMX and the like) are in [source-quirks.md](source
 
 ## 3) Snapshot run & compare (snapshot-runner subagent)
 
+`.venv/bin/python .claude/skills/update-dataset/scripts/update_step.py compare <short_name> snapshot` compares each new snapshot file with its old one (size, sheets, columns, rows, time and entity range) into `workbench/<short_name>/changes.md`.
+
 - Inputs: `<namespace>/<new_version>/<short_name>` and `<old_version>`
 - Before the first upload, check whether the data must stay private: the producer's terms restrict redistribution, or it isn't meant for public sharing (a draft, a file supplied privately); ask the user when unclear. If so, apply every control in "Make your dataset completely private" (`docs/guides/private-import.md`), including the dag's `snapshot-private://` dependencies, which `etl update` carries forward as `snapshot://`. A public upload can't be undone from our side (see `/create-snapshot`, `is_private`).
 

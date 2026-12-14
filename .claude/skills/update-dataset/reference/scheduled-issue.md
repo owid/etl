@@ -6,6 +6,8 @@ Done when: checklist item `[6d]` is closed with evidence (`scripts/progress.py c
 
 Every recurring data update is driven by a scheduled GitHub Actions workflow in the `owid/owid-issues` repo (`.github/workflows/update-*.yml`) that periodically opens a "Data update" issue. The conventions: schedule anything updated at least once per year but less than daily; filename `update-{namespace}-{short_name}.yml`; a cron `schedule:` trigger + `imjohnbo/issue-bot` creating the issue. This step runs now because 6c just established the two cadence facts the cron must match — `dataset.update_period_days` and the producer's actual release rhythm (`source.release_date` / `next_release` in `update-context.yml`).
 
+**Run `.venv/bin/python .claude/skills/update-dataset/scripts/update_step.py schedule <short_name>`.** It pulls the checkout, finds the workflows in the widening circles below, and checks each one's cron period, name, extension and issue body. What it can't judge (the timing within the release window, the fixes, the commit) is below.
+
 **Locate the workflow.** The filename convention is loosely followed in practice, so search in widening circles — a miss on the exact name proves nothing:
 1. Find the user's local checkout through `OWID_ISSUES_DIR` in the etl repo's `.env`. A line in `.env` doesn't set a shell variable by itself, so read it into one first (quotes stripped): `OWID_ISSUES_DIR=$(sed -n 's/^OWID_ISSUES_DIR=//p' .env | tr -d "\"'")`. People keep their repos in different places, so never assume a path and never pick one yourself:
    - **Set** → `git -C "$OWID_ISSUES_DIR" pull`, then use it.

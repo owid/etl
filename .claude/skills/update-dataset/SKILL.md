@@ -1,6 +1,17 @@
 ---
 name: update-dataset
 description: End-to-end dataset update workflow with PR creation, snapshot, meadow, garden, and grapher steps. Use when user wants to update a dataset, refresh data, run ETL update, or mentions updating dataset versions.
+allowed-tools:
+  - "Bash(.venv/bin/python .claude/skills/update-dataset/scripts/progress.py:*)"
+  - "Bash(.venv/bin/python .claude/skills/update-dataset/scripts/update_step.py status:*)"
+  - "Bash(.venv/bin/python .claude/skills/update-dataset/scripts/update_step.py start:*)"
+  - "Bash(.venv/bin/python .claude/skills/update-dataset/scripts/update_step.py compare:*)"
+  - "Bash(.venv/bin/python .claude/skills/update-dataset/scripts/update_step.py checks:*)"
+  - "Bash(.venv/bin/python .claude/skills/update-dataset/scripts/update_step.py preflight:*)"
+  - "Bash(.venv/bin/python .claude/skills/update-dataset/scripts/update_step.py schedule:*)"
+  - "Bash(.venv/bin/python .claude/skills/update-dataset/scripts/update_step.py downstream:*)"
+  - "Bash(.venv/bin/python .claude/skills/update-dataset/scripts/update_step.py archive:*)"
+  - "Bash(.venv/bin/python .claude/skills/update-dataset/scripts/update_step.py handoff:*)"
 metadata:
   internal: true
   owner: paarriagadap
@@ -12,7 +23,7 @@ Use this skill to run a complete dataset update with Claude Code subagents, keep
 
 This page is the spine: the rules that hold for the whole run, when to pause, and a table that routes each step to its file in [`reference/`](reference/). Read a reference file when you reach its step, not up front: together they are about 200 KB, and no step needs more than one or two. Before editing this skill, read [reference/maintaining.md](reference/maintaining.md).
 
-**Resuming, or after a compaction:** run `.venv/bin/python .claude/skills/update-dataset/scripts/progress.py check <short_name> --before handoff` (`--before merge` once the user has signed off the QA hand-off; without `--before` it is the after-merge check, which also asks GitHub whether the tracking issue is closed) to list what is still open, re-read this page, then the reference file of the first open step.
+**Resuming, or after a compaction:** run `.venv/bin/python .claude/skills/update-dataset/scripts/update_step.py status <short_name>`. It prints what the run has settled, the first open checklist item and the reference file to read for it; re-read this page, then that file. Tick items with `scripts/progress.py tick <short_name> <id> --evidence "…"`.
 
 ## Inputs
 
@@ -62,36 +73,38 @@ When you do stop, present a concise summary of the issue and what options exist.
 
 Work through the steps in the order of the checklist. The step ids are the ones other skills point at (`§5c`, `step 7`).
 
-| Step | What it settles | Read at that step |
-|---|---|---|
-| 0, 0b | Workbench and checklist; the pipeline brief for the user, with a provisional structure verdict | [etl-update.md](reference/etl-update.md) |
-| 1, 1a-bis, 1b, 1c, 1d | `etl update`; `dataset.owners`; outdated practices; the catalog of carried-over notes and sanity checks | [etl-update.md](reference/etl-update.md) |
-| 2 | Draft PR and work branch | [etl-update.md](reference/etl-update.md) |
-| 3 | Snapshot run and comparison; the producer's documentation for the new release | [snapshot.md](reference/snapshot.md), and [source-quirks.md](reference/source-quirks.md) by producer |
-| 4, 5 | Meadow and garden: run, fix, diff, summarize; new indicators | [data-steps.md](reference/data-steps.md) |
-| 5b, 5b-bis | What the sanity checks say on the new data; checks the step lacks | [sanity-checks.md](reference/sanity-checks.md) |
-| 5c, 5d | Country harmonization audit; region-provider drift | [harmonization.md](reference/harmonization.md) |
-| 6, 6a | Grapher step; each carried-over note re-evaluated against the new data | [data-steps.md](reference/data-steps.md) |
-| 6b, 6c | Typos, style and clarity; the contrast with the producer's documentation; changelog; mandatory fields, `.dvc` freshness and links | [metadata.md](reference/metadata.md) |
-| 6c-bis | Adversarial review, as two background lanes | [fact-check.md](reference/fact-check.md) |
-| 6d | The scheduled issue in owid-issues | [scheduled-issue.md](reference/scheduled-issue.md) |
-| Committing and pushing | Commits as you go; the PR description | [pr-and-review.md](reference/pr-and-review.md) |
-| 7 | Admin edits pulled into ETL; indicator upgrade on staging; MDims; narrative charts; charts that pin their own FAUST | [indicator-upgrade.md](reference/indicator-upgrade.md) |
-| 7, audits | The shared surface sweep; hardcoded years; empty entities; referencing prose; static images | [staging-audits.md](reference/staging-audits.md) |
-| 7, Anomalist pass | Anomalist's candidates added to the fact check | [fact-check.md](reference/fact-check.md) |
-| 10 | Codex review: trigger, address, resolve | [pr-and-review.md](reference/pr-and-review.md) |
-| Downstream dependency check, Silent-breakage check | Consumers still on the old version; what a repoint changed in them; a long-lived branch | [downstream.md](reference/downstream.md) |
-| Removing the old version & reordering the DAG | Archive the old DAG entries, move the new ones into their slot; the old files go last | [archive-and-reorder.md](reference/archive-and-reorder.md) |
-| Final QA hand-off | The four QA links and the 5 most-viewed pages for the user; `etl approve`; open items; the gates before merging | [qa-handoff.md](reference/qa-handoff.md) |
-| 8, 9, 9b | `update-context.yml`; the Slack announcement; the optional /latest post; closing the tracking issue | [announcements.md](reference/announcements.md) |
-| Producer issues | The log, kept all through the update, and the message to the producer | below, and [producer-issues.md](reference/producer-issues.md) |
-| Not a drop-in version bump | A renamed dataset, a new schema, a changed indicator set | [restructure.md](reference/restructure.md) |
+The stage column names `.venv/bin/python .claude/skills/update-dataset/scripts/update_step.py <stage> <short_name> …`, with the rest after the short name: `compare snapshot` is `update_step.py compare <short_name> snapshot`. A stage runs the mechanical part of its steps, keeps what it settles in `workbench/<short_name>/run.json`, writes its full result to the workbench and prints what's left for judgment. A write to a shared place (the DAG, the staging or wizard database, a commit, a push, the PR) waits for `--apply`; local rebuilds (`etlr --force --only`) and `checks sanity`'s flag flip, which it reverts, don't. The reference file says why each check exists and how to judge what it reports.
+
+| Step | What it settles | Stage | Read at that step |
+|---|---|---|---|
+| 0, 0b | Workbench and checklist; the pipeline brief for the user, with a provisional structure verdict | `start <dataset>` | [etl-update.md](reference/etl-update.md) |
+| 1, 1a-bis, 1b, 1c, 1d | `etl update`; `dataset.owners`; outdated practices; the catalog of carried-over notes and sanity checks | `bump`, then `bump --apply` | [etl-update.md](reference/etl-update.md) |
+| 2 | Draft PR and work branch | `pr open --apply` | [etl-update.md](reference/etl-update.md) |
+| 3 | Snapshot run and comparison; the producer's documentation for the new release | `etls` (see the file), then `compare snapshot` | [snapshot.md](reference/snapshot.md), and [source-quirks.md](reference/source-quirks.md) by producer |
+| 4, 5 | Meadow and garden: run, fix, diff, summarize; new indicators | `compare meadow`, `compare garden --rebuild-old` | [data-steps.md](reference/data-steps.md) |
+| 5b, 5b-bis | What the sanity checks say on the new data; checks the step lacks | `checks sanity` | [sanity-checks.md](reference/sanity-checks.md) |
+| 5c, 5d | Country harmonization audit; region-provider drift | `checks harmonization`, `checks regions` | [harmonization.md](reference/harmonization.md) |
+| 6, 6a | Grapher step; each carried-over note re-evaluated against the new data |  | [data-steps.md](reference/data-steps.md) |
+| 6b, 6c | Typos, style and clarity; the contrast with the producer's documentation; changelog; mandatory fields, `.dvc` freshness and links | `preflight` | [metadata.md](reference/metadata.md) |
+| 6c-bis | Adversarial review, as two background lanes |  | [fact-check.md](reference/fact-check.md) |
+| 6d | The scheduled issue in owid-issues | `schedule` | [scheduled-issue.md](reference/scheduled-issue.md) |
+| Committing and pushing | Commits as you go; the PR description | `pr commit -m … <paths> --apply`, `pr body` | [pr-and-review.md](reference/pr-and-review.md) |
+| 7 | Admin edits pulled into ETL; indicator upgrade on staging; MDims; narrative charts; charts that pin their own FAUST | `staging upsert`, `staging map --apply`, `staging upgrade --apply`, `staging verify` | [indicator-upgrade.md](reference/indicator-upgrade.md) |
+| 7, audits | The shared surface sweep; hardcoded years; empty entities; referencing prose; static images | (`staging verify` runs the sweep) | [staging-audits.md](reference/staging-audits.md) |
+| 7, Anomalist pass | Anomalist's candidates added to the fact check |  | [fact-check.md](reference/fact-check.md) |
+| 10 | Codex review: trigger, address, resolve |  | [pr-and-review.md](reference/pr-and-review.md) |
+| Downstream dependency check, Silent-breakage check | Consumers still on the old version; what a repoint changed in them; a long-lived branch | `downstream` | [downstream.md](reference/downstream.md) |
+| Removing the old version & reordering the DAG | Archive the old DAG entries, move the new ones into their slot; the old files go last | `archive`, `archive --scope` | [archive-and-reorder.md](reference/archive-and-reorder.md) |
+| Final QA hand-off | The four QA links and the 5 most-viewed pages for the user; `etl approve`; open items; the gates before merging | `handoff` | [qa-handoff.md](reference/qa-handoff.md) |
+| 8, 9, 9b | `update-context.yml`; the Slack announcement; the optional /latest post; closing the tracking issue | `handoff context --apply` | [announcements.md](reference/announcements.md) |
+| Producer issues | The log, kept all through the update, and the message to the producer |  | below, and [producer-issues.md](reference/producer-issues.md) |
+| Not a drop-in version bump | A renamed dataset, a new schema, a changed indicator set |  | [restructure.md](reference/restructure.md) |
 
 Where a group of steps has "Guardrails and tips", they close its reference file.
 
 **Fewer turns.** A run is a few hundred model turns, and each one re-reads the whole conversation: the turns make it slow, not the commands. So send calls that don't depend on each other in one message (reads, searches, status checks), and run anything that takes more than about a minute in the background while you go on with the next step: `etl archive-dag`, `make unittest`, the waits on CI and on Codex.
 
-**Delegating.** The `etl-update`, `etl-pr`, `snapshot-runner` and `step-fixer` subagents named in steps 1 to 6 keep the output of a long step out of this conversation. The fact-check lanes and the step 7 audits run as background agents while you go on.
+**Delegating.** The `snapshot-runner` and `step-fixer` subagents named in steps 3 to 6 are optional: hand them a step when its output (a long file comparison, a repair that takes many runs) would crowd this conversation. The fact-check lanes and the step 7 audits run as background agents while you go on.
 
 ## Producer issues
 

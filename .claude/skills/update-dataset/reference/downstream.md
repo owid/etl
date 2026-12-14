@@ -6,9 +6,7 @@ Done when: checklist items `[downstream]`, `[silent-breakage]` are closed with e
 
 After completing the update, check if any other datasets depend on the **old** version of the updated dataset:
 
-```bash
-rg "<namespace>/<old_version>/<short_name>" dag/ -g "*.yml" | grep -v "^dag/archive"
-```
+`.venv/bin/python .claude/skills/update-dataset/scripts/update_step.py downstream <short_name>` lists them from the loaded DAG into `workbench/<short_name>/downstream.md`, leaving out the old chain itself, and shows the state of the PR's `etl-build` check.
 
 Filter out the old dataset's own DAG entries (snapshot → meadow → garden → grapher chain). Any remaining references are **downstream dependents** that still point to the old version.
 

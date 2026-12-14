@@ -2,6 +2,8 @@
 
 Done when: checklist items `[4]`, `[5]`, `[5-new]`, `[6]`, `[6a]` are closed with evidence (`scripts/progress.py check <short_name>`).
 
+**`.venv/bin/python .claude/skills/update-dataset/scripts/update_step.py compare <short_name> meadow` (and `garden`) writes the diffs this file asks for** to `workbench/<short_name>/changes.md`: tables and columns added or removed, rows, new dimension combinations, new entity-years, and per indicator the changed values, counting a value on one side only. After both, the garden section sorts the new columns as below.
+
 ## 4) Meadow step repair/verify (step-fixer subagent, channel=meadow)
 
 - Run, fix, re-run; produce diffs
@@ -15,10 +17,7 @@ Done when: checklist items `[4]`, `[5]`, `[5-new]`, `[6]`, `[6a]` are closed wit
 - Save diffs and summaries
 
 **Diff against a freshly-rebuilt old version, not the stale feather on disk.** The old version's `data/garden/.../` feather was built whenever it last ran — possibly against an *earlier* snapshot of a shared upstream dataset (population, regions, income_groups). A fresh build of the new version uses the *current* upstream, so a naive new-vs-old-feather diff shows differences in **every population-weighted cell across all years and regions** — pure upstream drift that has nothing to do with your change. Before trusting any diff, rebuild the old version on the current catalog and diff against *that*:
-```bash
-.venv/bin/etlr data://meadow/<ns>/<old_version>/<short> --force --only
-.venv/bin/etlr data://garden/<ns>/<old_version>/<short> --force --only
-```
+`.venv/bin/python .claude/skills/update-dataset/scripts/update_step.py compare <short_name> garden --rebuild-old` does both, then the comparison.
 The apples-to-apples diff should collapse to just your intended change. Mention the drift separately in the PR (Chart Diff on staging *will* show it, because the live data is also stale relative to current upstream). Don't skip it.
 
 **When NaN can appear on one side, don't let `.fillna(False)` hide it.** In a cell-by-cell diff, `(a - b).abs() <= tol` evaluates to `NaN` when exactly one side is NaN; a downstream `.fillna(False)` then silently drops that real one-sided change. Treat "one side NaN, other side not" as a difference explicitly.

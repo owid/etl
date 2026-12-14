@@ -6,6 +6,8 @@ Done when: checklist items `[commit]`, `[10]` are closed with evidence (`scripts
 
 Commit and push incrementally as you go — after each step that produces code changes. Don't wait until the end. Use descriptive commit messages with appropriate emojis (the one auto-prepended by `etl pr` for the chosen category + 🤖 for AI-written code).
 
+**`.venv/bin/python .claude/skills/update-dataset/scripts/update_step.py pr <short_name> commit -m "<message>" <paths>... --apply`** does the check below, stages only the given paths, commits, flags what the pre-commit hook left unstaged, pushes and confirms the remote moved. `pr <short_name> body` writes the PR body's mechanical sections to `workbench/<short_name>/pr_body.md`.
+
 **Verify the branch immediately before every commit** (`git branch --show-current`). The session shares its checkout with the user's IDE — a branch switch there silently moves your shell too, and a commit then lands on whatever branch the IDE left behind. The failure is quiet: `git push -u origin <branch>` pushes the (empty) local PR branch, reports "Everything up-to-date", and the PR stays empty. Recover by cherry-picking the stray commit onto the right branch (don't force-move the other branch's pointer).
 
 Keep the PR-body draft under `workbench/<short_name>/` (or re-fetch it with `gh pr view <num> --json body --jq .body` before each edit) — not in the session scratchpad. The body gets re-edited throughout the update, and scratchpad files don't survive session resumes.

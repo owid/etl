@@ -5,11 +5,11 @@
 - [ ] [0-inputs] Parse inputs and resolve: channel, namespace, version, short_name, old_version, branch
 - [ ] [0-workbench] Clean workbench directory: delete `workbench/<short_name>` unless continuing existing update
 - [ ] [0b] Pipeline refresher: run `scripts/pipeline_overview.py`, brief the user on the chain (what each step does, external inputs, consumers, who last updated it), link the producer's main documentation (methodology, indicator definitions, codebook, main report), and give a provisional structure verdict — re-confirm it after the snapshot + meadow diffs (see 0b)
-- [ ] [1] Run ETL update workflow via `etl-update` subagent (help → dry run → approval → real run)
+- [ ] [1] Run `etl update` with the `bump` stage: dry run → the user's approval of the set of steps → `bump --apply`, then its checks
 - [ ] [1a-bis] Add yourself to `dataset.owners` in the new garden `.meta.yml` (don't reorder; preserve existing names and markers)
 - [ ] [1c] Catalog `# NOTE:` / `# TODO:` comments carried over from the old step files into `notes_to_check.md`
 - [ ] [1d] Detect any `sanity_checks` functions and their log-control flags; append to `notes_to_check.md`
-- [ ] [2] Create or reuse draft PR and work branch
+- [ ] [2] Create or reuse draft PR and work branch (`pr open --apply`)
 - [ ] [3] Update snapshot and compare to previous version; capture summary
 - [ ] [3-docs] Find the producer's latest documentation for the new release (dataset page, methodology, indicator definitions, codebook, main report, what's new); ask the user for anything missing, insufficient or inaccessible (see 3)
 - [ ] [4] Meadow step: run + fix + diff + summarize
