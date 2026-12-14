@@ -22,13 +22,12 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import re
 import subprocess
 import sys
 
 import yaml
-from run_state import ROOT, catalog_path, need, read_run, workbench
+from run_state import ROOT, catalog_path, need, read_run, staging_env, workbench
 
 TOP_PAGES = """
 SELECT slug, kind, views_365d FROM (
@@ -60,10 +59,8 @@ def main(argv: list[str]) -> int:
 
     run = read_run(args.short_name)
     branch = need(run, "branch")[0]
-    if os.environ.get("STAGING") not in (None, branch):
-        sys.exit(f"STAGING={os.environ['STAGING']} doesn't match the run's branch {branch}.")
-    os.environ["STAGING"] = branch
-    from etl.config import OWID_ENV, get_container_name
+    OWID_ENV = staging_env(branch)
+    from etl.config import get_container_name
 
     if args.what == "context":
         return context(OWID_ENV, run, args.apply)

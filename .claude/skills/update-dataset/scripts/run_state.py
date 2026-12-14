@@ -12,6 +12,7 @@ Only facts go here. Progress is `progress.md` (`progress.py`), and what the anno
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 # The repository root (scripts/ -> update-dataset/ -> skills/ -> .claude/ -> root), so the scripts run from anywhere.
@@ -90,3 +91,25 @@ def catalog_path(run: dict, version_key: str = "new_version") -> str:
     """`<namespace>/<version>/<short_name>`, the grapher dataset's catalog path."""
     namespace, version, short_name = need(run, "namespace", version_key, "short_name")
     return f"{namespace}/{version}/{short_name}"
+
+
+def staging_env(branch: str):
+    """etl.config's OWID_ENV, pointed at the branch's staging server, or a RunError when it isn't.
+
+    The upgrader and the wizard DB read the database from etl.config, which reads STAGING when first imported; but it
+    ignores STAGING when ENV_FILE names another env file, so setting STAGING alone could point a write at whatever
+    database that file names. Check where it resolved before any query."""
+    if os.environ.get("STAGING") not in (None, branch):
+        raise RunError(
+            f"STAGING={os.environ['STAGING']} doesn't match the run's branch {branch}: unset it or fix run.json"
+        )
+    os.environ["STAGING"] = branch
+    from etl import config
+
+    host = config.OWID_ENV.conf.DB_HOST
+    if config.STAGING != branch or host != config.get_container_name(branch):
+        raise RunError(
+            f"etl.config resolved to the database on {host}, not the staging server of {branch} (is ENV_FILE set?): "
+            "unset ENV_FILE and run this again"
+        )
+    return config.OWID_ENV

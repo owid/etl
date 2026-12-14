@@ -61,10 +61,18 @@ def work_branch(short_name: str) -> str:
     return f"update-{short_name}".replace("_", "-")[:BRANCH_LIMIT].rstrip("-")
 
 
+def chosen_branch(run: dict) -> str:
+    """The branch `start --branch` named on purpose (to share a staging server with an owid-grapher PR), else
+    `update-<short_name>`."""
+    return run["branch"] if run.get("branch_requested") else work_branch(run["short_name"])
+
+
 def open_pr(run: dict, args) -> int:
     namespace, old, new, short_name = need(run, "namespace", "old_version", "new_version", "short_name")
     current = git("branch", "--show-current")
-    branch = work_branch(short_name)
+    branch = chosen_branch(run)
+    if len(branch) > BRANCH_LIMIT:
+        print(f"Note: {branch} is over {BRANCH_LIMIT} characters, so its staging server's name is cut short.")
     command = [
         str(ROOT / ".venv/bin/etl"),
         "pr",

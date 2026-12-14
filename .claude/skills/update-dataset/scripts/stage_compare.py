@@ -216,9 +216,18 @@ def render_snapshots(pairs: list[dict]) -> str:
 
 
 def rebuild_old(run: dict, channel: str) -> None:
-    channels = ["meadow", "garden"] if channel == "garden" else [channel]
-    for c in channels:
-        uri = f"data://{c}/{run['namespace']}/{run['old_version']}/{run['short_name']}"
+    """Rebuild the old version's steps of this channel (and its meadow, for garden) that exist in the active DAG: a
+    garden built from other gardens has no meadow, and a chain can mix versions (that meadow is already on disk)."""
+    from etl.dag_helpers import load_dag
+
+    dag = load_dag()
+    uris = [
+        f"data://{c}/{run['namespace']}/{run['old_version']}/{run['short_name']}"
+        for c in (["meadow", "garden"] if channel == "garden" else [channel])
+    ]
+    if uris[-1] not in dag:
+        sys.exit(f"{uris[-1]} isn't in the active DAG, so it can't be rebuilt: compare without --rebuild-old.")
+    for uri in [u for u in uris if u in dag]:
         print(f"Rebuilding {uri} on the current catalog...")
         result = subprocess.run(
             [str(ROOT / ".venv/bin/etlr"), uri, "--force", "--only"], cwd=ROOT, capture_output=True, text=True

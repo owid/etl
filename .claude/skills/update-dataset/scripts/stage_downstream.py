@@ -55,8 +55,10 @@ def old_version_consumers(dag: dict[str, set[str]], namespace: str, old: str, sh
     """(consumer, the old step it reads) for every step outside the old chain that depends on the old chain."""
 
     def in_old_chain(step: str) -> bool:
+        # The old chain is the steps with the dataset's own short name; a step of another dataset on the same date
+        # (a companion, a derived dataset) is a consumer like any other.
         key = step_key(step)
-        return bool(key) and key[0] == namespace and key[1] == old
+        return bool(key) and key[:3] == (namespace, old, short_name)
 
     old_steps = {
         s

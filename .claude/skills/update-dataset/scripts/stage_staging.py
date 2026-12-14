@@ -39,7 +39,7 @@ from collections import Counter
 from pathlib import Path
 
 import pandas as pd
-from run_state import ROOT, need, read_run, update_run, workbench
+from run_state import ROOT, need, read_run, staging_env, update_run, workbench
 
 FAUST_FIELDS = ("title", "subtitle", "note", "sourceDesc")
 
@@ -52,13 +52,7 @@ def main(argv: list[str]) -> int:
     args = parser.parse_args(argv)
 
     run = read_run(args.short_name)
-    branch = need(run, "branch")[0]
-    # The upgrader and the wizard DB read the database from etl.config, which reads STAGING when first imported.
-    if os.environ.get("STAGING") not in (None, branch):
-        sys.exit(f"STAGING={os.environ['STAGING']} doesn't match the run's branch {branch}: unset it or fix run.json.")
-    os.environ["STAGING"] = branch
-    from etl.config import OWID_ENV
-
+    OWID_ENV = staging_env(need(run, "branch")[0])
     report = {"upsert": upsert, "map": map_variables, "upgrade": upgrade, "verify": verify}[args.action](
         OWID_ENV, run, args.apply
     )

@@ -649,3 +649,55 @@ def test_release_facts_come_from_the_runs_own_snapshot_not_a_neighbour(tmp_path,
     }
     assert stage_handoff.release_facts(run) == {"release_date": "2026-07-01", "url_main": "https://p.org"}
     assert stage_handoff.release_facts({**run, "snapshots": []}) == {}
+
+
+def _fake_etl(monkeypatch, staging, host):
+    import types
+
+    config = types.SimpleNamespace(
+        STAGING=staging,
+        OWID_ENV=types.SimpleNamespace(conf=types.SimpleNamespace(DB_HOST=host)),
+        get_container_name=lambda branch: f"staging-site-{branch}",
+    )
+    monkeypatch.setitem(sys.modules, "etl", types.SimpleNamespace(config=config))
+    monkeypatch.delenv("STAGING", raising=False)
+    return config
+
+
+def test_staging_env_refuses_a_database_other_than_the_branchs_staging_server(monkeypatch):
+    # ENV_FILE makes etl.config ignore STAGING, so it can resolve to another database: the stages must refuse it.
+    _fake_etl(monkeypatch, staging=None, host="prod-db")
+    with pytest.raises(run_state.RunError, match="is ENV_FILE set"):
+        run_state.staging_env("data-x")
+    config = _fake_etl(monkeypatch, staging="data-x", host="staging-site-data-x")
+    assert run_state.staging_env("data-x") is config.OWID_ENV
+
+
+def test_a_same_date_dataset_reading_the_old_version_is_a_consumer():
+    dag = {
+        "data://garden/energy/2026-06-30/electricity_mix": {"data://meadow/energy/2026-06-30/electricity_mix"},
+        "data://garden/energy/2026-06-30/energy_ai": {"data://garden/energy/2026-06-30/electricity_mix"},
+    }
+    assert stage_downstream.old_version_consumers(dag, "energy", "2026-06-30", "electricity_mix") == [
+        ("data://garden/energy/2026-06-30/energy_ai", "data://garden/energy/2026-06-30/electricity_mix")
+    ]
+
+
+def test_rebuild_old_skips_a_meadow_the_dag_doesnt_have(monkeypatch):
+    import etl.dag_helpers
+
+    ran = []
+    monkeypatch.setattr(etl.dag_helpers, "load_dag", lambda: {"data://garden/energy/2025/energy_mix": set()})
+    monkeypatch.setattr(
+        stage_compare.subprocess, "run", lambda cmd, **kw: ran.append(cmd[1]) or type("R", (), {"returncode": 0})()
+    )
+    stage_compare.rebuild_old({"namespace": "energy", "old_version": "2025", "short_name": "energy_mix"}, "garden")
+    assert ran == ["data://garden/energy/2025/energy_mix"]
+    with pytest.raises(SystemExit, match="isn't in the active DAG"):
+        stage_compare.rebuild_old({"namespace": "energy", "old_version": "2025", "short_name": "other"}, "garden")
+
+
+def test_pr_open_keeps_a_branch_named_on_purpose():
+    run = {"short_name": "demo_data", "branch": "shared-with-grapher"}
+    assert stage_pr.chosen_branch({**run, "branch_requested": True}) == "shared-with-grapher"
+    assert stage_pr.chosen_branch({**run, "branch_requested": False}) == "update-demo-data"

@@ -77,6 +77,8 @@ def main(argv: list[str]) -> int:
         "old_version": old_version,
         "new_version": new_version,
         "branch": branch,
+        # A branch named on purpose (to share a staging server with an owid-grapher PR) is kept by `pr open`.
+        "branch_requested": bool(args.branch),
         "snapshots": snapshots,
         "companions": companions,
         "consumers_outside_chain": len(consumers),
@@ -86,7 +88,7 @@ def main(argv: list[str]) -> int:
         # Keep what later stages settled (PR, dataset ids), and the version the update started with.
         run = {**run, **json.loads((folder / RUN).read_text())}
         if args.branch:
-            run["branch"] = args.branch
+            run["branch"], run["branch_requested"] = args.branch, True
     write_run(short_name, run)
 
     print(
