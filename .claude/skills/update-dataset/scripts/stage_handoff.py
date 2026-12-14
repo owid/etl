@@ -26,25 +26,17 @@ import re
 import subprocess
 import sys
 
+import pandas as pd
 import yaml
 from run_state import ROOT, catalog_path, need, read_run, staging_env, workbench
 
-TOP_PAGES = """
-SELECT slug, kind, views_365d FROM (
-  SELECT DISTINCT cc.slug, 'chart' AS kind, COALESCE(ap.views_365d, 0) AS views_365d
-  FROM charts c JOIN chart_configs cc ON cc.id = c.configId JOIN chart_dimensions cd ON cd.chartId = c.id
-  JOIN variables v ON v.id = cd.variableId
-  LEFT JOIN analytics_pageviews ap ON ap.url = CONCAT('https://ourworldindata.org/grapher/', cc.slug)
-    AND ap.day = (SELECT MAX(day) FROM analytics_pageviews)
-  WHERE v.catalogPath LIKE %(path)s AND c.published
-  UNION
-  SELECT DISTINCT mdp.slug, 'mdim' AS kind, COALESCE(ap.views_365d, 0) AS views_365d
-  FROM multi_dim_data_pages mdp JOIN multi_dim_x_chart_configs mx ON mx.multiDimId = mdp.id
-  JOIN variables v ON v.id = mx.variableId
-  LEFT JOIN analytics_pageviews ap ON ap.url = CONCAT('https://ourworldindata.org/grapher/', mdp.slug)
-    AND ap.day = (SELECT MAX(day) FROM analytics_pageviews)
-  WHERE v.catalogPath LIKE %(path)s AND mdp.published
-) pages ORDER BY views_365d DESC LIMIT 5
+TOP_CHARTS = """
+SELECT DISTINCT cc.slug, 'chart' AS kind, COALESCE(ap.views_365d, 0) AS views_365d
+FROM charts c JOIN chart_configs cc ON cc.id = c.configId JOIN chart_dimensions cd ON cd.chartId = c.id
+JOIN variables v ON v.id = cd.variableId
+LEFT JOIN analytics_pageviews ap ON ap.url = CONCAT('https://ourworldindata.org/grapher/', cc.slug)
+  AND ap.day = (SELECT MAX(day) FROM analytics_pageviews)
+WHERE v.catalogPath LIKE %(path)s AND c.published
 """
 # Published chart count -> the announcement's size qualifier.
 SIZES = [(200, "massive"), (50, "large"), (10, "moderate"), (1, "handful")]
@@ -78,7 +70,7 @@ def main(argv: list[str]) -> int:
     summary = data_diff_summary(run.get("pr"))
     lines.append(f"- owidbot's data-diff summary: {summary}")
     lines += ["", "## The 5 most-viewed pages on the new indicators (staging links, for the user to read)", ""]
-    pages = OWID_ENV.read_sql(TOP_PAGES, params={"path": like_path(run)})
+    pages = top_pages(OWID_ENV, run)
     for row in pages.itertuples():
         lines.append(
             f"- http://{container}/grapher/{row.slug} ({row.kind}, {int(row.views_365d):,} views in the past year)"
@@ -95,6 +87,44 @@ def main(argv: list[str]) -> int:
     (folder / "handoff.md").write_text(report + "\n")
     print(report)
     return 1 if check.returncode else 0
+
+
+def mdims_using(env, path: str) -> pd.DataFrame:
+    """The MDims (slug, published) with a view whose config names one of the new indicators in any slot:
+    `multi_dim_x_chart_configs.variableId` records only a view's first y indicator."""
+    ids = set(env.read_sql("SELECT id FROM variables WHERE catalogPath LIKE %(p)s", params={"p": path})["id"])
+    views = env.read_sql(
+        "SELECT mdp.slug, mdp.published, cc.config FROM multi_dim_x_chart_configs mx "
+        "JOIN multi_dim_data_pages mdp ON mdp.id = mx.multiDimId JOIN chart_configs cc ON cc.id = mx.chartConfigId"
+    )
+    return views_naming(views, ids)
+
+
+def views_naming(views: pd.DataFrame, ids: set[int]) -> pd.DataFrame:
+    keep = []
+    for row in views.itertuples():
+        config = json.loads(row.config) if isinstance(row.config, str) else (row.config or {})
+        keep.append(bool({d.get("variableId") for d in config.get("dimensions") or []} & ids))
+    return views[keep][["slug", "published"]].drop_duplicates().reset_index(drop=True)
+
+
+def top_pages(env, run: dict, n: int = 5) -> pd.DataFrame:
+    """The n most-viewed published charts and MDims on the new indicators, in the past year."""
+    path = like_path(run)
+    charts = env.read_sql(TOP_CHARTS, params={"path": path})
+    mdims = mdims_using(env, path)
+    slugs = tuple(mdims[mdims["published"].astype(bool)]["slug"])
+    if slugs:
+        views = env.read_sql(
+            "SELECT REPLACE(url, 'https://ourworldindata.org/grapher/', '') slug, views_365d FROM analytics_pageviews "
+            "WHERE day = (SELECT MAX(day) FROM analytics_pageviews) AND url IN %(urls)s",
+            params={"urls": tuple(f"https://ourworldindata.org/grapher/{s}" for s in slugs)},
+        )
+        counted = dict(zip(views["slug"], views["views_365d"]))
+        charts = pd.concat(
+            [charts, pd.DataFrame({"slug": slugs, "kind": "mdim", "views_365d": [counted.get(s, 0) for s in slugs]})]
+        )
+    return charts.sort_values("views_365d", ascending=False).head(n).reset_index(drop=True)
 
 
 def qa_links(container: str, branch: str) -> list[str]:
@@ -142,11 +172,7 @@ def context(env, run: dict, apply: bool) -> int:
         "JOIN variables v ON v.id = ev.variableId JOIN explorers e ON e.slug = ev.explorerSlug WHERE v.catalogPath LIKE %(p)s",
         params={"p": path},
     )
-    mdims = env.read_sql(
-        "SELECT DISTINCT mdp.slug, mdp.published FROM multi_dim_x_chart_configs mx JOIN variables v ON v.id = mx.variableId "
-        "JOIN multi_dim_data_pages mdp ON mdp.id = mx.multiDimId WHERE v.catalogPath LIKE %(p)s",
-        params={"p": path},
-    )
+    mdims = mdims_using(env, path)
     published = int(charts["published"].astype(bool).sum())
     fields = {
         "dataset": {k: run[k] for k in ("namespace", "old_version", "new_version", "short_name")},

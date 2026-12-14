@@ -739,7 +739,7 @@ def test_pr_open_commits_only_the_updates_own_files():
         "etl/steps/data/garden/ns/2026/another_dataset.py",
         "etl/helpers.py",
     ]
-    assert stage_pr.update_files(run, changed) == [
+    assert stage_pr.update_files(run, changed, read=lambda path: "") == [
         "dag/main.yml",
         "etl/steps/data/garden/ns/2026/deflator_series.py",
         "etl/steps/data/garden/ns/2026/demo.meta.yml",
@@ -772,3 +772,53 @@ def test_pr_commit_refuses_when_other_files_are_already_staged(monkeypatch):
     args = types.SimpleNamespace(message="m", paths=["dag/main.yml"], apply=True)
     with pytest.raises(SystemExit, match="someone/else.py"):
         stage_pr.commit({"branch": "b"}, args)
+
+
+def test_pr_open_commits_the_helpers_steps_import_and_the_steps_the_dag_diff_adds():
+    run = {
+        "namespace": "cyber",
+        "new_version": "2026",
+        "short_name": "attacks",
+        "snapshots": ["snapshot://cyber/2025/attacks.csv"],
+    }
+    changed = [
+        "dag/cyber.yml",
+        "etl/steps/data/garden/cyber/2026/attacks.py",
+        "etl/steps/data/garden/cyber/2026/shared.py",
+        "etl/steps/data/garden/cyber/2026/unrelated_helper.py",
+        "etl/steps/data/garden/other/2026/derived.py",
+        "etl/steps/data/garden/other/2026/someone_elses.py",
+    ]
+    diff = "+  data://grapher/cyber/2026/attacks:\n+      - data://garden/other/2026/derived\n"
+    sources = {"etl/steps/data/garden/cyber/2026/attacks.py": "from .shared import clean\n"}
+    found = stage_pr.update_files(run, changed, diff, read=lambda path: sources.get(path, ""))
+    assert found == [
+        "dag/cyber.yml",
+        "etl/steps/data/garden/cyber/2026/attacks.py",
+        "etl/steps/data/garden/cyber/2026/shared.py",
+        "etl/steps/data/garden/other/2026/derived.py",
+    ]
+
+
+def test_rebuild_old_uses_the_private_scheme_of_a_private_dataset(monkeypatch):
+    import etl.dag_helpers
+
+    ran = []
+    dag = {"data-private://garden/bmi/2025/prices": set(), "data-private://meadow/bmi/2025/prices": set()}
+    monkeypatch.setattr(etl.dag_helpers, "load_dag", lambda: dag)
+    monkeypatch.setattr(
+        stage_compare.subprocess, "run", lambda cmd, **kw: ran.append(cmd[1]) or type("R", (), {"returncode": 0})()
+    )
+    stage_compare.rebuild_old({"namespace": "bmi", "old_version": "2025", "short_name": "prices"}, "garden")
+    assert ran == ["data-private://meadow/bmi/2025/prices", "data-private://garden/bmi/2025/prices"]
+
+
+def test_the_handoff_finds_mdims_by_any_slot_of_their_views():
+    views = pd.DataFrame(
+        [
+            {"slug": "a", "published": 1, "config": '{"dimensions": [{"property": "x", "variableId": 7}]}'},
+            {"slug": "a", "published": 1, "config": '{"dimensions": [{"property": "size", "variableId": 7}]}'},
+            {"slug": "b", "published": 0, "config": '{"dimensions": [{"property": "y", "variableId": 8}]}'},
+        ]
+    )
+    assert stage_handoff.views_naming(views, {7}).to_dict("records") == [{"slug": "a", "published": 1}]

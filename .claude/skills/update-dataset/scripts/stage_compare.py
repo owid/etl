@@ -221,10 +221,13 @@ def rebuild_old(run: dict, channel: str) -> None:
     from etl.dag_helpers import load_dag
 
     dag = load_dag()
-    uris = [
-        f"data://{c}/{run['namespace']}/{run['old_version']}/{run['short_name']}"
-        for c in (["meadow", "garden"] if channel == "garden" else [channel])
-    ]
+
+    def uri(c: str) -> str:
+        # A private dataset's steps use `data-private://`.
+        path = f"{c}/{run['namespace']}/{run['old_version']}/{run['short_name']}"
+        return next((u for u in (f"data://{path}", f"data-private://{path}") if u in dag), f"data://{path}")
+
+    uris = [uri(c) for c in (["meadow", "garden"] if channel == "garden" else [channel])]
     if uris[-1] not in dag:
         sys.exit(f"{uris[-1]} isn't in the active DAG, so it can't be rebuilt: compare without --rebuild-old.")
     for uri in [u for u in uris if u in dag]:

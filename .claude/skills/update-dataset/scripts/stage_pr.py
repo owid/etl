@@ -97,7 +97,7 @@ def open_pr(run: dict, args) -> int:
     if git("branch", "--show-current") != branch:
         sys.exit(f"After `etl pr` the checkout isn't on {branch}: check which checkout it switched before committing.")
     changed = git("ls-files", "-m", "-o", "--exclude-standard").splitlines()
-    paths = update_files(run, changed)
+    paths = update_files(run, changed, git("diff", "-U0", "--", "dag/"))
     staged = set(git("diff", "--cached", "--name-only").splitlines())
     if staged - set(paths):
         sys.exit(f"Other changes are already staged ({', '.join(sorted(staged - set(paths)))}): unstage them first.")
@@ -119,31 +119,46 @@ def open_pr(run: dict, args) -> int:
     return 0
 
 
-def update_files(run: dict, changed: list[str]) -> list[str]:
-    """The changed files that belong to this update: its snapshots at the new version, the new step files named after
-    the dataset or a companion, and the active DAG files. Anything else in the checkout (another session's work,
-    another dataset updated the same day) stays out."""
-    namespace, new, short_name = run["namespace"], run["new_version"], run["short_name"]
-    names = {short_name} | {c.rsplit("/", 1)[-1] for c in run.get("companions", [])}
-    snapshot_files = set()
-    for uri in run.get("snapshots", []):
-        ns, _, file = uri.partition("://")[2].split("/")
-        snapshot_files.add(f"snapshots/{ns}/{new}/{file}")
-    step_dirs = [f"etl/steps/data/{c}/{namespace}/{new}/" for c in ("meadow", "garden", "grapher")]
-    found = []
+def update_files(run: dict, changed: list[str], dag_diff: str = "", read=None) -> list[str]:
+    """The changed files that belong to this update: the active DAG files; the snapshots and steps at the new version
+    of this dataset, its companions, and every step the DAG diff adds (`--include-usages` creates downstream steps);
+    and the sibling helpers those steps import (`etl update` copies a `shared.py` along). Anything else in the
+    checkout (another session's work, another dataset updated the same day) stays out."""
+    read = read or (lambda path: (ROOT / path).read_text(errors="replace"))
+    new = run["new_version"]
+    steps = {(c, run["namespace"], run["short_name"]) for c in ("meadow", "garden", "grapher")}
+    steps |= {(c, run["namespace"], c_name) for c in ("meadow", "garden", "grapher") for c_name in
+              (uri.rsplit("/", 1)[-1] for uri in run.get("companions", []))}  # fmt: skip
+    snapshots = {(uri.partition("://")[2].split("/")[0], uri.rsplit("/", 1)[-1]) for uri in run.get("snapshots", [])}
+    snapshots.add((run["namespace"], run["short_name"]))  # the snapshot script, named after the dataset
+    for uri in re.findall(r"^\+[\s-]*((?:data|data-private|snapshot|snapshot-private)://[^\s:]+)", dag_diff, re.M):
+        scheme, _, path = uri.partition("://")
+        parts = path.split("/")
+        if scheme.startswith("snapshot") and len(parts) == 3 and parts[1] == new:
+            snapshots.add((parts[0], parts[2]))
+        elif len(parts) == 4 and parts[2] == new:
+            steps.add((parts[0], parts[1], parts[3]))
+
+    found = {p for p in changed if p.startswith("dag/") and p.endswith(".yml") and not p.startswith("dag/archive/")}
     for path in changed:
-        name = path.rsplit("/", 1)[-1]
-        if path.startswith("dag/") and path.endswith(".yml") and not path.startswith("dag/archive/"):
-            found.append(path)
-        elif any(path == f or path.startswith(f + ".") for f in snapshot_files):
-            found.append(path)
-        elif path.startswith(f"snapshots/{namespace}/{new}/") and any(name.startswith(n + ".") for n in names):
-            found.append(path)  # the snapshot script, named after the dataset
-        elif any(path.startswith(d) for d in step_dirs):
-            rest = path.split(f"/{namespace}/{new}/", 1)[1]
-            if any(rest == n or rest.startswith((n + ".", n + "/")) for n in names):
-                found.append(path)
-    return sorted(set(found))
+        parts = path.split("/")
+        if parts[0] == "snapshots" and len(parts) == 4 and parts[2] == new:
+            if any(parts[1] == ns and (parts[3] == f or parts[3].startswith(f + ".")) for ns, f in snapshots):
+                found.add(path)
+        elif path.startswith("etl/steps/data/") and len(parts) >= 7 and parts[5] == new:
+            channel, namespace, rest = parts[3], parts[4], "/".join(parts[6:])
+            if any(
+                (channel, namespace) == (c, ns) and (rest.startswith((n + ".", n + "/")) or rest == n)
+                for c, ns, n in steps
+            ):
+                found.add(path)
+    # Sibling helpers the steps import (`from .shared import ...`, `from . import shared`).
+    for path in sorted(p for p in found if p.endswith(".py") and p.startswith("etl/steps/")):
+        folder = path.rsplit("/", 1)[0]
+        for module in re.findall(r"^\s*from \.(\w+) import|^\s*from \. import (\w+)", read(path), re.M):
+            name = module[0] or module[1]
+            found |= {p for p in changed if p == f"{folder}/{name}.py" or p.startswith(f"{folder}/{name}/")}
+    return sorted(found)
 
 
 def commit(run: dict, args) -> int:
