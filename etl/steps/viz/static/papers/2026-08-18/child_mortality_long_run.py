@@ -26,12 +26,12 @@ Design choices carried over from the published chart, deliberately rather than b
   so putting it on the time axis would date it; keeping it inside the same frame is what lets a
   reader compare it with the dated points.
 
+- **The turn of the era is marked** by a short dashed rule up from the axis between 1 BCE and 1 CE,
+  labelled "← BCE | CE →", where the plot is empty. See `draw_era_boundary`.
 - **A bridge from the historical average down to the 1950 global rate**, as the published chart drew
   one (from Sweden's 18th-century point there). No data supports it - UN WPP and UN IGME begin in 1950
   and 1990 - so it is drawn as plainly not data: dotted, fully transparent for its first 45% (which is
-  where it runs through the 1800s labels), fading in only to half strength at 1950, and labelled
-  "Not data: the global series starts in 1950" beside its visible part. The label sits there rather
-  than in the Note because a fourth Note line cost the plot the height the label search needs. See
+  where it runs through the 1800s labels), and fading in only to half strength at 1950. See
   `draw_bridge`.
 
 Mobile version: picked, as the pair. It is built once the desktop frame is settled, as a second
@@ -378,6 +378,9 @@ FADED_CROSSING_COST = 12.0
 # How far past its usual slot a label may start to clear a faded line, in template px.
 MAX_SHIFT_PAST_FADED_PX = 32
 
+# How high the BCE/CE boundary rule reaches, as a share of the plot's height.
+ERA_RULE_HEIGHT = 0.3
+
 # How far an average's label sits below its rule, in percentage points.
 AVERAGE_LABEL_DROP = 1.4
 
@@ -688,6 +691,7 @@ def create_visualization(
     assert first_year < YEAR_TICKS[0], f"The data now starts in {first_year}, after the first round tick"
     style_dated_axis(ax, [first_year, *YEAR_TICKS, latest_year])
     ax.set_xlabel("Year", fontsize=LAYOUT["body_fontsize"], color=TEXT_COLOR, fontweight="bold", labelpad=8)
+    era_box = draw_era_boundary(ax)
 
     # --- the global series ---
     draw_global_series(ax, tb_global, tb_extremes, tb_summary, accent, LAYOUT["body_fontsize"])
@@ -739,12 +743,12 @@ def create_visualization(
     )
 
     # --- the bridge from the historical average down to the first global estimate ---
-    bridge, bridge_note_box = draw_bridge(ax, tb_global, rule_span, historical_mean, accent)
+    bridge = draw_bridge(ax, tb_global, rule_span, historical_mean, accent)
 
     reserved, own_marks = reserve_drawn_areas(
         ax, tb_historical, tb_global, rule_span, historical_mean, hunter_gatherer_x, hunter_gatherer_mean
     )
-    reserved.append(bridge_note_box)
+    reserved.append(era_box)
     placements, unplaced = place_labels(ax, tb_historical, reserved, own_marks, segments=[bridge])
     assert not unplaced, (
         "No clear slot was found for these labels, so they would sit on top of something: "
@@ -812,6 +816,48 @@ def create_visualization(
     return fig
 
 
+def draw_era_boundary(ax) -> tuple[float, float, float, float]:
+    """Mark where BCE ends and CE begins: a short dashed rule up from the axis, labelled at its top.
+
+    There is no year 0, so the boundary is a line between 1 BCE and 1 CE rather than a tick. The rule
+    takes the gridlines' dashed gray, so it reads as furniture, and it stops at ERA_RULE_HEIGHT of the
+    plot: up to there the plot is empty at the turn of the era, while a full-height rule would run
+    behind the labels of the societies dated around it. The undated hunter-gatherer average, left of
+    the axis, is outside both eras, which is why the era is marked here and not by shading. Returns
+    the labels' box, which no society label may take.
+    """
+    y_low, y_high = ax.get_ylim()
+    top = y_low + (y_high - y_low) * ERA_RULE_HEIGHT
+    ax.plot(
+        [0, 0],
+        [y_low, top],
+        color=GRID_COLOR,
+        linewidth=GRID_LINEWIDTH,
+        linestyle=GRID_DASHES,
+        zorder=1,
+        gid="reference-line__era-boundary",
+    )
+    font_px = LAYOUT["label_period_font_px"]
+    gap = _px_to_data_x(ax, LABEL_GAP_PX)
+    y = top + _px_to_data_y(ax, LINE_SPACING * font_px / 2 + LABEL_GAP_PX / 2)
+    labels = (("← BCE", -gap, "right", "bce"), ("CE →", gap, "left", "ce"))
+    for text, x, ha, era in labels:
+        ax.text(
+            x,
+            y,
+            text,
+            fontsize=_points(font_px),
+            color=TEXT_COLOR,
+            ha=ha,
+            va="center",
+            zorder=7,
+            gid=f"annotation__era-{era}",
+        )
+    half_width = _px_to_data_x(ax, max(_measure_px(text, _points(font_px)) for text, *_ in labels) + LABEL_GAP_PX)
+    half_height = _px_to_data_y(ax, LINE_SPACING * font_px / 2)
+    return (-half_width, y - half_height, half_width, y + half_height)
+
+
 def style_dated_axis(ax, ticks: list[int]) -> None:
     """Draw the year axis as grapher does, from the data's first year to its last, in a wider plot.
 
@@ -862,14 +908,13 @@ def draw_bridge(ax, tb_global: Table, rule_span: tuple[float, float], historical
     It carries the eye from the pre-modern level down to where the modern series begins, but it is not
     data: no source estimates the global rate between the last historical period and 1950. So it is
     dotted, it stays fully transparent for the first BRIDGE_FADE_START of its length, and it fades in
-    only as far as BRIDGE_OPACITY by the time it reaches the modern series; the Note says what it is.
-    Returns the part that can be seen as a segment, so the label search can keep labels clear of it,
-    and the box of the note beside it, which no label may take.
+    only as far as BRIDGE_OPACITY by the time it reaches the modern series.
+    Returns the part that can be seen as a segment, so the label search can keep labels clear of it.
     The transparent stretch, which runs through the 1800s cluster, constrains nothing.
 
     matplotlib has no gradient stroke, so the dots are drawn one by one, each a step more opaque, in one
-    group. In Figma the group is replaced by one line with a round-capped dot pattern and a linear
-    gradient stroke (the step's docstring, Figma section), which is what a designer can edit.
+    group. In Figma the group is redrawn as ellipses bound to the accent's library style (the step's
+    docstring, Figma section).
     """
     start = (rule_span[1], historical_mean)
     first = (float(tb_global["year"].iloc[0]), float(tb_global["share_dying_before_15"].iloc[0]))
@@ -892,35 +937,9 @@ def draw_bridge(ax, tb_global: Table, rule_span: tuple[float, float], historical
     )
     # Where the dots become visible enough to matter: below BRIDGE_VISIBLE_OPACITY they cannot be told
     # from the background behind a label.
-    # Say what the line is, beside it, rather than in the Note: a fourth Note line costs the plot the
-    # height the label search needs. Right-aligned in the empty band left of the line's visible part.
-    note_t = (1 + BRIDGE_FADE_START) / 2
-    note_x = start[0] + (end[0] - start[0]) * note_t - _px_to_data_x(ax, LABEL_GAP_PX * 2)
-    note_y = start[1] + (end[1] - start[1]) * note_t
-    note_lines = uniform_lines(
-        f"Not data: the global series\nstarts in {int(first[0])}", _points(LAYOUT["label_period_font_px"])
-    )
-    half_height = _px_to_data_y(ax, len(note_lines) * LINE_SPACING * LAYOUT["label_period_font_px"]) / 2
-    note_box = (
-        note_x - _px_to_data_x(ax, block_width_px(note_lines)),
-        note_y - half_height,
-        note_x,
-        note_y + half_height,
-    )
-    draw_text_block(
-        ax,
-        note_x,
-        note_y,
-        note_lines,
-        ha="right",
-        va="center",
-        # The labels' own gray: the lighter MUTED_COLOR falls to 4.3:1 on the template's cream.
-        color=TEXT_COLOR,
-        gid="annotation__bridge-note",
-    )
     seen = BRIDGE_FADE_START + (1 - BRIDGE_FADE_START) * BRIDGE_VISIBLE_OPACITY / BRIDGE_OPACITY
     fade_from = (start[0] + (end[0] - start[0]) * seen, start[1] + (end[1] - start[1]) * seen)
-    return (fade_from, end), note_box
+    return (fade_from, end)
 
 
 def draw_global_series(ax, tb_global: Table, tb_extremes: Table, tb_summary: Table, accent, fontsize: float) -> None:

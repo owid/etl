@@ -154,6 +154,11 @@ L 600.48 69.84
      <g id="axes__y-tick-70"/>
     </g>
    </g>
+   <g id="reference-line__era-boundary">
+    <path d="M 192.443465 678.1032 
+L 192.443465 495.62424 
+" style="fill: none; stroke-dasharray: 4,4; stroke-dashoffset: 0; stroke: #dddddd"/>
+   </g>
    <g id="axes__spine-bottom">
     <path d="M 149.894072 678.1032 
 L 406.281797 678.1032 
@@ -445,6 +450,12 @@ z
      <use xlink:href="#mde12fa07f4" x="385.038047" y="269.697909" style="fill: #c44e52; stroke: #c44e52"/>
     </g>
    </g>
+   <g id="annotation__era-bce">
+    <text style="font-size: 8.64px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: end; fill: #5b5b5b" x="189.563465" y="490.801815" transform="rotate(-0 189.563465 490.801815)">← BCE</text>
+   </g>
+   <g id="annotation__era-ce">
+    <text style="font-size: 8.64px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: start; fill: #5b5b5b" x="195.323465" y="490.801815" transform="rotate(-0 195.323465 490.801815)">CE →</text>
+   </g>
    <g id="label__World-start-1">
     <text style="font-size: 10.08px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: start; fill: #c44e52" x="403.876759" y="446.253981" transform="rotate(-0 403.876759 446.253981)">Global rate in 1950:</text>
    </g>
@@ -468,12 +479,6 @@ z
    </g>
    <g id="annotation__lowest-country-2">
     <text style="font-size: 10.08px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: start; fill: #5b5b5b" x="411.681797" y="673.0137" transform="rotate(-0 411.681797 673.0137)">countries with over 1 million people</text>
-   </g>
-   <g id="annotation__bridge-note-1">
-    <text style="font-size: 8.64px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: end; fill: #5b5b5b" x="390.050426" y="391.555614" transform="rotate(-0 390.050426 391.555614)">Not data: the global series</text>
-   </g>
-   <g id="annotation__bridge-note-2">
-    <text style="font-size: 8.64px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: end; fill: #5b5b5b" x="390.050426" y="402.787614" transform="rotate(-0 390.050426 402.787614)">starts in 1950</text>
    </g>
    <g id="label__teotihuacan-mexico-550-700-ce-1">
     <text style="font-size: 9.36px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: start; fill: #5b5b5b" x="261.244393" y="143.588478" transform="rotate(-0 261.244393 143.588478)">Teotihuacan (Mexico): 62%</text>
