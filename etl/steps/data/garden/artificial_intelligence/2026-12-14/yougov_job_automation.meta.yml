@@ -7,7 +7,7 @@ definitions:
       topic_tags:
         - Artificial Intelligence
       grapher_config:
-        note: Number of respondents ranges between n = 460 and n = 568 US working adults per survey wave.
+        note: Each survey wave includes 460–568 US adults in work. Results for age groups and for men and women rest on smaller samples.
     description_processing: |-
       In the source data, each response category is stored as a percentage rounded to the nearest whole number.
 
