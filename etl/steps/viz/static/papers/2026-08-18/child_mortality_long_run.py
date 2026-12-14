@@ -525,7 +525,7 @@ def build_note(tb_global: Table, tb_historical: Table, tb_summary: Table) -> str
         + " The global series joins two sources: "
         + ", ".join(f"{name} for {start}–{end}" for name, (start, end) in sorted(spans.items(), key=lambda x: x[1]))
         + f". For {splice_year}, the year both estimate, they differ by {difference:.1f} percentage points."
-        + f" The lowest rate is among countries with over {minimum_population / 1e6:g} million people."
+        + f" The lowest rate counts only countries with over {minimum_population / 1e6:g} million people."
     )
 
 
@@ -546,7 +546,7 @@ def sweden_caveat(tb_historical: Table, tb_summary: Table) -> str:
     period = rows["period_label"].iloc[0]
     return (
         f"Volk and Atkinson attribute Sweden’s {period} rate to the Human Mortality Database, whose Swedish "
-        f"data begin in {first_year}."
+        f"data begins in {first_year}."
     )
 
 
@@ -1844,9 +1844,11 @@ def _lowest_label(lowest: Table) -> str:
     rate = float(lowest["share_dying_before_15"].min())
     named = countries[:LOWEST_NAMED]
     if len(countries) > len(named):
-        return f"{', '.join(named)} and others\nhave the lowest rate: {rate:.1f}%"
-    if len(named) > 1:
-        return f"{', '.join(named[:-1])} and {named[-1]}\nhave the lowest rate: {rate:.1f}%"
+        return f"{', '.join(named)}, and others\nhave the lowest rate: {rate:.1f}%"
+    if len(named) > 2:
+        return f"{', '.join(named[:-1])}, and {named[-1]}\nhave the lowest rate: {rate:.1f}%"
+    if len(named) == 2:
+        return f"{named[0]} and {named[1]}\nhave the lowest rate: {rate:.1f}%"
     return f"{named[0]} has the\nlowest rate: {rate:.1f}%"
 
 
