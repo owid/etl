@@ -13,9 +13,9 @@ definitions:
 
       We rescaled the values so that response shares sum to exactly 100% within each survey wave.
     description_key:
-      - Respondents were asked, “Which one, if any, of the following statements do you most agree with?”
-      - Possible answers were “Most robots have already developed higher levels of intelligence than humans”, “Robots will be able to develop higher levels of intelligence than humans in the future”, “Robots will never be able to develop higher levels of intelligence than humans”, “None of these”, and “Don’t know”.
-      - Each survey wave includes 1,001–1,085 US adults. Results for age groups and for men and women rest on smaller samples, of about 180–570 respondents.
+      - YouGov has asked US adults this question twice a year since January 2021. Respondents come from YouGov’s online panel, and the results are weighted to be nationally representative on characteristics such as age, gender, race, and education.
+      - Each survey wave includes 1,001–1,085 respondents. The age groups and the groups of men and women rest on smaller samples — about 175–365 respondents per age group and about 465–570 each for men and women — so changes of a few percentage points between waves can be noise.
+      - The shares include people who answered “Don’t know” or “None of these”, so the five answers add up to 100%.
     description_short: Survey respondents were asked, “Which one, if any, of the following statements do you most agree with?”
     unit: '%'
     short_unit: '%'
