@@ -38,3 +38,21 @@ def preprocess_data(tb: Table, index_columns: list, pivot_column: str, value_col
     pivot_tb["group"] = pivot_tb["group"].replace(rename_entries)
 
     return pivot_tb
+
+
+def sanity_check_outputs(tb: Table, expected_groups: set, expected_columns: set) -> None:
+    """Check the pivoted survey table: the expected groups and answers, complete waves, and shares that add up to 100%."""
+    groups = set(tb["group"])
+    assert groups == expected_groups, f"Unexpected groups: {groups ^ expected_groups}"
+    columns = set(tb.columns) - {"group", "date"}
+    assert columns == expected_columns, f"Unexpected answer columns: {columns ^ expected_columns}"
+    values = tb[sorted(expected_columns)]
+    assert values.notna().all().all(), "Some group-waves are missing an answer share."
+    assert ((values >= 0) & (values <= 100)).all().all(), "Answer shares outside [0, 100]."
+    sums = values.sum(axis=1)
+    assert ((sums - 100).abs() < 0.01).all(), (
+        f"Shares don't add up to 100% in {int(((sums - 100).abs() >= 0.01).sum())} rows."
+    )
+    # Every group has the same waves.
+    waves = tb.groupby("group")["date"].nunique()
+    assert waves.nunique() == 1, f"Groups cover different numbers of waves: {waves.to_dict()}"
