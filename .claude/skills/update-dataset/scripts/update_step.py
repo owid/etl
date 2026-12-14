@@ -48,7 +48,7 @@ STAGES = {
 
 # What the stages write, so `status` can show what a resumed run already has.
 STAGE_OUTPUTS = {
-    "pipeline_overview.md", "notes_to_check.md", "changes.md", "sanity_checks.md", "harmonization_audit.md",
+    "pipeline_overview.md", "producer_docs.md", "notes_to_check.md", "changes.md", "sanity_checks.md", "harmonization_audit.md",
     "preflight.md", "indicator_mapping.json", "staging_upsert.md", "staging_map.md", "staging_upgrade.md",
     "staging_verify.md", "references.json", "downstream.md", "handoff.md", "pr_body.md",
 }  # fmt: skip
@@ -56,7 +56,7 @@ STAGE_OUTPUTS = {
 # The reference file for each checklist item, so `status` can say what to read next. The spine's stage table is the
 # map for humans; this is the same map for the script, and a test keeps the two in step.
 ITEM_FILES = {
-    **dict.fromkeys(["0-inputs", "0-workbench", "0b", "1", "1a-bis", "1c", "1d", "2"], "etl-update.md"),
+    **dict.fromkeys(["0-inputs", "0-workbench", "0b", "1", "1a-bis", "1b", "1c", "1d", "2"], "etl-update.md"),
     **dict.fromkeys(["3", "3-docs"], "snapshot.md"),
     **dict.fromkeys(["4", "5", "5-new", "6", "6a"], "data-steps.md"),
     "5b": "sanity-checks.md",

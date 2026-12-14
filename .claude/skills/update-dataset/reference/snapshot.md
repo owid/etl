@@ -4,7 +4,7 @@ Done when: checklist items `[3]`, `[3-docs]` are closed with evidence (`scripts/
 
 Quirks of one producer (OECD SDMX and the like) are in [source-quirks.md](source-quirks.md): read it when the snapshot's producer is listed there.
 
-## 3) Snapshot run & compare (snapshot-runner subagent)
+## 3) Snapshot run & compare
 
 `.venv/bin/python .claude/skills/update-dataset/scripts/update_step.py compare <short_name> snapshot` compares each new snapshot file with its old one (size, sheets, columns, rows, time and entity range) into `workbench/<short_name>/changes.md`.
 
@@ -13,7 +13,7 @@ Quirks of one producer (OECD SDMX and the like) are in [source-quirks.md](source
 
 **After editing a snapshot script, upload with `etls` before running `etlr`.** A `--skip-upload` run leaves the `.dvc` md5 unchanged, so `etlr` treats the snapshot as current and downloads the old file from R2 over your local one.
 
-**Producer documentation for the new release.** While the snapshot runs, find the producer's latest documentation per `.claude/rules/producer-documentation.md`. The links carried over in the `.dvc` and `.meta.yml` point at the previous edition, so search for the current one. The what's-new notes tell you which changes to expect in the snapshot, meadow and garden diffs, and they feed the changelog. The methodology is what §6b contrasts the carried-over text against. When the release notes arrive by email (early access before the producer publishes), add their text to both fact-check lane briefs (6c-bis): the lanes can't read the email, and flag as unexplained what it already explains.
+**Producer documentation for the new release.** Record each source you find, with its link and what it covers, in `workbench/<short_name>/producer_docs.md`: 6b-docs contrasts the text against it, and after a compaction the file is what remains of the search. While the snapshot runs, find the producer's latest documentation per `.claude/rules/producer-documentation.md`. The links carried over in the `.dvc` and `.meta.yml` point at the previous edition, so search for the current one. The what's-new notes tell you which changes to expect in the snapshot, meadow and garden diffs, and they feed the changelog. The methodology is what §6b contrasts the carried-over text against. When the release notes arrive by email (early access before the producer publishes), add their text to both fact-check lane briefs (6c-bis): the lanes can't read the email, and flag as unexplained what it already explains.
 
 **Hand-maintained snapshots + editorial data edits.** Some snapshots have no `url_download` — the `.py` prompts for `--path-to-file` and the docstring says the data was "provided by email" / curated by hand. When the update is a small editorial correction (the user gives you the facts directly, e.g. "country X did Y in year Z"), you can produce the new snapshot yourself: copy the *previous* version's data file (`data/snapshots/<ns>/<old_version>/<file>`), change only the specific cells, and **assert in a quick script exactly which rows/cells changed** (and that all others are byte-identical) before running `etls ... --path-to-file <edited>`. Then update the `.py` docstring to document the edit and bump the `.dvc` `date_published` / `citation_full` year (ask the user whether it's a new producer release or an OWID-applied edit — see step 6c). **Verify the user's stated facts against the existing data first** — some may already be encoded from a prior release. Tell the user what's already present rather than blindly re-adding it.
 

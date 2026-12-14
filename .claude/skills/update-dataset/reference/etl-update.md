@@ -1,6 +1,6 @@
 # Starting the update: inputs, pipeline brief, `etl update`, PR
 
-Done when: checklist items `[0-inputs]`, `[0-workbench]`, `[0b]`, `[1]`, `[1a-bis]`, `[1c]`, `[1d]`, `[2]` are closed with evidence (`scripts/progress.py check <short_name>`).
+Done when: checklist items `[0-inputs]`, `[0-workbench]`, `[0b]`, `[1]`, `[1a-bis]`, `[1b]`, `[1c]`, `[1d]`, `[2]` are closed with evidence (`scripts/progress.py check <short_name>`).
 
 Contents:
 
@@ -68,7 +68,7 @@ Don't pause for approval here. Keep going unless a restructure is already visibl
   - If only garden logic / metadata is changing and the source data is unchanged, run from the **garden URI**. This bumps garden and grapher only; snapshot and meadow stay on the old version.
 - Either way, run `etl update` **once**. Don't call it separately per channel — that leaves stale version references in the DAG (e.g., new garden pointing to old meadow).
 - Perform help check, dry run, approval, then real execution; capture summary for later PR notes
-- After running, **always verify the dag file**: grep for the old version and confirm all internal references between the new steps point to the new version (e.g., garden depends on new meadow, not old meadow) — a garden still on the old meadow or old snapshot silently loads stale data.
+- After running, verify the dag file (the `bump` stage's checks report it): grep for the old version and confirm all internal references between the new steps point to the new version (e.g., garden depends on new meadow, not old meadow) — a garden still on the old meadow or old snapshot silently loads stale data.
 - **Check every dependency that shares the dataset's short_name.** `etl update` points it at the step's own predecessor: right for a rolling accumulator (each release builds on the last), wrong for a fixed historical vintage (restore the version the old step used). Read the step code; ask if unclear. Also check by hand any nested-form steps it reports as "not found in dag file": on a nested DAG it can re-indent the whole file, so run `git diff --stat dag/`, and if blocks of other datasets changed, revert the file and add the new nested block by hand.
 - **`etl update` writes the new entries in the *flat* DAG form — convert them to the nested (compact) form now**, while you're in the file, rather than leaving it until archiving (otherwise the flat block tends to survive the whole update unnoticed). See the example and `load_dag()` parse-check under "Removing the old version & reordering the DAG" step 4.
 

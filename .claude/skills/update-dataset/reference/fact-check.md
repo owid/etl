@@ -2,7 +2,7 @@
 
 Done when: checklist items `[6c-bis]`, `[7-anomalist]` are closed with evidence (`scripts/progress.py check <short_name>`).
 
-## 6c-bis) Adversarial data & metadata review (mandatory — run it in the background)
+## 6c-bis) Adversarial data & metadata review (run it in the background)
 
 Run [`/fact-check-dataset`](../../fact-check-dataset/SKILL.md) on `garden/<namespace>/<new_version>/<short_name>`. Step 6c verified that the links *resolve*; this step actually **reads the producer's documentation behind them** and cross-checks the data against independent sources online — it's the only step that can catch a mistake made by the source itself (unit slips, wrong-year values, stale pre-revision numbers).
 
@@ -18,7 +18,7 @@ Scope for an update: focus the metadata claim review on new/changed text, and th
 
 ## 7) Anomalist pass of the fact check
 
-- **Anomalist pass of the fact check (mandatory — run it in the background after the indicator upgrade).** owidbot runs Anomalist on every push and stores its results in the branch's staging DB. They see what 6c-bis could not: the old-vs-new comparison (`upgrade_change`, `upgrade_missing`) and Gaussian-process outliers (`gp_outlier`). They add candidates to the fact check and replace none of its own. Once the staging build of your latest push is green:
+- **Anomalist pass of the fact check (run it in the background after the indicator upgrade).** owidbot runs Anomalist on every push and stores its results in the branch's staging DB. They see what 6c-bis could not: the old-vs-new comparison (`upgrade_change`, `upgrade_missing`) and Gaussian-process outliers (`gp_outlier`). They add candidates to the fact check and replace none of its own. Once the staging build of your latest push is green:
   1. Check coverage: `STAGING=<branch> .venv/bin/etl anomalist-view --dataset-ids <new_dataset_id>` lists the stored types and warns when a stored result is stale. When the upgrade detectors are missing, stale or partial, re-run them with the full mapping (see "Upgrade-detector coverage" below).
   2. Build the candidates and the brief:
      ```bash

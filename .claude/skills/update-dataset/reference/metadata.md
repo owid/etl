@@ -4,18 +4,18 @@ Done when: checklist items `[6b]`, `[6b-docs]`, `[6b-changelog]`, `[6c]` are clo
 
 Contents:
 
-- 6b) Metadata quality checks (mandatory) — run after all ETL steps are built
+- 6b) Metadata quality checks — run after all ETL steps are built
 - 6c) Indicator metadata coverage, dataset block, and link verification
 - Guardrails and tips
 
-## 6b) Metadata quality checks (mandatory) — run after all ETL steps are built
+## 6b) Metadata quality checks — run after all ETL steps are built
 
 Run all the checks below on the newly built garden and grapher datasets so every issue surfaces together. Each skill writes results to the terminal; fix what comes up before moving on. These read the text **as authored**; seeing it **as rendered**, on every chart, MDim view and explorer view each edit lands on, is Metadata Diff in the final QA hand-off below.
 
 - **Typos** — `/check-metadata-typos` scoped to the current step. Run on each of the new `.meta.yml` files (garden first, then grapher). Accept or skip each suggested fix.
 - **Jinja spacing and style guide** — `/check-metadata-style` on the grapher step. A mechanical pass first catches template artifacts like doubled spaces or stray newlines that only appear after Jinja rendering; then it audits user-facing fields (title, subtitle, description_short, display.name, presentation.*) against OWID's Writing and Style Guide. Rules live in `.claude/skills/check-metadata-style/STYLE_GUIDE.md`, so no Notion access is usually needed — the skill checks the file's `Last synced from Notion` date and refreshes it from Notion (in a separate PR) when it is more than two weeks old.
 - **Clarity for a general audience** — read every user-facing field with non-specialist eyes. The other two skills enforce structure and style; this one judges whether the text is *understandable*.
-- **Contrast the carried-over text with the new documentation** — `etl update` copies every `.meta.yml` and `.dvc` field verbatim, so read each indicator's text against the documentation found in step 3 (methodology, what's new) and propose a fix, citing the passage, for each claim that is wrong, stale or missing a caveat (`.claude/rules/producer-documentation.md`, "Contrast what's already written"). For the metadata you write or change, tell the user and the PR description which documentation each indicator's text rests on and where in it, or that it is inferred from the data (same rule, "Say what the metadata rests on"). Do the same for the FAUST, legend labels and links of every published chart on the dataset, read from the staging chart configs, since admin-authored text never passes through the `.meta.yml`. These are proposals: list them with the passage they rest on, and apply them only once the user agrees.
+- **Contrast the carried-over text with the new documentation** — `etl update` copies every `.meta.yml` and `.dvc` field verbatim, so read each indicator's text against the documentation found in step 3 (`workbench/<short_name>/producer_docs.md`; methodology, what's new) and propose a fix, citing the passage, for each claim that is wrong, stale or missing a caveat (`.claude/rules/producer-documentation.md`, "Contrast what's already written"). For the metadata you write or change, tell the user and the PR description which documentation each indicator's text rests on and where in it, or that it is inferred from the data (same rule, "Say what the metadata rests on"). Do the same for the FAUST, legend labels and links of every published chart on the dataset, read from the staging chart configs, since admin-authored text never passes through the `.meta.yml`. These are proposals: list them with the passage they rest on, and apply them only once the user agrees.
 - **Dimension sweep** (dimensional indicators only) — a sentence written for one breakdown renders on all the sibling views, where the view's own filtering can make it false: a caveat that the data doesn't control for X is wrong on the variant grouped **by** X, a scope word like "all employees" overclaims on a variant filtered to a subgroup, a sentence about a toggle is wrong on views that exist for only one choice of that dimension. Render the text per dimension value (the grapher channel already has it flattened) and read each output as a reader of that chart. Prefer qualifying the wording so it holds everywhere over adding a Jinja branch. Full version: check 5 of the canonical suite in `/generate-metadata`.
 
 ### Clarity checklist (do manually, no skill yet)
@@ -82,13 +82,13 @@ The other quality checks catch *content* issues; this step catches *missing fiel
 | `display.name` | **Per-indicator** legend label. The data page title is the first one set of `title_public`, `grapher_config.title`, `display.name`, `title`, so a short label (e.g. "Women") needs `title_public`. Check each `DisplayNameWarning` in the grapher build log; some datasets rely on it on purpose (IVS) |
 | `presentation.attribution_short` | **Set explicitly** — does NOT inherit from the origin's `attribution_short` (MySQL `variables.attributionShort` stays `NULL` if it's only on the origin). Place under `definitions.common.presentation` for the common case. |
 
-Conditional: if `processing_level: major`, every indicator with that level MUST also have `description_processing`. Keep `processing_level: minor` as the common default and override to `major` only on indicators that have a `description_processing` field — don't blanket-set `major` on the common block and then leave country-level proportions without their own processing note.
+Conditional: if `processing_level: major`, every indicator with that level must also have `description_processing`. Keep `processing_level: minor` as the common default and override to `major` only on indicators that have a `description_processing` field — don't blanket-set `major` on the common block and then leave country-level proportions without their own processing note.
 
 Not mandatory (skip if you don't need them): `presentation.title_public` (unless `display.name` is a short label, see above), `presentation.title_variant`, `presentation.attribution`.
 
 **A per-indicator `display:` block replaces the common one instead of merging** (only `presentation` and `grapher_config` merge key by key; see `_merge_variable_metadata` in `lib/catalog/owid/catalog/core/yaml_metadata.py`). Repeat the common keys you need, e.g. `numDecimalPlaces` when adding `tolerance`.
 
-**Dataset block.** Garden `.meta.yml` MUST include `update_period_days`:
+**Dataset block.** Garden `.meta.yml` must include `update_period_days`:
 ```yaml
 dataset:
   update_period_days: <N>

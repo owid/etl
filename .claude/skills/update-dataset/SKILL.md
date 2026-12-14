@@ -19,11 +19,11 @@ metadata:
 
 # Update Dataset (PR → snapshot → steps → grapher)
 
-Use this skill to run a complete dataset update with Claude Code subagents, keep a live progress checklist, and pause for user approval only when something needs attention.
+Use this skill to run a complete dataset update: keep a live progress checklist, run the fact check and the step-7 audits as background agents while the update goes on, and pause for user approval only when something needs attention.
 
 This page is the spine: the rules that hold for the whole run, when to pause, and a table that routes each step to its file in [`reference/`](reference/). Read a reference file when you reach its step, not up front: together they are about 200 KB, and no step needs more than one or two. Before editing this skill, read [reference/maintaining.md](reference/maintaining.md).
 
-**Resuming, or after a compaction:** run `.venv/bin/python .claude/skills/update-dataset/scripts/update_step.py status <short_name>`. It prints what the run has settled, the first open checklist item and the reference file to read for it; re-read this page, then that file. Tick items with `scripts/progress.py tick <short_name> <id> --evidence "…"`.
+**Resuming, or after a compaction:** run `.venv/bin/python .claude/skills/update-dataset/scripts/update_step.py status <short_name>`. It prints what the run has settled, the first open checklist item and the reference file to read for it; re-read this page, then that file. Before starting a background agent (the fact-check lanes, the step-7 audits), check whether one is still running or already wrote its report, so it isn't started twice. Tick items with `scripts/progress.py tick <short_name> <id> --evidence "…"`.
 
 ## Inputs
 
@@ -53,6 +53,7 @@ Persistence:
 **Default: keep going.** Run through the full workflow without stopping unless one of the conditions below is met.
 
 **Stop and ask the user when:**
+- The `etl update` dry run (`bump`, step 1) shows the set of steps it would bump: approve the set before `bump --apply`
 - A step fails and the fix is ambiguous (multiple reasonable approaches, or you're unsure of the correct one)
 - Data structure changed significantly (columns removed/renamed, large row count drops, schema changes that may affect charts)
 - Country harmonization has new unmatched countries that need manual decisions

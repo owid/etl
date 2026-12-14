@@ -4,14 +4,14 @@ Done when: checklist items `[4]`, `[5]`, `[5-new]`, `[6]`, `[6a]` are closed wit
 
 **`.venv/bin/python .claude/skills/update-dataset/scripts/update_step.py compare <short_name> meadow` (and `garden`) writes the diffs this file asks for** to `workbench/<short_name>/changes.md`: tables and columns added or removed, rows, new dimension combinations, new entity-years, and per indicator the changed values, counting a value on one side only. After both, the garden section sorts the new columns as below.
 
-## 4) Meadow step repair/verify (step-fixer subagent, channel=meadow)
+## 4) Meadow step repair/verify
 
 - Run, fix, re-run; produce diffs
 - Save diffs and summaries
 - **Watch for meadow input checks keyed on absolute row/column positions.** Producers quietly restructure their files (e.g. dropping the legend rows above the first country, which shifts the row count and moves every country up). Data extraction that keys off content (drop rows without an id, then melt) survives, but hardcoded `tb.loc[N]` / exact-row-count asserts break — update them to the new positions/counts and drop a `# NOTE` so the next maintainer re-checks. The break is the check doing its job; don't loosen it into uselessness.
 - **Re-confirm the step-0b structure verdict.** The snapshot comparison and the meadow diff are the first real evidence of shape: added or removed columns, a wide ↔ long change, new dimensions, different files. If the verdict changes, tell the user in one line what changed, update `update_summary.pipeline_structure`, and switch to "When the update isn't a drop-in version bump". If it holds, say nothing until the PR line.
 
-## 5) Garden step repair/verify (step-fixer subagent, channel=garden)
+## 5) Garden step repair/verify
 
 - Run, fix, re-run; produce diffs
 - Save diffs and summaries
@@ -35,9 +35,9 @@ The apples-to-apples diff should collapse to just your intended change. Mention 
 
 If the **meadow step itself selects a hardcoded column subset** (`tb[[...]]`, `usecols=`, `.drop(columns=...)`), a new source column never reaches any diff — grep the meadow step for such selections and, when present, compare the raw **snapshot** column set old-vs-new (`snap.read_*().columns`) to catch additions dropped at the door.
 
-## 6) Grapher step run/verify (step-fixer subagent, channel=grapher, add --grapher)
+## 6) Grapher step run/verify
 
-- Skip diff
+- Run it with `--grapher`; skip the diff
 
 ## 6a) Re-evaluate `# NOTE:` / `# TODO:` items from step 1c against fresh data
 

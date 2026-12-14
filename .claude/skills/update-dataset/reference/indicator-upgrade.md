@@ -6,10 +6,10 @@ The audits that follow the upgrade are in [staging-audits.md](staging-audits.md)
 
 Contents:
 
-- 7) Indicator upgrade (mandatory, staging only)
+- 7) Indicator upgrade (staging only)
 - Guardrails and tips
 
-## 7) Indicator upgrade (mandatory, staging only)
+## 7) Indicator upgrade (staging only)
 
 - First upload the new grapher dataset to the staging DB (required before the upgrader can detect it):
   ```bash
@@ -32,7 +32,7 @@ Contents:
 - After the upgrader finishes, verify it worked by querying staging:
   `.venv/bin/python .claude/skills/update-dataset/scripts/update_step.py staging <short_name> verify` reports the charts on the new version.
   If the count is 0, the upgrade did not run — re-run it.
-- **Pull admin edits of ETL-authored single charts into ETL first (mandatory when the dataset has any).** A single chart in `etl/steps/viz/chart/` (one with `chart_config_id`) can carry edits made in the admin, and those win over ETL. A `dimensions` override is the dangerous one: it keeps the chart on the **old** variable ids after its step is repointed, because the admin copy of the array wins whole. Before pushing the chart steps below, run the **`pull-chart` skill**:
+- **Pull admin edits of ETL-authored single charts into ETL first, when the dataset has any.** A single chart in `etl/steps/viz/chart/` (one with `chart_config_id`) can carry edits made in the admin, and those win over ETL. A `dimensions` override is the dangerous one: it keeps the chart on the **old** variable ids after its step is repointed, because the admin copy of the array wins whole. Before pushing the chart steps below, run the **`pull-chart` skill**:
   ```bash
   .venv/bin/etl chart-pull --dataset <namespace>/<short_name> --env <production env file> --apply
   ```
