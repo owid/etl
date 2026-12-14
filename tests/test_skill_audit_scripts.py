@@ -355,8 +355,12 @@ def test_an_article_link_resolves_to_the_mdim_view_it_selects():
         "gini-lis": {
             "choices": {"welfare_type": ["dhi", "mi"], "period": ["year", "day"]},
             "views": {
-                frozenset({"welfare_type": "dhi", "period": "year"}.items()): [10],
-                frozenset({"welfare_type": "mi", "period": "year"}.items()): [11],
+                frozenset({"welfare_type": "dhi", "period": "year"}.items()): {
+                    "dimensions": [{"property": "y", "variableId": 10}]
+                },
+                frozenset({"welfare_type": "mi", "period": "year"}.items()): {
+                    "dimensions": [{"property": "y", "variableId": 11}]
+                },
             },
         }
     }
@@ -393,7 +397,34 @@ def test_omitted_mdim_choices_take_the_stored_default_view():
     mdim = {
         "choices": {"crop": ["barley", "maize"]},  # sorted alphabetically for the dropdown
         "default": {"crop": "maize"},  # the default view, stored first
-        "views": {frozenset({"crop": "barley"}.items()): [1], frozenset({"crop": "maize"}.items()): [2]},
+        "views": {frozenset({"crop": "barley"}.items()): {"id": 1}, frozenset({"crop": "maize"}.items()): {"id": 2}},
     }
-    assert sweep.mdim_view_variables(mdim, "") == ([2], True)
-    assert sweep.mdim_view_variables(mdim, "?crop=barley") == ([1], True)
+    assert sweep.mdim_view_configs(mdim, "") == ([{"id": 2}], True)
+    assert sweep.mdim_view_configs(mdim, "?crop=barley") == ([{"id": 1}], True)
+
+
+def test_a_map_tab_link_is_checked_against_the_maps_own_indicator():
+    cfg = {
+        "map": {"columnSlug": "7"},
+        "dimensions": [{"property": "y", "variableId": 5}, {"property": "y", "variableId": 7}],
+    }
+    configs = {("chart", 3): (cfg, "a-chart")}
+    refs = [
+        {
+            "surface": "gdoc",
+            "subject_type": "chart",
+            "subject": "a-chart",
+            "subject_id": 3,
+            "query_string": "?tab=map&time=2020",
+        },
+        {
+            "surface": "gdoc",
+            "subject_type": "chart",
+            "subject": "a-chart",
+            "subject_id": 3,
+            "query_string": "?time=2020",
+        },
+    ]
+    found = sweep.subject_variables(refs, configs)
+    assert found[("chart", "a-chart", "?tab=map&time=2020")] == [7]
+    assert found[("chart", "a-chart", "?time=2020")] == [5, 7]

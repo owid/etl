@@ -73,7 +73,7 @@ def ref_key(ref: dict) -> tuple[str, str, str]:
 
 def load_mdim_views(env, refs: list[dict]) -> dict[str, dict]:
     """For each MDim an article references: its dimensions' choices, its default view's choices (which a link that
-    leaves a dimension out takes), and the y-variables of each view, keyed by the view's choices."""
+    leaves a dimension out takes), and each view's chart config, keyed by the view's choices."""
     slugs = sorted(
         {str(r["subject"]) for r in refs if r["surface"] in ARTICLE_SURFACES and r["subject_type"] == "mdim"}
     )
@@ -98,13 +98,21 @@ def load_mdim_views(env, refs: list[dict]) -> dict[str, dict]:
         for row in stored.itertuples():
             slug, choice = config_ids[row.id]
             config = json.loads(row.config) if isinstance(row.config, str) else (row.config or {})
-            found[slug]["views"][choice] = y_ids(config)
+            found[slug]["views"][choice] = config
     return found
 
 
-def mdim_view_variables(mdim: dict, query_string: str) -> tuple[list[int], bool]:
-    """The y-variables of the MDim view a link selects, and whether the view was pinned down: the link's choices,
-    with a dimension it leaves out at the default view's choice. When that view doesn't exist, the views matching the link's
+def rendered_variables(config: dict, query_string: str) -> list[int]:
+    """The variables a link shows: the map's own indicator on `tab=map` (`map.columnSlug`, else the first y), the
+    y-variables otherwise."""
+    if (parse_qs(query_string.lstrip("?")).get("tab") or [""])[0] == "map":
+        return map_ids(config) or y_ids(config)[:1]
+    return y_ids(config)
+
+
+def mdim_view_configs(mdim: dict, query_string: str) -> tuple[list[dict], bool]:
+    """The config of the MDim view a link selects, and whether the view was pinned down: the link's choices, with a
+    dimension it leaves out at the default view's choice. When that view doesn't exist, the views matching the link's
     own choices are pooled (resolved only if there is one)."""
     params = parse_qs(query_string.lstrip("?"))
     chosen = {d: params[d][0] for d in mdim["choices"] if d in params}
@@ -113,25 +121,25 @@ def mdim_view_variables(mdim: dict, query_string: str) -> tuple[list[int], bool]
         d: chosen.get(d, stored.get(d, options[0] if options else None)) for d, options in mdim["choices"].items()
     }
     if (exact := mdim["views"].get(frozenset(default.items()))) is not None:
-        return sorted(exact), True
-    candidates = [ids for view, ids in mdim["views"].items() if set(chosen.items()) <= set(view)]
-    return sorted({v for ids in candidates for v in ids}), len(candidates) == 1
+        return [exact], True
+    candidates = [config for view, config in mdim["views"].items() if set(chosen.items()) <= set(view)]
+    return candidates, len(candidates) == 1
 
 
 def subject_variables(
     refs: list[dict], configs: dict, mdims: dict | None = None, caveats: list[str] | None = None
 ) -> dict:
-    """The variables behind each article reference, keyed by `ref_key`: an indicator is itself; a chart is its
-    config's y-variables, found by the stable chart id (an article can use an old slug); an MDim is the view the link
-    selects. Other containers (explorers), or an MDim view that can't be resolved, get the union of their views'
-    variables, with a caveat."""
-    by_name: dict[str, set[int]] = {}
-    by_chart_id: dict[str, set[int]] = {}
+    """The variables behind each article reference, keyed by `ref_key`, as the link renders them (the map's
+    indicator on `tab=map`): an indicator is itself; a chart or a narrative chart is found by its stable id (an article
+    can use a chart's old slug); an MDim is the view the link selects. Other containers (explorers), or an MDim view
+    that can't be resolved, pool their views, with a caveat."""
+    by_name: dict[str, list[dict]] = {}
+    by_id: dict[str, list[dict]] = {}
     for (surface, key), (cfg, name) in configs.items():
         if surface in CONFIG_SURFACES and name:
-            by_name.setdefault(str(name).split(":")[0], set()).update(y_ids(cfg))
+            by_name.setdefault(str(name).split(":")[0], []).append(cfg)
         if surface in ("chart", "narrative chart"):
-            by_chart_id.setdefault(f"{surface}:{key}", set()).update(y_ids(cfg))
+            by_id.setdefault(f"{surface}:{key}", []).append(cfg)
     found = {}
     for ref in refs:
         if ref["surface"] not in ARTICLE_SURFACES:
@@ -140,21 +148,22 @@ def subject_variables(
         subject_type, subject = ref["subject_type"], str(ref["subject"])
         if subject_type == "indicator" and str(ref.get("subject_id", "")).isdigit():
             found[key] = [int(ref["subject_id"])]
-        elif subject_type in ("chart", "narrative chart") and f"{subject_type}:{ref.get('subject_id')}" in by_chart_id:
-            # By the stable id: an article can use a chart's old slug; a narrative chart has no slug of its own.
-            found[key] = sorted(by_chart_id[f"{subject_type}:{ref['subject_id']}"])
+            continue
+        if subject_type in ("chart", "narrative chart") and f"{subject_type}:{ref.get('subject_id')}" in by_id:
+            chosen = by_id[f"{subject_type}:{ref['subject_id']}"]
         elif subject_type == "mdim" and mdims and subject in mdims:
-            found[key], resolved = mdim_view_variables(mdims[subject], key[2])
+            chosen, resolved = mdim_view_configs(mdims[subject], key[2])
             if not resolved and caveats is not None:
                 caveats.append(
                     f"{ref.get('where', subject)}: the {subject} view this link opens wasn't pinned down; checked against "
                     "the views matching its choices"
                 )
         else:
-            found[key] = sorted(by_name.get(subject, set()))
+            chosen = by_name.get(subject, [])
             if subject_type in ("mdim", "explorer") and caveats is not None:
                 caveats.append(
                     f"{ref.get('where', subject)}: the {subject_type} view this link selects wasn't resolved; checked "
                     "against all its views"
                 )
+        found[key] = sorted({v for cfg in chosen for v in rendered_variables(cfg, key[2])})
     return found
