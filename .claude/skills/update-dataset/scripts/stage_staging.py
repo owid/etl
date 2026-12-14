@@ -447,6 +447,16 @@ def sweep(run: dict) -> list[str]:
     lines += [f"  - {name}: {n}" for name, n in counts.most_common()]
     if gaps:
         lines.append(f"  - Coverage gaps ({len(gaps)}, an empty result there means unknown): reference_gaps.json")
+    refs_path = folder / "references.json"
+    dataset = f"{run['namespace']}/{run['new_version']}/{run['short_name']}"
+    excluded = f"etl/steps/data/garden/{dataset}.excluded_countries.json"
+    lines += [
+        "- The audits' scripts, on this sweep:",
+        f"  - `.venv/bin/python .claude/skills/check-hardcoded-years/scripts/audit_pins.py --branch {run['branch']} "
+        f"--refs {refs_path} --dataset {dataset} --out {folder / 'hardcoded_years_audit.md'}`",
+        f"  - `.venv/bin/python .claude/skills/check-empty-entities/scripts/audit_entities.py --branch {run['branch']} "
+        f"--refs {refs_path} --excluded {excluded} --out {folder / 'empty_entities_audit.md'}`",
+    ]
     return lines
 
 

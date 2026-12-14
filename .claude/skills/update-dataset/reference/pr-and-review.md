@@ -23,6 +23,7 @@ At the end of the workflow, update the PR description with:
   ```bash
   gh pr comment <pr_number> --body "@codex review"
   ```
+- **`.venv/bin/python .claude/skills/babysit-pr/scripts/pr_status.py <pr_number> --since <trigger created_at> --trigger-id <id>` reads every channel below in one call** and prints the verdict and the commit it covers; the bullets say what each channel means.
 - **Codex's delivery channel depends on the verdict — poll both.** A **clean pass** arrives as an *issue comment* ("Didn't find any major issues") from `chatgpt-codex-connector[bot]`, with zero inline comments and no formal review object. A review **with findings** arrives as a formal review ("💡 Codex Review") with inline comments, and *no* issue comment. A watcher polling only one channel waits forever on the other outcome — treat a hit on either as completion. A third clean-pass shape: the automatic review on **opening or marking ready** can end with only a 👍 reaction on the PR and no comment at all — it counts only when the reacting login starts with `chatgpt-codex-connector` and it is stamped after the trigger. When the `codex-pull-request-review-summary` issue comment is present, it is the most direct completion signal: it is edited in place, and its table row shows `✅ Completed` with the reviewed commit, which must match your HEAD.
 - Wait ~60 seconds after posting `@codex review`, then poll both channels:
   ```bash

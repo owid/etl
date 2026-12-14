@@ -146,90 +146,18 @@ for p in Path("etl/steps").rglob("*.yml"):
 
 Don't drop the unparsed files silently — Jinja-templated garden metas fail `safe_load`, and one of them can be exactly the file carrying the pin (a garden `.meta.yml` can nest `map: time: <year>` under `presentation.grapher_config`).
 
-## Script skeleton
+## The script
 
-Same loop shape as `check-empty-entities` — one config pass, grading inline:
+`scripts/audit_pins.py` runs the config pass of dataset mode over the sweep's output, and writes the report and its JSON:
 
-```python
-import json
-from datetime import date
-from etl.config import OWIDEnv
-from etl.http import session as http_session
-
-env = OWIDEnv.from_staging("<branch>")
-PREFIX = env.indicators_url  # normalized container name — never hand-build staging-site-<branch>
-CURRENT_YEAR = date.today().year
-cache = {}
-
-def latest_time(var_id, prefix=PREFIX):
-    """(latest time id, zeroDay) — a set zeroDay means the axis is day offsets, not years."""
-    key = (prefix, var_id)
-    if key not in cache:
-        r = http_session.get(f"{prefix}/{var_id}.metadata.json", timeout=60)
-        if r.ok:
-            m = r.json()
-            vals = m["dimensions"]["years"]["values"]
-            cache[key] = (max(v["id"] for v in vals) if vals else None, (m.get("display") or {}).get("zeroDay"))
-        else:
-            cache[key] = (None, None)  # unknown, never grade on it
-    return cache[key]
-
-HIDING = {"maxTime", "timelineMaxTime", "map.time"}
-
-def pins(cfg):
-    fields = ["minTime", "maxTime", "timelineMinTime", "timelineMaxTime"]
-    if cfg.get("hasMapTab") or cfg.get("tab") == "map":
-        fields += ["map.time", "map.startTime"]  # dormant when no map is exposed — skip to avoid false findings
-    for path in fields:
-        v = cfg
-        for k in path.split("."):
-            v = (v or {}).get(k) if isinstance(v, dict) else None
-        if isinstance(v, str) and v not in ("earliest", "latest"):
-            try:
-                v = float(v)  # quoted numeric pins ('maxTime: "2023"') count too
-            except ValueError:
-                continue
-        if isinstance(v, (int, float)) and not isinstance(v, bool):
-            yield path, v
-
-# Surfaces come from find-chart-references (--dataset-id ... --json refs.json);
-# every config-bearing row carries a config_id, so one query fetches them all.
-refs = [r for r in json.load(open("refs.json")) if r["config_id"]]
-ids = tuple({r["config_id"] for r in refs})
-if not ids:  # `WHERE id IN ()` is a MySQL syntax error, not an empty result
-    raise SystemExit("No config-bearing references — report the unchecked surfaces instead.")
-cfgs = env.read_sql(
-    "SELECT id, slug, config FROM chart_configs WHERE id IN %(i)s",
-    params={"i": ids},
-)
-
-for _, row in cfgs.iterrows():
-    cfg = json.loads(row["config"])
-    y_ids = [d["variableId"] for d in cfg.get("dimensions", []) if d.get("property") == "y"]
-    fetched = [latest_time(v) for v in y_ids]
-    t_max = max((t for t, _ in fetched if t is not None), default=None)
-    day_axis = any(zd for _, zd in fetched)
-    # the map renders its own indicator: map.columnSlug (stringified variable id) when set, else the first y variable
-    map_slug = (cfg.get("map") or {}).get("columnSlug")
-    t_map = latest_time(int(map_slug))[0] if str(map_slug or "").isdigit() else (fetched[0][0] if fetched else None)
-    faust = " ".join(str(cfg.get(k, "")) for k in ("title", "subtitle", "note")) + " " + (row["slug"] or "")
-    for field, val in pins(cfg):
-        ref = t_map if field.startswith("map.") else t_max
-        if ref is None:
-            continue  # unknown availability — coverage caveat, not a finding
-        if field in HIDING and not day_axis and ref > CURRENT_YEAR:
-            sev = "ℹ️"  # projection series — the pin is usually the estimates cutoff, not staleness
-        elif field in HIDING and val < ref:
-            sev = "🔴"
-        elif field in HIDING and val == ref:
-            sev = "🟡"
-        else:
-            sev = "ℹ️"
-        deliberate = str(int(val)) in faust  # year-axis heuristic only — skip for day-offset variables
-        ...  # collect (sev, surface, chart_id, slug, field, val, ref, deliberate)
+```bash
+.venv/bin/python .claude/skills/check-hardcoded-years/scripts/audit_pins.py \
+    --branch <staging branch> --refs <references.json> --dataset <ns>/<version>/<short_name> --out <report.md>
 ```
 
-The same loop covers MDim views and explorer views — they are `chart_configs` rows too, and the sweep already returned their `config_id`. Two surfaces need their own handling: **narrative charts** (read the merged config, per the surfaces table) and **article references** (parse the `time=` components out of each row's `query_string`). Then fold in the repo grep for indicator-level `presentation.grapher_config` pins (see the surfaces table).
+It reads every config-bearing row (`chart_configs` by `config_id`; narrative charts through their merged config), finds the pins, and grades them as above: the latest time from the staging indicators API (a failed fetch is a caveat), map pins against the map's own indicator, dormant map pins skipped, the projection exception, single-year views, the deliberate-pin signal, article `time=` components (with ISO dates converted on day axes, and an MDim or chart subject resolved to its own variables), and, with `--dataset`, the dataset's `.meta.yml` pins, nested `map:` blocks included. Its availability lookup and config loading live in `find-chart-references/scripts/` (`indicator_availability.py`, `sweep_configs.py`), shared with `check-empty-entities`.
+
+What it leaves to you is the rest of this file: the incomplete-latest-year exception (read the viz step's source before proposing `"latest"`), min-side intersection checks, whether an article pin is deliberate, FAUST text that carries a year, the repo-wide scan in general mode, and every fix.
 
 Query gotchas: pymysql `%`-formats break on quoted literals — parameterize everything. **The internal Datasette runs DuckDB**, not SQLite/MySQL — `json_type()` returns DuckDB type names (`UBIGINT`, `VARCHAR`, …), so don't filter numerics by type name in SQL; use `TRY_CAST(json_extract_string(cc.config, '$.maxTime') AS DOUBLE) IS NOT NULL` or pull `json_extract_string(...)` values and classify client-side.
 

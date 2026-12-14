@@ -69,7 +69,7 @@ You are babysitting PR #<n> on <repo> (branch <branch>) until CI is green and th
 Loop (max <3> iterations, then stop and report):
 
 1. **CI**: `gh pr checks <n> --watch --interval 60` run in the FOREGROUND of your own turn (up to 30 min) — never as a background task you then "wait on"; a backgrounded watcher does not resume you. On failure: read logs (`gh run view <id> --log-failed`), diagnose, fix.
-2. **Wait for the review**: poll every 2-3 minutes for a Codex response LATER than the trigger timestamp above, checking ALL THREE surfaces Codex can respond on:
+2. **Wait for the review**: poll every 2-3 minutes for a Codex response LATER than the trigger timestamp above, checking ALL THREE surfaces Codex can respond on. **One call reads them all:** `.venv/bin/python .claude/skills/babysit-pr/scripts/pr_status.py <n> --since <trigger timestamp> --trigger-id <trigger comment id>` (drop `--trigger-id` for an automatic round) prints the head, the checks, the open threads with their ids, and a `verdict` (`findings`, `clean`, `running`, `none yet`) with `covers`, the commit that verdict names. It pages every list and applies the rules below; they say what each signal means, so read them before trusting a verdict:
    - `pulls/<n>/reviews` — a formal review, submitted when Codex has findings.
    - `pulls/<n>/comments` — the inline review comments carrying the individual findings.
    - `issues/<n>/comments` — a plain issue comment (e.g. "Didn't find any major issues") posted when Codex has NONE. This is the clean-pass verdict and it is NOT a review; watching only the reviews endpoint strands the loop forever on a clean pass.
