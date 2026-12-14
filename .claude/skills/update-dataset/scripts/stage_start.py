@@ -10,7 +10,7 @@ checklist (a workbench with a progress.md is a resumed update and is kept as it 
 shows the scheduled-issue workflow and open tracking issues. It writes `run.json`.
 
 Left to judgment: briefing the user from `pipeline_overview.md` and the step code (0b), the provisional structure
-verdict, which companions really bump together, and approving the `etl update` dry run at the `bump` stage.
+verdict, which companions really bump together, and approving the `etl update` dry run at the `bump` stage when it bumps more than the chain.
 """
 
 from __future__ import annotations

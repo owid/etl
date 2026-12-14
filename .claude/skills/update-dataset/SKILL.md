@@ -53,7 +53,7 @@ Persistence:
 **Default: keep going.** Run through the full workflow without stopping unless one of the conditions below is met.
 
 **Stop and ask the user when:**
-- The `etl update` dry run (`bump`, step 1) shows the set of steps it would bump: approve the set before `bump --apply`
+- The `etl update` dry run (`bump`, step 1) bumps more than the dataset's own chain (another dataset's steps, companions, or `--direct-only`): `bump` says so; approve the set before `bump --apply`
 - A step fails and the fix is ambiguous (multiple reasonable approaches, or you're unsure of the correct one)
 - Data structure changed significantly (columns removed/renamed, large row count drops, schema changes that may affect charts)
 - Country harmonization has new unmatched countries that need manual decisions

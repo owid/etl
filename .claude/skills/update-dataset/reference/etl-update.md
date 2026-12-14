@@ -55,7 +55,7 @@ Don't pause for approval here. Keep going unless a restructure is already visibl
 ## 1) Run ETL update command (`bump` stage)
 
 - Inputs: `<namespace>/<old_version>/<short_name>` plus any required flags
-- **Run `.venv/bin/python .claude/skills/update-dataset/scripts/update_step.py bump <short_name>`** for the dry run of the command `start` composed, and with `--apply` once the user approves the set of steps; it then runs the checks of steps 1, 1a-bis, 1b, 1c and 1d below (the DAG, the owner, the files for the outdated-practices check, and `notes_to_check.md`). The bullets say what each check guards against.
+- **Run `.venv/bin/python .claude/skills/update-dataset/scripts/update_step.py bump <short_name>`** for the dry run of the command `start` composed, and with `--apply` right after when the dry run bumps only the dataset's own chain, or once the user approves the set when it bumps more (the stage says which); it then runs the checks of steps 1, 1a-bis, 1b, 1c and 1d below (the DAG, the owner, the files for the outdated-practices check, and `notes_to_check.md`). The bullets say what each check guards against.
 - **Pick the URI that matches what's actually changing:**
   - If the source data is changing — new source files, modified extractor, anything that affects the snapshot output — run from the **snapshot URI** with `--include-usages`. This bumps the whole chain (snapshot → meadow → garden → grapher) to the new version together:
     ```
@@ -67,7 +67,7 @@ Don't pause for approval here. Keep going unless a restructure is already visibl
     ```
   - If only garden logic / metadata is changing and the source data is unchanged, run from the **garden URI**. This bumps garden and grapher only; snapshot and meadow stay on the old version.
 - Either way, run `etl update` **once**. Don't call it separately per channel — that leaves stale version references in the DAG (e.g., new garden pointing to old meadow).
-- Perform help check, dry run, approval, then real execution; capture summary for later PR notes
+- Perform help check, dry run, approval when `bump` asks for it, then real execution; capture summary for later PR notes
 - After running, verify the dag file (the `bump` stage's checks report it): grep for the old version and confirm all internal references between the new steps point to the new version (e.g., garden depends on new meadow, not old meadow) — a garden still on the old meadow or old snapshot silently loads stale data.
 - **Check every dependency that shares the dataset's short_name.** `etl update` points it at the step's own predecessor: right for a rolling accumulator (each release builds on the last), wrong for a fixed historical vintage (restore the version the old step used). Read the step code; ask if unclear. Also check by hand any nested-form steps it reports as "not found in dag file": on a nested DAG it can re-indent the whole file, so run `git diff --stat dag/`, and if blocks of other datasets changed, revert the file and add the new nested block by hand.
 - **`etl update` writes the new entries in the *flat* DAG form — convert them to the nested (compact) form now**, while you're in the file, rather than leaving it until archiving (otherwise the flat block tends to survive the whole update unnoticed). See the example and `load_dag()` parse-check under "Removing the old version & reordering the DAG" step 4.

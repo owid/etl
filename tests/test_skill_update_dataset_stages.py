@@ -866,3 +866,35 @@ def test_saved_run_needs_a_progress_file(tmp_path):
     assert stage_start.saved_run(tmp_path) is None
     (tmp_path / "progress.md").write_text("- [ ] [1] x\n")
     assert stage_start.saved_run(tmp_path) == {"namespace": "ns"}
+
+
+DRY_RUN_OWN = """\
+2026-12-14 17:42:50 [info     ] Updating snapshot://ns/2025/demo.xlsx to version 2026.
+2026-12-14 17:42:50 [info     ] Updating data://meadow/ns/2025/demo to version 2026.
+2026-12-14 17:42:50 [info     ] Updating data://garden/ns/2025/demo to version 2026.
+2026-12-14 17:42:50 [info     ] Updating data://grapher/ns/2025/demo to version 2026.
+"""
+RUN = {"namespace": "ns", "old_version": "2025", "short_name": "demo", "snapshots": ["snapshot://ns/2025/demo.xlsx"]}
+
+
+def test_a_dry_run_of_only_the_datasets_own_chain_needs_no_approval():
+    assert stage_bump.dry_run_scope(DRY_RUN_OWN, {**RUN, "companions": []}, ["etl", "update"]) == []
+
+
+def test_a_dry_run_that_bumps_another_dataset_asks_for_approval():
+    log = DRY_RUN_OWN + "x [info] Updating data://garden/other/2025/consumer to version 2026.\n"
+    reasons = stage_bump.dry_run_scope(log, RUN, ["etl", "update"])
+    assert len(reasons) == 1 and "data://garden/other/2025/consumer" in reasons[0]
+
+
+def test_a_same_named_step_at_another_version_or_namespace_is_not_the_datasets_own():
+    assert not stage_bump.own_step("data://garden/ns/2024/demo", "ns", "2025", {"demo"})
+    assert not stage_bump.own_step("data://garden/elsewhere/2025/demo", "ns", "2025", {"demo"})
+    assert stage_bump.own_step("snapshot://ns/2025/demo.xlsx", "ns", "2025", {"demo"})
+
+
+def test_companions_direct_only_and_an_unreadable_dry_run_ask_for_approval():
+    with_companion = {**RUN, "companions": ["data://garden/ns/2025/demo_aggregations"]}
+    assert any("companions" in r for r in stage_bump.dry_run_scope(DRY_RUN_OWN, with_companion, ["etl"]))
+    assert any("--direct-only" in r for r in stage_bump.dry_run_scope(DRY_RUN_OWN, RUN, ["etl", "--direct-only"]))
+    assert stage_bump.dry_run_scope("nothing here", RUN, ["etl"])

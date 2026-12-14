@@ -14,7 +14,7 @@ The command is the one `start` composed (`run.json` `etl_update_command`). After
 - sanity-check logic, function and inline forms, with any log-control flag, into `notes_to_check.md` (1d);
 - the new step files to give `/check-outdated-practices` (1b).
 
-Left to judgment: approving the dry run's set of steps, the same-short-name dependencies, what each note's workaround
+Left to judgment: approving the dry run when it bumps more than the dataset's own chain (the stage says when), the same-short-name dependencies, what each note's workaround
 does and whether it still holds (6a, after the steps run), and the outdated-practices fixes.
 """
 
@@ -67,7 +67,16 @@ def main(argv: list[str]) -> int:
             print(f"etl update exited with {result.returncode}: read {log}.")
             return 1
         if not args.apply:
-            print("\nShow the user the set of steps above; with their approval, run the stage again with --apply.")
+            reasons = dry_run_scope(result.stdout + result.stderr, run, command)
+            if reasons:
+                print("\nPause for the user's approval of the set of steps above:")
+                for reason in reasons:
+                    print(f"  - {reason}")
+                print("With their approval, run the stage again with --apply.")
+            else:
+                print(
+                    "\nThe dry run bumps only this dataset's own chain: run the stage again with --apply, no need to ask."
+                )
             return 0
 
     findings = check_dag(namespace, old, new, short_name, run)
@@ -93,6 +102,39 @@ def main(argv: list[str]) -> int:
         print(f"      {path}")
     print("\nLeft to judgment (reference/etl-update.md, 1-1d): the findings above; what each note's workaround does.")
     return 0
+
+
+UPDATING = re.compile(r"Updating (\S+) to version")
+
+
+def dry_run_scope(log: str, run: dict, command: list[str]) -> list[str]:
+    """Reasons to pause before `bump --apply`. A dry run that bumps only the dataset's own chain (its snapshots and
+    the data steps of its short name, at the old version) needs no approval; anything beyond that does: a step of
+    another dataset, the companions `start` added as seeds, or `--direct-only`, which is there because the dataset
+    has consumers the bump must leave alone."""
+    namespace, old, short_name = run["namespace"], run["old_version"], run["short_name"]
+    names = {short_name} | {s.rsplit("/", 1)[-1].split(".")[0] for s in run.get("snapshots", [])}
+    steps = UPDATING.findall(log)
+    if not steps:
+        return ["no `Updating <step>` lines in the dry run: read the log before going on"]
+    reasons = []
+    outside = [step for step in steps if not own_step(step, namespace, old, names)]
+    if outside:
+        reasons.append(f"{len(outside)} step(s) beyond the dataset's own chain: " + ", ".join(outside))
+    if run.get("companions"):
+        reasons.append("companions bump with it (confirm each really belongs): " + ", ".join(run["companions"]))
+    if "--direct-only" in command:
+        reasons.append("`--direct-only`: a dataset others depend on; confirm the set is exactly its chain")
+    return reasons
+
+
+def own_step(step: str, namespace: str, old: str, names: set[str]) -> bool:
+    """Whether a step URI is one of the dataset's own: `snapshot://ns/old/name.ext` or `data://channel/ns/old/name`."""
+    scheme, _, path = step.partition("://")
+    parts = path.split("/")
+    if scheme == "snapshot":
+        return len(parts) == 3 and parts[:2] == [namespace, old] and parts[2].split(".")[0] in names
+    return len(parts) == 4 and parts[1:3] == [namespace, old] and parts[3] in names
 
 
 def tail(text: str, lines: int) -> str:
