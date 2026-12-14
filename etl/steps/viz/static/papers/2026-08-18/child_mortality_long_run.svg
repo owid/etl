@@ -185,13 +185,13 @@ L 269.314309 226.869785
 " style="fill: none; stroke: #dddddd; stroke-width: 0.6"/>
    </g>
    <g id="annotation__leader-sweden-1600-1700">
-    <path d="M 447.071728 236.095813 
-L 437.532571 190.946057 
+    <path d="M 446.66303 236.207649 
+L 437.532571 209.198057 
 " style="fill: none; stroke: #dddddd; stroke-width: 0.6"/>
    </g>
-   <g id="annotation__leader-anhausen-bavaria-germany-1750-99">
-    <path d="M 465.562948 236.084264 
-L 459.742562 206.156057 
+   <g id="annotation__leader-bavaria-germany-1750-99">
+    <path d="M 465.741915 236.054119 
+L 459.742562 193.988057 
 " style="fill: none; stroke: #dddddd; stroke-width: 0.6"/>
    </g>
    <g id="annotation__leader-japan-1776-1875">
@@ -572,16 +572,16 @@ z
     <text style="font-size: 8.64px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: start; fill: #707070" x="384.011786" y="230.233535" transform="rotate(-0 384.011786 230.233535)">300–550 CE</text>
    </g>
    <g id="label__sweden-1600-1700-1">
-    <text style="font-size: 9.36px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: end; fill: #5b5b5b" x="393.040214" y="194.309807" transform="rotate(-0 393.040214 194.309807)">Sweden: 50%</text>
+    <text style="font-size: 9.36px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: end; fill: #5b5b5b" x="393.040214" y="212.561807" transform="rotate(-0 393.040214 212.561807)">Sweden: 50%</text>
    </g>
    <g id="label__sweden-1600-1700-2">
-    <text style="font-size: 8.64px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: end; fill: #707070" x="437.532571" y="194.309807" transform="rotate(-0 437.532571 194.309807)">1600–1700</text>
+    <text style="font-size: 8.64px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: end; fill: #707070" x="437.532571" y="212.561807" transform="rotate(-0 437.532571 212.561807)">1600–1700</text>
    </g>
    <g id="label__rome-200-bce-200-ce-1">
     <text style="font-size: 9.36px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: start; fill: #5b5b5b" x="206.386002" y="233.855807" transform="rotate(-0 206.386002 233.855807)">Rome: 50%</text>
    </g>
-   <g id="label__anhausen-bavaria-germany-1750-99-1">
-    <text style="font-size: 9.36px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: end; fill: #5b5b5b" x="459.742562" y="209.519807" transform="rotate(-0 459.742562 209.519807)">Anhausen (Bavaria, Germany): 50%</text>
+   <g id="label__bavaria-germany-1750-99-1">
+    <text style="font-size: 9.36px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: end; fill: #5b5b5b" x="459.742562" y="197.351807" transform="rotate(-0 459.742562 197.351807)">Bavaria (Germany): 50%</text>
    </g>
    <g id="label__venice-1800-1900-1">
     <text style="font-size: 9.36px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: start; fill: #5b5b5b" x="487.712553" y="221.640904" transform="rotate(-0 487.712553 221.640904)">Venice: 51%</text>

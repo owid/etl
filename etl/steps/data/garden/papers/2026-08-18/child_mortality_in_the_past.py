@@ -107,9 +107,6 @@ PERIOD_OVERRIDES = {
     ("Roman Egypt", "0 A.D."): (12, 259),
 }
 
-# Knodel's village. His table names the region, and the village is what lets a reader place the point.
-KNODEL_VILLAGE = "Anhausen"
-
 # How a printed rate is read. A range becomes its midpoint and keeps its bounds; an open-ended value
 # ("40%+") becomes its lower bound, which is what the chart labels "at least 40%".
 RATE_RANGE = re.compile(r"^(\d+(?:\.\d+)?)%?-(\d+(?:\.\d+)?)%$")
@@ -363,7 +360,8 @@ def _bavaria_from_knodel(tb_knodel: Table) -> Table:
     born = tb["children_ever_born"].astype(float)
     surviving = tb["children_surviving_to_age_15"].astype(float)
     tb["share_dying_before_15"] = (born - surviving) / born * 100
-    tb["society"] = tb["region"].map(lambda region: f"{KNODEL_VILLAGE} ({region}, Germany)")
+    # Named by its region, as the published chart named it; the village (Anhausen) is in the study.
+    tb["society"] = tb["region"].map(lambda region: f"{region} (Germany)")
     tb["period_start"] = tb["marriage_cohort_start"].astype(int)
     tb["period_end"] = tb["marriage_cohort_end"].astype(int)
     tb = _add_point_rate(

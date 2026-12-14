@@ -120,7 +120,7 @@ search simply returns a worse answer:
 
 With both fixed, the cost search in place, the period bars drawn and only the four repeated societies
 carrying their period, all 21 place at a median 1.0 percentage points from their marks and a worst
-case of 5.3, with 8 leaders and 1 crossing; on mobile the eight labelled societies place at a median
+case of 5.0, with 8 leaders and no crossing; on mobile the eight labelled societies place at a median
 3.5 and a worst case of 10.1, with 6 leaders and no crossing. A label sits at either end of its bar, or beside the dot
 just above or below the bar. Three rules keep a label from being read as a neighbour's: a leader
 always points at the dot, never at a bar end, since bars meet and overlap in the 1600-1900 cluster
