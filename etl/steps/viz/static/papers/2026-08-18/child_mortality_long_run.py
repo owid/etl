@@ -429,8 +429,11 @@ BOLD_LABELS = {
     "label__World-end",
 }
 
-# How far the lowest-rate label keeps below the global series it sits under, in template px.
+# How far the lowest-rate label keeps below the global series it sits under, and above the year axis
+# it sits on, in template px. The axis gap is the Figma gate's label-axis clearance, with room for
+# Lato's taller line box.
 LOWEST_LABEL_CLEARANCE_PX = 6
+LOWEST_LABEL_AXIS_CLEARANCE_PX = 8
 LOWEST_GID = "annotation__lowest-country"
 
 # How far the BCE/CE rule stops short of a label or a mark it would cross, in template px.
@@ -1178,7 +1181,7 @@ def stack_modern_labels(ax, labels: list[tuple[str, float, str, object]], fontsi
     centres[start[0]] = start[1]
     lowest = next(label for label in labels if label[0] == LOWEST_GID)
     half = _px_to_data_y(ax, _lines(lowest[2]) * LINE_SPACING * fontsize / POINTS_PER_PIXEL) / 2
-    centres[LOWEST_GID] = max(lowest[1], y_min + pad + half)
+    centres[LOWEST_GID] = max(lowest[1], y_min + _px_to_data_y(ax, LOWEST_LABEL_AXIS_CLEARANCE_PX) + half)
     return centres
 
 
