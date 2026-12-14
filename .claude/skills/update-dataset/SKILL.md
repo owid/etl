@@ -74,7 +74,7 @@ When you do stop, present a concise summary of the issue and what options exist.
 
 Work through the steps in the order of the checklist. The step ids are the ones other skills point at (`§5c`, `step 7`).
 
-The stage column names `.venv/bin/python .claude/skills/update-dataset/scripts/update_step.py <stage> <short_name> …`, with the rest after the short name: `compare snapshot` is `update_step.py compare <short_name> snapshot`. A stage runs the mechanical part of its steps, keeps what it settles in `workbench/<short_name>/run.json`, writes its full result to the workbench and prints what's left for judgment. A write to a shared place (the DAG, the staging or wizard database, a commit, a push, the PR) waits for `--apply`; local rebuilds (`etlr --force --only`) and `checks sanity`'s flag flip, which it reverts, don't. The reference file says why each check exists and how to judge what it reports.
+The stage column names `.venv/bin/python .claude/skills/update-dataset/scripts/update_step.py <stage> <short_name> …`, with the rest after the short name: `compare snapshot` is `update_step.py compare <short_name> snapshot`. A stage runs the mechanical part of its steps, keeps what it settles in `workbench/<short_name>/run.json`, writes its full result to the workbench and prints what's left for judgment. A write to a shared place (the DAG, the staging or wizard database, a commit, a push, the PR) waits for `--apply`; local rebuilds (`etlr --force --only`), `checks sanity`'s flag flip, which it reverts, and `schedule`'s `git pull` of the owid-issues checkout don't. The reference file says why each check exists and how to judge what it reports.
 
 | Step | What it settles | Stage | Read at that step |
 |---|---|---|---|

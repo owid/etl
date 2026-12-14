@@ -3,6 +3,7 @@
     update_step.py compare <short_name> snapshot                 # each snapshot file, old against new
     update_step.py compare <short_name> meadow [--rebuild-old]   # the built tables
     update_step.py compare <short_name> garden [--rebuild-old]
+    update_step.py compare <short_name> grapher [--rebuild-old]
 
 The snapshot comparison reads both files (pulling the old one from R2 when it isn't on disk) and reports size, sheets,
 columns, rows, and the year and entity range. The table comparison reads both built datasets from `data/` and
