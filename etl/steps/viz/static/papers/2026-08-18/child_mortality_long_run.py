@@ -545,8 +545,8 @@ def build_note(tb_global: Table, tb_summary: Table) -> str:
 
     return (
         # The bars show that the periods differ in length, so the Note need not say it.
-        f"Note: Each pre-modern point is a single estimate for one population, from {n_sources} separate sources. "
-        + f"The global series joins two sources: {earlier} until {earlier_end} and {later} from {later_start}."
+        f"Note: Each historical point is a single estimate for one population, from {n_sources} separate sources. "
+        + f"The global series joins {earlier} until {earlier_end} with {later} from {later_start}."
         + f" For {splice_year}, which both sources estimate, they differ by {difference:.1f} percentage points."
     )
 
