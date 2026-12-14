@@ -433,10 +433,10 @@ steps:
     - data://grapher/who/2024-07-30/ghe
     - data://grapher/regions/2023-01-01/regions
   viz://chart/unodc/latest/homicides_unodc:
-    - data://grapher/unodc/2026-06-12/homicide
+    - data://grapher/unodc/2026-12-04/homicide
     - data://grapher/regions/2023-01-01/regions
   viz://chart/unodc/latest/homicide_rate_unodc:
-    - data://grapher/unodc/2026-06-12/homicide
+    - data://grapher/unodc/2026-12-04/homicide
     - data://grapher/regions/2023-01-01/regions
   viz://chart/who/latest/death_rate_from_natural_disasters:
     - data://grapher/who/2024-07-30/ghe

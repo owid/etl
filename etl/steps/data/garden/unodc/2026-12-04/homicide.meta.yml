@@ -1,6 +1,7 @@
 # NOTE: To learn more about the fields, hover over their names.
 definitions:
   common:
+    processing_level: major
     presentation:
       topic_tags:
         - Homicides
@@ -65,6 +66,7 @@ dataset:
 
   owners:
     - Fiona Spooner
+    - Pablo Rosado
 tables:
   by_mechanisms:
     variables:
