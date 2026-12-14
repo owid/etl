@@ -2,13 +2,16 @@
 
 Our other indicators (animal_welfare/*/animals_used_for_food) count animals where they are killed. That attributes
 exported meat to the exporting country, so big exporters look worse than their diets warrant, and big importers look
-better. Here we instead attribute animals to the country that consumes the meat, for each animal:
+better. Here we instead attribute animals to the country that consumes the meat, for each animal. A country that
+produces at least as much meat as it is supplied with gets:
 
     animals killed for consumption = animals killed in the country * (meat supplied / meat produced)
 
+A country supplied with more meat than it produces gets all the animals killed in the country, plus its net imports
+times the number of animals killed per tonne of the meat that countries export.
+
 All quantities come from FAOSTAT:
-- The animals killed come from QCL. Meat of an animal that the country does not produce itself is converted at the
-  world's number of animals killed per tonne produced.
+- The animals killed come from QCL.
 - The meat supplied and produced come from the Food Balances (FBS), which report groups of animals (e.g. poultry).
   Each group is split into its animals (e.g. chickens and turkeys) in proportion to their supply in the Supply
   Utilization Accounts (SCL), which start in 2010.
@@ -360,8 +363,9 @@ def prepare_meat_supply(tb_fbsc: Table, tb_scl_supply: Table, tb_rates: Table) -
 def prepare_chickens_killed_for_eggs(tb_fbsc: Table, tb_eggs: Table, first_year: int) -> Table:
     """Chickens killed in egg production, for each country's own consumption of eggs, from the first year of meat.
 
-    As for meat, chickens killed for consumption = chickens killed in the country * (eggs supplied / eggs produced).
-    Eggs of a country that produces none are converted at the world's number of chickens killed per tonne of eggs.
+    As for meat, eggs that a country produces are converted at its own number of chickens killed per tonne of eggs (or
+    the world's, if it has no count of chickens killed), and eggs it imports beyond its production are converted at the
+    number of chickens killed per tonne of the eggs that countries export.
     """
     # Eggs supplied and produced, from FBS.
     elements = {FBS_DOMESTIC_SUPPLY: "supply", FBS_PRODUCTION: "production"}
@@ -395,7 +399,19 @@ def prepare_chickens_killed_for_eggs(tb_fbsc: Table, tb_eggs: Table, first_year:
     world["world_chickens_per_tonne"] = world["killed_in_country"] / world["production"]
     tb = pr.merge(tb, world[["year", "world_chickens_per_tonne"]], on="year", how="left")
     tb["chickens_per_tonne"] = tb["chickens_per_tonne"].fillna(tb["world_chickens_per_tonne"])
-    tb["killed_for_domestic_supply"] = tb["supply"] * tb["chickens_per_tonne"]
+    tb["production"] = tb["production"].fillna(0)
+    tb["net_imports"] = (tb["supply"] - tb["production"]).clip(lower=0)
+    tb["net_exports"] = (tb["production"] - tb["supply"]).clip(lower=0)
+
+    # Chickens killed per tonne of the eggs that countries export, weighted by how many more eggs each produces than
+    # it uses.
+    tb["chickens_exported"] = tb["net_exports"] * tb["chickens_per_tonne"]
+    exports = tb.groupby("year", as_index=False).agg({"chickens_exported": "sum", "net_exports": "sum"})
+    exports["exported_chickens_per_tonne"] = exports["chickens_exported"] / exports["net_exports"]
+    tb = pr.merge(tb, exports[["year", "exported_chickens_per_tonne"]], on="year", how="left")
+    killed_for_own_production = (tb["supply"] - tb["net_imports"]) * tb["chickens_per_tonne"]
+    killed_for_imports = tb["net_imports"] * tb["exported_chickens_per_tonne"]
+    tb["killed_for_domestic_supply"] = killed_for_own_production + killed_for_imports
     tb = tb.dropna(subset=["killed_for_domestic_supply"]).reset_index(drop=True)
 
     return tb[["country", "year", "killed_in_country", "killed_for_domestic_supply"]]
@@ -490,10 +506,14 @@ def sanity_check_outputs(tb: Table, tb_rates: Table) -> None:
     compared = compared[compared["killed_in_country"] > 1e7].reset_index(drop=True)
     compared["ratio"] = compared["killed_for_domestic_supply"] / compared["killed_in_country"]
     outliers = compared[~compared["ratio"].between(0.8, 1.2)]
-    # NOTE: Known outliers, in the FAOSTAT release of 2026-11-23.
-    known_outliers = {("buffaloes", 2012), ("buffaloes", 2013), ("pigeons", 2010)}
+    # NOTE: Known outliers, in the FAOSTAT release of 2026-11-23, where net exports and net imports of the meat do not
+    # match (e.g. buffalo meat in 2013: 3.5 million tonnes of net exports, 0.5 million tonnes of net imports).
+    known_outliers = {
+        "buffaloes": [2010, 2011, 2012, 2013, 2014],
+        "pigeons": [2010, 2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018, 2022],
+    }
     outliers = outliers[
-        [(animal, year) not in known_outliers for animal, year in zip(outliers["animal"], outliers["year"])]
+        [year not in known_outliers.get(animal, []) for animal, year in zip(outliers["animal"], outliers["year"])]
     ]
     error = f"Animals killed for consumption differ from those killed in the same countries by over 20%:\n{outliers}"
     assert outliers.empty, error
@@ -524,26 +544,44 @@ def run() -> None:
     tb = tb[~tb["country"].isin(paths.regions.regions_all) & ~tb["country"].str.contains("(FAO)", regex=False)]
     tb = tb.reset_index(drop=True)
 
-    # Convert the meat supplied into animals. Meat of an animal that a country does not produce itself is converted
-    # at the world's number of animals per tonne.
+    # Convert the meat supplied into animals. Meat that a country produces is converted at its own number of animals
+    # per tonne (or the world's, if it has no slaughter counts). Meat it imports beyond its production is converted at
+    # the number of animals per tonne of the meat that countries export.
     world_rates = tb_rates[tb_rates["country"] == "World"][["year", "animal", "animals_per_tonne"]].rename(
         columns={"animals_per_tonne": "world_animals_per_tonne"}, errors="raise"
     )
     tb = pr.merge(
-        tb, tb_rates[["country", "year", "animal", "animals_per_tonne"]], on=["country", "year", "animal"], how="left"
+        tb,
+        tb_rates[["country", "year", "animal", "animals_per_tonne", "production"]],
+        on=["country", "year", "animal"],
+        how="left",
     )
     tb = pr.merge(tb, world_rates, on=["year", "animal"], how="left")
-    uses_world_rate = tb["animals_per_tonne"].isna()
+    lacks_slaughter_counts = tb["animals_per_tonne"].isna()
     tb["animals_per_tonne"] = tb["animals_per_tonne"].fillna(tb["world_animals_per_tonne"])
-    tb["killed_for_domestic_supply"] = tb["supply"] * tb["animals_per_tonne"]
+    tb["production"] = tb["production"].fillna(0)
+    tb["net_imports"] = (tb["supply"] - tb["production"]).clip(lower=0)
+    tb["net_exports"] = (tb["production"] - tb["supply"]).clip(lower=0)
+
+    # Animals per tonne of the meat that countries export, weighted by how much more meat each produces than it uses.
+    tb["animals_exported"] = tb["net_exports"] * tb["animals_per_tonne"]
+    tb_exports = tb.groupby(["year", "animal"], observed=True, as_index=False).agg(
+        {"animals_exported": "sum", "net_exports": "sum"}
+    )
+    tb_exports["exported_animals_per_tonne"] = tb_exports["animals_exported"] / tb_exports["net_exports"]
+    tb = pr.merge(tb, tb_exports[["year", "animal", "exported_animals_per_tonne"]], on=["year", "animal"], how="left")
+    tb["exported_animals_per_tonne"] = tb["exported_animals_per_tonne"].fillna(tb["world_animals_per_tonne"])
+    killed_for_own_production = (tb["supply"] - tb["net_imports"]) * tb["animals_per_tonne"]
+    killed_for_imports = tb["net_imports"] * tb["exported_animals_per_tonne"]
+    tb["killed_for_domestic_supply"] = killed_for_own_production + killed_for_imports
 
     # Canary: if a future FAOSTAT release stopped publishing slaughter counts, most animals would quietly be
     # converted at the world rate and nothing else in this step would notice.
-    share_world_rate = (
-        tb.loc[uses_world_rate, "killed_for_domestic_supply"].sum() / tb["killed_for_domestic_supply"].sum()
+    share_lacking = (
+        tb.loc[lacks_slaughter_counts, "killed_for_domestic_supply"].sum() / tb["killed_for_domestic_supply"].sum()
     )
-    error = f"{share_world_rate:.1%} of animals are converted at the world rate; FAOSTAT coverage may have changed."
-    assert share_world_rate <= 0.05, error
+    error = f"{share_lacking:.1%} of animals are in countries without slaughter counts; FAOSTAT coverage changed?"
+    assert share_lacking <= 0.05, error
 
     tb = tb[["country", "year", "animal", "killed_for_domestic_supply"]].dropna().reset_index(drop=True)
     sanity_check_outputs(tb=tb, tb_rates=tb_rates)
