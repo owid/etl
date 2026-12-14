@@ -748,3 +748,27 @@ def test_pr_open_commits_only_the_updates_own_files():
         "snapshots/ns/2026/demo.py",
         "snapshots/other/2026/deflator.xlsx.dvc",
     ]
+
+
+def test_an_mdim_with_an_old_variable_in_any_slot_is_listed():
+    views = pd.DataFrame(
+        [
+            {
+                "slug": "a",
+                "config": '{"dimensions": [{"property": "y", "variableId": 11}, {"property": "x", "variableId": 4}]}',
+            },
+            {"slug": "a", "config": '{"dimensions": [{"property": "y", "variableId": 11}]}'},
+            {"slug": "b", "config": '{"dimensions": [{"property": "color", "variableId": 5}]}'},
+        ]
+    )
+    assert stage_staging.mdims_on_old_variables(views, {4, 5}) == {"a": 1, "b": 1}
+
+
+def test_pr_commit_refuses_when_other_files_are_already_staged(monkeypatch):
+    import types
+
+    answers = {("branch", "--show-current"): "b", ("diff", "--cached", "--name-only"): "dag/main.yml\nsomeone/else.py"}
+    monkeypatch.setattr(stage_pr, "git", lambda *args, check=True: answers.get(args, ""))
+    args = types.SimpleNamespace(message="m", paths=["dag/main.yml"], apply=True)
+    with pytest.raises(SystemExit, match="someone/else.py"):
+        stage_pr.commit({"branch": "b"}, args)

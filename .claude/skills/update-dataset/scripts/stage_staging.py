@@ -290,19 +290,6 @@ def verify(env, run: dict, apply: bool) -> str:
     elif not len(on_new):
         lines.append("  - No chart uses the dataset at all: did the upgrade run?")
 
-    mdims = env.read_sql(
-        "SELECT DISTINCT mdp.slug, d.version FROM multi_dim_x_chart_configs mx JOIN variables v ON v.id = mx.variableId "
-        "JOIN datasets d ON d.id = v.datasetId JOIN multi_dim_data_pages mdp ON mdp.id = mx.multiDimId "
-        "WHERE d.catalogPath LIKE %(p)s AND d.version <> %(new)s",
-        params={"p": dataset_pattern, "new": new},
-    )
-    if len(mdims):
-        lines.append(
-            "- MDims still reading an older version (re-run their `viz://chart` steps with STAGING and --grapher):"
-        )
-        for row in mdims.itertuples():
-            lines.append(f"  - {row.slug} ({row.version})")
-
     old_ids = set(
         env.read_sql(
             "SELECT v.id FROM variables v JOIN datasets d ON d.id = v.datasetId "
@@ -310,6 +297,20 @@ def verify(env, run: dict, apply: bool) -> str:
             params={"p": dataset_pattern, "new": new},
         )["id"]
     )
+    # `multi_dim_x_chart_configs.variableId` records only a view's first y indicator, so scan each view's whole config:
+    # an old indicator as x, size, color or a second y still needs the MDim's step re-run.
+    views = env.read_sql(
+        "SELECT mdp.slug, cc.config FROM multi_dim_x_chart_configs mx JOIN multi_dim_data_pages mdp ON mdp.id = mx.multiDimId "
+        "JOIN chart_configs cc ON cc.id = mx.chartConfigId"
+    )
+    stale_mdims = mdims_on_old_variables(views, old_ids)
+    if stale_mdims:
+        lines.append(
+            "- MDims still reading an older version (re-run their `viz://chart` steps with STAGING and --grapher):"
+        )
+        for slug, count in stale_mdims.items():
+            lines.append(f"  - {slug} ({count} view(s))")
+
     narratives = env.read_sql(
         "SELECT nc.id, nc.name, nc.parentChartId, nc.parentMultiDimXChartConfigId, cc.config full, pc.config patch "
         "FROM narrative_charts nc JOIN chart_configs cc ON cc.id = nc.chartConfigId "
@@ -354,6 +355,16 @@ def verify(env, run: dict, apply: bool) -> str:
 
     lines += sweep(run)
     return "\n".join(lines)
+
+
+def mdims_on_old_variables(views: pd.DataFrame, old_ids: set[int]) -> dict[str, int]:
+    """{MDim slug: views} for MDim views whose config names an old variable in any dimension slot."""
+    found: dict[str, int] = {}
+    for row in views.itertuples():
+        variables = {d.get("variableId") for d in to_dict(row.config).get("dimensions") or []}
+        if variables & old_ids:
+            found[row.slug] = found.get(row.slug, 0) + 1
+    return dict(sorted(found.items()))
 
 
 def stale_narrative_pins(narratives: pd.DataFrame, old_ids: set[int]) -> list[dict]:

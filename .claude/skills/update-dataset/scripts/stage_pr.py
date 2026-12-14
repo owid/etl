@@ -158,8 +158,15 @@ def commit(run: dict, args) -> int:
     print(f"On {branch}; would commit {len(args.paths)} path(s): {args.message}")
     if not args.apply:
         return 0
+    staged = set(git("diff", "--cached", "--name-only").splitlines())
+    outside = sorted(p for p in staged if not any(p == q or p.startswith(q.rstrip("/") + "/") for q in args.paths))
+    if outside:
+        sys.exit(f"Other changes are already staged ({', '.join(outside)}): unstage them, or name them, first.")
     git("add", "--", *args.paths)
-    result = subprocess.run(["git", "commit", "-m", args.message], capture_output=True, text=True, cwd=ROOT)
+    # `-- <paths>` commits only those paths, so nothing else in the shared index can ride along.
+    result = subprocess.run(
+        ["git", "commit", "-m", args.message, "--", *args.paths], capture_output=True, text=True, cwd=ROOT
+    )
     print((result.stdout + result.stderr)[-3000:])
     if result.returncode:
         return 1
