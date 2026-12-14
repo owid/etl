@@ -105,7 +105,7 @@ PERIOD_OVERRIDES = {
 KNODEL_VILLAGE = "Anhausen"
 
 # How a printed rate is read. A range becomes its midpoint and keeps its bounds; an open-ended value
-# ("40%+") becomes its lower bound, which is what the chart labels "higher than 40%".
+# ("40%+") becomes its lower bound, which is what the chart labels "at least 40%".
 RATE_RANGE = re.compile(r"^(\d+(?:\.\d+)?)%?-(\d+(?:\.\d+)?)%$")
 RATE_OPEN_ENDED = re.compile(r"^(\d+(?:\.\d+)?)%\+$")
 RATE_POINT = re.compile(r"^(\d+(?:\.\d+)?)%")

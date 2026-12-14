@@ -1374,7 +1374,9 @@ def build_hunter_gatherer_label(tb_summary: Table) -> str:
     return f"Average across\n{societies} hunter-gatherer\nsocieties: {_round_half_up(mean)}%"
 
 
-def society_label(society: str, period: str, rate: float, with_period: bool) -> list[tuple[str, float]]:
+def society_label(
+    society: str, period: str, rate: float, with_period: bool, open_ended: bool = False
+) -> list[tuple[str, float]]:
     """Label one society by who and how many, adding when only where the name alone is ambiguous.
 
     Each society's period is drawn as a bar beneath its dot (`draw_period_ranges`), so the label need
@@ -1385,9 +1387,11 @@ def society_label(society: str, period: str, rate: float, with_period: bool) -> 
 
     The rate is rounded to a whole percent because these are estimates from skeletal remains and
     parish registers, and printing "61.9%" claims a precision the study cannot support. Full precision
-    stays in the garden dataset.
+    stays in the garden dataset. A rate the paper prints as open-ended ("40%+") is its lower bound, so
+    the label says "at least", as the published chart did ("higher than 40%").
     """
-    runs = [(f"{society}: {_round_half_up(rate)}%", _points(LAYOUT["label_font_px"]))]
+    value = f"at least {_round_half_up(rate)}%" if open_ended else f"{_round_half_up(rate)}%"
+    runs = [(f"{society}: {value}", _points(LAYOUT["label_font_px"]))]
     if with_period:
         runs.append((period, _points(LAYOUT["label_period_font_px"])))
     return runs
@@ -1399,13 +1403,24 @@ def repeated_societies(tb_historical: Table) -> set[str]:
     return set(counts[counts > 1].index)
 
 
+def open_ended_rates(tb_historical: Table) -> list[bool]:
+    """Which rates the paper prints as open-ended ("40%+"): garden keeps them with no upper bound."""
+    flags = tb_historical["share_dying_before_15_high"].isna().tolist()
+    published = tb_historical["rate_as_published"].astype(str).str.endswith("+").tolist()
+    assert flags == published, "Rates with no upper bound should be exactly those printed as open-ended"
+    return flags
+
+
 def build_society_labels(tb_historical: Table) -> list[list[tuple[str, float]]]:
     """Every society's label as its runs, so measured widths can size the axis before anything is drawn."""
     repeated = repeated_societies(tb_historical)
     return [
-        society_label(society, period, rate, society in repeated)
-        for society, period, rate in zip(
-            tb_historical["society"], tb_historical["period_label"], tb_historical["share_dying_before_15"]
+        society_label(society, period, rate, society in repeated, open_ended)
+        for society, period, rate, open_ended in zip(
+            tb_historical["society"],
+            tb_historical["period_label"],
+            tb_historical["share_dying_before_15"],
+            open_ended_rates(tb_historical),
         )
     ]
 
@@ -1525,13 +1540,14 @@ def place_labels(
 
     # Every label's candidate slots, cheapest first: (cost, box, anchor_x, y, alignment).
     labels = []
-    for society, period, mid, rate in zip(
+    for society, period, mid, rate, open_ended in zip(
         tb_historical["society"],
         tb_historical["period_label"],
         tb_historical["period_mid"],
         tb_historical["share_dying_before_15"],
+        open_ended_rates(tb_historical),
     ):
-        runs = society_label(society, period, rate, society in repeated)
+        runs = society_label(society, period, rate, society in repeated, open_ended)
         width = _px_to_data_x(ax, run_line_width_px(runs))
         height = _px_to_data_y(ax, LINE_SPACING * max(size for _, size in runs) / POINTS_PER_PIXEL)
         mid, rate = float(mid), float(rate)
