@@ -81,10 +81,19 @@ def need(run: dict, *fields: str) -> list:
     return [run[field] for field in fields]
 
 
-def step_uri(run: dict, channel: str, version_key: str = "new_version") -> str:
-    """`data://<channel>/<namespace>/<version>/<short_name>` for the run's dataset."""
+def step_uri(run: dict, channel: str, version_key: str = "new_version", dag: dict | None = None) -> str:
+    """The run's step in a channel, as the active DAG names it: `data://` or, for a private dataset, `data-private://`.
+    A RunError when the DAG has neither, so a command never runs on a URI that selects nothing."""
     namespace, version, short_name = need(run, "namespace", version_key, "short_name")
-    return f"data://{channel}/{namespace}/{version}/{short_name}"
+    if dag is None:
+        from etl.dag_helpers import load_dag
+
+        dag = load_dag()
+    path = f"{channel}/{namespace}/{version}/{short_name}"
+    for uri in (f"data://{path}", f"data-private://{path}"):
+        if uri in dag:
+            return uri
+    raise RunError(f"neither data://{path} nor data-private://{path} is in the active DAG")
 
 
 def catalog_path(run: dict, version_key: str = "new_version") -> str:

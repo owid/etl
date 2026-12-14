@@ -695,7 +695,7 @@ def test_rebuild_old_skips_a_meadow_the_dag_doesnt_have(monkeypatch):
     )
     stage_compare.rebuild_old({"namespace": "energy", "old_version": "2025", "short_name": "energy_mix"}, "garden")
     assert ran == ["data://garden/energy/2025/energy_mix"]
-    with pytest.raises(SystemExit, match="isn't in the active DAG"):
+    with pytest.raises(SystemExit, match="can't be rebuilt"):
         stage_compare.rebuild_old({"namespace": "energy", "old_version": "2025", "short_name": "other"}, "garden")
 
 
@@ -822,3 +822,24 @@ def test_the_handoff_finds_mdims_by_any_slot_of_their_views():
         ]
     )
     assert stage_handoff.views_naming(views, {7}).to_dict("records") == [{"slug": "a", "published": 1}]
+
+
+def test_step_uri_uses_the_dags_scheme_and_refuses_a_step_it_doesnt_have():
+    run = {"namespace": "bmi", "new_version": "2026", "old_version": "2025", "short_name": "prices"}
+    dag = {"data-private://garden/bmi/2026/prices": set(), "data://meadow/bmi/2026/prices": set()}
+    assert run_state.step_uri(run, "garden", dag=dag) == "data-private://garden/bmi/2026/prices"
+    assert run_state.step_uri(run, "meadow", dag=dag) == "data://meadow/bmi/2026/prices"
+    with pytest.raises(run_state.RunError, match="is in the active DAG"):
+        run_state.step_uri(run, "grapher", dag=dag)
+
+
+def test_checks_run_the_private_garden_step(monkeypatch, tmp_path):
+    ran = []
+    monkeypatch.setattr(stage_checks, "step_uri", lambda run, channel: f"data-private://{channel}/bmi/2026/prices")
+    monkeypatch.setattr(
+        stage_checks.subprocess,
+        "run",
+        lambda cmd, **kw: ran.append(cmd[1]) or type("R", (), {"returncode": 0, "stdout": "", "stderr": ""})(),
+    )
+    stage_checks.run_garden({}, tmp_path / "log")
+    assert ran == ["data-private://garden/bmi/2026/prices"]

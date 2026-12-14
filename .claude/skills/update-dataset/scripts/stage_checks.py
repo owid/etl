@@ -33,7 +33,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from run_state import ROOT, need, read_run, workbench
+from run_state import ROOT, need, read_run, step_uri, workbench
 
 WARNINGS = {
     "missing": re.compile(r"\d+ missing values in mapping\."),
@@ -71,7 +71,7 @@ def garden_step(run: dict) -> Path:
 
 
 def run_garden(run: dict, log: Path) -> int:
-    uri = f"data://garden/{run['namespace']}/{run['new_version']}/{run['short_name']}"
+    uri = step_uri(run, "garden")  # a private dataset's step is data-private://
     result = subprocess.run(
         [str(ROOT / ".venv/bin/etlr"), uri, "--force", "--only"], capture_output=True, text=True, cwd=ROOT
     )

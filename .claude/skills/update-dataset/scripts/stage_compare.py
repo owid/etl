@@ -34,7 +34,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from run_state import ROOT, need, read_run, workbench
+from run_state import ROOT, RunError, need, read_run, step_uri, workbench
 
 CHANGES = "changes.md"
 # Columns that name the entity and the time of a row, in the order they are tried.
@@ -221,16 +221,14 @@ def rebuild_old(run: dict, channel: str) -> None:
     from etl.dag_helpers import load_dag
 
     dag = load_dag()
-
-    def uri(c: str) -> str:
-        # A private dataset's steps use `data-private://`.
-        path = f"{c}/{run['namespace']}/{run['old_version']}/{run['short_name']}"
-        return next((u for u in (f"data://{path}", f"data-private://{path}") if u in dag), f"data://{path}")
-
-    uris = [uri(c) for c in (["meadow", "garden"] if channel == "garden" else [channel])]
-    if uris[-1] not in dag:
-        sys.exit(f"{uris[-1]} isn't in the active DAG, so it can't be rebuilt: compare without --rebuild-old.")
-    for uri in [u for u in uris if u in dag]:
+    uris = []
+    for c in ["meadow", "garden"] if channel == "garden" else [channel]:
+        try:
+            uris.append(step_uri(run, c, "old_version", dag))  # data-private:// for a private dataset
+        except RunError as e:
+            if c == channel:
+                sys.exit(f"{e}, so it can't be rebuilt: compare without --rebuild-old.")
+    for uri in uris:
         print(f"Rebuilding {uri} on the current catalog...")
         result = subprocess.run(
             [str(ROOT / ".venv/bin/etlr"), uri, "--force", "--only"], cwd=ROOT, capture_output=True, text=True
