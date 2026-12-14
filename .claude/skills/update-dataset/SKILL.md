@@ -38,7 +38,7 @@ Assumptions:
 
 The items are in [checklist.md](checklist.md), in the order the work is done; `progress.py init` copies them into the workbench, so read them there.
 
-**Every item below is mandatory.** When an item names a skill, run that skill; a partial hand check doesn't count. Skip an item only on the user's explicit request, and list the skip in the PR's open items.
+**Every checklist item is mandatory.** When an item names a skill, run that skill; a partial hand check doesn't count. Skip an item only on the user's explicit request, and list the skip in the PR's open items.
 
 **Track it with the script, not from memory.** `.venv/bin/python .claude/skills/update-dataset/scripts/progress.py init <short_name>` copies these items into `workbench/<short_name>/progress.md`. Close each one with ` | evidence: <artifact, link or reason>` (an `N/A` needs its reason). Every check you tell the user you'll run goes in that file's "Added during this update" section the moment you say it. `.venv/bin/python .claude/skills/update-dataset/scripts/progress.py check <short_name> --before handoff` lists what is still open among the items above the `handoff` checkpoint, plus every added item, and exits with 1 until nothing is: run it before the QA hand-off, with `--before merge` before saying the update is ready to merge, and with no flag after the merge. It also fails when `progress.md` lacks an item this checklist has (an update resumed on a file from an older version of this skill): copy those items in.
 
@@ -118,16 +118,18 @@ Problems in the producer's data surface all through an update: the snapshot diff
 
 ## Artifacts (expected)
 
-- `workbench/<short_name>/snapshot-runner.md`
-- `workbench/<short_name>/progress.md`
+- `workbench/<short_name>/run.json` (what the stages settled) and `progress.md`
+- `workbench/<short_name>/pipeline_overview.md` (step 0b) and `producer_docs.md` (step 3)
 - `workbench/<short_name>/notes_to_check.md` (one entry per carried-over `# NOTE:` / `# TODO:`, plus detected `sanity_checks` functions and their log-control flags)
-- `workbench/<short_name>/sanity_checks.log` (only if step 5b ran)
-- `workbench/<short_name>/meadow_diff_raw.txt` and `meadow_diff.md`
-- `workbench/<short_name>/garden_diff_raw.txt` and `garden_diff.md`
+- `workbench/<short_name>/changes.md` and `changes_<channel>.json` (the snapshot, meadow and garden comparisons)
+- `workbench/<short_name>/sanity_checks.log` and `sanity_checks.md` (only if step 5b ran)
 - `workbench/<short_name>/harmonization.log` and `harmonization_audit.md` (from step 5c)
+- `workbench/<short_name>/preflight.md` (steps 6b and 6c)
 - `ai/adversarial-review-<short_name>-<date>.md` (from step 6c-bis, rewritten by the Anomalist pass of step 7)
+- `workbench/<short_name>/indicator_mapping.json`, `staging_<upsert|map|upgrade|verify>.md` and `references.json` (step 7)
+- `workbench/<short_name>/downstream.md`, `handoff.md` and `pr_body.md`
+- `workbench/<short_name>/snapshot-runner.md` (when the snapshot-runner subagent ran)
 - `workbench/<short_name>/producer-issues.yml` and, when a message is drafted, `producer-message.md` (see "Producer issues")
-- `workbench/<short_name>/indicator_upgrade.json` (if indicator-upgrader was used)
 - `workbench/<short_name>/update-context.yml` (canonical facts gathered during the update; consumed by `draft-data-update-slack-post`)
 - `workbench/<short_name>/slack-announcement.md` and its chart PNGs (`slack-chart-<n>.png`)
 - `workbench/<short_name>/data-update.md` (public-facing post draft for OWID /latest, from the optional step 9b)
