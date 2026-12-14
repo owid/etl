@@ -246,9 +246,10 @@ def scale_to_qcl_production(tb: Table, production_column: str) -> Table:
     tonnes, so that animals killed for consumption = animals killed in the country * supplied / produced.
     """
     produced = (tb[production_column] > 0) & (tb["qcl_production"] > 0)
-    tb.loc[produced, "supply"] = (
-        tb.loc[produced, "supply"] * tb.loc[produced, "qcl_production"] / tb.loc[produced, production_column]
-    )
+    # The scale is kept to turn supply beyond production back into the tonnes reported with the supply.
+    tb["qcl_scale"] = 1.0
+    tb.loc[produced, "qcl_scale"] = tb.loc[produced, "qcl_production"] / tb.loc[produced, production_column]
+    tb.loc[produced, "supply"] = tb.loc[produced, "supply"] * tb.loc[produced, "qcl_scale"]
 
     return tb
 
@@ -448,7 +449,7 @@ def sanity_check_chickens_killed_for_eggs(tb: Table) -> None:
 def sanity_check_inputs(tb_fbsc: Table, tb_scl: Table, tb_qcl: Table) -> None:
     tb_fbs = tb_fbsc[
         tb_fbsc["item_code"].isin([*FBS_MEAT_ITEM_CODES, FBS_EGGS])
-        & tb_fbsc["element_code"].isin([FBS_DOMESTIC_SUPPLY, FBS_PRODUCTION])
+        & tb_fbsc["element_code"].isin([FBS_DOMESTIC_SUPPLY, FBS_PRODUCTION, FBS_EXPORTS])
     ]
     assert set(tb_fbs["unit"]) == {"tonnes"}, "Unexpected units in FBS."
     assert set(tb_fbs["item_code"]) == {*FBS_MEAT_ITEM_CODES, FBS_EGGS}, "FBS items not found."
@@ -559,7 +560,8 @@ def run() -> None:
 
     # Convert the meat supplied into animals. Meat that a country produces is converted at its own number of animals
     # per tonne (or the world's, if it has no slaughter counts). Meat it imports beyond its production is converted at
-    # the number of animals per tonne of the meat that countries export.
+    # the number of animals per tonne of the meat that countries export. A country-year with no production in QCL
+    # counts all its meat as imported.
     world_rates = tb_rates[tb_rates["country"] == "World"][["year", "animal", "animals_per_tonne"]].rename(
         columns={"animals_per_tonne": "world_animals_per_tonne"}, errors="raise"
     )
@@ -574,7 +576,9 @@ def run() -> None:
     lacks_slaughter_counts = tb["animals_per_tonne"].isna()
     tb["animals_per_tonne"] = tb["animals_per_tonne"].fillna(tb["world_animals_per_tonne"])
     tb["production"] = tb["production"].fillna(0)
-    tb["net_imports"] = (tb["supply"] - tb["production"]).clip(lower=0)
+    # The supply was scaled to QCL production (see scale_to_qcl_production), so supply beyond production is scaled
+    # back into the tonnes reported with the supply. Rows with no scale were not scaled.
+    tb["net_imports"] = (tb["supply"] - tb["production"]).clip(lower=0) / tb["qcl_scale"].fillna(1)
 
     # Animals per tonne of the meat that countries export, weighted by how much meat each exports.
     tb["animals_exported"] = tb["exports"] * tb["animals_per_tonne"]
@@ -584,7 +588,7 @@ def run() -> None:
     tb_exports["exported_animals_per_tonne"] = tb_exports["animals_exported"] / tb_exports["exports"]
     tb = pr.merge(tb, tb_exports[["year", "animal", "exported_animals_per_tonne"]], on=["year", "animal"], how="left")
     tb["exported_animals_per_tonne"] = tb["exported_animals_per_tonne"].fillna(tb["world_animals_per_tonne"])
-    killed_for_own_production = (tb["supply"] - tb["net_imports"]) * tb["animals_per_tonne"]
+    killed_for_own_production = tb["supply"].clip(upper=tb["production"]) * tb["animals_per_tonne"]
     killed_for_imports = tb["net_imports"] * tb["exported_animals_per_tonne"]
     tb["killed_for_domestic_supply"] = killed_for_own_production + killed_for_imports
 
