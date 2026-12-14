@@ -150,18 +150,22 @@ directory under `ai/`):
 3. A later re-import (`reimport --frame <name> --svg <the SVG>`) sets `inheritStyles: true`, which
    refuses this chart: `#c44e52` is a stroke on both the average rule and the dots, bound two ways. Send
    its call with `inheritStyles` set to `false`, so the families above style the import from scratch.
-4. **After every import, close each society label's run gap.** The two runs of a label are laid out in
-   matplotlib's face, so in Lato the gap between them comes back anywhere from -4px to +10px. For each
-   `label__<slug>-1` / `-2` pair, put the period one Lato space (3px at 13px) right of the name and
-   rate when the label is left-aligned, or the name and rate one space left of the period when it is
-   right-aligned, so the edge against the mark stays put.
+4. **After every import, close each repeated society's run gap.** The two runs of a label are laid
+   out in matplotlib's face, so in Lato the gap between them comes back anywhere from -4px to +10px.
+   For each `label__<slug>-1` / `-2` pair, put the period one Lato space (3px at 13px) right of the
+   name and rate when the label is left-aligned, or the name and rate one space left of the period when
+   it is right-aligned, so the edge against the mark stays put. While there, set each `-2` run's fill
+   to `#707070`, the lighter gray the step draws the period in, in case the restyle moved it.
 5. **After every import, redraw the bridge's dots as Figma ellipses.** The import brings them in with
    their opacity in the paint and no style. Replace the `annotation__connector-historical-to-global`
    group with one of the same name holding 3px ellipses 6px apart along the same span, each filled
    with `Default Palette/Coral` (bound) and its node opacity rising linearly to 0.5 at the 1950 end. A
    single vector with a gradient stroke and a `[0, 6]` round-capped dash pattern was tried and does
    not work: Figma draws it as dashes, not dots.
-6. The gate: `finalize --frame <name>`, `finalize --record '<its record>'`,
+6. **After every import, fade the period bars.** The family above matches `range__historical-societies`
+   by its `historical-societies` suffix and paints the bars Coral at full strength. Keep the binding
+   and set each bar vector's node opacity to 0.3, as the step draws them.
+7. The gate: `finalize --frame <name>`, `finalize --record '<its record>'`,
    `gate --format <name> --render`, then `finalize --rename` for the bare slug.
 
 **Expected gate result**, so the next run can tell a regression from the known state:
@@ -170,9 +174,10 @@ license's bold runs accepted), and the header's bottom is **83** (`12 + 29 + 4 +
 `verify_page.js` fails two rows, both accepted:
 
 - `text-floor`: the tagline and license at 11px. That is the template's own footer size, untouched.
-- `annotation-overlap`: the leader of China 1700–1800 or of Italy 1700–1800 (whichever has one) starts on
-  a dot, because the two societies share a mark (1750, 40%). Two societies on one point cannot be
-  separated without moving one off its data.
+- `annotation-overlap`: a leader that starts on or passes another society's dot in the 1750-1850
+  cluster - China and Italy 1700–1800 share one mark (1750, 40%), and West Indies' leader runs up past
+  Japan 1776–1875 and Venice. A leader may not cross a dot in the step's own search either, but there it
+  is priced rather than forbidden, and in this cluster every alternative costs more.
 
 And reviews three: the page census, the gray text left unbound, and the Coral labels at 4.38:1 on the
 cream background, which is the palette's own colour. `fill_texts.js` also flags the one-line title over
