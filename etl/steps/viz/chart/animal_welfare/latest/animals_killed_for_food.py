@@ -119,7 +119,7 @@ NOTES_FISH = {
 
 # Footnote of the views of land animals killed for meat, based on consumption.
 NOTE_MEAT_CONSUMPTION = (
-    "If a country consumes more than it produces, the extra is counted using an average meat per animal in exporting"
+    "If a country consumes more than it produces, the extra is estimated using an average meat per animal in exporting"
     " countries. The data includes animals whose meat is not consumed, but wasted."
 )
 # End of the source line of the views of chickens killed for eggs (as in our chart of chickens killed in egg production).
