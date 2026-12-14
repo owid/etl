@@ -33,7 +33,7 @@ exactly 15.
 import re
 
 import owid.catalog.processing as pr
-from owid.catalog import Table
+from owid.catalog import Table, Variable
 
 from etl.data_helpers import geo
 from etl.helpers import PathFinder
@@ -120,6 +120,19 @@ PERIOD_SINGLE_YEAR = re.compile(r"^(\d+) A\.D\.$")
 # A citation as the paper prints it: its first author (up to the first comma, ampersand or "et al."),
 # then optionally the year.
 CITATION = re.compile(r"^(?P<author>[^,&]+?)(?: et al\.)?(?:,| &|$).*?(?P<year>\d{4})?$")
+
+# Columns each of the three sources of the historical set contributes.
+HISTORICAL_COLUMNS = [
+    "society",
+    "period_start",
+    "period_end",
+    "share_dying_before_15",
+    "share_dying_before_15_low",
+    "share_dying_before_15_high",
+    "rate_as_published",
+    "study",
+    "data_source",
+]
 
 
 def run() -> None:
@@ -268,28 +281,23 @@ def _historical_from_volk_atkinson(tb_volk: Table) -> Table:
     assert not unknown, f"Rows named for exclusion are not in the table: {sorted(unknown)}"
 
     kept = [key not in EXCLUDED_HISTORICAL for key in keys]
-    tb = tb[kept]
+    tb = tb[kept].reset_index(drop=True)
     keys = [key for key, keep in zip(keys, kept) if keep]
 
-    rates = [parse_rate(value) for value in tb["cmr"].astype(str)]
     unused = set(PERIOD_OVERRIDES) - set(keys)
     assert not unused, f"Period overrides name rows that are not in the table: {sorted(unused)}"
     periods = [PERIOD_OVERRIDES.get(key) or parse_period(key[1]) for key in keys]
 
-    out = Table(
-        {
-            "society": [DISPLAY_NAMES.get(key, key[0]) for key in keys],
-            "period_start": [start for start, _ in periods],
-            "period_end": [end for _, end in periods],
-            "share_dying_before_15": [point for _, _, point in rates],
-            "share_dying_before_15_low": [low for low, _, _ in rates],
-            "share_dying_before_15_high": [high for _, high, _ in rates],
-            "rate_as_published": tb["cmr"].astype(str).tolist(),
-            "study": tb["source"].astype(str).tolist(),
-            "data_source": "Volk and Atkinson (2013)",
-        }
-    )
-    return _carry_origins(out, tb_volk["cmr"])
+    # Derive every column from the paper's own columns, so each keeps its metadata.
+    tb["society"] = tb["culture"].astype(str)
+    for (culture, time), name in DISPLAY_NAMES.items():
+        tb.loc[(tb["culture"] == culture) & (tb["time"] == time), "society"] = name
+    tb = _add_column(tb, "period_start", [start for start, _ in periods], cites="time")
+    tb = _add_column(tb, "period_end", [end for _, end in periods], cites="time")
+    tb = _add_parsed_rates(tb)
+    tb["study"] = tb["source"].astype(str)
+    tb = _add_column(tb, "data_source", "Volk and Atkinson (2013)", cites="cmr")
+    return tb[HISTORICAL_COLUMNS]
 
 
 def _sweden_from_life_tables(tb_life_tables: Table) -> Table:
@@ -344,44 +352,40 @@ def _bavaria_from_knodel(tb_knodel: Table) -> Table:
     )
 
     assert row["region"] == "Bavaria", f"Knodel's village is in Bavaria, but the table now names {row['region']!r}"
-    born = float(row["children_ever_born"])
-    surviving = float(row["children_surviving_to_age_15"])
-    share = (born - surviving) / born * 100
 
-    out = Table(
-        {
-            "society": [f"{KNODEL_VILLAGE} ({row['region']}, Germany)"],
-            "period_start": [int(row["marriage_cohort_start"])],
-            "period_end": [int(row["marriage_cohort_end"])],
-            "share_dying_before_15": [share],
-            "share_dying_before_15_low": [share],
-            "share_dying_before_15_high": [share],
-            "rate_as_published": [f"{surviving:g} of {born:g} children surviving"],
-            "study": ["Knodel, 1970"],
-            "data_source": ["Knodel (1970)"],
-        }
+    tb = cohort.reset_index(drop=True)
+    born = tb["children_ever_born"].astype(float)
+    surviving = tb["children_surviving_to_age_15"].astype(float)
+    tb["share_dying_before_15"] = (born - surviving) / born * 100
+    tb["society"] = tb["region"].map(lambda region: f"{KNODEL_VILLAGE} ({region}, Germany)")
+    tb["period_start"] = tb["marriage_cohort_start"].astype(int)
+    tb["period_end"] = tb["marriage_cohort_end"].astype(int)
+    tb = _add_point_rate(
+        tb,
+        printed=surviving.map(lambda value: f"{value:g} of ") + born.map(lambda value: f"{value:g} children surviving"),
     )
-    return _carry_origins(out, tb_knodel["children_surviving_to_age_15"])
+    tb = _add_column(tb, "study", "Knodel, 1970", cites="children_surviving_to_age_15")
+    tb = _add_column(tb, "data_source", "Knodel (1970)", cites="children_surviving_to_age_15")
+    return tb[HISTORICAL_COLUMNS]
 
 
 def build_hunter_gatherer_societies(tb_volk: Table) -> Table:
     """Volk & Atkinson's Table 1, restricted to the societies carrying a child mortality rate."""
     tb = tb_volk[(tb_volk["table"] == 1) & (tb_volk["row_type"] == "society")]
-    tb = tb[_has_rate(tb["cmr"])]
-    rates = [parse_rate(value) for value in tb["cmr"].astype(str)]
+    tb = tb[_has_rate(tb["cmr"])].reset_index(drop=True)
 
-    out = Table(
-        {
-            "society": tb["culture"].astype(str).tolist(),
-            "share_dying_before_15": [point for _, _, point in rates],
-            "share_dying_before_15_low": [low for low, _, _ in rates],
-            "share_dying_before_15_high": [high for _, high, _ in rates],
-            "rate_as_published": tb["cmr"].astype(str).tolist(),
-            "study": tb["source"].astype(str).tolist(),
-        }
-    )
-    out = _carry_origins(out, tb_volk["cmr"])
-    return out.sort_values("society").reset_index(drop=True)
+    tb["society"] = tb["culture"].astype(str)
+    tb = _add_parsed_rates(tb)
+    tb["study"] = tb["source"].astype(str)
+    columns = [
+        "society",
+        "share_dying_before_15",
+        "share_dying_before_15_low",
+        "share_dying_before_15_high",
+        "rate_as_published",
+        "study",
+    ]
+    return tb[columns].sort_values("society").reset_index(drop=True)
 
 
 def build_global_series(tb_igme: Table, tb_wpp: Table) -> Table:
@@ -506,6 +510,8 @@ def build_summary(
             "global_splice_difference": [splice_difference],
         }
     )
+    # A one-row table of statistics computed across the other tables has no input rows to derive it
+    # from, so each column cites the column it summarizes: the paper unless set otherwise below.
     out = _carry_origins(out, tb_volk["cmr"])
     out["sweden_life_tables_first_year"].metadata.origins = list(tb_life_tables["number_survivors"].metadata.origins)
     # The historical average is computed over three sources, so it must cite all three rather than
@@ -669,8 +675,40 @@ def _share_dying_before_cutoff(tb: Table):
     return ((1 - at_cutoff / at_birth) * 100).sort_index()
 
 
+def _add_parsed_rates(tb: Table) -> Table:
+    """Read each rate Volk & Atkinson print into its point value and bounds, keeping the printed text."""
+    rates = tb["cmr"].astype(str).map(parse_rate)
+    tb["share_dying_before_15"] = rates.map(lambda rate: rate[2]).astype(float)
+    tb["share_dying_before_15_low"] = rates.map(lambda rate: rate[0]).astype(float)
+    tb["share_dying_before_15_high"] = rates.map(lambda rate: rate[1]).astype(float)
+    tb["rate_as_published"] = tb["cmr"].astype(str)
+    return tb
+
+
+def _add_point_rate(tb: Table, printed: Variable) -> Table:
+    """Add the bounds of a rate computed as a single value, which are that value, and how it is printed."""
+    tb["share_dying_before_15_low"] = tb["share_dying_before_15"].copy()
+    tb["share_dying_before_15_high"] = tb["share_dying_before_15"].copy()
+    tb["rate_as_published"] = printed
+    return tb
+
+
+def _add_column(tb: Table, column: str, values, cites: str) -> Table:
+    """Add a column built outside the table - one label for every row, or values read from several
+    columns at once - with the metadata of the input column it is read from or describes."""
+    tb[column] = values
+    tb[column] = tb[column].copy_metadata(tb[cites])
+    return tb
+
+
 def _carry_origins(tb: Table, source_column) -> Table:
-    """Put the origins of the column the values came from onto every column of a built table."""
+    """Put the origins of the column the values came from onto every column of a built table.
+
+    Only for values computed from another garden dataset (HMD, UN WPP, UN IGME) and for the summary.
+    Those inputs carry metadata for a different indicator - "number of survivors", or a whole family of
+    UN IGME indicators with dimension templates - so it would describe these columns wrongly; the
+    origins are the part that applies.
+    """
     origins = list(source_column.metadata.origins)
     assert origins, "The source column carries no origins, so the built table would cite nothing"
     for column in tb.columns:
