@@ -87,9 +87,11 @@ def test_subject_variables_resolve_an_mdim_through_its_views():
         {"surface": "gdoc", "subject_type": "mdim", "subject": "gini-lis", "subject_id": 6675},
         {"surface": "gdoc", "subject_type": "indicator", "subject": "99", "subject_id": 99},
     ]
-    found = sweep.subject_variables(refs, configs)
-    assert found[("mdim", "gini-lis")] == [10, 11]  # never the MDim's own id taken as a variable
-    assert found[("indicator", "99")] == [99]
+    caveats = []
+    found = sweep.subject_variables(refs, configs, caveats=caveats)
+    assert found[("mdim", "gini-lis", "")] == [10, 11]  # never the MDim's own id taken as a variable
+    assert found[("indicator", "99", "")] == [99]
+    assert caveats and "wasn't resolved" in caveats[0]
 
 
 # audit_pins
@@ -337,7 +339,7 @@ def test_raw_url_article_links_count_as_articles():
 def test_an_article_on_a_renamed_chart_resolves_through_the_chart_id():
     configs = {("chart", 257): ({"dimensions": [{"property": "y", "variableId": 10}]}, "new-slug")}
     refs = [{"surface": "gdoc (url link)", "subject_type": "chart", "subject": "old-slug", "subject_id": 257}]
-    assert sweep.subject_variables(refs, configs) == {("chart", "old-slug"): [10]}
+    assert sweep.subject_variables(refs, configs) == {("chart", "old-slug", ""): [10]}
 
 
 def test_codes_inside_a_legacy_plus_chunk_resolve():
@@ -346,3 +348,28 @@ def test_codes_inside_a_legacy_plus_chunk_resolve():
         tokens, {"United States", "United Kingdom"}, {"USA": "United States", "GBR": "United Kingdom"}
     )
     assert resolved == [("USA", "United States"), ("GBR", "United Kingdom")]
+
+
+def test_an_article_link_resolves_to_the_mdim_view_it_selects():
+    mdims = {
+        "gini-lis": {
+            "choices": {"welfare_type": ["dhi", "mi"], "period": ["year", "day"]},
+            "views": {
+                frozenset({"welfare_type": "dhi", "period": "year"}.items()): [10],
+                frozenset({"welfare_type": "mi", "period": "year"}.items()): [11],
+            },
+        }
+    }
+    configs = {("mdim view", 1): ({"dimensions": [{"property": "y", "variableId": 10}]}, "gini-lis:a")}
+    refs = [
+        {
+            "surface": "gdoc",
+            "subject_type": "mdim",
+            "subject": "gini-lis",
+            "query_string": "?welfare_type=mi&country=~USA",
+        },
+        {"surface": "gdoc", "subject_type": "mdim", "subject": "gini-lis", "query_string": "?country=~USA"},
+    ]
+    found = sweep.subject_variables(refs, configs, mdims)
+    assert found[("mdim", "gini-lis", "?welfare_type=mi&country=~USA")] == [11]  # the linked view only
+    assert found[("mdim", "gini-lis", "?country=~USA")] == [10]  # unspecified dimensions take their first choice

@@ -34,7 +34,15 @@ ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT / ".claude/skills/find-chart-references/scripts"))
 
 from indicator_availability import PRODUCTION, Availability  # noqa: E402
-from sweep_configs import ARTICLE_SURFACES, load_configs, map_ids, subject_variables, y_ids  # noqa: E402
+from sweep_configs import (  # noqa: E402
+    ARTICLE_SURFACES,
+    load_configs,
+    load_mdim_views,
+    map_ids,
+    ref_key,
+    subject_variables,
+    y_ids,
+)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -53,7 +61,7 @@ def main(argv: list[str] | None = None) -> int:
     staging = Availability(env.indicators_url)
     caveats: list[str] = []
     configs = load_configs(env, refs, caveats)
-    subjects = subject_variables(refs, configs)
+    subjects = subject_variables(refs, configs, load_mdim_views(env, refs), caveats)
     staging.fetch(
         {v for cfg, _ in configs.values() for v in y_ids(cfg) + map_ids(cfg)}
         | {v for ids in subjects.values() for v in ids}
@@ -183,7 +191,7 @@ def resolve_tokens(tokens: list[str], available: set[str], codes: dict[str, str]
 
 
 def check_article(ref: dict, subjects: dict, availability, codes: dict[str, str]) -> list[dict]:
-    ids = subjects.get((ref["subject_type"], str(ref["subject"])), [])
+    ids = subjects.get(ref_key(ref), [])
     indicators = [availability.get(v) for v in ids]
     if not ids or any(i is None for i in indicators):
         return []

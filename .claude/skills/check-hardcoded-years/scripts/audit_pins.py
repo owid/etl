@@ -38,7 +38,9 @@ from sweep_configs import (  # noqa: E402
     ARTICLE_SURFACES,
     CONFIG_SURFACES,
     load_configs,
+    load_mdim_views,
     map_ids,
+    ref_key,
     subject_variables,
     y_ids,
 )
@@ -73,7 +75,7 @@ def main(argv: list[str] | None = None) -> int:
 
     configs = load_configs(env, refs, caveats)
     var_ids = {v for cfg, _ in configs.values() for v in y_ids(cfg) + map_ids(cfg)}
-    subjects = subject_variables(refs, configs)
+    subjects = subject_variables(refs, configs, load_mdim_views(env, refs), caveats)
     var_ids |= {v for ids in subjects.values() for v in ids}
     availability.fetch(var_ids)
     current_year = dt.date.today().year
@@ -191,7 +193,7 @@ def to_time(part: str, zero_day: str | None) -> float | None:
 
 
 def grade_article(ref: dict, availability, subjects: dict, caveats: list[str]) -> list[dict]:
-    ids = subjects.get((ref["subject_type"], str(ref["subject"])), [])
+    ids = subjects.get(ref_key(ref), [])
     known = [i for i in (availability.get(v) for v in ids) if i is not None and i.latest is not None]
     if not known:
         caveats.append(
