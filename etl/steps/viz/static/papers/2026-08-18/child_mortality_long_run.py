@@ -111,7 +111,7 @@ search simply returns a worse answer:
 
 With both fixed, the cost search in place, the period bars drawn and only the four repeated societies
 carrying their period, all 21 place at a median 1.4 percentage points from their marks and a worst
-case of 5.6, with 11 leaders and 1 crossing. A label sits at either end of its bar, or beside the dot
+case of 4.5, with 9 leaders and 1 crossing. A label sits at either end of its bar, or beside the dot
 just above or below the bar. Three rules keep a label from being read as a neighbour's: a leader
 always points at the dot, never at a bar end, since bars meet and overlap in the 1600-1900 cluster
 (France 1600-1700 and Imperial China are both 45%); a leader keeps LEADER_DOT_CLEARANCE_PX clear of
@@ -147,16 +147,16 @@ directory under `ai/`):
    vertical" --slug long-run-history-child-mortality --page-name "<the page name>"`. The stage is a
    sketch's, so it adds ` [sketch]` to the page name and `--sketch` to the frame: set `pageName` in the
    run's `state.json` back to the page name above, so `build_page.js` builds on the existing page
-   rather than making one. In `texts.json`, give the subtitle an explicit `\n` between its two
-   sentences, and `authors` as `["Max Roser", "Pablo Arriagada"]` (the template's phrasing,
+   rather than making one. In `texts.json`, give `authors` as `["Max Roser", "Pablo Arriagada"]` (the template's phrasing,
    `by the authors`, fits the slot beside the tagline).
 2. `upload_assets` with the count the stage names and `currentPageId` `26888:5`, then
    `local-svg --run <dir> --uploads-file <the URLs> --config restyle_static_import.js:families='<F>'`,
    and send the call it prints. `<F>` is one family: base `#c44e52` (this step's accent), style
    `Default Palette/Coral` (key `e9f3a0fed2eeeae607b6aaf75f79806830fcda78`), members at weight 0:
    `World`, `World-start`, `World-end`, `historical-societies`, `mean_rule`, `hunter-gatherer-mean`,
-   `highest-country`, `lowest-country`, `countries-latest`, `historical-mean-1`, `historical-mean-2`, `World-start-1`,
-   `World-start-2`, `World-end-1`, `World-end-2`. Every other text takes the house body style,
+   `highest-country`, `lowest-country`, `countries-latest`, `hunter-gatherer-mean-1`,
+   `hunter-gatherer-mean-2`, `hunter-gatherer-mean-3`, `historical-mean-1`, `historical-mean-2`,
+   `World-start-1`, `World-start-2`, `World-end-1`, `World-end-2`. Every other text takes the house body style,
    `Text/Gray 80` (key `5a7394f8beea1df86bd3ad44cd77182c6625f525`), without being named.
 3. A later re-import (`reimport --frame <name> --svg <the SVG>`) sets `inheritStyles: true`, which
    refuses this chart: `#c44e52` is a stroke on both the average rule and the dots, bound two ways. Send
@@ -182,7 +182,7 @@ directory under `ai/`):
 
 **Expected gate result**, so the next run can tell a regression from the known state:
 `diff_against_template.js` reports the frame matches `5332:93` (the subtitle's logo crop and the
-license's bold runs accepted), and the header's bottom is **83** (`12 + 29 + 4 + 2 x 19`).
+license's bold runs accepted), and the header's bottom is **64** (`12 + 29 + 4 + 19`).
 `verify_page.js` fails two rows, both accepted:
 
 - `text-floor`: the tagline and license at 11px. That is the template's own footer size, untouched.
@@ -193,8 +193,7 @@ license's bold runs accepted), and the header's bottom is **83** (`12 + 29 + 4 +
   so either one's leader necessarily starts on the other's dot.
 
 And reviews three: the page census, the gray text left unbound, and the Coral labels at 4.38:1 on the
-cream background, which is the palette's own colour. `fill_texts.js` also flags the one-line title over
-a two-line subtitle, the inverse of the template's shape: an open design question, not a defect.
+cream background, which is the palette's own colour.
 
 **One thing that does not apply here but is worth not re-deriving.** Figma fits a whole number of dash
 repetitions into each *segment* of a path, so a dashed line's rendered dash follows its vertex spacing
@@ -239,10 +238,9 @@ TEMPLATE = "vertical"
 
 TITLE = "The long-run history of child mortality"
 
-SUBTITLE = (
-    "Shown is the share of children who died before reaching the end of puberty. The age cutoff varies "
-    "slightly between studies, but is generally around 15 years."
-)
+# One line, so the header has the template's shape under a one-line title. The cutoff's variation
+# between studies is in the Note.
+SUBTITLE = "Share of children who died before the end of puberty, generally around age 15."
 
 # Credited as the author of the visualization on the license line. The data is updated and the design
 # broadly preserved, so the original author is credited alongside whoever refreshed it.
@@ -543,11 +541,12 @@ def build_note(tb_global: Table, tb_historical: Table, tb_summary: Table) -> str
 
     return (
         # The bars show that the periods differ in length, so the Note need not say it.
-        f"Note: Each pre-modern point is a single estimate for one population, from {n_sources} separate sources. "
+        "Note: The age cutoff varies slightly between studies. "
+        f"Each pre-modern point is a single estimate for one population, from {n_sources} separate sources. "
         + sweden_caveat(tb_historical, tb_summary)
         + " The global series joins two sources: "
         + ", ".join(f"{name} for {start}–{end}" for name, (start, end) in sorted(spans.items(), key=lambda x: x[1]))
-        + f". For {splice_year}, the year both estimate, they differ by {difference:.1f} percentage points."
+        + f". For {splice_year}, the two differ by {difference:.1f} percentage points."
     )
 
 
@@ -859,7 +858,7 @@ def create_visualization(
         hunter_gatherer_label,
         ha="center",
         va="top",
-        color=TEXT_COLOR,
+        color=accent,
         gid="annotation__hunter-gatherer-mean",
     )
     draw_text_block(
