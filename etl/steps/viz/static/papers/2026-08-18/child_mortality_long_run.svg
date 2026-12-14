@@ -156,7 +156,22 @@ L 600.48 69.84
    </g>
    <g id="reference-line__era-boundary">
     <path d="M 192.443465 678.1032 
-L 192.443465 495.62424 
+L 192.443465 361.324607 
+" style="fill: none; stroke-dasharray: 4,4; stroke-dashoffset: 0; stroke: #dddddd"/>
+    <path d="M 192.443465 348.364607 
+L 192.443465 306.138921 
+" style="fill: none; stroke-dasharray: 4,4; stroke-dashoffset: 0; stroke: #dddddd"/>
+    <path d="M 192.443465 293.538921 
+L 192.443465 247.089486 
+" style="fill: none; stroke-dasharray: 4,4; stroke-dashoffset: 0; stroke: #dddddd"/>
+    <path d="M 192.443465 240.169486 
+L 192.443465 231.830907 
+" style="fill: none; stroke-dasharray: 4,4; stroke-dashoffset: 0; stroke: #dddddd"/>
+    <path d="M 192.443465 219.230907 
+L 192.443465 217.06155 
+" style="fill: none; stroke-dasharray: 4,4; stroke-dashoffset: 0; stroke: #dddddd"/>
+    <path d="M 192.443465 204.10155 
+L 192.443465 69.84 
 " style="fill: none; stroke-dasharray: 4,4; stroke-dashoffset: 0; stroke: #dddddd"/>
    </g>
    <g id="axes__spine-bottom">
@@ -419,10 +434,10 @@ z
     </g>
    </g>
    <g id="dot__lowest-country">
-    <path d="M 405.921797 675.080358 
+    <path d="M 405.921797 675.539302 
 " style="fill: none; stroke: #c44e52; stroke-width: 1.5; stroke-linecap: round"/>
     <g>
-     <use xlink:href="#mde12fa07f4" x="405.921797" y="675.080358" style="fill: #c44e52; stroke: #c44e52"/>
+     <use xlink:href="#mde12fa07f4" x="405.921797" y="675.539302" style="fill: #c44e52; stroke: #c44e52"/>
     </g>
    </g>
    <g id="dot__historical-societies">
@@ -451,10 +466,10 @@ z
     </g>
    </g>
    <g id="annotation__era-bce">
-    <text style="font-size: 8.64px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: end; fill: #5b5b5b" x="189.563465" y="490.801815" transform="rotate(-0 189.563465 490.801815)">← BCE</text>
+    <text style="font-size: 8.64px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: end; fill: #5b5b5b" x="189.563465" y="671.840775" transform="rotate(-0 189.563465 671.840775)">← BCE</text>
    </g>
    <g id="annotation__era-ce">
-    <text style="font-size: 8.64px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: start; fill: #5b5b5b" x="195.323465" y="490.801815" transform="rotate(-0 195.323465 490.801815)">CE →</text>
+    <text style="font-size: 8.64px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: start; fill: #5b5b5b" x="195.323465" y="671.840775" transform="rotate(-0 195.323465 671.840775)">CE →</text>
    </g>
    <g id="label__World-start-1">
     <text style="font-size: 10.08px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: start; fill: #c44e52" x="403.876759" y="446.253981" transform="rotate(-0 403.876759 446.253981)">Global rate in 1950:</text>

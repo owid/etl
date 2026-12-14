@@ -26,8 +26,9 @@ Design choices carried over from the published chart, deliberately rather than b
   so putting it on the time axis would date it; keeping it inside the same frame is what lets a
   reader compare it with the dated points.
 
-- **The turn of the era is marked** by a short dashed rule up from the axis between 1 BCE and 1 CE,
-  labelled "← BCE | CE →", where the plot is empty. See `draw_era_boundary`.
+- **The turn of the era is marked** by a dashed rule across the plot between 1 BCE and 1 CE,
+  labelled "← BCE | CE →" right above the axis. It runs beneath everything: it breaks wherever a
+  label or a mark sits on it. See `draw_era_boundary` and `draw_era_rule`.
 - **A bridge from the historical average down to the 1950 global rate**, as the published chart drew
   one (from Sweden's 18th-century point there). No data supports it - UN WPP and UN IGME begin in 1950
   and 1990 - so it is drawn as plainly not data: dotted, fully transparent for its first 45% (which is
@@ -189,6 +190,7 @@ import matplotlib
 import matplotlib.pyplot as plt
 import numpy as np
 import seaborn as sns
+from matplotlib.collections import LineCollection
 from matplotlib.font_manager import FontProperties
 from matplotlib.textpath import TextPath
 from owid.catalog import Table
@@ -377,8 +379,8 @@ FADED_CROSSING_COST = 12.0
 # How far past its usual slot a label may start to clear a faded line, in template px.
 MAX_SHIFT_PAST_FADED_PX = 32
 
-# How high the BCE/CE boundary rule reaches, as a share of the plot's height.
-ERA_RULE_HEIGHT = 0.3
+# How far the BCE/CE rule stops short of a label or a mark it would cross, in template px.
+ERA_RULE_CLEARANCE_PX = 3
 
 # How far an average's label sits below its rule, in percentage points.
 AVERAGE_LABEL_DROP = 1.4
@@ -807,6 +809,9 @@ def create_visualization(
         gid="annotation__historical-mean",
     )
 
+    # --- the era rule, last, so it can stop short of everything drawn across its path ---
+    draw_era_rule(ax)
+
     # Drop clipping everywhere so labels that sit outside the axes survive into the SVG and Figma
     # receives whole shapes rather than cropped ones.
     for artist in fig.findobj():
@@ -816,29 +821,17 @@ def create_visualization(
 
 
 def draw_era_boundary(ax) -> tuple[float, float, float, float]:
-    """Mark where BCE ends and CE begins: a short dashed rule up from the axis, labelled at its top.
+    """Label the turn of the era: "← BCE | CE →" either side of the boundary, right above the axis.
 
-    There is no year 0, so the boundary is a line between 1 BCE and 1 CE rather than a tick. The rule
-    takes the gridlines' dashed gray, so it reads as furniture, and it stops at ERA_RULE_HEIGHT of the
-    plot: up to there the plot is empty at the turn of the era, while a full-height rule would run
-    behind the labels of the societies dated around it. The undated hunter-gatherer average, left of
-    the axis, is outside both eras, which is why the era is marked here and not by shading. Returns
-    the labels' box, which no society label may take.
+    There is no year 0, so the boundary is a line between 1 BCE and 1 CE rather than a tick; the line
+    itself is drawn last, by `draw_era_rule`. The undated hunter-gatherer average, left of the axis,
+    is outside both eras, which is why the era is marked by a line and not by shading. Returns the
+    labels' box, which no society label may take.
     """
-    y_low, y_high = ax.get_ylim()
-    top = y_low + (y_high - y_low) * ERA_RULE_HEIGHT
-    ax.plot(
-        [0, 0],
-        [y_low, top],
-        color=GRID_COLOR,
-        linewidth=GRID_LINEWIDTH,
-        linestyle=GRID_DASHES,
-        zorder=1,
-        gid="reference-line__era-boundary",
-    )
+    y_low, _ = ax.get_ylim()
     font_px = LAYOUT["label_period_font_px"]
     gap = _px_to_data_x(ax, LABEL_GAP_PX)
-    y = top + _px_to_data_y(ax, LINE_SPACING * font_px / 2 + LABEL_GAP_PX / 2)
+    y = y_low + _px_to_data_y(ax, LINE_SPACING * font_px / 2 + LABEL_GAP_PX)
     labels = (("← BCE", -gap, "right", "bce"), ("CE →", gap, "left", "ce"))
     for text, x, ha, era in labels:
         ax.text(
@@ -855,6 +848,60 @@ def draw_era_boundary(ax) -> tuple[float, float, float, float]:
     half_width = _px_to_data_x(ax, max(_measure_px(text, _points(font_px)) for text, *_ in labels) + LABEL_GAP_PX)
     half_height = _px_to_data_y(ax, LINE_SPACING * font_px / 2)
     return (-half_width, y - half_height, half_width, y + half_height)
+
+
+def draw_era_rule(ax) -> None:
+    """Draw the BCE/CE boundary across the plot, broken wherever a label or a mark sits on it.
+
+    The rule takes the gridlines' dashed gray, so it reads as furniture, and it goes beneath
+    everything: it is drawn after every label and mark is placed, as dashed pieces that stop
+    ERA_RULE_CLEARANCE_PX short of each text and dot it would cross. That is the knockout a fill
+    behind each label would give, without a box that hides more than the letters need, and it lives
+    in the step, so a re-import into Figma keeps it.
+    """
+    y_low, y_high = ax.get_ylim()
+    renderer = ax.figure.canvas.get_renderer()
+    to_data = ax.transData.inverted()
+    x0_display = ax.transData.transform((0, y_low))[0]
+    pad = ERA_RULE_CLEARANCE_PX / PIXELS_PER_INCH * ax.figure.dpi
+
+    blocked: list[tuple[float, float]] = []
+    for text in ax.texts:
+        box = text.get_window_extent(renderer)
+        if box.x0 - pad <= x0_display <= box.x1 + pad:
+            blocked.append((box.y0 - pad, box.y1 + pad))
+    for line in ax.lines:
+        if line.get_marker() in (None, "None", "") or line.get_gid() == "reference-line__era-boundary":
+            continue
+        radius = line.get_markersize() / 72 * ax.figure.dpi / 2
+        for x, y in ax.transData.transform(line.get_xydata()):
+            if abs(x - x0_display) <= radius + pad:
+                blocked.append((y - radius - pad, y + radius + pad))
+
+    # Walk up the axis, keeping the stretches no label or mark takes.
+    pieces, cursor = [], ax.transData.transform((0, y_low))[1]
+    top = ax.transData.transform((0, y_high))[1]
+    for start, end in sorted(blocked):
+        if start > cursor:
+            pieces.append((cursor, min(start, top)))
+        cursor = max(cursor, end)
+    if cursor < top:
+        pieces.append((cursor, top))
+    segments = [
+        [(0, to_data.transform((x0_display, lo))[1]), (0, to_data.transform((x0_display, hi))[1])]
+        for lo, hi in pieces
+        if hi - lo > pad
+    ]
+    ax.add_collection(
+        LineCollection(
+            segments,
+            colors=GRID_COLOR,
+            linewidths=GRID_LINEWIDTH,
+            linestyles=[GRID_DASHES],
+            zorder=1,
+            gid="reference-line__era-boundary",
+        )
+    )
 
 
 def style_dated_axis(ax, ticks: list[int]) -> None:
@@ -1052,7 +1099,9 @@ def build_modern_labels(
         ),
         (
             "annotation__lowest-country",
-            float(lowest["share_dying_before_15"].max()),
+            # The country the label names first, the lowest, rather than the highest of those that round
+            # to the same tenth of a point.
+            float(lowest["share_dying_before_15"].min()),
             _lowest_label(lowest, int(tb_summary["extremes_minimum_population"].iloc[0])),
             TEXT_COLOR,
         ),
@@ -1653,7 +1702,7 @@ def _lowest_label(lowest: Table, minimum_population: int) -> str:
     it, microstates such as San Marino and Luxembourg have lower rates still.
     """
     countries = lowest.sort_values("share_dying_before_15")["country"].tolist()
-    rate = float(lowest["share_dying_before_15"].max())
+    rate = float(lowest["share_dying_before_15"].min())
     floor = f"{minimum_population / 1e6:g} million people"
     if len(countries) == 1:
         return f"{countries[0]} has the lowest rate among countries\nwith over {floor}: {rate:.1f}%"
