@@ -8,7 +8,9 @@ produces at least as much meat as it is supplied with gets:
     animals killed for consumption = animals killed in the country * (meat supplied / meat produced)
 
 A country supplied with more meat than it produces gets all the animals killed in the country, plus its net imports
-times the number of animals killed per tonne of the meat that countries export.
+times the number of animals killed per tonne of the meat that countries export. A country that produces the meat (in
+SCL) but has no number of animals killed per tonne (QCL lacks its animals killed or its meat produced, e.g. because
+Eurostat keeps them confidential) gets no estimate, rather than a made-up one.
 
 All quantities come from FAOSTAT:
 - The animals killed come from QCL.
@@ -303,18 +305,20 @@ def prepare_scl_supply(tb_scl: Table, tb_rates: Table) -> Table:
     return tb
 
 
-def prepare_scl_exports(tb_scl: Table) -> Table:
-    """Tonnes of meat of each animal exported by each country, according to SCL."""
+def prepare_scl_production_and_exports(tb_scl: Table) -> Table:
+    """Tonnes of meat of each animal produced and exported by each country, according to SCL."""
     scl_item_code_to_animal = {
         item_code: animal for animal, info in ANIMALS.items() for item_code in info["scl_item_codes"]
     }
-    tb = tb_scl[
-        tb_scl["item_code"].isin(scl_item_code_to_animal) & (tb_scl["element_code"] == SCL_EXPORTS)
-    ].reset_index(drop=True)
+    elements = {SCL_PRODUCTION: "scl_production", SCL_EXPORTS: "exports"}
+    tb = tb_scl[tb_scl["item_code"].isin(scl_item_code_to_animal) & tb_scl["element_code"].isin(elements)].reset_index(
+        drop=True
+    )
     tb["animal"] = tb["item_code"].map(scl_item_code_to_animal)
-    tb = tb.groupby(["country", "year", "animal"], observed=True, as_index=False).agg({"value": "sum"})
+    tb["element"] = tb["element_code"].map(elements)
+    tb = tb.groupby(["country", "year", "animal", "element"], observed=True, as_index=False).agg({"value": "sum"})
 
-    return tb.rename(columns={"value": "exports"}, errors="raise")
+    return tb.pivot(index=["country", "year", "animal"], columns="element", values="value", join_column_levels_with="_")
 
 
 def prepare_meat_supply(tb_fbsc: Table, tb_scl_supply: Table, tb_rates: Table) -> Table:
@@ -559,9 +563,8 @@ def run() -> None:
     tb = tb.reset_index(drop=True)
 
     # Convert the meat supplied into animals. Meat that a country produces is converted at its own number of animals
-    # per tonne (or the world's, if it has no slaughter counts). Meat it imports beyond its production is converted at
-    # the number of animals per tonne of the meat that countries export. A country-year with no production in QCL
-    # counts all its meat as imported.
+    # per tonne. Meat it imports beyond its production is converted at the number of animals per tonne of the meat that
+    # countries export. A country-year with no production in QCL counts all its meat as imported.
     world_rates = tb_rates[tb_rates["country"] == "World"][["year", "animal", "animals_per_tonne"]].rename(
         columns={"animals_per_tonne": "world_animals_per_tonne"}, errors="raise"
     )
@@ -572,8 +575,8 @@ def run() -> None:
         how="left",
     )
     tb = pr.merge(tb, world_rates, on=["year", "animal"], how="left")
-    tb = pr.merge(tb, prepare_scl_exports(tb_scl=tb_scl), on=["country", "year", "animal"], how="left")
-    lacks_slaughter_counts = tb["animals_per_tonne"].isna()
+    tb = pr.merge(tb, prepare_scl_production_and_exports(tb_scl=tb_scl), on=["country", "year", "animal"], how="left")
+    lacks_animals_per_tonne = tb["animals_per_tonne"].isna()
     tb["animals_per_tonne"] = tb["animals_per_tonne"].fillna(tb["world_animals_per_tonne"])
     tb["production"] = tb["production"].fillna(0)
     # The supply was scaled to QCL production (see scale_to_qcl_production), so supply beyond production is scaled
@@ -592,13 +595,17 @@ def run() -> None:
     killed_for_imports = tb["net_imports"] * tb["exported_animals_per_tonne"]
     tb["killed_for_domestic_supply"] = killed_for_own_production + killed_for_imports
 
-    # Canary: if a future FAOSTAT release stopped publishing slaughter counts, most animals would quietly be
-    # converted at the world rate and nothing else in this step would notice.
+    # Canary: if a future FAOSTAT release stopped publishing slaughter counts, most countries would quietly be left
+    # without estimates (see below) and nothing else in this step would notice.
     share_lacking = (
-        tb.loc[lacks_slaughter_counts, "killed_for_domestic_supply"].sum() / tb["killed_for_domestic_supply"].sum()
+        tb.loc[lacks_animals_per_tonne, "killed_for_domestic_supply"].sum() / tb["killed_for_domestic_supply"].sum()
     )
-    error = f"{share_lacking:.1%} of animals are in countries without slaughter counts; FAOSTAT coverage changed?"
+    error = f"{share_lacking:.1%} of animals are in countries without animals per tonne; FAOSTAT coverage changed?"
     assert share_lacking <= 0.05, error
+
+    # A country that produces the meat (in SCL) but has no number of animals per tonne (QCL lacks its animals killed or
+    # its meat produced, e.g. because Eurostat keeps them confidential) gets no estimate, rather than a made-up one.
+    tb.loc[lacks_animals_per_tonne & (tb["scl_production"] > 0), "killed_for_domestic_supply"] = float("nan")
 
     tb = tb[["country", "year", "animal", "killed_for_domestic_supply"]].dropna().reset_index(drop=True)
     sanity_check_outputs(tb=tb, tb_rates=tb_rates)
