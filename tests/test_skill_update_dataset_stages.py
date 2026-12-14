@@ -887,6 +887,13 @@ def test_a_dry_run_that_bumps_another_dataset_asks_for_approval():
     assert len(reasons) == 1 and "data://garden/other/2025/consumer" in reasons[0]
 
 
+def test_a_latest_consumer_rewired_by_the_dry_run_asks_for_approval():
+    # `etl update` logs a `latest` step without "to version": it is still a consumer the bump rewires.
+    log = DRY_RUN_OWN + "x [info] Updating viz://chart/ns/latest/demo_chart (by simply updating the DAG).\n"
+    reasons = stage_bump.dry_run_scope(log, RUN, ["etl", "update"])
+    assert len(reasons) == 1 and "viz://chart/ns/latest/demo_chart" in reasons[0]
+
+
 def test_a_same_named_step_at_another_version_or_namespace_is_not_the_datasets_own():
     assert not stage_bump.own_step("data://garden/ns/2024/demo", "ns", "2025", {"demo"})
     assert not stage_bump.own_step("data://garden/elsewhere/2025/demo", "ns", "2025", {"demo"})

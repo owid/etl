@@ -104,7 +104,9 @@ def main(argv: list[str]) -> int:
     return 0
 
 
-UPDATING = re.compile(r"Updating (\S+) to version")
+# `etl update` logs a step as "Updating <step> to version <new>.", or, for a `latest` step it only rewires,
+# "Updating <step> (by simply updating the DAG)."
+UPDATING = re.compile(r"Updating (\S+) (?:to version|\(by simply updating the DAG\))")
 
 
 def dry_run_scope(log: str, run: dict, command: list[str]) -> list[str]:
