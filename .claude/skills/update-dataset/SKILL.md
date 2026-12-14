@@ -57,7 +57,7 @@ Assumptions:
 - [ ] Re-evaluate each catalogued `# NOTE:` / `# TODO:` against fresh data; delete resolved workarounds + comments together, or record status in PR body
 - [ ] Run `/check-metadata-typos` and `/check-metadata-style` on the new steps (see 6b)
 - [ ] Contrast every reader-facing text with the producer's latest documentation, passage by passage: indicator metadata, the snapshot `.dvc`, and the FAUST, legend labels and links of every published chart on the dataset, admin-authored ones included. Propose the fixes, citing the passage; apply them only after the user agrees (see 6b)
-- [ ] Changelog: decide whether this release deserves an entry in `dataset.changelog` of the garden `.meta.yml`, dated with the new version, whether or not the dataset has a changelog yet. Entries are optional. They are release notes for the people who use the data, so capture only changes that matter to them, briefly. Show the user the draft before committing it.
+- [ ] Changelog: decide whether this release deserves an entry in `dataset.changelog` of the garden `.meta.yml`, dated with the new version, whether or not the dataset has a changelog yet. Entries are optional. They are release notes for the people who use the data, so capture only changes that matter to them, briefly. Run `/check-metadata-style` on the draft (it is reader-facing text), then show it to the user before committing it.
 - [ ] Verify indicator-metadata coverage, `dataset.update_period_days`, snapshot DVC `date_published` and `citation_full` year (`etl update` copies both verbatim), and that all URLs resolve (HEAD-check) and every `#fragment` matches a real anchor in the target page (anchor pass, see 6c). This covers the links in chart configs too (`relatedQuestions`, links in notes and subtitles), and for those also that each one points at the right chart
 - [ ] Run the adversarial review (`/fact-check-dataset`) once the garden step is built: its `prepare.py` command, then its two lanes as background agents, then the assembled report (see 6c-bis)
 - [ ] Keep the producer-issue log from the first problem found in the producer's data on: one entry per problem in `workbench/<short_name>/producer-issues.yml`, attributed to the raw snapshot and checked against every kind of producer documentation (see "Producer issues")
@@ -232,7 +232,7 @@ For the **long-format with dimensions** sub-case specifically (e.g. one row per 
 
    **After editing a snapshot script, upload with `etls` before running `etlr`.** A `--skip-upload` run leaves the `.dvc` md5 unchanged, so `etlr` treats the snapshot as current and downloads the old file from R2 over your local one.
 
-   **Producer documentation for the new release.** While the snapshot runs, find the producer's latest documentation per `.claude/rules/producer-documentation.md`. The links carried over in the `.dvc` and `.meta.yml` point at the previous edition, so search for the current one. The what's-new notes tell you which changes to expect in the snapshot, meadow and garden diffs, and they feed the changelog. The methodology is what §6b contrasts the carried-over text against.
+   **Producer documentation for the new release.** While the snapshot runs, find the producer's latest documentation per `.claude/rules/producer-documentation.md`. The links carried over in the `.dvc` and `.meta.yml` point at the previous edition, so search for the current one. The what's-new notes tell you which changes to expect in the snapshot, meadow and garden diffs, and they feed the changelog. The methodology is what §6b contrasts the carried-over text against. When the release notes arrive by email (early access before the producer publishes), add their text to both fact-check lane briefs (6c-bis): the lanes can't read the email, and flag as unexplained what it already explains.
 
    **Hand-maintained snapshots + editorial data edits.** Some snapshots have no `url_download` — the `.py` prompts for `--path-to-file` and the docstring says the data was "provided by email" / curated by hand. When the update is a small editorial correction (the user gives you the facts directly, e.g. "country X did Y in year Z"), you can produce the new snapshot yourself: copy the *previous* version's data file (`data/snapshots/<ns>/<old_version>/<file>`), change only the specific cells, and **assert in a quick script exactly which rows/cells changed** (and that all others are byte-identical) before running `etls ... --path-to-file <edited>`. Then update the `.py` docstring to document the edit and bump the `.dvc` `date_published` / `citation_full` year (ask the user whether it's a new producer release or an OWID-applied edit — see step 6c). **Verify the user's stated facts against the existing data first** — some may already be encoded from a prior release. Tell the user what's already present rather than blindly re-adding it.
 
@@ -263,7 +263,7 @@ For the **long-format with dimensions** sub-case specifically (e.g. one row per 
 
    **When NaN can appear on one side, don't let `.fillna(False)` hide it.** In a cell-by-cell diff, `(a - b).abs() <= tol` evaluates to `NaN` when exactly one side is NaN; a downstream `.fillna(False)` then silently drops that real one-sided change. Treat "one side NaN, other side not" as a difference explicitly.
 
-   **Spot-check derived diff columns before quoting them.** A `pct`-change column built via an `assign`/`sort_values` chain on merged Tables can silently misalign against its own rows. Before a revision magnitude goes into the PR body or an announcement, recompute it in a fresh plain-pandas frame straight from the raw old/new files and eyeball one row (old value, new value, pct) for arithmetic consistency — a mismatch on a single row means the whole column is garbage.
+   **Spot-check derived diff columns before quoting them.** A `pct`-change column built via an `assign`/`sort_values` chain on merged Tables can silently misalign against its own rows. Before a revision magnitude goes into the PR body or an announcement, recompute it in a fresh plain-pandas frame straight from the raw old/new files and eyeball one row (old value, new value, pct) for arithmetic consistency — a mismatch on a single row means the whole column is garbage. Quote a revision's size per named indicator (median, mean, Gini) with its year: a maximum taken across every column also picks up decile values, thresholds and ratios, which move far more, and overstates it.
 
    **Surface new indicators.** Collect columns present in the new version but absent from the old — read **both the meadow diff (step 4) and the garden diff**, because the pipeline may drop columns between the two. `etl diff` prints additions as green `+ Column` lines, but the ranked HTML report scores them at severity 0 — they sort last and will not surface on their own; read the text/JSON output, or compare column sets directly (`set(ds_new[t].columns) - set(ds_old[t].columns)` per table). Classify each find:
    - **New in meadow and in garden** → genuinely new indicator: warn the user and list it in the PR body under a "New indicators" heading — it appears on no chart until someone curates it, needs the same metadata coverage as the rest (see 6c), and may deserve a mention in the update announcement (step 9).
@@ -1117,7 +1117,7 @@ After the ETL update, `etl update` appends the new version entries to the **bott
 **Timing: dag entries now, files only after the PR review is done.** Reviewers compare consecutive versions with the `compare-previous-version` VS Code extension, which is purely filesystem-based: it diffs the open step file against the same-named file in the nearest lower `YYYY-MM-DD` sibling folder, and never reads the dag. So split the removal in two:
 
 - **Dag entries: remove and archive right away** (sequence in step 1 below). `etl archive-dag` reconstructs from the committed dag history and doesn't care whether the step files exist, and the version tracker only warns about archived steps *missing* code — archived steps that still have code are fine (that's why the periodic ":bomb: Delete archived step/snapshot code" cleanup commits exist).
-- **Old step files (`.py`, `.meta.yml`, `.dvc`): keep them until the reviewer signs off**, then delete them as the final commit before merge. Don't modify them in the meantime — the extension diffs them verbatim, and any edit pollutes the consecutive-version comparison.
+- **Old step files (`.py`, `.meta.yml`, `.dvc`): keep them until the reviewer signs off**, then delete them as the final commit before merge, in the same sitting as the merge. A commit pushed after the deletion starts a Codex round that sees the files gone and flags it as premature, and a babysitter told nothing will restore them: so delete only once no content change is left, and brief the babysitter that the deletion is deliberate. Don't modify them in the meantime — the extension diffs them verbatim, and any edit pollutes the consecutive-version comparison.
   **Before that final commit, grep the tests for the old version's paths** (`rg "<ns>/<old_version>" tests/ apps/`). A test that reads a *real* step file — to pick up its `dataset.owners`, say — fails as soon as the file is gone, and the unit-test build is the only thing that notices. Point such tests at the latest version found by globbing rather than at a new hardcoded one, so the next update doesn't break them again, and run `make unittest` before pushing the deletion. Paths that only appear as string fixtures need nothing.
 
 The Final QA hand-off (Anomalist / Chart Diff / data-diff) is unaffected by either half (Anomalist's upgrade detectors need the old *grapher dataset* in the local catalog, not the step files or dag entries).
@@ -1235,7 +1235,7 @@ Tell the user something like: "Final QA: please review **[Anomalist](http://<con
 
 These pages need a fresh staging build, so they're only meaningful after the PR's grapher upload to staging has completed and the staging server has rebuilt. Metadata Diff is the one that *tells* you when the server is behind — a 🚧 banner naming each stale dataset and the `etlr grapher://grapher/<dataset> --grapher` that fixes it. Read that banner before trusting any count: a stale dataset reports its diffs backwards, showing its older text as this branch's change.
 
-**The 5 most-viewed data pages — a human read, not a check you run.** Most readers meet this dataset through a handful of pages, so those few deserve a person's full attention before the update ships. Find the 5 published charts using the new indicators with the most views over the past year. Run it against the branch's staging DB after the indicator upgrade, so the charts already point at the new version. Escape literal underscores in the path as `\_`, as in step 7. "Published" means the `charts.published` column: `charts.publishedAt` is the first-publish date and stays set after a chart is unpublished. Run:
+**The 5 most-viewed data pages — a human read, not a check you run.** Most readers meet this dataset through a handful of pages, so those few deserve a person's full attention before the update ships. Find the 5 published charts and MDims using the new indicators with the most views over the past year. Count MDims too: a chart migrated to an MDim is unpublished and redirects there, so its readers now land on the MDim. Run it against the branch's staging DB after the indicator upgrade, so the charts already point at the new version. Escape literal underscores in the path as `\_`, as in step 7. "Published" means the `charts.published` column: `charts.publishedAt` is the first-publish date and stays set after a chart is unpublished. Run:
 
 ```bash
 STAGING=<branch> .venv/bin/python - <<'EOF'
@@ -1243,16 +1243,26 @@ from etl.config import OWIDEnv
 
 df = OWIDEnv.from_staging("<branch>").read_sql(
     """
-    SELECT DISTINCT cc.slug, COALESCE(ap.views_365d, 0) AS views_365d
-    FROM charts c
-    JOIN chart_configs cc ON cc.id = c.configId
-    JOIN chart_dimensions cd ON cd.chartId = c.id
-    JOIN variables v ON v.id = cd.variableId
-    LEFT JOIN analytics_pageviews ap
-      ON ap.url = CONCAT('https://ourworldindata.org/grapher/', cc.slug)
-      AND ap.day = (SELECT MAX(day) FROM analytics_pageviews)
-    WHERE v.catalogPath LIKE %(path)s
-      AND c.published
+    SELECT slug, kind, views_365d FROM (
+      SELECT DISTINCT cc.slug, 'chart' AS kind, COALESCE(ap.views_365d, 0) AS views_365d
+      FROM charts c
+      JOIN chart_configs cc ON cc.id = c.configId
+      JOIN chart_dimensions cd ON cd.chartId = c.id
+      JOIN variables v ON v.id = cd.variableId
+      LEFT JOIN analytics_pageviews ap
+        ON ap.url = CONCAT('https://ourworldindata.org/grapher/', cc.slug)
+        AND ap.day = (SELECT MAX(day) FROM analytics_pageviews)
+      WHERE v.catalogPath LIKE %(path)s AND c.published
+      UNION
+      SELECT DISTINCT mdp.slug, 'mdim' AS kind, COALESCE(ap.views_365d, 0) AS views_365d
+      FROM multi_dim_data_pages mdp
+      JOIN multi_dim_x_chart_configs mx ON mx.multiDimId = mdp.id
+      JOIN variables v ON v.id = mx.variableId
+      LEFT JOIN analytics_pageviews ap
+        ON ap.url = CONCAT('https://ourworldindata.org/grapher/', mdp.slug)
+        AND ap.day = (SELECT MAX(day) FROM analytics_pageviews)
+      WHERE v.catalogPath LIKE %(path)s AND mdp.published
+    ) pages
     ORDER BY views_365d DESC
     LIMIT 5
     """,
@@ -1262,7 +1272,7 @@ print(df.to_string(index=False))
 EOF
 ```
 
-Give the user the 5 staging links (`http://<container_name>/grapher/<slug>`), most-viewed first with their yearly views, and ask them to open each page and read it the way a reader would: is this the best version of this page we can produce? Can anything be fixed, improved, rewritten or made clearer, so it introduces our readers to this data as well as it can? Don't pre-review these pages or offer your own verdict on them — the point is a person looking with fresh eyes, and an AI summary next to the links invites a skim. Then **wait** until the user says they've read all 5, make the changes they ask for, and only then close the hand-off. If the dataset has fewer than 5 published charts, hand over the ones it has.
+Give the user the 5 staging links (`http://<container_name>/grapher/<slug>`), most-viewed first with their yearly views, and ask them to open each page and read it the way a reader would: is this the best version of this page we can produce? Can anything be fixed, improved, rewritten or made clearer, so it introduces our readers to this data as well as it can? Don't pre-review these pages or offer your own verdict on them — the point is a person looking with fresh eyes, and an AI summary next to the links invites a skim. Then **wait** until the user says they've read all 5, make the changes they ask for, and only then close the hand-off. If the dataset has fewer than 5 published pages, hand over the ones it has.
 
 In the same message, remind the user that when the dataset is important and the update isn't urgent, it helps to ask a colleague, ideally one who isn't an expert in the topic, to read the WYSK ("What you should know") of these 5 pages and say what was unclear, what they had to read twice, and what they expected to find but didn't. The user decides whether that applies; it's a suggestion, so the hand-off doesn't wait for the colleague's feedback.
 
@@ -1273,6 +1283,8 @@ In the same message, remind the user that when the dataset is important and the 
 **After the sign-off, offer the message to the producer** when the producer-issue log has ready entries ("Producer issues"). It comes before the release check below, so that a newer release can still change what goes in it.
 
 **Right before merging, check that the producer hasn't published a newer release since the snapshot.** Updates take days, and some producers release monthly. Read the current release date where the snapshot got `date_published` (the API's publication-date attribute, the dataset page's stamp) and spot-check a few values against the snapshot. A newer release goes back to the user before the merge.
+
+**A draft PR is merged only after its Codex round on being marked ready.** `gh pr ready` starts an automatic Codex review of the head, so mark the PR ready, wait for that verdict (it can arrive as only a 👍 on the PR, see step 10), and merge only when it is clean on the head you merge.
 
 ## Guardrails and tips
 
