@@ -139,7 +139,12 @@ def grade_config(surface, surface_id, slug, cfg, availability, current_year) -> 
     text = " ".join(str(cfg.get(k) or "") for k in ("title", "subtitle", "note")) + " " + str(slug or "")
     window = dict(pins(cfg))
     for field, value in pins(cfg):
-        ref = map_indicator.latest if field.startswith("map.") and map_indicator else latest
+        if field.startswith("map."):
+            if map_indicator is None or map_indicator.latest is None:
+                continue  # the map's own indicator is unknown (a caveat), never graded on another series
+            ref = map_indicator.latest
+        else:
+            ref = latest
         if ref is None:
             continue
         severity = grade(field, value, ref, day_axis, current_year)

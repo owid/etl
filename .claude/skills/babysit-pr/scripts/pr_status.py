@@ -122,6 +122,9 @@ def summarize(since: str, reviews: list, inline: list, comments: list, reactions
     bot_comments = [c for c in comments if is_bot(c.get("user"))]
     summary_state = None
     for c in bot_comments:
+        # The summary is edited in place each round: only an edit after the threshold speaks for this round.
+        if (c.get("updated_at") or c["created_at"]) <= since:
+            continue
         if m := STATE.search(c.get("body") or ""):
             try:
                 summary_state = json.loads(m.group(1))

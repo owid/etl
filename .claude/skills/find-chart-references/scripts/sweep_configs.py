@@ -46,7 +46,9 @@ def load_configs(env, refs: list[dict], caveats: list[str]) -> dict:
                     f"narrative chart {ref['surface_id']}: merged config unavailable ({type(e).__name__}); used the stored one"
                 )
         name = (slug or ref.get("where")) if ref["surface"] == "chart" else ref.get("where") or slug
-        configs[(ref["surface"], ref.get("surface_id") or config_id)] = (cfg, name)
+        # An explorer view's surface_id is its explorer's slug, shared by every view: key views by their config.
+        key = config_id if ref["surface"] == "explorer view" else ref.get("surface_id") or config_id
+        configs[(ref["surface"], key)] = (cfg, name)
     return configs
 
 

@@ -282,3 +282,48 @@ def test_a_candidate_already_in_the_selection_is_never_proposed():
         ["Sub-Saharan Africa"], ["Sub-Saharan Africa", "Sub-Saharan Africa (WB)"], {"Sub-Saharan Africa (WB)"}, set()
     )
     assert found == {}
+
+
+def test_a_summary_left_from_an_earlier_round_is_not_this_rounds_verdict():
+    body = 'x <!-- codex-review-state:v1 {"code_review": {"status": "completed", "has_any_findings": false}, "commit_sha": "old"} -->'
+    summary = {
+        "id": 5,
+        "user": BOT,
+        "created_at": "2026-01-01T08:00:00Z",
+        "updated_at": "2026-01-01T09:00:00Z",
+        "body": body,
+    }
+    eyes = {"user": BOT, "content": "eyes", "created_at": "2026-01-01T10:01:00Z"}
+    assert status.summarize("2026-01-01T10:00:00Z", [], [], [summary], [eyes])["verdict"] == "running"
+    edited = {**summary, "updated_at": "2026-01-01T10:05:00Z"}
+    assert status.summarize("2026-01-01T10:00:00Z", [], [], [edited], [])["verdict"] == "clean"
+
+
+def test_every_view_of_an_explorer_is_loaded():
+    import pandas as pd
+
+    class Env:
+        def read_sql(self, sql, params):
+            return pd.DataFrame(
+                [
+                    {"id": "c1", "slug": None, "config": '{"selectedEntityNames": ["A"]}'},
+                    {"id": "c2", "slug": None, "config": '{"selectedEntityNames": ["B"]}'},
+                ]
+            )
+
+    refs = [
+        {"surface": "explorer view", "surface_id": "co2", "config_id": "c1", "where": "co2:view=a"},
+        {"surface": "explorer view", "surface_id": "co2", "config_id": "c2", "where": "co2:view=b"},
+    ]
+    configs = sweep.load_configs(Env(), refs, [])
+    assert sorted(name for _, name in configs.values()) == ["co2:view=a", "co2:view=b"]
+
+
+def test_a_map_pin_is_not_graded_when_its_own_indicator_is_unknown():
+    cfg = {
+        "hasMapTab": True,
+        "map": {"time": 2020, "columnSlug": "2"},
+        "dimensions": [{"property": "y", "variableId": 1}, {"property": "y", "variableId": 2}],
+    }
+    lookup = FakeAvailability({1: indicator(times=[2024]), 2: None})
+    assert pins.grade_config("chart", 7, "a-chart", cfg, lookup, current_year=2026) == []
