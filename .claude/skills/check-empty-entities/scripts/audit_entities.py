@@ -141,9 +141,10 @@ def iso_codes(env, refs: list[dict]) -> dict[str, str]:
     """code -> name for every short code in the articles' `country=` values."""
     codes = set()
     for ref in refs:
-        for entity in country_tokens(ref.get("query_string") or ""):
-            if 2 <= len(entity) <= 8 and entity.replace("_", "").isalnum() and entity.upper() == entity:
-                codes.add(entity)
+        for chunk in country_tokens(ref.get("query_string") or ""):
+            for entity in chunk.split(" "):  # a legacy `+`-joined chunk can hold several codes (`USA+GBR`)
+                if 2 <= len(entity) <= 8 and entity.replace("_", "").isalnum() and entity.upper() == entity:
+                    codes.add(entity)
     if not codes:
         return {}
     df = env.read_sql("SELECT code, name FROM entities WHERE code IN %(c)s", params={"c": tuple(codes)})
@@ -173,8 +174,9 @@ def resolve_tokens(tokens: list[str], available: set[str], codes: dict[str, str]
         while i < len(words):
             for j in range(len(words), i, -1):
                 candidate = " ".join(words[i:j])
-                if candidate in available or j == i + 1:
-                    resolved.append((candidate, candidate if candidate in available else None))
+                entity = codes.get(candidate, candidate)  # a word can be a code (`USA+GBR`)
+                if entity in available or j == i + 1:
+                    resolved.append((candidate, entity if entity in available else None))
                     i = j
                     break
     return resolved

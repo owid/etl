@@ -51,8 +51,7 @@ FIX_ROUTE = {
     "mdim view": "the MDim YAML in etl/steps/viz/chart, then re-run the step",
     "explorer view": "the explorer config in etl/steps/viz/explorer (or the admin TSV), then re-run",
     "narrative chart": "usually deliberate; the patch via AdminAPI.update_narrative_chart, with sign-off",
-    "gdoc": "content follow-up (gdoc edit)",
-    "data insight": "content follow-up (gdoc edit)",
+    **dict.fromkeys(ARTICLE_SURFACES, "content follow-up (gdoc edit)"),
     "indicator metadata": "the .meta.yml presentation.grapher_config, then re-run with --grapher",
 }
 

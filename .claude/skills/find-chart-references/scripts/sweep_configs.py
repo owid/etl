@@ -12,7 +12,8 @@ from __future__ import annotations
 import json
 
 CONFIG_SURFACES = {"chart", "mdim view", "explorer view"}
-ARTICLE_SURFACES = {"gdoc", "data insight"}
+# Every surface the sweep emits for an article or data-insight reference (raw-URL links and fragment links included).
+ARTICLE_SURFACES = {"gdoc", "gdoc (url link)", "gdoc fragment", "gdoc (narrative chart)", "data insight"}
 
 
 def load_configs(env, refs: list[dict], caveats: list[str]) -> dict:
@@ -68,9 +69,12 @@ def subject_variables(refs: list[dict], configs: dict) -> dict[tuple[str, str], 
     """The variables behind each article reference's subject: an indicator is itself; a chart or an MDim is the
     y-variables of its configs in the sweep."""
     by_name: dict[str, set[int]] = {}
-    for (surface, _), (cfg, name) in configs.items():
+    by_chart_id: dict[str, set[int]] = {}
+    for (surface, key), (cfg, name) in configs.items():
         if surface in CONFIG_SURFACES and name:
             by_name.setdefault(str(name).split(":")[0], set()).update(y_ids(cfg))
+        if surface == "chart":
+            by_chart_id.setdefault(str(key), set()).update(y_ids(cfg))
     found = {}
     for ref in refs:
         if ref["surface"] not in ARTICLE_SURFACES:
@@ -78,6 +82,9 @@ def subject_variables(refs: list[dict], configs: dict) -> dict[tuple[str, str], 
         key = (ref["subject_type"], str(ref["subject"]))
         if ref["subject_type"] == "indicator" and str(ref.get("subject_id", "")).isdigit():
             found[key] = [int(ref["subject_id"])]
+        elif ref["subject_type"] == "chart" and str(ref.get("subject_id", "")) in by_chart_id:
+            # An article on an old slug keeps it as `subject`; the chart id is stable.
+            found[key] = sorted(by_chart_id[str(ref["subject_id"])])
         else:
             found[key] = sorted(by_name.get(str(ref["subject"]), set()))
     return found

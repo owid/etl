@@ -327,3 +327,22 @@ def test_a_map_pin_is_not_graded_when_its_own_indicator_is_unknown():
     }
     lookup = FakeAvailability({1: indicator(times=[2024]), 2: None})
     assert pins.grade_config("chart", 7, "a-chart", cfg, lookup, current_year=2026) == []
+
+
+def test_raw_url_article_links_count_as_articles():
+    assert "gdoc (url link)" in sweep.ARTICLE_SURFACES
+    assert pins.FIX_ROUTE["gdoc (url link)"].startswith("content follow-up")
+
+
+def test_an_article_on_a_renamed_chart_resolves_through_the_chart_id():
+    configs = {("chart", 257): ({"dimensions": [{"property": "y", "variableId": 10}]}, "new-slug")}
+    refs = [{"surface": "gdoc (url link)", "subject_type": "chart", "subject": "old-slug", "subject_id": 257}]
+    assert sweep.subject_variables(refs, configs) == {("chart", "old-slug"): [10]}
+
+
+def test_codes_inside_a_legacy_plus_chunk_resolve():
+    tokens = entities.country_tokens("?country=USA+GBR")
+    resolved = entities.resolve_tokens(
+        tokens, {"United States", "United Kingdom"}, {"USA": "United States", "GBR": "United Kingdom"}
+    )
+    assert resolved == [("USA", "United States"), ("GBR", "United Kingdom")]
