@@ -122,7 +122,6 @@ dated by that. The frame was rebuilt on 2026-12-11 from a clone of `Static Chart
 | `original published image — Youth-mortality-rates-over-last-two-millennia-updated-to-2022.png (2024)` | `28794:553` | the image readers see today, leftmost |
 | `long-run-history-child-mortality — step render (reference)` | `33065:283` | this step's PNG |
 | `long-run-history-child-mortality` | `33065:290` | the frame: https://www.figma.com/design/s6Sv60bakebRRW2TxsMQbF/Charts--2026-?node-id=33065-290 |
-| `…--superseded-2026-08`, `… step render 2026-08 (superseded)` | `26888:6`, `27044:817` | the August build; delete once design signs off |
 
 **The node ids are a convenience and go stale; the frame name is the durable join.** It is the same
 kebab-case slug the website exports the PNG by, so it is the one string shared by the layer panel, the
