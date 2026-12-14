@@ -86,7 +86,7 @@ def sanity_check_outputs(tables: list[Table]) -> None:
         assert not t.empty, f"Output table {t.metadata.short_name} is empty."
         assert t.columns[t.isna().all()].empty, f"Output table {t.metadata.short_name} has a fully-NaN column."
 
-        # Each UK rate should lie between the lowest and highest rates of England and Wales, Scotland and Northern Ireland.
+        # Each UK rate should lie between the lowest and highest rates of England and Wales, Scotland, and Northern Ireland.
         # The 5% margin allows for UNODC's populations of those parts differing slightly from the UN WPP population of the UK.
         rates = t.reset_index()
         rates = rates[rates["unit_of_measurement"] == "Rate per 100,000 population"]
@@ -153,6 +153,8 @@ def calculate_rates_for_missing_years(tb: Table, tb_pop_full: Table) -> Table:
 
     # Merge with population to compute rate
     tb_merged = pr.merge(tb_need_rate, tb_pop_full, on=["country", "year", "sex"], how="inner")
+    # The population is for all ages, so it only gives the right rate for counts of all ages.
+    assert (tb_merged["age"] == "Total").all(), "Rates for an age group would be divided by the population of all ages."
     tb_merged["value"] = tb_merged["value"] / tb_merged["population"] * 100000
     tb_merged["unit_of_measurement"] = "Rate per 100,000 population"
     tb_merged = tb_merged.drop(columns=["population"])
@@ -282,7 +284,7 @@ def calculate_united_kingdom(tb: Table, tb_pop_uk: Table) -> Table:
     tb_uk["country"] = "United Kingdom"
     tb_uk = tb_uk.drop(columns="count")
 
-    # Calculate UK rates with the UK population of the same sex and age group (there is none for ages 15-17, 18-19 and unknown).
+    # Calculate UK rates with the UK population of the same sex and age group (there is none for ages 15-17, 18-19, and unknown).
     tb_uk_rate = tb_uk[tb_uk["age"].isin(UK_AGE_GROUPS)].copy()
     tb_uk_rate = pr.merge(tb_uk_rate, tb_pop_uk, on=["year", "sex", "age"], how="left")
     assert tb_uk_rate["population"].notnull().all(), "Missing UK population for some sex, age group or year."
