@@ -1,0 +1,117 @@
+steps:
+  #
+  # Charts on the UNDP Human Development Report data, authored in ETL.
+  #
+  viz://chart/education/latest/quality_vs_quantity_of_schooling:
+    - data://grapher/education/2025-08-20/harmonized_scores
+    - data://grapher/un/2026-12-07/undp_hdr
+    - data://grapher/demography/2024-07-15/population
+    - data://grapher/regions/2023-01-01/regions
+  viz://chart/gcp/latest/per_capita_co_emissions_vs_human_development_index:
+    - data://grapher/gcp/2026-11-10/global_carbon_budget
+    - data://grapher/un/2026-12-07/undp_hdr
+    - data://grapher/demography/2024-07-15/population
+    - data://grapher/regions/2023-01-01/regions
+  viz://chart/un/latest/children_per_woman_vs_human_development_index:
+    - data://grapher/un/2024-07-12/un_wpp
+    - data://grapher/un/2026-12-07/undp_hdr
+    - data://grapher/demography/2024-07-15/population
+    - data://grapher/regions/2023-01-01/regions
+  viz://chart/un/latest/human_development_index:
+    - data://grapher/un/2026-12-07/undp_hdr
+    - data://grapher/regions/2023-01-01/regions
+  viz://chart/un/latest/gender_inequality_index_from_the_human_development_report:
+    - data://grapher/un/2026-12-07/undp_hdr
+  viz://chart/un/latest/hdi_vs_augmented_hdi:
+    - data://grapher/un/2026-12-07/undp_hdr
+    - data://grapher/ahdi/2023-09-08/augmented_hdi
+    - data://grapher/demography/2024-07-15/population
+    - data://grapher/regions/2023-01-01/regions
+  viz://chart/un/latest/inequality_in_life_expectancy:
+    - data://grapher/un/2026-12-07/undp_hdr
+    - data://grapher/regions/2023-01-01/regions
+  viz://chart/un/latest/inequality_in_life_expectancy_vs_health_expenditure_per_capita:
+    - data://grapher/un/2026-12-07/undp_hdr
+    - data://grapher/worldbank_wdi/2026-07-27/wdi
+    - data://grapher/demography/2024-07-15/population
+    - data://grapher/regions/2023-01-01/regions
+  viz://chart/un/latest/human_development_index_vs_mean_male_height:
+    - data://grapher/un/2026-12-07/undp_hdr
+    - data://grapher/health/2019-05-14/human_height__ncd_risc__2017
+    - data://grapher/demography/2024-07-15/population
+    - data://grapher/regions/2023-01-01/regions
+  viz://chart/un/latest/average_years_of_schooling_vs_gdp_per_capita:
+    - data://grapher/un/2026-12-07/undp_hdr
+    - data://grapher/worldbank_wdi/2026-07-27/wdi
+    - data://grapher/demography/2024-07-15/population
+    - data://grapher/regions/2023-01-01/regions
+  viz://chart/un/latest/average_schooling_vs_expected_schooling:
+    - data://grapher/un/2026-12-07/undp_hdr
+    - data://grapher/demography/2024-07-15/population
+    - data://grapher/regions/2023-01-01/regions
+  viz://chart/un/latest/human_development_index_vs_gdp_per_capita:
+    - data://grapher/un/2026-12-07/undp_hdr
+    - data://grapher/worldbank_wdi/2026-07-27/wdi
+    - data://grapher/demography/2024-07-15/population
+    - data://grapher/regions/2023-01-01/regions
+  viz://chart/un/latest/expected_years_of_schooling_vs_share_in_extreme_poverty:
+    - data://grapher/un/2026-12-07/undp_hdr
+    - data://grapher/wb/2026-09-22/world_bank_pip
+    - data://grapher/demography/2024-07-15/population
+    - data://grapher/regions/2023-01-01/regions
+  viz://chart/un/latest/inequality_adjusted_human_development_index:
+    - data://grapher/un/2026-12-07/undp_hdr
+    - data://grapher/regions/2023-01-01/regions
+  viz://chart/un/latest/gender_development_index:
+    - data://grapher/un/2026-12-07/undp_hdr
+    - data://grapher/regions/2023-01-01/regions
+  viz://chart/un/latest/inequality_adjusted_hdi_vs_human_development_index:
+    - data://grapher/un/2026-12-07/undp_hdr
+    - data://grapher/demography/2024-07-15/population
+    - data://grapher/regions/2023-01-01/regions
+  viz://chart/un/latest/gender_development_index_vs_human_development_index:
+    - data://grapher/un/2026-12-07/undp_hdr
+    - data://grapher/demography/2024-07-15/population
+    - data://grapher/regions/2023-01-01/regions
+  viz://chart/un/latest/gender_development_index_vs_gdp_per_capita:
+    - data://grapher/un/2026-12-07/undp_hdr
+    - data://grapher/worldbank_wdi/2026-07-27/wdi
+    - data://grapher/demography/2024-07-15/population
+    - data://grapher/regions/2023-01-01/regions
+  viz://chart/un/latest/inequality_adjusted_human_development_index_vs_gdp_per_capita:
+    - data://grapher/un/2026-12-07/undp_hdr
+    - data://grapher/worldbank_wdi/2026-07-27/wdi
+    - data://grapher/demography/2024-07-15/population
+    - data://grapher/regions/2023-01-01/regions
+  viz://chart/un/latest/gross_national_income_per_capita_undp:
+    - data://grapher/un/2026-12-07/undp_hdr
+    - data://grapher/regions/2023-01-01/regions
+  viz://chart/un/latest/inequality_in_education:
+    - data://grapher/un/2026-12-07/undp_hdr
+    - data://grapher/regions/2023-01-01/regions
+  viz://chart/un/latest/income_inequality_atkinson_index_undp:
+    - data://grapher/un/2026-12-07/undp_hdr
+    - data://grapher/regions/2023-01-01/regions
+  viz://chart/un/latest/expected_years_of_schooling_males_vs_females:
+    - data://grapher/un/2026-12-07/undp_hdr
+    - data://grapher/demography/2024-07-15/population
+    - data://grapher/regions/2023-01-01/regions
+  viz://chart/un/latest/average_years_of_schooling_males_vs_females:
+    - data://grapher/un/2026-12-07/undp_hdr
+    - data://grapher/demography/2024-07-15/population
+    - data://grapher/regions/2023-01-01/regions
+  viz://chart/un/latest/gross_national_income_per_capita_males_vs_females:
+    - data://grapher/un/2026-12-07/undp_hdr
+    - data://grapher/demography/2024-07-15/population
+    - data://grapher/regions/2023-01-01/regions
+  viz://chart/un/latest/hdi_male_vs_female:
+    - data://grapher/un/2026-12-07/undp_hdr
+    - data://grapher/demography/2024-07-15/population
+    - data://grapher/regions/2023-01-01/regions
+  viz://chart/un/latest/gender_development_index_groups:
+    - data://grapher/un/2026-12-07/undp_hdr
+  viz://chart/un/latest/human_development_index_groups:
+    - data://grapher/un/2026-12-07/undp_hdr
+  viz://chart/un/latest/reduction_in_hdi_when_adjusting_for_inequalities:
+    - data://grapher/un/2026-12-07/undp_hdr
+    - data://grapher/regions/2023-01-01/regions

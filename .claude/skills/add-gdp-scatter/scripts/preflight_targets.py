@@ -62,7 +62,7 @@ def main() -> int:
         for r in datasette(
             "select c.id, cc.slug, json_extract_string(cc.config,'$.chartTypes') as types, "
             "json_extract_string(cc.config,'$.dimensions') as dims, "
-            "json_extract_string(cc.config,'$.isPublished') as pub "
+            "c.isPublished as pub "
             f"from charts c join chart_configs cc on cc.id=c.configId where c.id in ({','.join(map(str, ids))})"
         )
     }
@@ -93,7 +93,7 @@ def main() -> int:
             problems.append(f"target is stacked-family {sorted(set(types) & STACKED)}")
         if len(ty) != 1:
             problems.append(f"target has {len(ty)} y indicators, need exactly 1")
-        if cfgs[tgt]["pub"] != "true":
+        if not cfgs[tgt]["pub"]:
             problems.append("target is not published")
         if not set(ty) & set(non_gdp):
             problems.append("target's y is not the source's non-GDP indicator")

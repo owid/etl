@@ -3,6 +3,9 @@ dataset:
   description: Electric car sales and stocks data from the International Energy Agency.
   licenses:
     - {}
+  owners:
+    - Hannah Ritchie
+    - Pablo Rosado
 tables:
   electric_cars_iea:
     variables:

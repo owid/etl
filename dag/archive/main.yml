@@ -1402,12 +1402,18 @@ steps:
       - data://meadow/imf/2025-07-08/trade:
         - snapshot://imf/2025-07-08/trade.csv
       - data://garden/worldbank_wdi/2026-07-27/wdi
-  # archived; last active in 94414ba9a8a8 on 2026-12-14
-  data://grapher/unodc/2026-06-12/homicide:
-    - data://garden/unodc/2026-06-12/homicide:
-      - data://garden/demography/2024-07-15/population
-      - data://garden/un/2024-07-12/un_wpp
-      - data://meadow/unodc/2026-06-12/homicide
+  # archived; last active in 23a55118d30d on 2026-12-07
+  data://grapher/un/2025-05-07/undp_hdr:
+    - data://garden/un/2025-05-07/undp_hdr:
+      - data://garden/wb/2026-07-01/income_groups
+      - data://garden/regions/2023-01-01/regions
+      - data://meadow/un/2025-05-07/undp_hdr:
+        - snapshot://un/2025-05-07/undp_hdr.csv
+  # archived; last active in 60e3b5882af7 on 2026-12-11
+  data://grapher/research_development/2023-05-25/us_patents:
+    - data://garden/research_development/2023-05-25/us_patents:
+      - data://meadow/research_development/2023-05-24/us_patents:
+        - snapshot://research_development/2023-05-24/us_patents.htm
 include:
   # Include all active steps plus all archive steps.
   - dag/main.yml

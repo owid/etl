@@ -118,6 +118,8 @@ LABELS_UNI_UNORDERED = {
     "wom_hog_vdem": LABELS_GENDER,
     "wom_hos_vdem": LABELS_GENDER,
     "wom_hoe_vdem": LABELS_GENDER,
+    # Recoded after the country counts and shares, which are built from the numeric 0/1 flags.
+    **{f"wom_{office}_ever{suffix}": LABELS_NO_YES for office in ["hos", "hog", "hoe"] for suffix in ["", "_dem"]},
 }
 LABELS_MULTI_UNORDERED = {
     column: LABELS_NO_YES
@@ -147,6 +149,9 @@ def run() -> None:
 
     # Read table from meadow dataset.
     tb = ds_meadow.read("vdem").astype({"v2exnamhos": "string"})
+
+    # Correct known errors in V-Dem's gender of leaders.
+    tb = paths.apply_corrections(tb)
 
     #
     # Process data.

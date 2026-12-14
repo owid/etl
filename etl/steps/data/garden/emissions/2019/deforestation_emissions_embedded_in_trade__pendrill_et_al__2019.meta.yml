@@ -47,7 +47,7 @@ tables:
         short_unit: t
         display:
           name: Per capita CO₂ emissions from deforestation for food production
-        description: |-
+        description_short: |-
           This measures per capita CO₂ emissions linked to deforestation for food production – it is trade-adjusted so reflects the carbon footprint of diets within a given country. It is based on the annual average over the period from 2010 to 2014.
       plant_fibres:
         title: plant_fibres
@@ -72,7 +72,7 @@ tables:
           conversionFactor: 1000000
           name: Deforestation carbon footprint for food production
           numDecimalPlaces: 0
-        description: |-
+        description_short: |-
           This measures the amount of CO₂ emissions linked to deforestation for food production – it is trade-adjusted so reflects the carbon footprint of diets within a given country. It is based on the annual average over the period from 2010 to 2014.
       trade:
         title: trade

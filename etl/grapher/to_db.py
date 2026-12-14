@@ -34,6 +34,7 @@ from apps.chart_sync.admin_api import AdminAPI
 from etl import config
 from etl.db import get_engine, production_or_master_engine, read_sql
 from etl.grapher import helpers as gh
+from etl.grapher.attribution import user_id_to_credit
 
 from . import model as gm
 
@@ -81,6 +82,14 @@ def upsert_dataset(engine: Engine, dataset: catalog.Dataset, namespace: str) -> 
 
     short_name = dataset.metadata.short_name
 
+    # Data pages show the first owner as the contact person, so every dataset in grapher needs one.
+    if not dataset.metadata.owners:
+        raise ValueError(
+            f"Dataset grapher/{namespace}/{dataset.metadata.version}/{short_name} has no owners. "
+            "Add `owners:` under `dataset:` in its .meta.yml, listing the accountable owner first "
+            "(canonical names are in etl/owners.py)."
+        )
+
     # This function creates the dataset table row, a namespace row
     # and the sources table row(s). There is a bit of an open question if we should
     # map one dataset with N tables to one namespace and N datasets in
@@ -99,7 +108,7 @@ def upsert_dataset(engine: Engine, dataset: catalog.Dataset, namespace: str) -> 
         ds = gm.Dataset.from_dataset_metadata(
             dataset.metadata,
             namespace=namespace,
-            user_id=int(cast(str, config.GRAPHER_USER_ID)),
+            user_id=user_id_to_credit(engine) or int(cast(str, config.GRAPHER_USER_ID)),
             table_names=dataset.table_names,
         ).upsert(session)
 

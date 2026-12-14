@@ -17,7 +17,7 @@ FIRST_YEAR_BY_GENDER = 2015
 # Countries the PISA 2025 report marks with an asterisk, because they didn't meet one or more PISA sampling standards.
 EXPECTED_FLAGGED_COUNTRIES = {"Albania", "Canada", "Netherlands", "New Zealand", "Norway", "United States"}
 # The PISA 2025 report only gives the average of all OECD countries for some cycles; the others come from the Data Explorer.
-OECD_AVERAGE = "OECD average"
+OECD_AVERAGE = "OECD countries"
 # The report gives these countries' PISA for Development results (an assessment held in 2017) under "PISA 2018".
 PISA_FOR_DEVELOPMENT = {"Cambodia", "Ecuador", "Guatemala", "Paraguay", "Zambia"}
 # Producer text, quoted from PISA 2025 Results (Volume I): "What is PISA?", p. 48 (definitions), and Box 1, p. 23 (scale).

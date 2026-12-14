@@ -536,7 +536,7 @@ def build_plan(api: AdminAPI, payload: list[dict], skip_aliases: bool) -> list[d
         if "ScatterPlot" not in (tgt_cfg.get("chartTypes") or []):
             rec |= {"status": "SKIPPED", "note": "target has no ScatterPlot tab (wrong env?)"}
             continue
-        if not tgt_cfg.get("isPublished"):
+        if not api.get_chart_settings(rec["tgt_id"])["published"]:
             rec |= {"status": "SKIPPED", "note": "target not published"}
             continue
 
@@ -681,10 +681,10 @@ def apply_row(api: AdminAPI, rec: dict, skip_aliases: bool) -> dict:
         "needs_bake": False,
     }
 
-    # Read the source config before mutating anything, so an auth/permission failure lands
-    # here rather than half-way through.
+    # Read the source's publication state before mutating anything, so an auth/permission
+    # failure lands here rather than half-way through.
     try:
-        src_cfg = api.get_chart_config(src_id)
+        src_published = api.get_chart_settings(src_id)["published"]
     except Exception as e:
         status, note = classify_api_error(e)
         return action | {"status": status, "note": note}
@@ -739,7 +739,7 @@ def apply_row(api: AdminAPI, rec: dict, skip_aliases: bool) -> dict:
                 note += f"; {len(moved)} alias(es) already moved to the target and left there"
             return action | {"status": "CRITICAL", "unpublish": note + rollback_primary(api, rec, created_id)}
 
-    if not src_cfg.get("isPublished"):
+    if not src_published:
         # Nothing on this path triggers the static build that puts the row into the baked redirect
         # map: the create endpoint doesn't, and there is no unpublish to do it either. (An UPDATE
         # and a re-pointed alias each delete a row, and the delete route does trigger one.) EXISTS
@@ -750,8 +750,7 @@ def apply_row(api: AdminAPI, rec: dict, skip_aliases: bool) -> dict:
         action["unpublish"] = "already unpublished" + ("; needs a deploy" if action["needs_bake"] else "")
         return action
     try:
-        src_cfg["isPublished"] = False
-        api.update_chart(src_id, src_cfg)
+        api.patch_chart(src_id, published=False)
         action["unpublish"] = "unpublished"
     except Exception as e:
         # The source is still live, so the redirect this row created has to come back out — and an

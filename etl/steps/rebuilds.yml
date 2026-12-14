@@ -1,0 +1,69 @@
+# One-off rebuilds of steps whose checksum doesn't see a change, such as a fix to the ETL framework code or data
+# patched upstream out of band. Each entry lists the steps it rebuilds, by their URI in the DAG (data://,
+# data-private://, viz:// or export://). Adding an entry changes those steps' checksums, so the next ETL run rebuilds
+# them once, together with everything downstream of them. For a data://grapher step, that includes its grapher://
+# upsert.
+#
+# Add a new entry for each rebuild, named with the date and what it is for. Deleting an entry rebuilds its steps once
+# more, just as adding it did. So delete an entry only once all its steps are archived, or delete every entry in the
+# commit that bumps ETL_EPOCH (in etl/config.py), since that rebuilds every step anyway.
+
+# Grapher datasets built from their tables now keep the owners of the garden datasets those tables come from.
+2026-12-04-grapher-datasets-keep-garden-owners:
+  - data://grapher/agriculture/2026-11-23/attainable_yields
+  - data://grapher/agriculture/2026-11-23/daily_calories_per_person
+  - data://grapher/agriculture/2026-11-23/decoupling_food_production_and_land_use
+  - data://grapher/agriculture/2026-11-23/decoupling_food_supply_and_land_use
+  - data://grapher/agriculture/2026-11-23/long_term_food_and_agriculture_trends
+  - data://grapher/animal_welfare/2024-06-04/bullfighting_laws
+  - data://grapher/animal_welfare/2024-12-12/number_of_farmed_fish
+  - data://grapher/animal_welfare/2025-01-23/number_of_farmed_crustaceans
+  - data://grapher/animal_welfare/2026-07-01/fur_laws
+  - data://grapher/animal_welfare/2026-09-01/chick_culling_laws
+  - data://grapher/animal_welfare/2026-09-14/chickens_killed_for_eggs
+  - data://grapher/animal_welfare/2026-11-23/animals_used_for_food
+  - data://grapher/animal_welfare/2026-11-23/land_animals_killed_for_food
+  - data://grapher/artificial_intelligence/2026-04-20/ai_index
+  - data://grapher/aviation_safety_network/2024-06-05/aviation_statistics
+  - data://grapher/climate/2026-11-11/climate_change_impacts_annual
+  - data://grapher/climate/2026-11-11/climate_change_impacts_monthly
+  - data://grapher/climate/2026-11-11/sea_ice_anomalies_by_month
+  - data://grapher/climate/2026-11-11/sea_ice_extent_by_decade
+  - data://grapher/climate/2026-11-11/sea_ice_extent_by_year
+  - data://grapher/emdat/2026-10-21/natural_disasters_global_by_deaths
+  - data://grapher/emdat/2026-10-21/natural_disasters_global_by_type
+  - data://grapher/emissions/2025-12-04/national_contributions
+  - data://grapher/emissions/2026-11-10/gdp_and_co2_decoupling
+  - data-private://grapher/energy/2025-09-18/historical_energy_costs
+  - data://grapher/energy/2025-11-19/historical_battery_costs
+  - data://grapher/energy/2026-10-23/photovoltaic_cost_and_capacity
+  - data://grapher/health/2024-04-02/organ_donation_and_transplantation
+  - data://grapher/health/2024-04-12/polio_free_countries
+  - data://grapher/iea/2024-11-20/fossil_fuel_subsidies
+  - data://grapher/irena/2026-07-28/renewable_capacity
+  - data://grapher/irena/2026-07-28/renewable_capacity_by_technology
+  - data://grapher/irena/2026-07-28/renewable_energy_patents
+  - data://grapher/irena/2026-07-28/renewable_power_generation_costs
+  - data://grapher/minerals/2026-11-09/global_mine_production_by_mineral
+  - data://grapher/minerals/2026-11-09/minerals
+  - data://grapher/noaa_ncei/2025-10-30/natural_hazards
+  - data://grapher/ons/2025-10-07/divorces
+  - data://grapher/ons/2025-10-07/divorces_by_year
+  - data://grapher/papers/2023-12-12/farmer_lafond_2016
+  - data://grapher/papers/2024-03-26/wuepper_et_al_2020
+  - data://grapher/papers/2026-01-20/anshassi_waste_management
+  - data://grapher/space/2026-01-08/lower_earth_objects_by_type
+  - data://grapher/space/2026-01-08/non_debris_objects_by_orbit
+  - data://grapher/survey/2026-01-13/acceptability_of_us_farming_practices
+  - data://grapher/survey/2026-02-02/dietary_choices_uk_by_age
+  - data://grapher/technology/2026-03-09/mobile_money
+  - data://grapher/unep/2023-12-12/renewable_energy_investments
+  - data://grapher/usda_ers/2025-03-26/food_expenditure
+  - data://grapher/usda_ers/2026-03-02/food_expenditure_in_us
+  - data://grapher/war/2025-05-15/strategic_nuclear_forces
+  - data://grapher/war/2026-05-13/nuclear_weapons_inventories
+  - data://grapher/war/2026-05-13/nuclear_weapons_tests
+  - data://grapher/war/2026-05-13/nuclear_weapons_treaties
+  - data://grapher/war/2026-05-13/nuclear_weapons_treaties_country_counts
+  - data://grapher/war/2026-05-13/status_of_world_nuclear_forces
+  - data://grapher/wb/2025-08-04/food_prices_for_nutrition

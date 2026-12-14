@@ -61,8 +61,9 @@ It includes feedback from <names>. The main changes from <the original | the las
 
 - **Export each frame at its family's scale** (`/owid-staff:create-figma-chart` →
   `reference/NODE-MAP.md` → *Export scale per family*: 2× for the 850-wide desktop frames, 3× for
-  the 540-wide mobile ones). From a session, use Figma's own exporter, all frames in one read-only
-  `use_figma`: per frame, `const bytes = await frame.exportAsync({ format: "PNG", constraint: { type:
+  the 540-wide mobile ones). From a session, use Figma's own exporter, in read-only `use_figma`
+  calls of five frames at most (a call returns five images and drops the rest, with only a note in
+  the result; check that there is one saved file per frame): per frame, `const bytes = await frame.exportAsync({ format: "PNG", constraint: { type:
   "SCALE", value: <scale> } })`, then `figma.io.write("<frame name>.png", bytes)`. Claude Code saves
   each file and names its path in the result, and nothing is written to the shared file. This is the
   export itself, not a render of it (`/owid-staff:create-figma-chart` → SKILL.md → Step 9 has the

@@ -455,12 +455,14 @@
         "owners": {
           "type": "array",
           "title": "Dataset owners",
-          "description": "Contributors who built or maintain this dataset. The first entry is the accountable owner / point of contact for issues with the data page. Former employees who originally created the data can remain in the list (matches the article-author convention); reorder so a current employee is first.",
+          "description": "People who built or maintain this dataset. The first owner is the accountable owner, shown as the contact person on the dataset's data pages: normally whoever created the dataset. Former employees can stay in the list, after a current one.",
           "guidelines": [
-            "First entry is the accountable owner and will be surfaced as the contact person.",
+            "Every dataset written to grapher must have owners: the grapher step fails without them.",
+            "List the accountable owner first, normally whoever created the dataset. If they have left OWID, put a current colleague first and keep them after.",
+            "A grapher step keeps the owners of the garden dataset it builds on, so setting them in garden is enough. A grapher step that combines tables from datasets with different owners, without passing `default_metadata`, gets no owners and must set its own.",
             "Use the canonical display name (with diacritics) — entries are validated against the enum below."
           ],
-          "requirement_level": "optional",
+          "requirement_level": "required",
           "items": {
             "type": "string",
             "enum": [

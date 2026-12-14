@@ -4,7 +4,7 @@ dataset:
   licenses:
     - {}
   owners:
-    - Saloni Dattani  # fasttrack
+    - Lucas Rodés-Guirao
 tables:
   replacement_fertility_basten_scherbov:
     variables:

@@ -1,0 +1,49 @@
+# NOTE: At each update, re-check every entry below against the new data, and drop the ones UN Comtrade has fixed.
+# Known errors in UN Comtrade's plastic waste data. Values are in kilograms (corrections are applied before the
+# conversion to tonnes), and before regional and World totals are summed, so the errors don't reach them.
+- indicator: exports
+  entity: Mexico
+  years: [2004]
+  action: override
+  value: null
+  expect: {gt: 1000000000}
+  reason: >-
+    Mexico reports 2.4 million tonnes of exports in 2004, about ten times its 2003 and 2005 figures, almost all to the
+    US at $0.07/kg (against $1.22/kg on the same route in 2003). The US reports importing 112,000 tonnes from Mexico
+    that year.
+  producer: UN Comtrade
+  status: open
+- indicator: [exports_by_air, imports_by_air]
+  entity: Indonesia
+  years: [2021, 2022]
+  action: override
+  value: null
+  expect: {gt: 10000000}
+  reason: >-
+    Indonesia codes almost all its plastic waste trade in 2021 and 2022 as going by air (164,000 tonnes of imports in
+    2021), while it codes the same trade as going by sea in 2023-2025. That much plastic scrap by air would be about a
+    quarter of all air freight leaving Indonesia. Very likely a mode-of-transport coding error.
+  producer: UN Comtrade
+  status: open
+- indicator: exports
+  entity: Nigeria
+  years: [2020]
+  action: override
+  value: null
+  expect: {gt: 50000000}
+  reason: >-
+    Nigeria reports 74,640 tonnes of exports in 2020, against about 2,000 tonnes in 2019, mostly to Germany at
+    $0.0025/kg. Germany reports importing 61 tonnes from Nigeria that year.
+  producer: UN Comtrade
+  status: open
+- indicator: exports
+  entity: Yemen
+  years: [2023, 2024]
+  action: override
+  value: null
+  expect: {gt: 50000000}
+  reason: >-
+    Yemen reports 69,000 tonnes (2023) and 90,000 tonnes (2024) of exports at about $0.01/kg; its trading partners
+    report importing about a third as much, at around $0.58/kg.
+  producer: UN Comtrade
+  status: open

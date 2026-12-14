@@ -1,0 +1,11 @@
+chart_config_id: "01a25610-fcfd-799b-a8b3-1bd0cd433763"
+grapher_schema: "012"
+slug: cyber-incidents-reported-uk
+topic_tags:
+  - "Technological Change"
+dimensions: []
+views:
+  - dimensions: {}
+    indicators:
+      y:
+        - catalogPath: "uk_data_security_incidents#cyber_incidents_reported"

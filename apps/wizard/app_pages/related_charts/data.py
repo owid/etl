@@ -70,7 +70,7 @@ def get_raw_charts() -> pd.DataFrame:
     left join analytics as a on cf.slug = a.slug
     left join tags as t on c.id = t.chart_id
     -- exclude drafts
-    where cf.config->>'$.isPublished' != 'false'
+    where c.published
     """
     df = read_sql(query)
 

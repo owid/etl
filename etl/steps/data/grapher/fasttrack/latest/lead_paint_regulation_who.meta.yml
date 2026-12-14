@@ -6,6 +6,9 @@ dataset:
     The stringency of controls on lead paint can vary by country. Maximum concentrations of lead can differ, and may only apply to particular types of paint (for example, products used in households).
   licenses:
     - {}
+  owners:
+    - Hannah Ritchie
+    - Edouard Mathieu
 tables:
   lead_paint_regulation_who:
     variables:

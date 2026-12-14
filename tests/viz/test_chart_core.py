@@ -7,8 +7,6 @@ dimensions in ETL chart processing.
 
 from unittest.mock import patch
 
-import pytest
-
 from etl.viz.chart.core.combine import (
     _update_choice_slugs_in_views,
     combine_charts,
@@ -17,26 +15,23 @@ from etl.viz.chart.core.combine import (
 from etl.viz.chart.core.utils import create_chart_from_config
 
 
-def _make_sub_explorer(
+def _make_sub_chart(
     view_type: str,
     catalog_path: str,
     *,
     extra_dimensions: list[dict] | None = None,
     extra_view_dimensions: dict[str, str] | None = None,
 ):
-    """Build a minimal Explorer sub-chart for combine tests.
+    """Build a minimal sub-chart for combine tests.
 
     Each sub-chart has one ``view_type`` dimension (with a single choice) and one
     view referencing a fake catalog path. Extra dimensions can be passed via
-    ``extra_dimensions`` (e.g. a checkbox dim) — they're appended to the dimensions
-    list, and ``extra_view_dimensions`` adds the corresponding choice to the view.
+    ``extra_dimensions`` — they're appended to the dimensions list, and
+    ``extra_view_dimensions`` adds the corresponding choice to the view.
     """
     config = {
-        "config": {
-            "explorerTitle": "Test Explorer",
-            "explorerSubtitle": "",
-            "isPublished": False,
-        },
+        # Sub-charts are built from the same YAML as the combined one, so they carry its pin.
+        "grapher_schema": "008",
         "title": {"title": f"Test {view_type}", "title_variant": ""},
         "default_selection": ["World"],
         "dimensions": [
@@ -60,23 +55,18 @@ def _make_sub_explorer(
         return create_chart_from_config(
             config,
             dependencies=set(),
-            catalog_path=f"{catalog_path}#test_explorer",
-            explorer=True,
+            catalog_path=f"{catalog_path}#test_chart",
             validate_schema=False,
         )
 
 
-CHECKBOX_DIM = {
+STAGE_DIM = {
     "slug": "by_stage",
     "name": "By stage of supply chain",
     "choices": [
-        {"slug": "combined", "name": ""},
+        {"slug": "combined", "name": "Combined"},
         {"slug": "stages", "name": "By stage of supply chain"},
     ],
-    "presentation": {
-        "type": "checkbox",
-        "choice_slug_true": "stages",
-    },
 }
 
 
@@ -155,22 +145,22 @@ def test_combine_charts_preserves_yaml_views():
     ``etl.viz.chart.core.create.create_chart`` strips YAML views from the configs
     handed to per-table sub-charts (so they don't get duplicated). Those views are
     then forwarded here via the ``config`` argument and must be merged into the final
-    combined chart — otherwise users authoring a multi-table explorer have no way to
+    combined chart — otherwise users authoring a multi-table multidim have no way to
     declare a hand-listed view in YAML.
     """
     # Sub-charts both use by_stage=combined; the YAML view uses by_stage=stages so
     # it occupies a unique dimensional slot (this mirrors the actual food-footprints case
     # where the lifecycle-stage view is the only one with by_stage=stages).
-    sub_a = _make_sub_explorer(
+    sub_a = _make_sub_chart(
         "commodity",
         "poore_2018",
-        extra_dimensions=[CHECKBOX_DIM],
+        extra_dimensions=[STAGE_DIM],
         extra_view_dimensions={"by_stage": "combined"},
     )
-    sub_b = _make_sub_explorer(
+    sub_b = _make_sub_chart(
         "specific",
         "clark_2022",
-        extra_dimensions=[CHECKBOX_DIM],
+        extra_dimensions=[STAGE_DIM],
         extra_view_dimensions={"by_stage": "combined"},
     )
 
@@ -180,11 +170,7 @@ def test_combine_charts_preserves_yaml_views():
     }
 
     config = {
-        "config": {
-            "explorerTitle": "Combined",
-            "explorerSubtitle": "",
-            "isPublished": False,
-        },
+        "grapher_schema": "008",
         "title": {"title": "Combined", "title_variant": ""},
         "default_selection": ["World"],
         "dimensions": [
@@ -196,7 +182,7 @@ def test_combine_charts_preserves_yaml_views():
                     {"slug": "specific", "name": "specific"},
                 ],
             },
-            CHECKBOX_DIM,
+            STAGE_DIM,
         ],
         "views": [yaml_view],
     }
@@ -206,7 +192,6 @@ def test_combine_charts_preserves_yaml_views():
             charts=[sub_a, sub_b],
             catalog_path="combined#combined",
             config=config,
-            is_explorer=True,
         )
 
     catalog_paths = [v.indicators.y[0].catalogPath for v in combined.views if v.indicators.y]
@@ -225,7 +210,7 @@ def test_combine_charts_preserves_optional_choice_metadata():
     ]
     source = {"slug": "source", "name": "Source", "choices": choices}
     charts = [
-        _make_sub_explorer(
+        _make_sub_chart(
             frequency,
             frequency,
             extra_dimensions=[source],
@@ -235,7 +220,7 @@ def test_combine_charts_preserves_optional_choice_metadata():
     ]
 
     with patch("etl.viz.chart.core.utils.process_views"):
-        combined = combine_charts(charts, catalog_path="combined#combined")
+        combined = combine_charts(charts, catalog_path="combined#combined", config={"grapher_schema": "008"})
 
     # Identical choices from both charts collapse, preserving text and intentional empty strings.
     assert [choice.to_dict() for choice in combined.get_dimension("source").choices] == choices
@@ -253,7 +238,7 @@ def test_combine_charts_preserves_missing_metadata_when_resolving_conflicts():
         {"slug": "total", "name": "Total", "description": "All sources", "group": "Aggregates"},
     ]
     charts = [
-        _make_sub_explorer(
+        _make_sub_chart(
             frequency,
             frequency,
             extra_dimensions=[{"slug": "source", "name": "Source", "choices": [choice]}],
@@ -263,114 +248,12 @@ def test_combine_charts_preserves_missing_metadata_when_resolving_conflicts():
     ]
 
     with patch("etl.viz.chart.core.utils.process_views"):
-        combined = combine_charts(charts, catalog_path="combined#combined")
+        combined = combine_charts(charts, catalog_path="combined#combined", config={"grapher_schema": "008"})
 
     assert [choice.to_dict() for choice in combined.get_dimension("source").choices] == [
         {**choice, "slug": f"total__{i}"} for i, choice in enumerate(choices)
     ]
     assert [view.dimensions["source"] for view in combined.views] == ["total__0", "total__1"]
-
-
-def test_combine_charts_allows_identical_checkbox_dim():
-    """When every sub-chart declares the same checkbox dimension (same slug, same
-    choice slugs, same ``choice_slug_true``), the combine should succeed — the merge is
-    structurally equivalent to a 2-choice radio.
-    """
-    sub_a = _make_sub_explorer(
-        "commodity",
-        "poore_2018",
-        extra_dimensions=[CHECKBOX_DIM],
-        extra_view_dimensions={"by_stage": "combined"},
-    )
-    sub_b = _make_sub_explorer(
-        "specific",
-        "clark_2022",
-        extra_dimensions=[CHECKBOX_DIM],
-        extra_view_dimensions={"by_stage": "combined"},
-    )
-
-    config = {
-        "config": {
-            "explorerTitle": "Combined",
-            "explorerSubtitle": "",
-            "isPublished": False,
-        },
-        "title": {"title": "Combined", "title_variant": ""},
-        "default_selection": ["World"],
-        "dimensions": [
-            {
-                "slug": "view_type",
-                "name": "View type",
-                "choices": [
-                    {"slug": "commodity", "name": "commodity"},
-                    {"slug": "specific", "name": "specific"},
-                ],
-            },
-            CHECKBOX_DIM,
-        ],
-        "views": [],
-    }
-
-    with patch("etl.viz.chart.core.utils.process_views"):
-        combined = combine_charts(
-            charts=[sub_a, sub_b],
-            catalog_path="combined#combined",
-            config=config,
-            is_explorer=True,
-        )
-
-    by_stage_dim = next(d for d in combined.dimensions if d.slug == "by_stage")
-    assert by_stage_dim.ui_type == "checkbox", "checkbox presentation was lost during combine"
-    assert sorted(c.slug for c in by_stage_dim.choices) == ["combined", "stages"]
-
-
-def test_combine_charts_rejects_differing_checkbox_dim():
-    """When sub-charts declare a checkbox dimension with different choice slugs, the
-    combine logic can't safely merge them (the checkbox would silently turn into a 3+-choice
-    widget). It should raise a ``NotImplementedError`` with a message pointing at the
-    actual problem."""
-    sub_a = _make_sub_explorer(
-        "commodity",
-        "poore_2018",
-        extra_dimensions=[CHECKBOX_DIM],
-        extra_view_dimensions={"by_stage": "combined"},
-    )
-
-    # Sub-B has a checkbox dim with the same name/presentation but a different "off"
-    # choice slug. The pre-existing structural-equality check ignores choice slugs, so
-    # only the new check (introduced to allow checkbox merging when safe) can detect this.
-    different_checkbox = {
-        "slug": "by_stage",
-        "name": "By stage of supply chain",
-        "choices": [
-            {"slug": "off", "name": ""},
-            {"slug": "stages", "name": "By stage of supply chain"},
-        ],
-        "presentation": {"type": "checkbox", "choice_slug_true": "stages"},
-    }
-    sub_b = _make_sub_explorer(
-        "specific",
-        "clark_2022",
-        extra_dimensions=[different_checkbox],
-        extra_view_dimensions={"by_stage": "off"},
-    )
-
-    config = {
-        "config": {"explorerTitle": "Combined", "explorerSubtitle": "", "isPublished": False},
-        "title": {"title": "Combined", "title_variant": ""},
-        "default_selection": ["World"],
-        "dimensions": [],
-        "views": [],
-    }
-
-    with patch("etl.viz.chart.core.utils.process_views"):
-        with pytest.raises(NotImplementedError, match="Checkbox dimension"):
-            combine_charts(
-                charts=[sub_a, sub_b],
-                catalog_path="combined#combined",
-                config=config,
-                is_explorer=True,
-            )
 
 
 # ---------------------------------------------------------------------------
@@ -395,8 +278,8 @@ def test_update_choice_slugs_in_views_handles_nan_entries_from_unstack():
     nan = float("nan")
 
     # Two sub-charts, each with one view referencing its own view_type slug.
-    sub_a = _make_sub_explorer("a", "src_a")
-    sub_b = _make_sub_explorer("b", "src_b")
+    sub_a = _make_sub_chart("a", "src_a")
+    sub_b = _make_sub_chart("b", "src_b")
     charts_by_id = {"0": sub_a, "1": sub_b}
 
     # Shape produced by ``.unstack("chart_id").to_dict()`` when sub_a had a
@@ -415,36 +298,6 @@ def test_update_choice_slugs_in_views_handles_nan_entries_from_unstack():
     # sub_b's view dimension was left untouched — its NaN entry was filtered out
     # so ``view_type`` never reached ``.replace``.
     assert result["1"].views[0].dimensions["view_type"] == "b"
-
-
-def _make_sub_chart(view_type: str, catalog_path: str):
-    """Build a minimal (non-explorer) Chart sub-chart for combine tests."""
-    config = {
-        # Sub-charts are built from the same YAML as the combined one, so they carry its pin.
-        "grapher_schema": "008",
-        "title": {"title": f"Test {view_type}", "title_variant": ""},
-        "default_selection": ["World"],
-        "dimensions": [
-            {
-                "slug": "view_type",
-                "name": "View type",
-                "choices": [{"slug": view_type, "name": view_type}],
-            },
-        ],
-        "views": [
-            {
-                "dimensions": {"view_type": view_type},
-                "indicators": {"y": [{"catalogPath": f"{catalog_path}#{view_type}"}]},
-            },
-        ],
-    }
-    with patch("etl.viz.chart.core.utils.process_views"):
-        return create_chart_from_config(
-            config,
-            dependencies=set(),
-            catalog_path=f"{catalog_path}#test_chart",
-            validate_schema=False,
-        )
 
 
 def test_combine_charts_preserves_grapher_schema():

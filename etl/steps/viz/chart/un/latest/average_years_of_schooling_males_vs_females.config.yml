@@ -1,0 +1,31 @@
+chart_config_id: 0191b6c7-5615-796a-b8d1-0cb7ac9ec0d0
+grapher_schema: "012"
+slug: average-years-of-schooling-males-vs-females
+topic_tags:
+  - "Human Development Index (HDI)"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      note: "Formal education is primary/ISCED 1 or higher. This does not include years spent repeating grades."
+      title: "Average years of schooling, males vs. females"
+      xAxis:
+        max: 14.5
+        min: 0
+      yAxis:
+        max: 14.5
+        min: 0
+      minTime: "latest"
+      subtitle: "Average number of years adults over 25 years participated in formal education."
+      originUrl: "/human-development-index"
+      chartTypes:
+        - "ScatterPlot"
+      comparisonLines:
+        - yEquals: "x"
+      matchingEntitiesOnly: true
+    indicators:
+      y:
+        - "undp_hdr/undp_hdr_sex#mys__sex_male"
+      x: "undp_hdr/undp_hdr_sex#mys__sex_female"
+      size: "population/population#population"
+      color: "regions/regions#owid_region"

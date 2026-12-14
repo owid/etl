@@ -836,7 +836,7 @@ def sanity_check_outputs(tables: dict[str, Table]) -> None:
 
     # The same totals, given by all DAC members and received by all developing countries.
     given = tables["climate_related_oda_by_donor"].loc["DAC members"]
-    received = tables["climate_related_oda_by_recipient"].loc["Developing countries (OECD)"]
+    received = tables["climate_related_oda_by_recipient"].loc["All recipient countries"]
     for column in ["climate_related", "oda_bilateral_allocable", "oda_bilateral_total"]:
         assert close(given[column].dropna(), received[column].dropna()), f"{column} given and received do not match."
 

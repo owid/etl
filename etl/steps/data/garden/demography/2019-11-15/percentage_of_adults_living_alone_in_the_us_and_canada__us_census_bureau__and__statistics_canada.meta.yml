@@ -1,7 +1,7 @@
 dataset:
   title: Percentage of adults living alone in the US and Canada- US Census Bureau & Statistics Canada
   owners:
-    - Diana Beltekian  # backport
+    - Tuna Acisu
 tables:
   percentage_of_adults_living_alone_in_the_us_and_canada__us_census_bureau__and__statistics_canada:
     variables:
@@ -9,7 +9,7 @@ tables:
         title: Percentage of adults living alone
         unit: '%'
         short_unit: '%'
-        description: The percentage of adults living alone.
+        description_short: Percentage of adults living alone.
     dimensions:
       - name: year
         slug: year

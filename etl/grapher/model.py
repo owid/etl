@@ -407,6 +407,8 @@ class Chart(Base):
     )
     publishedAt: Mapped[datetime | None] = mapped_column(DateTime)
     publishedByUserId: Mapped[int | None] = mapped_column(Integer)
+    # Whether the chart is live. `publishedAt` records only the first publish and survives an unpublish.
+    published: Mapped[int] = mapped_column(TINYINT(1), server_default=text("'0'"), init=False)
 
     # `charts` now has two FKs into chart_configs, so each relationship must name its own.
     chart_config: Mapped["ChartConfig"] = relationship(
@@ -475,7 +477,7 @@ class Chart(Base):
 
         # there can be multiple charts with the same slug, pick the published one
         if len(charts) > 1:
-            charts = [c for c in charts if c.publishedAt is not None]
+            charts = [c for c in charts if c.published]
         elif len(charts) == 0:
             raise NoResultFound()
 
@@ -792,7 +794,6 @@ class Dataset(Base):
             ds.description = self.description
             ds.metadataEditedByUserId = self.metadataEditedByUserId
             ds.dataEditedByUserId = self.dataEditedByUserId
-            ds.createdByUserId = self.createdByUserId
             ds.isPrivate = self.isPrivate
             ds.updatePeriodDays = self.updatePeriodDays
             ds.nonRedistributable = self.nonRedistributable
@@ -1750,7 +1751,9 @@ def review_still_holds(recorded_at: datetime | None, target: TargetVersion | Non
     `updatedAt` is not a sign of an edit: grapher also moves it when it rebuilds a chart's config
     from its indicators, which the production ETL does on every deploy that changes indicator
     metadata, just before chart-sync runs. `lastEditedAt` moves only on real edits (admin saves,
-    tag changes, an ETL push that changes the rendered chart).
+    tag changes, an ETL push that changes the rendered chart). Chart-diff passes an earlier `edited_at`
+    when that ETL push is the target's own deploy writing the ETL layer staging already has
+    (see `ChartDiff._get_target_edited_at`).
 
     Reviews recorded before this rule hold the target's `updatedAt`, which sits below `lastEditedAt`
     when the last edit was a tag change; for those an exact `updatedAt` match is taken to mean the

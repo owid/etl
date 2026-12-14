@@ -52,12 +52,12 @@ Assumptions:
 - [ ] Surface new indicators: check meadow + garden diffs (and snapshot columns when meadow hardcodes a column subset) for new-version columns absent from the old; warn user + PR body, flag new-but-dropped columns, route rename pairs to the step-7 mapping
 - [ ] Review `sanity_checks` output (enable log flag, re-run, scan log, revert flag) — if none found and the garden step does non-trivial logic, recommend adding them; if present but missing value bounds (positive / [0,1] / [0,100] per indicator type), suggest those too (see 5b-bis)
 - [ ] Country harmonization audit: validate `.countries.json` against canonical regions (flag provider regions not yet in the regions dataset → `/add-provider-regions`), audit `.excluded_countries.json`, scan garden log for missing/unused/unknown warnings
-- [ ] Region-provider drift: if this dataset's aggregates are in `regions.yml` (`defined_by: <provider>`), check whether the new version changed the provider's region set or country membership; if so, update `regions.yml` and re-propagate via `/add-provider-regions`
+- [ ] Region-provider drift: if this dataset's producer has sets in `regions.yml` (`defined_by: <provider>`, membership sets included), check whether the new version, or the reference page a set's `# NOTE:` names, changed the provider's region set or country membership; if so, update `regions.yml` and re-propagate via `/add-provider-regions`
 - [ ] Grapher step: run + verify (skip diffs), or explicitly mark N/A
 - [ ] Re-evaluate each catalogued `# NOTE:` / `# TODO:` against fresh data; delete resolved workarounds + comments together, or record status in PR body
 - [ ] Run `/check-metadata-typos` and `/check-metadata-style` on the new steps (see 6b)
 - [ ] Contrast every reader-facing text with the producer's latest documentation, passage by passage: indicator metadata, the snapshot `.dvc`, and the FAUST, legend labels and links of every published chart on the dataset, admin-authored ones included. Propose the fixes, citing the passage; apply them only after the user agrees (see 6b)
-- [ ] Changelog: decide whether this release deserves an entry in `dataset.changelog` of the garden `.meta.yml`, dated with the new version, whether or not the dataset has a changelog yet. Entries are optional. They are release notes for the people who use the data, so capture only changes that matter to them, briefly. Show the user the draft before committing it.
+- [ ] Changelog: decide whether this release deserves an entry in `dataset.changelog` of the garden `.meta.yml`, dated with the new version, whether or not the dataset has a changelog yet. Entries are optional. They are release notes for the people who use the data, so capture only changes that matter to them, briefly. Run `/check-metadata-style` on the draft (it is reader-facing text), then show it to the user before committing it.
 - [ ] Verify indicator-metadata coverage, `dataset.update_period_days`, snapshot DVC `date_published` and `citation_full` year (`etl update` copies both verbatim), and that all URLs resolve (HEAD-check) and every `#fragment` matches a real anchor in the target page (anchor pass, see 6c). This covers the links in chart configs too (`relatedQuestions`, links in notes and subtitles), and for those also that each one points at the right chart
 - [ ] Run the adversarial review (`/fact-check-dataset`) once the garden step is built: its `prepare.py` command, then its two lanes as background agents, then the assembled report (see 6c-bis)
 - [ ] Keep the producer-issue log from the first problem found in the producer's data on: one entry per problem in `workbench/<short_name>/producer-issues.yml`, attributed to the raw snapshot and checked against every kind of producer documentation (see "Producer issues")
@@ -69,6 +69,7 @@ Assumptions:
 - [ ] Run the empty-entity audit (`check-empty-entities`) as a background agent after the indicator upgrade: full automated pass, scaled follow-up; regressions vs production = fix, pre-existing = document (see step 7)
 - [ ] Run the Anomalist pass of the fact check after the indicator upgrade: check Anomalist's coverage on staging, `anomalist_candidates.py`, one background agent on its new candidates, then `assemble_report.py` again (see step 7)
 - [ ] Run the referencing-prose audit — read every document the sweep found **in full**, check every claim it makes about the data (numeric or not) and the parameters of every embed and link against the new data and the new chart configs, and hand the findings to content — never edit published prose yourself (see step 7)
+- [ ] Find the static images built from the dataset on posts with its topic tags (`scripts/find_static_images.py`; data insights and /latest posts excluded) and offer to refresh them; when the user wants one refreshed, propose its pipeline: a `viz://static` step or the Figma route (see step 7)
 - [ ] Post `@codex review` as a separate PR comment once the last data or metadata change is pushed, then address its comments (fix valid ones + resolve all threads). Request it again after every later push that changes the PR's own content (step code, metadata, snapshots, DAG entries), including fixes from the QA review, so the merged and announced version is the reviewed one; merging master or deleting the old version's files doesn't need one
 - [ ] Run downstream-dependency check (`rg "<namespace>/<old_version>/<short_name>" dag/ -g "*.yml" | grep -v "^dag/archive"`); for each consumer outside the dataset's own chain, decide with the user whether to bump in this PR or document under "Downstream dependencies" for a follow-up PR (see "Downstream dependency check" section below for details)
 - [ ] Run the silent-breakage check whenever downstream consumers were repointed in this PR: confirm the `buildkite/etl-automated-staging-environment/etl-build` PR check is green, then triage the data-diff report's data-point losses and 🔴-tier datasets and run the full-report audit probes (see "Silent-breakage check" section)
@@ -231,7 +232,7 @@ For the **long-format with dimensions** sub-case specifically (e.g. one row per 
 
    **After editing a snapshot script, upload with `etls` before running `etlr`.** A `--skip-upload` run leaves the `.dvc` md5 unchanged, so `etlr` treats the snapshot as current and downloads the old file from R2 over your local one.
 
-   **Producer documentation for the new release.** While the snapshot runs, find the producer's latest documentation per `.claude/rules/producer-documentation.md`. The links carried over in the `.dvc` and `.meta.yml` point at the previous edition, so search for the current one. The what's-new notes tell you which changes to expect in the snapshot, meadow and garden diffs, and they feed the changelog. The methodology is what §6b contrasts the carried-over text against.
+   **Producer documentation for the new release.** While the snapshot runs, find the producer's latest documentation per `.claude/rules/producer-documentation.md`. The links carried over in the `.dvc` and `.meta.yml` point at the previous edition, so search for the current one. The what's-new notes tell you which changes to expect in the snapshot, meadow and garden diffs, and they feed the changelog. The methodology is what §6b contrasts the carried-over text against. When the release notes arrive by email (early access before the producer publishes), add their text to both fact-check lane briefs (6c-bis): the lanes can't read the email, and flag as unexplained what it already explains.
 
    **Hand-maintained snapshots + editorial data edits.** Some snapshots have no `url_download` — the `.py` prompts for `--path-to-file` and the docstring says the data was "provided by email" / curated by hand. When the update is a small editorial correction (the user gives you the facts directly, e.g. "country X did Y in year Z"), you can produce the new snapshot yourself: copy the *previous* version's data file (`data/snapshots/<ns>/<old_version>/<file>`), change only the specific cells, and **assert in a quick script exactly which rows/cells changed** (and that all others are byte-identical) before running `etls ... --path-to-file <edited>`. Then update the `.py` docstring to document the edit and bump the `.dvc` `date_published` / `citation_full` year (ask the user whether it's a new producer release or an OWID-applied edit — see step 6c). **Verify the user's stated facts against the existing data first** — some may already be encoded from a prior release. Tell the user what's already present rather than blindly re-adding it.
 
@@ -262,7 +263,7 @@ For the **long-format with dimensions** sub-case specifically (e.g. one row per 
 
    **When NaN can appear on one side, don't let `.fillna(False)` hide it.** In a cell-by-cell diff, `(a - b).abs() <= tol` evaluates to `NaN` when exactly one side is NaN; a downstream `.fillna(False)` then silently drops that real one-sided change. Treat "one side NaN, other side not" as a difference explicitly.
 
-   **Spot-check derived diff columns before quoting them.** A `pct`-change column built via an `assign`/`sort_values` chain on merged Tables can silently misalign against its own rows. Before a revision magnitude goes into the PR body or an announcement, recompute it in a fresh plain-pandas frame straight from the raw old/new files and eyeball one row (old value, new value, pct) for arithmetic consistency — a mismatch on a single row means the whole column is garbage.
+   **Spot-check derived diff columns before quoting them.** A `pct`-change column built via an `assign`/`sort_values` chain on merged Tables can silently misalign against its own rows. Before a revision magnitude goes into the PR body or an announcement, recompute it in a fresh plain-pandas frame straight from the raw old/new files and eyeball one row (old value, new value, pct) for arithmetic consistency — a mismatch on a single row means the whole column is garbage. Quote a revision's size per named indicator (median, mean, Gini) with its year: a maximum taken across every column also picks up decile values, thresholds and ratios, which move far more, and overstates it.
 
    **Surface new indicators.** Collect columns present in the new version but absent from the old — read **both the meadow diff (step 4) and the garden diff**, because the pipeline may drop columns between the two. `etl diff` prints additions as green `+ Column` lines, but the ranked HTML report scores them at severity 0 — they sort last and will not surface on their own; read the text/JSON output, or compare column sets directly (`set(ds_new[t].columns) - set(ds_old[t].columns)` per table). Classify each find:
    - **New in meadow and in garden** → genuinely new indicator: warn the user and list it in the PR body under a "New indicators" heading — it appears on no chart until someone curates it, needs the same metadata coverage as the rest (see 6c), and may deserve a mention in the update announcement (step 9).
@@ -464,7 +465,8 @@ For the **long-format with dimensions** sub-case specifically (e.g. one row per 
 5d) Region-provider drift — if this dataset *defines* OWID regions, propagate the change
    The harmonization audit (5c-3) catches providers **not yet** in `regions.yml`. This check is the counterpart: a provider whose aggregates are **already** in `regions.yml` can change its regions on a version bump (new/removed/renamed regions, or shifted country membership), and `regions.yml` won't update itself.
 
-   - **Does this dataset own regions?** `grep "defined_by: <provider>" etl/steps/data/garden/regions/2023-01-01/regions.yml` (e.g. `ilo_1`/`ilo_2`, `maddison`, `wid`, `wb`, `who`). No matches ⇒ skip this step.
+   - **Does this dataset own regions?** `grep "defined_by: <provider>" etl/steps/data/garden/regions/2023-01-01/regions.yml` (e.g. `ilo_1`/`ilo_2`, `maddison`, `wid`, `wb`, `who`), matching every set of the producer, not just the one named after the dataset: membership sets such as `oecd_members`, `oecd_dac` and `oecd_oda` belong to any OECD dataset. No matches ⇒ skip this step.
+   - **Sets defined by a reference page** (a members page or an official list, rather than the dataset) get their own check: the set's section header in `regions.yml` names that page, and its `# NOTE:` says what to re-check at an update and against which dataset. Follow it, and diff the page's current list against the members the same way.
    - **Re-extract** the provider's region→country mapping from the **new** version — from the same source the regions were originally derived from (a `region`/`subregion` column, region entities, or a table-of-contents tier; see `/add-provider-regions` Step 1) — and **diff it against `regions.yml`** (`defined_by: <provider>` members), set-equality per region, plus new/removed/renamed regions. If the new version no longer carries the composition, the provider's section in the [world-region-map-definitions](https://ourworldindata.org/world-region-map-definitions) article links to the defining source — use it to re-derive the provider's **existing** regions (regions newly introduced by this update won't be documented there yet — get those from the source or ask the user).
    - **If it drifted:** **stop and decide with the user** (composition changes move every region-aggregated value downstream), then update `regions.yml` and re-propagate via **`/add-provider-regions`** — rebuild garden regions, refresh the `{provider}_region` grapher indicators + metadata, regenerate owid-grapher `regions.data.ts` (`runRegionsUpdater`), and update the article section.
    - **If unchanged:** note it and move on.
@@ -705,15 +707,12 @@ For the **long-format with dimensions** sub-case specifically (e.g. one row per 
      .venv/bin/etl chart-pull --dataset <namespace>/<short_name> --env <production env file> --apply
      ```
      Read production (`--env` with a production env file, or `ENV_FILE_PROD`): without it the command falls back to `staging-site-master`, which can lag production by hours. Fold whatever it pulls into this PR, and list it per chart in the PR description. Judge every field it reports as replacing an ETL value, as the skill describes. After the chart steps are pushed to staging, re-run it with `--env <branch>` (no `--apply`): every chart must report `in sync`. A `stale variable pins` finding means the admin layer still names the old variable ids. The YAML already points at the new ones, so clear the pinned fields in the branch's staging admin, as the skill describes.
-   - **The auto-upgrader only remaps grapher charts — NOT ETL-defined explorers or MDims.** Explorers (`viz://explorer/...`) and multidims (`viz://chart/...`) reference indicators by catalog path and are rebuilt by running their **viz steps**, which the indicator-upgrader never touches. If the dataset has any (check the DAG: `rg "viz://(explorer|chart)/.*/<short_name>" dag/ -g "*.yml"`), they'll still point at the **old** variables on staging until you re-run them:
+   - **The auto-upgrader only remaps grapher charts — NOT ETL-defined MDims.** Multidims (`viz://chart/...`) reference indicators by catalog path and are rebuilt by running their **viz steps**, which the indicator-upgrader never touches. If the dataset has any (check the DAG: `rg "viz://chart/.*/<short_name>" dag/ -g "*.yml"`), they'll still point at the **old** variables on staging until you re-run them:
      ```bash
-     STAGING=<branch> .venv/bin/etlr viz://explorer/<ns>/latest/<short> viz://chart/<ns>/latest/<short> ... --grapher
+     STAGING=<branch> .venv/bin/etlr viz://chart/<ns>/latest/<short> ... --grapher
      ```
-     Verify none still reference the old version (both queries should return empty):
+     Verify none still reference the old version (the query should return empty):
      ```bash
-     # explorers
-     mysql -h "staging-site-<branch>" -u owid -P 3306 -D owid -e "SELECT DISTINCT ev.explorerSlug FROM explorer_variables ev JOIN variables v ON ev.variableId=v.id WHERE v.catalogPath LIKE '%<ns>/<old_version>%'"
-     # mdims
      mysql -h "staging-site-<branch>" -u owid -P 3306 -D owid -e "SELECT DISTINCT mdp.slug FROM multi_dim_x_chart_configs mx JOIN variables v ON mx.variableId=v.id JOIN multi_dim_data_pages mdp ON mdp.id=mx.multiDimId WHERE v.catalogPath LIKE '%<ns>/<old_version>%'"
      ```
    - **Also verify narrative charts.** Narrative-chart configs can pin a `variableId` in their own patch (not inherited from the parent chart), and that id can date from a version *older* than the one this update started from — left stale by a previous cycle. The auto-upgrader only carries `old_version → new_version` mappings, so it can never remap those, and the `chart_dimensions` count above can't catch them either: narrative-chart variable ids live only inside `chart_configs`. The upgrader **warns** about this case ("was NOT remapped: it pins indicators from a version of the upgraded dataset that the mapping does not cover") — watch its output for that warning. But the upgrader only visits narrative charts whose **parent chart was affected** by the mapping; a stale narrative chart whose parent no longer uses any mapped indicator is never visited and stays silent. So always run this catch-all scan over all narrative-chart configs:
@@ -834,6 +833,7 @@ For the **long-format with dimensions** sub-case specifically (e.g. one row per 
      sweep's `--markdown` report already builds the doc and scroll-to-text links; carry them into your own table
      rather than dropping them. The same applies to every other reference list you hand to a person — empty
      entities, hardcoded years, Codex follow-ups: name the surface *and* link it.
+   - **Static images built from the dataset.** A static image placed in a post keeps showing the old data. Run `scripts/find_static_images.py` on the new grapher dataset to list the ones on posts carrying the dataset's topic tags (data insights and /latest posts excluded), offer to refresh each, and propose a pipeline for the ones the user wants refreshed: [reference/static-images.md](reference/static-images.md).
    - **Empty-entity audit (mandatory — run it in the background after the indicator upgrade).** An upgrade can leave a view pinned to entities that have no data in the new indicators — it renders with those series missing (or empty) and no error anywhere. The **`check-empty-entities` skill** audits charts (entity selections + map `columnSlug`), MDim views, explorer views, narrative charts, and published-gdoc `country=` references, and grades every finding against production. Its automated pass always covers every surface; on widely charted datasets, scale only the follow-up (start with changed data, most-viewed charts, and views most likely to break) and report unchecked surfaces as coverage gaps. When it runs: a pinned entity that had data on production and lost it on staging is a **regression from this update — fix it before merge** (remap the view or restore the entities); a gap identical on production is pre-existing — it still needs fixing (chart-config edit or content follow-up on the gdoc), just not necessarily in this PR, so list it in the PR body with a planned fix.
    - **Anomalist pass of the fact check (mandatory — run it in the background after the indicator upgrade).** owidbot runs Anomalist on every push and stores its results in the branch's staging DB. They see what 6c-bis could not: the old-vs-new comparison (`upgrade_change`, `upgrade_missing`) and Gaussian-process outliers (`gp_outlier`). They add candidates to the fact check and replace none of its own. Once the staging build of your latest push is green:
      1. Check coverage: `STAGING=<branch> .venv/bin/etl anomalist-view --dataset-ids <new_dataset_id>` lists the stored types and warns when a stored result is stale. When the upgrade detectors are missing, stale or partial, re-run them with the full mapping (see "Upgrade-detector coverage" below).
@@ -969,7 +969,7 @@ For the **long-format with dimensions** sub-case specifically (e.g. one row per 
    - **This post is optional.** Suggest it to the user; don't draft it unasked. First run the prior-coverage check of `/owid-staff:draft-data-update-post` (its step 2), which looks at what OWID has already published about this data. When the last announcement or data insight is less than six months old, don't suggest the post: say so in one line with the date it becomes eligible, and record the prior post(s) and that date under `announcement:` in `update-context.yml`.
    - Otherwise, ask once, with a yes/no question (`AskUserQuestion`), whether to draft a /latest post, with one line on what it is: a short post for OWID readers on [https://ourworldindata.org/latest](https://ourworldindata.org/latest), separate from the internal Slack post of step 9. When the user says no, or doesn't answer, record `decision: skipped (user)` under `announcement:` and move on. A skipped or ruled-out post is a finished item, not an open one: leave it out of the PR's open items and the closing report.
    - When the user says yes, run the skill in **Mode A**, with `workbench/<short_name>/update-context.yml` and `workbench/<short_name>/slack-announcement.md` as input. That skill is the canonical owner of the CMS format, the house style, the CTA link rules, the Google Doc creation and styling, and the handoff wording. Do not duplicate any of it here.
-   - The skill drafts **two versions** for the user to choose between, saves the chosen one to `workbench/<short_name>/data-update.md`, and only then creates the Google Doc. Don't create the Doc yourself, and don't shortcut the sign-off: the Drive API can't edit or delete a Doc once created. Later fixes to the text go in place through the Google Docs connector when it is available.
+   - The skill drafts **two versions** for the user to choose between, saves the chosen one to `workbench/<short_name>/data-update.md`, and only then creates the Google Doc. Don't create the Doc yourself, and don't shortcut the sign-off: the Doc's text can be fixed later with the Google Docs connector, but the Doc itself can't be trashed from the shared `/Data updates` drive.
    - If the skill reports a missing fact, gather it (snapshot `.dvc`, garden `.meta.yml`, `url_main`), **persist it back** to `update-context.yml`, and re-run rather than inventing a value.
    - **Do not put the post in the PR at all** — no embed and no pointer. Like the Slack draft, it stays in `workbench/`.
 
@@ -1117,7 +1117,7 @@ After the ETL update, `etl update` appends the new version entries to the **bott
 **Timing: dag entries now, files only after the PR review is done.** Reviewers compare consecutive versions with the `compare-previous-version` VS Code extension, which is purely filesystem-based: it diffs the open step file against the same-named file in the nearest lower `YYYY-MM-DD` sibling folder, and never reads the dag. So split the removal in two:
 
 - **Dag entries: remove and archive right away** (sequence in step 1 below). `etl archive-dag` reconstructs from the committed dag history and doesn't care whether the step files exist, and the version tracker only warns about archived steps *missing* code — archived steps that still have code are fine (that's why the periodic ":bomb: Delete archived step/snapshot code" cleanup commits exist).
-- **Old step files (`.py`, `.meta.yml`, `.dvc`): keep them until the reviewer signs off**, then delete them as the final commit before merge. Don't modify them in the meantime — the extension diffs them verbatim, and any edit pollutes the consecutive-version comparison.
+- **Old step files (`.py`, `.meta.yml`, `.dvc`): keep them until the reviewer signs off**, then delete them as the final commit before merge, in the same sitting as the merge. A commit pushed after the deletion starts a Codex round that sees the files gone and flags it as premature, and a babysitter told nothing will restore them: so delete only once no content change is left, and brief the babysitter that the deletion is deliberate. Don't modify them in the meantime — the extension diffs them verbatim, and any edit pollutes the consecutive-version comparison.
   **Before that final commit, grep the tests for the old version's paths** (`rg "<ns>/<old_version>" tests/ apps/`). A test that reads a *real* step file — to pick up its `dataset.owners`, say — fails as soon as the file is gone, and the unit-test build is the only thing that notices. Point such tests at the latest version found by globbing rather than at a new hardcoded one, so the next update doesn't break them again, and run `make unittest` before pushing the deletion. Paths that only appear as string fixtures need nothing.
 
 The Final QA hand-off (Anomalist / Chart Diff / data-diff) is unaffected by either half (Anomalist's upgrade detectors need the old *grapher dataset* in the local catalog, not the step files or dag entries).
@@ -1235,7 +1235,7 @@ Tell the user something like: "Final QA: please review **[Anomalist](http://<con
 
 These pages need a fresh staging build, so they're only meaningful after the PR's grapher upload to staging has completed and the staging server has rebuilt. Metadata Diff is the one that *tells* you when the server is behind — a 🚧 banner naming each stale dataset and the `etlr grapher://grapher/<dataset> --grapher` that fixes it. Read that banner before trusting any count: a stale dataset reports its diffs backwards, showing its older text as this branch's change.
 
-**The 5 most-viewed data pages — a human read, not a check you run.** Most readers meet this dataset through a handful of pages, so those few deserve a person's full attention before the update ships. Find the 5 published charts using the new indicators with the most views over the past year. Run it against the branch's staging DB after the indicator upgrade, so the charts already point at the new version. Escape literal underscores in the path as `\_`, as in step 7. "Published" means the live `isPublished` flag in the config: `charts.publishedAt` is the first-publish date and stays set after a chart is unpublished. Use Python rather than `make query` here, because Make would swallow the `$` in `'$.isPublished'`:
+**The 5 most-viewed data pages — a human read, not a check you run.** Most readers meet this dataset through a handful of pages, so those few deserve a person's full attention before the update ships. Find the 5 published charts and MDims using the new indicators with the most views over the past year. Count MDims too: a chart migrated to an MDim is unpublished and redirects there, so its readers now land on the MDim. Run it against the branch's staging DB after the indicator upgrade, so the charts already point at the new version. Escape literal underscores in the path as `\_`, as in step 7. "Published" means the `charts.published` column: `charts.publishedAt` is the first-publish date and stays set after a chart is unpublished. Run:
 
 ```bash
 STAGING=<branch> .venv/bin/python - <<'EOF'
@@ -1243,16 +1243,26 @@ from etl.config import OWIDEnv
 
 df = OWIDEnv.from_staging("<branch>").read_sql(
     """
-    SELECT DISTINCT cc.slug, COALESCE(ap.views_365d, 0) AS views_365d
-    FROM charts c
-    JOIN chart_configs cc ON cc.id = c.configId
-    JOIN chart_dimensions cd ON cd.chartId = c.id
-    JOIN variables v ON v.id = cd.variableId
-    LEFT JOIN analytics_pageviews ap
-      ON ap.url = CONCAT('https://ourworldindata.org/grapher/', cc.slug)
-      AND ap.day = (SELECT MAX(day) FROM analytics_pageviews)
-    WHERE v.catalogPath LIKE %(path)s
-      AND cc.config->>'$.isPublished' = 'true'
+    SELECT slug, kind, views_365d FROM (
+      SELECT DISTINCT cc.slug, 'chart' AS kind, COALESCE(ap.views_365d, 0) AS views_365d
+      FROM charts c
+      JOIN chart_configs cc ON cc.id = c.configId
+      JOIN chart_dimensions cd ON cd.chartId = c.id
+      JOIN variables v ON v.id = cd.variableId
+      LEFT JOIN analytics_pageviews ap
+        ON ap.url = CONCAT('https://ourworldindata.org/grapher/', cc.slug)
+        AND ap.day = (SELECT MAX(day) FROM analytics_pageviews)
+      WHERE v.catalogPath LIKE %(path)s AND c.published
+      UNION
+      SELECT DISTINCT mdp.slug, 'mdim' AS kind, COALESCE(ap.views_365d, 0) AS views_365d
+      FROM multi_dim_data_pages mdp
+      JOIN multi_dim_x_chart_configs mx ON mx.multiDimId = mdp.id
+      JOIN variables v ON v.id = mx.variableId
+      LEFT JOIN analytics_pageviews ap
+        ON ap.url = CONCAT('https://ourworldindata.org/grapher/', mdp.slug)
+        AND ap.day = (SELECT MAX(day) FROM analytics_pageviews)
+      WHERE v.catalogPath LIKE %(path)s AND mdp.published
+    ) pages
     ORDER BY views_365d DESC
     LIMIT 5
     """,
@@ -1262,7 +1272,7 @@ print(df.to_string(index=False))
 EOF
 ```
 
-Give the user the 5 staging links (`http://<container_name>/grapher/<slug>`), most-viewed first with their yearly views, and ask them to open each page and read it the way a reader would: is this the best version of this page we can produce? Can anything be fixed, improved, rewritten or made clearer, so it introduces our readers to this data as well as it can? Don't pre-review these pages or offer your own verdict on them — the point is a person looking with fresh eyes, and an AI summary next to the links invites a skim. Then **wait** until the user says they've read all 5, make the changes they ask for, and only then close the hand-off. If the dataset has fewer than 5 published charts, hand over the ones it has.
+Give the user the 5 staging links (`http://<container_name>/grapher/<slug>`), most-viewed first with their yearly views, and ask them to open each page and read it the way a reader would: is this the best version of this page we can produce? Can anything be fixed, improved, rewritten or made clearer, so it introduces our readers to this data as well as it can? Don't pre-review these pages or offer your own verdict on them — the point is a person looking with fresh eyes, and an AI summary next to the links invites a skim. Then **wait** until the user says they've read all 5, make the changes they ask for, and only then close the hand-off. If the dataset has fewer than 5 published pages, hand over the ones it has.
 
 In the same message, remind the user that when the dataset is important and the update isn't urgent, it helps to ask a colleague, ideally one who isn't an expert in the topic, to read the WYSK ("What you should know") of these 5 pages and say what was unclear, what they had to read twice, and what they expected to find but didn't. The user decides whether that applies; it's a suggestion, so the hand-off doesn't wait for the colleague's feedback.
 
@@ -1273,6 +1283,8 @@ In the same message, remind the user that when the dataset is important and the 
 **After the sign-off, offer the message to the producer** when the producer-issue log has ready entries ("Producer issues"). It comes before the release check below, so that a newer release can still change what goes in it.
 
 **Right before merging, check that the producer hasn't published a newer release since the snapshot.** Updates take days, and some producers release monthly. Read the current release date where the snapshot got `date_published` (the API's publication-date attribute, the dataset page's stamp) and spot-check a few values against the snapshot. A newer release goes back to the user before the merge.
+
+**A draft PR is merged only after its Codex round on being marked ready.** `gh pr ready` starts an automatic Codex review of the head, so mark the PR ready, wait for that verdict (it can arrive as only a 👍 on the PR, see step 10), and merge only when it is clean on the head you merge.
 
 ## Guardrails and tips
 

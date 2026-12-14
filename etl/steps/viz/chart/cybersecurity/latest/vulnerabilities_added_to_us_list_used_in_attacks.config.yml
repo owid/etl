@@ -1,0 +1,11 @@
+chart_config_id: "01a25610-f537-7d7a-83b0-2e60f1e2318c"
+grapher_schema: "012"
+slug: vulnerabilities-added-to-us-list-used-in-attacks
+topic_tags:
+  - "Technological Change"
+dimensions: []
+views:
+  - dimensions: {}
+    indicators:
+      y:
+        - catalogPath: "known_exploited_vulnerabilities#vulnerabilities_added"

@@ -91,6 +91,27 @@ definitions:
     url_main: https://ucdp.uu.se/downloads/ucdpprio/ucdp-prio-acd-261.pdf
     date_accessed: "2026-10-13"
     attribution_short: UCDP
+  origins_oecd_members: &origins_oecd_members
+    producer: OECD
+    title: OECD Member countries
+    url_main: https://www.oecd.org/en/about/members-partners.html
+    date_accessed: "2026-12-08"
+  origins_oecd_dac: &origins_oecd_dac
+    producer: OECD
+    title: Members of the Development Assistance Committee (DAC)
+    url_main: https://www.oecd.org/en/about/committees/development-assistance-committee.html
+    date_accessed: "2026-12-08"
+  origins_oecd_oda: &origins_oecd_oda
+    producer: OECD
+    title: DAC List of ODA Recipients
+    url_main: https://www.oecd.org/en/topics/sub-issues/oda-eligibility-and-conditions/dac-list-of-oda-recipients.html
+    url_download: https://www.oecd.org/content/dam/oecd/en/topics/policy-sub-issues/oda-eligibility-and-conditions/DAC-List-of-ODA-Recipients-for-reporting-2025-flows.pdf
+    date_accessed: "2026-12-08"
+  origins_eu: &origins_eu
+    producer: European Union
+    title: EU countries
+    url_main: https://european-union.europa.eu/principles-countries-history/eu-countries_en
+    date_accessed: "2026-12-08"
 
 tables:
   regions:
@@ -925,5 +946,102 @@ tables:
                   "Middle East (UCDP)": "Middle East"
                   "Europe (UCDP)": "Europe"
                   "Asia and Oceania (UCDP)": "Asia and Oceania"
+                customHiddenCategories:
+                  "No data": true
+      # OECD
+      oecd_members_region:
+        title: Members of the OECD
+        description_short: |-
+          Countries that are members of the Organisation for Economic Co-operation and Development (OECD).
+        description_key:
+          - The OECD has 38 member countries. Some of them joined recently, such as Colombia in 2020 and Costa Rica in 2021.
+          - This map shows today's members only, not when each country joined.
+        type: ordinal
+        sort:
+          - OECD countries
+          - Not in the OECD
+        origins:
+          - *origins_oecd_members
+        presentation:
+          grapher_config:
+            hideAnnotationFieldsInTitle:
+              time: true
+            map:
+              colorScale:
+                baseColorScheme: OwidCategoricalMap
+                customHiddenCategories:
+                  "No data": true
+      oecd_dac_region:
+        title: Members of the OECD Development Assistance Committee (DAC)
+        description_short: |-
+          Countries in the Development Assistance Committee (DAC) of the OECD, and other countries that report the [official development assistance (ODA)](#dod:oda) they give to the OECD.
+        description_key:
+          - The Development Assistance Committee (DAC) is a forum of many of the largest providers of aid. It has 33 member countries, including Romania, which joined as its first Associate in 2025. The European Union is also a member.
+          - In its data on [official development assistance (ODA)](#dod:oda), the OECD groups donor countries into DAC countries and non-DAC countries. Non-DAC countries are other countries that report the aid they give to the OECD, such as Saudi Arabia, the United Arab Emirates and Turkey.
+          - Russia and East Timor reported their aid to the OECD in some years only.
+        description_processing: |-
+          We count as non-DAC countries all countries that the OECD lists as non-DAC countries in its data and that reported their aid to the OECD in any year. The OECD's totals for DAC countries and non-DAC countries are the sums of the aid of these countries. For 1970–1993, the OECD's total for non-DAC countries also includes aid from other countries that it does not name.
+        type: ordinal
+        sort:
+          - DAC countries
+          - Non-DAC countries
+          - Not reporting aid to the OECD
+        origins:
+          - *origins_oecd_dac
+        presentation:
+          grapher_config:
+            hideAnnotationFieldsInTitle:
+              time: true
+            map:
+              colorScale:
+                baseColorScheme: OwidCategoricalMap
+                customHiddenCategories:
+                  "No data": true
+      oecd_oda_region:
+        title: Countries eligible to receive official development assistance (ODA)
+        description_short: |-
+          Countries and territories on the OECD's DAC List of ODA Recipients, which can receive [official development assistance (ODA)](#dod:oda).
+        description_key:
+          - The list includes all low- and middle-income countries, based on gross national income (GNI) per person as published by the World Bank. Former G8 members, EU members, and countries with a firm date to join the EU are left out. The list also includes all least developed countries, as defined by the United Nations.
+          - This map shows the list used to report aid given in 2025.
+          - The OECD's Development Assistance Committee (DAC) reviews the list every three years. Countries that have been high-income for three years in a row at the time of the review leave the list.
+        description_processing: |-
+          The list names "West Bank and Gaza Strip". We show both Palestine and the Gaza Strip as eligible.
+        type: ordinal
+        sort:
+          - All recipient countries
+          - Not eligible for ODA
+        origins:
+          - *origins_oecd_oda
+        presentation:
+          grapher_config:
+            hideAnnotationFieldsInTitle:
+              time: true
+            map:
+              colorScale:
+                baseColorScheme: OwidCategoricalMap
+                customHiddenCategories:
+                  "No data": true
+      # European Union
+      eu_members_region:
+        title: Members of the European Union
+        description_short: |-
+          Countries that are members of the European Union (EU).
+        description_key:
+          - The European Union has 27 member countries. The United Kingdom left it in 2020.
+          - This map shows today's members only, not when each country joined.
+        type: ordinal
+        sort:
+          - European Union (27)
+          - Not in the European Union
+        origins:
+          - *origins_eu
+        presentation:
+          grapher_config:
+            hideAnnotationFieldsInTitle:
+              time: true
+            map:
+              colorScale:
+                baseColorScheme: OwidCategoricalMap
                 customHiddenCategories:
                   "No data": true

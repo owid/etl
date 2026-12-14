@@ -1,14 +1,14 @@
 dataset:
   title: TE-13.20b
   owners:
-    - Gyorgy Attila Ruzicska  # backport
+    - Pablo Arriagada
 tables:
   te_13_20b:
     variables:
       unemployment_rate__pct:
         title: Unemployment rate (%)
         unit: '%'
-        description: Unemployment rate of the UK population aged 16 and over, seasonally adjusted.
+        description_short: Unemployment rate of the UK population aged 16 and over, seasonally adjusted.
     dimensions:
       - name: year
         slug: year

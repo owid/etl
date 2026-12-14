@@ -139,6 +139,28 @@ def test_reviews_recorded_with_updated_at_still_hold():
     assert review_still_holds(recorded, rebuilt)
 
 
+def test_reviews_ignore_the_targets_own_etl_push():
+    from apps.wizard.app_pages.chart_diff.chart_diff import ChartDiff, _target_version_for_review
+    from etl.grapher.model import review_still_holds
+
+    # Approved on staging while production was last edited by hand on Nov 26 ...
+    source = _chart(100, datetime(2026, 11, 1))
+    target = _chart(100, datetime(2026, 11, 1))
+    recorded = datetime(2026, 11, 26, 18, 34)
+    # ... then the deploy's ETL pushed the reviewed ETL layer, which moves lastEditedAt.
+    target.lastEditedAt = datetime(2026, 12, 7, 13, 21)
+    assert not review_still_holds(recorded, _target_version_for_review(source, target))
+
+    # The loader then passes the last admin edit instead, and the review holds.
+    assert review_still_holds(recorded, _target_version_for_review(source, target, edited_at=recorded))
+
+    # Nor does the push put the chart in conflict.
+    staging_created_at = datetime(2026, 12, 7, 10, 22)
+    common = dict(source_chart=source, target_chart=target, approval=None, conflict=None)
+    assert ChartDiff(**common, staging_created_at=staging_created_at).in_conflict
+    assert not ChartDiff(**common, staging_created_at=staging_created_at, target_edited_at=recorded).in_conflict
+
+
 def test_review_without_a_target_version_matches_only_none():
     from etl.grapher.model import TargetVersion, review_still_holds
 
@@ -226,3 +248,79 @@ def test_nested_fields_are_compared_field_by_field():
     target = {**_BOOTSTRAP_PATCH, "map": {"colorScale": {"baseColorScheme": "Reds", "binningStrategy": "manual"}}}
     source = {**_BOOTSTRAP_PATCH, "map": {"colorScale": {"baseColorScheme": "Blues"}}, "note": "On staging."}
     assert patch_paths_lost_by_sync(target, source) == ["map.colorScale.binningStrategy"]
+
+
+def _discover(source_rows: list[dict], target_rows: list[dict]):
+    """Run chart-config discovery on fake source and target `charts` rows."""
+    import json
+    from unittest import mock
+
+    import pandas as pd
+
+    from apps.wizard.app_pages.chart_diff import chart_diff
+
+    def frame(rows):
+        return pd.DataFrame(
+            [
+                {
+                    "chartId": r["id"],
+                    "chartChecksum": json.dumps(r["config"], sort_keys=True) + str(r.get("inheritance", 1)),
+                    "chartConfig": json.dumps(r["config"]),
+                    "isInheritanceEnabled": r.get("inheritance", 1),
+                    "published": r["published"],
+                }
+                for r in rows
+            ],
+            columns=["chartId", "chartChecksum", "chartConfig", "isInheritanceEnabled", "published"],
+        )
+
+    source, target = object(), object()
+    with (
+        mock.patch.object(chart_diff, "get_staging_creation_time", return_value=datetime(2026, 1, 1)),
+        mock.patch.object(
+            chart_diff, "read_sql", side_effect=lambda q, s, params: frame(source_rows if s is source else target_rows)
+        ),
+    ):
+        return chart_diff._modified_chart_configs_on_staging(source, target)
+
+
+def test_a_publication_only_change_is_listed_as_a_config_change():
+    # Same config (grapher no longer stores `isPublished` in it), different publication state.
+    cfg = {"title": "T"}
+    df = _discover([{"id": 1, "config": cfg, "published": 0}], [{"id": 1, "config": cfg, "published": 1}])
+    assert df.loc[1, "configEdited"]
+
+
+def test_a_publication_change_is_listed_even_when_configs_differ_only_in_the_key():
+    # The configs still carry `isPublished`, which the config comparison ignores.
+    df = _discover(
+        [{"id": 1, "config": {"title": "T", "isPublished": True}, "published": 1}],
+        [{"id": 1, "config": {"title": "T", "isPublished": False}, "published": 0}],
+    )
+    assert df.loc[1, "configEdited"]
+
+
+def test_matching_configs_and_publication_are_not_listed_as_config_changes():
+    df = _discover(
+        [{"id": 1, "config": {"title": "T", "version": 2}, "published": 1}],
+        [{"id": 1, "config": {"title": "T", "version": 1}, "published": 1}],
+    )
+    assert 1 not in df.index
+
+
+def test_a_new_chart_is_not_a_publication_change():
+    df = _discover([{"id": 1, "config": {"title": "T"}, "published": 1}], [])
+    assert df.loc[1, "configEdited"]  # new, so its checksum has no match, as before
+
+
+def test_publication_edited_compares_the_column():
+    from apps.wizard.app_pages.chart_diff.chart_diff import ChartDiff
+
+    diff = ChartDiff.__new__(ChartDiff)
+    diff.source_chart = SimpleNamespace(published=1)  # ty: ignore[invalid-assignment]
+    diff.target_chart = SimpleNamespace(published=0)  # ty: ignore[invalid-assignment]
+    assert diff.publication_edited
+    diff.target_chart = SimpleNamespace(published=1)  # ty: ignore[invalid-assignment]
+    assert not diff.publication_edited
+    diff.target_chart = None
+    assert not diff.publication_edited

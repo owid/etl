@@ -1,3 +1,6 @@
+dataset:
+  owners:
+    - Pablo Rosado
 tables:
   world_bank_se4all_database__energy_efficiency:
     variables:

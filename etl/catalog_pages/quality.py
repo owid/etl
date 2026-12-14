@@ -14,7 +14,7 @@ from owid.catalog.schema_org import TableSchemaInput, table_description
 
 # Root-level file/dir names that live directly under catalog_dir and must not be
 # shadowed by a short-key namespace segment.
-RESERVED_ROOT_NAMES = {"robots.txt", "jsonld_quality_report.json"}
+RESERVED_ROOT_NAMES = {"robots.txt", "jsonld_quality_report.json", "dataset_pages.json"}
 
 
 # Blockers that also stop the dataset page files (not just the JSON-LD side product).
@@ -48,7 +48,7 @@ def is_reserved_namespace(namespace: str) -> bool:
     """Return True if ``namespace`` would collide with a reserved top-level catalog_dir name.
 
     Reserved names are the catalog channels (``garden``, ``meadow``, ``snapshot``, ...),
-    fixed root-level artifact files (``robots.txt``, the quality report), and the sitemap
+    fixed root-level artifact files (``robots.txt``, the quality report, the dataset page list), and the sitemap
     file family (``sitemap.xml``, ``sitemap-index.xml``, ``sitemap-<N>.xml``).
     """
     if namespace in set(CHANNEL.__args__):

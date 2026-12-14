@@ -3,6 +3,9 @@ dataset:
   description: ''
   licenses:
     - {}
+  owners:
+    - Hannah Ritchie
+    - Pablo Rosado
 tables:
   lighting_efficiency_uk:
     variables:

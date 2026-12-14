@@ -275,17 +275,14 @@ def cli(
                         tags_equal = tags_are_equal(source_tags, target_tags)
                         target_etl_config = diff.target_chart.load_etl_config(target_session)
                         etl_configs_equal = migrated_etl_config == target_etl_config
-                        publication_equal = migrated_config.get("isPublished") == diff.target_chart.config.get(
-                            "isPublished"
-                        )
+                        source_published = bool(diff.source_chart.published)
+                        target_published = bool(diff.target_chart.published)
+                        publication_equal = source_published == target_published
 
-                        # Skip if both configs and tags are equal
-                        if (
-                            configs_equal
-                            and tags_equal
-                            and etl_configs_equal
-                            and (not cross_env_twin or publication_equal)
-                        ):
+                        # Skip if configs, tags and publication state are all equal. Publication is compared
+                        # for every chart: it is applied by a PATCH after the save, so if that PATCH failed,
+                        # the configs already match and only this tells the next sync to retry it.
+                        if configs_equal and tags_equal and etl_configs_equal and publication_equal:
                             log.info(
                                 "chart_sync.skip",
                                 slug=diff.target_chart.slug,
@@ -351,8 +348,17 @@ def cli(
                                         catalog_path=diff.source_chart.etlConfigCatalogPath,
                                         user_id=user_id,
                                     )
-                                target_api.update_chart(target_chart_id, migrated_config, user_id=user_id)
+                                target_api.update_chart(
+                                    target_chart_id,
+                                    _config_for_save(
+                                        migrated_config, target_published, target_config=diff.target_chart.config
+                                    ),
+                                    user_id=user_id,
+                                )
                                 target_api.set_tags(target_chart_id, source_tags, user_id=user_id)
+                                _sync_publication(
+                                    target_api, target_chart_id, source_published, target_published, user_id
+                                )
 
                         # Rejected chart diff
                         elif diff.is_rejected:
@@ -390,6 +396,8 @@ def cli(
                                 # match the two rows directly instead of relying
                                 # on the id+createdAt heuristic.
                                 source_config_id = diff.source_chart.configId
+                                # Both routes create a draft; publishing is the PATCH below.
+                                config_to_save = _config_for_save(migrated_config, target_published=False)
                                 if migrated_etl_config is not None:
                                     resp = target_api.upsert_chart_etl_config(
                                         chart_config_id=source_config_id,
@@ -397,17 +405,24 @@ def cli(
                                         catalog_path=diff.source_chart.etlConfigCatalogPath,
                                         user_id=user_id,
                                     )
-                                    target_api.update_chart(resp["chartId"], migrated_config, user_id=user_id)
+                                    target_api.update_chart(resp["chartId"], config_to_save, user_id=user_id)
                                 else:
                                     resp = target_api.create_chart(
-                                        migrated_config, user_id=user_id, config_id=source_config_id
+                                        config_to_save, user_id=user_id, config_id=source_config_id
                                     )
                                 target_api.set_tags(resp["chartId"], source_tags, user_id=user_id)
+                                _sync_publication(
+                                    target_api,
+                                    resp["chartId"],
+                                    bool(diff.source_chart.published),
+                                    target_published=False,
+                                    user_id=user_id,
+                                )
                             else:
                                 resp = {"chartId": None}
                             log.info(
                                 "chart_sync.create_chart",
-                                published=migrated_config.get("isPublished"),
+                                published=bool(diff.source_chart.published),
                                 slug=chart_slug,
                                 new_chart_id=resp["chartId"],
                             )
@@ -477,6 +492,39 @@ def cli(
         print(f"[bold green]Datasets archived: {datasets_archived}[/bold green]")
     if charts_synced == 0 and narrative_charts_synced == 0 and dods_synced == 0 and datasets_archived == 0:
         print("\n[bold green]No charts, narrative charts, DoDs, or datasets need to be synced[/bold green]")
+
+
+def _config_for_save(
+    config: dict[str, Any], target_published: bool, target_config: dict[str, Any] | None = None
+) -> dict[str, Any]:
+    """The config to `PUT`/`POST`, with publication state left as the target has it.
+
+    Publication changes go through `_sync_publication`, so the save mustn't change it. Whether the
+    body needs `isPublished` depends on the target admin, not on the source: an admin that still
+    reads the key takes a missing one as "unpublish", while one that ignores it would store a stray
+    key. The target's stored config tells them apart, since only an admin that reads the key keeps
+    it in its configs. So when `target_config` has the key, the body gets it, set to the target's
+    current state; when it hasn't, the body goes without it.
+
+    A new chart has no `target_config`. Its body keeps the source's key, held at draft, and it is
+    published afterwards by `_sync_publication`.
+    """
+    if target_config is None:
+        keep_key = "isPublished" in config
+    else:
+        keep_key = "isPublished" in target_config
+    body = {k: v for k, v in config.items() if k != "isPublished"}
+    if keep_key:
+        body["isPublished"] = target_published
+    return body
+
+
+def _sync_publication(
+    target_api: AdminAPI, chart_id: int, source_published: bool, target_published: bool, user_id: int | None
+) -> None:
+    """Give the target chart the source's publication state, after its config has been saved."""
+    if source_published != target_published:
+        target_api.patch_chart(chart_id, published=source_published, user_id=user_id)
 
 
 def _is_commit_sha(source: str) -> bool:

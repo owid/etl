@@ -9,7 +9,7 @@ tables:
         title: Northern Atlantic cod catch
         unit: tonnes
         short_unit: t
-        description: |-
+        description_short: |-
           This measures estimates of North Atlantic cod (Gadus morhua) catch off Newfoundland and Labrador, Eastern Canada. The stock defined by this assessment includes all cod caught within NAFO-delineated Divisions 2J3KL.
     dimensions:
       - name: year

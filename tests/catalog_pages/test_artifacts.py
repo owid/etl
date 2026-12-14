@@ -114,6 +114,9 @@ def test_build_catalog_page_artifacts_writes_dataset_jsonld_sitemap_and_report(t
     assert sitemap.count("<url>") == 1
     assert "<loc>https://catalog.ourworldindata.org/example/example_dataset/</loc>" in sitemap
     assert "<lastmod>2025-01-01</lastmod>" in sitemap
+    assert json.loads((data_dir / "dataset_pages.json").read_text()) == [
+        {"namespace": "example", "short_name": "example_dataset", "version": "2025-01-01"}
+    ]
     report = json.loads((data_dir / "jsonld_quality_report.json").read_text())
     assert report["summary"]["emitted"] == 1
     assert report["summary"]["skipped"] == 0
@@ -313,6 +316,7 @@ def test_build_catalog_page_artifacts_only_unmatched_entry_warns_and_emits_nothi
 
     assert result.emitted == []
     assert (data_dir / "sitemap.xml").read_text().count("<url>") == 0
+    assert json.loads((data_dir / "dataset_pages.json").read_text()) == []
     warnings = [entry for entry in logs if entry["event"] == "catalog_pages.allowlist_entry_unmatched"]
     assert [entry["dataset"] for entry in warnings] == ["wb/does_not_exist"]
 

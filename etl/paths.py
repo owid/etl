@@ -28,7 +28,6 @@ EXPORT_DIR = BASE_DIR / "export"
 # Viz folder (local outputs of viz:// steps)
 VIZ_DIR = BASE_DIR / "viz"
 VIZ_CHART_DIR = VIZ_DIR / "chart"
-VIZ_EXPLORER_DIR = VIZ_DIR / "explorer"
 
 # Snapshots
 SNAPSHOTS_DIR = BASE_DIR / "snapshots"
@@ -40,6 +39,8 @@ STEPS_DATA_DIR = STEP_DIR / "data"
 STEPS_MEADOW_DIR = STEPS_DATA_DIR / "meadow"
 STEPS_GARDEN_DIR = STEPS_DATA_DIR / "garden"
 STEPS_GRAPHER_DIR = STEPS_DATA_DIR / "grapher"
+# One-off rebuilds of steps whose checksum doesn't see a change
+REBUILDS_FILE = STEP_DIR / "rebuilds.yml"
 
 # Apps
 APPS_DIR = BASE_DIR / "apps"
@@ -97,8 +98,3 @@ BROWSER_HISTORY_DIR = CACHE_DIR / "browser_history"
 def get_mode_history_file(mode_name: str) -> "Path":
     """Get the history cache file for a specific browser mode."""
     return BROWSER_HISTORY_DIR / f"{mode_name}.json"
-
-
-# TODO: Remove this once we fully deprecate owid-content
-# Default path to the explorers folder.
-EXPLORERS_DIR = Path(os.environ.get("EXPLORERS_DIR", BASE_DIR.parent / "owid-content/explorers"))

@@ -1,9 +1,10 @@
 from types import SimpleNamespace
+from unittest.mock import MagicMock, patch
 
 import pandas as pd
 import pytest
 import requests
-from owid.catalog import Origin, VariableMeta, VariablePresentationMeta
+from owid.catalog import Dataset, DatasetMeta, Origin, VariableMeta, VariablePresentationMeta
 
 import etl.grapher.to_db as db
 
@@ -110,6 +111,34 @@ def test_get_timespan_subyearly_is_empty():
         assert db._get_timespan(df, VariableMeta(display={"timeInterval": interval})) == ""
 
 
+class _ReachedTheDatabase(Exception):
+    pass
+
+
+def _session_that_stops(*args, **kwargs):
+    raise _ReachedTheDatabase
+
+
+def _dataset_with_owners(tmp_path, owners: list[str]) -> Dataset:
+    meta = DatasetMeta(short_name="ds", version="2024-01-01", title="Dataset", owners=owners)
+    return Dataset.create_empty(tmp_path / "ds", meta)
+
+
+def test_upsert_dataset_refuses_a_dataset_without_owners(tmp_path, monkeypatch):
+    monkeypatch.setattr(db, "Session", _session_that_stops)
+
+    with pytest.raises(ValueError, match=r"grapher/ns/2024-01-01/ds has no owners\. Add `owners:` under `dataset:`"):
+        db.upsert_dataset(None, _dataset_with_owners(tmp_path, owners=[]), "ns")  # ty: ignore[invalid-argument-type]
+
+
+def test_upsert_dataset_accepts_a_dataset_with_owners(tmp_path, monkeypatch):
+    monkeypatch.setattr(db, "Session", _session_that_stops)
+
+    # The owners check passes, so the upsert goes on to open a database session.
+    with pytest.raises(_ReachedTheDatabase):
+        db.upsert_dataset(None, _dataset_with_owners(tmp_path, owners=["Ana"]), "ns")  # ty: ignore[invalid-argument-type]
+
+
 class _FakeAdminAPI:
     """Records the calls a cleanup makes and replays canned Admin API responses.
 
@@ -213,3 +242,37 @@ def test_delete_ghost_variables_does_not_swallow_other_admin_api_errors():
 
     with pytest.raises(requests.exceptions.HTTPError):
         db.delete_ghost_variables(admin_api, ghost_variable_ids=[7])  # ty: ignore[invalid-argument-type]
+
+
+def _push_dataset(user_id_to_credit: int | None) -> db.gm.Dataset:
+    """The dataset row `upsert_dataset` writes when `user_id_to_credit` picks `user_id_to_credit`."""
+    dataset = SimpleNamespace(
+        metadata=DatasetMeta(short_name="energy", version="2026-01-01", title="Energy", owners=["Ana"]),
+        table_names=["energy"],
+    )
+    written = []
+
+    def upsert(ds, session):
+        ds.id = 1
+        written.append(ds)
+        return ds
+
+    with (
+        patch.object(db, "user_id_to_credit", return_value=user_id_to_credit),
+        patch.object(db, "Session"),
+        patch.object(db.gm.Namespace, "upsert", return_value=MagicMock(isArchived=False)),
+        patch.object(db.gm.Dataset, "upsert", autospec=True, side_effect=upsert),
+    ):
+        db.upsert_dataset(MagicMock(), dataset, "energy")  # ty: ignore[invalid-argument-type]
+    return written[0]
+
+
+def test_a_dataset_push_is_credited_to_the_person_behind_it():
+    ds = _push_dataset(user_id_to_credit=62)
+    assert (ds.createdByUserId, ds.dataEditedByUserId, ds.metadataEditedByUserId) == (62, 62, 62)
+
+
+def test_a_dataset_push_nobody_is_credited_for_stays_with_the_etls_own_user(monkeypatch):
+    monkeypatch.setattr(db.config, "GRAPHER_USER_ID", 74)
+    ds = _push_dataset(user_id_to_credit=None)
+    assert (ds.createdByUserId, ds.dataEditedByUserId, ds.metadataEditedByUserId) == (74, 74, 74)

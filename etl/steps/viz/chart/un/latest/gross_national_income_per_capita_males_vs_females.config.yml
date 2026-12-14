@@ -1,0 +1,35 @@
+chart_config_id: 0191b6c7-5617-7495-918e-81fdf1e2a9f8
+grapher_schema: "012"
+slug: gross-national-income-per-capita-males-vs-females
+topic_tags:
+  - "Human Development Index (HDI)"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      note: "This data is expressed in [international-$](#dod:int_dollar_abbreviation) at 2021 prices."
+      title: "Estimated gross national income (GNI) per capita, males vs. females"
+      xAxis:
+        max: 150000
+        min: 100
+        scaleType: "log"
+        canChangeScaleType: true
+      yAxis:
+        max: 150000
+        min: 100
+        scaleType: "log"
+        canChangeScaleType: true
+      minTime: "latest"
+      subtitle: "[Gross national income](#dod:gni) measures the total income earned by residents of a country, including income earned abroad. These figures are estimates that split total GNI by sex according to wage gaps and each sex's share of the labor force, divided by each sex's population. This data is adjusted for inflation and differences in living costs between countries."
+      originUrl: "/human-development-index"
+      chartTypes:
+        - "ScatterPlot"
+      comparisonLines:
+        - yEquals: "x"
+      matchingEntitiesOnly: true
+    indicators:
+      y:
+        - "undp_hdr/undp_hdr_sex#gni_pc__sex_male"
+      x: "undp_hdr/undp_hdr_sex#gni_pc__sex_female"
+      size: "population/population#population"
+      color: "regions/regions#owid_region"
