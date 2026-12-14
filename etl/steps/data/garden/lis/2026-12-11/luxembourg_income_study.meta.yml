@@ -570,10 +570,14 @@ definitions:
 # http://docs.owid.io/projects/etl/architecture/metadata/reference/
 dataset:
   update_period_days: 90
-
-
   owners:
     - Pablo Arriagada
+  changelog:
+    - date: 2026-12-11
+      changes:
+        - Adds Argentina (urban areas only); 2025 data for Peru and the United States; new years for Austria, Germany, and the Netherlands; and annual series for Finland, Poland, and Slovenia. Argentina has no international-$ or before-tax figures, and the US has no international-$ figures for 2025. LIS also revised earlier years for several countries, notably Germany (1984–2022).
+        - Slovenia’s data now comes from the EU Statistics on Income and Living Conditions (EU-SILC) instead of its household budget survey, which changed some earlier values by more than 10%.
+        - LIS substantially revised Peru’s 2019 and 2021 data, and its new 2020 data covers income only partly, so Peru’s values jump between 2018 and 2022.
 tables:
   poverty:
     variables:
