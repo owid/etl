@@ -192,6 +192,7 @@ FBS_EGGS = "00002949"
 # The domestic supply is production + imports - exports - stock variation, and includes waste and non-food uses.
 FBS_DOMESTIC_SUPPLY = "005301"
 FBS_PRODUCTION = "005511"
+FBS_EXPORTS = "005911"
 
 # SCL element codes, in tonnes.
 SCL_PRODUCTION = "005510"
@@ -301,6 +302,20 @@ def prepare_scl_supply(tb_scl: Table, tb_rates: Table) -> Table:
     return tb
 
 
+def prepare_scl_exports(tb_scl: Table) -> Table:
+    """Tonnes of meat of each animal exported by each country, according to SCL."""
+    scl_item_code_to_animal = {
+        item_code: animal for animal, info in ANIMALS.items() for item_code in info["scl_item_codes"]
+    }
+    tb = tb_scl[
+        tb_scl["item_code"].isin(scl_item_code_to_animal) & (tb_scl["element_code"] == SCL_EXPORTS)
+    ].reset_index(drop=True)
+    tb["animal"] = tb["item_code"].map(scl_item_code_to_animal)
+    tb = tb.groupby(["country", "year", "animal"], observed=True, as_index=False).agg({"value": "sum"})
+
+    return tb.rename(columns={"value": "exports"}, errors="raise")
+
+
 def prepare_meat_supply(tb_fbsc: Table, tb_scl_supply: Table, tb_rates: Table) -> Table:
     """Tonnes of meat of each animal supplied to each country, from SCL's first year."""
     # Supply and production of each FBS item.
@@ -367,8 +382,8 @@ def prepare_chickens_killed_for_eggs(tb_fbsc: Table, tb_eggs: Table, first_year:
     the world's, if it has no count of chickens killed), and eggs it imports beyond its production are converted at the
     number of chickens killed per tonne of the eggs that countries export.
     """
-    # Eggs supplied and produced, from FBS.
-    elements = {FBS_DOMESTIC_SUPPLY: "supply", FBS_PRODUCTION: "production"}
+    # Eggs supplied, produced, and exported, from FBS.
+    elements = {FBS_DOMESTIC_SUPPLY: "supply", FBS_PRODUCTION: "production", FBS_EXPORTS: "exports"}
     tb = tb_fbsc[
         (tb_fbsc["item_code"] == FBS_EGGS) & tb_fbsc["element_code"].isin(elements) & (tb_fbsc["year"] >= first_year)
     ].reset_index(drop=True)
@@ -401,13 +416,11 @@ def prepare_chickens_killed_for_eggs(tb_fbsc: Table, tb_eggs: Table, first_year:
     tb["chickens_per_tonne"] = tb["chickens_per_tonne"].fillna(tb["world_chickens_per_tonne"])
     tb["production"] = tb["production"].fillna(0)
     tb["net_imports"] = (tb["supply"] - tb["production"]).clip(lower=0)
-    tb["net_exports"] = (tb["production"] - tb["supply"]).clip(lower=0)
 
-    # Chickens killed per tonne of the eggs that countries export, weighted by how many more eggs each produces than
-    # it uses.
-    tb["chickens_exported"] = tb["net_exports"] * tb["chickens_per_tonne"]
-    exports = tb.groupby("year", as_index=False).agg({"chickens_exported": "sum", "net_exports": "sum"})
-    exports["exported_chickens_per_tonne"] = exports["chickens_exported"] / exports["net_exports"]
+    # Chickens killed per tonne of the eggs that countries export, weighted by how many eggs each exports.
+    tb["chickens_exported"] = tb["exports"] * tb["chickens_per_tonne"]
+    exports = tb.groupby("year", as_index=False).agg({"chickens_exported": "sum", "exports": "sum"})
+    exports["exported_chickens_per_tonne"] = exports["chickens_exported"] / exports["exports"]
     tb = pr.merge(tb, exports[["year", "exported_chickens_per_tonne"]], on="year", how="left")
     killed_for_own_production = (tb["supply"] - tb["net_imports"]) * tb["chickens_per_tonne"]
     killed_for_imports = tb["net_imports"] * tb["exported_chickens_per_tonne"]
@@ -510,7 +523,7 @@ def sanity_check_outputs(tb: Table, tb_rates: Table) -> None:
     # match (e.g. buffalo meat in 2013: 3.5 million tonnes of net exports, 0.5 million tonnes of net imports).
     known_outliers = {
         "buffaloes": [2010, 2011, 2012, 2013, 2014],
-        "pigeons": [2010, 2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018, 2022],
+        "pigeons": [2010, 2011, 2012, 2013, 2014, 2015, 2016, 2017],
     }
     outliers = outliers[
         [year not in known_outliers.get(animal, []) for animal, year in zip(outliers["animal"], outliers["year"])]
@@ -557,18 +570,18 @@ def run() -> None:
         how="left",
     )
     tb = pr.merge(tb, world_rates, on=["year", "animal"], how="left")
+    tb = pr.merge(tb, prepare_scl_exports(tb_scl=tb_scl), on=["country", "year", "animal"], how="left")
     lacks_slaughter_counts = tb["animals_per_tonne"].isna()
     tb["animals_per_tonne"] = tb["animals_per_tonne"].fillna(tb["world_animals_per_tonne"])
     tb["production"] = tb["production"].fillna(0)
     tb["net_imports"] = (tb["supply"] - tb["production"]).clip(lower=0)
-    tb["net_exports"] = (tb["production"] - tb["supply"]).clip(lower=0)
 
-    # Animals per tonne of the meat that countries export, weighted by how much more meat each produces than it uses.
-    tb["animals_exported"] = tb["net_exports"] * tb["animals_per_tonne"]
+    # Animals per tonne of the meat that countries export, weighted by how much meat each exports.
+    tb["animals_exported"] = tb["exports"] * tb["animals_per_tonne"]
     tb_exports = tb.groupby(["year", "animal"], observed=True, as_index=False).agg(
-        {"animals_exported": "sum", "net_exports": "sum"}
+        {"animals_exported": "sum", "exports": "sum"}
     )
-    tb_exports["exported_animals_per_tonne"] = tb_exports["animals_exported"] / tb_exports["net_exports"]
+    tb_exports["exported_animals_per_tonne"] = tb_exports["animals_exported"] / tb_exports["exports"]
     tb = pr.merge(tb, tb_exports[["year", "animal", "exported_animals_per_tonne"]], on=["year", "animal"], how="left")
     tb["exported_animals_per_tonne"] = tb["exported_animals_per_tonne"].fillna(tb["world_animals_per_tonne"])
     killed_for_own_production = (tb["supply"] - tb["net_imports"]) * tb["animals_per_tonne"]
