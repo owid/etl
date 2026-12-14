@@ -1,0 +1,141 @@
+"""Run the mechanical part of one /update-dataset stage, and say what's left for judgment.
+
+    .venv/bin/python .claude/skills/update-dataset/scripts/update_step.py status <short_name>
+    .venv/bin/python .claude/skills/update-dataset/scripts/update_step.py start <namespace>/<old_version>/<short_name>
+    .venv/bin/python .claude/skills/update-dataset/scripts/update_step.py <stage> <short_name> [options]
+
+Each stage reads what earlier stages settled from `workbench/<short_name>/run.json`, writes its full result to the
+workbench, and prints a short summary: what it found, what it left for judgment and which reference file covers that.
+Nothing a stage prints needs copying into a later command.
+
+A stage that would write to a shared place (the DAG, the staging or wizard database, a commit, a push, the PR) only
+shows what it would do, unless given `--apply`. Local rebuilds (`etlr --force --only`), `checks sanity`'s flag flip
+(reverted after the run) and `schedule`'s `git pull` of the owid-issues checkout run without it. No stage writes
+reader-facing text: FAUST, descriptions and announcements stay with Claude and the user.
+
+`<stage> --help` lists a stage's options. The stages, in the order an update reaches them, are listed by
+`update_step.py --help`.
+"""
+
+from __future__ import annotations
+
+import argparse
+import sys
+from pathlib import Path
+
+# The stage modules sit next to this file; put them on the path however the script is started.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import progress  # noqa: E402
+from run_state import RunError, read_run, workbench  # noqa: E402
+
+# Each stage: the module that runs it, and one line for `--help`. Modules are imported only when their stage runs, so
+# `status` stays fast and doesn't need a database.
+STAGES = {
+    "status": (None, "where the run is: the first open checklist item and the file to read for it"),
+    "start": ("stage_start", "resolve the dataset, versions and companions; workbench, checklist, pipeline overview"),
+    "bump": ("stage_bump", "run `etl update` (dry run unless --apply), then check the DAG and the copied files"),
+    "compare": ("stage_compare", "old against new: the snapshot file, or a channel's built tables, into changes.md"),
+    "checks": ("stage_checks", "sanity-check logs and the country harmonization audit"),
+    "preflight": ("stage_preflight", "metadata coverage, .dvc freshness, links and anchors, carried-over numbers"),
+    "schedule": ("stage_schedule", "the scheduled-issue workflow in owid-issues"),
+    "staging": ("stage_staging", "upsert check, indicator mapping and upgrade, and the sweeps after it"),
+    "downstream": ("stage_downstream", "consumers still on the old version"),
+    "archive": ("stage_archive", "removing the old version from the DAG: what remains, and the checks after"),
+    "handoff": ("stage_handoff", "the QA hand-off: links, most-viewed pages, open items"),
+    "pr": ("stage_pr", "commit and push with the branch check; the PR body's mechanical parts"),
+}
+
+# What the stages write, so `status` can show what a resumed run already has.
+STAGE_OUTPUTS = {
+    "pipeline_overview.md", "notes_to_check.md", "changes.md", "sanity_checks.md", "harmonization_audit.md",
+    "preflight.md", "indicator_mapping.json", "staging_upsert.md", "staging_map.md", "staging_upgrade.md",
+    "staging_verify.md", "references.json", "downstream.md", "handoff.md", "pr_body.md",
+}  # fmt: skip
+
+# The reference file for each checklist item, so `status` can say what to read next. The spine's stage table is the
+# map for humans; this is the same map for the script, and a test keeps the two in step.
+ITEM_FILES = {
+    **dict.fromkeys(["0-inputs", "0-workbench", "0b", "1", "1a-bis", "1c", "1d", "2"], "etl-update.md"),
+    **dict.fromkeys(["3", "3-docs"], "snapshot.md"),
+    **dict.fromkeys(["4", "5", "5-new", "6", "6a"], "data-steps.md"),
+    "5b": "sanity-checks.md",
+    **dict.fromkeys(["5c", "5d"], "harmonization.md"),
+    **dict.fromkeys(["6b", "6b-docs", "6b-changelog", "6c"], "metadata.md"),
+    **dict.fromkeys(["6c-bis", "7-anomalist"], "fact-check.md"),
+    "producer-log": "producer-issues.md",
+    "producer-message": "producer-issues.md",
+    "6d": "scheduled-issue.md",
+    **dict.fromkeys(["commit", "10"], "pr-and-review.md"),
+    **dict.fromkeys(["7-pull", "7"], "indicator-upgrade.md"),
+    **dict.fromkeys(["7-years", "7-entities", "7-prose", "7-images"], "staging-audits.md"),
+    **dict.fromkeys(["downstream", "silent-breakage"], "downstream.md"),
+    "archive": "archive-and-reorder.md",
+    **dict.fromkeys(["qa", "release-check"], "qa-handoff.md"),
+    **dict.fromkeys(["8", "9", "9b", "9-post", "8-close"], "announcements.md"),
+}
+
+
+def status(short_name: str) -> int:
+    """Print the run's settled facts, the first open checklist item and the reference file for it."""
+    try:
+        run = read_run(short_name)
+    except RunError as e:
+        print(f"No run file yet ({e}).")
+        run = {}
+    if run:
+        shown = ["namespace", "old_version", "new_version", "branch", "pr", "tracking_issue"]
+        print("Run: " + ", ".join(f"{key}={run[key]}" for key in shown if run.get(key) is not None))
+
+    path = workbench(short_name) / "progress.md"
+    if not path.exists():
+        print(f"No {path}: start with `update_step.py start <dataset>`.")
+        return 1
+    items, _ = progress.checklist()
+    keys = progress.item_keys(items)
+    open_items, done = [], 0
+    for line in path.read_text().splitlines():
+        if m := progress.ITEM.match(line):
+            text = m.group("text").split(progress.EVIDENCE_MARKER)[0].rstrip()
+            if m.group("mark") != " ":
+                done += 1
+            else:
+                open_items.append((keys.get(progress.item_id(text) or text), text))
+    print(f"Checklist: {done} closed, {len(open_items)} open.")
+    outputs = sorted(p.name for p in workbench(short_name).iterdir() if p.name in STAGE_OUTPUTS)
+    if outputs:
+        print(f"Stage outputs on disk (read them before redoing a stage; tick what they settle): {', '.join(outputs)}")
+    if not open_items:
+        print("Nothing open. Before merging, run `progress.py check <short_name>`.")
+        return 0
+    key, text = open_items[0]
+    print(f"Next: {text[:200]}")
+    if key in ITEM_FILES:
+        print(f"Read: .claude/skills/update-dataset/reference/{ITEM_FILES[key]}")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    stages = "\n".join(f"  {name:<11} {line}" for name, (_, line) in STAGES.items())
+    parser = argparse.ArgumentParser(
+        description=__doc__, epilog=f"stages:\n{stages}", formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument("stage", choices=STAGES)
+    parser.add_argument("rest", nargs=argparse.REMAINDER, help="the stage's own arguments (`<stage> --help`)")
+    args = parser.parse_args(argv)
+
+    if args.stage == "status":
+        if len(args.rest) != 1:
+            parser.error("status takes the dataset's short name")
+        return status(args.rest[0])
+
+    module = __import__(STAGES[args.stage][0])
+    try:
+        return module.main(args.rest) or 0
+    except RunError as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -166,3 +166,39 @@ def test_item_added_during_the_update_is_always_due(workbench, capsys):
     with pytest.raises(SystemExit):
         progress.check("dataset", "handoff")
     assert "Compare three countries" in capsys.readouterr().out
+
+
+def test_tick_closes_an_item_by_id_and_replaces_old_evidence(workbench):
+    progress.init("demo")
+    path = workbench / "demo" / "progress.md"
+    progress.tick("demo", "5c", "first try")
+    progress.tick("demo", "5c", "  workbench/demo/harmonization_audit.md \n")
+    lines = path.read_text().splitlines()
+    assert "- [x] [5c] Audit the countries | evidence: workbench/demo/harmonization_audit.md" in lines
+    assert "- [ ] [1] Run the update" in lines
+
+
+def test_tick_matches_a_legacy_item_by_id_and_an_added_item_by_its_start(workbench):
+    path = workbench / "demo" / "progress.md"
+    path.parent.mkdir(parents=True)
+    path.write_text("- [ ] Audit the countries\n\n## Added during this update\n\n- [ ] Re-check Chile's 2019 value\n")
+    progress.tick("demo", "5c", "done")
+    progress.tick("demo", "Re-check Chile", "Chile matches the producer's table")
+    text = path.read_text()
+    assert "- [x] Audit the countries | evidence: done" in text
+    assert "- [x] Re-check Chile's 2019 value | evidence: Chile matches the producer's table" in text
+
+
+@pytest.mark.parametrize("name, evidence, message", [("7", "x", "No item '7'"), ("5c", "  ", "Give the evidence")])
+def test_tick_refuses_an_unknown_item_or_empty_evidence(workbench, name, evidence, message):
+    progress.init("demo")
+    with pytest.raises(SystemExit, match=message):
+        progress.tick("demo", name, evidence)
+
+
+def test_tick_refuses_a_name_that_matches_several_added_items(workbench):
+    progress.init("demo")
+    path = workbench / "demo" / "progress.md"
+    path.write_text(path.read_text() + "- [ ] Check the 2019 values\n- [ ] Check the 2020 values\n")
+    with pytest.raises(SystemExit, match="matches 2 items"):
+        progress.tick("demo", "Check the", "x")

@@ -111,3 +111,32 @@ def test_every_pointer_into_update_dataset_resolves():
     ]
     assert len(found) > 50, "the sibling skills point into update-dataset far more often than this"
     assert verify_docs.check_pointers(skills / "update-dataset") == []
+
+
+def test_a_ledger_line_is_accounted_after_normalizing(tmp_path):
+    ledger = tmp_path / "ledger.md"
+    ledger.write_text("## x -> f\n\nremoved:\n\n>    ```bash\n> .venv/bin/etlr data://garden/ns/v/x  --force\n")
+    accounted = verify_docs.accounted_lines(ledger)
+    assert verify_docs.normalize(".venv/bin/etlr data://garden/ns/v/x --force") in accounted
+    assert verify_docs.accounted_lines(None) == set()
+
+
+def test_a_passage_moved_into_a_script_is_lost_without_the_ledger_and_accounted_with_it(tmp_path):
+    import subprocess
+
+    skill = tmp_path / ".claude/skills/fake"
+    skill.mkdir(parents=True)
+    doc = skill / "SKILL.md"
+    removed = "Run the long shell loop over every URL and print its status code."
+    doc.write_text(f"# Fake\n\nKeep this rule because it matters for readers.\n\n{removed}\n")
+    git = ["git", "-c", "user.name=t", "-c", "user.email=t@t", "-C", str(tmp_path)]
+    subprocess.run([*git, "init", "-q"], check=True)
+    subprocess.run([*git, "add", "."], check=True)
+    subprocess.run([*git, "commit", "-qm", "old"], check=True)
+    doc.write_text("# Fake\n\nKeep this rule because it matters for readers.\n\nRun `stage links`.\n")
+
+    lost = verify_docs.check_against("HEAD", skill, tmp_path)
+    assert any(f.startswith("LOST") for f in lost)
+    ledger = tmp_path / "ledger.md"
+    ledger.write_text(f"## SKILL.md -> stage links\n\ntest: x\n\nremoved:\n\n> {removed}\n")
+    assert not any(f.startswith("LOST") for f in verify_docs.check_against("HEAD", skill, tmp_path, ledger))

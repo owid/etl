@@ -4,6 +4,7 @@
     .venv/bin/python .claude/skills/update-dataset/scripts/progress.py check <short_name> --before handoff
     .venv/bin/python .claude/skills/update-dataset/scripts/progress.py check <short_name> --before merge
     .venv/bin/python .claude/skills/update-dataset/scripts/progress.py check <short_name>
+    .venv/bin/python .claude/skills/update-dataset/scripts/progress.py tick <short_name> <id> --evidence "<artifact, link or reason>"
 
 `init` copies every item of the skill's checklist (`checklist.md`, next to SKILL.md) into progress.md (it refuses to
 overwrite an existing file, so a resumed update keeps its state). Close an item by ticking it and writing what shows it
@@ -16,6 +17,10 @@ was done after " | evidence: ", for example:
 Each item starts with its id in brackets. The id names the item, so an item can be reworded in the skill without
 breaking an update that is resumed on an older progress.md; a progress.md written before items had ids is matched by
 its items' text.
+
+`tick` does that edit for one item, named by its id (or, for an item added during the update, by the start of its
+text): it ticks the box and writes the evidence, replacing any evidence already there. It refuses an empty evidence
+and an id that matches no item or several.
 
 Checks you tell the user you'll run go in the "Added during this update" section, as new `- [ ]` items.
 
@@ -169,14 +174,49 @@ def tracking_issue_problem(short_name: str) -> str | None:
     return None
 
 
+def tick(short_name: str, name: str, evidence: str) -> None:
+    path = WORKBENCH / short_name / "progress.md"
+    if not path.exists():
+        sys.exit(f"{path} doesn't exist. Run `progress.py init {short_name}` first.")
+    evidence = " ".join(evidence.split())
+    if not evidence:
+        sys.exit("Give the evidence: the artifact, link or reason that shows the item is done.")
+    items, _ = checklist()
+    keys = item_keys(items)
+    lines = path.read_text().splitlines()
+    hits = []
+    for number, line in enumerate(lines):
+        if m := ITEM.match(line):
+            text = m.group("text").split(EVIDENCE_MARKER)[0].rstrip()
+            # A skill item matches by its id, whichever way progress.md names it; an added item by its text's start.
+            key = keys.get(item_id(text) or text)
+            if key == name or (key is None and text.startswith(name)):
+                hits.append((number, text))
+    if not hits:
+        sys.exit(f"No item '{name}' in {path}. Ids are the bracketed names in checklist.md, e.g. 5c or 7-years.")
+    if len(hits) > 1:
+        found = "\n".join(f"  - {text[:120]}" for _, text in hits)
+        sys.exit(f"'{name}' matches {len(hits)} items in {path}; name one exactly:\n{found}")
+    number, text = hits[0]
+    lines[number] = f"- [x] {text}{EVIDENCE_MARKER} {evidence}"
+    path.write_text("\n".join(lines) + "\n")
+    print(f"Ticked: {text[:120]}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=["init", "check"])
+    parser.add_argument("command", choices=["init", "check", "tick"])
     parser.add_argument("short_name")
-    parser.add_argument("--before", help="Only check the skill items above this checkpoint (handoff, merge).")
+    parser.add_argument("item", nargs="?", help="tick: the item's id (an added item: the start of its text).")
+    parser.add_argument("--before", help="check: only the skill items above this checkpoint (handoff, merge).")
+    parser.add_argument("--evidence", help="tick: the artifact, link or reason that shows the item is done.")
     args = parser.parse_args()
     if args.command == "init":
         init(args.short_name)
+    elif args.command == "tick":
+        if args.item is None or args.evidence is None:
+            parser.error("tick needs the item's id and --evidence")
+        tick(args.short_name, args.item, args.evidence)
     else:
         check(args.short_name, args.before)
 

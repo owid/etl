@@ -1,0 +1,214 @@
+"""Stage `start` (steps 0 and 0b, checklist items [0-inputs], [0-workbench], [0b]): settle what the update is.
+
+    update_step.py start <namespace>/<old_version>/<short_name> [--branch <branch>]
+    update_step.py start <short_name>            # a bare short name, as owid-issues bodies give it
+
+It resolves a bare short name through the active DAG (never `dag/archive`), sets the new version to today's UTC date,
+lists the chain's snapshots and the companion datasets that must bump with it (same-version siblings, and garden
+dependencies sharing the old version's date), composes the `etl update` command, starts the workbench and its
+checklist (a workbench with a progress.md is a resumed update and is kept as it is), writes the pipeline overview and
+shows the scheduled-issue workflow and open tracking issues. It writes `run.json`.
+
+Left to judgment: briefing the user from `pipeline_overview.md` and the step code (0b), the provisional structure
+verdict, which companions really bump together, and approving the `etl update` dry run at the `bump` stage.
+"""
+
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import json
+import shutil
+import subprocess
+import sys
+
+import progress
+from owid_issues import body_problems, find_workflows, issues_dir
+from pipeline_overview import CHAIN_SCHEMES, SNAPSHOT_SCHEMES, find_upstream_members, step_key
+from run_state import ROOT, RUN, workbench, write_run
+
+# A dataset with more direct consumers than this outside its own chain is foundational (income groups, regions,
+# population): plain `--include-usages` would try to bump every consumer, so the command gets `--direct-only`.
+FOUNDATIONAL_CONSUMERS = 10
+
+
+def main(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(prog="update_step.py start", description=__doc__)
+    parser.add_argument("dataset", help="<namespace>/<old_version>/<short_name>, or a bare <short_name>")
+    parser.add_argument("--branch", help="the working branch (default: the current branch)")
+    args = parser.parse_args(argv)
+
+    from etl.dag_helpers import load_dag
+    from etl.steps import reverse_graph
+
+    dag = load_dag()
+    namespace, old_version, short_name = resolve(args.dataset, dag)
+    new_version = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d")
+    if new_version == old_version:
+        sys.exit(f"{namespace}/{old_version}/{short_name} is already today's version: is the update already done?")
+
+    chain, siblings = chain_of(dag, namespace, old_version, short_name)
+    snapshots = [s for s in chain + siblings if s.partition("://")[0] in SNAPSHOT_SCHEMES]
+    companions = companion_steps(dag, chain, namespace, old_version, short_name)
+    consumers = consumers_outside(reverse_graph(dag), chain + siblings)
+    command = update_command(snapshots, chain, siblings, consumers, new_version)
+
+    # Workbench and checklist: a progress.md means the update is being resumed, so nothing is deleted.
+    folder = workbench(short_name)
+    resumed = (folder / "progress.md").exists()
+    if not resumed:
+        if folder.exists():
+            shutil.rmtree(folder)
+        folder.mkdir(parents=True)
+        progress.init(short_name)
+
+    overview = folder / "pipeline_overview.md"
+    result = subprocess.run(
+        [sys.executable, str(ROOT / ".claude/skills/update-dataset/scripts/pipeline_overview.py"),
+         f"{namespace}/{old_version}/{short_name}"],
+        capture_output=True, text=True, cwd=ROOT,
+    )  # fmt: skip
+    overview.write_text(result.stdout + (f"\n\nstderr:\n{result.stderr}" if result.returncode else ""))
+
+    branch = args.branch or git("rev-parse", "--abbrev-ref", "HEAD")
+    run = {
+        "namespace": namespace,
+        "short_name": short_name,
+        "old_version": old_version,
+        "new_version": new_version,
+        "branch": branch,
+        "snapshots": snapshots,
+        "companions": companions,
+        "consumers_outside_chain": len(consumers),
+        "etl_update_command": command,
+    }
+    if resumed and (folder / RUN).exists():
+        # Keep what later stages settled (PR, dataset ids), and the version the update started with.
+        run = {**run, **json.loads((folder / RUN).read_text())}
+        if args.branch:
+            run["branch"] = args.branch
+    write_run(short_name, run)
+
+    print(
+        f"{'Resumed' if resumed else 'Started'}: {namespace}/{run['old_version']}/{short_name} -> {run['new_version']}"
+    )
+    print(f"Branch: {run['branch']}")
+    print(f"Workbench: {folder} (run.json, progress.md, {overview.name})")
+    print(f"Snapshots: {', '.join(snapshots) or 'none in the chain'}")
+    if companions:
+        print("Companions on the old version's date (check whether they bump together):")
+        for step in companions:
+            print(f"  - {step}")
+    print(f"Consumers outside the chain: {len(consumers)}")
+    print(f"etl update command (the bump stage runs it): {command}")
+    print_schedule(namespace, short_name)
+    print_tracking_issues(short_name)
+    print(
+        "\nLeft to judgment (reference/etl-update.md, 0b): brief the user from pipeline_overview.md and the step code;"
+    )
+    print("link the producer's documentation; give the provisional structure verdict.")
+    return 0
+
+
+def resolve(dataset: str, dag: dict[str, set[str]]) -> tuple[str, str, str]:
+    """`<namespace>/<version>/<short_name>`, checked against the active DAG; a bare short name resolves to its latest
+    active version, and fails when it exists in several namespaces."""
+    parts = dataset.strip("/").split("/")
+    keys = {step_key(s) for s in dag if s.partition("://")[0] in CHAIN_SCHEMES} - {None}
+    if len(parts) == 3:
+        if tuple(parts) not in keys:
+            sys.exit(f"No active DAG step matches {dataset}.")
+        return parts[0], parts[1], parts[2]
+    if len(parts) != 1:
+        sys.exit(f"Give <namespace>/<old_version>/<short_name> or a bare short name, not {dataset}.")
+    matches = sorted(key for key in keys if key[2] == parts[0])
+    namespaces = sorted({ns for ns, _, _ in matches})
+    if not matches:
+        sys.exit(f"No active DAG step has the short name {dataset}.")
+    if len(namespaces) > 1:
+        found = ", ".join(f"{ns}/{max(v for n, v, _ in matches if n == ns)}/{parts[0]}" for ns in namespaces)
+        sys.exit(f"{dataset} is in several namespaces ({found}): ask the user which one, then pass it in full.")
+    return max(matches, key=lambda key: key[1])
+
+
+def chain_of(dag: dict, namespace: str, version: str, short_name: str) -> tuple[list[str], list[str]]:
+    """The dataset's chain (same short name, any version) and the same-version siblings it depends on."""
+    seeds = [
+        s for s in dag if s.partition("://")[0] in CHAIN_SCHEMES and step_key(s) == (namespace, version, short_name)
+    ]
+    members = find_upstream_members(dag, seeds, namespace, version, short_name)
+    chain = sorted(s for s in members if step_key(s)[2] == short_name)
+    return chain, sorted(members - set(chain))
+
+
+def companion_steps(dag: dict, chain: list[str], namespace: str, version: str, short_name: str) -> list[str]:
+    """Garden dependencies outside the chain that share the old version's date: usually a dataset that bumps with
+    this one (a deflator, a companion series)."""
+    found = set()
+    for step in chain:
+        if "://garden/" not in step:
+            continue
+        for dep in dag.get(step, set()):
+            key = step_key(dep)
+            if key and key[1] == version and key[2] != short_name and dep.partition("://")[0] in CHAIN_SCHEMES:
+                found.add(dep)
+    return sorted(found)
+
+
+def consumers_outside(usages: dict[str, set[str]], members: list[str]) -> list[str]:
+    inside = set(members)
+    return sorted({user for step in members for user in usages.get(step, set())} - inside)
+
+
+def update_command(snapshots: list[str], chain: list[str], siblings: list[str], consumers: list[str], new: str) -> str:
+    """The single `etl update` run for the whole chain: from the snapshots (the source data changes), with the
+    usages; for a foundational dataset, `--direct-only` plus the same-version siblings as seeds, since `--direct-only`
+    drops steps with another short name."""
+    seeds = list(snapshots) or [s for s in chain if "://garden/" in s]
+    flags = ["--include-usages"]
+    if len(consumers) > FOUNDATIONAL_CONSUMERS:
+        seeds += [s for s in siblings if s not in seeds and s.partition("://")[0] not in SNAPSHOT_SCHEMES]
+        flags.append("--direct-only")
+    return " ".join([".venv/bin/etl update", *seeds, *flags, f"--step-version-new {new}"])
+
+
+def print_schedule(namespace: str, short_name: str) -> None:
+    checkout = issues_dir()
+    if checkout is None or not checkout.exists():
+        print("\nScheduled issue: OWID_ISSUES_DIR isn't set in .env (or doesn't exist): ask the user where owid-issues")
+        print("is cloned before step 6d (reference/scheduled-issue.md).")
+        return
+    workflows = find_workflows(checkout, namespace, short_name)
+    if not workflows:
+        print(f"\nScheduled issue: no workflow in {checkout} names {short_name} (6d proposes one).")
+        return
+    print("\nScheduled-issue workflows (read the body for companion datasets):")
+    for w in workflows:
+        problems = w.problems + body_problems(w.body, [short_name])
+        print(f"  - {w.path.name} ({w.matched_by}); cron {', '.join(w.cron) or '-'}")
+        if w.body:
+            print("    " + " ".join(w.body.split())[:300])
+        for problem in problems:
+            print(f"    6d: {problem}")
+
+
+def print_tracking_issues(short_name: str) -> None:
+    result = subprocess.run(
+        ["gh", "issue", "list", "-R", "owid/owid-issues", "--state", "open", "--search", f'"{short_name}" in:title,body',
+         "--json", "number,title,url", "--limit", "5"],
+        capture_output=True, text=True,
+    )  # fmt: skip
+    if result.returncode != 0:
+        print(f"\nTracking issue: `gh issue list` failed ({result.stderr.strip()[:200]}); look it up by hand.")
+        return
+    issues = json.loads(result.stdout or "[]")
+    if not issues:
+        print("\nTracking issue: no open owid-issues issue names it (record `source.tracking_issue: null`).")
+        return
+    print("\nOpen owid-issues issues naming it (the tracking issue is usually the scheduled one):")
+    for issue in issues:
+        print(f"  - owid/owid-issues#{issue['number']}: {issue['title']}")
+
+
+def git(*args: str) -> str:
+    return subprocess.run(["git", *args], capture_output=True, text=True, cwd=ROOT).stdout.strip()

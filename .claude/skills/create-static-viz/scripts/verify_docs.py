@@ -205,7 +205,15 @@ def pointers(line: str, skill: str) -> list[tuple[str, str]]:
     return found
 
 
-def check_against(ref: str, skill_dir: Path, repo_root: Path) -> list[str]:
+def accounted_lines(ledger: Path | None) -> set[str]:
+    """Old lines a ledger says went into a script: its `> ` lines, normalized. A ledger entry names the passage, the
+    function that now runs it and the test that asserts it, so a line it lists isn't lost."""
+    if ledger is None:
+        return set()
+    return {normalize(line[2:]) for line in ledger.read_text().split("\n") if line.startswith("> ")}
+
+
+def check_against(ref: str, skill_dir: Path, repo_root: Path, ledger: Path | None = None) -> list[str]:
     listing = subprocess.run(
         ["git", "ls-tree", "-r", "--name-only", ref, "--", str(skill_dir.relative_to(repo_root))],
         cwd=repo_root,
@@ -235,6 +243,8 @@ def check_against(ref: str, skill_dir: Path, repo_root: Path) -> list[str]:
     findings = []
     keys = list(haystack)
     total = 0
+    accounted = accounted_lines(ledger)
+    n_accounted = 0
     for path in old_md:
         old = subprocess.run(
             ["git", "show", f"{ref}:{path}"], cwd=repo_root, capture_output=True, text=True, check=True
@@ -248,6 +258,9 @@ def check_against(ref: str, skill_dir: Path, repo_root: Path) -> list[str]:
                 continue
             if any(n in corpus for _, corpus in corpora):
                 continue  # reflowed, not lost — the exact content survives across line boundaries
+            if n in accounted:
+                n_accounted += 1
+                continue  # replaced by a script, as the ledger records
             close = difflib.get_close_matches(n, keys, n=1, cutoff=0.60)
             if close:
                 # Present but reworded — show what changed so a human can accept or reject it.
@@ -284,6 +297,8 @@ def check_against(ref: str, skill_dir: Path, repo_root: Path) -> list[str]:
             else:
                 findings.append(f"LOST      {path}\n    {line.strip()[:200]}")
     print(f"compared {total} substantive lines from {len(old_md)} file(s) at {ref}")
+    if ledger is not None:
+        print(f"{n_accounted} line(s) accounted for by the ledger {ledger}")
     return findings
 
 
@@ -296,6 +311,12 @@ def main() -> int:
         default=DEFAULT_SKILL_DIR.name,
         help="which skill directory to check (default: this script's own). Accepts a sibling name "
         "like create-static-viz, or a path.",
+    )
+    ap.add_argument(
+        "--accounted",
+        metavar="LEDGER",
+        type=Path,
+        help="with --against: a ledger whose `> ` lines are old passages a script now runs; those aren't LOST",
     )
     args = ap.parse_args()
 
@@ -316,7 +337,7 @@ def main() -> int:
         findings += check_budgets(skill_dir)
         findings += check_pointers(skill_dir)
     if args.against:
-        findings += check_against(args.against, skill_dir, repo_root)
+        findings += check_against(args.against, skill_dir, repo_root, args.accounted)
 
     if findings:
         print(f"\n{len(findings)} finding(s):\n")

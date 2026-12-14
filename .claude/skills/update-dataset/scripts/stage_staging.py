@@ -1,0 +1,439 @@
+"""Stage `staging` (step 7, items [7] and the sweep the [7-*] audits share): the indicator upgrade on the branch's
+staging server.
+
+    update_step.py staging <short_name> upsert            # did the new variables land? dataset ids old and new
+    update_step.py staging <short_name> map [--apply]     # shortName mapping from every older version
+    update_step.py staging <short_name> upgrade --apply   # remap the charts with the stored mapping
+    update_step.py staging <short_name> verify            # what still points at old versions, and the shared sweep
+
+`upsert` counts the new variables in the staging DB and checks that their metadata is served (a local upsert can
+fail on R2 after the rows are written), and records both dataset ids in `run.json`.
+
+`map` pairs variables by `shortName` from every older version of the dataset (namespace-scoped, with `_` escaped in
+every `LIKE`, since short names recur across namespaces and `_` is a wildcard) to the new one. It reports the pairs
+whose `name` changed (why `etl indicator-upgrade auto` matches nothing after a title edit), the new shortNames with no
+old twin (cross-checked against the new indicators the garden comparison found) and the charted old variables with
+no new twin (renamed or retired: pair a rename by hand). The mapping covers every variable, not only charted ones,
+which also gives Anomalist's upgrade detectors full coverage. `--apply` replaces the wizard's stored mapping with it
+and previews the affected charts (`cli_upgrade_indicators(dry_run=True)`); `upgrade --apply` runs the remap.
+
+`verify` sweeps every version for charts still on old variables (drafts count), counts the charts on the new ones,
+lists MDims still reading an old version (their `viz://chart` steps must be re-run), narrative charts pinning an old
+variable in their own config (the upgrader can't reach those), narrative charts whose pinned FAUST looks like a
+stale copy of the parent's, and charts whose own config pins FAUST over the indicator metadata. It then runs the
+`find-chart-references` sweep once (`references.json`, `reference_gaps.json`) for the step-7 audits to share.
+
+Everything is written to `workbench/<short_name>/staging_<subcommand>.md`. Left to judgment: hand pairings of
+renames, retired indicators, the remap of stale narrative pins (map to the parent's current indicator), and every
+FAUST change, which needs the user's agreement (reference/indicator-upgrade.md).
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import subprocess
+import sys
+from collections import Counter
+from pathlib import Path
+
+import pandas as pd
+from run_state import ROOT, need, read_run, update_run, workbench
+
+FAUST_FIELDS = ("title", "subtitle", "note", "sourceDesc")
+
+
+def main(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(prog="update_step.py staging", description=__doc__)
+    parser.add_argument("short_name")
+    parser.add_argument("action", choices=["upsert", "map", "upgrade", "verify"])
+    parser.add_argument("--apply", action="store_true", help="map: store the mapping; upgrade: remap the charts")
+    args = parser.parse_args(argv)
+
+    run = read_run(args.short_name)
+    branch = need(run, "branch")[0]
+    # The upgrader and the wizard DB read the database from etl.config, which reads STAGING when first imported.
+    if os.environ.get("STAGING") not in (None, branch):
+        sys.exit(f"STAGING={os.environ['STAGING']} doesn't match the run's branch {branch}: unset it or fix run.json.")
+    os.environ["STAGING"] = branch
+    from etl.config import OWID_ENV
+
+    report = {"upsert": upsert, "map": map_variables, "upgrade": upgrade, "verify": verify}[args.action](
+        OWID_ENV, run, args.apply
+    )
+    path = workbench(args.short_name) / f"staging_{args.action}.md"
+    path.write_text(report + "\n")
+    print(report)
+    print(f"\nWritten to {path}.")
+    return 0
+
+
+def like(*parts: str) -> str:
+    """A MySQL LIKE pattern from literal parts joined by `/`, each with its wildcards escaped; `%` parts stay
+    wildcards."""
+    escaped = [p if p == "%" else p.replace("\\", "\\\\").replace("_", "\\_").replace("%", "\\%") for p in parts]
+    return "/".join(escaped)
+
+
+# upsert
+
+
+def upsert(env, run: dict, apply: bool) -> str:
+    namespace, old, new, short_name = need(run, "namespace", "old_version", "new_version", "short_name")
+    datasets = env.read_sql(
+        "SELECT id, version, catalogPath FROM datasets WHERE catalogPath LIKE %(p)s",
+        params={"p": like(namespace, "%", short_name)},
+    )
+    ids = {row.version: int(row.id) for row in datasets.itertuples()}
+    count = env.read_sql(
+        "SELECT COUNT(*) n, MIN(id) first FROM variables WHERE catalogPath LIKE %(p)s",
+        params={"p": like("grapher", namespace, new, short_name, "%")},
+    ).iloc[0]
+    lines = ["## Staging upsert", ""]
+    if not count.n:
+        lines += [
+            f"No variable of {namespace}/{new}/{short_name} is in the staging DB. Run the upsert, then this again:",
+            f"`STAGING={run['branch']} .venv/bin/etlr grapher://grapher/{namespace}/{new}/{short_name} --grapher`",
+        ]
+        return "\n".join(lines)
+    lines.append(f"- {int(count.n)} variables of {namespace}/{new}/{short_name} in the staging DB.")
+    lines.append(f"- Dataset ids: old ({old}) {ids.get(old, 'not found')}, new ({new}) {ids.get(new, 'not found')}.")
+    other = sorted(v for v in ids if v not in (old, new))
+    if other:
+        lines.append(f"- Other versions in the DB: {', '.join(other)} (`map` sweeps them too).")
+    update_run(run["short_name"], dataset_id_old=ids.get(old), dataset_id_new=ids.get(new))
+
+    from etl.http import session
+
+    url = f"{env.indicators_url}/{int(count.first)}.metadata.json"
+    try:
+        status = session.get(url, timeout=30).status_code
+    except Exception as e:
+        status = f"failed ({e})"
+    if status == 200:
+        lines.append(f"- Metadata is served ({url}).")
+    else:
+        lines.append(
+            f"- Metadata isn't served ({url}: {status}). A local upsert can fail on R2 after writing the rows: push, "
+            "wait for a green `etl-build` check on your latest push, and check again before the upgrade."
+        )
+    return "\n".join(lines)
+
+
+# map
+
+
+def map_variables(env, run: dict, apply: bool) -> str:
+    namespace, old, new, short_name = need(run, "namespace", "old_version", "new_version", "short_name")
+    variables = env.read_sql(
+        "SELECT v.id, v.shortName, v.name, d.id dataset_id, d.version, "
+        "(SELECT COUNT(DISTINCT cd.chartId) FROM chart_dimensions cd WHERE cd.variableId = v.id) charts "
+        "FROM variables v JOIN datasets d ON d.id = v.datasetId WHERE d.catalogPath LIKE %(p)s",
+        params={"p": like(namespace, "%", short_name)},
+    )
+    result = shortname_mapping(variables, new)
+    if not result["new_dataset_id"]:
+        return f"No {namespace}/{new}/{short_name} in the staging DB: run `update_step.py staging {short_name} upsert`."
+    folder = workbench(short_name)
+    (folder / "indicator_mapping.json").write_text(json.dumps(result, indent=1, default=str) + "\n")
+
+    new_indicators = garden_new_indicators(folder)
+    lines = ["## Indicator mapping", ""]
+    for dataset_id, pairs in result["mappings"].items():
+        version = result["versions"][dataset_id]
+        lines.append(f"- {version} (dataset {dataset_id}) -> {new}: {len(pairs)} variables paired by shortName.")
+    if result["name_changed"]:
+        lines.append(
+            f"- {len(result['name_changed'])} pairs changed `name` (why `etl indicator-upgrade auto` can match nothing): "
+            + ", ".join(f"`{s}`" for s in result["name_changed"][:10])
+        )
+    lines.append(
+        f"- New shortNames with no twin in {old} ({len(result['unpaired_new'])}): {short_list(result['unpaired_new'])}"
+    )
+    if new_indicators is not None:
+        unexplained = sorted(set(result["unpaired_new"]) - new_indicators)
+        if unexplained:
+            lines.append(
+                f"  - Not among the garden comparison's new indicators, so check for a missed rename: {short_list(unexplained)}"
+            )
+    if result["unpaired_charted"]:
+        lines.append("- Charted variables with no twin in the new version (renamed or retired; pair renames by hand):")
+        for row in result["unpaired_charted"][:20]:
+            lines.append(f"  - {row['version']} `{row['shortName']}` (id {row['id']}, {row['charts']} chart(s))")
+    if not apply:
+        lines.append("\nRun with --apply to store this mapping in the wizard DB and preview the affected charts.")
+        return "\n".join(lines)
+
+    from apps.indicator_upgrade.upgrade import cli_upgrade_indicators
+    from apps.wizard.utils.db import WizardDB
+
+    WizardDB.delete_variable_mapping()
+    for dataset_id, pairs in result["mappings"].items():
+        WizardDB.add_variable_mapping(
+            mapping={int(o): int(n) for o, n in pairs.items()},
+            dataset_id_old=int(dataset_id),
+            dataset_id_new=int(result["new_dataset_id"]),
+            comments=f"update-dataset: shortName pairs {result['versions'][dataset_id]} -> {new}",
+        )
+    lines.append(f"\nStored {sum(len(p) for p in result['mappings'].values())} pairs in the wizard DB. Preview:")
+    preview = cli_upgrade_indicators(dry_run=True)
+    lines.append(
+        f"- Dry run {'succeeded' if preview['success'] else 'failed'} (the affected charts are in the log above)."
+    )
+    lines.append(f"Next: `update_step.py staging {short_name} upgrade --apply` (GRAPHER_USER_ID must be yours).")
+    return "\n".join(lines)
+
+
+def shortname_mapping(variables: pd.DataFrame, new_version: str) -> dict:
+    """Pair every older version's variables to the new version's by shortName.
+
+    `variables` has one row per variable: id, shortName, name, dataset_id, version, charts (how many charts use it)."""
+    new = variables[variables["version"] == new_version]
+    by_short = dict(zip(new["shortName"], new["id"]))
+    names = dict(zip(new["shortName"], new["name"]))
+    result = {"new_dataset_id": int(new["dataset_id"].iloc[0]) if len(new) else None, "mappings": {}, "versions": {}}
+    paired_new, name_changed, unpaired_charted = set(), set(), []
+    older = variables[variables["version"] != new_version]
+    latest_old = older["version"].max() if len(older) else None
+    for dataset_id, group in older.groupby("dataset_id"):
+        pairs = {}
+        for row in group.itertuples():
+            if row.shortName in by_short:
+                pairs[int(row.id)] = int(by_short[row.shortName])
+                if row.version == latest_old:
+                    paired_new.add(row.shortName)
+                    if row.name != names[row.shortName]:
+                        name_changed.add(row.shortName)
+            elif row.charts:
+                unpaired_charted.append(
+                    {"id": int(row.id), "shortName": row.shortName, "version": row.version, "charts": int(row.charts)}
+                )
+        if pairs:
+            result["mappings"][str(int(dataset_id))] = pairs
+            result["versions"][str(int(dataset_id))] = group["version"].iloc[0]
+    result["name_changed"] = sorted(name_changed)
+    result["unpaired_new"] = sorted(set(by_short) - paired_new) if latest_old else sorted(by_short)
+    result["unpaired_charted"] = sorted(unpaired_charted, key=lambda r: -r["charts"])
+    return result
+
+
+def garden_new_indicators(folder: Path) -> set[str] | None:
+    """The new columns the garden comparison found, if it ran (a grapher shortName is the column name)."""
+    path = folder / "changes_garden.json"
+    if not path.exists():
+        return None
+    data = json.loads(path.read_text())
+    found = {c for t in data.get("tables", {}).values() for c in t.get("columns_added", [])}
+    return found
+
+
+def short_list(items: list, n: int = 15) -> str:
+    shown = ", ".join(f"`{i}`" for i in items[:n])
+    return (shown + (f", ... ({len(items) - n} more)" if len(items) > n else "")) or "none"
+
+
+# upgrade
+
+
+def upgrade(env, run: dict, apply: bool) -> str:
+    from etl import config
+
+    if not apply:
+        return "The upgrade writes to the staging DB: run it with --apply, after checking `map --apply`'s preview."
+    if not config.ENV_GRAPHER_USER_ID:
+        sys.exit(
+            "GRAPHER_USER_ID isn't set: add your own grapher user id to .env (`SELECT id, fullName FROM users` on "
+            "staging shows it; another .env may carry a colleague's), then run this again."
+        )
+    from apps.indicator_upgrade.upgrade import cli_upgrade_indicators
+
+    result = cli_upgrade_indicators(dry_run=False)
+    lines = ["## Indicator upgrade", ""]
+    lines.append(f"- {'Succeeded' if result['success'] else 'Finished with errors'}.")
+    for err in result["chart_errors"]:
+        lines.append(f"  - chart {err['chart_id']} ({err['chart_slug']}): {err['error']}")
+    for err in result["narrative_chart_errors"]:
+        lines.append(f"  - narrative chart {err['narrative_chart_id']} ({err['name']}): {err['error']}")
+    lines.append(f"Next: `update_step.py staging {run['short_name']} verify`.")
+    return "\n".join(lines)
+
+
+# verify
+
+
+def verify(env, run: dict, apply: bool) -> str:
+    # "Published" is the `charts.published` column: `publishedAt` is the first-publish date and stays set after a
+    # chart is unpublished.
+    namespace, old, new, short_name = need(run, "namespace", "old_version", "new_version", "short_name")
+    dataset_pattern = like(namespace, "%", short_name)
+    lines = ["## After the indicator upgrade", ""]
+
+    charts = env.read_sql(
+        "SELECT d.version, COUNT(DISTINCT c.id) charts, "
+        "COUNT(DISTINCT CASE WHEN c.published THEN c.id END) published "
+        "FROM charts c JOIN chart_dimensions cd ON cd.chartId = c.id JOIN variables v ON v.id = cd.variableId "
+        "JOIN datasets d ON d.id = v.datasetId WHERE d.catalogPath LIKE %(p)s GROUP BY d.version ORDER BY d.version",
+        params={"p": dataset_pattern},
+    )
+    on_new = charts[charts["version"] == new]
+    stranded = charts[charts["version"] != new]
+    lines.append(f"- Charts on the new version: {int(on_new['charts'].sum()) if len(on_new) else 0}.")
+    if len(stranded):
+        lines.append("- Charts still on older versions (drafts included; remap renames by hand, retire the rest):")
+        for row in stranded.itertuples():
+            lines.append(f"  - {row.version}: {row.charts} chart(s), {row.published} published")
+    elif not len(on_new):
+        lines.append("  - No chart uses the dataset at all: did the upgrade run?")
+
+    mdims = env.read_sql(
+        "SELECT DISTINCT mdp.slug, d.version FROM multi_dim_x_chart_configs mx JOIN variables v ON v.id = mx.variableId "
+        "JOIN datasets d ON d.id = v.datasetId JOIN multi_dim_data_pages mdp ON mdp.id = mx.multiDimId "
+        "WHERE d.catalogPath LIKE %(p)s AND d.version <> %(new)s",
+        params={"p": dataset_pattern, "new": new},
+    )
+    if len(mdims):
+        lines.append(
+            "- MDims still reading an older version (re-run their `viz://chart` steps with STAGING and --grapher):"
+        )
+        for row in mdims.itertuples():
+            lines.append(f"  - {row.slug} ({row.version})")
+
+    old_ids = set(
+        env.read_sql(
+            "SELECT v.id FROM variables v JOIN datasets d ON d.id = v.datasetId "
+            "WHERE d.catalogPath LIKE %(p)s AND d.version <> %(new)s",
+            params={"p": dataset_pattern, "new": new},
+        )["id"]
+    )
+    narratives = env.read_sql(
+        "SELECT nc.id, nc.name, nc.parentChartId, nc.parentMultiDimXChartConfigId, cc.config full, pc.config patch "
+        "FROM narrative_charts nc JOIN chart_configs cc ON cc.id = nc.chartConfigId "
+        "JOIN chart_configs pc ON pc.id = nc.patchConfigId"
+    )
+    pins = stale_narrative_pins(narratives, old_ids)
+    if pins:
+        lines.append("- Narrative charts pinning an old variable (remap to the parent's current indicator):")
+        for pin in pins:
+            lines.append(f"  - {pin['id']} {pin['name']} (parent {pin['parent']}): variable {pin['variable']}")
+
+    new_ids = set(
+        env.read_sql(
+            "SELECT v.id FROM variables v JOIN datasets d ON d.id = v.datasetId WHERE d.catalogPath = %(p)s",
+            params={"p": f"{namespace}/{new}/{short_name}"},
+        )["id"]
+    )
+    stale = stale_faust(env, narratives, new_ids)
+    if stale:
+        lines.append(
+            "- Narrative charts whose pinned text looks like a stale copy of the parent's (ask before resetting):"
+        )
+        for item in stale:
+            lines.append(f"  - {item['id']} {item['name']}: {item['field']}")
+
+    pinned = env.read_sql(
+        "SELECT DISTINCT c.id, cc.slug, c.published, pc.config patch FROM charts c "
+        "JOIN chart_configs cc ON cc.id = c.configId JOIN chart_configs pc ON pc.id = c.patchConfigId "
+        "JOIN chart_dimensions cd ON cd.chartId = c.id WHERE cd.variableId IN %(ids)s",
+        params={"ids": tuple(new_ids) or (0,)},
+    )
+    faust = charts_pinning_faust(pinned)
+    if faust:
+        lines.append(
+            f"- Charts whose own config pins FAUST over the indicator metadata ({len(faust)}; metadata rewrites won't reach "
+            "them, so check the pinned text against the new data):"
+        )
+        for item in faust[:25]:
+            lines.append(
+                f"  - {item['slug']} (id {item['id']}{', draft' if not item['published'] else ''}): {', '.join(item['fields'])}"
+            )
+
+    lines += sweep(run)
+    return "\n".join(lines)
+
+
+def stale_narrative_pins(narratives: pd.DataFrame, old_ids: set[int]) -> list[dict]:
+    """Narrative charts whose own config names a variable of an older version."""
+    found = []
+    for row in narratives.itertuples():
+        for dim in to_dict(row.full).get("dimensions") or []:
+            if dim.get("variableId") in old_ids:
+                parent = (
+                    row.parentChartId
+                    if pd.notna(row.parentChartId)
+                    else f"MDim view {row.parentMultiDimXChartConfigId}"
+                )
+                found.append({"id": int(row.id), "name": row.name, "parent": parent, "variable": dim["variableId"]})
+    return found
+
+
+def stale_faust(env, narratives: pd.DataFrame, new_ids: set[int]) -> list[dict]:
+    """Narrative charts carrying the new variables whose pinned FAUST looks like a stale copy of the parent's (the
+    upgrader only checks those it visited)."""
+    from apps.indicator_upgrade.upgrade import _find_stale_faust_overrides
+
+    carrying = narratives[
+        [bool({d.get("variableId") for d in to_dict(f).get("dimensions") or []} & new_ids) for f in narratives["full"]]
+    ]
+    parents = carrying["parentChartId"].dropna().astype(int).tolist()
+    if not parents:
+        return []
+    configs = env.read_sql(
+        "SELECT c.id, cc.config FROM charts c JOIN chart_configs cc ON cc.id = c.configId WHERE c.id IN %(ids)s",
+        params={"ids": tuple(parents)},
+    )
+    parent_configs = {int(r.id): to_dict(r.config) for r in configs.itertuples()}
+    found = []
+    for row in carrying.itertuples():
+        parent = parent_configs.get(int(row.parentChartId)) if pd.notna(row.parentChartId) else None
+        if parent is None:
+            continue
+        for field, _, _ in _find_stale_faust_overrides(to_dict(row.patch), parent):
+            found.append({"id": int(row.id), "name": row.name, "field": field})
+    return found
+
+
+def charts_pinning_faust(charts: pd.DataFrame) -> list[dict]:
+    found = []
+    for row in charts.itertuples():
+        fields = [f for f in FAUST_FIELDS if to_dict(row.patch).get(f)]
+        if fields:
+            found.append({"id": int(row.id), "slug": row.slug, "published": bool(row.published), "fields": fields})
+    return sorted(found, key=lambda r: (not r["published"], r["slug"] or ""))
+
+
+def to_dict(value) -> dict:
+    if isinstance(value, dict):
+        return value
+    if isinstance(value, (str, bytes)) and value:
+        return json.loads(value)
+    return {}
+
+
+def sweep(run: dict) -> list[str]:
+    """The find-chart-references sweep, once, for the step-7 audits to share."""
+    dataset_id = run.get("dataset_id_new")
+    if not dataset_id:
+        return ["- Surface sweep skipped: no new dataset id (run `upsert`)."]
+    folder = workbench(run["short_name"])
+    script = ROOT / ".claude/skills/find-chart-references/scripts/find_references.py"
+    command = [
+        sys.executable, str(script), "--dataset-id", str(dataset_id), "--transitive",
+        "--json", str(folder / "references.json"), "--gaps-json", str(folder / "reference_gaps.json"),
+        "--markdown", str(folder / "references.md"),
+    ]  # fmt: skip
+    result = subprocess.run(command, capture_output=True, text=True, cwd=ROOT, env={**os.environ})
+    if result.returncode != 0:
+        return [f"- Surface sweep failed: {(result.stderr or result.stdout).strip()[-500:]}"]
+    refs = json.loads((folder / "references.json").read_text())
+    gaps = json.loads((folder / "reference_gaps.json").read_text())
+    counts = Counter(f"{r['surface']} {r['kind']}" for r in refs)
+    lines = [f"- Surface sweep ({len(refs)} references; the step-7 audits read references.json):"]
+    lines += [f"  - {name}: {n}" for name, n in counts.most_common()]
+    if gaps:
+        lines.append(f"  - Coverage gaps ({len(gaps)}, an empty result there means unknown): reference_gaps.json")
+    return lines
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
