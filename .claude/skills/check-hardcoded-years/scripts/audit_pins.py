@@ -196,10 +196,11 @@ def to_time(part: str, zero_day: str | None) -> float | None:
 def grade_article(ref: dict, availability, subjects: dict, caveats: list[str]) -> list[dict]:
     ids = subjects.get(ref_key(ref), [])
     known = [i for i in (availability.get(v) for v in ids) if i is not None and i.latest is not None]
-    if not known:
+    if not known or len(known) < len(ids):
+        # Every variable the link renders must be known: a failed fetch could hold the latest time.
+        why = "whose variables aren't in the sweep's configs" if not ids else "a variable of which couldn't be fetched"
         caveats.append(
-            f"article {ref['where']} pins time= on {ref['subject_type']} {ref['subject']}, whose variables aren't in "
-            "the sweep's configs (unchecked)"
+            f"article {ref['where']} pins time= on {ref['subject_type']} {ref['subject']}, {why} (unchecked)"
         )
         return []
     indicator = max(known, key=lambda i: i.latest)

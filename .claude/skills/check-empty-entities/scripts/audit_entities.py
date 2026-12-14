@@ -70,14 +70,14 @@ def main(argv: list[str] | None = None) -> int:
     findings = []
     for (surface, surface_id), (cfg, name) in configs.items():
         findings += check_config(surface, surface_id, name, cfg, staging, excluded)
-    codes = iso_codes(env, refs)
+    codes, names = entity_registry(env)
     for ref in refs:
         if (
             ref["surface"] in ARTICLE_SURFACES
             and ref.get("published", True)
             and "country=" in (ref.get("query_string") or "")
         ):
-            findings += check_article(ref, subjects, staging, codes)
+            findings += check_article(ref, subjects, staging, codes, names)
         if ref["surface"] == "explorer" and not ref.get("config_id"):
             caveats.append(
                 f"explorer {ref['where']}: registered on the explorer but no view config names it (unchecked)"
@@ -145,18 +145,12 @@ def suggestions(dead: list[str], selection: list[str], available: set[str], excl
     return found
 
 
-def iso_codes(env, refs: list[dict]) -> dict[str, str]:
-    """code -> name for every short code in the articles' `country=` values."""
-    codes = set()
-    for ref in refs:
-        for chunk in country_tokens(ref.get("query_string") or ""):
-            for entity in chunk.split(" "):  # a legacy `+`-joined chunk can hold several codes (`USA+GBR`)
-                if 2 <= len(entity) <= 8 and entity.replace("_", "").isalnum() and entity.upper() == entity:
-                    codes.add(entity)
-    if not codes:
-        return {}
-    df = env.read_sql("SELECT code, name FROM entities WHERE code IN %(c)s", params={"c": tuple(codes)})
-    return dict(zip(df["code"], df["name"]))
+def entity_registry(env) -> tuple[dict[str, str], set[str]]:
+    """Every entity's code -> name, and every name, from `entities`: a token is resolved against the registry first,
+    so a multi-word name with no data stays one dead entity instead of splitting into fragments that happen to exist."""
+    df = env.read_sql("SELECT code, name FROM entities")
+    codes = {code: name for code, name in zip(df["code"], df["name"]) if code}
+    return codes, set(df["name"].dropna())
 
 
 def country_tokens(query_string: str) -> list[str]:
@@ -169,13 +163,17 @@ def country_tokens(query_string: str) -> list[str]:
     return tokens
 
 
-def resolve_tokens(tokens: list[str], available: set[str], codes: dict[str, str]) -> list[tuple[str, str | None]]:
-    """(token, entity or None): a code through `entities`, a whole chunk first, then greedy multi-word runs of a
-    legacy `+`-joined chunk."""
+def resolve_tokens(
+    tokens: list[str], available: set[str], codes: dict[str, str], names: set[str] = frozenset()
+) -> list[tuple[str, str | None]]:
+    """(token, entity or None when it has no data). A token is a code or a name from the registry (or with data)
+    whole; only a chunk neither is (a legacy `+`-joined run, which parse_qs reads as spaces) is split, greedily, into
+    the longest known names or codes."""
+    known = names | available
     resolved = []
     for token in tokens:
         name = codes.get(token, token)
-        if name in available or " " not in name:
+        if name in known or " " not in name:
             resolved.append((token, name if name in available else None))
             continue
         words, i = name.split(" "), 0
@@ -183,20 +181,20 @@ def resolve_tokens(tokens: list[str], available: set[str], codes: dict[str, str]
             for j in range(len(words), i, -1):
                 candidate = " ".join(words[i:j])
                 entity = codes.get(candidate, candidate)  # a word can be a code (`USA+GBR`)
-                if entity in available or j == i + 1:
+                if entity in known or j == i + 1:
                     resolved.append((candidate, entity if entity in available else None))
                     i = j
                     break
     return resolved
 
 
-def check_article(ref: dict, subjects: dict, availability, codes: dict[str, str]) -> list[dict]:
+def check_article(ref: dict, subjects: dict, availability, codes: dict[str, str], names: set[str]) -> list[dict]:
     ids = subjects.get(ref_key(ref), [])
     indicators = [availability.get(v) for v in ids]
     if not ids or any(i is None for i in indicators):
         return []
     available = set().union(*(i.entities for i in indicators))
-    resolved = resolve_tokens(country_tokens(ref["query_string"]), available, codes)
+    resolved = resolve_tokens(country_tokens(ref["query_string"]), available, codes, names)
     dead = [token for token, entity in resolved if entity is None]
     if not dead:
         return []

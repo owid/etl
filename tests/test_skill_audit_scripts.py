@@ -440,3 +440,20 @@ def test_chart_wide_pins_wait_for_every_y_variable_but_a_known_map_is_still_grad
     lookup = FakeAvailability({1: indicator(times=[2020]), 2: None})
     found = pins.grade_config("chart", 7, "a-chart", cfg, lookup, current_year=2026)
     assert [(f["field"], f["severity"]) for f in found] == [("map.time", "🟡")]
+
+
+def test_a_multi_word_entity_with_no_data_stays_whole():
+    tokens = entities.country_tokens("?country=South+Africa~USA")
+    resolved = entities.resolve_tokens(
+        tokens, {"Africa", "United States"}, {"USA": "United States"}, {"South Africa", "Africa"}
+    )
+    assert resolved == [("South Africa", None), ("USA", "United States")]
+
+
+def test_article_time_pins_wait_for_every_rendered_variable():
+    ref = {"surface": "gdoc", "subject_type": "chart", "subject": "c", "where": "post", "query_string": "?time=2020"}
+    caveats = []
+    found = pins.grade_article(
+        ref, FakeAvailability({1: indicator(times=[2020]), 2: None}), {pins.ref_key(ref): [1, 2]}, caveats
+    )
+    assert found == [] and "couldn't be fetched" in caveats[0]
