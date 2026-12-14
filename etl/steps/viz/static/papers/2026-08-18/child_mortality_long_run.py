@@ -177,10 +177,11 @@ license's bold runs accepted), and the header's bottom is **83** (`12 + 29 + 4 +
 `verify_page.js` fails two rows, both accepted:
 
 - `text-floor`: the tagline and license at 11px. That is the template's own footer size, untouched.
-- `annotation-overlap`: a leader that starts on or passes another society's dot in the 1750-1850
-  cluster - China and Italy 1700–1800 share one mark (1750, 40%), and West Indies' leader runs up past
-  Japan 1776–1875 and Venice. A leader may not cross a dot in the step's own search either, but there it
-  is priced rather than forbidden, and in this cluster every alternative costs more.
+- `annotation-overlap`: a leader flagged against a dot. Leaders point at their own dot and the step
+  forbids one crossing any other, so check the flag by measuring: the last rebuild flagged Nasca's
+  leader, which starts 3.2px clear of its own dot (LEADER_START_PX) with the next dot 22px from it, a
+  false positive of the row's box sampling. China and Italy 1700–1800 also share one mark (1750, 40%),
+  so either one's leader necessarily starts on the other's dot.
 
 And reviews three: the page census, the gray text left unbound, and the Coral labels at 4.38:1 on the
 cream background, which is the palette's own colour. `fill_texts.js` also flags the one-line title over
