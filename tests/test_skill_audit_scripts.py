@@ -1,0 +1,284 @@
+"""Guards for the audit scripts of `check-hardcoded-years`, `check-empty-entities` and `babysit-pr`, and the sweep
+helpers they share in `find-chart-references`.
+
+Nothing under `.claude/` is collected by CI, so these tests pin the rules each script carries: a pin is graded against
+the right indicator, a projection series is never told to track "latest", a dead selection on a scatter isn't a
+finding, legacy `+` URLs resolve multi-word entities, a failed metadata fetch is unknown, and a bare 👍 names no
+commit. They use fictional configs and API payloads, with no database or network.
+"""
+
+import importlib.util
+import sys
+from pathlib import Path
+
+import pytest
+
+
+def _root() -> Path:
+    for directory in [Path(__file__).resolve(), *Path(__file__).resolve().parents]:
+        if (directory / ".claude/skills").is_dir():
+            return directory
+    raise AssertionError("could not locate the repository root")
+
+
+ROOT = _root()
+sys.path.insert(0, str(ROOT / ".claude/skills/find-chart-references/scripts"))
+
+
+def _load(relative: str, name: str):
+    spec = importlib.util.spec_from_file_location(name, ROOT / relative)
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module  # dataclasses look their module up while the class is built
+    spec.loader.exec_module(module)
+    return module
+
+
+availability = importlib.import_module("indicator_availability")
+sweep = importlib.import_module("sweep_configs")
+pins = _load(".claude/skills/check-hardcoded-years/scripts/audit_pins.py", "audit_pins")
+entities = _load(".claude/skills/check-empty-entities/scripts/audit_entities.py", "audit_entities")
+status = _load(".claude/skills/babysit-pr/scripts/pr_status.py", "pr_status")
+
+
+class FakeAvailability:
+    def __init__(self, data):
+        self.data = data
+
+    def get(self, variable_id):
+        return self.data.get(int(variable_id))
+
+
+def indicator(entities_=(), times=(), zero_day=None):
+    return availability.Indicator(entities=set(entities_), times=list(times), zero_day=zero_day)
+
+
+# indicator_availability
+
+
+def test_a_failed_fetch_is_unknown_not_empty():
+    class Session:
+        def get(self, url, timeout):
+            ok = "/1.metadata.json" in url
+            payload = {
+                "dimensions": {"entities": {"values": [{"name": "France"}]}, "years": {"values": [{"id": 2020}]}}
+            }
+            return type("R", (), {"ok": ok, "json": lambda self: payload})()
+
+    lookup = availability.Availability("https://api.example/v1/indicators/", session=Session())
+    lookup.fetch([1, 2])
+    assert lookup.get(1).entities == {"France"} and lookup.get(1).latest == 2020
+    assert lookup.get(2) is None and lookup.failed() == [2]
+
+
+# sweep_configs
+
+
+def test_subject_variables_resolve_an_mdim_through_its_views():
+    configs = {
+        ("mdim view", 1): ({"dimensions": [{"property": "y", "variableId": 10}]}, "gini-lis:view=a"),
+        ("mdim view", 2): ({"dimensions": [{"property": "y", "variableId": 11}]}, "gini-lis:view=b"),
+        ("chart", 3): (
+            {"dimensions": [{"property": "y", "variableId": 12}, {"property": "x", "variableId": 13}]},
+            "chart-a",
+        ),
+    }
+    refs = [
+        {"surface": "gdoc", "subject_type": "mdim", "subject": "gini-lis", "subject_id": 6675},
+        {"surface": "gdoc", "subject_type": "indicator", "subject": "99", "subject_id": 99},
+    ]
+    found = sweep.subject_variables(refs, configs)
+    assert found[("mdim", "gini-lis")] == [10, 11]  # never the MDim's own id taken as a variable
+    assert found[("indicator", "99")] == [99]
+
+
+# audit_pins
+
+
+def test_map_pins_count_only_where_the_map_is_exposed_and_quoted_numbers_count():
+    cfg = {"maxTime": "2020", "minTime": "earliest", "map": {"time": 2019}}
+    assert pins.pins(cfg) == [("maxTime", 2020.0)]
+    assert ("map.time", 2019) in pins.pins({**cfg, "hasMapTab": True})
+
+
+@pytest.mark.parametrize(
+    "field, value, latest, day_axis, severity",
+    [
+        ("maxTime", 2020, 2024, False, "🔴"),
+        ("maxTime", 2024, 2024, False, "🟡"),
+        ("minTime", 1990, 2024, False, "ℹ️"),
+        ("map.time", 2023, 2100, False, "ℹ️ projection"),
+        ("maxTime", 600, 900, True, "🔴"),  # a day axis is never a projection, whatever the offset
+    ],
+)
+def test_grade(field, value, latest, day_axis, severity):
+    assert pins.grade(field, value, latest, day_axis, current_year=2026) == severity
+
+
+def test_a_map_pin_is_graded_against_the_maps_own_indicator():
+    cfg = {
+        "hasMapTab": True,
+        "map": {"time": 2022, "columnSlug": "2"},
+        "dimensions": [{"property": "y", "variableId": 1}, {"property": "y", "variableId": 2}],
+    }
+    lookup = FakeAvailability({1: indicator(times=[2024]), 2: indicator(times=[2022])})
+    (finding,) = pins.grade_config("chart", 7, "a-chart", cfg, lookup, current_year=2026)
+    assert finding["latest"] == 2022 and finding["severity"] == "🟡"
+
+
+def test_a_year_in_the_text_marks_the_pin_as_coupled():
+    cfg = {"maxTime": 2020, "title": "Deaths in 2020", "dimensions": [{"property": "y", "variableId": 1}]}
+    (finding,) = pins.grade_config("chart", 7, "deaths", cfg, FakeAvailability({1: indicator(times=[2024])}), 2026)
+    assert finding["severity"] == "ℹ️ coupled"
+
+
+def test_time_components_parse_ranges_and_skip_placeholders():
+    assert pins.time_components("?time=earliest..2017&country=FRA") == [("end", "2017")]
+    assert pins.time_components("time=1990..2020") == [("start", "1990"), ("end", "2020")]
+    assert pins.time_components("time=$time") == []
+    assert pins.to_time("2020-01-11", "2020-01-01") == 10.0 and pins.to_time("2020-01-11", None) is None
+
+
+def test_repo_pins_find_nested_map_blocks():
+    data = {
+        "tables": {
+            "t": {
+                "variables": {"v": {"presentation": {"grapher_config": {"map": {"time": 2019}, "maxTime": "latest"}}}}
+            }
+        }
+    }
+    found = list(pins.walk_pins(data))
+    assert found == [("tables/t/variables/v/presentation/grapher_config", "map.time", 2019)]
+
+
+# audit_entities
+
+
+def test_a_dead_pin_on_a_line_chart_is_a_finding_with_a_gated_candidate():
+    cfg = {
+        "selectedEntityNames": ["France", "Low income countries (WB)"],
+        "dimensions": [{"property": "y", "variableId": 1}],
+    }
+    lookup = FakeAvailability({1: indicator(entities_=["France", "Low-income countries", "Nigeria"])})
+    (finding,) = entities.check_config("chart", 7, "a-chart", cfg, lookup, excluded=set())
+    assert finding["kind"] == "dead selection" and finding["dead"] == ["Low income countries (WB)"]
+    assert finding["suggestions"] == {"Low income countries (WB)": "Low-income countries"}
+
+
+def test_scatters_and_map_only_charts_skip_the_selection_but_an_empty_indicator_is_always_a_finding():
+    lookup = FakeAvailability({1: indicator(entities_=["France"]), 2: indicator()})
+    scatter = {
+        "selectedEntityNames": ["Atlantis"],
+        "dimensions": [{"property": "y", "variableId": 1}, {"property": "x", "variableId": 1}],
+    }
+    map_only = {
+        "chartTypes": [],
+        "hasMapTab": True,
+        "selectedEntityNames": ["Atlantis"],
+        "dimensions": [{"property": "y", "variableId": 1}],
+    }
+    assert entities.check_config("chart", 1, "s", scatter, lookup, set()) == []
+    assert entities.check_config("chart", 2, "m", map_only, lookup, set()) == []
+    broken = {"chartTypes": ["ScatterPlot"], "dimensions": [{"property": "y", "variableId": 2}]}
+    assert [f["kind"] for f in entities.check_config("chart", 3, "b", broken, lookup, set())] == [
+        "indicator with no entity"
+    ]
+
+
+def test_a_map_column_slug_must_name_one_of_the_charts_variables():
+    cfg = {"hasMapTab": True, "map": {"columnSlug": "999"}, "dimensions": [{"property": "y", "variableId": 1}]}
+    lookup = FakeAvailability({1: indicator(entities_=["France"])})
+    assert [f["kind"] for f in entities.check_config("chart", 1, "c", cfg, lookup, set())] == [
+        "map columnSlug outside the chart"
+    ]
+    cfg["map"] = {}
+    assert entities.check_config("chart", 1, "c", cfg, lookup, set()) == []  # an absent columnSlug is valid
+
+
+def test_an_unknown_variable_is_never_graded():
+    cfg = {"selectedEntityNames": ["Atlantis"], "dimensions": [{"property": "y", "variableId": 1}]}
+    assert entities.check_config("chart", 1, "c", cfg, FakeAvailability({1: None}), set()) == []
+
+
+def test_an_excluded_entity_gets_a_drop_not_a_rename():
+    found = entities.suggestions(["IDA only"], ["IDA only"], {"IDA total"}, excluded={"IDA only"})
+    assert found["IDA only"].startswith("(drop")
+
+
+def test_legacy_plus_urls_resolve_multi_word_entities_and_codes():
+    tokens = entities.country_tokens("?country=South+Asia+France~USA~$entityCode")
+    assert tokens == ["South Asia France", "USA"]
+    resolved = entities.resolve_tokens(tokens, {"South Asia", "France", "United States"}, {"USA": "United States"})
+    assert resolved == [("South Asia", "South Asia"), ("France", "France"), ("USA", "United States")]
+
+
+def test_views_losing_the_same_entities_collapse_into_one_row():
+    rows = [
+        {
+            "surface": "mdim view",
+            "id": i,
+            "name": f"poverty-lis:view={i}",
+            "kind": "dead selection",
+            "dead": ["Chile"],
+            "grade": "x",
+        }
+        for i in range(3)
+    ]
+    collapsed = entities.collapse(rows)
+    assert len(collapsed) == 1 and collapsed[0][1] == 3
+
+
+# pr_status
+
+
+BOT = {"login": "chatgpt-codex-connector[bot]"}
+
+
+def test_a_findings_review_wins_and_reports_the_newest_reviewed_commit():
+    reviews = [
+        {
+            "id": 1,
+            "user": BOT,
+            "submitted_at": "2026-01-01T10:05:00Z",
+            "state": "COMMENTED",
+            "body": "**Reviewed commit:** `aaaaaaa`",
+        },
+        {
+            "id": 2,
+            "user": BOT,
+            "submitted_at": "2026-01-01T11:05:00Z",
+            "state": "COMMENTED",
+            "body": "**Reviewed commit:** `bbbbbbb`",
+        },
+    ]
+    result = status.summarize("2026-01-01T10:00:00Z", reviews, [], [], [])
+    assert result["verdict"] == "findings" and result["covers"] == "bbbbbbb"
+
+
+def test_the_summary_state_gives_a_clean_pass_with_its_commit():
+    body = 'x <!-- codex-review-state:v1 {"code_review": {"status": "completed", "has_any_findings": false}, "commit_sha": "ccc"} -->'
+    comments = [{"id": 5, "user": BOT, "created_at": "2026-01-01T09:00:00Z", "body": body}]
+    result = status.summarize("2026-01-01T08:00:00Z", [], [], comments, [])
+    assert result["verdict"] == "clean" and result["covers"] == "ccc"
+
+
+def test_a_bare_thumbs_up_is_clean_but_names_no_commit_and_a_humans_counts_for_nothing():
+    human = {"user": {"login": "someone"}, "content": "+1", "created_at": "2026-01-01T10:10:00Z"}
+    bot = {"user": BOT, "content": "+1", "created_at": "2026-01-01T10:10:00Z"}
+    assert status.summarize("2026-01-01T10:00:00Z", [], [], [], [human])["verdict"] == "none yet"
+    result = status.summarize("2026-01-01T10:00:00Z", [], [], [], [bot])
+    assert result["verdict"] == "clean" and result["covers"] is None
+
+
+def test_eyes_mean_running_and_old_activity_is_ignored():
+    eyes = {"user": BOT, "content": "eyes", "created_at": "2026-01-01T10:01:00Z"}
+    old_review = {"id": 1, "user": BOT, "submitted_at": "2026-01-01T09:00:00Z", "state": "COMMENTED", "body": ""}
+    assert status.summarize("2026-01-01T10:00:00Z", [old_review], [], [], [eyes])["verdict"] == "running"
+
+
+def test_a_candidate_already_in_the_selection_is_never_proposed():
+    # The target is already pinned: the dead name is a leftover to drop, and renaming it would duplicate the entity.
+    found = entities.suggestions(
+        ["Sub-Saharan Africa"], ["Sub-Saharan Africa", "Sub-Saharan Africa (WB)"], {"Sub-Saharan Africa (WB)"}, set()
+    )
+    assert found == {}
