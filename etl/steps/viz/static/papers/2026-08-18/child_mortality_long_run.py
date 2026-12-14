@@ -643,10 +643,15 @@ def build_note(tb_global: Table) -> str:
         str(name): (int(group["year"].min()), int(group["year"].max()))
         for name, group in tb_global.groupby("data_source", observed=True)
     }
-    # Named by the years they cover, with no ranges: a range the template wraps at its dash reads badly.
+    # Named with the years each covers. The Note is one line, so no range can wrap at its dash.
     assert len(spans) == 2, f"Expected the global series to join two sources, found {sorted(spans)}"
-    (earlier, (_, earlier_end)), (later, (later_start, _)) = sorted(spans.items(), key=lambda item: item[1])
-    return f"Note: The global series joins {earlier} until {earlier_end} with {later} from {later_start}."
+    (earlier, (earlier_start, earlier_end)), (later, (later_start, later_end)) = sorted(
+        spans.items(), key=lambda item: item[1]
+    )
+    return (
+        f"Note: The global series joins {earlier} ({earlier_start}–{earlier_end}) "
+        f"with {later} ({later_start}–{later_end})."
+    )
 
 
 def create_visualization(
