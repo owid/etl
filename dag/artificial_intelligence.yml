@@ -183,3 +183,14 @@ steps:
       - data://garden/bls/2026-03-20/us_consumer_prices
       - data://meadow/artificial_intelligence/2026-04-27/cset:
         - snapshot://artificial_intelligence/2026-04-27/cset.zip
+
+  # AI polls
+  # YouGov AI surveys
+  data://grapher/artificial_intelligence/2026-12-14/yougov_robots:
+    - data://garden/artificial_intelligence/2026-12-14/yougov_robots:
+      - data://meadow/artificial_intelligence/2026-12-14/yougov_robots:
+        - snapshot://artificial_intelligence/2026-12-14/yougov_robots.xlsx
+  data://grapher/artificial_intelligence/2026-12-14/yougov_job_automation:
+    - data://garden/artificial_intelligence/2026-12-14/yougov_job_automation:
+      - data://meadow/artificial_intelligence/2026-12-14/yougov_job_automation:
+        - snapshot://artificial_intelligence/2026-12-14/yougov_job_automation.xlsx
