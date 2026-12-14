@@ -208,18 +208,20 @@ def coverage(run: dict) -> dict:
 
 
 def release_facts(run: dict) -> dict:
-    for path in sorted((ROOT / f"snapshots/{run['namespace']}/{run['new_version']}").glob("*.dvc")):
+    """The release facts of this dataset's own snapshot: one of the run's snapshots, never another `.dvc` that happens
+    to share the version folder (several datasets can be updated on the same day)."""
+    candidates = []
+    for uri in run.get("snapshots", []):
+        ns, _, file = uri.partition("://")[2].split("/")
+        path = ROOT / f"snapshots/{ns}/{run['new_version']}/{file}.dvc"
+        if path.exists():
+            candidates.append(path)
+    candidates.sort(key=lambda p: not p.name.startswith(run["short_name"]))
+    for path in candidates:
         origin = ((yaml.safe_load(path.read_text()) or {}).get("meta") or {}).get("origin") or {}
         if origin:
-            return {
-                k: str(origin[v])
-                for k, v in (
-                    ("release_date", "date_published"),
-                    ("url_main", "url_main"),
-                    ("citation_full", "citation_full"),
-                )
-                if origin.get(v)
-            }
+            fields = (("release_date", "date_published"), ("url_main", "url_main"), ("citation_full", "citation_full"))
+            return {key: str(origin[field]) for key, field in fields if origin.get(field)}
     return {}
 
 

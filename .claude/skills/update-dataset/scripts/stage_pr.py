@@ -44,7 +44,8 @@ def main(argv: list[str]) -> int:
     parser.add_argument("paths", nargs="*", help="commit: the files to stage")
     parser.add_argument("-m", "--message", help="commit: the commit message")
     parser.add_argument("--apply", action="store_true")
-    args = parser.parse_args(argv)
+    # Intermixed, so `-m <message>` can come before the paths on every supported Python (3.11 included).
+    args = parser.parse_intermixed_args(argv)
     run = read_run(args.short_name)
     return {"open": open_pr, "commit": commit, "body": body}[args.action](run, args)
 

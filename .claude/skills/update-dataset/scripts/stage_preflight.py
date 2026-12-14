@@ -282,20 +282,22 @@ def links(files: list[Path]) -> str:
 
 def fetch(url: str, want_body: bool) -> tuple[int | str, str | None]:
     session = owid_session() if "ourworldindata.org" in url else requests
+    # OWID hosts keep the shared session's `owid-etl/...` User-Agent (CLAUDE.md); others get a browser-like one.
+    headers = None if "ourworldindata.org" in url else HEADERS
     try:
         if not want_body:
-            response = session.head(url, headers=HEADERS, timeout=TIMEOUT, allow_redirects=True)
+            response = session.head(url, headers=headers, timeout=TIMEOUT, allow_redirects=True)
             if response.status_code in (403, 405) or response.status_code >= 500:
-                response = session.get(url, headers=HEADERS, timeout=TIMEOUT, allow_redirects=True, stream=True)
+                response = session.get(url, headers=headers, timeout=TIMEOUT, allow_redirects=True, stream=True)
             return response.status_code, None
-        response = session.get(url, headers=HEADERS, timeout=TIMEOUT, allow_redirects=True)
+        response = session.get(url, headers=headers, timeout=TIMEOUT, allow_redirects=True)
         return response.status_code, response.text
     except requests.RequestException as e:
         if want_body:
             return type(e).__name__, None
         try:  # Some servers loop or fail on HEAD alone.
             return session.get(
-                url, headers=HEADERS, timeout=TIMEOUT, allow_redirects=True, stream=True
+                url, headers=headers, timeout=TIMEOUT, allow_redirects=True, stream=True
             ).status_code, None
         except requests.RequestException:
             return type(e).__name__, None

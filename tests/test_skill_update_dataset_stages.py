@@ -606,3 +606,46 @@ def test_status_lists_the_stage_outputs_already_on_disk(workbench, capsys):
     update_step.status("demo")
     out = capsys.readouterr().out
     assert "Stage outputs on disk" in out and "changes.md" in out and "scratch.txt" not in out
+
+
+# Fixes from review
+
+
+def test_owid_links_keep_the_shared_session_user_agent(monkeypatch):
+    calls = []
+
+    class Session:
+        def head(self, url, **kwargs):
+            calls.append(kwargs.get("headers"))
+            return type("R", (), {"status_code": 200})()
+
+    monkeypatch.setattr(stage_preflight, "owid_session", lambda: Session())
+    monkeypatch.setattr(stage_preflight.requests, "head", Session().head)
+    stage_preflight.fetch("https://ourworldindata.org/poverty", want_body=False)
+    stage_preflight.fetch("https://producer.org/data", want_body=False)
+    assert calls == [None, stage_preflight.HEADERS]
+
+
+def test_pr_commit_takes_the_message_before_the_paths(monkeypatch):
+    seen = {}
+    monkeypatch.setattr(stage_pr, "read_run", lambda short_name: {"branch": "b"})
+    monkeypatch.setattr(stage_pr, "commit", lambda run, args: seen.update(paths=args.paths, message=args.message) or 0)
+    stage_pr.main(["demo", "commit", "-m", "🐛 Fix", "a.py", "b.py", "--apply"])
+    assert seen == {"paths": ["a.py", "b.py"], "message": "🐛 Fix"}
+
+
+def test_release_facts_come_from_the_runs_own_snapshot_not_a_neighbour(tmp_path, monkeypatch):
+    monkeypatch.setattr(stage_handoff, "ROOT", tmp_path)
+    folder = tmp_path / "snapshots/economics/2026-07-28"
+    folder.mkdir(parents=True)
+    (folder / "aaa_other.csv.dvc").write_text("meta:\n  origin:\n    date_published: '2020-01-01'\n")
+    (folder / "demo.xlsx.dvc").write_text(
+        "meta:\n  origin:\n    date_published: '2026-07-01'\n    url_main: https://p.org\n"
+    )
+    run = {
+        "short_name": "demo",
+        "new_version": "2026-07-28",
+        "snapshots": ["snapshot://economics/2025-01-01/demo.xlsx"],
+    }
+    assert stage_handoff.release_facts(run) == {"release_date": "2026-07-01", "url_main": "https://p.org"}
+    assert stage_handoff.release_facts({**run, "snapshots": []}) == {}
