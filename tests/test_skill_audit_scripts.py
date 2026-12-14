@@ -387,3 +387,13 @@ def test_an_article_embedding_a_narrative_chart_resolves_through_its_id():
         }
     ]
     assert sweep.subject_variables(refs, configs) == {("narrative chart", "lis-gini-story", "?country=~USA"): [10]}
+
+
+def test_omitted_mdim_choices_take_the_stored_default_view():
+    mdim = {
+        "choices": {"crop": ["barley", "maize"]},  # sorted alphabetically for the dropdown
+        "default": {"crop": "maize"},  # the default view, stored first
+        "views": {frozenset({"crop": "barley"}.items()): [1], frozenset({"crop": "maize"}.items()): [2]},
+    }
+    assert sweep.mdim_view_variables(mdim, "") == ([2], True)
+    assert sweep.mdim_view_variables(mdim, "?crop=barley") == ([1], True)

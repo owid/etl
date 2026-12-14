@@ -72,8 +72,8 @@ def ref_key(ref: dict) -> tuple[str, str, str]:
 
 
 def load_mdim_views(env, refs: list[dict]) -> dict[str, dict]:
-    """For each MDim an article references: its dimensions' choices, in order (a dimension a link leaves out takes
-    its first choice), and the y-variables of each view, keyed by the view's choices."""
+    """For each MDim an article references: its dimensions' choices, its default view's choices (which a link that
+    leaves a dimension out takes), and the y-variables of each view, keyed by the view's choices."""
     slugs = sorted(
         {str(r["subject"]) for r in refs if r["surface"] in ARTICLE_SURFACES and r["subject_type"] == "mdim"}
     )
@@ -86,7 +86,10 @@ def load_mdim_views(env, refs: list[dict]) -> dict[str, dict]:
     for row in pages.itertuples():
         config = json.loads(row.config) if isinstance(row.config, str) else (row.config or {})
         choices = {d["slug"]: [c["slug"] for c in d.get("choices") or []] for d in config.get("dimensions") or []}
-        found[row.slug] = {"choices": choices, "views": {}}
+        views = config.get("views") or []
+        # The default view is stored first (`Chart.sort_views_with_default_first`); the choices keep their order.
+        default = (views[0].get("dimensions") or {}) if views else {}
+        found[row.slug] = {"choices": choices, "views": {}, "default": default}
         for view in config.get("views") or []:
             if view.get("fullConfigId"):
                 config_ids[view["fullConfigId"]] = (row.slug, frozenset((view.get("dimensions") or {}).items()))
@@ -101,11 +104,14 @@ def load_mdim_views(env, refs: list[dict]) -> dict[str, dict]:
 
 def mdim_view_variables(mdim: dict, query_string: str) -> tuple[list[int], bool]:
     """The y-variables of the MDim view a link selects, and whether the view was pinned down: the link's choices,
-    with a dimension it leaves out at its first choice. When that view doesn't exist, the views matching the link's
+    with a dimension it leaves out at the default view's choice. When that view doesn't exist, the views matching the link's
     own choices are pooled (resolved only if there is one)."""
     params = parse_qs(query_string.lstrip("?"))
     chosen = {d: params[d][0] for d in mdim["choices"] if d in params}
-    default = {d: chosen.get(d, options[0] if options else None) for d, options in mdim["choices"].items()}
+    stored = mdim.get("default") or {}
+    default = {
+        d: chosen.get(d, stored.get(d, options[0] if options else None)) for d, options in mdim["choices"].items()
+    }
     if (exact := mdim["views"].get(frozenset(default.items()))) is not None:
         return sorted(exact), True
     candidates = [ids for view, ids in mdim["views"].items() if set(chosen.items()) <= set(view)]
