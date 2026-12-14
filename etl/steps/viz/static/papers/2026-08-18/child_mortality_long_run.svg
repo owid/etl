@@ -190,8 +190,8 @@ L 370.350403 245.361909
 " style="fill: none; stroke: #dddddd; stroke-width: 0.6"/>
    </g>
    <g id="annotation__leader-japan-1776-1875">
-    <path d="M 366.948166 231.345581 
-L 369.627988 183.226011 
+    <path d="M 366.231345 231.377277 
+L 358.366523 177.142011 
 " style="fill: none; stroke: #dddddd; stroke-width: 0.6"/>
    </g>
    <g id="annotation__leader-anhausen-bavaria-germany-1750-99">
@@ -204,14 +204,9 @@ L 355.476864 191.915486
 L 349.919828 342.692229 
 " style="fill: none; stroke: #dddddd; stroke-width: 0.6"/>
    </g>
-   <g id="annotation__leader-imperial-china-1650-1800">
-    <path d="M 353.6936 290.14406 
-L 344.362792 305.328857 
-" style="fill: none; stroke: #dddddd; stroke-width: 0.6"/>
-   </g>
    <g id="annotation__leader-france-1600-1700">
-    <path d="M 346.694558 283.518846 
-L 338.805755 232.320857 
+    <path d="M 347.094731 290.673811 
+L 344.362792 357.042857 
 " style="fill: none; stroke: #dddddd; stroke-width: 0.6"/>
    </g>
    <g id="annotation__leader-japan-1300-1400">
@@ -576,10 +571,10 @@ z
     <text style="font-size: 9.36px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: start; fill: #5b5b5b" x="370.350403" y="248.725659" transform="rotate(-0 370.350403 248.725659)">West Indies: 47%</text>
    </g>
    <g id="label__japan-1776-1875-1">
-    <text style="font-size: 9.36px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: start; fill: #5b5b5b" x="369.627988" y="186.589761" transform="rotate(-0 369.627988 186.589761)">Japan: 51%</text>
+    <text style="font-size: 9.36px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: end; fill: #5b5b5b" x="313.806665" y="180.505761" transform="rotate(-0 313.806665 180.505761)">Japan: 51%</text>
    </g>
    <g id="label__japan-1776-1875-2">
-    <text style="font-size: 8.64px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: start; fill: #707070" x="420.821424" y="186.589761" transform="rotate(-0 420.821424 186.589761)">1776–1875</text>
+    <text style="font-size: 8.64px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: end; fill: #707070" x="358.366523" y="180.505761" transform="rotate(-0 358.366523 180.505761)">1776–1875</text>
    </g>
    <g id="label__anhausen-bavaria-germany-1750-99-1">
     <text style="font-size: 9.36px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: end; fill: #5b5b5b" x="355.476864" y="195.279236" transform="rotate(-0 355.476864 195.279236)">Anhausen (Bavaria, Germany): 50%</text>
@@ -597,19 +592,19 @@ z
     <text style="font-size: 9.36px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: end; fill: #5b5b5b" x="349.919828" y="346.055979" transform="rotate(-0 349.919828 346.055979)">China: 40%</text>
    </g>
    <g id="label__imperial-china-1650-1800-1">
-    <text style="font-size: 9.36px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: end; fill: #5b5b5b" x="344.362792" y="308.692607" transform="rotate(-0 344.362792 308.692607)">Imperial China: 45%</text>
+    <text style="font-size: 9.36px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: start; fill: #5b5b5b" x="366.7939" y="284.356607" transform="rotate(-0 366.7939 284.356607)">Imperial China: 45%</text>
    </g>
    <g id="label__france-1600-1700-1">
-    <text style="font-size: 9.36px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: end; fill: #5b5b5b" x="294.313398" y="235.684607" transform="rotate(-0 294.313398 235.684607)">France: 45%</text>
+    <text style="font-size: 9.36px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: end; fill: #5b5b5b" x="299.870434" y="360.406607" transform="rotate(-0 299.870434 360.406607)">France: 45%</text>
    </g>
    <g id="label__france-1600-1700-2">
-    <text style="font-size: 8.64px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: end; fill: #707070" x="338.805755" y="235.684607" transform="rotate(-0 338.805755 235.684607)">1600–1700</text>
+    <text style="font-size: 8.64px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: end; fill: #707070" x="344.362792" y="360.406607" transform="rotate(-0 344.362792 360.406607)">1600–1700</text>
    </g>
    <g id="label__sweden-1600-1700-1">
-    <text style="font-size: 9.36px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: end; fill: #5b5b5b" x="294.313398" y="250.035236" transform="rotate(-0 294.313398 250.035236)">Sweden: 50%</text>
+    <text style="font-size: 9.36px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: end; fill: #5b5b5b" x="294.313398" y="246.993236" transform="rotate(-0 294.313398 246.993236)">Sweden: 50%</text>
    </g>
    <g id="label__sweden-1600-1700-2">
-    <text style="font-size: 8.64px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: end; fill: #707070" x="338.805755" y="250.035236" transform="rotate(-0 338.805755 250.035236)">1600–1700</text>
+    <text style="font-size: 8.64px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: end; fill: #707070" x="338.805755" y="246.993236" transform="rotate(-0 338.805755 246.993236)">1600–1700</text>
    </g>
    <g id="label__japan-1300-1400-1">
     <text style="font-size: 9.36px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: end; fill: #5b5b5b" x="260.971181" y="209.616184" transform="rotate(-0 260.971181 209.616184)">Japan: 48%</text>

@@ -104,10 +104,11 @@ search simply returns a worse answer:
 
 With both fixed, the cost search in place, the period bars drawn and only the four repeated societies
 carrying their period, all 21 place at a median 1.4 percentage points from their marks and a worst
-case of 6.3, with 12 leaders and 3 crossings. A label sits at either end of its bar, or beside the dot
+case of 8.1, with 11 leaders and 4 crossings. A label sits at either end of its bar, or beside the dot
 just above or below the bar. Three rules keep a label from being read as a neighbour's: a leader
 always points at the dot, never at a bar end, since bars meet and overlap in the 1600-1900 cluster
-(France 1600-1700 and Imperial China are both 45%); a leader may not cross another society's dot; and
+(France 1600-1700 and Imperial China are both 45%); a leader keeps LEADER_DOT_CLEARANCE_PX clear of
+every other society's dot, except one already that close to its own (China and Italy share a point); and
 a label may not start beside another society's dot or bar end, nor sit on one row with another label
 without a clear gap. The step logs the numbers on each run. Stacking the period onto a second line
 was tried and needed 19.1 at worst, stranding four labels in the empty band.
@@ -178,7 +179,7 @@ license's bold runs accepted), and the header's bottom is **83** (`12 + 29 + 4 +
 
 - `text-floor`: the tagline and license at 11px. That is the template's own footer size, untouched.
 - `annotation-overlap`: a leader flagged against a dot. Leaders point at their own dot and the step
-  forbids one crossing any other, so check the flag by measuring: the last rebuild flagged Nasca's
+  keeps them 10px clear of any other, so check the flag by measuring: the last rebuild flagged Nasca's
   leader, which starts 3.2px clear of its own dot (LEADER_START_PX) with the next dot 22px from it, a
   false positive of the row's box sampling. China and Italy 1700–1800 also share one mark (1750, 40%),
   so either one's leader necessarily starts on the other's dot.
@@ -395,6 +396,9 @@ PERIOD_BAR_OPACITY = 0.3
 # The gray of the period a repeated society's label adds: the bar shows the span, so the years are
 # secondary. #707070 is as light as the gray goes and still clears 4.5:1 on the template's cream.
 PERIOD_COLOR = "#707070"
+
+# How close a leader may pass another society's dot, in template px.
+LEADER_DOT_CLEARANCE_PX = 10
 
 # How far from its dot's centre a leader starts, in template px: the dot's radius (1.8px) plus a clear
 # gap, so the leader never touches the dot it points at, at any angle.
@@ -1530,9 +1534,14 @@ def place_labels(
                 # A leader points at the dot, never at a bar end: bars of different societies meet and
                 # overlap in the 1600-1900 cluster, so a bar end does not say which society it is.
                 leader = ((mid, rate), (anchor_x, y)) if needs_leader else None
-                # And it never crosses another society's dot, or it reads as pointing there.
+                # And it keeps clear of every other society's dot, or it reads as pointing there: passing a
+                # few pixels beside one is as misleading as crossing it.
+                # A dot that already sits within that distance of this one (China and Italy share a
+                # point; Sweden 1751-80 is 6px from them) cannot be kept clear of, so it is not asked.
                 if leader is not None and any(
-                    _segment_hits_box(leader, box) for mark, box in own_marks.items() if mark != (mid, rate)
+                    _segment_hits_box(leader, _box_around(ax, mark, LEADER_DOT_CLEARANCE_PX))
+                    for mark in own_marks
+                    if _px_distance(ax, mark, (mid, rate)) > 2 * LEADER_DOT_CLEARANCE_PX
                 ):
                     continue
                 # Distance grows the cost faster than linearly, so one long hop never buys several short ones.
@@ -1648,6 +1657,12 @@ def _segment_hits_box(segment, box) -> bool:
 def _px_distance(ax, a: tuple[float, float], b: tuple[float, float]) -> float:
     """The distance between two data points, in template pixels."""
     return math.hypot(_data_x_to_px(ax, a[0] - b[0]), (a[1] - b[1]) / _px_to_data_y(ax, 1.0))
+
+
+def _box_around(ax, point: tuple[float, float], radius_px: float) -> tuple[float, float, float, float]:
+    """A square box `radius_px` template pixels either side of a data point."""
+    dx, dy = _px_to_data_x(ax, radius_px), _px_to_data_y(ax, radius_px)
+    return (point[0] - dx, point[1] - dy, point[0] + dx, point[1] + dy)
 
 
 def _segment_x_max(segment, y_low: float, y_high: float) -> float | None:
