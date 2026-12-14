@@ -154,17 +154,6 @@ L 600.48 56.16
      <g id="axes__y-tick-70"/>
     </g>
    </g>
-   <g id="reference-line__era-boundary">
-    <path d="M 203.506002 698.2632 
-L 203.506002 301.932321 
-" style="fill: none; stroke-dasharray: 4,4; stroke-dashoffset: 0; stroke: #dddddd"/>
-    <path d="M 203.506002 288.972321 
-L 203.506002 243.078057 
-" style="fill: none; stroke-dasharray: 4,4; stroke-dashoffset: 0; stroke: #dddddd"/>
-    <path d="M 203.506002 236.158057 
-L 203.506002 56.16 
-" style="fill: none; stroke-dasharray: 4,4; stroke-dashoffset: 0; stroke: #dddddd"/>
-   </g>
    <g id="axes__spine-bottom">
     <path d="M 143.919359 698.2632 
 L 503.552813 698.2632 
@@ -503,12 +492,6 @@ z
      <use xlink:href="#mde12fa07f4" x="329.362617" y="216.6858" style="fill: #c44e52; stroke: #c44e52"/>
      <use xlink:href="#mde12fa07f4" x="473.875624" y="267.136766" style="fill: #c44e52; stroke: #c44e52"/>
     </g>
-   </g>
-   <g id="annotation__era-bce">
-    <text style="font-size: 8.64px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: end; fill: #5b5b5b" x="200.626002" y="692.000775" transform="rotate(-0 200.626002 692.000775)">← BCE</text>
-   </g>
-   <g id="annotation__era-ce">
-    <text style="font-size: 8.64px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: start; fill: #5b5b5b" x="206.386002" y="692.000775" transform="rotate(-0 206.386002 692.000775)">CE →</text>
    </g>
    <g id="label__World-start-1">
     <text style="font-weight: 700; font-size: 10.08px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: start; fill: #c44e52" x="497.995884" y="453.678304" transform="rotate(-0 497.995884 453.678304)">Global rate in 1950:</text>
