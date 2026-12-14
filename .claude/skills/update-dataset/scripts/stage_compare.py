@@ -272,8 +272,13 @@ def compare_tables(old: pd.DataFrame, new: pd.DataFrame) -> dict:
         "columns_added": [c for c in new.columns if c not in old.columns],
         "columns_removed": [c for c in old.columns if c not in new.columns],
     }
-    entity = next((n for n in index if n in ENTITY_COLUMNS), None)
-    time = next((n for n in index if n in TIME_COLUMNS), None)
+    # Coverage is compared on index levels both versions have: a level renamed or added (`location` to `country`,
+    # `date` to `year`) would make the old index raise, so it is reported instead.
+    old_index = [n for n in old.index.names if n is not None]
+    entity = next((n for n in index if n in ENTITY_COLUMNS and n in old_index), None)
+    time = next((n for n in index if n in TIME_COLUMNS and n in old_index), None)
+    if old_index != index:
+        result["index_changed"] = [old_index, index]
     dims = [n for n in index if n not in (entity, time)]
     if dims and list(old.index.names) == list(new.index.names):
         combos_old = set(old.index.to_frame(index=False)[dims].astype(str).itertuples(index=False, name=None))
@@ -303,8 +308,10 @@ def compare_tables(old: pd.DataFrame, new: pd.DataFrame) -> dict:
         result["indicators"] = {c: compare_values(joined_old[c], joined_new[c]) for c in common}
     else:
         result["note"] = "the index changed or has duplicates: values weren't compared row by row"
-    if time and entity:
-        result["latest"] = latest_values(new, time, entity)
+    new_entity = next((n for n in index if n in ENTITY_COLUMNS), None)
+    new_time = next((n for n in index if n in TIME_COLUMNS), None)
+    if new_time and new_entity:
+        result["latest"] = latest_values(new, new_time, new_entity)
     return result
 
 
@@ -406,6 +413,8 @@ def render_dataset(channel: str, r: dict) -> str:
         ):
             if t.get(key):
                 lines.append(f"- {label} ({len(t[key])}): {by_entity(t[key])}")
+        if t.get("index_changed"):
+            lines.append(f"- Index changed: {', '.join(t['index_changed'][0])} -> {', '.join(t['index_changed'][1])}")
         if t.get("note"):
             lines.append(f"- {t['note']}")
         changed = {c: v for c, v in t.get("indicators", {}).items() if v["changed"] or v["only_old"] or v["only_new"]}

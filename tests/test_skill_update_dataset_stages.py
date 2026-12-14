@@ -843,3 +843,11 @@ def test_checks_run_the_private_garden_step(monkeypatch, tmp_path):
     )
     stage_checks.run_garden({}, tmp_path / "log")
     assert ran == ["data-private://garden/bmi/2026/prices"]
+
+
+def test_a_renamed_index_level_is_reported_not_a_crash():
+    old = _table([{"location": "A", "date": 2020, "x": 1}], ["location", "date"])
+    new = _table([{"country": "A", "year": 2020, "x": 1}], ["country", "year"])
+    result = stage_compare.compare_tables(old, new)
+    assert result["index_changed"] == [["location", "date"], ["country", "year"]]
+    assert "entities_added" not in result and result["latest"]["time"] == "2020"
