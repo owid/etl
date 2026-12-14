@@ -34,6 +34,13 @@ Design choices carried over from the published chart, deliberately rather than b
   and 1990 - so it is drawn as plainly not data: dotted, fully transparent for its first 45% (which is
   where it runs through the 1800s labels), and fading in only to half strength at 1950. See
   `draw_bridge`.
+- **The spread across countries in the latest year**, as the published chart drew it: a faint
+  vertical bar at the last year from the lowest country's rate to the highest's, in the period bars'
+  style, beside the global series. The lowest-rate label sits left of its dot, in the empty corner
+  under the series, so the right-hand margin holds only the narrower labels and the dated axis gets
+  that width back.
+- **Four annotations are bold** (`BOLD_LABELS`): the two averages and the global rate in 1950 and in
+  the latest year, the figures the chart's story runs on. The rest stay regular so those read first.
 
 Mobile version: picked, as the pair. It is built once the desktop frame is settled, as a second
 layout of this step on the tall mobile template (540x824), not by shrinking this one: 21 direct
@@ -104,7 +111,7 @@ search simply returns a worse answer:
 
 With both fixed, the cost search in place, the period bars drawn and only the four repeated societies
 carrying their period, all 21 place at a median 1.4 percentage points from their marks and a worst
-case of 8.1, with 11 leaders and 4 crossings. A label sits at either end of its bar, or beside the dot
+case of 5.6, with 11 leaders and 1 crossing. A label sits at either end of its bar, or beside the dot
 just above or below the bar. Three rules keep a label from being read as a neighbour's: a leader
 always points at the dot, never at a bar end, since bars meet and overlap in the 1600-1900 cluster
 (France 1600-1700 and Imperial China are both 45%); a leader keeps LEADER_DOT_CLEARANCE_PX clear of
@@ -148,7 +155,7 @@ directory under `ai/`):
    and send the call it prints. `<F>` is one family: base `#c44e52` (this step's accent), style
    `Default Palette/Coral` (key `e9f3a0fed2eeeae607b6aaf75f79806830fcda78`), members at weight 0:
    `World`, `World-start`, `World-end`, `historical-societies`, `mean_rule`, `hunter-gatherer-mean`,
-   `highest-country`, `lowest-country`, `historical-mean-1`, `historical-mean-2`, `World-start-1`,
+   `highest-country`, `lowest-country`, `countries-latest`, `historical-mean-1`, `historical-mean-2`, `World-start-1`,
    `World-start-2`, `World-end-1`, `World-end-2`. Every other text takes the house body style,
    `Text/Gray 80` (key `5a7394f8beea1df86bd3ad44cd77182c6625f525`), without being named.
 3. A later re-import (`reimport --frame <name> --svg <the SVG>`) sets `inheritStyles: true`, which
@@ -166,9 +173,10 @@ directory under `ai/`):
    with `Default Palette/Coral` (bound) and its node opacity rising linearly to 0.5 at the 1950 end. A
    single vector with a gradient stroke and a `[0, 6]` round-capped dash pattern was tried and does
    not work: Figma draws it as dashes, not dots.
-6. **After every import, fade the period bars.** The family above matches `range__historical-societies`
-   by its `historical-societies` suffix and paints the bars Coral at full strength. Keep the binding
-   and set each bar vector's node opacity to 0.3, as the step draws them.
+6. **After every import, fade the period bars and the latest year's country range.** The family above
+   matches `range__historical-societies` and `range__countries-latest` by their suffixes and paints
+   them Coral at full strength. Keep the binding and set each bar vector's node opacity to 0.3, as the
+   step draws them.
 7. The gate: `finalize --frame <name>`, `finalize --record '<its record>'`,
    `gate --format <name> --render`, then `finalize --rename` for the bare slug.
 
@@ -412,6 +420,19 @@ LABEL_ROW_GAP_PX = 16
 # How many of the countries tied at the lowest rate the label names.
 LOWEST_NAMED = 4
 
+# The four annotations that carry the chart's story, set in bold: the two averages and the global rate
+# at both ends of its series. Everything else stays regular, so the bold ones read first.
+BOLD_LABELS = {
+    "annotation__hunter-gatherer-mean",
+    "annotation__historical-mean",
+    "label__World-start",
+    "label__World-end",
+}
+
+# How far the lowest-rate label keeps below the global series it sits under, in template px.
+LOWEST_LABEL_CLEARANCE_PX = 6
+LOWEST_GID = "annotation__lowest-country"
+
 # How far the BCE/CE rule stops short of a label or a mark it would cross, in template px.
 ERA_RULE_CLEARANCE_PX = 3
 
@@ -516,7 +537,6 @@ def build_note(tb_global: Table, tb_historical: Table, tb_summary: Table) -> str
     n_sources = int(tb_summary["historical_sources"].iloc[0])
     splice_year = int(tb_summary["global_splice_year"].iloc[0])
     difference = float(tb_summary["global_splice_difference"].iloc[0])
-    minimum_population = int(tb_summary["extremes_minimum_population"].iloc[0])
 
     return (
         # The bars show that the periods differ in length, so the Note need not say it.
@@ -525,7 +545,6 @@ def build_note(tb_global: Table, tb_historical: Table, tb_summary: Table) -> str
         + " The global series joins two sources: "
         + ", ".join(f"{name} for {start}–{end}" for name, (start, end) in sorted(spans.items(), key=lambda x: x[1]))
         + f". For {splice_year}, the year both estimate, they differ by {difference:.1f} percentage points."
-        + f" The lowest rate counts only countries with over {minimum_population / 1e6:g} million people."
     )
 
 
@@ -678,7 +697,7 @@ def create_visualization(
     # to hold half of it. Measured, because the label carries a count from the data and a wording
     # change would silently push it off the frame.
     hunter_gatherer_label = uniform_lines(build_hunter_gatherer_label(tb_summary), label_fontsize)
-    hunter_gatherer_half_px = block_width_px(hunter_gatherer_label) / 2
+    hunter_gatherer_half_px = block_width_px(hunter_gatherer_label, _weight("annotation__hunter-gatherer-mean")) / 2
 
     highest_rate = float(
         max(tb_historical["share_dying_before_15"].max(), tb_hunter_gatherer["share_dying_before_15"].max())
@@ -686,16 +705,19 @@ def create_visualization(
     rate_ticks = np.arange(0, np.ceil(highest_rate / RATE_STEP) * RATE_STEP + 1, RATE_STEP)
 
     # Margins in pixels at both ends of the axis: on the left, half the hunter-gatherer label; on the
-    # right, the widest label that hangs off a mark - the 1600-1900 cluster's, whose marks sit within
-    # ~50px of the last year, and the four that annotate the global series.
+    # right, the widest of the labels that hang off the global series on its right. The lowest-rate
+    # label sits left of its mark, under the series, so it costs the margin nothing. The society labels
+    # are not counted: the placement search only takes slots inside the plot, so the 1600-1900 cluster's
+    # labels go left of their marks when the margin is too narrow for them, and the dated axis keeps
+    # the width.
     plot_width_px = width_px - 2 * margin_px
     lead_px = hunter_gatherer_half_px + LABEL_GAP_PX
     trail_px = (
         max(
-            *(run_line_width_px(runs) for runs in build_society_labels(tb_historical)),
             *(
-                _measure_px(line, LAYOUT["body_fontsize"])
-                for _, _, text, _ in build_modern_labels(tb_global, tb_extremes, tb_summary, accent)
+                _measure_px(line, LAYOUT["body_fontsize"], _weight(gid))
+                for gid, _, text, _ in build_modern_labels(tb_global, tb_extremes, tb_summary, accent)
+                if gid != LOWEST_GID
                 for line in text.split("\n")
             ),
         )
@@ -841,11 +863,7 @@ def create_visualization(
         ax,
         (rule_span[0] + rule_span[1]) / 2,
         historical_mean - AVERAGE_LABEL_DROP,
-        uniform_lines(
-            f"{_round_half_up(historical_mean)}% is the average across these\n"
-            f"{len(tb_historical)} historical societies",
-            label_fontsize,
-        ),
+        uniform_lines(historical_mean_label(historical_mean, len(tb_historical)), label_fontsize),
         ha="center",
         va="top",
         color=accent,
@@ -1093,6 +1111,20 @@ def draw_global_series(ax, tb_global: Table, tb_extremes: Table, tb_summary: Tab
     for year, rate, name in ((first_year, first_rate, "start"), (last_year, last_rate, "end")):
         ax.plot([year], [rate], marker="o", markersize=5, color=accent, zorder=6, gid=f"dot__World-{name}")
 
+    # The spread across countries in the latest year, from the lowest rate to the highest: a faint bar
+    # like the societies' period bars, beneath the series, with the two countries' dots at its ends.
+    country_rates = tb_extremes["share_dying_before_15"]
+    ax.add_collection(
+        LineCollection(
+            [((last_year, float(country_rates.min())), (last_year, float(country_rates.max())))],
+            colors=[(*matplotlib.colors.to_rgb(accent), PERIOD_BAR_OPACITY)],
+            linewidths=PERIOD_BAR_PX * POINTS_PER_PIXEL,
+            capstyle="butt",
+            zorder=4,
+            gid="range__countries-latest",
+        )
+    )
+
     gap = _px_to_data_x(ax, LABEL_GAP_PX * 2)
     labels = build_modern_labels(tb_global, tb_extremes, tb_summary, accent)
     centres = stack_modern_labels(ax, labels, fontsize)
@@ -1102,12 +1134,14 @@ def draw_global_series(ax, tb_global: Table, tb_extremes: Table, tb_summary: Tab
         if gid.startswith("annotation__"):
             marker_gid = gid.replace("annotation__", "dot__")
             ax.plot([last_year], [rate], marker="o", markersize=2.6, color=accent, zorder=6, gid=marker_gid)
+        # The lowest-rate label ends just left of its mark, in the empty corner under the series.
+        left_of_mark = gid == LOWEST_GID
         draw_text_block(
             ax,
-            anchor + gap,
+            anchor - gap if left_of_mark else anchor + gap,
             centres[gid],
             uniform_lines(text, fontsize),
-            ha="left",
+            ha="right" if left_of_mark else "left",
             va="center",
             color=color,
             gid=gid,
@@ -1115,20 +1149,20 @@ def draw_global_series(ax, tb_global: Table, tb_extremes: Table, tb_summary: Tab
 
 
 def stack_modern_labels(ax, labels: list[tuple[str, float, str, object]], fontsize: float) -> dict[str, float]:
-    """Where each margin label's block is centred, so the three beside the latest year never touch.
+    """Where each margin label's block is centred, so the ones beside the latest year never touch.
 
     Each wants to sit centred on its mark. The lowest mark sits at a few tenths of a percent, so
-    centring that one would hang its second line under the axis - it sits on the mark instead. The
-    lowest and the global 2024 rate are then only about 4 percentage points apart, less than the two
-    blocks need, so the blocks are stacked from the bottom up and any that would overlap the one below
-    is lifted just clear of it. Without this the 2024 rate printed on top of the lowest-rate label.
+    centring its label would hang the second line under the axis - it sits on the baseline instead,
+    to the left of the mark. The two to the right of the latest year (the global rate and the highest
+    country) are stacked from the bottom up, and any that would overlap the one below is lifted just
+    clear of it.
     """
     y_min = ax.get_ylim()[0]
     pad = _px_to_data_y(ax, LABEL_PADDING_PX * 2)
     centres: dict[str, float] = {}
     previous_top = -math.inf
     for gid, rate, text, _ in sorted(
-        (label for label in labels if label[0] != "label__World-start"), key=lambda label: label[1]
+        (label for label in labels if label[0] not in ("label__World-start", LOWEST_GID)), key=lambda label: label[1]
     ):
         half = _px_to_data_y(ax, _lines(text) * LINE_SPACING * fontsize / POINTS_PER_PIXEL) / 2
         # The lowest block keeps the same clearance off the baseline as it keeps off the block above it.
@@ -1142,6 +1176,9 @@ def stack_modern_labels(ax, labels: list[tuple[str, float, str, object]], fontsi
         previous_top = centre + half
     start = next(label for label in labels if label[0] == "label__World-start")
     centres[start[0]] = start[1]
+    lowest = next(label for label in labels if label[0] == LOWEST_GID)
+    half = _px_to_data_y(ax, _lines(lowest[2]) * LINE_SPACING * fontsize / POINTS_PER_PIXEL) / 2
+    centres[LOWEST_GID] = max(lowest[1], y_min + pad + half)
     return centres
 
 
@@ -1256,14 +1293,32 @@ def assert_modern_labels_fit(ax, tb_global: Table, tb_extremes: Table, tb_summar
     last_year = int(tb_global["year"].max())
     first_year = int(tb_global["year"].min())
 
+    fontsize = LAYOUT["body_fontsize"]
+    labels = build_modern_labels(tb_global, tb_extremes, tb_summary, accent)
     overflowing = []
-    for gid, _, text, _ in build_modern_labels(tb_global, tb_extremes, tb_summary, accent):
+    for gid, _, text, _ in labels:
+        if gid == LOWEST_GID:
+            continue
         anchor = first_year if gid == "label__World-start" else last_year
-        widest = max(_measure_px(line, LAYOUT["body_fontsize"]) for line in text.split("\n"))
+        widest = max(_measure_px(line, fontsize, _weight(gid)) for line in text.split("\n"))
         right_edge = anchor + gap + _px_to_data_x(ax, widest)
         if right_edge > x_max:
             overflowing.append(f"{gid} overruns the plot by {_data_x_to_px(ax, right_edge - x_max):.1f}px")
     assert not overflowing, "Labels in the right-hand margin do not fit: " + "; ".join(overflowing)
+
+    # The lowest-rate label sits left of its mark, under the global series: its top has to stay clear of
+    # the series' lowest point above it, which is the latest year's rate.
+    text = next(label[2] for label in labels if label[0] == LOWEST_GID)
+    centre = stack_modern_labels(ax, labels, fontsize)[LOWEST_GID]
+    top = centre + _px_to_data_y(ax, _lines(text) * LINE_SPACING * fontsize / POINTS_PER_PIXEL) / 2
+    widest = max(_measure_px(line, fontsize) for line in text.split("\n"))
+    left_edge = last_year - gap - _px_to_data_x(ax, widest)
+    series_floor = float(tb_global.loc[tb_global["year"] >= left_edge, "share_dying_before_15"].min())
+    headroom_px = (series_floor - top) / _px_to_data_y(ax, 1.0)
+    assert headroom_px >= LOWEST_LABEL_CLEARANCE_PX, (
+        f"The lowest-rate label comes within {headroom_px:.1f}px of the global series above it. Shorten it to "
+        "fewer lines or name fewer countries."
+    )
 
 
 def uniform_lines(text: str, fontsize: float) -> list[tuple[str, float]]:
@@ -1301,6 +1356,7 @@ def draw_text_block(
             centre - caps[index],
             line,
             fontsize=size,
+            fontweight=_weight(gid),
             color=color,
             ha=ha,
             va="baseline",
@@ -1318,6 +1374,11 @@ def year_tick_label(year: int) -> str:
     if year < 0:
         return f"{-year} BCE"
     return f"{year} CE" if year < 1000 else f"{year}"
+
+
+def historical_mean_label(historical_mean: float, societies: int) -> str:
+    """Label the average across the dated societies, under the middle of its rule."""
+    return f"{_round_half_up(historical_mean)}% is the average across these\n{societies} historical societies"
 
 
 def build_hunter_gatherer_label(tb_summary: Table) -> str:
@@ -1369,9 +1430,9 @@ def build_society_labels(tb_historical: Table) -> list[list[tuple[str, float]]]:
     ]
 
 
-def block_width_px(lines: list[tuple[str, float]]) -> float:
+def block_width_px(lines: list[tuple[str, float]], weight: str = "normal") -> float:
     """How wide a block of stacked lines is: its widest line, each measured at its own size."""
-    return max(_measure_px(text, size) for text, size in lines)
+    return max(_measure_px(text, size, weight) for text, size in lines)
 
 
 def space_px(fontsize: float) -> float:
@@ -1712,6 +1773,13 @@ def reserve_drawn_areas(
     body_height = _px_to_data_y(ax, LINE_SPACING * LAYOUT["body_fontsize"] / POINTS_PER_PIXEL)
     marker_half_x = _px_to_data_x(ax, MARKER_CLEARANCE_PX)
     marker_half_y = _px_to_data_y(ax, MARKER_CLEARANCE_PX)
+    # The historical average's label, measured in the weight it is drawn in.
+    mean_lines = historical_mean_label(historical_mean, len(tb_historical)).split("\n")
+    mean_width_px = max(
+        _measure_px(line, _points(LAYOUT["label_font_px"]), _weight("annotation__historical-mean"))
+        for line in mean_lines
+    )
+    mean_half_x = _px_to_data_x(ax, mean_width_px / 2 + LABEL_GAP_PX)
 
     own_marks = {
         (float(mid), float(rate)): (
@@ -1727,19 +1795,27 @@ def reserve_drawn_areas(
         # The historical average rule, and the two lines of label under its middle.
         (rule_span[0], historical_mean - height, rule_span[1], historical_mean + height / 2),
         (
-            (rule_span[0] + rule_span[1]) / 2 - _px_to_data_x(ax, 100),
+            (rule_span[0] + rule_span[1]) / 2 - mean_half_x,
             historical_mean - 3 * height,
-            (rule_span[0] + rule_span[1]) / 2 + _px_to_data_x(ax, 100),
+            (rule_span[0] + rule_span[1]) / 2 + mean_half_x,
             historical_mean,
         ),
         # The hunter-gatherer rule and its label, measured: the label hangs AVERAGE_LABEL_DROP below the
         # rule, centred under the marker, one line per entry.
         (
-            hunter_gatherer_x - _px_to_data_x(ax, block_width_px(hunter_gatherer_label) / 2 + LABEL_GAP_PX),
+            hunter_gatherer_x
+            - _px_to_data_x(
+                ax,
+                block_width_px(hunter_gatherer_label, _weight("annotation__hunter-gatherer-mean")) / 2 + LABEL_GAP_PX,
+            ),
             hunter_gatherer_mean
             - AVERAGE_LABEL_DROP
             - sum(_px_to_data_y(ax, LINE_SPACING * size / POINTS_PER_PIXEL) for _, size in hunter_gatherer_label),
-            hunter_gatherer_x + _px_to_data_x(ax, block_width_px(hunter_gatherer_label) / 2 + LABEL_GAP_PX),
+            hunter_gatherer_x
+            + _px_to_data_x(
+                ax,
+                block_width_px(hunter_gatherer_label, _weight("annotation__hunter-gatherer-mean")) / 2 + LABEL_GAP_PX,
+            ),
             hunter_gatherer_mean + height / 2,
         ),
     ]
@@ -1836,9 +1912,10 @@ def _lowest_label(lowest: Table) -> str:
 
     Several countries round to the same tenth of a percentage point, and how many depends on the year.
     The label names up to LOWEST_NAMED of them, lowest first, and says "and others" when more share the
-    rate, so it never implies the named ones are the only ones. Two lines, because the block sits below
-    the 2024 dot and a third would reach up beside it. The population floor the ranking applies is in
-    the Note (`build_note`): below it, microstates such as San Marino and Luxembourg have lower rates.
+    rate, so it never implies the named ones are the only ones. Two lines, because the block sits under
+    the global series, left of its mark, and a third would reach up to the line. The ranking leaves out
+    countries under garden's population floor, where microstates such as San Marino and Luxembourg have
+    lower rates; the chart does not state the floor.
     """
     countries = lowest.sort_values("share_dying_before_15")["country"].tolist()
     rate = float(lowest["share_dying_before_15"].min())
@@ -1882,16 +1959,21 @@ def _round_half_up(value: float) -> int:
     return math.floor(value + 0.5)
 
 
-def _measure_points(text: str, fontsize: float) -> float:
+def _measure_points(text: str, fontsize: float, weight: str = "normal") -> float:
     """Width of one line of rendered text, in points."""
     if not text.strip():
         return 0.0
-    return TextPath((0, 0), text, prop=FontProperties(size=fontsize)).get_extents().width
+    return TextPath((0, 0), text, prop=FontProperties(size=fontsize, weight=weight)).get_extents().width
 
 
-def _measure_px(text: str, fontsize: float) -> float:
+def _measure_px(text: str, fontsize: float, weight: str = "normal") -> float:
     """Width of one line of rendered text, in template pixels."""
-    return _measure_points(text, fontsize) / POINTS_PER_PIXEL
+    return _measure_points(text, fontsize, weight) / POINTS_PER_PIXEL
+
+
+def _weight(gid: str) -> str:
+    """The font weight a label is drawn in: bold for the four in BOLD_LABELS."""
+    return "bold" if gid in BOLD_LABELS else "normal"
 
 
 def _px_to_data_x(ax, value_px: float) -> float:
