@@ -103,8 +103,8 @@ search simply returns a worse answer:
   the lowest labels need.
 
 With both fixed, the cost search in place, the period bars drawn and only the four repeated societies
-carrying their period, all 21 place at a median 1.1 percentage points from their marks and a worst
-case of 7.7, with 10 leaders and 1 crossing. A label sits at either end of its bar, or beside the dot
+carrying their period, all 21 place at a median 1.4 percentage points from their marks and a worst
+case of 6.3, with 12 leaders and 3 crossings. A label sits at either end of its bar, or beside the dot
 just above or below the bar. Three rules keep a label from being read as a neighbour's: a leader
 always points at the dot, never at a bar end, since bars meet and overlap in the 1600-1900 cluster
 (France 1600-1700 and Imperial China are both 45%); a leader may not cross another society's dot; and
@@ -405,6 +405,9 @@ LEADER_START_PX = 5
 MISREAD_DISTANCE_PX = 16
 LABEL_ROW_GAP_PX = 16
 
+# How many of the countries tied at the lowest rate the label names.
+LOWEST_NAMED = 4
+
 # How far the BCE/CE rule stops short of a label or a mark it would cross, in template px.
 ERA_RULE_CLEARANCE_PX = 3
 
@@ -509,14 +512,16 @@ def build_note(tb_global: Table, tb_historical: Table, tb_summary: Table) -> str
     n_sources = int(tb_summary["historical_sources"].iloc[0])
     splice_year = int(tb_summary["global_splice_year"].iloc[0])
     difference = float(tb_summary["global_splice_difference"].iloc[0])
+    minimum_population = int(tb_summary["extremes_minimum_population"].iloc[0])
 
     return (
-        f"Note: Each pre-modern point is a single estimate for one population, drawn from {n_sources} separate "
-        "sources, and the periods they cover differ in length. "
+        # The bars show that the periods differ in length, so the Note need not say it.
+        f"Note: Each pre-modern point is a single estimate for one population, from {n_sources} separate sources. "
         + sweden_caveat(tb_historical, tb_summary)
         + " The global series joins two sources: "
         + ", ".join(f"{name} for {start}–{end}" for name, (start, end) in sorted(spans.items(), key=lambda x: x[1]))
         + f". For {splice_year}, the year both estimate, they differ by {difference:.1f} percentage points."
+        + f" The lowest rate is among countries with over {minimum_population / 1e6:g} million people."
     )
 
 
@@ -774,7 +779,14 @@ def create_visualization(
     bridge = draw_bridge(ax, tb_global, rule_span, historical_mean, accent)
 
     reserved, own_marks = reserve_drawn_areas(
-        ax, tb_historical, tb_global, rule_span, historical_mean, hunter_gatherer_x, hunter_gatherer_mean
+        ax,
+        tb_historical,
+        tb_global,
+        rule_span,
+        historical_mean,
+        hunter_gatherer_x,
+        hunter_gatherer_mean,
+        hunter_gatherer_label,
     )
     reserved.append(era_box)
     placements, unplaced = place_labels(ax, tb_historical, reserved, own_marks, segments=[bridge], bars=bars)
@@ -1162,7 +1174,7 @@ def build_modern_labels(
             # The country the label names first, the lowest, rather than the highest of those that round
             # to the same tenth of a point.
             float(lowest["share_dying_before_15"].min()),
-            _lowest_label(lowest, int(tb_summary["extremes_minimum_population"].iloc[0])),
+            _lowest_label(lowest),
             TEXT_COLOR,
         ),
     ]
@@ -1312,7 +1324,9 @@ def build_hunter_gatherer_label(tb_summary: Table) -> str:
     """
     societies = int(tb_summary["hunter_gatherer_societies"].iloc[0])
     mean = float(tb_summary["hunter_gatherer_mean_published"].iloc[0])
-    return f"Average across {societies} hunter-gatherer\nsocieties: {_round_half_up(mean)}%"
+    # Three short lines rather than two long ones: the label is centred under its marker, so its width
+    # is axis the plot has to give up on the left.
+    return f"Average across\n{societies} hunter-gatherer\nsocieties: {_round_half_up(mean)}%"
 
 
 def society_label(society: str, period: str, rate: float, with_period: bool) -> list[tuple[str, float]]:
@@ -1667,6 +1681,7 @@ def reserve_drawn_areas(
     historical_mean: float,
     hunter_gatherer_x: float,
     hunter_gatherer_mean: float,
+    hunter_gatherer_label: list[tuple[str, float]],
 ) -> list[tuple[float, float, float, float]]:
     """Boxes the society labels must not land on: every mark, the two average rules and their labels,
     and the global series with the labels hanging off it.
@@ -1702,11 +1717,14 @@ def reserve_drawn_areas(
             (rule_span[0] + rule_span[1]) / 2 + _px_to_data_x(ax, 100),
             historical_mean,
         ),
-        # The hunter-gatherer rule and its label.
+        # The hunter-gatherer rule and its label, measured: the label hangs AVERAGE_LABEL_DROP below the
+        # rule, centred under the marker, one line per entry.
         (
-            hunter_gatherer_x - _px_to_data_x(ax, 90),
-            hunter_gatherer_mean - 3 * height,
-            hunter_gatherer_x + _px_to_data_x(ax, 90),
+            hunter_gatherer_x - _px_to_data_x(ax, block_width_px(hunter_gatherer_label) / 2 + LABEL_GAP_PX),
+            hunter_gatherer_mean
+            - AVERAGE_LABEL_DROP
+            - sum(_px_to_data_y(ax, LINE_SPACING * size / POINTS_PER_PIXEL) for _, size in hunter_gatherer_label),
+            hunter_gatherer_x + _px_to_data_x(ax, block_width_px(hunter_gatherer_label) / 2 + LABEL_GAP_PX),
             hunter_gatherer_mean + height / 2,
         ),
     ]
@@ -1798,22 +1816,23 @@ def _greedy_wrap(text: str, width_px: float, fontsize: float) -> list[str]:
     return lines
 
 
-def _lowest_label(lowest: Table, minimum_population: int) -> str:
-    """Name the countries at the lowest rate, and the population floor the ranking applies.
+def _lowest_label(lowest: Table) -> str:
+    """Name the countries at the lowest rate, as the published chart did.
 
-    Several countries round to the same tenth of a percentage point, and how many depends on the year,
-    so the label has to hold either case: naming the lowest and counting the others keeps it short and
-    still tells the reader who is there. The floor is part of the claim, not a footnote to it - below
-    it, microstates such as San Marino and Luxembourg have lower rates still.
+    Several countries round to the same tenth of a percentage point, and how many depends on the year.
+    The label names up to LOWEST_NAMED of them, lowest first, and says "and others" when more share the
+    rate, so it never implies the named ones are the only ones. Two lines, because the block sits below
+    the 2024 dot and a third would reach up beside it. The population floor the ranking applies is in
+    the Note (`build_note`): below it, microstates such as San Marino and Luxembourg have lower rates.
     """
     countries = lowest.sort_values("share_dying_before_15")["country"].tolist()
     rate = float(lowest["share_dying_before_15"].min())
-    floor = f"{minimum_population / 1e6:g} million people"
-    if len(countries) == 1:
-        return f"{countries[0]} has the lowest rate among countries\nwith over {floor}: {rate:.1f}%"
-    if len(countries) == 2:
-        return f"{countries[0]} and {countries[1]} have the lowest rate among\ncountries with over {floor}: {rate:.1f}%"
-    return f"Lowest rate: {rate:.1f}%, in {countries[0]} and {len(countries) - 1} other\ncountries with over {floor}"
+    named = countries[:LOWEST_NAMED]
+    if len(countries) > len(named):
+        return f"{', '.join(named)} and others\nhave the lowest rate: {rate:.1f}%"
+    if len(named) > 1:
+        return f"{', '.join(named[:-1])} and {named[-1]}\nhave the lowest rate: {rate:.1f}%"
+    return f"{named[0]} has the\nlowest rate: {rate:.1f}%"
 
 
 def _lines(text: str) -> int:
