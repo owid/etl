@@ -9,7 +9,7 @@ staging server.
 `upsert` counts the new variables in the staging DB and checks that their metadata is served (a local upsert can
 fail on R2 after the rows are written), and records both dataset ids in `run.json`.
 
-`map` pairs variables by `shortName` from every older version of the dataset (namespace-scoped, with `_` escaped in
+`map` pairs variables by table and `shortName` from every older version of the dataset (namespace-scoped, with `_` escaped in
 every `LIKE`, since short names recur across namespaces and `_` is a wildcard) to the new one. It reports the pairs
 whose `name` changed (why `etl indicator-upgrade auto` matches nothing after a title edit), the new shortNames with no
 old twin (cross-checked against the new indicators the garden comparison found) and the charted old variables with
@@ -121,7 +121,7 @@ def upsert(env, run: dict, apply: bool) -> str:
 def map_variables(env, run: dict, apply: bool) -> str:
     namespace, old, new, short_name = need(run, "namespace", "old_version", "new_version", "short_name")
     variables = env.read_sql(
-        "SELECT v.id, v.shortName, v.name, d.id dataset_id, d.version, "
+        "SELECT v.id, v.shortName, v.name, v.catalogPath, d.id dataset_id, d.version, "
         "(SELECT COUNT(DISTINCT cd.chartId) FROM chart_dimensions cd WHERE cd.variableId = v.id) charts "
         "FROM variables v JOIN datasets d ON d.id = v.datasetId WHERE d.catalogPath LIKE %(p)s",
         params={"p": like(namespace, "%", short_name)},
@@ -146,7 +146,7 @@ def map_variables(env, run: dict, apply: bool) -> str:
         f"- New shortNames with no twin in {old} ({len(result['unpaired_new'])}): {short_list(result['unpaired_new'])}"
     )
     if new_indicators is not None:
-        unexplained = sorted(set(result["unpaired_new"]) - new_indicators)
+        unexplained = sorted(k for k in result["unpaired_new"] if k.split("#")[-1] not in new_indicators)
         if unexplained:
             lines.append(
                 f"  - Not among the garden comparison's new indicators, so check for a missed rename: {short_list(unexplained)}"
@@ -179,13 +179,22 @@ def map_variables(env, run: dict, apply: bool) -> str:
     return "\n".join(lines)
 
 
-def shortname_mapping(variables: pd.DataFrame, new_version: str) -> dict:
-    """Pair every older version's variables to the new version's by shortName.
+def variable_key(row) -> str:
+    """`<table>#<short_name>`: a shortName alone can repeat across a dataset's tables (annual and monthly tables with
+    the same column), and the DB no longer forces it unique, so pairing on it alone could remap a chart onto another
+    table's indicator."""
+    path = getattr(row, "catalogPath", None)
+    return str(path).rsplit("/", 1)[-1] if path and isinstance(path, str) else row.shortName
 
-    `variables` has one row per variable: id, shortName, name, dataset_id, version, charts (how many charts use it)."""
+
+def shortname_mapping(variables: pd.DataFrame, new_version: str) -> dict:
+    """Pair every older version's variables to the new version's by table and shortName.
+
+    `variables` has one row per variable: id, shortName, name, catalogPath, dataset_id, version, charts (how many
+    charts use it)."""
     new = variables[variables["version"] == new_version]
-    by_short = dict(zip(new["shortName"], new["id"]))
-    names = dict(zip(new["shortName"], new["name"]))
+    by_key = {variable_key(r): int(r.id) for r in new.itertuples()}
+    names = {variable_key(r): r.name for r in new.itertuples()}
     result = {"new_dataset_id": int(new["dataset_id"].iloc[0]) if len(new) else None, "mappings": {}, "versions": {}}
     paired_new, name_changed, unpaired_charted = set(), set(), []
     older = variables[variables["version"] != new_version]
@@ -193,21 +202,22 @@ def shortname_mapping(variables: pd.DataFrame, new_version: str) -> dict:
     for dataset_id, group in older.groupby("dataset_id"):
         pairs = {}
         for row in group.itertuples():
-            if row.shortName in by_short:
-                pairs[int(row.id)] = int(by_short[row.shortName])
+            key = variable_key(row)
+            if key in by_key:
+                pairs[int(row.id)] = by_key[key]
                 if row.version == latest_old:
-                    paired_new.add(row.shortName)
-                    if row.name != names[row.shortName]:
-                        name_changed.add(row.shortName)
+                    paired_new.add(key)
+                    if row.name != names[key]:
+                        name_changed.add(key)
             elif row.charts:
                 unpaired_charted.append(
-                    {"id": int(row.id), "shortName": row.shortName, "version": row.version, "charts": int(row.charts)}
+                    {"id": int(row.id), "shortName": key, "version": row.version, "charts": int(row.charts)}
                 )
         if pairs:
             result["mappings"][str(int(dataset_id))] = pairs
             result["versions"][str(int(dataset_id))] = group["version"].iloc[0]
     result["name_changed"] = sorted(name_changed)
-    result["unpaired_new"] = sorted(set(by_short) - paired_new) if latest_old else sorted(by_short)
+    result["unpaired_new"] = sorted(set(by_key) - paired_new) if latest_old else sorted(by_key)
     result["unpaired_charted"] = sorted(unpaired_charted, key=lambda r: -r["charts"])
     return result
 

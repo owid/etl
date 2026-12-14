@@ -30,6 +30,7 @@ import re
 import subprocess
 import sys
 
+import dag_checks
 import yaml
 from run_state import ROOT, need, read_run, update_run, workbench
 
@@ -95,9 +96,17 @@ def open_pr(run: dict, args) -> int:
         return 1
     if git("branch", "--show-current") != branch:
         sys.exit(f"After `etl pr` the checkout isn't on {branch}: check which checkout it switched before committing.")
-    paths = [p for p in update_paths(namespace, new) if (ROOT / p).exists()]
+    changed = git("ls-files", "-m", "-o", "--exclude-standard").splitlines()
+    paths = update_files(run, changed)
+    staged = set(git("diff", "--cached", "--name-only").splitlines())
+    if staged - set(paths):
+        sys.exit(f"Other changes are already staged ({', '.join(sorted(staged - set(paths)))}): unstage them first.")
+    print("Committing these files (DAG files whole):\n" + "\n".join(f"  {p}" for p in paths))
+    keep = [short_name, new, old] + [s.rsplit("/", 1)[-1].split(".")[0] for s in run.get("snapshots", [])]
+    for line in dag_checks.unrelated_dag_changes(git("diff", "-U0", "--", "dag/"), keep)[:5]:
+        print(f"  warning: a DAG line that isn't this dataset's is in the commit: {line[:120]}")
     git("add", "--", *paths)
-    git("commit", "-m", f"📊🤖 Update {namespace}/{short_name} to {new}")
+    git("commit", "-m", f"📊🤖 Update {namespace}/{short_name} to {new}", "--", *paths)
     git("commit", "--allow-empty", "-m", "Finish init")
     init_sha = git("rev-parse", "HEAD")
     git("push", "-u", "origin", branch)
@@ -110,10 +119,31 @@ def open_pr(run: dict, args) -> int:
     return 0
 
 
-def update_paths(namespace: str, new: str) -> list[str]:
-    return ["dag", f"snapshots/{namespace}/{new}"] + [
-        f"etl/steps/data/{c}/{namespace}/{new}" for c in ("meadow", "garden", "grapher")
-    ]
+def update_files(run: dict, changed: list[str]) -> list[str]:
+    """The changed files that belong to this update: its snapshots at the new version, the new step files named after
+    the dataset or a companion, and the active DAG files. Anything else in the checkout (another session's work,
+    another dataset updated the same day) stays out."""
+    namespace, new, short_name = run["namespace"], run["new_version"], run["short_name"]
+    names = {short_name} | {c.rsplit("/", 1)[-1] for c in run.get("companions", [])}
+    snapshot_files = set()
+    for uri in run.get("snapshots", []):
+        ns, _, file = uri.partition("://")[2].split("/")
+        snapshot_files.add(f"snapshots/{ns}/{new}/{file}")
+    step_dirs = [f"etl/steps/data/{c}/{namespace}/{new}/" for c in ("meadow", "garden", "grapher")]
+    found = []
+    for path in changed:
+        name = path.rsplit("/", 1)[-1]
+        if path.startswith("dag/") and path.endswith(".yml") and not path.startswith("dag/archive/"):
+            found.append(path)
+        elif any(path == f or path.startswith(f + ".") for f in snapshot_files):
+            found.append(path)
+        elif path.startswith(f"snapshots/{namespace}/{new}/") and any(name.startswith(n + ".") for n in names):
+            found.append(path)  # the snapshot script, named after the dataset
+        elif any(path.startswith(d) for d in step_dirs):
+            rest = path.split(f"/{namespace}/{new}/", 1)[1]
+            if any(rest == n or rest.startswith((n + ".", n + "/")) for n in names):
+                found.append(path)
+    return sorted(set(found))
 
 
 def commit(run: dict, args) -> int:

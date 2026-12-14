@@ -336,7 +336,9 @@ def test_like_escapes_underscores_in_every_literal_part_and_keeps_wildcards():
 
 
 def _variables(rows):
-    return pd.DataFrame(rows, columns=["id", "shortName", "name", "dataset_id", "version", "charts"])
+    frame = pd.DataFrame(rows, columns=["id", "shortName", "name", "dataset_id", "version", "charts"])
+    frame["catalogPath"] = [f"grapher/ns/{v}/demo/annual#{s}" for v, s in zip(frame["version"], frame["shortName"])]
+    return frame
 
 
 def test_mapping_pairs_every_older_version_and_reports_what_has_no_twin():
@@ -354,9 +356,9 @@ def test_mapping_pairs_every_older_version_and_reports_what_has_no_twin():
     result = stage_staging.shortname_mapping(variables, "2025")
     assert result["new_dataset_id"] == 20
     assert result["mappings"] == {"10": {1: 11, 2: 12}, "5": {4: 11}}
-    assert result["name_changed"] == ["gdp"]
-    assert result["unpaired_new"] == ["rate"]
-    assert [r["shortName"] for r in result["unpaired_charted"]] == ["old_rate"]
+    assert result["name_changed"] == ["annual#gdp"]
+    assert result["unpaired_new"] == ["annual#rate"]
+    assert [r["shortName"] for r in result["unpaired_charted"]] == ["annual#old_rate"]
 
 
 def test_stale_narrative_pins_and_pinned_faust_are_found():
@@ -701,3 +703,48 @@ def test_pr_open_keeps_a_branch_named_on_purpose():
     run = {"short_name": "demo_data", "branch": "shared-with-grapher"}
     assert stage_pr.chosen_branch({**run, "branch_requested": True}) == "shared-with-grapher"
     assert stage_pr.chosen_branch({**run, "branch_requested": False}) == "update-demo-data"
+
+
+def test_a_shortname_shared_by_two_tables_maps_within_its_own_table():
+    rows = [
+        (1, "coal", "Coal", 10, "2024", 2, "grapher/energy/2024/mix/annual#coal"),
+        (2, "coal", "Coal", 10, "2024", 2, "grapher/energy/2024/mix/monthly#coal"),
+        (11, "coal", "Coal", 20, "2025", 0, "grapher/energy/2025/mix/annual#coal"),
+        (12, "coal", "Coal", 20, "2025", 0, "grapher/energy/2025/mix/monthly#coal"),
+    ]
+    variables = pd.DataFrame(
+        rows, columns=["id", "shortName", "name", "dataset_id", "version", "charts", "catalogPath"]
+    )
+    assert stage_staging.shortname_mapping(variables, "2025")["mappings"] == {"10": {1: 11, 2: 12}}
+
+
+def test_pr_open_commits_only_the_updates_own_files():
+    run = {
+        "namespace": "ns", "new_version": "2026", "short_name": "demo",
+        "snapshots": ["snapshot://ns/2025/demo.csv", "snapshot://other/2024/deflator.xlsx"],
+        "companions": ["data://garden/ns/2025/deflator_series"],
+    }  # fmt: skip
+    changed = [
+        "dag/main.yml",
+        "dag/archive/main.yml",
+        "snapshots/ns/2026/demo.csv.dvc",
+        "snapshots/ns/2026/demo.py",
+        "snapshots/other/2026/deflator.xlsx.dvc",
+        "snapshots/ns/2026/unrelated.csv.dvc",
+        "etl/steps/data/garden/ns/2026/demo.py",
+        "etl/steps/data/garden/ns/2026/demo.meta.yml",
+        "etl/steps/data/garden/ns/2026/demo_helpers/shared.py",
+        "etl/steps/data/garden/ns/2026/demolition.py",
+        "etl/steps/data/garden/ns/2026/deflator_series.py",
+        "etl/steps/data/garden/ns/2026/another_dataset.py",
+        "etl/helpers.py",
+    ]
+    assert stage_pr.update_files(run, changed) == [
+        "dag/main.yml",
+        "etl/steps/data/garden/ns/2026/deflator_series.py",
+        "etl/steps/data/garden/ns/2026/demo.meta.yml",
+        "etl/steps/data/garden/ns/2026/demo.py",
+        "snapshots/ns/2026/demo.csv.dvc",
+        "snapshots/ns/2026/demo.py",
+        "snapshots/other/2026/deflator.xlsx.dvc",
+    ]
