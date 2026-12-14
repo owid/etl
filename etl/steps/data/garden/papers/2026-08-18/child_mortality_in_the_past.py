@@ -23,9 +23,11 @@ recomputed, while the historical average is OWID's own computation over the 21 s
 Both are written to ``summary`` and both are asserted, which is what stops a future transcription
 error from hiding inside the gap between them.
 
-**The rate is not measured at one fixed age.** Volk & Atkinson take it at, or immediately before,
-puberty - generally around 15 years, varying between the studies they pool. The modern series is
-measured at exactly 15. That belongs in the chart's subtitle, not in a footnote.
+**The age is approximate.** Volk & Atkinson define the rate as dying before approximate sexual
+maturity at age 15; their wording about the age of, or immediately before, puberty is their
+definition for non-human primates. Of the rows they pool, only Finland 1749-1773 is measured at a
+different age (10), and it is not among the selected societies. The modern series is measured at
+exactly 15.
 """
 
 import re

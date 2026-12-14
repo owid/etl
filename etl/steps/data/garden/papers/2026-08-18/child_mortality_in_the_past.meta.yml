@@ -8,7 +8,7 @@ definitions:
       topic_tags:
         - Child & Infant Mortality
   age_note: |-
-    Volk and Atkinson measure this at, or immediately before, puberty, which is generally around 15 years and varies between the studies they pool. The modern sources measure survival to exactly 15 years.
+    Volk and Atkinson measure this as dying before approximate sexual maturity, at about 15 years. The modern sources measure survival to exactly 15 years.
 
 dataset:
   title: Child mortality in the past

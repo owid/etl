@@ -238,9 +238,10 @@ TEMPLATE = "vertical"
 
 TITLE = "The long-run history of child mortality"
 
-# One line, so the header has the template's shape under a one-line title. The cutoff's variation
-# between studies is in the Note.
-SUBTITLE = "Share of children who died before the end of puberty, generally around age 15."
+# One line, so the header has the template's shape under a one-line title. Volk and Atkinson define the
+# rate at approximate sexual maturity, age 15, for every human society they pool, so the age is
+# approximate but does not vary between the plotted studies.
+SUBTITLE = "Share of children who died before the end of puberty, at around age 15."
 
 # Credited as the author of the visualization on the license line. The data is updated and the design
 # broadly preserved, so the original author is credited alongside whoever refreshed it.
@@ -541,12 +542,11 @@ def build_note(tb_global: Table, tb_historical: Table, tb_summary: Table) -> str
 
     return (
         # The bars show that the periods differ in length, so the Note need not say it.
-        "Note: The age cutoff varies slightly between studies. "
-        f"Each pre-modern point is a single estimate for one population, from {n_sources} separate sources. "
+        f"Note: Each pre-modern point is a single estimate for one population, from {n_sources} separate sources. "
         + sweden_caveat(tb_historical, tb_summary)
         + " The global series joins two sources: "
         + ", ".join(f"{name} for {start}–{end}" for name, (start, end) in sorted(spans.items(), key=lambda x: x[1]))
-        + f". For {splice_year}, the two differ by {difference:.1f} percentage points."
+        + f". For {splice_year}, which both sources estimate, they differ by {difference:.1f} percentage points."
     )
 
 
