@@ -102,11 +102,12 @@ search simply returns a worse answer:
   occupies and blocked the band between the pre-modern cluster and the modern line, which is the room
   the lowest labels need.
 
-With both fixed and the cost search in place, all 21 place at a median 1.4 percentage points from
-their marks and a worst case of 7.7, with 11 leaders and 2 crossings, where first-fit placement left a
-median of 3.8 and 14 leaders. The step logs all four numbers on each run. For comparison, stacking the
-period onto a second line - same content, same sizes - needed 19.1 at worst and stranded four labels in
-the empty band, which is why the ranking is done on one line.
+With both fixed, the cost search in place, the period bars drawn and only the four repeated societies
+carrying their period, all 21 place at a median 1.4 percentage points from their marks and a worst
+case of 11.9, with 12 leaders and 2 crossings. Two rules keep a label from being read as a neighbour's:
+its start may not sit beside another society's dot or bar end, and two labels on one row keep a clear
+gap. The step logs the numbers on each run. Stacking the period onto a second line was tried and
+needed 19.1 at worst, stranding four labels in the empty band.
 
 Figma
 -----
@@ -378,6 +379,18 @@ BRIDGE_CLEARANCE_PX = 6
 FADED_CROSSING_COST = 12.0
 # How far past its usual slot a label may start to clear a faded line, in template px.
 MAX_SHIFT_PAST_FADED_PX = 32
+
+# Each society's period, drawn as a bar at its rate: its weight in template px and its opacity.
+PERIOD_BAR_PX = 2
+PERIOD_BAR_OPACITY = 0.3
+# The gray of the period a repeated society's label adds: the bar shows the span, so the years are
+# secondary. #707070 is as light as the gray goes and still clears 4.5:1 on the template's cream.
+PERIOD_COLOR = "#707070"
+
+# How close, in template px, a label's start may come to another society's dot or bar end before a
+# reader could take it for that society's label, and the least gap between two labels on one row.
+MISREAD_DISTANCE_PX = 16
+LABEL_ROW_GAP_PX = 16
 
 # How far the BCE/CE rule stops short of a label or a mark it would cross, in template px.
 ERA_RULE_CLEARANCE_PX = 3
@@ -731,7 +744,8 @@ def create_visualization(
         gid="dot__hunter-gatherer-mean",
     )
 
-    # --- the 21 dated societies, and their labels ---
+    # --- the 21 dated societies, their periods, and their labels ---
+    bars = draw_period_ranges(ax, tb_historical, accent)
     ax.plot(
         tb_historical["period_mid"].to_numpy(),
         tb_historical["share_dying_before_15"].to_numpy(),
@@ -750,7 +764,7 @@ def create_visualization(
         ax, tb_historical, tb_global, rule_span, historical_mean, hunter_gatherer_x, hunter_gatherer_mean
     )
     reserved.append(era_box)
-    placements, unplaced = place_labels(ax, tb_historical, reserved, own_marks, segments=[bridge])
+    placements, unplaced = place_labels(ax, tb_historical, reserved, own_marks, segments=[bridge], bars=bars)
     assert not unplaced, (
         "No clear slot was found for these labels, so they would sit on top of something: "
         f"{unplaced}. Widen the plot, shrink the label size, or add rungs to LABEL_OFFSET_RUNGS."
@@ -779,7 +793,7 @@ def create_visualization(
             y,
             runs,
             align=horizontal_alignment,
-            color=TEXT_COLOR,
+            color=[TEXT_COLOR, PERIOD_COLOR],
             gid=f"label__{slug}",
         )
 
@@ -946,6 +960,39 @@ def style_dated_axis(ax, ticks: list[int]) -> None:
     for index, tick in enumerate(major):
         tick.label1.set_horizontalalignment("left" if index == 0 else "right" if index == len(major) - 1 else "center")
     ax.xaxis.set_gid("axes__x-axis-calendar")
+
+
+def draw_period_ranges(ax, tb_historical: Table, accent) -> dict:
+    """Draw each society's period as a faint bar at its rate, beneath its dot, and return them by mark.
+
+    The dot sits at the period's midpoint, which on its own claims a precision the estimates do not
+    have: Nasca's covers 950 years. The bar shows the span, so the label need not carry it in full.
+    Kept unobtrusive - thin, and the accent at PERIOD_BAR_OPACITY - so the dots stay the data a reader
+    compares. A single-year period gets no bar. Returns {(mid, rate): ((start, rate), (end, rate))}.
+    """
+    bars, segments = {}, []
+    for start, end, mid, rate in zip(
+        tb_historical["period_start"],
+        tb_historical["period_end"],
+        tb_historical["period_mid"],
+        tb_historical["share_dying_before_15"],
+    ):
+        if end <= start:
+            continue
+        segment = ((float(start), float(rate)), (float(end), float(rate)))
+        bars[(float(mid), float(rate))] = segment
+        segments.append(segment)
+    ax.add_collection(
+        LineCollection(
+            segments,
+            colors=[(*matplotlib.colors.to_rgb(accent), PERIOD_BAR_OPACITY)],
+            linewidths=PERIOD_BAR_PX * POINTS_PER_PIXEL,
+            capstyle="butt",
+            zorder=5,
+            gid="range__historical-societies",
+        )
+    )
+    return bars
 
 
 def draw_bridge(ax, tb_global: Table, rule_span: tuple[float, float], historical_mean: float, accent):
@@ -1255,33 +1302,36 @@ def build_hunter_gatherer_label(tb_summary: Table) -> str:
     return f"Average across {societies} hunter-gatherer\nsocieties: {_round_half_up(mean)}%"
 
 
-def society_label(society: str, period: str, rate: float) -> list[tuple[str, float]]:
-    """Label one society as two ranked runs on one baseline: who and how many, then when, a step smaller.
+def society_label(society: str, period: str, rate: float, with_period: bool) -> list[tuple[str, float]]:
+    """Label one society by who and how many, adding when only where the name alone is ambiguous.
 
-    The name and the rate are what a reader compares across the 21 marks; the period is the context
-    that tells them what they are comparing. At one size the three competed, so the ranking is real
-    work - but it is done with size alone, on a single line.
-
-    **Stacking the period onto a second line was tried and reverted.** It reads the same and costs 2.3x
-    the height, which this plot does not have: all 21 placed only by drifting up to 19 percentage points
-    from their marks, on fifteen leaders, with four labels stranded in the empty band below the cluster.
-    One line trades that back for width, and width stopped being the binding constraint once a label
-    was no longer blocked by its own mark.
+    Each society's period is drawn as a bar beneath its dot (`draw_period_ranges`), so the label need
+    not repeat it: the years would be most of the text there is to place, and the least of what a
+    reader compares. Where a name appears twice - Sweden, France, Japan and Teotihuacan each have two
+    periods - the period follows, a step smaller and in a lighter gray, on the same line, so the two
+    entries can be told apart in words and not only by position.
 
     The rate is rounded to a whole percent because these are estimates from skeletal remains and
     parish registers, and printing "61.9%" claims a precision the study cannot support. Full precision
     stays in the garden dataset.
     """
-    return [
-        (f"{society}: {_round_half_up(rate)}%", _points(LAYOUT["label_font_px"])),
-        (period, _points(LAYOUT["label_period_font_px"])),
-    ]
+    runs = [(f"{society}: {_round_half_up(rate)}%", _points(LAYOUT["label_font_px"]))]
+    if with_period:
+        runs.append((period, _points(LAYOUT["label_period_font_px"])))
+    return runs
+
+
+def repeated_societies(tb_historical: Table) -> set[str]:
+    """The societies that appear more than once, whose labels carry their period to tell them apart."""
+    counts = tb_historical["society"].value_counts()
+    return set(counts[counts > 1].index)
 
 
 def build_society_labels(tb_historical: Table) -> list[list[tuple[str, float]]]:
     """Every society's label as its runs, so measured widths can size the axis before anything is drawn."""
+    repeated = repeated_societies(tb_historical)
     return [
-        society_label(society, period, rate)
+        society_label(society, period, rate, society in repeated)
         for society, period, rate in zip(
             tb_historical["society"], tb_historical["period_label"], tb_historical["share_dying_before_15"]
         )
@@ -1308,6 +1358,12 @@ def run_line_width_px(runs: list[tuple[str, float]]) -> float:
 
 
 def draw_run_line(ax, x: float, y: float, runs: list[tuple[str, float]], *, align: str, color, gid: str) -> None:
+    """Draw ranked runs left to right on one baseline (see `_draw_runs`); `color` is one, or one per run."""
+    colors = color if isinstance(color, list) else [color] * len(runs)
+    _draw_runs(ax, x, y, runs, align=align, colors=colors, gid=gid)
+
+
+def _draw_runs(ax, x: float, y: float, runs: list[tuple[str, float]], *, align: str, colors: list, gid: str) -> None:
     """Draw ranked runs left to right on one baseline, each carrying its own anchor and size.
 
     Two rules the re-render in Figma depends on. Every run is **anchored to the edge the whole line is
@@ -1341,7 +1397,7 @@ def draw_run_line(ax, x: float, y: float, runs: list[tuple[str, float]], *, alig
             y - cap_half,
             text,
             fontsize=size,
-            color=color,
+            color=colors[index],
             ha=ha,
             va="baseline",
             zorder=7,
@@ -1364,6 +1420,7 @@ def place_labels(
     reserved: list[tuple[float, float, float, float]],
     own_marks: dict,
     segments: list | None = None,
+    bars: dict | None = None,
 ):
     """Find a slot for every society's label, as close to its mark as the others allow, or report the ones with nowhere to go.
 
@@ -1391,6 +1448,8 @@ def place_labels(
     pad_y = _px_to_data_y(ax, LABEL_PADDING_PX)
 
     marks = [(float(m), float(r)) for m, r in zip(tb_historical["period_mid"], tb_historical["share_dying_before_15"])]
+    repeated = repeated_societies(tb_historical)
+    row_gap = _px_to_data_x(ax, LABEL_ROW_GAP_PX)
 
     # Every label's candidate slots, cheapest first: (cost, box, anchor_x, y, alignment).
     labels = []
@@ -1400,18 +1459,25 @@ def place_labels(
         tb_historical["period_mid"],
         tb_historical["share_dying_before_15"],
     ):
-        runs = society_label(society, period, rate)
+        runs = society_label(society, period, rate, society in repeated)
         width = _px_to_data_x(ax, run_line_width_px(runs))
         height = _px_to_data_y(ax, LINE_SPACING * max(size for _, size in runs) / POINTS_PER_PIXEL)
         mid, rate = float(mid), float(rate)
+        # A label reads on from the end of its period's bar, or ends where the bar starts, so it never
+        # sits on its own bar; with no bar the ends are the mark itself.
+        bar = (bars or {}).get((mid, rate))
+        start_x, end_x = (bar[0][0], bar[1][0]) if bar else (mid, mid)
+        other_bars = [other for key, other in (bars or {}).items() if key != (mid, rate)]
+        # Every other society's dot and bar ends: a label starting right beside one reads as its label.
+        other_points = [mark for mark in marks if mark != (mid, rate)] + [end for bar in other_bars for end in bar]
         candidates = []
         for offset in label_offsets(height):
-            slots = [("left", mid + gap_x), ("right", mid - gap_x - width)]
+            slots = [("left", end_x + gap_x), ("right", start_x - gap_x - width)]
             # A faded line just right of the mark: also offer the slot that starts past it, a few
             # pixels further out, so the label can clear the line without a leader.
             for segment in segments or []:
                 past = _segment_x_max(segment, rate + offset - height / 2, rate + offset + height / 2)
-                if past is None or not 0 < _data_x_to_px(ax, past - mid) <= MAX_SHIFT_PAST_FADED_PX:
+                if past is None or not 0 < _data_x_to_px(ax, past - end_x) <= MAX_SHIFT_PAST_FADED_PX:
                     continue
                 # Only while the label's start is still nearer its own mark than any other, or the
                 # reader pairs it with the wrong dot.
@@ -1428,19 +1494,27 @@ def place_labels(
                 if any(_overlaps(box, other) for other in reserved if other is not own_marks.get((mid, rate))):
                     continue
                 needs_leader = abs(offset) > LEADER_THRESHOLD
-                anchor_x = left if alignment == "left" else mid - gap_x
-                leader = ((mid, rate), (anchor_x, y)) if needs_leader else None
+                anchor_x = left if alignment == "left" else start_x - gap_x
+                bar_end = (end_x, rate) if alignment == "left" else (start_x, rate)
+                leader = (bar_end, (anchor_x, y)) if needs_leader else None
                 # Distance grows the cost faster than linearly, so one long hop never buys several short ones.
                 cost = abs(offset) + offset**2 / DRIFT_SCALE + (SIDE_COST if alignment == "right" else 0.0)
                 # A faded line such as the bridge to the global series may run behind a label, as a muted
                 # context line may, but a slot clear of it is preferred.
                 cost += FADED_CROSSING_COST * sum(_segment_hits_box(segment, box) for segment in segments or [])
+                # A label whose start sits beside another society's dot or bar end reads as that society's.
+                start_point = (anchor_x, y)
+                if min(_px_distance(ax, start_point, other) for other in other_points) < MISREAD_DISTANCE_PX:
+                    cost += CROSSING_COST
+                # Another society's period bar is drawn faint, so it may run behind a label, at a price.
+                cost += FADED_CROSSING_COST * sum(_segment_hits_box(other, box) for other in other_bars)
                 if leader is not None:
                     # A leader through the averages, another society's mark or the global series is a crossing too.
                     own = own_marks.get((mid, rate))
                     cost += LEADER_COST + CROSSING_COST * (
                         sum(_segment_hits_box(leader, other) for other in reserved if other is not own)
                         + sum(_segments_cross(leader, segment) for segment in segments or [])
+                        + sum(_segments_cross(leader, other) for other in other_bars)
                     )
                 candidates.append((cost, box, anchor_x, y, alignment, leader))
         candidates.sort(key=lambda candidate: candidate[0])
@@ -1451,6 +1525,10 @@ def place_labels(
         cost, box, _, _, _, leader = candidate
         for other in others:
             if _overlaps(box, other[1]):
+                return math.inf
+            # Two labels on one row read as one run of text unless a clear gap separates them.
+            same_row = box[1] < other[1][3] and other[1][1] < box[3]
+            if same_row and min(abs(box[0] - other[1][2]), abs(other[1][0] - box[2])) < row_gap:
                 return math.inf
             crossings = (other[5] is not None and _segment_hits_box(other[5], box)) + (
                 leader is not None
@@ -1495,9 +1573,11 @@ def place_labels(
     best = min(solutions, key=total)
 
     placements: dict[tuple[str, str], tuple[list[tuple[str, float]], float, float, str, float, float]] = {}
-    for index, (_, _, anchor_x, y, alignment, _) in best.items():
+    for index, (_, _, anchor_x, y, alignment, leader) in best.items():
         label = labels[index]
-        placements[label["key"]] = (label["runs"], anchor_x, y, alignment, label["mid"], label["rate"])
+        # The point a leader starts from: the end of the bar the label reads on from, or the mark.
+        mark_x, mark_y = leader[0] if leader is not None else (label["mid"], label["rate"])
+        placements[label["key"]] = (label["runs"], anchor_x, y, alignment, mark_x, mark_y)
 
     # How far the search had to push, and what it could not avoid, so a run that only just fits is
     # visible rather than silent.
