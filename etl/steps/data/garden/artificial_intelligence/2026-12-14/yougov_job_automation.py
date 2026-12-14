@@ -10,8 +10,8 @@ log = get_logger()
 # Get paths and naming conventions for current step.
 paths = PathFinder(__file__)
 
-# Groups kept in the output (race, education and 65+ breakdowns are dropped for their small samples).
-EXPECTED_GROUPS = {"All working adults", "Ages 18-29", "Ages 30-44", "Ages 45-64", "Men", "Women"}
+# Groups kept in the output (race and education breakdowns are dropped for their small samples).
+EXPECTED_GROUPS = {"All working adults", "Ages 18-29", "Ages 30-44", "Ages 45-64", "Ages 65+", "Men", "Women"}
 # One column per answer option, as the source labels them (before `format` snake-cases them).
 EXPECTED_COLUMNS = {
     "Very worried",
@@ -48,8 +48,6 @@ def run() -> None:
         "2-year",
         "4-year",
         "Post-grad",
-        # Working adults aged 65+ number only 16-37 respondents per wave.
-        "65+",
     ]
     tb = tb[~tb["group"].isin(groups_to_remove)]
 
