@@ -1414,6 +1414,12 @@ steps:
     - data://garden/research_development/2023-05-25/us_patents:
       - data://meadow/research_development/2023-05-24/us_patents:
         - snapshot://research_development/2023-05-24/us_patents.htm
+  # archived; last active in 94414ba9a8a8 on 2026-12-14
+  data://grapher/unodc/2026-06-12/homicide:
+    - data://garden/unodc/2026-06-12/homicide:
+      - data://garden/demography/2024-07-15/population
+      - data://meadow/unodc/2026-06-12/homicide
+      - data://garden/un/2024-07-12/un_wpp
 include:
   # Include all active steps plus all archive steps.
   - dag/main.yml
