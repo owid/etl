@@ -103,9 +103,10 @@ def load_mdim_views(env, refs: list[dict]) -> dict[str, dict]:
 
 
 def rendered_variables(config: dict, query_string: str) -> list[int]:
-    """The variables a link shows: the map's own indicator on `tab=map` (`map.columnSlug`, else the first y), the
-    y-variables otherwise."""
-    if (parse_qs(query_string.lstrip("?")).get("tab") or [""])[0] == "map":
+    """The variables a link shows: the map's own indicator when it opens the map (`tab=map`, or no `tab=` on a chart
+    whose config opens on the map), with `map.columnSlug`, else the first y; the y-variables otherwise."""
+    tab = (parse_qs(query_string.lstrip("?")).get("tab") or [config.get("tab") or ""])[0]
+    if tab == "map":
         return map_ids(config) or y_ids(config)[:1]
     return y_ids(config)
 

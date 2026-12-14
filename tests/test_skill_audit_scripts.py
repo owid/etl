@@ -457,3 +457,13 @@ def test_article_time_pins_wait_for_every_rendered_variable():
         ref, FakeAvailability({1: indicator(times=[2020]), 2: None}), {pins.ref_key(ref): [1, 2]}, caveats
     )
     assert found == [] and "couldn't be fetched" in caveats[0]
+
+
+def test_a_link_without_a_tab_opens_the_configs_default_tab():
+    opens_on_map = {
+        "tab": "map",
+        "map": {"columnSlug": "7"},
+        "dimensions": [{"property": "y", "variableId": 5}, {"property": "y", "variableId": 7}],
+    }
+    assert sweep.rendered_variables(opens_on_map, "?time=2020") == [7]
+    assert sweep.rendered_variables(opens_on_map, "?tab=chart&time=2020") == [5, 7]
