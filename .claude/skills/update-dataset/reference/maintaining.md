@@ -1,0 +1,25 @@
+# Maintaining this skill
+
+Read before editing any file of this skill. Nothing here is needed to run an update.
+
+> **Paired skill — keep in sync.** [`/review-data-pr`](../../review-data-pr/SKILL.md) is the reviewer-side counterpart of this skill: it verifies the *outcomes* of the author-side steps defined here. Whenever you add, remove, or change a workflow step in this file, check whether `review-data-pr/SKILL.md` needs a matching reviewer-side check (and add it in the same commit if so). The reverse also holds — see the mirror note there. The creation-side skills [`/create-dataset`](../../create-dataset/SKILL.md) and [`/create-snapshot`](../../create-snapshot/SKILL.md) belong to the same family: they point into this file's canonical sections (§5b-bis sanity bounds, §5c harmonization audit, §6b metadata quality, §6c metadata checklist + link verification, §6d scheduled issues, and the snapshot-related Guardrails), so when one of those sections changes, check whether the create skills need a matching edit in the same commit too.
+>
+> **The two announcements are owned elsewhere.** [`/draft-data-update-slack-post`](../../draft-data-update-slack-post/SKILL.md) owns the internal Slack post (step 9) and `/owid-staff:draft-data-update-post` (from the `owid-staff` plugin, owid/skills-private) owns the optional public `/latest` post (step 9b). Both steps here are delegation stubs on purpose — put wording, format, and style guidance in those skills, never back into this file.
+
+"This file" in the two notes above now means the skill as a whole: the sections they name live in the reference files that the table in [SKILL.md](../SKILL.md) lists.
+
+## Layout and size
+
+- [SKILL.md](../SKILL.md) is the spine: the rules that hold for the whole run, the checkpoints and the table that routes each step to its reference file. It is capped at 20,000 bytes, about what Claude Code keeps of a skill after a compaction (the first 5,000 tokens), so a resumed run still has all of it.
+- [checklist.md](../checklist.md) holds the checklist items, which `scripts/progress.py` reads. Each item carries an id in brackets; keep an id when you reword its item, so an update resumed on an older `progress.md` still matches.
+- `reference/` holds one file per group of steps, read at that step. New detail goes in the file of its step, not in the spine. Other skills point at steps by their id (`§5c`, `step 7`) and at sections by their title, so keep both when you move text. Those pointers name only the id or title, never a reference file: the table in SKILL.md is the one place that says which file holds a step, so a step can move between files without touching another skill.
+
+After editing any doc of this skill:
+
+```bash
+.venv/bin/python .claude/skills/create-static-viz/scripts/verify_docs.py --structure --skill update-dataset
+# and after moving text between files, prove nothing was dropped:
+.venv/bin/python .claude/skills/create-static-viz/scripts/verify_docs.py --against <ref-before-the-move> --skill update-dataset
+```
+
+`--structure` checks the links, that every reference file is reachable from the spine, the spine's size, and that every step or section of this skill another skill points at still exists.

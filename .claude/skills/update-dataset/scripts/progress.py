@@ -5,18 +5,22 @@
     .venv/bin/python .claude/skills/update-dataset/scripts/progress.py check <short_name> --before merge
     .venv/bin/python .claude/skills/update-dataset/scripts/progress.py check <short_name>
 
-`init` copies every item of the skill's "Progress checklist" into progress.md (it refuses to overwrite an existing
-file, so a resumed update keeps its state). Close an item by ticking it and writing what shows it was done after
-" | evidence: ", for example:
+`init` copies every item of the skill's checklist (`checklist.md`, next to SKILL.md) into progress.md (it refuses to
+overwrite an existing file, so a resumed update keeps its state). Close an item by ticking it and writing what shows it
+was done after " | evidence: ", for example:
 
-    - [x] Run the empty-entity audit ... | evidence: workbench/<short_name>/empty_entities.md
-    - [x] Grapher step: run + verify ... | evidence: N/A, the dataset has no grapher step
-    - [x] Run `check-hardcoded-years` ... | evidence: skipped at the user's request (listed in the PR's open items)
+    - [x] [7-entities] Run the empty-entity audit ... | evidence: workbench/<short_name>/empty_entities.md
+    - [x] [6] Grapher step: run + verify ... | evidence: N/A, the dataset has no grapher step
+    - [x] [7-years] Run `check-hardcoded-years` ... | evidence: skipped at the user's request (listed in the PR's open items)
+
+Each item starts with its id in brackets. The id names the item, so an item can be reworded in the skill without
+breaking an update that is resumed on an older progress.md; a progress.md written before items had ids is matched by
+its items' text.
 
 Checks you tell the user you'll run go in the "Added during this update" section, as new `- [ ]` items.
 
 `check` lists every item due by the given checkpoint that is still open, or ticked without evidence, and exits with 1
-when there is any. The checkpoints are `<!-- checkpoint: <name> -->` lines in the skill's checklist: `--before handoff`
+when there is any. The checkpoints are `<!-- checkpoint: <name> -->` lines in the checklist: `--before handoff`
 covers the skill items above the "handoff" marker, `--before merge` those above the "merge" marker, and no flag covers
 them all. Items added during the update are always due. `check` also fails when progress.md lacks an item the skill's
 checklist now has (an update resumed from a file written by an older version of the skill).
@@ -35,13 +39,14 @@ from pathlib import Path
 
 import yaml
 
-SKILL = Path(__file__).resolve().parents[1] / "SKILL.md"
+CHECKLIST = Path(__file__).resolve().parents[1] / "checklist.md"
 # The repository root (scripts/ -> update-dataset/ -> skills/ -> .claude/ -> root), so the script runs from anywhere.
 WORKBENCH = Path(__file__).resolve().parents[4] / "workbench"
-CHECKLIST_HEADING = "## Progress checklist"
 ADDED_HEADING = "## Added during this update"
 ITEM = re.compile(r"^- \[(?P<mark>[ xX])\] (?P<text>.+)$")
 CHECKPOINT = re.compile(r"^<!-- checkpoint: (?P<name>[a-z]+) -->$")
+# An item's text starts with its id in brackets, e.g. "[5c] Country harmonization audit: ...".
+ITEM_ID = re.compile(r"^\[(?P<id>[\w.-]+)\] ")
 # Evidence follows the item text after " | evidence: " (item texts contain dashes, so a dash can't mark it).
 EVIDENCE_MARKER = " | evidence:"
 EVIDENCE = re.compile(r" \| evidence: (?P<evidence>\S.*)$")
@@ -50,19 +55,34 @@ TRACKING_ISSUE = re.compile(r"^(?P<repo>[\w.-]+/[\w.-]+)#(?P<number>\d+)$")
 
 def checklist() -> tuple[list[str], dict[str, int]]:
     """Return the skill's checklist items in order, and the number of items above each checkpoint."""
-    items, checkpoints, inside = [], {}, False
-    for line in SKILL.read_text().splitlines():
-        if line.startswith("## "):
-            inside = line.startswith(CHECKLIST_HEADING)
-            continue
-        if not inside:
-            continue
+    items, checkpoints = [], {}
+    for line in CHECKLIST.read_text().splitlines():
         if m := ITEM.match(line):
             items.append(m.group("text"))
         elif m := CHECKPOINT.match(line):
             checkpoints[m.group("name")] = len(items)
-    assert items, f"No checklist items found under '{CHECKLIST_HEADING}' in {SKILL}."
+    assert items, f"No checklist items found in {CHECKLIST}."
+    ids = [item_id(text) for text in items]
+    assert all(ids), f"Every item in {CHECKLIST} needs an id in brackets: '- [ ] [<id>] <text>'."
+    assert len(set(ids)) == len(ids), f"Duplicate item ids in {CHECKLIST}."
     return items, checkpoints
+
+
+def item_id(text: str) -> str | None:
+    """The id an item's text starts with, or None for an item without one."""
+    m = ITEM_ID.match(text)
+    return m.group("id") if m else None
+
+
+def item_keys(items: list[str]) -> dict[str, str]:
+    """Map each way progress.md can name a skill item (its id, or its text without the id) to the item's id."""
+    keys = {}
+    for text in items:
+        id_ = item_id(text)
+        assert id_ is not None
+        keys[id_] = id_
+        keys[ITEM_ID.sub("", text)] = id_
+    return keys
 
 
 def init(short_name: str) -> None:
@@ -85,19 +105,23 @@ def check(short_name: str, before: str | None) -> None:
     items, checkpoints = checklist()
     if before is not None and before not in checkpoints:
         sys.exit(f"Unknown checkpoint '{before}'; the skill's checklist defines: {', '.join(checkpoints)}.")
+    keys = item_keys(items)
     # Skill items below the checkpoint aren't due yet; items added during the update always are.
-    not_due = set(items[checkpoints[before] :]) if before is not None else set()
+    not_due = {item_id(text) for text in items[checkpoints[before] :]} if before is not None else set()
 
-    # Read progress.md, keyed by item text without its evidence.
+    # Read progress.md. A skill item is keyed by its id, whether progress.md names it by id or (a file written before
+    # items had ids) by its text; an item added during the update is keyed by its text.
     rows = {}
     for line in path.read_text().splitlines():
         if m := ITEM.match(line):
             text = m.group("text")
-            rows[text.split(EVIDENCE_MARKER)[0].rstrip()] = (m.group("mark") != " ", bool(EVIDENCE.search(text)))
+            name = text.split(EVIDENCE_MARKER)[0].rstrip()
+            key = keys.get(item_id(name) or name, name)
+            rows[key] = (name, m.group("mark") != " ", bool(EVIDENCE.search(text)))
 
-    missing = [text for text in items if text not in rows]
-    open_items = [text for text, (ticked, _) in rows.items() if not ticked and text not in not_due]
-    no_evidence = [text for text, (ticked, evidence) in rows.items() if ticked and not evidence]
+    missing = [text for text in items if item_id(text) not in rows]
+    open_items = [name for key, (name, ticked, _) in rows.items() if not ticked and key not in not_due]
+    no_evidence = [name for name, ticked, evidence in rows.values() if ticked and not evidence]
     for title, found in [
         ("Missing from progress.md (copy them in from the skill's checklist)", missing),
         ("Open", open_items),
@@ -113,7 +137,7 @@ def check(short_name: str, before: str | None) -> None:
         print(f"Tracking issue: {issue_problem}")
     if missing or open_items or no_evidence or issue_problem:
         sys.exit(1)
-    pending = sum(1 for text, (ticked, _) in rows.items() if not ticked and text in not_due)
+    pending = sum(1 for key, (_, ticked, _) in rows.items() if not ticked and key in not_due)
     scope = f"due before '{before}' " if before is not None else ""
     print(f"Every item {scope}is closed with evidence." + (f" {pending} later item(s) still open." if pending else ""))
 

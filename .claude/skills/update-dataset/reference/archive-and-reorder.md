@@ -1,0 +1,53 @@
+# Removing the old version and reordering the DAG
+
+Done when: checklist item `[archive]` is closed with evidence (`scripts/progress.py check <short_name>`).
+
+## Removing the old version & reordering the DAG
+
+After the ETL update, `etl update` appends the new version entries to the **bottom** of the main DAG file while the old version's entries stay in their original slot. **Always ask the user** whether to remove the old version — but never skip this checklist item, and when the user agrees, always do the reorder too.
+
+**Timing: dag entries now, files only after the PR review is done.** Reviewers compare consecutive versions with the `compare-previous-version` VS Code extension, which is purely filesystem-based: it diffs the open step file against the same-named file in the nearest lower `YYYY-MM-DD` sibling folder, and never reads the dag. So split the removal in two:
+
+- **Dag entries: remove and archive right away** (sequence in step 1 below). `etl archive-dag` reconstructs from the committed dag history and doesn't care whether the step files exist, and the version tracker only warns about archived steps *missing* code — archived steps that still have code are fine (that's why the periodic ":bomb: Delete archived step/snapshot code" cleanup commits exist).
+- **Old step files (`.py`, `.meta.yml`, `.dvc`): keep them until the reviewer signs off**, then delete them as the final commit before merge, in the same sitting as the merge. A commit pushed after the deletion starts a Codex round that sees the files gone and flags it as premature, and a babysitter told nothing will restore them: so delete only once no content change is left, and brief the babysitter that the deletion is deliberate. Don't modify them in the meantime — the extension diffs them verbatim, and any edit pollutes the consecutive-version comparison.
+  **Before that final commit, grep the tests for the old version's paths** (`rg "<ns>/<old_version>" tests/ apps/`). A test that reads a *real* step file — to pick up its `dataset.owners`, say — fails as soon as the file is gone, and the unit-test build is the only thing that notices. Point such tests at the latest version found by globbing rather than at a new hardcoded one, so the next update doesn't break them again, and run `make unittest` before pushing the deletion. Paths that only appear as string fixtures need nothing.
+
+The Final QA hand-off (Anomalist / Chart Diff / data-diff) is unaffected by either half (Anomalist's upgrade detectors need the old *grapher dataset* in the local catalog, not the step files or dag entries).
+
+Workflow when the user agrees:
+
+1. **Delete the old version's dag entries.** Remove its entries (snapshot → meadow → garden → grapher) from the main DAG file (e.g., `dag/poverty_inequality.yml`). Its files (`etl/steps/...`, `snapshots/...`) stay on disk until review sign-off (see "Timing" above). The archive dag (`dag/archive/*.yml`) is **not** edited by hand — `etl archive-dag` reconstructs it from git history, recording each removed step with the commit where it was last active (for recovery via `git checkout`).
+   - **Commit the removal BEFORE running `etl archive-dag`.** The tool reconstructs from *committed* git history — an uncommitted working-tree removal is invisible to it, and it will instead pick up whatever earlier removals are already committed. Sequence: edit dag → commit → `etl archive-dag` → scope → commit the archive.
+   - **Branch runs are squash-safe.** When run on a feature branch, the recovery marker points at the merge-base with `origin/master` (a master commit that survives the squash-merge), branch-only transient steps (created and reverted within the PR) are skipped automatically (`archive_dag.skip_branch_only_step` in the log), and re-runs don't churn markers that are already valid — only markers whose SHA is unreachable from master get replaced. No post-merge fixup pass is needed; committing more to the PR after archiving is fine.
+   - **A conflict in `dag/archive/*.yml` when merging master means both sides appended entries. Regenerate it, don't merge the blocks by hand.** Resolve the file to master's version, finish the merge commit, then rerun `etl archive-dag`: your removal is now in committed history, so it re-appends your dataset's block with a fresh marker. Scope the result as in the next bullet and commit.
+   - **`etl archive-dag` reconciles the *entire* archive, not just your dataset.** If the archive was stale, one run can append **hundreds of unrelated lines** across many archive files, plus marker comments — noise that doesn't belong in a data-update PR and that Codex will question. Keep the commit scoped: after running it, `git checkout -- dag/archive/` to drop the unrelated files, then re-add **only** your dataset's block to `dag/archive/main.yml` (copy the exact entry `archive-dag` generated, including its `# archived; last active in <sha> on <date>` marker). The block you keep is genuine tool output, so it stays consistent with future full regenerations.
+2. **Move the new entries into the old slot** so the dataset stays grouped with its neighbours and section comment. The new entries should not remain at the bottom of the main DAG.
+3. Preserve the original section comment (same indentation as the old block) above the new entries.
+4. **Prefer the nested (compact) DAG format.** `etl update` emits the *flat* form (each step a separate top-level key with a flat dep list); the loader (`etl/dag_helpers.py:_parse_dag_yaml`) also accepts the **nested** form, where the chain is declared inline and flattens to the same graph. The nested form is the team's preferred style and is usually what the archived old block already used:
+   ```yaml
+   data://grapher/<ns>/<v>/<short>:
+     - data://garden/<ns>/<v>/<short>:
+       - data://garden/regions/2023-01-01/regions
+       - data://meadow/<ns>/<v>/<short>:
+         - snapshot://<ns>/<v>/<short>.csv
+   ```
+   Convert the relocated new entries to nested while reordering, so the active and archived blocks match. Verify it parses with `.venv/bin/python -c "from etl.dag_helpers import load_dag; load_dag()"` (a malformed nesting raises).
+
+   **When only some snapshots bumped, re-declare the unchanged inputs in the new block**, including another dataset's whole chain (meadow, garden and snapshot) that the old block declared inline. If they were declared only inside the old nested block, deleting it leaves them undeclared, and the parse check above doesn't notice. Check every step reachable from the new version, not only its direct dependencies, so a re-declared chain with a bare leaf (say, the other dataset's meadow) is caught too:
+   ```bash
+   .venv/bin/python -c "
+   from etl.dag_helpers import load_dag
+   dag = load_dag()
+   todo, seen = [s for s in dag if '/<namespace>/<new_version>/' in s], set()
+   while todo:
+       s = todo.pop()
+       if s not in seen:
+           seen.add(s)
+           todo += dag.get(s, ())
+   print(sorted(s for s in seen if s.startswith(('data://', 'data-private://')) and s not in dag))  # must be []
+   "
+   ```
+5. Verify: `rg "<namespace>/<old_version>/<short_name>" dag/ -g "*.yml" | grep -v "^dag/archive"` returns nothing, and `rg "<namespace>/<new_version>/<short_name>" dag/ -g "*.yml"` shows the entries only in the main file (under the section comment), not at the bottom.
+6. Commit with `🔨🤖 Remove old <name> entries and reorder DAG` (the pre-commit hook runs `make check`).
+
+**Expect a Codex false-positive on the archive edit.** Because this step touches `dag/archive/*.yml`, Codex often flags it ("avoid updating archived DAG entries" — the AGENTS.md rule against editing archived files). This is expected: the entries are `etl archive-dag` output, which is how `CLAUDE.md` says to archive a step. Reply citing that and resolve the thread — don't revert the archive. A second recurring flag on this step: Codex warns that removing the old chain will "leave the published chart on archived variables" / "remap charts before versioning the grapher step". If the indicator upgrade already ran on staging (step 7) and the old-variable scan came back empty, reply with that verification (the remapped configs sync to production on merge) and resolve.
