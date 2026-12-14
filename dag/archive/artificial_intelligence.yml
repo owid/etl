@@ -1364,3 +1364,13 @@ steps:
     - data://garden/artificial_intelligence/2026-09-02/nvidia_revenue:
       - data://meadow/artificial_intelligence/2026-09-02/nvidia_revenue:
         - snapshot://artificial_intelligence/2026-09-02/nvidia_revenue.csv
+  # archived; last active in d2d04d4f80be on 2026-12-14
+  data://grapher/artificial_intelligence/2026-03-23/yougov_robots:
+    - data://garden/artificial_intelligence/2026-03-23/yougov_robots:
+      - data://meadow/artificial_intelligence/2026-03-23/yougov_robots:
+        - snapshot://artificial_intelligence/2026-03-23/yougov_robots.xlsx
+  # archived; last active in d2d04d4f80be on 2026-12-14
+  data://grapher/artificial_intelligence/2026-03-23/yougov_job_automation:
+    - data://garden/artificial_intelligence/2026-03-23/yougov_job_automation:
+      - data://meadow/artificial_intelligence/2026-03-23/yougov_job_automation:
+        - snapshot://artificial_intelligence/2026-03-23/yougov_job_automation.xlsx
