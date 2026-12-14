@@ -649,8 +649,8 @@ z
    <text style="font-size: 11.52px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: start; fill: #555555" x="11.52" y="40.7862" transform="rotate(-0 11.52 40.7862)">Share of children who died before the end of puberty, at around age 15.</text>
   </g>
   <g id="note">
-   <text style="font-size: 8.64px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; fill: #777777" transform="translate(11.52 737.67285)">Note: Each pre-modern point is a single estimate for one population, from 16 separate sources. The global series joins two sources: UN WPP for</text>
-   <text style="font-size: 8.64px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; fill: #777777" transform="translate(11.52 747.03888)">1950–1989, UN IGME for 1990–2024. For 1990, which both sources estimate, they differ by 0.2 percentage points.</text>
+   <text style="font-size: 8.64px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; fill: #777777" transform="translate(11.52 737.67285)">Note: Each pre-modern point is a single estimate for one population, from 16 separate sources. The global series joins two sources: UN WPP until 1989</text>
+   <text style="font-size: 8.64px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; fill: #777777" transform="translate(11.52 747.03888)">and UN IGME from 1990. For 1990, which both sources estimate, they differ by 0.2 percentage points.</text>
   </g>
   <g id="data-source">
    <text style="font-size: 8.64px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: start; fill: #888888" x="11.52" y="760.71285" transform="rotate(-0 11.52 760.71285)">Data source: Human Mortality Database (2025); Knodel (1970); UN IGME (2018; 2026); UN WPP (2024); Volk and Atkinson (2013)</text>

@@ -535,6 +535,9 @@ def build_note(tb_global: Table, tb_summary: Table) -> str:
         str(name): (int(group["year"].min()), int(group["year"].max()))
         for name, group in tb_global.groupby("data_source", observed=True)
     }
+    # Named by the years they cover, with no ranges: a range the template wraps at its dash reads badly.
+    assert len(spans) == 2, f"Expected the global series to join two sources, found {sorted(spans)}"
+    (earlier, (_, earlier_end)), (later, (later_start, _)) = sorted(spans.items(), key=lambda item: item[1])
     # Counted in garden by first author, because the paper cites some studies in more than one form.
     n_sources = int(tb_summary["historical_sources"].iloc[0])
     splice_year = int(tb_summary["global_splice_year"].iloc[0])
@@ -543,9 +546,8 @@ def build_note(tb_global: Table, tb_summary: Table) -> str:
     return (
         # The bars show that the periods differ in length, so the Note need not say it.
         f"Note: Each pre-modern point is a single estimate for one population, from {n_sources} separate sources. "
-        + "The global series joins two sources: "
-        + ", ".join(f"{name} for {start}–{end}" for name, (start, end) in sorted(spans.items(), key=lambda x: x[1]))
-        + f". For {splice_year}, which both sources estimate, they differ by {difference:.1f} percentage points."
+        + f"The global series joins two sources: {earlier} until {earlier_end} and {later} from {later_start}."
+        + f" For {splice_year}, which both sources estimate, they differ by {difference:.1f} percentage points."
     )
 
 
