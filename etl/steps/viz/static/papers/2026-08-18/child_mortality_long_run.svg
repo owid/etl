@@ -156,9 +156,9 @@ L 600.48 56.16
    </g>
    <g id="reference-line__era-boundary">
     <path d="M 202.550989 688.1832 
-L 202.550989 307.458321 
+L 202.550989 298.332321 
 " style="fill: none; stroke-dasharray: 4,4; stroke-dashoffset: 0; stroke: #dddddd"/>
-    <path d="M 202.550989 294.498321 
+    <path d="M 202.550989 285.372321 
 L 202.550989 240.198057 
 " style="fill: none; stroke-dasharray: 4,4; stroke-dashoffset: 0; stroke: #dddddd"/>
     <path d="M 202.550989 233.278057 
@@ -169,11 +169,6 @@ L 202.550989 56.16
     <path d="M 143.346351 688.1832 
 L 500.664853 688.1832 
 " style="fill: none; stroke: #999999; stroke-width: 0.72; stroke-linejoin: miter"/>
-   </g>
-   <g id="annotation__leader-mallorca-spain-400-200-bce">
-    <path d="M 160.915737 284.474648 
-L 176.00867 300.134571 
-" style="fill: none; stroke: #dddddd; stroke-width: 0.6"/>
    </g>
    <g id="annotation__leader-france-1600-1700">
     <path d="M 443.524252 285.022532 
@@ -561,7 +556,7 @@ z
     <text style="font-size: 8.64px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: start; fill: #707070" x="531.910353" y="294.275224" transform="rotate(-0 531.910353 294.275224)">1816–50</text>
    </g>
    <g id="label__mallorca-spain-400-200-bce-1">
-    <text style="font-size: 9.36px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: start; fill: #5b5b5b" x="176.00867" y="303.498321" transform="rotate(-0 176.00867 303.498321)">Mallorca (Spain): 45%</text>
+    <text style="font-size: 9.36px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: start; fill: #5b5b5b" x="161.297511" y="294.372321" transform="rotate(-0 161.297511 294.372321)">Mallorca (Spain): 45%</text>
    </g>
    <g id="label__imperial-china-1650-1800-1">
     <text style="font-size: 9.36px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: start; fill: #5b5b5b" x="470.231856" y="279.162321" transform="rotate(-0 470.231856 279.162321)">Imperial China: 45%</text>
@@ -636,10 +631,10 @@ z
     <text style="font-weight: 700; font-size: 9.36px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: middle; fill: #c44e52" x="55.439395" y="293.996961" transform="rotate(-0 55.439395 293.996961)">societies: 49%</text>
    </g>
    <g id="annotation__historical-mean-1">
-    <text style="font-weight: 700; font-size: 9.36px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: middle; fill: #c44e52" x="318.401368" y="275.979272" transform="rotate(-0 318.401368 275.979272)">48% is the average across these</text>
+    <text style="font-weight: 700; font-size: 9.36px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: middle; fill: #c44e52" x="318.401368" y="275.979272" transform="rotate(-0 318.401368 275.979272)">Average across these</text>
    </g>
    <g id="annotation__historical-mean-2">
-    <text style="font-weight: 700; font-size: 9.36px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: middle; fill: #c44e52" x="318.401368" y="288.147272" transform="rotate(-0 318.401368 288.147272)">21 historical societies</text>
+    <text style="font-weight: 700; font-size: 9.36px; font-family: 'Arial', 'DejaVu Sans', 'Liberation Sans', 'Bitstream Vera Sans', sans-serif; text-anchor: middle; fill: #c44e52" x="318.401368" y="288.147272" transform="rotate(-0 318.401368 288.147272)">21 historical societies: 48%</text>
    </g>
   </g>
   <g id="title">

@@ -110,8 +110,8 @@ search simply returns a worse answer:
   the lowest labels need.
 
 With both fixed, the cost search in place, the period bars drawn and only the four repeated societies
-carrying their period, all 21 place at a median 1.3 percentage points from their marks and a worst
-case of 5.4, with 9 leaders and 1 crossing. A label sits at either end of its bar, or beside the dot
+carrying their period, all 21 place at a median 1.0 percentage points from their marks and a worst
+case of 5.4, with 8 leaders and 1 crossing. A label sits at either end of its bar, or beside the dot
 just above or below the bar. Three rules keep a label from being read as a neighbour's: a leader
 always points at the dot, never at a bar end, since bars meet and overlap in the 1600-1900 cluster
 (France 1600-1700 and Imperial China are both 45%); a leader keeps LEADER_DOT_CLEARANCE_PX clear of
@@ -1358,7 +1358,9 @@ def year_tick_label(year: int) -> str:
 
 def historical_mean_label(historical_mean: float, societies: int) -> str:
     """Label the average across the dated societies, under the middle of its rule."""
-    return f"{_round_half_up(historical_mean)}% is the average across these\n{societies} historical societies"
+    # Worded like the hunter-gatherer label ("Average across 17 hunter-gatherer societies: 49%"), so the
+    # two averages read as a pair.
+    return f"Average across these\n{societies} historical societies: {_round_half_up(historical_mean)}%"
 
 
 def build_hunter_gatherer_label(tb_summary: Table) -> str:
