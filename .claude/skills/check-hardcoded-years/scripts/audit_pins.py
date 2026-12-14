@@ -132,11 +132,12 @@ def grade_config(surface, surface_id, slug, cfg, availability, current_year) -> 
     found = []
     ys = [availability.get(v) for v in y_ids(cfg)]
     known = [i for i in ys if i is not None and i.latest is not None]
-    if not known:
-        return found
-    latest = max(i.latest for i in known)
+    # Chart-wide pins are graded only when every y-variable is known: a failed fetch could hold the latest time.
+    latest = max(i.latest for i in known) if known and len(known) == len(ys) else None
     day_axis = any(i.zero_day for i in known)
     map_indicator = availability.get(map_ids(cfg)[0]) if map_ids(cfg) else (ys[0] if ys else None)
+    if latest is None and (map_indicator is None or map_indicator.latest is None):
+        return found
     text = " ".join(str(cfg.get(k) or "") for k in ("title", "subtitle", "note")) + " " + str(slug or "")
     window = dict(pins(cfg))
     for field, value in pins(cfg):

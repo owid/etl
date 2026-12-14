@@ -428,3 +428,15 @@ def test_a_map_tab_link_is_checked_against_the_maps_own_indicator():
     found = sweep.subject_variables(refs, configs)
     assert found[("chart", "a-chart", "?tab=map&time=2020")] == [7]
     assert found[("chart", "a-chart", "?time=2020")] == [5, 7]
+
+
+def test_chart_wide_pins_wait_for_every_y_variable_but_a_known_map_is_still_graded():
+    cfg = {
+        "maxTime": 2020,
+        "hasMapTab": True,
+        "map": {"time": 2020, "columnSlug": "1"},
+        "dimensions": [{"property": "y", "variableId": 1}, {"property": "y", "variableId": 2}],
+    }
+    lookup = FakeAvailability({1: indicator(times=[2020]), 2: None})
+    found = pins.grade_config("chart", 7, "a-chart", cfg, lookup, current_year=2026)
+    assert [(f["field"], f["severity"]) for f in found] == [("map.time", "🟡")]
