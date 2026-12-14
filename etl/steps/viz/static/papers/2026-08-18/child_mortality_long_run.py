@@ -110,8 +110,8 @@ search simply returns a worse answer:
   the lowest labels need.
 
 With both fixed, the cost search in place, the period bars drawn and only the four repeated societies
-carrying their period, all 21 place at a median 1.4 percentage points from their marks and a worst
-case of 4.5, with 9 leaders and 1 crossing. A label sits at either end of its bar, or beside the dot
+carrying their period, all 21 place at a median 1.3 percentage points from their marks and a worst
+case of 5.4, with 9 leaders and 1 crossing. A label sits at either end of its bar, or beside the dot
 just above or below the bar. Three rules keep a label from being read as a neighbour's: a leader
 always points at the dot, never at a bar end, since bars meet and overlap in the 1600-1900 cluster
 (France 1600-1700 and Imperial China are both 45%); a leader keeps LEADER_DOT_CLEARANCE_PX clear of
@@ -524,7 +524,7 @@ def expand_opaque_source_names(citation: str) -> str:
     return citation
 
 
-def build_note(tb_global: Table, tb_historical: Table, tb_summary: Table) -> str:
+def build_note(tb_global: Table, tb_summary: Table) -> str:
     """Compose the Note row: what the pre-modern estimates are, and where the global series joins.
 
     The disagreement quoted is the one measured *within* the splice year, which garden computes. The
@@ -543,31 +543,9 @@ def build_note(tb_global: Table, tb_historical: Table, tb_summary: Table) -> str
     return (
         # The bars show that the periods differ in length, so the Note need not say it.
         f"Note: Each pre-modern point is a single estimate for one population, from {n_sources} separate sources. "
-        + sweden_caveat(tb_historical, tb_summary)
-        + " The global series joins two sources: "
+        + "The global series joins two sources: "
         + ", ".join(f"{name} for {start}–{end}" for name, (start, end) in sorted(spans.items(), key=lambda x: x[1]))
         + f". For {splice_year}, which both sources estimate, they differ by {difference:.1f} percentage points."
-    )
-
-
-def sweden_caveat(tb_historical: Table, tb_summary: Table) -> str:
-    """Say that the paper's Sweden 1600-1700 rate predates the database it cites.
-
-    Volk & Atkinson attribute it to the Human Mortality Database, whose Swedish life tables begin in
-    1751, so the point is kept as published but its source cannot be traced. Both the row and the
-    year are read from the data, so the sentence goes stale loudly rather than quietly.
-    """
-    first_year = int(tb_summary["sweden_life_tables_first_year"].iloc[0])
-    rows = tb_historical[
-        (tb_historical["society"] == "Sweden")
-        & tb_historical["study"].str.startswith("Human Mortality Database,")
-        & (tb_historical["period_end"] < first_year)
-    ]
-    assert len(rows) == 1, f"Expected one Swedish row from the paper that predates {first_year}, found {len(rows)}"
-    period = rows["period_label"].iloc[0]
-    return (
-        f"Volk and Atkinson attribute Sweden’s {period} rate to the Human Mortality Database, whose Swedish "
-        f"data begins in {first_year}."
     )
 
 
@@ -608,9 +586,7 @@ def create_visualization(
 
     title = wrap_to_content_width(TITLE, LAYOUT, _points(LAYOUT["title_font_px"]))
     subtitle = wrap_subtitle(SUBTITLE, subtitle_slot_px(_lines(title)), _points(LAYOUT["subtitle_font_px"]))
-    note = wrap_to_content_width(
-        build_note(tb_global, tb_historical, tb_summary), LAYOUT, _points(LAYOUT["note_font_px"])
-    )
+    note = wrap_to_content_width(build_note(tb_global, tb_summary), LAYOUT, _points(LAYOUT["note_font_px"]))
     assert_title_clears_logo(title)
 
     subtitle_y, band_top_px = derive_header(_lines(title), _lines(subtitle))
