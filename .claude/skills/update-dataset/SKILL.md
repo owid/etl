@@ -12,7 +12,7 @@ Use this skill to run a complete dataset update with Claude Code subagents, keep
 
 This page is the spine: the rules that hold for the whole run, when to pause, and a table that routes each step to its file in [`reference/`](reference/). Read a reference file when you reach its step, not up front: together they are about 200 KB, and no step needs more than one or two. Before editing this skill, read [reference/maintaining.md](reference/maintaining.md).
 
-**Resuming, or after a compaction:** run `.venv/bin/python .claude/skills/update-dataset/scripts/progress.py check <short_name>` to list what is still open, re-read this page, then the reference file of the first open step.
+**Resuming, or after a compaction:** run `.venv/bin/python .claude/skills/update-dataset/scripts/progress.py check <short_name> --before handoff` (`--before merge` once the user has signed off the QA hand-off; without `--before` it is the after-merge check, which also asks GitHub whether the tracking issue is closed) to list what is still open, re-read this page, then the reference file of the first open step.
 
 ## Inputs
 
