@@ -103,11 +103,14 @@ search simply returns a worse answer:
   the lowest labels need.
 
 With both fixed, the cost search in place, the period bars drawn and only the four repeated societies
-carrying their period, all 21 place at a median 1.4 percentage points from their marks and a worst
-case of 11.9, with 12 leaders and 2 crossings. Two rules keep a label from being read as a neighbour's:
-its start may not sit beside another society's dot or bar end, and two labels on one row keep a clear
-gap. The step logs the numbers on each run. Stacking the period onto a second line was tried and
-needed 19.1 at worst, stranding four labels in the empty band.
+carrying their period, all 21 place at a median 1.1 percentage points from their marks and a worst
+case of 7.7, with 10 leaders and 1 crossing. A label sits at either end of its bar, or beside the dot
+just above or below the bar. Three rules keep a label from being read as a neighbour's: a leader
+always points at the dot, never at a bar end, since bars meet and overlap in the 1600-1900 cluster
+(France 1600-1700 and Imperial China are both 45%); a leader may not cross another society's dot; and
+a label may not start beside another society's dot or bar end, nor sit on one row with another label
+without a clear gap. The step logs the numbers on each run. Stacking the period onto a second line
+was tried and needed 19.1 at worst, stranding four labels in the empty band.
 
 Figma
 -----
@@ -1478,6 +1481,11 @@ def place_labels(
         candidates = []
         for offset in label_offsets(height):
             slots = [("left", end_x + gap_x), ("right", start_x - gap_x - width)]
+            # Or beside the dot itself, just above or below its own bar, where a reader pairs the two
+            # without a leader. Level with the dot these would sit on the bar, which the cost below
+            # prices like any other faint line.
+            if bar is not None:
+                slots += [("left", mid + gap_x), ("right", mid - gap_x - width)]
             # A faded line just right of the mark: also offer the slot that starts past it, a few
             # pixels further out, so the label can clear the line without a leader.
             for segment in segments or []:
@@ -1499,9 +1507,15 @@ def place_labels(
                 if any(_overlaps(box, other) for other in reserved if other is not own_marks.get((mid, rate))):
                     continue
                 needs_leader = abs(offset) > LEADER_THRESHOLD
-                anchor_x = left if alignment == "left" else start_x - gap_x
-                bar_end = (end_x, rate) if alignment == "left" else (start_x, rate)
-                leader = (bar_end, (anchor_x, y)) if needs_leader else None
+                anchor_x = left if alignment == "left" else left + width
+                # A leader points at the dot, never at a bar end: bars of different societies meet and
+                # overlap in the 1600-1900 cluster, so a bar end does not say which society it is.
+                leader = ((mid, rate), (anchor_x, y)) if needs_leader else None
+                # And it never crosses another society's dot, or it reads as pointing there.
+                if leader is not None and any(
+                    _segment_hits_box(leader, box) for mark, box in own_marks.items() if mark != (mid, rate)
+                ):
+                    continue
                 # Distance grows the cost faster than linearly, so one long hop never buys several short ones.
                 cost = abs(offset) + offset**2 / DRIFT_SCALE + (SIDE_COST if alignment == "right" else 0.0)
                 # A faded line such as the bridge to the global series may run behind a label, as a muted
@@ -1513,6 +1527,8 @@ def place_labels(
                     cost += CROSSING_COST
                 # Another society's period bar is drawn faint, so it may run behind a label, at a price.
                 cost += FADED_CROSSING_COST * sum(_segment_hits_box(other, box) for other in other_bars)
+                if bar is not None and _segment_hits_box(bar, box):
+                    cost += FADED_CROSSING_COST
                 if leader is not None:
                     # A leader through the averages, another society's mark or the global series is a crossing too.
                     own = own_marks.get((mid, rate))
@@ -1578,10 +1594,9 @@ def place_labels(
     best = min(solutions, key=total)
 
     placements: dict[tuple[str, str], tuple[list[tuple[str, float]], float, float, str, float, float]] = {}
-    for index, (_, _, anchor_x, y, alignment, leader) in best.items():
+    for index, (_, _, anchor_x, y, alignment, _) in best.items():
         label = labels[index]
-        # The point a leader starts from: the end of the bar the label reads on from, or the mark.
-        mark_x, mark_y = leader[0] if leader is not None else (label["mid"], label["rate"])
+        mark_x, mark_y = label["mid"], label["rate"]
         placements[label["key"]] = (label["runs"], anchor_x, y, alignment, mark_x, mark_y)
 
     # How far the search had to push, and what it could not avoid, so a run that only just fits is
