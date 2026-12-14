@@ -10,6 +10,17 @@ log = get_logger()
 # Get paths and naming conventions for current step.
 paths = PathFinder(__file__)
 
+# Groups kept in the output (race and education breakdowns are dropped for their small samples).
+EXPECTED_GROUPS = {"All working adults", "Ages 18-29", "Ages 30-44", "Ages 45-64", "Ages 65+", "Men", "Women"}
+# One column per answer option, as the source labels them (before `format` snake-cases them).
+EXPECTED_COLUMNS = {
+    "Very worried",
+    "Fairly worried",
+    "Not very worried",
+    "Not worried at all",
+    "Don't know",
+}
+
 
 def run() -> None:
     #
@@ -52,6 +63,9 @@ def run() -> None:
         pivot_column="how_worried__if_it_all__are_you_that_your_type_of_work_could_be_automated_within_your_lifetime",
         value_column="value",
     )
+
+    # Check the output before formatting.
+    sh.sanity_check_outputs(tb, expected_groups=EXPECTED_GROUPS, expected_columns=EXPECTED_COLUMNS)
 
     tb = tb.format(["group", "date"])
     #

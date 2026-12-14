@@ -10,6 +10,17 @@ log = get_logger()
 # Get paths and naming conventions for current step.
 paths = PathFinder(__file__)
 
+# Groups kept in the output (race and education breakdowns are dropped for their small samples).
+EXPECTED_GROUPS = {"All adults", "Ages 18-29", "Ages 30-44", "Ages 45-64", "Ages 65+", "Men", "Women"}
+# One column per answer option, as the source labels them (before `format` snake-cases them).
+EXPECTED_COLUMNS = {
+    "Most robots have already developed higher levels of intelligence than humans",
+    "Robots will be able to develop higher levels of intelligence than humans in the future",
+    "Robots will never be able to develop higher levels of intelligence than humans",
+    "None of these",
+    "Don't know",
+}
+
 
 def run() -> None:
     #
@@ -48,6 +59,9 @@ def run() -> None:
         pivot_column="which_one__if_any__of_the_following_statements_do_you_most_agree_with",
         value_column="value",
     )
+    # Check the output before formatting.
+    sh.sanity_check_outputs(tb, expected_groups=EXPECTED_GROUPS, expected_columns=EXPECTED_COLUMNS)
+
     tb = tb.format(["group", "date"])
     #
     # Save outputs.
