@@ -145,6 +145,8 @@ dated by that. The frame was rebuilt on 2026-12-11 from a clone of `Static Chart
 | `original published image — Youth-mortality-rates-over-last-two-millennia-updated-to-2022.png (2024)` | `28794:553` | the image readers see today, leftmost |
 | `long-run-history-child-mortality — step render (reference)` | `33065:283` | this step's PNG |
 | `long-run-history-child-mortality` | `33065:290` | the frame: https://www.figma.com/design/s6Sv60bakebRRW2TxsMQbF/Charts--2026-?node-id=33065-290 |
+| `long-run-history-child-mortality-mobile — step render (reference)` | `33130:240` | the mobile PNG |
+| `long-run-history-child-mortality-mobile` | `33131:14` | the mobile frame, from `Static Chart Template_Mobile (example 2)` (`24590:32`, 540x824): https://www.figma.com/design/s6Sv60bakebRRW2TxsMQbF/Charts--2026-?node-id=33131-14 |
 
 **The node ids are a convenience and go stale; the frame name is the durable join.** It is the same
 kebab-case slug the website exports the PNG by, so it is the one string shared by the layer panel, the
@@ -189,6 +191,14 @@ directory under `ai/`):
    step draws them.
 7. The gate: `finalize --frame <name>`, `finalize --record '<its record>'`,
    `gate --format <name> --render`, then `finalize --rename` for the bare slug.
+8. **The mobile frame** is a second run directory, built the same way from `<short_name>_mobile.svg`
+   with `--format "static mobile 2"` and `--slug long-run-history-child-mortality-mobile`; set its
+   `state.json` `pageName` and frame name back to the bare ones as in step 1. Two things differ after
+   its import, besides steps 4-6: the one-line lowest-rate label (`annotation__lowest-country`, no
+   line suffix) shares its suffix with the lowest country's dot, so the accent family paints it Coral -
+   rebind its fill to `Text/Gray 80`; and the reference PNG lands at the page's origin, on the desktop
+   one - move it left of the mobile frame. Keep the script carriers on the page (send the build call
+   with its cleanup list emptied); they serve both frames.
 
 **Expected gate result**, so the next run can tell a regression from the known state:
 `diff_against_template.js` reports the frame matches `5332:93` (the subtitle's logo crop and the
@@ -204,6 +214,11 @@ license's bold runs accepted), and the header's bottom is **64** (`12 + 29 + 4 +
 
 And reviews three: the page census, the gray text left unbound, and the Coral labels at 4.38:1 on the
 cream background, which is the palette's own colour.
+
+On the mobile frame, `diff_against_template.js` reports the same license bold runs (under `footer[1]`,
+which the desktop declaration does not name), and `verify_page.js` fails `annotation-overlap` (Nasca,
+as above) and `series-named`: the global line is labelled "Global rate in ...", which the row does not
+read as naming `World`. The desktop frame passes that row only because its tagline contains "World".
 
 **One thing that does not apply here but is worth not re-deriving.** Figma fits a whole number of dash
 repetitions into each *segment* of a path, so a dashed line's rendered dash follows its vertex spacing
