@@ -36,6 +36,7 @@ def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(prog="update_step.py start", description=__doc__)
     parser.add_argument("dataset", help="<namespace>/<old_version>/<short_name>, or a bare <short_name>")
     parser.add_argument("--branch", help="the working branch (default: the current branch)")
+    parser.add_argument("--fresh", action="store_true", help="delete the dataset's workbench and start over")
     args = parser.parse_args(argv)
 
     from etl.dag_helpers import load_dag
@@ -44,7 +45,15 @@ def main(argv: list[str]) -> int:
     dag = load_dag()
     namespace, old_version, short_name = resolve(args.dataset, dag)
     new_version = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d")
-    if new_version == old_version:
+    folder = workbench(short_name)
+    if args.fresh and folder.exists():
+        shutil.rmtree(folder)
+    saved = saved_run(folder)
+    if saved is not None:
+        problem = resume_mismatch(saved, namespace, old_version, short_name)
+        if problem:
+            sys.exit(f"{folder} holds another run ({problem}): finish or move it, or pass --fresh to start over.")
+    elif new_version == old_version:
         sys.exit(f"{namespace}/{old_version}/{short_name} is already today's version: is the update already done?")
 
     chain, siblings = chain_of(dag, namespace, old_version, short_name)
@@ -54,7 +63,6 @@ def main(argv: list[str]) -> int:
     command = update_command(snapshots, chain, siblings, consumers, new_version)
 
     # Workbench and checklist: a progress.md means the update is being resumed, so nothing is deleted.
-    folder = workbench(short_name)
     resumed = (folder / "progress.md").exists()
     if not resumed:
         if folder.exists():
@@ -84,9 +92,9 @@ def main(argv: list[str]) -> int:
         "consumers_outside_chain": len(consumers),
         "etl_update_command": command,
     }
-    if resumed and (folder / RUN).exists():
-        # Keep what later stages settled (PR, dataset ids), and the version the update started with.
-        run = {**run, **json.loads((folder / RUN).read_text())}
+    if saved is not None:
+        # Keep what later stages settled (PR, dataset ids), and the versions the update started with.
+        run = {**run, **saved}
         if args.branch:
             run["branch"], run["branch_requested"] = args.branch, True
     write_run(short_name, run)
@@ -110,6 +118,23 @@ def main(argv: list[str]) -> int:
     )
     print("link the producer's documentation; give the provisional structure verdict.")
     return 0
+
+
+def saved_run(folder) -> dict | None:
+    """The run file of an update being resumed (one with a progress.md), or None."""
+    if (folder / "progress.md").exists() and (folder / RUN).exists():
+        return json.loads((folder / RUN).read_text())
+    return None
+
+
+def resume_mismatch(saved: dict, namespace: str, old_version: str, short_name: str) -> str | None:
+    """Why a saved run isn't the update requested, or None when it is. After `bump --apply`, a bare short name resolves
+    to the new version, so the saved new version matches too."""
+    if (saved.get("namespace"), saved.get("short_name")) != (namespace, short_name):
+        return f"{saved.get('namespace')}/{saved.get('short_name')}, not {namespace}/{short_name}"
+    if old_version not in (saved.get("old_version"), saved.get("new_version")):
+        return f"an update from {saved.get('old_version')}, not from {old_version}"
+    return None
 
 
 def resolve(dataset: str, dag: dict[str, set[str]]) -> tuple[str, str, str]:

@@ -851,3 +851,18 @@ def test_a_renamed_index_level_is_reported_not_a_crash():
     result = stage_compare.compare_tables(old, new)
     assert result["index_changed"] == [["location", "date"], ["country", "year"]]
     assert "entities_added" not in result and result["latest"]["time"] == "2020"
+
+
+def test_a_resume_must_be_the_same_update():
+    saved = {"namespace": "ns", "short_name": "demo", "old_version": "2025-01-01", "new_version": "2026-01-01"}
+    assert stage_start.resume_mismatch(saved, "ns", "2025-01-01", "demo") is None
+    assert stage_start.resume_mismatch(saved, "ns", "2026-01-01", "demo") is None  # after bump, the DAG's latest
+    assert "not from 2025-06-01" in stage_start.resume_mismatch(saved, "ns", "2025-06-01", "demo")
+    assert "not other/demo" in stage_start.resume_mismatch(saved, "other", "2025-01-01", "demo")
+
+
+def test_saved_run_needs_a_progress_file(tmp_path):
+    (tmp_path / "run.json").write_text('{"namespace": "ns"}')
+    assert stage_start.saved_run(tmp_path) is None
+    (tmp_path / "progress.md").write_text("- [ ] [1] x\n")
+    assert stage_start.saved_run(tmp_path) == {"namespace": "ns"}
