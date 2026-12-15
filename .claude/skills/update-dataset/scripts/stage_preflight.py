@@ -2,18 +2,23 @@
 
     update_step.py preflight <short_name> [--no-links]
 
-It checks, and writes to `workbench/<short_name>/preflight.md`:
+It checks the run's own files (a version folder can hold other datasets updated the same day), and writes to
+`workbench/<short_name>/preflight.md`:
 - the new `.dvc` files against their old twins, since `etl update` copies them verbatim but for `date_accessed`:
   `date_published` unchanged, the year in `citation_full` / `attribution` different from `date_published`'s, and the
   license (still to confirm against the producer's terms page);
 - the mandatory fields of every indicator in the built grapher dataset (6c's table), `description_processing` on
   every `major` indicator, and `update_period_days` in the garden `.meta.yml`;
 - every URL in the new `.dvc` and `.meta.yml` files: its HTTP status, and for a URL with a fragment whether the page
-  body has that anchor (non-DOM fragments skipped). A failure gets a Wayback availability lookup with its capture
-  date, as evidence for the user; no check here clears or condemns a link, a real browser does;
-- prose numbers carried over: sentences with numbers that are identical in the old version's metadata (country
-  counts, year ranges), next to the new data's actual entity count and year range;
-- codespell on the new files.
+  body has that anchor (non-DOM fragments skipped); a permanent redirect (301, 308) with its target, so the URL gets
+  updated. A failure gets a Wayback availability lookup with its capture date, as evidence for the user; no check
+  here clears or condemns a link, a real browser does;
+- prose numbers carried over: sentences of the prose fields (descriptions, notes, subtitles, `description_key`) with
+  a number that read exactly as in the old version (counts, ranges, sample sizes, years), next to the new data's
+  actual entity count and year range;
+- the published charts on the old version's indicators, with the text and time bounds of their own config (title,
+  subtitle, note, `minTime`/`maxTime`), for the contrast with the producer's documentation (6b-docs) and as an early
+  look at pins that would hide the new data (step 7's hardcoded-years audit grades them).
 
 Left to judgment: the producer's real release date and terms, typos and style (`/check-metadata-typos`,
 `/check-metadata-style`), clarity, the contrast with the producer's documentation (6b-docs), the changelog, links in
@@ -24,7 +29,6 @@ from __future__ import annotations
 
 import argparse
 import re
-import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -54,9 +58,15 @@ MANDATORY = [
     "display.tolerance",
     "display.name",
 ]
-NUMBER_SENTENCE = re.compile(
-    r"[^.\n]*\b(?:1[89]\d\d|20\d\d|\d+\s+(?:countries|economies|territories|regions|categories))\b[^.\n]*"
-)
+# Reader-facing prose in a `.dvc` or `.meta.yml`: the fields whose numbers (counts, ranges, sample sizes, years) a new
+# release can make wrong. Field values such as `date_published` are checked elsewhere.
+PROSE_KEYS = {
+    "description", "description_snapshot", "description_short", "description_key", "description_processing",
+    "description_from_producer", "note", "subtitle",
+}  # fmt: skip
+NUMBER = re.compile(r"\d{2,}")
+SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
+PERMANENT = (301, 308)
 
 
 def main(argv: list[str]) -> int:
@@ -67,15 +77,16 @@ def main(argv: list[str]) -> int:
 
     run = read_run(args.short_name)
     namespace, old, new, short_name = need(run, "namespace", "old_version", "new_version", "short_name")
-    files = metadata_files(namespace, new)
+    names = own_names(run)
+    files = metadata_files(namespace, new, names)
     sections = [
-        dvc_freshness(namespace, old, new),
+        dvc_freshness(namespace, old, new, names),
         coverage(namespace, new, short_name),
-        carried_numbers(namespace, old, new, short_name),
-        codespell(files),
+        carried_numbers(namespace, old, new, short_name, names),
     ]
     if not args.no_links:
         sections.append(links(files))
+    sections.append(chart_texts(run))
     report = "\n\n".join(s for s in sections if s)
     path = workbench(short_name) / "preflight.md"
     path.write_text("# Preflight\n\n" + report + "\n")
@@ -84,19 +95,34 @@ def main(argv: list[str]) -> int:
     return 0
 
 
-def metadata_files(namespace: str, version: str) -> list[Path]:
+def own_names(run: dict) -> set[str]:
+    """The file stems that belong to this run: its datasets' short names and its snapshots' names. A version folder
+    can hold other datasets updated the same day."""
+    names = set(run.get("group") or [run["short_name"]])
+    return names | {uri.rsplit("/", 1)[-1].split(".")[0] for uri in run.get("snapshots", [])}
+
+
+def metadata_files(namespace: str, version: str, names: set[str] | None = None) -> list[Path]:
     folders = [ROOT / f"snapshots/{namespace}/{version}"] + [
         ROOT / f"etl/steps/data/{c}/{namespace}/{version}" for c in ("meadow", "garden", "grapher")
     ]
-    return sorted(p for f in folders if f.exists() for p in f.rglob("*") if p.name.endswith((".dvc", ".meta.yml")))
+    return sorted(
+        p
+        for f in folders
+        if f.exists()
+        for p in f.rglob("*")
+        if p.name.endswith((".dvc", ".meta.yml")) and (names is None or p.name.split(".")[0] in names)
+    )
 
 
 # .dvc freshness
 
 
-def dvc_freshness(namespace: str, old: str, new: str) -> str:
+def dvc_freshness(namespace: str, old: str, new: str, names: set[str] | None = None) -> str:
     lines = ["## Snapshot .dvc against the old version"]
     for path in sorted((ROOT / f"snapshots/{namespace}/{new}").glob("*.dvc")):
+        if names is not None and path.name.split(".")[0] not in names:
+            continue
         twin = ROOT / f"snapshots/{namespace}/{old}/{path.name}"
         lines += [f"- `{path.name}`"] + [
             f"  - {f}" for f in dvc_findings(load_origin(path), load_origin(twin) if twin.exists() else None)
@@ -178,15 +204,14 @@ def indicator_problems(meta) -> list[str]:
 # Carried-over numbers
 
 
-def carried_numbers(namespace: str, old: str, new: str, short_name: str) -> str:
-    """Sentences with numbers that read exactly as in the old version: the counts and ranges a revision may have
-    made wrong."""
-    old_text = "\n".join(p.read_text() for p in metadata_files(namespace, old))
+def carried_numbers(namespace: str, old: str, new: str, short_name: str, names: set[str] | None = None) -> str:
+    """Sentences of reader-facing prose with numbers that read exactly as in the old version: the counts, ranges and
+    sample sizes a new release may have made wrong."""
+    old_sentences = {s for p in metadata_files(namespace, old, names) for s in number_sentences(p.read_text())}
     carried = []
-    for path in metadata_files(namespace, new):
-        for sentence in NUMBER_SENTENCE.findall(path.read_text()):
-            sentence = " ".join(sentence.split())
-            if len(sentence) > 20 and sentence in " ".join(old_text.split()):
+    for path in metadata_files(namespace, new, names):
+        for sentence in number_sentences(path.read_text()):
+            if sentence in old_sentences:
                 carried.append((path.name, sentence))
     if not carried:
         return ""
@@ -199,6 +224,32 @@ def carried_numbers(namespace: str, old: str, new: str, short_name: str) -> str:
         lines.append(f"- {where}: {sentence[:300]}")
     lines.append(data_extent(namespace, new, short_name))
     return "\n".join(lines)
+
+
+def number_sentences(text: str) -> list[str]:
+    """The sentences with a number (two digits or more) in the prose fields of a `.dvc` or `.meta.yml`."""
+    try:
+        data = yaml.safe_load(text)
+    except yaml.YAMLError:
+        return []
+    found = []
+    for prose in prose_values(data):
+        for sentence in SENTENCE_END.split(" ".join(prose.split())):
+            if len(sentence) > 20 and NUMBER.search(sentence):
+                found.append(sentence)
+    return found
+
+
+def prose_values(node, key: str | None = None):
+    """String values under a prose key (and the items of a prose list), anywhere in the YAML."""
+    if isinstance(node, dict):
+        for k, v in node.items():
+            yield from prose_values(v, k)
+    elif isinstance(node, list):
+        for item in node:
+            yield from prose_values(item, key)
+    elif isinstance(node, str) and key in PROSE_KEYS:
+        yield node
 
 
 def data_extent(namespace: str, version: str, short_name: str) -> str:
@@ -218,18 +269,47 @@ def data_extent(namespace: str, version: str, short_name: str) -> str:
     return "- The new data: " + "; ".join(parts) if parts else ""
 
 
-# codespell
+# Chart texts
 
 
-def codespell(files: list[Path]) -> str:
-    binary = ROOT / ".venv/bin/codespell"
-    if not files or not binary.exists():
-        return ""
-    result = subprocess.run([str(binary), *map(str, files)], capture_output=True, text=True, cwd=ROOT)
-    hits = [line.replace(str(ROOT) + "/", "") for line in result.stdout.splitlines() if line.strip()]
-    if not hits:
-        return "## codespell\n- No typo found (style and clarity still need /check-metadata-style)."
-    return "## codespell\n" + "\n".join(f"- {h}" for h in hits)
+def chart_texts(run: dict) -> str:
+    """The published charts on the old version's indicators, with their own config's text and time bounds, from the
+    branch's staging server (a copy of production's configs from when it was built)."""
+    from run_state import staging_env
+
+    query = (
+        "SELECT DISTINCT c.id, cc.slug, JSON_UNQUOTE(JSON_EXTRACT(cc.full, '$.title')) title, "
+        "JSON_UNQUOTE(JSON_EXTRACT(cc.full, '$.subtitle')) subtitle, JSON_UNQUOTE(JSON_EXTRACT(cc.full, '$.note')) note, "
+        "JSON_EXTRACT(cc.full, '$.minTime') min_time, JSON_EXTRACT(cc.full, '$.maxTime') max_time "
+        "FROM charts c JOIN chart_configs cc ON cc.id = c.configId JOIN chart_dimensions cd ON cd.chartId = c.id "
+        "JOIN variables v ON v.id = cd.variableId "
+        "WHERE v.catalogPath LIKE %(p)s AND JSON_EXTRACT(cc.full, '$.isPublished') = true ORDER BY c.id"
+    )
+    escape = lambda s: s.replace("_", "\\_")  # noqa: E731
+    path = f"grapher/{escape(run['namespace'])}/{escape(run['old_version'])}/{escape(run['short_name'])}/%"
+    try:
+        charts = staging_env(run.get("branch") or "").read_sql(query, params={"p": path})
+    except Exception as e:  # no staging server yet, or no access: 6b-docs reads production's configs by hand
+        return (
+            f"## Chart texts\n- Couldn't read the staging server's chart configs ({type(e).__name__}): read the same "
+            "charts' production configs by hand (reference/metadata.md, links in chart configs)."
+        )
+    lines = ["## Chart texts and time bounds (published charts on the old version, from staging)"]
+    for row in charts.itertuples():
+        bounds = ", ".join(
+            f"{k} {v}" for k, v in (("minTime", row.min_time), ("maxTime", row.max_time)) if v is not None
+        )
+        lines.append(
+            f"- {row.id} `{row.slug}`: {row.title or '(title from the indicator)'}" + (f" [{bounds}]" if bounds else "")
+        )
+        for label, text in (("subtitle", row.subtitle), ("note", row.note)):
+            if text:
+                lines.append(f"  - {label}: {' '.join(str(text).split())[:300]}")
+    if len(lines) == 1:
+        lines.append("- No published chart on the old version's indicators.")
+    else:
+        lines.append("- On a day axis, minTime/maxTime count days from 2020-01-21.")
+    return "\n".join(lines)
 
 
 # Links
@@ -260,14 +340,16 @@ def links(files: list[Path]) -> str:
     problems = []
     urls = urls_in(files)
 
-    def check(url: str) -> tuple[str, int | str, str | None]:
+    def check(url: str) -> tuple[str, int | str, str | None, str | None]:
         page, _, fragment = url.partition("#")
         return (url, *fetch(page, want_body=bool(fragment) and not NON_DOM.search(fragment)))
 
     with ThreadPoolExecutor(max_workers=8) as pool:
         results = list(pool.map(check, urls))
-    for url, status, body in results:
+    for url, status, body, moved in results:
         page, _, fragment = url.partition("#")
+        if moved:
+            problems.append(f"- MOVED `{url}` permanently to `{moved}`: update the URL (and check it's the same page)")
         if not (isinstance(status, int) and status < 400):
             problems.append(
                 f"- {status} `{url}` ({wayback(page)}): signal, not proof; check with WebFetch or a browser"
@@ -280,7 +362,8 @@ def links(files: list[Path]) -> str:
     return "\n".join(lines + problems)
 
 
-def fetch(url: str, want_body: bool) -> tuple[int | str, str | None]:
+def fetch(url: str, want_body: bool) -> tuple[int | str, str | None, str | None]:
+    """The final status, the body when asked, and where a permanent redirect (301, 308) on the way ended up."""
     session = owid_session() if "ourworldindata.org" in url else requests
     # OWID hosts keep the shared session's `owid-etl/...` User-Agent (CLAUDE.md); others get a browser-like one.
     headers = None if "ourworldindata.org" in url else HEADERS
@@ -289,18 +372,24 @@ def fetch(url: str, want_body: bool) -> tuple[int | str, str | None]:
             response = session.head(url, headers=headers, timeout=TIMEOUT, allow_redirects=True)
             if response.status_code in (403, 405) or response.status_code >= 500:
                 response = session.get(url, headers=headers, timeout=TIMEOUT, allow_redirects=True, stream=True)
-            return response.status_code, None
+            return response.status_code, None, moved_to(response)
         response = session.get(url, headers=headers, timeout=TIMEOUT, allow_redirects=True)
-        return response.status_code, response.text
+        return response.status_code, response.text, moved_to(response)
     except requests.RequestException as e:
         if want_body:
-            return type(e).__name__, None
+            return type(e).__name__, None, None
         try:  # Some servers loop or fail on HEAD alone.
-            return session.get(
-                url, headers=headers, timeout=TIMEOUT, allow_redirects=True, stream=True
-            ).status_code, None
+            response = session.get(url, headers=headers, timeout=TIMEOUT, allow_redirects=True, stream=True)
+            return response.status_code, None, moved_to(response)
         except requests.RequestException:
-            return type(e).__name__, None
+            return type(e).__name__, None, None
+
+
+def moved_to(response) -> str | None:
+    history = getattr(response, "history", None) or []
+    if any(getattr(r, "status_code", None) in PERMANENT for r in history):
+        return getattr(response, "url", None)
+    return None
 
 
 def owid_session():

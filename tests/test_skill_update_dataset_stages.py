@@ -958,3 +958,219 @@ def test_bump_warns_when_a_groups_steps_share_a_helper(tmp_path, monkeypatch):
 def test_a_groups_dry_run_counts_every_members_chain_as_its_own():
     log = DRY_RUN_OWN + "x [info] Updating data://garden/ns/2025/other to version 2026.\n"
     assert stage_bump.dry_run_scope(log, {**RUN, "group": ["demo", "other"]}, ["etl"]) == []
+
+
+# Lessons from the first run of the stage scripts on a real update
+
+
+def test_pr_push_names_its_destination_and_checks_the_remote_ref_itself(monkeypatch):
+    calls = []
+    answers = {
+        ("rev-parse", "HEAD"): "abc123",
+        ("ls-remote", "origin", "refs/heads/data-x"): "abc123\trefs/heads/data-x",
+    }
+    monkeypatch.setattr(stage_pr, "git", lambda *args, check=True: calls.append(args) or answers.get(args, ""))
+    assert stage_pr.push("data-x", set_upstream=True)
+    # With push.default=upstream, `git push origin data-x` would update the branch data-x tracks.
+    assert ("push", "-u", "origin", "data-x:refs/heads/data-x") in calls
+    answers[("ls-remote", "origin", "refs/heads/data-x")] = "fff999\trefs/heads/data-x"
+    assert not stage_pr.push("data-x")
+
+
+def test_pr_open_adopts_a_branch_that_isnt_master_instead_of_cutting_a_new_one(monkeypatch, tmp_path):
+    import types
+
+    ran = []
+    answers = {
+        ("branch", "--show-current"): "data-yougov",
+        ("ls-files", "-m", "-o", "--exclude-standard"): "dag/ai.yml",
+        ("rev-parse", "HEAD"): "init1",
+        ("ls-remote", "origin", "refs/heads/data-yougov"): "init1\trefs/heads/data-yougov",
+    }
+    monkeypatch.setattr(stage_pr, "git", lambda *args, check=True: answers.get(args, ""))
+    monkeypatch.setattr(stage_pr, "update_run", lambda *a, **k: None)
+    monkeypatch.setattr(
+        stage_pr.subprocess,
+        "run",
+        lambda cmd, **kw: ran.append(cmd) or types.SimpleNamespace(returncode=0, stdout='{"number": 7}', stderr=""),
+    )
+    run = {"namespace": "ai", "old_version": "2026-03-23", "new_version": "2026-12-14", "short_name": "robots",
+           "group": ["robots", "automation"]}  # fmt: skip
+    args = types.SimpleNamespace(apply=True, base="skill-stack")
+    assert stage_pr.open_pr(run, args) == 0
+    assert not any("etl" in str(cmd[0]) and "pr" in cmd for cmd in ran)  # no `etl pr`: it can't adopt a branch
+    create = next(cmd for cmd in ran if cmd[:3] == ["gh", "pr", "create"])
+    assert create[create.index("--base") + 1] == "skill-stack" and create[create.index("--head") + 1] == "data-yougov"
+    assert "robots, automation" in create[create.index("--title") + 1]
+
+
+def test_pr_open_commits_a_helper_imported_with_plain_import():
+    run = {"namespace": "ai", "new_version": "2026", "short_name": "robots", "snapshots": []}
+    changed = ["etl/steps/data/meadow/ai/2026/robots.py", "etl/steps/data/meadow/ai/2026/shared.py"]
+    sources = {"etl/steps/data/meadow/ai/2026/robots.py": "import shared\nimport pandas as pd\n"}
+    found = stage_pr.update_files(run, changed, read=lambda path: sources.get(path, ""))
+    assert "etl/steps/data/meadow/ai/2026/shared.py" in found
+
+
+def test_handoff_flags_no_differences_once_the_old_version_left_the_dag():
+    run = {"namespace": "ai", "old_version": "2026-03-23", "short_name": "robots"}
+    caveat = stage_handoff.data_diff_caveat(run, "✅ No differences found", mentions=lambda pattern: [])
+    assert caveat and "nothing to compare" in caveat and "changes.md" in caveat
+    in_dag = lambda pattern: ["dag/ai.yml:3: data://garden/ai/2026-03-23/robots"]  # noqa: E731
+    assert stage_handoff.data_diff_caveat(run, "✅ No differences found", mentions=in_dag) is None
+    assert stage_handoff.data_diff_caveat(run, "⚠️ 3 tables changed", mentions=lambda pattern: []) is None
+
+
+def test_handoff_coverage_reads_date_and_group_levels():
+    index = pd.DataFrame({"date": ["2025-12-31", "2026-07-08"], "group": ["All adults", "18-29"]})
+    years, entities = stage_handoff.time_and_entities(index)
+    assert years == [2025, 2026] and entities == {"All adults", "18-29"}
+    assert stage_handoff.time_and_entities(pd.DataFrame({"country": ["A"], "year": [2000]})) == ([2000, 2000], {"A"})
+    assert stage_handoff.is_empty(None) and stage_handoff.is_empty([]) and not stage_handoff.is_empty(0)
+
+
+def test_checks_say_na_when_there_is_nothing_to_audit(tmp_path, monkeypatch):
+    import types
+
+    step = tmp_path / "garden/ai/2026/robots"
+    step.parent.mkdir(parents=True)
+    step.with_suffix(".py").write_text("def run():\n    tb = load()\n")
+    monkeypatch.setattr(stage_checks, "garden_step", lambda run: step)
+    monkeypatch.setattr(stage_checks, "workbench", lambda short_name: tmp_path)
+    monkeypatch.setattr(stage_checks, "run_garden", lambda run, log: pytest.fail("nothing to run"))
+    run = {"short_name": "robots"}
+    assert stage_checks.sanity(run, types.SimpleNamespace()) == 0
+    assert "N/A" in (tmp_path / "sanity_checks.md").read_text()
+    monkeypatch.setattr(stage_checks, "garden_entities", lambda run: set())
+    assert stage_checks.harmonization(run, types.SimpleNamespace(no_rerun=True)) == 0
+    assert "N/A" in (tmp_path / "harmonization_audit.md").read_text()
+
+
+def test_preflight_carried_numbers_come_from_prose_and_catch_ranges():
+    text = (
+        "meta:\n  origin:\n    date_published: '2026-01-07'\n"
+        "    description: |-\n      Each wave asks 460 - 568 adults whether they worry. Results are weighted.\n"
+    )
+    assert stage_preflight.number_sentences(text) == ["Each wave asks 460 - 568 adults whether they worry."]
+    meta = "tables:\n  t:\n    variables:\n      v:\n        description_key:\n          - Samples range from 1001 to 1085 people.\n"
+    assert stage_preflight.number_sentences(meta) == ["Samples range from 1001 to 1085 people."]
+
+
+def test_preflight_reads_only_the_runs_own_files_and_reports_permanent_redirects(tmp_path, monkeypatch):
+    import types
+
+    monkeypatch.setattr(stage_preflight, "ROOT", tmp_path)
+    folder = tmp_path / "snapshots/ai/2026"
+    folder.mkdir(parents=True)
+    for name in ("robots.xlsx.dvc", "automation.xlsx.dvc", "someone_else.csv.dvc"):
+        (folder / name).write_text("meta: {}\n")
+    names = stage_preflight.own_names({"short_name": "robots", "group": ["robots", "automation"], "snapshots": []})
+    assert [p.name for p in stage_preflight.metadata_files("ai", "2026", names)] == [
+        "automation.xlsx.dvc",
+        "robots.xlsx.dvc",
+    ]
+    moved = types.SimpleNamespace(url="https://new.org/page", history=[types.SimpleNamespace(status_code=301)])
+    temporary = types.SimpleNamespace(url="https://new.org/page", history=[types.SimpleNamespace(status_code=302)])
+    assert stage_preflight.moved_to(moved) == "https://new.org/page" and stage_preflight.moved_to(temporary) is None
+
+
+def test_staging_affected_charts_is_empty_without_old_variables():
+    assert stage_staging.affected_charts(None, []).empty
+
+
+def test_preflight_chart_texts_list_pins_and_say_when_staging_is_unreachable(monkeypatch):
+    run = {"namespace": "ai", "old_version": "2026-03-23", "short_name": "robots", "branch": "data-x"}
+    rows = pd.DataFrame(
+        [
+            {
+                "id": 6985,
+                "slug": "worry",
+                "title": "Worry",
+                "subtitle": "Share.",
+                "note": None,
+                "min_time": None,
+                "max_time": 2178,
+            }
+        ]
+    )
+    env = type("Env", (), {"read_sql": lambda self, q, params=None: rows})()
+    monkeypatch.setattr(run_state, "staging_env", lambda branch: env)
+    text = stage_preflight.chart_texts(run)
+    assert "6985 `worry`" in text and "maxTime 2178" in text and "subtitle: Share." in text
+
+    def unreachable(branch):
+        raise run_state.RunError("no staging server")
+
+    monkeypatch.setattr(run_state, "staging_env", unreachable)
+    text = stage_preflight.chart_texts(run)
+    assert "RunError" in text and "production configs by hand" in text
+
+
+def test_handoff_ranks_the_most_viewed_pages_across_a_group(monkeypatch):
+    views = {"robots": [("r1", 50), ("shared", 90)], "automation": [("a1", 70), ("shared", 90)]}
+    monkeypatch.setattr(
+        stage_handoff,
+        "top_pages",
+        lambda env, run, n=5: pd.DataFrame(
+            [{"slug": s, "kind": "chart", "views_365d": v} for s, v in views[run["short_name"]]]
+        ),
+    )
+    run = {"short_name": "robots", "group": ["robots", "automation"]}
+    pages = stage_handoff.group_top_pages(None, run, n=3, read=lambda m: {"short_name": m})
+    assert list(pages["slug"]) == ["shared", "a1", "r1"]
+
+
+# After the merge
+
+
+def _production(monkeypatch, tmp_path, sync="success", state="MERGED", live="2026-07-08"):
+    steps = {"build-etl": "success", "sync-charts-to-production": sync}
+    statuses = [{"context": f"{stage_handoff.DEPLOY}/{k}", "state": v} for k, v in steps.items()]
+    statuses.append({"context": stage_handoff.DEPLOY, "state": sync})
+    monkeypatch.setattr(
+        stage_handoff,
+        "gh_json",
+        lambda *args: (
+            {"statuses": statuses} if args[0] == "api" else {"state": state, "mergeCommit": {"oid": "a" * 40}}
+        ),
+    )
+    ends = {"automation": "2026-07-08", "robots": "2026-06-24"}
+    monkeypatch.setattr(stage_handoff, "latest_period", lambda run: ends[run["short_name"]])
+    monkeypatch.setattr(stage_handoff, "read_run", lambda short_name: {"short_name": short_name})
+    monkeypatch.setattr(stage_handoff, "live_period", lambda slug: {"a": live, "r": "2026-06-24"}[slug])
+    monkeypatch.setattr(stage_handoff, "workbench", lambda short_name: tmp_path)
+    code = stage_handoff.production(
+        {"short_name": "automation", "pr": 7, "top_pages": {"a": "automation", "r": "robots"}}
+    )
+    report = tmp_path / "production.md"
+    return code, report.read_text() if report.exists() else ""
+
+
+def test_production_compares_each_live_chart_with_its_own_dataset(monkeypatch, tmp_path):
+    code, report = _production(monkeypatch, tmp_path)
+    assert code == 0 and report.count("like the dataset") == 2
+    _, report = _production(monkeypatch, tmp_path, live="2026-01-07")
+    assert "ends at 2026-01-07, but the dataset reaches 2026-07-08" in report
+
+
+def test_production_waits_for_the_merge_and_the_chart_sync(monkeypatch, tmp_path):
+    assert _production(monkeypatch, tmp_path, state="OPEN") == (1, "")
+    code, report = _production(monkeypatch, tmp_path, sync="pending")
+    assert code == 1 and "Not checked" in report
+
+
+def test_last_period_reads_years_and_days():
+    assert stage_handoff.last_period(pd.DataFrame({"Entity": ["A", "A"], "Year": [2022, 2023]})) == "2023"
+    assert stage_handoff.last_period(pd.DataFrame({"Day": ["2026-01-07", "2026-07-08"]})) == "2026-07-08"
+    assert (
+        stage_handoff.last_period(pd.DataFrame({"date": pd.Categorical(["2026-07-08", "2025-01-01"])})) == "2026-07-08"
+    )
+    assert stage_handoff.last_period(pd.DataFrame({"Entity": ["A"]})) is None
+
+
+def test_production_falls_back_to_the_end_period_the_handoff_saved(monkeypatch, tmp_path):
+    _production(monkeypatch, tmp_path)  # sets the stand-ins
+    monkeypatch.setattr(stage_handoff, "latest_period", lambda run: None)  # the worktree's built data is gone
+    run = {"short_name": "automation", "pr": 7, "top_pages": {"a": "automation"}}
+    stage_handoff.production({**run, "latest_periods": {"automation": "2026-07-08"}})
+    assert "like the dataset" in (tmp_path / "production.md").read_text()

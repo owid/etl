@@ -87,6 +87,16 @@ def load_log(path: Path) -> dict:
     return yaml.safe_load(path.read_text()) or {}
 
 
+def closed_without_log(progress: Path) -> bool:
+    """Whether progress.md closed [producer-log] with its evidence: an update that found no problem in the producer's
+    data has no log, and that's the item done, not a step skipped."""
+    if not progress.exists():
+        return False
+    return any(
+        line.startswith("- [x] [producer-log]") and "| evidence:" in line for line in progress.read_text().splitlines()
+    )
+
+
 def verdict(issue: dict) -> tuple[str, list[str]]:
     """(`ready` | `held` | `ours` | `explained` | <status>, the reasons), for one entry of the log."""
     status = str(issue.get("status") or "open")
@@ -547,7 +557,13 @@ def main() -> None:
     if args.command == "template":
         print(template(args.short_name, args.step))
     elif args.command == "check":
-        print(check(load_log(workbench(args.short_name) / LOG))[0])
+        path = workbench(args.short_name) / LOG
+        if not path.exists() and closed_without_log(workbench(args.short_name) / "progress.md"):
+            print(
+                "No entries: [producer-log] is closed with no problem found in the producer's data, so nothing to send."
+            )
+            return
+        print(check(load_log(path))[0])
     elif args.command == "contacts":
         print(contacts(args.step))
     elif args.command == "history":

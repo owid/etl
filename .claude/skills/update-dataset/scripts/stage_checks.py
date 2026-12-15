@@ -83,12 +83,20 @@ def run_garden(run: dict, log: Path) -> int:
 
 
 def sanity(run: dict, args) -> int:
-    from stage_bump import LOG_FLAG
+    from stage_bump import LOG_FLAG, sanity_in
 
     folder = workbench(run["short_name"])
     script = garden_step(run).with_suffix(".py")
     if not script.exists():
         sys.exit(f"No {script.relative_to(ROOT)}: is the garden step a package? Turn its flags on by hand.")
+    if not sanity_in(script):
+        text = (
+            "# Sanity checks on the new data (5b)\n\n- The garden step has no sanity checks, so nothing ran: 5b is N/A "
+            "for that reason. Add the checks this data needs (5b-bis, reference/sanity-checks.md).\n"
+        )
+        (folder / "sanity_checks.md").write_text(text)
+        print(text)
+        return 0
     original = script.read_text()
     flags = sorted({m.group("flag") for m in LOG_FLAG.finditer(original) if m.group(2) == "False"})
     log = folder / "sanity_checks.log"
@@ -129,12 +137,20 @@ def harmonization(run: dict, args) -> int:
         if run_garden(run, log):
             print(f"The garden step failed: read {log} and fix it first.")
             return 1
+    step = garden_step(run)
+    countries = step.with_suffix(".countries.json")
+    if not countries.exists() and not garden_entities(run):
+        report = (
+            "# Harmonization audit (5c)\n\n**Verdict:** N/A: the garden tables have no `country` column and the step "
+            "no `.countries.json`, so there is nothing to harmonize. Close 5c as N/A with this reason."
+        )
+        (folder / "harmonization_audit.md").write_text(report + "\n")
+        print(report)
+        return 0
     audit = {key: [] for key, _ in SECTIONS}
     audit.update(log_warnings(log.read_text() if log.exists() else ""))
 
     canonical, aggregates, notes = canonical_names()
-    step = garden_step(run)
-    countries = step.with_suffix(".countries.json")
     mapping = json.loads(countries.read_text()) if countries.exists() else {}
     audit["targets_not_canonical"] = targets_not_canonical(mapping, canonical)
     excluded_file = step.with_suffix(".excluded_countries.json")

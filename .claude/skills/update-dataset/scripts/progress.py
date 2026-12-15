@@ -5,6 +5,7 @@
     .venv/bin/python .claude/skills/update-dataset/scripts/progress.py check <short_name> --before merge
     .venv/bin/python .claude/skills/update-dataset/scripts/progress.py check <short_name>
     .venv/bin/python .claude/skills/update-dataset/scripts/progress.py tick <short_name> <id> --evidence "<artifact, link or reason>"
+    .venv/bin/python .claude/skills/update-dataset/scripts/progress.py reopen <short_name> <id> [<id> ...]
 
 `init` copies every item of the skill's checklist (`checklist.md`, next to SKILL.md) into progress.md (it refuses to
 overwrite an existing file, so a resumed update keeps its state). Close an item by ticking it and writing what shows it
@@ -22,10 +23,15 @@ its items' text.
 text): it ticks the box and writes the evidence, replacing any evidence already there. It refuses an empty evidence
 and an id that matches no item or several.
 
+An audit ([6b], [6b-docs], [6c-bis], [7-years], [7-entities], [7-prose]) is only as good as the files it read. `tick`
+fingerprints them in workbench/<short_name>/audits.json, and `check` lists each closed audit whose files changed since,
+committed or not, with the files: run it again on what changed and tick it again. An audit closed as N/A or skipped is
+not followed. Chart configs edited on staging aren't files, so after such an edit `reopen` the audits that read them.
+
 Checks you tell the user you'll run go in the "Added during this update" section, as new `- [ ]` items.
 
-`check` lists every item due by the given checkpoint that is still open, or ticked without evidence, and exits with 1
-when there is any. The checkpoints are `<!-- checkpoint: <name> -->` lines in the checklist: `--before handoff`
+`check` lists every item due by the given checkpoint that is still open, ticked without evidence, or reopened by a later
+edit, and exits with 1 when there is any. The checkpoints are `<!-- checkpoint: <name> -->` lines in the checklist: `--before handoff`
 covers the skill items above the "handoff" marker, `--before merge` those above the "merge" marker, and no flag covers
 them all. Items added during the update are always due. `check` also fails when progress.md lacks an item the skill's
 checklist now has (an update resumed from a file written by an older version of the skill).
@@ -36,6 +42,7 @@ has none); the check fails while that issue is open, when the field is missing, 
 """
 
 import argparse
+import hashlib
 import json
 import re
 import subprocess
@@ -55,6 +62,17 @@ ITEM_ID = re.compile(r"^\[(?P<id>[\w.-]+)\] ")
 # Evidence follows the item text after " | evidence: " (item texts contain dashes, so a dash can't mark it).
 EVIDENCE_MARKER = " | evidence:"
 EVIDENCE = re.compile(r" \| evidence: (?P<evidence>\S.*)$")
+# What each audit reads: the metadata text, the data (step code, snapshots) and the charts authored in ETL.
+AUDITS = {
+    "6b": {"metadata"},
+    "6b-docs": {"metadata", "charts"},
+    "6c-bis": {"metadata", "data"},
+    "7-years": {"data", "charts"},
+    "7-entities": {"data", "charts"},
+    "7-prose": {"metadata", "data", "charts"},
+}
+AUDITS_FILE = "audits.json"
+NOT_RUN = re.compile(r"^(n/?a\b|skipped)", re.I)
 TRACKING_ISSUE = re.compile(r"^(?P<repo>[\w.-]+/[\w.-]+)#(?P<number>\d+)$")
 
 
@@ -127,10 +145,17 @@ def check(short_name: str, before: str | None) -> None:
     missing = [text for text in items if item_id(text) not in rows]
     open_items = [name for key, (name, ticked, _) in rows.items() if not ticked and key not in not_due]
     no_evidence = [name for name, ticked, evidence in rows.values() if ticked and not evidence]
+    closed = {key for key, (_, ticked, _) in rows.items() if ticked}
+    reopened = [
+        f"[{key}] {', '.join(files[:5])}" + (f" and {len(files) - 5} more" if len(files) > 5 else "")
+        for key, files in changed_since_closed(short_name).items()
+        if key in closed
+    ]
     for title, found in [
         ("Missing from progress.md (copy them in from the skill's checklist)", missing),
         ("Open", open_items),
         ("Ticked without evidence (add ' | evidence: <artifact, link or reason>')", no_evidence),
+        ("Closed before a later edit to what they read (run again on these files, then tick again)", reopened),
     ]:
         if found:
             print(f"{title} ({len(found)}):")
@@ -140,7 +165,7 @@ def check(short_name: str, before: str | None) -> None:
     issue_problem = tracking_issue_problem(short_name) if before is None else None
     if issue_problem:
         print(f"Tracking issue: {issue_problem}")
-    if missing or open_items or no_evidence or issue_problem:
+    if missing or open_items or no_evidence or reopened or issue_problem:
         sys.exit(1)
     pending = sum(1 for key, (_, ticked, _) in rows.items() if not ticked and key in not_due)
     scope = f"due before '{before}' " if before is not None else ""
@@ -174,6 +199,102 @@ def tracking_issue_problem(short_name: str) -> str | None:
     return None
 
 
+def fingerprint(short_name: str, reads: set[str]) -> dict[str, str] | None:
+    """A hash per file an audit reads, for this dataset's new version; None without a run.json to say which that is.
+    Hashes rather than a commit: they don't change when the same content is committed or rebased."""
+    run_file = WORKBENCH / short_name / "run.json"
+    if not run_file.exists():
+        return None
+    run = json.loads(run_file.read_text())
+    namespace, version = run.get("namespace"), run.get("new_version")
+    if not namespace or not version:
+        return None
+    root = WORKBENCH.parent
+    # A version folder can hold other datasets updated the same day; `shared.*` helpers count for every one.
+    names = {short_name, "shared"} | {uri.rsplit("/", 1)[-1].split(".")[0] for uri in run.get("snapshots", [])}
+    found = {}
+
+    def add(path: Path, content: bytes) -> None:
+        found[str(path.relative_to(root))] = hashlib.sha1(content).hexdigest()
+
+    folders = [root / "snapshots" / namespace / version]
+    folders += [root / "etl/steps/data" / c / namespace / version for c in ("meadow", "garden", "grapher")]
+    for folder in folders:
+        for path in sorted(folder.rglob("*")) if folder.exists() else []:
+            if path.is_dir() or "__pycache__" in path.parts:
+                continue
+            if path.relative_to(folder).parts[0].split(".")[0] not in names:
+                continue
+            content = path.read_bytes()
+            if path.suffix == ".dvc":
+                # The `.dvc` holds both: the source's metadata, and after `outs:` the data file's own hash.
+                text, _, outs = content.partition(b"\nouts:")
+                if "metadata" in reads:
+                    add(path, text + (outs if "data" in reads else b""))
+                elif "data" in reads:
+                    add(path, outs)
+            elif path.name.endswith(".meta.yml"):
+                if "metadata" in reads:
+                    add(path, content)
+            elif "data" in reads:
+                add(path, content)
+    if "charts" in reads:
+        for folder in sorted((root / "etl/steps/viz").glob(f"*/{namespace}")):
+            for path in sorted(p for p in folder.rglob("*") if p.is_file() and "__pycache__" not in p.parts):
+                add(path, path.read_bytes())
+    return found
+
+
+def read_audits(short_name: str) -> dict[str, dict[str, str]]:
+    path = WORKBENCH / short_name / AUDITS_FILE
+    return json.loads(path.read_text()) if path.exists() else {}
+
+
+def record_audit(short_name: str, key: str | None, evidence: str | None) -> None:
+    """Remember what an audit read when it closed; forget it when it reopens or didn't run."""
+    if key not in AUDITS:
+        return
+    audits = read_audits(short_name)
+    audits.pop(key, None)
+    files = None if evidence is None or NOT_RUN.match(evidence) else fingerprint(short_name, AUDITS[key])
+    if files is not None:
+        audits[key] = files
+    (WORKBENCH / short_name / AUDITS_FILE).write_text(json.dumps(audits, indent=1) + "\n")
+
+
+def changed_since_closed(short_name: str) -> dict[str, list[str]]:
+    """For each audit with a record, the files it reads that were edited, added or removed since it closed."""
+    changed = {}
+    for key, before in read_audits(short_name).items():
+        now = fingerprint(short_name, AUDITS.get(key, set())) or {}
+        files = sorted(path for path in before.keys() | now.keys() if before.get(path) != now.get(path))
+        if files:
+            changed[key] = files
+    return changed
+
+
+def reopen(short_name: str, names: list[str]) -> None:
+    path = WORKBENCH / short_name / "progress.md"
+    if not path.exists():
+        sys.exit(f"{path} doesn't exist. Run `progress.py init {short_name}` first.")
+    keys = item_keys(checklist()[0])
+    lines, found = path.read_text().splitlines(), {}
+    for number, line in enumerate(lines):
+        if m := ITEM.match(line):
+            text = m.group("text").split(EVIDENCE_MARKER)[0].rstrip()
+            key = keys.get(item_id(text) or text)
+            if key in names:
+                found[key] = (number, text)
+    unknown = [name for name in names if name not in found]
+    if unknown:
+        sys.exit(f"No item {', '.join(unknown)} in {path}: nothing was reopened.")
+    for key, (number, text) in found.items():
+        lines[number] = f"- [ ] {text}"
+        record_audit(short_name, key, None)
+        print(f"Reopened: {text[:120]}")
+    path.write_text("\n".join(lines) + "\n")
+
+
 def tick(short_name: str, name: str, evidence: str) -> None:
     path = WORKBENCH / short_name / "progress.md"
     if not path.exists():
@@ -200,23 +321,28 @@ def tick(short_name: str, name: str, evidence: str) -> None:
     number, text = hits[0]
     lines[number] = f"- [x] {text}{EVIDENCE_MARKER} {evidence}"
     path.write_text("\n".join(lines) + "\n")
+    record_audit(short_name, keys.get(item_id(text) or text), evidence)
     print(f"Ticked: {text[:120]}")
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=["init", "check", "tick"])
+    parser.add_argument("command", choices=["init", "check", "tick", "reopen"])
     parser.add_argument("short_name")
-    parser.add_argument("item", nargs="?", help="tick: the item's id (an added item: the start of its text).")
+    parser.add_argument("item", nargs="*", help="tick: the item's id (an added item: its start); reopen: the ids.")
     parser.add_argument("--before", help="check: only the skill items above this checkpoint (handoff, merge).")
     parser.add_argument("--evidence", help="tick: the artifact, link or reason that shows the item is done.")
     args = parser.parse_args()
     if args.command == "init":
         init(args.short_name)
     elif args.command == "tick":
-        if args.item is None or args.evidence is None:
-            parser.error("tick needs the item's id and --evidence")
-        tick(args.short_name, args.item, args.evidence)
+        if len(args.item) != 1 or args.evidence is None:
+            parser.error("tick needs one item's id and --evidence")
+        tick(args.short_name, args.item[0], args.evidence)
+    elif args.command == "reopen":
+        if not args.item:
+            parser.error("reopen needs the ids of the items to reopen")
+        reopen(args.short_name, args.item)
     else:
         check(args.short_name, args.before)
 

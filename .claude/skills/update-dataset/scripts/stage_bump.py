@@ -33,6 +33,7 @@ import sys
 from pathlib import Path
 
 import dag_checks
+from pipeline_overview import sibling_imports
 from run_state import ROOT, need, read_run, update_run, workbench
 
 NOTE = re.compile(r"#\s*(NOTE|TODO|FIXME|HACK|XXX):\s*(?P<text>.*)")
@@ -120,9 +121,6 @@ def checks(run: dict, args) -> None:
     print("\nLeft to judgment (reference/etl-update.md, 1-1d): the findings above; what each note's workaround does.")
 
 
-HELPER_IMPORT = re.compile(r"^\s*(?:from \.?(\w+) import|from \. import (\w+)|import (\w+))", re.M)
-
-
 def shared_helper_warnings(run: dict) -> list[str]:
     """Helper modules that steps of two or more of the group's datasets import from the same folder."""
     members = run.get("group") or []
@@ -134,8 +132,8 @@ def shared_helper_warnings(run: dict) -> list[str]:
             script = ROOT / f"etl/steps/data/{channel}/{run['namespace']}/{run['old_version']}/{member}.py"
             if not script.exists():
                 continue
-            for groups in HELPER_IMPORT.findall(script.read_text(errors="replace")):
-                helper = script.with_name(f"{next(g for g in groups if g)}.py")
+            for name in sibling_imports(script.read_text(errors="replace")):
+                helper = script.with_name(f"{name}.py")
                 if helper.exists():
                     users.setdefault(helper, set()).add(member)
     return [

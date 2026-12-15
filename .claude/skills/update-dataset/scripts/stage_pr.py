@@ -1,15 +1,21 @@
 """Stage `pr` (step 2 and the commits after it, items [2], [commit]): the PR, commits, and the PR body's mechanical
 parts. It replaces the `etl-pr` subagent.
 
-    update_step.py pr <short_name> open [--apply]                  # draft PR and work branch for the update
+    update_step.py pr <short_name> open [--base <branch>] [--apply]  # draft PR and work branch for the update
     update_step.py pr <short_name> commit -m "<message>" <paths>... [--apply]
     update_step.py pr <short_name> body [--apply]                  # mechanical sections into pr_body.md
 
-`open` composes `etl pr "Update <namespace>/<old_version>/<short_name>" data --work-branch <branch>` (the branch cut
-to 28 characters, the staging container's limit; `--base-branch` when not on master), and with `--apply` runs it,
-commits the update's files with `📊🤖 Update <namespace>/<short_name> to <new_version>`, adds the empty "Finish init"
-commit whose hash marks where the update's own changes start, pushes, and records the PR number, branch and that hash
-in `run.json`.
+`open` on master composes `etl pr "Update <namespace>/<old_version>/<short_name>" data --work-branch <branch>` (the
+branch cut to 28 characters, the staging container's limit) and with `--apply` runs it. On any other branch (a
+worktree made for the update) it adopts that branch instead: `etl pr` can't, and cutting a new branch from it would
+make it the PR's base. Either way it then commits the update's files with `📊🤖 Update <namespace>/<short_name> to
+<new_version>`, adds the empty "Finish init" commit whose hash marks where the update's own changes start, pushes, opens
+the draft PR when `etl pr` didn't (against master, or `--base <branch>`), and records the PR number, branch and that
+hash in `run.json`.
+
+Every push names its destination (`<branch>:refs/heads/<branch>`): with `push.default=upstream`, a bare `git push origin
+<branch>` updates the branch it tracks, which for a branch cut from another one is that other branch. After it, the
+remote ref itself (`git ls-remote`) must equal HEAD; `origin/<branch>` doesn't move when the push lands elsewhere.
 
 `commit` checks the current branch against the run's before committing (the checkout is shared with the IDE, and a
 branch switch there moves the shell too), stages only the given paths, commits, pushes, and confirms the remote moved.
@@ -32,6 +38,7 @@ import sys
 
 import dag_checks
 import yaml
+from pipeline_overview import sibling_imports
 from run_state import ROOT, need, read_run, update_run, workbench
 
 BRANCH_LIMIT = 28
@@ -45,6 +52,7 @@ def main(argv: list[str]) -> int:
     parser.add_argument("paths", nargs="*", help="commit: the files to stage")
     parser.add_argument("-m", "--message", help="commit: the commit message")
     parser.add_argument("--apply", action="store_true")
+    parser.add_argument("--base", default="master", help="open, on an adopted branch: the PR's base (default master)")
     # Intermixed, so `-m <message>` can come before the paths on every supported Python (3.11 included).
     args = parser.parse_intermixed_args(argv)
     run = read_run(args.short_name)
@@ -56,6 +64,30 @@ def git(*args: str, check: bool = True) -> str:
     if check and result.returncode:
         sys.exit(f"git {' '.join(args)} failed: {result.stderr.strip()}")
     return result.stdout.strip()
+
+
+def push(branch: str, set_upstream: bool = False) -> bool:
+    """Push `branch` to the same-named remote branch, and say whether the remote ref now equals HEAD."""
+    git("push", *(["-u"] if set_upstream else []), "origin", push_refspec(branch))
+    local, remote = git("rev-parse", "HEAD"), remote_head(branch)
+    if local != remote:
+        print(f"The remote {branch} is at {(remote or 'nothing')[:10]}, not {local[:10]}: the push didn't land there.")
+    return local == remote
+
+
+def push_refspec(branch: str) -> str:
+    return f"{branch}:refs/heads/{branch}"
+
+
+def remote_head(branch: str) -> str:
+    """The commit the remote branch points at, read from the remote (not the local `origin/<branch>`)."""
+    out = git("ls-remote", "origin", f"refs/heads/{branch}", check=False)
+    return out.split()[0] if out else ""
+
+
+def dataset_names(run: dict) -> list[str]:
+    """The short names this run updates: the group's, or the one dataset's."""
+    return run.get("group") or [run["short_name"]]
 
 
 def work_branch(short_name: str) -> str:
@@ -70,46 +102,51 @@ def chosen_branch(run: dict) -> str:
 
 def open_pr(run: dict, args) -> int:
     namespace, old, new, short_name = need(run, "namespace", "old_version", "new_version", "short_name")
+    names = dataset_names(run)
     current = git("branch", "--show-current")
-    branch = chosen_branch(run)
+    adopt = bool(current) and current != "master"
+    branch = current if adopt else chosen_branch(run)
+    title = f"Update {namespace}/{old}/{', '.join(names)}"
     if len(branch) > BRANCH_LIMIT:
         print(f"Note: {branch} is over {BRANCH_LIMIT} characters, so its staging server's name is cut short.")
-    command = [
-        str(ROOT / ".venv/bin/etl"),
-        "pr",
-        f"Update {namespace}/{old}/{short_name}",
-        "data",
-        "--work-branch",
-        branch,
-    ]
-    if current and current != "master":
-        command += ["--base-branch", current]
-    print("Would run:" if not args.apply else "Running:", " ".join(command[1:]))
+    command = [str(ROOT / ".venv/bin/etl"), "pr", title, "data", "--work-branch", branch]
+    if adopt:
+        print(f"On {branch}, not master: adopting it; the draft PR goes against {args.base}.")
+    else:
+        print("Would run:" if not args.apply else "Running:", " ".join(command[1:]))
     if not args.apply:
         print(
             "Then: commit the update's files, an empty 'Finish init' commit, push, and record PR, branch in run.json."
         )
         return 0
-    result = subprocess.run(command, capture_output=True, text=True, cwd=ROOT)
-    print(result.stdout[-2000:] + result.stderr[-2000:])
-    if result.returncode:
-        return 1
-    if git("branch", "--show-current") != branch:
-        sys.exit(f"After `etl pr` the checkout isn't on {branch}: check which checkout it switched before committing.")
+    if not adopt:
+        result = subprocess.run(command, capture_output=True, text=True, cwd=ROOT)
+        print(result.stdout[-2000:] + result.stderr[-2000:])
+        if result.returncode:
+            return 1
+        if git("branch", "--show-current") != branch:
+            sys.exit(f"After `etl pr` the checkout isn't on {branch}: check which checkout it switched first.")
     changed = git("ls-files", "-m", "-o", "--exclude-standard").splitlines()
     paths = update_files(run, changed, git("diff", "-U0", "--", "dag/"))
     staged = set(git("diff", "--cached", "--name-only").splitlines())
     if staged - set(paths):
         sys.exit(f"Other changes are already staged ({', '.join(sorted(staged - set(paths)))}): unstage them first.")
     print("Committing these files (DAG files whole):\n" + "\n".join(f"  {p}" for p in paths))
-    keep = [short_name, new, old] + [s.rsplit("/", 1)[-1].split(".")[0] for s in run.get("snapshots", [])]
+    keep = [*names, new, old] + [s.rsplit("/", 1)[-1].split(".")[0] for s in run.get("snapshots", [])]
     for line in dag_checks.unrelated_dag_changes(git("diff", "-U0", "--", "dag/"), keep)[:5]:
         print(f"  warning: a DAG line that isn't this dataset's is in the commit: {line[:120]}")
     git("add", "--", *paths)
-    git("commit", "-m", f"📊🤖 Update {namespace}/{short_name} to {new}", "--", *paths)
+    git("commit", "-m", f"📊🤖 Update {namespace}/{', '.join(names)} to {new}", "--", *paths)
     git("commit", "--allow-empty", "-m", "Finish init")
     init_sha = git("rev-parse", "HEAD")
-    git("push", "-u", "origin", branch)
+    if not push(branch, set_upstream=True):
+        return 1
+    if adopt:
+        create = ["gh", "pr", "create", "--draft", "--base", args.base, "--head", branch, "--title", f"📊🤖 {title}"]
+        result = subprocess.run([*create, "--body", "", "--assignee", "@me"], capture_output=True, text=True, cwd=ROOT)
+        print((result.stdout + result.stderr)[-1000:])
+        if result.returncode:
+            return 1
     pr = json.loads(
         subprocess.run(["gh", "pr", "view", "--json", "number"], capture_output=True, text=True, cwd=ROOT).stdout
         or "{}"
@@ -152,11 +189,11 @@ def update_files(run: dict, changed: list[str], dag_diff: str = "", read=None) -
                 for c, ns, n in steps
             ):
                 found.add(path)
-    # Sibling helpers the steps import (`from .shared import ...`, `from . import shared`).
+    # Sibling helpers the steps import: `from .shared import ...`, `from . import shared`, `import shared` and
+    # `from shared import ...` (a step folder is on the path when it runs, so the absolute forms work too).
     for path in sorted(p for p in found if p.endswith(".py") and p.startswith("etl/steps/")):
         folder = path.rsplit("/", 1)[0]
-        for module in re.findall(r"^\s*from \.(\w+) import|^\s*from \. import (\w+)", read(path), re.M):
-            name = module[0] or module[1]
+        for name in sibling_imports(read(path)):
             found |= {p for p in changed if p == f"{folder}/{name}.py" or p.startswith(f"{folder}/{name}/")}
     return sorted(found)
 
@@ -188,9 +225,9 @@ def commit(run: dict, args) -> int:
     leftover = git("status", "--porcelain", "--", *args.paths)
     if leftover:
         print(f"The pre-commit hook left changes unstaged in the committed paths:\n{leftover}\nStage and amend them.")
-    git("push", "origin", branch)
-    local, remote = git("rev-parse", "HEAD"), git("rev-parse", f"origin/{branch}")
-    print("Pushed." if local == remote else f"The remote is at {remote[:10]}, not {local[:10]}: the push didn't land.")
+    if not push(branch):
+        return 1
+    print("Pushed.")
     return 0
 
 

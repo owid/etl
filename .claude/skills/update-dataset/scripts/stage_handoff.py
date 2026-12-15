@@ -2,6 +2,7 @@
 
     update_step.py handoff <short_name>                    # the hand-off material
     update_step.py handoff <short_name> context [--apply]  # mechanical fields of update-context.yml
+    update_step.py handoff <short_name> production         # after the merge: the deploy, and the live charts
 
 The hand-off runs `progress.py check --before handoff` (what's still open must be closed first), and gathers into
 `workbench/<short_name>/handoff.md`: the four QA links (Anomalist, Chart Diff and Metadata Diff on the branch's staging
@@ -12,6 +13,10 @@ staging links, for the user to read themselves.
 `context` counts the published charts, explorers and MDims on the new indicators in the staging DB (drafts listed apart),
 maps the chart count to its size qualifier, reads the coverage from the built garden dataset and the release facts
 from the snapshot `.dvc`, and shows them; `--apply` writes them into `update-context.yml`, keeping every other field.
+
+`production` reads the merge commit's `etl-deploy-master` statuses, and for the pages the hand-off listed compares the
+last period of the live chart's default view with the dataset's. It reads the view's data (`.csv?csvType=filtered`),
+not the drawing: a bar chart can draw a period without labeling it. It exits with 1 until the merge has deployed.
 
 Left to judgment: the user's sign-off (wait for it, and for them to have read all 5 pages), `etl approve` (see
 reference/qa-handoff.md for the environment it needs), production edits made after the staging server was built,
@@ -26,9 +31,10 @@ import re
 import subprocess
 import sys
 
+import dag_checks
 import pandas as pd
 import yaml
-from run_state import ROOT, catalog_path, need, read_run, staging_env, workbench
+from run_state import ROOT, catalog_path, need, read_run, staging_env, update_run, workbench
 
 TOP_CHARTS = """
 SELECT DISTINCT cc.slug, 'chart' AS kind, COALESCE(ap.views_365d, 0) AS views_365d
@@ -45,11 +51,13 @@ SIZES = [(200, "massive"), (50, "large"), (10, "moderate"), (1, "handful")]
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(prog="update_step.py handoff", description=__doc__)
     parser.add_argument("short_name")
-    parser.add_argument("what", nargs="?", default="links", choices=["links", "context"])
+    parser.add_argument("what", nargs="?", default="links", choices=["links", "context", "production"])
     parser.add_argument("--apply", action="store_true", help="context: write the fields into update-context.yml")
     args = parser.parse_args(argv)
 
     run = read_run(args.short_name)
+    if args.what == "production":  # the branch's staging server may be gone by now
+        return production(run)
     branch = need(run, "branch")[0]
     OWID_ENV = staging_env(branch)
     from etl.config import get_container_name
@@ -69,8 +77,15 @@ def main(argv: list[str]) -> int:
     lines += ["## Links for the user", ""] + [f"- {line}" for line in qa_links(container, branch)]
     summary = data_diff_summary(run.get("pr"))
     lines.append(f"- owidbot's data-diff summary: {summary}")
+    caveat = data_diff_caveat(run, summary)
+    if caveat:
+        lines.append(f"  - {caveat}")
     lines += ["", "## The 5 most-viewed pages on the new indicators (staging links, for the user to read)", ""]
-    pages = top_pages(OWID_ENV, run)
+    pages = group_top_pages(OWID_ENV, run)
+    # `production` reads them once staging is gone; each with its dataset, since a group's end at different periods.
+    # The end periods are kept too: the built data can be gone by then, with the update's worktree.
+    ends = {m: latest_period(run if m == run["short_name"] else read_run(m)) for m in set(pages["dataset"])}
+    update_run(args.short_name, top_pages=dict(zip(pages["slug"], pages["dataset"])), latest_periods=ends)
     for row in pages.itertuples():
         lines.append(
             f"- http://{container}/grapher/{row.slug} ({row.kind}, {int(row.views_365d):,} views in the past year)"
@@ -127,6 +142,111 @@ def top_pages(env, run: dict, n: int = 5) -> pd.DataFrame:
     return charts.sort_values("views_365d", ascending=False).head(n).reset_index(drop=True)
 
 
+def group_top_pages(env, run: dict, n: int = 5, read=read_run) -> pd.DataFrame:
+    """The most-viewed pages across a grouped update's datasets (one dataset's when it isn't a group)."""
+    members = run.get("group") or [run["short_name"]]
+    frames = [top_pages(env, run if m == run["short_name"] else read(m), n).assign(dataset=m) for m in members]
+    pages = pd.concat(frames) if frames else pd.DataFrame(columns=["slug", "kind", "views_365d", "dataset"])
+    return pages.sort_values("views_365d", ascending=False).drop_duplicates("slug").head(n).reset_index(drop=True)
+
+
+DEPLOY = "buildkite/etl-deploy-master"
+DEPLOY_STEPS = (f"{DEPLOY}/build-etl", f"{DEPLOY}/sync-charts-to-production", DEPLOY)
+
+
+def production(run: dict) -> int:
+    pr = need(run, "pr")[0]
+    merged = gh_json("pr", "view", str(pr), "-R", "owid/etl", "--json", "state,mergeCommit")
+    if merged["state"] != "MERGED":
+        print(f"PR #{pr} is {merged['state'].lower()}, not merged: run this after the merge.")
+        return 1
+    sha = merged["mergeCommit"]["oid"]
+    statuses = gh_json("api", f"repos/owid/etl/commits/{sha}/status?per_page=100")["statuses"]
+    states = {s["context"]: s["state"] for s in statuses}
+    deployed = all(states.get(step) == "success" for step in DEPLOY_STEPS)
+    lines = [f"# Production after the merge of #{pr} ({sha[:10]})", "", "## Deploy", ""]
+    lines += [f"- {step}: {states.get(step, 'not reported yet')}" for step in DEPLOY_STEPS]
+    lines += ["", "## Live charts (last period of the default view)", ""]
+    pages = run.get("top_pages") or {}
+    saved = run.get("latest_periods") or {}
+    expected = {
+        m: latest_period(run if m == run["short_name"] else read_run(m)) or saved.get(m) for m in set(pages.values())
+    }
+    if not deployed:
+        lines.append("- Not checked: the deploy hasn't finished, so the live charts may still show the old data.")
+    elif not pages:
+        lines.append("- No page in run.json: the hand-off lists them. Check a chart of the dataset by hand.")
+    for slug, dataset in pages.items() if deployed else []:
+        verdict = period_verdict(live_period(slug), expected[dataset])
+        lines.append(f"- https://ourworldindata.org/grapher/{slug}: {verdict}")
+    path = workbench(run["short_name"]) / "production.md"
+    path.write_text("\n".join(lines) + "\n")
+    print("\n".join(lines))
+    print(f"\nWritten to {path}. Left to judgment (reference/qa-handoff.md): each chart that ends before the data.")
+    return 0 if deployed else 1
+
+
+def gh_json(*args: str) -> dict:
+    result = subprocess.run(["gh", *args], capture_output=True, text=True, cwd=ROOT)
+    if result.returncode:
+        sys.exit(f"`gh {' '.join(args)}` failed: {result.stderr.strip()[:300]}")
+    return json.loads(result.stdout)
+
+
+def live_period(slug: str) -> str | None:
+    """The last year or day in the data of a live chart's default view, or None when it can't be read."""
+    import io
+
+    from etl.http import session
+
+    url = f"https://ourworldindata.org/grapher/{slug}.csv?csvType=filtered"
+    try:
+        response = session.get(url, timeout=60)
+        response.raise_for_status()
+        return last_period(pd.read_csv(io.StringIO(response.text)))
+    except Exception as e:  # reported as unread, never as a pass
+        print(f"  ({slug}: {type(e).__name__})")
+        return None
+
+
+def last_period(frame: pd.DataFrame) -> str | None:
+    """The last time of a table with a year or a date column: `2023`, or `2026-07-08`."""
+    column = next((c for c in frame.columns if str(c).lower() in ("date", "day", "year")), None)
+    values = frame[column].dropna() if column is not None else []
+    if not len(values):
+        return None
+    if str(column).lower() == "year":
+        return str(int(values.astype(int).max()))
+    return str(values.astype(str).max())[:10]
+
+
+def latest_period(run: dict) -> str | None:
+    """The last period of the new garden dataset, across its tables."""
+    from owid.catalog import Dataset
+
+    path = ROOT / f"data/garden/{run['namespace']}/{run['new_version']}/{run['short_name']}"
+    if not (path / "index.json").exists():
+        return None
+    ds = Dataset(path)
+    periods = [
+        last_period(ds.read(n, reset_index=False, safe_types=False).index.to_frame(index=False)) for n in ds.table_names
+    ]
+    return max((p for p in periods if p), default=None)
+
+
+def period_verdict(live: str | None, expected: str | None) -> str:
+    if live is None:
+        return "couldn't read its data: open it and look"
+    if expected is None:
+        return f"ends at {live} (the garden dataset isn't built here, so there's nothing to compare with)"
+    if live == expected:
+        return f"ends at {live}, like the dataset"
+    return (
+        f"ends at {live}, but the dataset reaches {expected}: an indicator that stops earlier is fine; otherwise look for "
+        "a pinned end time, a chart that wasn't synced, or a cached page"
+    )
+
+
 def qa_links(container: str, branch: str) -> list[str]:
     # The data-diff report path keeps dots and underscores and replaces only other characters (unlike the container).
     sanitized = re.sub(r"[^A-Za-z0-9._-]", "-", branch)
@@ -152,6 +272,20 @@ def data_diff_summary(pr: int | None) -> str:
         if m:
             return re.sub(r"<[^>]+>", "", m.group(1)).strip()
     return "not posted yet (owidbot comments once the staging build finishes)"
+
+
+def data_diff_caveat(run: dict, summary: str, mentions=None) -> str | None:
+    """A "no differences" from data-diff after the old version left the DAG is a comparison with nothing: the report
+    found no predecessor (reference/downstream.md, "Check which old version the data-diff compared against")."""
+    if "no differences" not in summary.lower():
+        return None
+    mentions = mentions or dag_checks.mentions
+    if mentions(f"/{run['namespace']}/{run['old_version']}/{run['short_name']}"):
+        return None
+    return (
+        "the old version is no longer in the DAG, so data-diff had nothing to compare with: this says nothing about "
+        f"the data. Use workbench/{run['short_name']}/changes.md (reference/downstream.md)."
+    )
 
 
 def like_path(run: dict) -> str:
@@ -199,10 +333,17 @@ def context(env, run: dict, apply: bool) -> int:
     for section, values in fields.items():
         data.setdefault(section, {})
         for key, value in values.items():
+            if is_empty(value) and not is_empty(data[section].get(key)):
+                print(f"Kept {section}.{key} as it was: the stage found nothing to put there.")
+                continue
             data[section][key] = value
     target.write_text(ruamel_dump(data))
     print(f"\nWrote {target}.")
     return 0
+
+
+def is_empty(value) -> bool:
+    return value is None or value == "" or value == [] or value == {}
 
 
 def size_qualifier(count: int) -> str | None:
@@ -216,18 +357,33 @@ def coverage(run: dict) -> dict:
     if not (path / "index.json").exists():
         return {}
     ds = Dataset(path)
-    years, entities = [], set()
+    years, entities, found_entity = [], set(), False
     for name in ds.table_names:
-        tb = ds.read(name, reset_index=True, safe_types=False)
-        if "year" in tb.columns:
-            years += [int(tb["year"].min()), int(tb["year"].max())]
-        if "country" in tb.columns:
-            entities |= set(tb["country"].dropna().astype(str))
+        tb = ds.read(name, reset_index=False, safe_types=False)
+        span, values = time_and_entities(tb.index.to_frame(index=False))
+        years += span
+        if values is not None:
+            found_entity = True
+            entities |= values
     return {
         "year_min": min(years) if years else None,
         "year_max": max(years) if years else None,
-        "countries": len(entities),
+        "countries": len(entities) if found_entity else None,
     }
+
+
+def time_and_entities(index: pd.DataFrame) -> tuple[list[int], set[str] | None]:
+    """The year span and the entities of a table's index, whatever the levels are called: the time level is `year` or
+    `date` (its year counts), the entity level `country`, else the first other level (`group`, `entity`)."""
+    time = next((c for c in ("year", "date") if c in index.columns), None)
+    years = []
+    if time is not None and len(index):
+        values = index[time].astype(str).str[:4].astype(int)
+        years = [int(values.min()), int(values.max())]
+    others = [c for c in index.columns if c != time]
+    entity = "country" if "country" in others else (others[0] if others else None)
+    entities = set(index[entity].dropna().astype(str)) if entity else None
+    return years, entities
 
 
 def release_facts(run: dict) -> dict:

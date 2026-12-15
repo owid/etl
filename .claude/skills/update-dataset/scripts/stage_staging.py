@@ -15,7 +15,8 @@ whose `name` changed (why `etl indicator-upgrade auto` matches nothing after a t
 old twin (cross-checked against the new indicators the garden comparison found) and the charted old variables with
 no new twin (renamed or retired: pair a rename by hand). The mapping covers every variable, not only charted ones,
 which also gives Anomalist's upgrade detectors full coverage. `--apply` replaces the wizard's stored mapping with it
-and previews the affected charts (`cli_upgrade_indicators(dry_run=True)`); `upgrade --apply` runs the remap.
+(for a grouped update, with every dataset of the group's, since the wizard holds one mapping at a time), previews the
+remap (`cli_upgrade_indicators(dry_run=True)`) and lists the charts it will touch; `upgrade --apply` runs the remap.
 
 `verify` sweeps every version for charts still on old variables (drafts count), counts the charts on the new ones,
 lists MDims still reading an old version (their `viz://chart` steps must be re-run), narrative charts pinning an old
@@ -118,15 +119,21 @@ def upsert(env, run: dict, apply: bool) -> str:
 # map
 
 
-def map_variables(env, run: dict, apply: bool) -> str:
-    namespace, old, new, short_name = need(run, "namespace", "old_version", "new_version", "short_name")
+def mapping_for(env, run: dict) -> dict:
+    """The shortName pairs from every older version of one dataset to its new one, from the staging DB."""
+    namespace, new, short_name = need(run, "namespace", "new_version", "short_name")
     variables = env.read_sql(
         "SELECT v.id, v.shortName, v.name, v.catalogPath, d.id dataset_id, d.version, "
         "(SELECT COUNT(DISTINCT cd.chartId) FROM chart_dimensions cd WHERE cd.variableId = v.id) charts "
         "FROM variables v JOIN datasets d ON d.id = v.datasetId WHERE d.catalogPath LIKE %(p)s",
         params={"p": like(namespace, "%", short_name)},
     )
-    result = shortname_mapping(variables, new)
+    return shortname_mapping(variables, new)
+
+
+def map_variables(env, run: dict, apply: bool) -> str:
+    namespace, old, new, short_name = need(run, "namespace", "old_version", "new_version", "short_name")
+    result = mapping_for(env, run)
     if not result["new_dataset_id"]:
         return f"No {namespace}/{new}/{short_name} in the staging DB: run `update_step.py staging {short_name} upsert`."
     folder = workbench(short_name)
@@ -162,21 +169,47 @@ def map_variables(env, run: dict, apply: bool) -> str:
     from apps.indicator_upgrade.upgrade import cli_upgrade_indicators
     from apps.wizard.utils.db import WizardDB
 
+    # The wizard holds one mapping at a time: a group's datasets are stored together, or each replaces the last.
+    results = {short_name: result}
+    for member in run.get("group") or []:
+        if member != short_name:
+            results[member] = mapping_for(env, read_run(member))
+            if not results[member]["new_dataset_id"]:
+                return "\n".join(lines + [f"\n{member} isn't in the staging DB yet: upsert it, then map the group."])
     WizardDB.delete_variable_mapping()
-    for dataset_id, pairs in result["mappings"].items():
-        WizardDB.add_variable_mapping(
-            mapping={int(o): int(n) for o, n in pairs.items()},
-            dataset_id_old=int(dataset_id),
-            dataset_id_new=int(result["new_dataset_id"]),
-            comments=f"update-dataset: shortName pairs {result['versions'][dataset_id]} -> {new}",
-        )
-    lines.append(f"\nStored {sum(len(p) for p in result['mappings'].values())} pairs in the wizard DB. Preview:")
+    for member, res in results.items():
+        for dataset_id, pairs in res["mappings"].items():
+            WizardDB.add_variable_mapping(
+                mapping={int(o): int(n) for o, n in pairs.items()},
+                dataset_id_old=int(dataset_id),
+                dataset_id_new=int(res["new_dataset_id"]),
+                comments=f"update-dataset: shortName pairs {res['versions'][dataset_id]} -> {new} ({member})",
+            )
+    stored = sum(len(p) for res in results.values() for p in res["mappings"].values())
+    lines.append(f"\nStored {stored} pairs in the wizard DB ({', '.join(results)}). Preview:")
     preview = cli_upgrade_indicators(dry_run=True)
-    lines.append(
-        f"- Dry run {'succeeded' if preview['success'] else 'failed'} (the affected charts are in the log above)."
-    )
+    lines.append(f"- Dry run {'succeeded' if preview['success'] else 'failed'}.")
+    old_ids = sorted({int(o) for res in results.values() for pairs in res["mappings"].values() for o in pairs})
+    charts = affected_charts(env, old_ids)
+    lines.append(f"- Charts the remap will touch ({len(charts)}):")
+    lines += [f"  - {row.id} `{row.slug}`" for row in charts.head(40).itertuples()]
+    if len(charts) > 40:
+        lines.append(f"  - ... {len(charts) - 40} more")
     lines.append(f"Next: `update_step.py staging {short_name} upgrade --apply` (GRAPHER_USER_ID must be yours).")
     return "\n".join(lines)
+
+
+def affected_charts(env, old_ids: list[int]):
+    """The charts (drafts included) with a dimension on one of the mapped old variables: what the remap rewrites."""
+    import pandas as pd
+
+    if not old_ids:
+        return pd.DataFrame(columns=["id", "slug"])
+    return env.read_sql(
+        "SELECT DISTINCT c.id, cc.slug FROM chart_dimensions cd JOIN charts c ON c.id = cd.chartId "
+        "JOIN chart_configs cc ON cc.id = c.configId WHERE cd.variableId IN %(ids)s ORDER BY c.id",
+        params={"ids": tuple(old_ids)},
+    )
 
 
 def variable_key(row) -> str:

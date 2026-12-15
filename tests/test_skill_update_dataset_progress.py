@@ -202,3 +202,70 @@ def test_tick_refuses_a_name_that_matches_several_added_items(workbench):
     path.write_text(path.read_text() + "- [ ] Check the 2019 values\n- [ ] Check the 2020 values\n")
     with pytest.raises(SystemExit, match="matches 2 items"):
         progress.tick("demo", "Check the", "x")
+
+
+# Edits made after an audit closed
+
+
+@pytest.fixture
+def audited(tmp_path, monkeypatch):
+    """A workbench inside a small repository, with one audit that reads metadata and one that reads data."""
+    checklist = tmp_path / "checklist.md"
+    checklist.write_text(
+        "- [ ] [6b] Check the style\n- [ ] [7-entities] Audit the entities\n"
+        "<!-- checkpoint: handoff -->\n<!-- checkpoint: merge -->\n"
+    )
+    monkeypatch.setattr(progress, "CHECKLIST", checklist)
+    monkeypatch.setattr(progress, "WORKBENCH", tmp_path / "workbench")
+    garden = tmp_path / "etl/steps/data/garden/ns/2026"
+    snapshots = tmp_path / "snapshots/ns/2026"
+    for folder in (garden, snapshots):
+        folder.mkdir(parents=True)
+    (garden / "demo.meta.yml").write_text("title: Demo\n")
+    (garden / "demo.py").write_text("def run(): ...\n")
+    (snapshots / "demo.csv.dvc").write_text("meta:\n  origin:\n    title: Demo\nouts:\n  - md5: aaa\n")
+    progress.init("demo")
+    run = {"namespace": "ns", "new_version": "2026", "snapshots": ["snapshot://ns/2025/demo.csv"]}
+    (tmp_path / "workbench/demo/run.json").write_text(progress.json.dumps(run))
+    progress.tick("demo", "6b", "style report")
+    progress.tick("demo", "7-entities", "entities.md")
+    return tmp_path
+
+
+def test_check_passes_while_nothing_an_audit_read_has_changed(audited):
+    (audited / "etl/steps/data/garden/ns/2026/another_dataset.meta.yml").write_text("title: Other\n")
+    progress.check("demo", "handoff")
+
+
+def test_a_metadata_edit_reopens_only_the_audits_that_read_metadata(audited, capsys):
+    (audited / "etl/steps/data/garden/ns/2026/demo.meta.yml").write_text("title: Rewritten\n")
+    with pytest.raises(SystemExit):
+        progress.check("demo", "handoff")
+    out = capsys.readouterr().out
+    assert "[6b] etl/steps/data/garden/ns/2026/demo.meta.yml" in out and "[7-entities]" not in out
+    progress.tick("demo", "6b", "style report, run again on the new text")
+    progress.check("demo", "handoff")
+
+
+def test_new_data_in_a_snapshot_reopens_the_data_audits_not_the_style_check(audited):
+    dvc = audited / "snapshots/ns/2026/demo.csv.dvc"
+    dvc.write_text(dvc.read_text().replace("aaa", "bbb"))
+    assert list(progress.changed_since_closed("demo")) == ["7-entities"]
+
+
+def test_an_audit_that_did_not_run_is_not_followed(audited):
+    progress.tick("demo", "6b", "N/A, no text changed")
+    (audited / "etl/steps/data/garden/ns/2026/demo.meta.yml").write_text("title: Rewritten\n")
+    assert progress.changed_since_closed("demo") == {}
+
+
+def test_reopen_unticks_the_named_items_and_refuses_an_unknown_one(audited):
+    with pytest.raises(SystemExit, match="nothing was reopened"):
+        progress.reopen("demo", ["6b", "nope"])
+    progress.reopen("demo", ["6b"])
+    text = (audited / "workbench/demo/progress.md").read_text()
+    assert "- [ ] [6b] Check the style\n" in text and "- [x] [7-entities]" in text
+
+
+def test_every_audit_followed_is_a_real_checklist_item():
+    assert set(progress.AUDITS) <= {progress.item_id(text) for text in progress.checklist()[0]}
