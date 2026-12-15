@@ -12,6 +12,8 @@ It writes the texts to `ai/static-viz-texts/<step name>.txt`, one per line and t
 give to a fact check. The record sits beside it (`<step name>.checked.json`). `ai/` is not committed, so in a new
 checkout every text reads as unchecked, which is the safe answer.
 
+A frame whose text was saved as outlines can't be read, so the script stops and asks for a new render.
+
 It compares words, not data: after a data update, check every text again even if none of them changed.
 """
 
@@ -24,14 +26,18 @@ from datetime import date
 from pathlib import Path
 
 SVG = "{http://www.w3.org/2000/svg}"
+XLINK = "{http://www.w3.org/1999/xlink}"
 # A word of two letters or more that isn't a unit stuck to a number ("1 in 500", but not "6h 8m").
 WORD = re.compile(r"(?<![^\W_])[^\W\d_]{2,}")
 # The later lines of a wrapped text: `<gid>-line1` continues `<gid>`.
 CONTINUATION = re.compile(r"-line\d+$")
+# A glyph of a text saved as outlines (`#DejaVuSans-Bold-44`). A reused marker has no hyphen (`#m1e0d3ffa9e`).
+GLYPH_REF = re.compile(r"^#.+-[0-9a-f]{2,6}$")
 
 
 def frame_texts(svg: Path) -> list[str]:
     """Return the texts of one frame in drawing order, with wrapped lines joined and numbers left out."""
+    root = ET.parse(svg).getroot()
     texts: dict[str, list[str]] = {}
 
     def walk(node: ET.Element, gid: str) -> None:
@@ -43,7 +49,15 @@ def frame_texts(svg: Path) -> list[str]:
         for child in node:
             walk(child, gid)
 
-    walk(ET.parse(svg).getroot(), "")
+    walk(root, "")
+    outlined = any(
+        GLYPH_REF.match(node.get("href") or node.get(f"{XLINK}href") or "") for node in root.iter(f"{SVG}use")
+    )
+    if outlined or not texts:
+        sys.exit(
+            f"{svg.name}: {'some text is saved as outlines' if outlined else 'no text found'}, so its texts can't be "
+            'checked. Set matplotlib.rcParams["svg.fonttype"] = "none" and render the step again.'
+        )
     joined = (" ".join(lines) for lines in texts.values())
     return list(dict.fromkeys(text for text in joined if WORD.search(text)))
 

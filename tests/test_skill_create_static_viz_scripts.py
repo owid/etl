@@ -1521,6 +1521,33 @@ def test_a_record_must_say_how_and_a_step_must_be_rendered(step_with_two_frames,
     assert missing.returncode != 0 and "Render the step first" in missing.stderr
 
 
+@pytest.mark.parametrize(
+    "content, message",
+    [
+        ("", "no text found"),
+        ('<use xlink:href="#DejaVuSans-44"/>', "saved as outlines"),
+        # One editable text doesn't make up for the outlined ones.
+        ('<text>Deaths</text><use xlink:href="#DejaVuSans-Bold-44"/>', "saved as outlines"),
+    ],
+)
+@pytest.mark.parametrize("extra", [(), ("--record", "fact check")])
+def test_a_frame_whose_text_cannot_be_read_is_refused(step_with_two_frames, content, message, extra):
+    step_with_two_frames.with_name("demo_mobile.svg").write_text(
+        '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">' + content + "</svg>"
+    )
+    result = chart_texts(step_with_two_frames, *extra)
+    assert result.returncode != 0 and message in result.stderr, result.stdout + result.stderr
+    assert not (step_with_two_frames.parent / "out" / "demo.checked.json").exists()
+
+
+def test_a_reused_marker_is_not_outlined_text(step_with_two_frames):
+    step_with_two_frames.with_name("demo_mobile.svg").write_text(
+        '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">'
+        '<text>Deaths</text><use xlink:href="#m1e0d3ffa9e"/></svg>'
+    )
+    assert "UNCHECKED Deaths" in chart_texts(step_with_two_frames).stdout
+
+
 def test_a_step_newer_than_its_svgs_is_reported(step_with_two_frames):
     assert "WARNING" not in chart_texts(step_with_two_frames).stderr
     step_with_two_frames.write_text("")
