@@ -12,7 +12,8 @@ shows the scheduled-issue workflow and open tracking issues. It writes `run.json
 
 A grouped update (several datasets, as a group workflow's issue names them) keeps one workbench per dataset, so every
 per-dataset stage runs as for one dataset, and links them: each `run.json` lists the `group`, and all carry the same
-combined `etl update` command, which the `bump` stage runs once for the whole group.
+combined `etl update` command, which the `bump` stage runs once for the whole group. Naming another set of datasets than
+a saved run's group relinks the saved runs, as long as no `etl update` ran for them.
 
 Left to judgment: briefing the user from `pipeline_overview.md` and the step code (0b), the provisional structure
 verdict, which companions really bump together, and approving the `etl update` dry run at the `bump` stage when it bumps more than the chain.
@@ -36,6 +37,18 @@ from run_state import ROOT, RUN, workbench, write_run
 # A dataset with more direct consumers than this outside its own chain is foundational (income groups, regions,
 # population): plain `--include-usages` would try to bump every consumer, so the command gets `--direct-only`.
 FOUNDATIONAL_CONSUMERS = 10
+# What every run of a group must agree on, or what the combined command was composed from: a saved run that joins or
+# changes group takes the new values, and keeps the rest.
+GROUP_FIELDS = (
+    "group",
+    "etl_update_command",
+    "new_version",
+    "branch",
+    "branch_requested",
+    "snapshots",
+    "companions",
+    "consumers_outside_chain",
+)
 
 
 def main(argv: list[str]) -> int:
@@ -62,9 +75,12 @@ def main(argv: list[str]) -> int:
     siblings = [s for p in plans for s in p["siblings"]]
     consumers = sorted({c for p in plans for c in p["consumers"]} - set(chain + siblings))
     command = update_command(snapshots, chain, siblings, consumers, new_version)
+    relinked = needs_relinking(plans)
+    if relinked and not args.branch:
+        args.branch = requested_branch(plans)
     branch = args.branch or git("rev-parse", "--abbrev-ref", "HEAD")
     for p in plans:
-        start_one(p, args, branch, command, group if len(group) > 1 else None)
+        start_one(p, args, branch, command, group if len(group) > 1 else None, relinked)
     if len(group) > 1:
         print(
             f"\nGrouped update of {', '.join(group)}: one workbench each, one combined etl update (`bump` runs it once)."
@@ -105,7 +121,35 @@ def plan(dataset: str, dag: dict, reverse: dict, new_version: str, fresh: bool) 
     }
 
 
-def start_one(p: dict, args, branch: str, command: str, group: list[str] | None) -> None:
+def needs_relinking(plans: list[dict]) -> bool:
+    """Whether saved runs must take this group's values: one of several datasets named isn't saved with exactly this
+    group. Stops when `etl update` already ran for one of them, since the combined command would run it again. One
+    dataset named alone is a plain resume, and keeps the group it has."""
+    names = {p["short_name"] for p in plans}
+    saved = [p for p in plans if p["saved"] is not None]
+    if len(plans) == 1 or not saved:
+        return False
+    if len(saved) == len(plans) and all(set(p["saved"].get("group") or []) == names for p in saved):
+        return False
+    # After an `etl update` run by hand there is no `bumped` yet, but the bare name resolves to the new version.
+    done = [p["short_name"] for p in saved if p["saved"].get("bumped") or p["old_version"] != p["saved"]["old_version"]]
+    if done:
+        sys.exit(
+            f"`etl update` already ran for {', '.join(done)}, not for this group: start the datasets that are left "
+            "without it."
+        )
+    return True
+
+
+def requested_branch(plans: list[dict]) -> str | None:
+    """The branch a saved run was started with on purpose, for the whole group to share."""
+    branches = sorted({p["saved"]["branch"] for p in plans if p["saved"] and p["saved"].get("branch_requested")})
+    if len(branches) > 1:
+        sys.exit(f"These datasets were started on different branches ({', '.join(branches)}): pass --branch.")
+    return branches[0] if branches else None
+
+
+def start_one(p: dict, args, branch: str, command: str, group: list[str] | None, relinked: bool = False) -> None:
     namespace, old_version, short_name, folder = p["namespace"], p["old_version"], p["short_name"], p["folder"]
     # Workbench and checklist: a progress.md means the update is being resumed, so nothing is deleted.
     resumed = (folder / "progress.md").exists()
@@ -140,7 +184,7 @@ def start_one(p: dict, args, branch: str, command: str, group: list[str] | None)
         run["group"] = group
     if p["saved"] is not None:
         # Keep what later stages settled (PR, dataset ids), and the versions the update started with.
-        run = {**run, **p["saved"]}
+        run = {**run, **{k: v for k, v in p["saved"].items() if not (relinked and k in GROUP_FIELDS)}}
         if args.branch:
             run["branch"], run["branch_requested"] = args.branch, True
     write_run(short_name, run)

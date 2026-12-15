@@ -32,7 +32,7 @@ import sys
 from pathlib import Path
 
 import dag_checks
-from run_state import ROOT, need, read_run, update_run, workbench
+from run_state import ROOT, RunError, need, read_run, update_run, workbench
 
 NOTE = re.compile(r"#\s*(NOTE|TODO|FIXME|HACK|XXX):\s*(?P<text>.*)")
 # Notes every template carries, which ask nothing of the next update.
@@ -58,9 +58,11 @@ def main(argv: list[str]) -> int:
     run = read_run(args.short_name)
     folder = workbench(run["short_name"])
     members = run.get("group") or [run["short_name"]]
-    already = args.apply and len(members) > 1 and run.get("bumped")
+    if not args.checks:
+        check_group(members)
+    already = args.apply and len(members) > 1 and group_is_bumped(members)
     if already:
-        print("The group's etl update already ran (this member is bumped): running only the checks.")
+        print("The group's etl update already ran: running only the checks.")
 
     if not args.checks and not already:
         command = shlex.split(need(run, "etl_update_command")[0]) + ([] if args.apply else ["--dry-run"])
@@ -90,6 +92,22 @@ def main(argv: list[str]) -> int:
     for member in members if args.apply and not already else [run["short_name"]]:
         checks(read_run(member) if member != run["short_name"] else run, args)
     return 0
+
+
+def group_is_bumped(members: list[str]) -> bool:
+    """Whether the group's one `etl update` ran: any member says so, as the checks of a later one may have failed."""
+    return any(read_run(member).get("bumped") for member in members)
+
+
+def check_group(members: list[str]) -> None:
+    """Every member's run must hold the same group: one started again without the others leaves them with a combined
+    command that would update it twice."""
+    for member in members if len(members) > 1 else []:
+        if set(read_run(member).get("group") or []) != set(members):
+            raise RunError(
+                f"{member} is no longer in the group {', '.join(members)}: run `update_step.py start` with all the "
+                "datasets that update together, or with one and --fresh to update it alone"
+            )
 
 
 def checks(run: dict, args) -> None:

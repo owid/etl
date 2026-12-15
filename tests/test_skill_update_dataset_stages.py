@@ -1016,6 +1016,84 @@ def test_start_reads_every_dataset_a_group_issue_names():
     ]
 
 
+@pytest.fixture
+def start(workbench, monkeypatch):
+    """Run the `start` stage on a DAG of three datasets, without git, GitHub or the pipeline overview."""
+    import types
+
+    import etl.dag_helpers
+
+    dag = {}
+    for name in ("robots", "automation", "jobs"):
+        dag[f"data://garden/ai/2025-01-01/{name}"] = {f"snapshot://ai/2025-01-01/{name}.csv"}
+    monkeypatch.setattr(etl.dag_helpers, "load_dag", lambda *args, **kwargs: dag)
+    monkeypatch.setattr(stage_start, "git", lambda *args: "master")
+    monkeypatch.setattr(stage_start, "print_schedule", lambda *args: None)
+    monkeypatch.setattr(stage_start, "print_tracking_issues", lambda *args: None)
+    done = types.SimpleNamespace(returncode=0, stdout="", stderr="")
+    monkeypatch.setattr(stage_start, "subprocess", types.SimpleNamespace(run=lambda *args, **kwargs: done))
+    return stage_start.main
+
+
+def test_start_relinks_a_saved_run_that_joins_a_group(start):
+    start(["robots", "--branch", "data-x"])
+    run_state.update_run("robots", new_version="2025-06-01", pr=7)  # started on an earlier day
+    start(["robots", "automation"])
+    robots, automation = run_state.read_run("robots"), run_state.read_run("automation")
+    assert "ai/2025-01-01/automation.csv" in robots["etl_update_command"]
+    for field in ("group", "etl_update_command", "new_version", "branch", "branch_requested"):
+        assert robots[field] == automation[field], field
+    assert robots["branch"] == "data-x" and robots["branch_requested"]
+    assert robots["pr"] == 7 and robots["old_version"] == "2025-01-01"
+
+
+def test_start_keeps_the_group_of_a_resumed_run(start):
+    start(["robots", "automation"])
+    run_state.update_run("robots", new_version="2025-06-01")
+    run_state.update_run("automation", new_version="2025-06-01")
+    start(["robots"])
+    start(["automation", "robots"])
+    robots = run_state.read_run("robots")
+    assert robots["new_version"] == "2025-06-01" and robots["group"] == ["robots", "automation"]
+
+
+def test_start_refuses_to_group_a_dataset_that_was_already_updated(start):
+    start(["robots"])
+    run_state.update_run("robots", bumped=True)
+    with pytest.raises(SystemExit, match="already ran for robots"):
+        start(["robots", "automation"])
+    assert "group" not in run_state.read_run("robots")
+
+
+def test_start_asks_for_a_branch_when_saved_runs_disagree(start):
+    start(["robots", "--branch", "data-x"])
+    start(["automation", "--branch", "data-y"])
+    with pytest.raises(SystemExit, match="data-x, data-y"):
+        start(["robots", "automation"])
+    start(["robots", "automation", "--branch", "data-y"])
+    assert run_state.read_run("robots")["branch"] == "data-y"
+
+
+@pytest.mark.parametrize("left", [["robots", "automation"], ["robots", "--fresh"]])
+def test_bump_refuses_a_group_that_one_of_its_datasets_left(start, monkeypatch, left):
+    start(["robots", "automation", "jobs"])
+    start(left)
+    run_state.update_run("robots", bumped=True)
+    monkeypatch.setattr(stage_bump.subprocess, "run", lambda *args, **kwargs: pytest.fail("ran etl update"))
+    with pytest.raises(run_state.RunError, match="robots is no longer in the group"):
+        stage_bump.main(["jobs", "--apply"])
+
+
+def test_bump_runs_a_groups_update_once_even_if_a_members_checks_failed(start, monkeypatch):
+    start(["robots", "automation"])
+    run_state.update_run("robots", bumped=True)
+    checked = []
+    monkeypatch.setattr(stage_bump.subprocess, "run", lambda *args, **kwargs: pytest.fail("ran etl update"))
+    monkeypatch.setattr(stage_bump, "checks", lambda run, args: checked.append(run["short_name"]))
+    assert stage_bump.main(["automation", "--apply"]) == 0
+    assert checked == ["automation"]
+
+
 def test_a_groups_dry_run_counts_every_members_chain_as_its_own():
     log = DRY_RUN_OWN + "x [info] Updating data://garden/ns/2025/other to version 2026.\n"
     assert stage_bump.dry_run_scope(log, {**RUN, "group": ["demo", "other"]}, ["etl"]) == []
