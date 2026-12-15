@@ -1,4 +1,4 @@
-"""Publish catalog dataset pages (data files, codebook, README, manifest, JSON-LD) to R2."""
+"""Publish catalog dataset pages (data files, codebook, README, manifest) to R2."""
 
 from __future__ import annotations
 
@@ -18,12 +18,11 @@ from owid.catalog.s3_utils import connect_r2
 from etl import config, files
 from etl.catalog_pages.artifacts import (
     DATASET_PAGES_FILENAME,
-    QUALITY_REPORT_FILENAME,
-    JsonLdBuildResult,
     LatestDatasetPath,
+    PageBuildResult,
     build_catalog_page_artifacts,
 )
-from etl.catalog_pages.pages import DATASET_JSONLD_FILENAME, MANIFEST_FILENAME, page_filenames
+from etl.catalog_pages.pages import DEFAULT_BASE_URL, MANIFEST_FILENAME, page_filenames
 from etl.paths import DATA_DIR
 from etl.publish import get_remote_checksum, walk_s3
 
@@ -41,7 +40,7 @@ def build_and_publish_catalog_pages(
     catalog_dir: Path = DATA_DIR,
     channel: CHANNEL | tuple[CHANNEL, ...] = "garden",
     dry_run: bool = False,
-    base_url: str = "https://catalog.ourworldindata.org",
+    base_url: str = DEFAULT_BASE_URL,
     only: set[str] | None = None,
     restrict_to: set[str] | None = None,
     active_steps: set[str] | None = None,
@@ -87,8 +86,8 @@ def build_and_publish_catalog_pages(
         )
         if dry_run:
             print(
-                f"Catalog pages dry run: would write pages for {len(result.pages)} datasets, emit JSON-LD for "
-                f"{len(result.emitted)}, skip {len(result.skipped)}, warn {len(result.warnings)}"
+                f"Catalog pages dry run: would write pages for {len(result.pages)} datasets, skip "
+                f"{len(result.skipped)}, fail {len(result.page_failures)}"
             )
             return
         sync_page_files(s3, bucket, output_dir, *_page_keys(result, catalog_dir), key_prefix=key_prefix)
@@ -130,30 +129,25 @@ def publish_staging_dataset_pages(dry_run: bool = False) -> None:
     )
 
 
-def _page_keys(result: JsonLdBuildResult, catalog_dir: Path) -> tuple[list[str], list[str]]:
+def _page_keys(result: PageBuildResult, catalog_dir: Path) -> tuple[list[str], list[str]]:
     """The keys to upload and the keys to delete (when they exist on R2) after a build."""
     # Datasets are served at their stable "<namespace>/<dataset>" short key rather than their dated catalog
-    # path. Every page file written this time is synced (unchanged pages wrote none); the dataset page list and the
-    # quality report live at the root.
-    keys = list(result.page_keys) + [DATASET_PAGES_FILENAME, QUALITY_REPORT_FILENAME]
+    # path. Every page file written this time is synced (unchanged pages wrote none); the dataset page list lives at
+    # the root.
+    keys = list(result.page_keys) + [DATASET_PAGES_FILENAME]
 
     def short_key_files(entry: LatestDatasetPath) -> list[str]:
         ds = Dataset(catalog_dir / entry.catalog_path)
         return [f"{entry.short_key}/{name}" for name in page_filenames(ds)]
 
-    # Delete the old dated-path dataset.jsonld for every currently-served dataset: it's no
-    # longer written locally (superseded by the short key above), but a prior publish may
-    # still have left it live on R2, which would otherwise sit around as duplicate content.
-    delete_keys = [f"{entry.catalog_path}/{DATASET_JSONLD_FILENAME}" for entry in result.page_entries]
+    delete_keys: list[str] = []
     # A rebuilt page owns only the files it wrote this time; anything else a prior build left at its short key goes
-    # (a JSON-LD that failed its gates now, a workbook for a table that outgrew Excel). The sync never deletes a key
-    # it uploads.
+    # (a workbook for a table that outgrew Excel). The sync never deletes a key it uploads.
     for entry in result.page_entries:
         if entry.catalog_path not in result.pages_unchanged:
             delete_keys.extend(short_key_files(entry))
-    # Datasets that newly failed a page gate (e.g. non_redistributable) must stop being served: delete both
-    # the stale dated-path JSON-LD and every page file a prior publish may have written at the short key.
-    delete_keys.extend(f"{entry.catalog_path}/{DATASET_JSONLD_FILENAME}" for entry in result.skipped_entries)
+    # Datasets that newly failed a page gate (e.g. non_redistributable) must stop being served: delete every
+    # page file a prior publish may have written at the short key.
     for entry in result.skipped_entries:
         delete_keys.extend(short_key_files(entry))
     # Datasets archived outright (no active replacement at all) never appear above, since no on-disk version
@@ -161,17 +155,12 @@ def _page_keys(result: JsonLdBuildResult, catalog_dir: Path) -> tuple[list[str],
     # archived_entries can share the same short key, so dedupe. A short key that an opted-in dataset of this build
     # owns (a grapher step's page, when the garden step of the same name was archived) is left alone, even when
     # that page failed to build and kept its published files.
-    delete_keys.extend(f"{entry.catalog_path}/{DATASET_JSONLD_FILENAME}" for entry in result.archived_entries)
     archived_short_key_files: set[str] = set()
     for entry in result.archived_entries:
         if entry.short_key in result.owned_short_keys:
             continue
         archived_short_key_files.update(short_key_files(entry))
     delete_keys.extend(sorted(archived_short_key_files))
-    # Versions superseded by an active replacement under the same short key (e.g. a stale ".../latest/..."
-    # build left behind after re-versioning to a dated one): only the dated path, never the short key, which
-    # the active version legitimately owns instead.
-    delete_keys.extend(f"{entry.catalog_path}/{DATASET_JSONLD_FILENAME}" for entry in result.superseded_entries)
 
     return keys, [key for key in dict.fromkeys(delete_keys) if key not in keys]
 

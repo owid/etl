@@ -1,9 +1,8 @@
 """Public page files for a catalog dataset: per table its data, codebook and sources; per dataset a README and a manifest.
 
-The files are published at the dataset's stable key ``<namespace>/<short_name>/`` of the catalog bucket, next to
-the ``dataset.jsonld`` side product. They are built in a folder of their own, never in the local catalog, whose
-top level holds only channels. The site bakes the dataset page at ``ourworldindata.org/datasets/`` from
-``manifest.json``, the tables' codebooks and sources, and ``dataset.jsonld``, to which it adds the page's own address;
+The files are published at the dataset's stable key ``<namespace>/<short_name>/`` of the catalog bucket. They are
+built in a folder of their own, never in the local catalog, whose top level holds only channels. The site bakes the
+dataset page at ``ourworldindata.org/datasets/`` from ``manifest.json`` and the tables' codebooks and sources;
 ``readme.md`` is a download of its own. Everything in them is derived from the dataset's own metadata by
 ``owid.catalog``. The manifest contract (version 1) is shared with owid-grapher's baker
 (``baker/datasetPage/datasetPageFiles.ts``): keep both sides equal.
@@ -24,16 +23,18 @@ import pandas as pd
 from owid.catalog import Dataset
 from owid.catalog.core import docs
 from owid.catalog.core.docs import dataset_title, fits_in_excel, ordered_table_names, table_citation
+from owid.catalog.core.meta import VariableMeta
 from structlog import get_logger
 
 from etl import files as etl_files
 
 log = get_logger()
 
+# Where the catalog bucket is served; the page files' URLs start with it.
+DEFAULT_BASE_URL = "https://catalog.ourworldindata.org"
 MANIFEST_VERSION = 1
 MANIFEST_FILENAME = "manifest.json"
 README_FILENAME = "readme.md"
-DATASET_JSONLD_FILENAME = "dataset.jsonld"
 # Formats every table is published in, at the stable URL: CSV for anyone, parquet for anyone with a dataframe
 # library (a fraction of the CSV's size, and it keeps the column types), and an Excel workbook with the table,
 # its codebook and its sources as sheets.
@@ -45,20 +46,11 @@ TABLE_DOCUMENTATION = ("codebook.csv", "sources.csv")
 # writer never writes into that folder, which belongs to the pipeline (a CSV there would become one of the
 # dataset's data files, and change its checksum).
 VERSIONED_SUFFIXES = {suffix: "json" if suffix == "meta.json" else suffix for suffix in docs.VERSIONED_SUFFIXES}
-# Formats that count as a download of the data in the JSON-LD (the dated metadata file is not one).
-DATA_FORMATS = ("csv", "parquet", "feather", "xlsx")
 # What each file is for, so the page can group them: the data itself, the documentation, and the dated files of
 # one version.
 ROLE_DATA = "data"
 ROLE_DOCUMENTATION = "documentation"
 ROLE_ARCHIVE = "archive"
-ENCODING_FORMATS = {
-    "csv": "text/csv",
-    "parquet": "application/vnd.apache.parquet",
-    "feather": "application/vnd.apache.arrow.file",
-    "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-    "json": "application/json",
-}
 # Live team-page URLs for dataset owners that have one (checked by hand); owners without an
 # entry render unlinked on the page, as on data pages. The map lives in this package rather
 # than etl/owners.py because only this package is covered by _code_checksum, so editing it
@@ -96,17 +88,17 @@ def page_url(base_url: str, short_key: str) -> str:
 def page_filenames(ds: Dataset) -> list[str]:
     """Every file a dataset page can own in its stable folder, so that a stale page can be removed in full."""
     names = [f"{name}.{suffix}" for name in ordered_table_names(ds) for suffix in TABLE_FORMATS + TABLE_DOCUMENTATION]
-    return names + [README_FILENAME, MANIFEST_FILENAME, DATASET_JSONLD_FILENAME]
+    return names + [README_FILENAME, MANIFEST_FILENAME]
 
 
-def page_build_checksum(ds: Dataset, *, short_key: str, base_url: str, has_jsonld: bool) -> str:
+def page_build_checksum(ds: Dataset, *, short_key: str, base_url: str) -> str:
     """Fingerprint of everything a dataset's page files are made from.
 
-    It covers the dataset's data and metadata, the code that renders the page files, where they are published and
-    whether the page has a JSON-LD. A page whose fingerprint matches the published manifest's ``build_checksum`` is
+    It covers the dataset's data and metadata, the code that renders the page files and where they are
+    published. A page whose fingerprint matches the published manifest's ``build_checksum`` is
     left as it is, so a publish only rebuilds the pages of datasets that changed.
     """
-    parts = [ds.checksum(), short_key, base_url.rstrip("/"), str(has_jsonld), _code_checksum()]
+    parts = [ds.checksum(), short_key, base_url.rstrip("/"), _code_checksum()]
     return etl_files.checksum_str(",".join(parts))
 
 
@@ -125,19 +117,14 @@ def write_page_files(
     short_key: str,
     version: str,
     base_url: str,
-    jsonld: dict[str, Any] | None = None,
     topics: list[str] | None = None,
     build_checksum: str | None = None,
     indicator_links: dict[str, dict[str, list[str]]] | None = None,
 ) -> PageFiles:
-    """Write the data files, documentation, README, manifest and JSON-LD of a dataset into ``output_dir / short_key``.
+    """Write the data files, documentation, README and manifest of a dataset into ``output_dir / short_key``.
 
     The dataset's own folder is never written to: it only supplies the links to this version. ``build_checksum`` (see :func:`page_build_checksum`) is recorded in the
     manifest, for the next publish to compare against.
-
-    ``jsonld`` is the Schema.org record built from the dataset's metadata (``None`` when the dataset failed a
-    JSON-LD gate). It is written next to the manifest with its ``distribution`` replaced by the manifest's own
-    file list, so search engines and the page always see the same downloads.
 
     ``topics`` are the dataset's topic tags, most-tagged first; the first one is the dataset's primary topic
     and gives the page its link back to the charts on ourworldindata.org.
@@ -220,13 +207,6 @@ def write_page_files(
             if (Path(ds.path) / f"{name}.{suffix}").exists():
                 register(f"{name}.{suffix}", format, ROLE_ARCHIVE, table=name, versioned=True)
 
-    if jsonld is not None:
-        jsonld = {**jsonld, "distribution": jsonld_distributions(files)}
-        with open(target_dir / DATASET_JSONLD_FILENAME, "w") as ostream:
-            json.dump(jsonld, ostream, indent=2, ensure_ascii=False)
-            ostream.write("\n")
-        result.keys.append(f"{short_key}/{DATASET_JSONLD_FILENAME}")
-
     manifest: dict[str, Any] = {
         "manifest_version": MANIFEST_VERSION,
         "catalog_path": catalog_path,
@@ -247,8 +227,6 @@ def write_page_files(
         manifest["changelog"] = [
             entry.to_dict() for entry in sorted(ds.metadata.changelog, key=lambda entry: entry.date, reverse=True)
         ]
-    if jsonld is not None:
-        manifest["jsonld"] = DATASET_JSONLD_FILENAME
     # First owner is the accountable one; names without a team page carry no url.
     if ds.metadata.owners:
         manifest["owners"] = [
@@ -275,17 +253,17 @@ def explore_url(topic: str) -> str:
     return f"https://ourworldindata.org/search?{urlencode({'q': topic, 'resultType': 'all'})}"
 
 
-def jsonld_distributions(files: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Schema.org ``DataDownload`` entries for the data files of a page: the tables in every format, at the
-    stable URL, plus the dated files of this version. The documentation files are not data and stay out."""
-    return [
-        {
-            "@type": "DataDownload",
-            "name": entry["name"],
-            "encodingFormat": ENCODING_FORMATS.get(entry["format"], entry["format"]),
-            "contentUrl": entry["url"],
-            "contentSize": str(entry["size_bytes"]),
-        }
-        for entry in files
-        if entry["role"] in (ROLE_DATA, ROLE_ARCHIVE) and entry["format"] in DATA_FORMATS
-    ]
+def dataset_topics(table_variables: dict[str, dict[str, VariableMeta]]) -> list[str]:
+    """The topic tags of a dataset's variables, most-tagged first.
+
+    The page treats the first one as the dataset's primary topic. Column order would instead put first whichever tag
+    the first column happens to carry (e.g. "Economic Growth" leading owid_co2 because a helper gdp column comes
+    early).
+    """
+    counts: dict[str, int] = {}
+    for variables in table_variables.values():
+        for variable in variables.values():
+            for tag in variable.presentation.topic_tags if variable.presentation else []:
+                counts[tag] = counts.get(tag, 0) + 1
+    # Python's sort is stable, so equal-count tags keep their first-seen order.
+    return sorted(counts, key=lambda tag: -counts[tag])
