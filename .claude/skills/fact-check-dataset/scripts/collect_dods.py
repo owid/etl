@@ -355,5 +355,6 @@ def _query(sql: str) -> list[dict]:
     """Run a read-only query against the internal Datasette's copy of production."""
     return query_owid_datasette(sql)
 
+
 if __name__ == "__main__":
     main()
