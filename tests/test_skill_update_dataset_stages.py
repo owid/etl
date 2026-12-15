@@ -1156,6 +1156,22 @@ def test_staging_affected_charts_is_empty_without_old_variables():
     assert stage_staging.affected_charts(None, []).empty
 
 
+def test_preflight_reads_the_extent_of_a_table_with_dates(tmp_path, monkeypatch):
+    from owid.catalog import Dataset, Table
+
+    # The catalog stores date strings as an unordered categorical, which has no min or max.
+    tb = Table({"country": ["France", "Spain"], "date": ["2026-05-01", "2025-03-01"], "share": [1.0, 2.0]})
+    tb = tb.astype({"date": "category"}).set_index(["country", "date"])
+    tb.metadata.short_name = "robots"
+    ds = Dataset.create_empty(tmp_path / "data/garden/ai/2026/robots")
+    ds.metadata.short_name = "robots"
+    ds.add(tb)
+    ds.save()
+    monkeypatch.setattr(stage_preflight, "ROOT", tmp_path)
+    text = stage_preflight.data_extent("ai", "2026", "robots")
+    assert text == "- The new data: `robots`: 2 entities, 2025-03-01 to 2026-05-01"
+
+
 def test_preflight_chart_texts_list_pins_and_say_when_staging_is_unreachable(monkeypatch):
     run = {"namespace": "ai", "old_version": "2026-03-23", "short_name": "robots", "branch": "data-x"}
     rows = pd.DataFrame(

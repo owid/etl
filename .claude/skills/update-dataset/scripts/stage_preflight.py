@@ -36,6 +36,7 @@ from pathlib import Path
 import requests
 import yaml
 from run_state import ROOT, need, read_run, workbench
+from stage_compare import time_range
 
 URL = re.compile(r"https?://[^\s\"'<>`]+")
 # Characters a URL picks up from the text around it: closing parens of markdown links, sentence punctuation.
@@ -265,7 +266,8 @@ def data_extent(namespace: str, version: str, short_name: str) -> str:
         entity = next((c for c in ("country", "entity") if c in tb.columns), None)
         time = next((c for c in ("year", "date") if c in tb.columns), None)
         if entity and time:
-            parts.append(f"`{table}`: {tb[entity].nunique()} entities, {tb[time].min()} to {tb[time].max()}")
+            times = time_range(tb.dropna(subset=[time]).set_index(time), time)
+            parts.append(f"`{table}`: {tb[entity].nunique()} entities, {' to '.join(times)}")
     return "- The new data: " + "; ".join(parts) if parts else ""
 
 
