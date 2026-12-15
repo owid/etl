@@ -7,6 +7,7 @@ like. They use fictional steps and frames, with no database or network.
 """
 
 import importlib
+import json
 import re
 import subprocess
 import sys
@@ -294,6 +295,56 @@ def test_new_columns_are_sorted_into_new_dropped_and_renamed():
     assert sorted_["new_in_meadow_dropped_in_garden"] == ["b"]
     assert sorted_["new_in_garden_only"] == ["a_share"]
     assert sorted_["possible_renames"]["removed"] == ["old_a"]
+
+
+def test_tables_in_one_version_only_count_as_added_or_removed_columns(tmp_path, monkeypatch):
+    from owid.catalog import Dataset, Table
+
+    def build(channel, version, tables):
+        ds = Dataset.create_empty(tmp_path / f"data/{channel}/ns/{version}/demo")
+        ds.metadata.short_name, ds.metadata.namespace = "demo", "ns"
+        for name, columns in tables.items():
+            tb = Table({"country": ["A", "B"], "year": [2020, 2021], **{c: [1.0, 2.0] for c in columns}})
+            tb = tb.set_index(["country", "year"])
+            tb.metadata.short_name = name
+            ds.add(tb)
+        ds.save()
+
+    for channel in ("meadow", "garden"):
+        build(channel, "2025", {"main": ["x"], "by_age": ["rate"]})
+        build(channel, "2026", {"main": ["x"], "by_age_group": ["rate"], "regions": ["deaths"]})
+    monkeypatch.setattr(stage_compare, "ROOT", tmp_path)
+    run = {"namespace": "ns", "old_version": "2025", "new_version": "2026", "short_name": "demo"}
+    meadow, garden = (stage_compare.compare_datasets(run, channel) for channel in ("meadow", "garden"))
+
+    added = garden["tables"]["regions"]
+    assert added["rows"] == [0, 2] and added["columns_added"] == ["deaths"]
+    assert added["time"] == [[], ["2020", "2021"]] and added["latest"]["values"] == {"deaths": {"B": 2.0}}
+    assert garden["tables"]["by_age"]["columns_removed"] == ["rate"]
+    new = stage_compare.sort_new_columns(meadow, garden)
+    assert new["new_in_meadow_and_garden"] == ["deaths"]  # `rate` only moved, with its renamed table
+    assert new["new_in_meadow_dropped_in_garden"] == [] and "rate" in new["possible_renames"]["removed"]
+    text = stage_compare.render_dataset("garden", garden)
+    assert "Table `regions` (added; index: country, year)" in text and "Time: none -> 2020 to 2021" in text
+    # The step-7 mapping pairs within a table, so it must still flag the moved column as a possible missed rename.
+    (tmp_path / "changes_garden.json").write_text(json.dumps(garden, default=str))
+    assert stage_staging.garden_new_indicators(tmp_path) == {"deaths"}
+
+
+def test_a_sheet_in_one_file_only_is_described_too(tmp_path):
+    import types
+
+    snaps = []
+    for version, sheets in (("2025", ["data", "old"]), ("2026", ["data", "new"])):
+        path = tmp_path / f"{version}.xlsx"
+        with pd.ExcelWriter(path) as writer:
+            for sheet in sheets:
+                pd.DataFrame({"country": ["A"], sheet: [1]}).to_excel(writer, sheet_name=sheet, index=False)
+        snaps.append(types.SimpleNamespace(path=path, m=types.SimpleNamespace(version=version)))
+    result = stage_compare.compare_snapshot_pair(*snaps, "demo.xlsx")
+    assert result["sheets"]["new"]["columns_added"] == ["country", "new"]
+    assert result["sheets"]["old"]["columns_removed"] == ["country", "old"]
+    assert "Sheet `new`: rows 0 -> 1" in stage_compare.render_snapshots([result])
 
 
 def test_a_rerun_replaces_only_its_own_section_of_changes_md(tmp_path):
@@ -1129,11 +1180,14 @@ def test_pr_open_adopts_a_branch_that_isnt_master_instead_of_cutting_a_new_one(m
     monkeypatch.setattr(stage_pr, "git", lambda *args, check=True: answers.get(args, ""))
     recorded = {}
     monkeypatch.setattr(stage_pr, "update_run", lambda name, **fields: recorded.update({name: fields}))
-    monkeypatch.setattr(
-        stage_pr.subprocess,
-        "run",
-        lambda cmd, **kw: ran.append(cmd) or types.SimpleNamespace(returncode=0, stdout='{"number": 7}', stderr=""),
-    )
+    open_prs = []
+
+    def run_command(cmd, **kw):
+        ran.append(cmd)
+        stdout = json.dumps(open_prs) if cmd[:3] == ["gh", "pr", "list"] else '{"number": 7}'
+        return types.SimpleNamespace(returncode=0, stdout=stdout, stderr="")
+
+    monkeypatch.setattr(stage_pr.subprocess, "run", run_command)
     run = {"namespace": "ai", "old_version": "2026-03-23", "new_version": "2026-12-14", "short_name": "robots",
            "group": ["robots", "automation"]}  # fmt: skip
     args = types.SimpleNamespace(apply=True, base="skill-stack")
@@ -1144,6 +1198,14 @@ def test_pr_open_adopts_a_branch_that_isnt_master_instead_of_cutting_a_new_one(m
     assert "robots, automation" in create[create.index("--title") + 1]
     # The PR is the group's, so every member's run gets it, not only the one named.
     shared = {"branch": "data-yougov", "pr": 7, "init_commit": "init1"}
+    assert recorded == {"robots": shared, "automation": shared}
+
+    # `etl pr --worktree` already opened the branch's PR: a second `gh pr create` would fail after the push.
+    ran.clear()
+    recorded.clear()
+    open_prs.append({"number": 7, "baseRefName": "master"})
+    assert stage_pr.open_pr(run, args) == 0
+    assert not any(cmd[:3] == ["gh", "pr", "create"] for cmd in ran)
     assert recorded == {"robots": shared, "automation": shared}
 
 

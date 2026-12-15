@@ -41,6 +41,7 @@ from pathlib import Path
 
 import pandas as pd
 from run_state import ROOT, need, read_run, staging_env, update_run, workbench
+from stage_compare import changed_columns
 
 FAUST_FIELDS = ("title", "subtitle", "note", "sourceDesc")
 
@@ -256,13 +257,13 @@ def shortname_mapping(variables: pd.DataFrame, new_version: str) -> dict:
 
 
 def garden_new_indicators(folder: Path) -> set[str] | None:
-    """The new columns the garden comparison found, if it ran (a grapher shortName is the column name)."""
+    """The new columns the garden comparison found, if it ran (a grapher shortName is the column name). A column that
+    moved from a removed table isn't new: it needs a mapping."""
     path = folder / "changes_garden.json"
     if not path.exists():
         return None
-    data = json.loads(path.read_text())
-    found = {c for t in data.get("tables", {}).values() for c in t.get("columns_added", [])}
-    return found
+    added, removed = changed_columns(json.loads(path.read_text()))
+    return added - removed
 
 
 def short_list(items: list, n: int = 15) -> str:

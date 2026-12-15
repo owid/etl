@@ -10,8 +10,8 @@ branch cut to 28 characters, the staging container's limit) and with `--apply` r
 worktree made for the update) it adopts that branch instead: `etl pr` can't, and cutting a new branch from it would
 make it the PR's base. Either way it then commits the update's files with `📊🤖 Update <namespace>/<short_name> to
 <new_version>`, adds the empty "Finish init" commit whose hash marks where the update's own changes start, pushes, opens
-the draft PR when `etl pr` didn't (against master, or `--base <branch>`), and records the PR number, branch and that
-hash in `run.json` (in a grouped update, every dataset's).
+the draft PR when the branch has none (against master, or `--base <branch>`; `etl pr --worktree` already opened one),
+and records the PR number, branch and that hash in `run.json` (in a grouped update, every dataset's).
 
 Every push names its destination (`<branch>:refs/heads/<branch>`): with `push.default=upstream`, a bare `git push origin
 <branch>` updates the branch it tracks, which for a branch cut from another one is that other branch. After it, the
@@ -91,6 +91,19 @@ def dataset_names(run: dict) -> list[str]:
     return run.get("group") or [run["short_name"]]
 
 
+def open_pr_of(branch: str) -> dict | None:
+    """The branch's open PR (`etl pr --worktree` opens one with the branch), or None. Stops when `gh` fails, before
+    anything is committed."""
+    result = subprocess.run(
+        ["gh", "pr", "list", "--head", branch, "--state", "open", "--json", "number,baseRefName"],
+        capture_output=True, text=True, cwd=ROOT,
+    )  # fmt: skip
+    if result.returncode:
+        sys.exit(f"gh pr list failed: {result.stderr.strip()[:300]}")
+    found = json.loads(result.stdout or "[]")
+    return found[0] if found else None
+
+
 def work_branch(short_name: str) -> str:
     return f"update-{short_name}".replace("_", "-")[:BRANCH_LIMIT].rstrip("-")
 
@@ -111,7 +124,12 @@ def open_pr(run: dict, args) -> int:
     if len(branch) > BRANCH_LIMIT:
         print(f"Note: {branch} is over {BRANCH_LIMIT} characters, so its staging server's name is cut short.")
     command = [str(ROOT / ".venv/bin/etl"), "pr", title, "data", "--work-branch", branch]
-    if adopt:
+    existing = open_pr_of(branch) if adopt else None
+    if existing:
+        print(
+            f"On {branch}, not master: adopting it and its open PR #{existing['number']} ({existing['baseRefName']})."
+        )
+    elif adopt:
         print(f"On {branch}, not master: adopting it; the draft PR goes against {args.base}.")
     else:
         print("Would run:" if not args.apply else "Running:", " ".join(command[1:]))
@@ -142,7 +160,7 @@ def open_pr(run: dict, args) -> int:
     init_sha = git("rev-parse", "HEAD")
     if not push(branch, set_upstream=True):
         return 1
-    if adopt:
+    if adopt and not existing:
         create = ["gh", "pr", "create", "--draft", "--base", args.base, "--head", branch, "--title", f"📊🤖 {title}"]
         result = subprocess.run([*create, "--body", "", "--assignee", "@me"], capture_output=True, text=True, cwd=ROOT)
         print((result.stdout + result.stderr)[-1000:])

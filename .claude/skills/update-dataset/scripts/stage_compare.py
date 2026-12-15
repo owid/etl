@@ -9,7 +9,8 @@ The snapshot comparison reads both files (pulling the old one from R2 when it is
 columns, rows, and the year and entity range. The table comparison reads both built datasets from `data/` and
 reports, per table: columns and tables added or removed, rows, new and dropped combinations of the dimensions (a new
 series in a long table adds rows, not columns), and per indicator the values that changed, counting a value present
-on one side only as a change, with the year range, the entities and the latest values.
+on one side only as a change, with the year range, the entities and the latest values. A table in one version only is
+described on its own, so its columns count as added or removed.
 
 `--rebuild-old` first rebuilds the old version on the current catalog (`etlr --force --only`, meadow then garden), so
 the comparison isn't polluted by drift in shared upstream datasets (population, regions, income groups) since the
@@ -115,8 +116,11 @@ def compare_snapshot_pair(old, new, file: str) -> dict:
         return result
     result["sheets_added"] = sorted(set(frames_new) - set(frames_old))
     result["sheets_removed"] = sorted(set(frames_old) - set(frames_new))
+    # A sheet in one file only is set against an empty one, so its columns and rows are listed too.
+    empty = pd.DataFrame()
     result["sheets"] = {
-        name: describe_pair(frames_old[name], frames_new[name]) for name in frames_new if name in frames_old
+        name: describe_pair(frames_old.get(name, empty), frames_new.get(name, empty))
+        for name in {**frames_new, **frames_old}
     }
     return result
 
@@ -262,13 +266,38 @@ def compare_datasets(run: dict, channel: str) -> dict:
         "tables_removed": sorted(set(ds_old.table_names) - set(ds_new.table_names)),
         "tables": {},
     }
-    for name in ds_new.table_names:
-        if name in ds_old.table_names:
-            result["tables"][name] = compare_tables(
-                ds_old.read(name, reset_index=False, safe_types=False),
-                ds_new.read(name, reset_index=False, safe_types=False),
-            )
+    for name in [*ds_new.table_names, *result["tables_removed"]]:
+        old_table, new_table = (
+            ds.read(name, reset_index=False, safe_types=False) if name in ds.table_names else None
+            for ds in (ds_old, ds_new)
+        )
+        if old_table is None:
+            result["tables"][name] = describe_added_table(new_table)
+        elif new_table is None:
+            result["tables"][name] = describe_removed_table(old_table)
+        else:
+            result["tables"][name] = compare_tables(old_table, new_table)
     return result
+
+
+def describe_added_table(new: pd.DataFrame) -> dict:
+    """A table only the new version has: all its columns are added. Its rows aren't listed as added entity-years."""
+    new = pd.DataFrame(new)
+    result = compare_tables(new.iloc[:0, :0], new)
+    for key in ("indicators", "note", "entity_times_added", "entity_times_removed"):
+        result.pop(key, None)
+    return {**result, "status": "added"}
+
+
+def describe_removed_table(old: pd.DataFrame) -> dict:
+    """A table only the old version has: all its columns are removed."""
+    return {
+        "status": "removed",
+        "index": [n for n in old.index.names if n is not None],
+        "rows": [len(old), 0],
+        "columns_added": [],
+        "columns_removed": list(old.columns),
+    }
 
 
 def compare_tables(old: pd.DataFrame, new: pd.DataFrame) -> dict:
@@ -394,18 +423,25 @@ def latest_values(frame: pd.DataFrame, time: str, entity: str, entities: int = 5
 
 def sort_new_columns(meadow: dict, garden: dict) -> dict:
     """5-new: the added columns of meadow and garden, sorted into new indicators, columns the pipeline drops, and
-    added/removed pairs that may be renames."""
-    added_meadow = {c for t in meadow["tables"].values() for c in t["columns_added"]}
-    added_garden = {c for t in garden["tables"].values() for c in t["columns_added"]}
-    removed_garden = {c for t in garden["tables"].values() for c in t["columns_removed"]}
+    added/removed pairs that may be renames. A column removed from one table and added to another (a renamed table)
+    moved: it isn't new, but stays among the possible renames, since step 7 pairs indicators within a table."""
+    added_meadow, removed_meadow = changed_columns(meadow)
+    added_garden, removed_garden = changed_columns(garden)
+    new_meadow, new_garden = added_meadow - removed_meadow, added_garden - removed_garden
     return {
-        "new_in_meadow_and_garden": sorted(added_meadow & added_garden),
-        "new_in_garden_only": sorted(added_garden - added_meadow),
-        "new_in_meadow_dropped_in_garden": sorted(added_meadow - added_garden),
+        "new_in_meadow_and_garden": sorted(new_meadow & new_garden),
+        "new_in_garden_only": sorted(new_garden - new_meadow),
+        "new_in_meadow_dropped_in_garden": sorted(new_meadow - added_garden),
         "possible_renames": {"added": sorted(added_garden), "removed": sorted(removed_garden)}
         if removed_garden and added_garden
         else {},
     }
+
+
+def changed_columns(channel: dict) -> tuple[set[str], set[str]]:
+    """The columns added and removed across a channel's tables."""
+    tables = channel["tables"].values()
+    return {c for t in tables for c in t["columns_added"]}, {c for t in tables for c in t["columns_removed"]}
 
 
 def render_dataset(channel: str, r: dict) -> str:
@@ -414,10 +450,12 @@ def render_dataset(channel: str, r: dict) -> str:
         if r[key]:
             lines.append(f"- {label}: {', '.join(r[key])}")
     for name, t in r["tables"].items():
-        lines.append(f"### Table `{name}` (index: {', '.join(t['index'])})")
+        status = f"{t['status']}; " if t.get("status") else ""
+        lines.append(f"### Table `{name}` ({status}index: {', '.join(t['index'])})")
         lines.append(f"- Rows: {t['rows'][0]:,} -> {t['rows'][1]:,}")
         if t.get("time"):
-            lines.append(f"- Time: {' to '.join(t['time'][0])} -> {' to '.join(t['time'][1])}")
+            old_time, new_time = (" to ".join(span) or "none" for span in t["time"])
+            lines.append(f"- Time: {old_time} -> {new_time}")
         for key, label in (
             ("columns_added", "Columns added"),
             ("columns_removed", "Columns removed"),
