@@ -1,3 +1,5 @@
+# NOTE: NCHS does not say that day 1 covers only part of a day. We infer it from the data: since 2019, the later in the day
+# a child is born, the fewer deaths there are on day 1. Check whether NCHS documents it at the next update.
 # NOTE: The years below (2019 to 2024) and the 2019 change in how age is measured depend on the period the snapshot
 # combines. Check them whenever it changes.
 definitions:
@@ -9,9 +11,9 @@ definitions:
       attribution_short: NCHS
     description_key: |-
       - This data covers children under one year old who died in the United States between 2019 and 2024, and whose mothers lived in the country.
-      - In this data, day 0 is the first 24 hours after birth, and day 364 is the last day of the first year of life.
+      - In this data, day 0 is the first 24 hours after birth, and day 364 is the last day of the first year of life. Later days appear to follow the calendar, so day 1 only runs from 24 hours after birth to the end of the next calendar day: about half a day on average. This is why it has fewer deaths than day 2.
       - We combine six years because few infants die on any single day late in the first year. Over a single year, some days have fewer than 10 deaths, and the source hides numbers that small to protect privacy.
-      - The data starts in 2019 because the source changed how it calculates a child’s age at death that year. That year alone, the change moved 550 deaths from day 1 to day 0, so earlier years are not comparable.
+      - The data starts in 2019 because the source changed how it calculates a child’s age at death that year. That year alone, the change moved 550 deaths from day 1 to day 0, so these two days are not fully comparable with earlier years.
 
 dataset:
   update_period_days: 365

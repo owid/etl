@@ -7,9 +7,9 @@ meta:
     description: |-
       CDC WONDER is the online database of the Centers for Disease Control and Prevention (CDC). Its “Linked Birth / Infant Death Records” cover deaths of children under one year old in the United States whose mothers lived in the country. Each death certificate is linked to the child’s birth certificate, which shows how old the child was and details about the birth and the mother. The data comes from the National Center for Health Statistics (NCHS), which compiles the birth and death records of all 50 states and the District of Columbia.
 
-      In 2024, 1.2% of infant deaths could not be linked to a birth certificate. NCHS gives the linked deaths a slightly higher weight to make up for them, so the totals cover all infant deaths.
+      In 2024, 1.2% of infant deaths could not be linked to a birth certificate. NCHS gives the linked deaths a slightly higher weight to make up for them, so the totals include them too. Deaths of children born outside the 50 states and the District of Columbia are not included.
 
-      From 2019 onward, NCHS calculates the age at death from the date and time of birth on the birth certificate. Before that, it used the age reported on the death certificate. The change moved some deaths from “1 day” to “0 days”, so NCHS says that these two ages are not fully comparable before and after 2019.
+      From 2019 onward, NCHS calculates the age at death from the date and time of birth on the birth certificate. Before that, it used the age in the death records, based on the date of birth on the death certificate. The change moved some deaths from “1 day” to “0 days”, so NCHS says that these two ages are not fully comparable before and after 2019.
     # NOTE: WONDER's “What's new” page says the 2024 data was shared in September 2026.
     date_published: "2026"
 

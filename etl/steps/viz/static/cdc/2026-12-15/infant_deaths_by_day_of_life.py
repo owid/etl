@@ -7,9 +7,11 @@ Replaces `daily-infant-mortality-usa-v5.png`, used on the child mortality topic 
 risk of death change as we age". Same design, with two corrections to what that chart said:
 
 - It was labeled 2017 to 2020, but its data was for 2020 only (CDC WONDER selects the latest year by default).
-- In a single year, WONDER hides the days with fewer than 10 deaths. The old chart left out those 120 days, all in the
-  second half of the year, so its total was too low, and it put the day by which 80% of deaths had happened at 70
-  rather than 84. Combining six years leaves no day hidden.
+- In a single year, WONDER hides the days with fewer than 10 deaths. The old chart left out those 120 days, almost all of
+  them in the second half of the year. So its total was too low, and it said that 80% of deaths had happened by the 70th
+  day, when the 2020 total puts that two weeks later. Combining six years leaves no day hidden.
+
+The lower rate on day 1 is an artifact of how the source counts age, which the Note explains: see the garden metadata.
 
 Every number in the annotations is computed from the data. Colors, fonts and the logo are applied in Figma.
 
@@ -49,7 +51,10 @@ paths = PathFinder(__file__)
 
 TITLE = "Infant death rates across the first year of life"
 SUBTITLE = "National data from the United States between {first_year} and {last_year}."
-NOTE = "Note: The first day of life is the first 24 hours after birth."
+NOTE = (
+    "Note: The first day of life is the first 24 hours after birth. The day after it has a lower rate than the next one "
+    "because it covers only about half a day."
+)
 AUTHORS = "Saloni Dattani and Pablo Arriagada"
 TAGLINE = "OurWorldinData.org — Research and data to make progress against the world’s largest problems."
 # Without "the authors", which would run into the tagline with two names.
