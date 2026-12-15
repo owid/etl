@@ -32,8 +32,9 @@ import subprocess
 import sys
 
 import pandas as pd
+import progress
 import yaml
-from run_state import ROOT, catalog_path, need, read_run, staging_env, update_run, workbench
+from run_state import ROOT, catalog_path, gh, need, read_run, staging_env, update_run, workbench
 
 TOP_CHARTS = """
 SELECT DISTINCT cc.slug, 'chart' AS kind, COALESCE(ap.views_365d, 0) AS views_365d
@@ -91,6 +92,10 @@ def main(argv: list[str]) -> int:
         )
     if not len(pages):
         lines.append("- None published on the new indicators: has the indicator upgrade run?")
+    in_part = progress.partials(args.short_name)
+    if in_part:
+        lines += ["", '## Checklist items done in part (say so under "Still open")', ""]
+        lines += [f"- [{key}] not done: {left}" for key, left in in_part]
     lines += [
         "",
         "Wait for the user's sign-off, and for them to have read every page. Suggest a non-expert colleague read the",
@@ -186,7 +191,7 @@ def production(run: dict) -> int:
 
 
 def gh_json(*args: str) -> dict:
-    result = subprocess.run(["gh", *args], capture_output=True, text=True, cwd=ROOT)
+    result = gh(*args)
     if result.returncode:
         sys.exit(f"`gh {' '.join(args)}` failed: {result.stderr.strip()[:300]}")
     return json.loads(result.stdout)
@@ -261,9 +266,7 @@ def qa_links(container: str, branch: str) -> list[str]:
 def data_diff_summary(pr: int | None) -> str:
     if not pr:
         return "no PR in run.json (the `pr` stage records it)"
-    result = subprocess.run(
-        ["gh", "pr", "view", str(pr), "--json", "comments"], capture_output=True, text=True, cwd=ROOT
-    )
+    result = gh("pr", "view", str(pr), "--json", "comments")
     if result.returncode:
         return f"`gh pr view` failed ({result.stderr.strip()[:200]})"
     for comment in reversed(json.loads(result.stdout).get("comments", [])):

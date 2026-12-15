@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import yaml
-from run_state import ROOT
+from run_state import env_value
 
 WORKFLOWS = Path(".github/workflows")
 # A workflow file needs one of these extensions, or GitHub Actions ignores it.
@@ -29,17 +29,6 @@ class Workflow:
     body: str | None = None
     assignees: str | None = None
     problems: list[str] = field(default_factory=list)
-
-
-def env_value(name: str, env_file: Path = ROOT / ".env") -> str | None:
-    """A value from the etl repo's `.env`, quotes stripped, or None when it isn't set."""
-    if not env_file.exists():
-        return None
-    for line in env_file.read_text().splitlines():
-        key, sep, value = line.partition("=")
-        if sep and key.strip() == name:
-            return value.strip().strip("\"'") or None
-    return None
 
 
 def issues_dir() -> Path | None:

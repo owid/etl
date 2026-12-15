@@ -1,20 +1,28 @@
 """Stage `compare` (steps 3, 4, 5 and 5-new): what changed between the old and the new version.
 
     update_step.py compare <short_name> snapshot                 # each snapshot file, old against new
-    update_step.py compare <short_name> meadow [--rebuild-old]   # the built tables
-    update_step.py compare <short_name> garden [--rebuild-old]
-    update_step.py compare <short_name> grapher [--rebuild-old]
+    update_step.py compare <short_name> meadow [--rebuild-old | --old-published]   # the built tables
+    update_step.py compare <short_name> garden [--rebuild-old | --old-published]
+    update_step.py compare <short_name> grapher [--rebuild-old | --old-published]
 
-The snapshot comparison reads both files (pulling the old one from R2 when it isn't on disk) and reports size, sheets,
+The snapshot comparison first compares the md5 of the two `.dvc` files: identical bytes are reported as such, and
+nothing is read (an identical file isn't "no new data": see reference/snapshot.md). Otherwise it reads both files
+(pulling the old one from R2 when it isn't on disk), the tables inside a `.zip` included, and reports size, sheets,
 columns, rows, and the year and entity range. The table comparison reads both built datasets from `data/` and
 reports, per table: columns and tables added or removed, rows, new and dropped combinations of the dimensions (a new
 series in a long table adds rows, not columns), and per indicator the values that changed, counting a value present
 on one side only as a change, with the year range, the entities and the latest values. A table in one version only is
 described on its own, so its columns count as added or removed.
 
-`--rebuild-old` first rebuilds the old version on the current catalog (`etlr --force --only`, meadow then garden), so
-the comparison isn't polluted by drift in shared upstream datasets (population, regions, income groups) since the
-old feather was built. Use it for garden; say in the PR when the drift itself is large.
+`--rebuild-old` first rebuilds the old version on the current catalog (`etlr --force --only` with `PREFER_DOWNLOAD=0`,
+so it is built and not downloaded; meadow then garden), so the comparison isn't polluted by drift in shared upstream
+datasets (population, regions, income groups) since the old feather was built. Use it for garden; say in the PR when
+the drift itself is large. Before the rebuild overwrites it, the old build on disk is set aside and compared with the
+rebuild: an indicator that lost or gained non-null values there is drift upstream or a regression in shared code, and
+a regression affects both rebuilt versions alike, so the main comparison can't show it.
+
+`--old-published` compares with the published old version instead (`PREFER_DOWNLOAD=1`): what readers see today,
+drift included.
 
 Everything goes into `workbench/<short_name>/changes.md` (one section per comparison, replaced when re-run) and
 `changes_<what>.json`. After meadow and garden are both compared, the garden section also sorts the added columns:
@@ -28,10 +36,17 @@ renames, and whether a meadow step that selects a column subset hides new source
 from __future__ import annotations
 
 import argparse
+import csv
+import datetime as dt
+import io
 import json
+import os
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
+import zipfile
 from pathlib import Path
 
 import numpy as np
@@ -52,7 +67,9 @@ def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(prog="update_step.py compare", description=__doc__)
     parser.add_argument("short_name")
     parser.add_argument("what", choices=["snapshot", "meadow", "garden", "grapher"])
-    parser.add_argument("--rebuild-old", action="store_true", help="rebuild the old version on the current catalog")
+    old = parser.add_mutually_exclusive_group()
+    old.add_argument("--rebuild-old", action="store_true", help="rebuild the old version on the current catalog")
+    old.add_argument("--old-published", action="store_true", help="compare with the published old version")
     args = parser.parse_args(argv)
 
     run = read_run(args.short_name)
@@ -61,9 +78,13 @@ def main(argv: list[str]) -> int:
         result = compare_snapshots(run)
         section = render_snapshots(result)
     else:
-        if args.rebuild_old:
-            rebuild_old(run, args.what)
+        drift = None
+        if args.rebuild_old or args.old_published:
+            drift = rebuild_old(run, args.what, published=args.old_published)
         result = compare_datasets(run, args.what)
+        result["old_side"] = "published" if args.old_published else "rebuilt" if args.rebuild_old else "on disk"
+        if drift is not None:
+            result["old_build"] = drift
         meadow = folder / "changes_meadow.json"
         if args.what == "garden" and meadow.exists():
             result["new_columns"] = sort_new_columns(json.loads(meadow.read_text()), result)
@@ -73,6 +94,11 @@ def main(argv: list[str]) -> int:
     write_section(folder / CHANGES, args.what, section)
     print(section)
     print(f"\nWritten to {folder / CHANGES} (full detail in changes_{args.what}.json).")
+    if args.what == "snapshot" and result and all(p.get("identical") for p in result):
+        print(
+            "\nEvery snapshot file is byte-identical to the old version's. Check the producer's newest channel for a "
+            "later release (reference/snapshot.md), then stop and ask the user whether the update is still worth doing."
+        )
     return 0
 
 
@@ -101,6 +127,13 @@ def compare_snapshot_pair(old, new, file: str) -> dict:
     if new is None:
         result["note"] = "no new .dvc for this file: not updated, or renamed"
         return result
+    md5 = [dvc_md5(old), dvc_md5(new)]
+    if md5[1] is None:
+        result["note"] = "the new .dvc has no `outs` yet: run `etls` on it, then compare"
+        return result
+    if md5[0] == md5[1]:
+        result["identical"] = md5[1]
+        return result
     for side, snap in (("old", old), ("new", new)):
         if not Path(snap.path).exists():
             try:
@@ -112,8 +145,11 @@ def compare_snapshot_pair(old, new, file: str) -> dict:
     result["size"] = [Path(old.path).stat().st_size, Path(new.path).stat().st_size]
     frames_old, frames_new = read_frames(old), read_frames(new)
     if frames_old is None or frames_new is None:
-        result["note"] = "not a table pandas reads: compare by hand"
+        result["note"] = "the bytes differ, and the file isn't a table pandas reads: compare by hand"
         return result
+    unread = sorted({m for frames in (frames_old, frames_new) for m in frames.pop(UNREAD, [])})
+    if unread:
+        result["unread"] = unread
     result["sheets_added"] = sorted(set(frames_new) - set(frames_old))
     result["sheets_removed"] = sorted(set(frames_old) - set(frames_new))
     # A sheet in one file only is set against an empty one, so its columns and rows are listed too.
@@ -125,20 +161,71 @@ def compare_snapshot_pair(old, new, file: str) -> dict:
     return result
 
 
+def dvc_md5(snap) -> str | None:
+    """The md5 the `.dvc` records for the snapshot's file, or None before `etls` has run."""
+    outs = getattr(snap.m, "outs", None) or []
+    return outs[0].get("md5") if outs else None
+
+
+EXCEL_SUFFIXES = {".xlsx", ".xls", ".xlsm"}
+DELIMITED_SUFFIXES = {".csv", ".tsv", ".txt"}
+# Key under which `read_frames` lists the members of an archive it couldn't read as tables.
+UNREAD = "\0unread"
+
+
 def read_frames(snap) -> dict[str, pd.DataFrame] | None:
-    """Every table in the snapshot file, by sheet name ('' for a single table), or None when it isn't one."""
+    """Every table in the snapshot file, by sheet name ('' for a single table), or None when it isn't one. A `.zip`
+    gives the tables of its members, by member name (and sheet), plus under `UNREAD` the members that aren't tables."""
     path = Path(snap.path)
     suffix = path.suffix.lower()
     try:
-        if suffix in {".xlsx", ".xls", ".xlsm"}:
-            return pd.read_excel(path, sheet_name=None)
-        if suffix in {".csv", ".tsv", ".txt"}:
-            return {"": pd.read_csv(path, sep=None, engine="python")}
+        if suffix == ".zip":
+            return read_archive(path)
+        if suffix in EXCEL_SUFFIXES | DELIMITED_SUFFIXES:
+            return read_tables(path, suffix)
         if suffix in {".parquet", ".feather", ".dta", ".json"}:
             return {"": pd.DataFrame(snap.read())}
     except Exception:
         return None
     return None
+
+
+def read_tables(source, suffix: str) -> dict[str, pd.DataFrame]:
+    """The tables of one spreadsheet or delimited file (a path, or bytes in memory), by sheet name."""
+    if suffix in EXCEL_SUFFIXES:
+        return {str(sheet): frame for sheet, frame in pd.read_excel(source, sheet_name=None).items()}
+    data = source.getvalue() if isinstance(source, io.BytesIO) else Path(source).read_bytes()
+    try:
+        # Sniffed from the first lines, so the fast parser can read a file of millions of rows.
+        sep = csv.Sniffer().sniff(data[:65536].decode("utf-8", "replace"), delimiters=",;\t|").delimiter
+    except csv.Error:
+        sep = ","
+    try:
+        return {"": pd.read_csv(io.BytesIO(data), sep=sep, low_memory=False)}
+    except UnicodeDecodeError:
+        return {"": pd.read_csv(io.BytesIO(data), sep=sep, low_memory=False, encoding="latin-1")}
+
+
+def read_archive(path: Path) -> dict | None:
+    frames: dict = {}
+    unread = []
+    with zipfile.ZipFile(path) as archive:
+        for member in sorted(n for n in archive.namelist() if not n.endswith("/")):
+            suffix = Path(member).suffix.lower()
+            if suffix not in EXCEL_SUFFIXES | DELIMITED_SUFFIXES:
+                unread.append(member)
+                continue
+            try:
+                tables = read_tables(io.BytesIO(archive.read(member)), suffix)
+            except Exception as e:  # one unreadable member doesn't hide the others
+                unread.append(f"{member} ({type(e).__name__})")
+                continue
+            for sheet, frame in tables.items():
+                frames[member + (f" [{sheet}]" if sheet else "")] = frame
+    if not frames:
+        return None
+    frames[UNREAD] = unread
+    return frames
 
 
 def describe_pair(old: pd.DataFrame, new: pd.DataFrame) -> dict:
@@ -175,7 +262,9 @@ def by_entity(pairs: list) -> str:
         f"{entity} {min(times)}" + (f"-{max(times)} ({len(times)})" if len(times) > 1 else "")
         for entity, times in sorted(groups.items())
     ]
-    return "; ".join(parts[:40]) + (f"; ... ({len(parts) - 40} more entities)" if len(parts) > 40 else "")
+    return "; ".join(parts[:40]) + (
+        f"; ... ({len(parts) - 40} more entities in the workbench's changes_*.json)" if len(parts) > 40 else ""
+    )
 
 
 def render_snapshots(pairs: list[dict]) -> str:
@@ -187,6 +276,13 @@ def render_snapshots(pairs: list[dict]) -> str:
         for key in ("note", "old_error", "new_error"):
             if key in p:
                 lines.append(f"- {p[key]}")
+        if p.get("identical"):
+            lines.append(
+                f"- Identical bytes to {p['old_version']} (md5 {p['identical'][:8]}): nothing in the file to compare. "
+                'That isn\'t "no new data": the producer may have released on another channel.'
+            )
+        if p.get("unread"):
+            lines.append(f"- Not read (not tables): {cut(p['unread'])}")
         if "size" in p:
             old, new = p["size"]
             change = f" ({(new - old) / old:+.0%})" if old else ""
@@ -220,9 +316,13 @@ def render_snapshots(pairs: list[dict]) -> str:
 # Built datasets.
 
 
-def rebuild_old(run: dict, channel: str) -> None:
+def rebuild_old(run: dict, channel: str, published: bool = False) -> dict | None:
     """Rebuild the old version's steps of this channel (and its meadow, for garden) that exist in the active DAG: a
-    garden built from other gardens has no meadow, and a chain can mix versions (that meadow is already on disk)."""
+    garden built from other gardens has no meadow, and a chain can mix versions (that meadow is already on disk).
+
+    `PREFER_DOWNLOAD` is set for the run whatever `.env` says: 0 to build on the current catalog, 1 (`published`) to
+    fetch the published build. Returns how the build that was on disk differs from the result, or None when there
+    was none (or it was fetched, which says nothing new)."""
     from etl.dag_helpers import load_dag
 
     dag = load_dag()
@@ -233,13 +333,61 @@ def rebuild_old(run: dict, channel: str) -> None:
         except RunError as e:
             if c == channel:
                 sys.exit(f"{e}, so it can't be rebuilt: compare without --rebuild-old.")
-    for uri in uris:
-        print(f"Rebuilding {uri} on the current catalog...")
-        result = subprocess.run(
-            [str(ROOT / ".venv/bin/etlr"), uri, "--force", "--only"], cwd=ROOT, capture_output=True, text=True
-        )
-        if result.returncode != 0:
-            sys.exit(f"Rebuilding {uri} failed:\n{(result.stdout + result.stderr)[-2000:]}")
+    namespace, old, short_name = need(run, "namespace", "old_version", "short_name")
+    built = ROOT / f"data/{channel}/{namespace}/{old}/{short_name}"
+    env = {**os.environ, "PREFER_DOWNLOAD": "1" if published else "0"}
+    with tempfile.TemporaryDirectory() as scratch:
+        kept, stamp = None, ""
+        if not published and (built / "index.json").exists():
+            # The build on disk is overwritten below: keep it, to see what the rebuild changes in the old version.
+            kept = Path(shutil.copytree(built, Path(scratch) / "before"))
+            stamp = dt.date.fromtimestamp((built / "index.json").stat().st_mtime).isoformat()
+        for uri in uris:
+            print(
+                f"{'Fetching the published' if published else 'Rebuilding'} {uri}{'' if published else ' on the current catalog'}..."
+            )
+            result = subprocess.run(
+                [str(ROOT / ".venv/bin/etlr"), uri, "--force", "--only"],
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
+                env=env,
+            )
+            if result.returncode != 0:
+                sys.exit(f"Rebuilding {uri} failed:\n{(result.stdout + result.stderr)[-2000:]}")
+        if kept is None or not (built / "index.json").exists():
+            return None
+        return {"built": stamp, "tables": build_drift(kept, built)}
+
+
+def build_drift(before: Path, after: Path) -> dict:
+    """What a rebuild changed in a dataset: per table both builds have, the indicators that lost non-null values, gained
+    them, or changed value, each with its count."""
+    from owid.catalog import Dataset
+
+    ds_before, ds_after = Dataset(before), Dataset(after)
+    tables = {}
+    for name in ds_after.table_names:
+        if name not in ds_before.table_names:
+            continue
+        read = lambda ds: ds.read(name, reset_index=False, safe_types=False)  # noqa: E731
+        tables[name] = values_drift(compare_tables(read(ds_before), read(ds_after)))
+    return tables
+
+
+def values_drift(compared: dict) -> dict:
+    """The lost, gained and changed counts per indicator, from `compare_tables` of a build and its rebuild."""
+    indicators = compared.get("indicators") or {}
+    drift = {
+        "lost": {c: v["only_old"] for c, v in indicators.items() if v["only_old"]},
+        "gained": {c: v["only_new"] for c, v in indicators.items() if v["only_new"]},
+        "changed": {c: v["changed"] for c, v in indicators.items() if v["changed"]},
+        "columns_removed": compared["columns_removed"],
+        "columns_added": compared["columns_added"],
+    }
+    if "indicators" not in compared:
+        drift["note"] = compared.get("note", "values weren't compared")
+    return drift
 
 
 def compare_datasets(run: dict, channel: str) -> dict:
@@ -446,6 +594,8 @@ def changed_columns(channel: dict) -> tuple[set[str], set[str]]:
 
 def render_dataset(channel: str, r: dict) -> str:
     lines = [f"## {channel.capitalize()} ({r['versions'][0]} -> {r['versions'][1]})", ""]
+    lines.append(f"- Old version compared: {OLD_SIDES[r.get('old_side', 'on disk')]}")
+    lines += render_old_build(channel, r["old_build"]) if r.get("old_build") else []
     for key, label in (("tables_added", "Tables added"), ("tables_removed", "Tables removed")):
         if r[key]:
             lines.append(f"- {label}: {', '.join(r[key])}")
@@ -523,9 +673,50 @@ def render_dataset(channel: str, r: dict) -> str:
     return "\n".join(lines).rstrip()
 
 
+OLD_SIDES = {
+    "rebuilt": "rebuilt on the current catalog.",
+    "published": "the published build, so differences include drift in shared inputs since it was published.",
+    "on disk": "the build on disk, which may predate changes in shared inputs (`--rebuild-old` rebuilds it).",
+}
+
+
+def render_old_build(channel: str, drift: dict) -> list[str]:
+    """What the rebuild changed in the old version itself: values lost or gained first, since those need a look."""
+    lines = []
+    for name, t in drift["tables"].items():
+        for key, label in (("lost", "lost non-null values"), ("gained", "gained non-null values")):
+            if t[key]:
+                ranked = sorted(t[key].items(), key=lambda kv: -kv[1])
+                lines.append(
+                    f"  - `{name}`: {len(ranked)} indicator(s) {label} in the rebuild: "
+                    + ", ".join(f"`{c}` ({n:,})" for c, n in ranked[:SHOWN])
+                    + (f", and {len(ranked) - SHOWN} more in changes_{channel}.json" if len(ranked) > SHOWN else "")
+                )
+        for key, label in (("columns_removed", "no longer has"), ("columns_added", "now has")):
+            if t[key]:
+                lines.append(f"  - `{name}` {label}: {cut(t[key])}")
+        if t["changed"]:
+            lines.append(f"  - `{name}`: {len(t['changed'])} indicator(s) changed value (drift in shared inputs).")
+        if t.get("note"):
+            lines.append(f"  - `{name}`: {t['note']}")
+    head = f"- The old version's build on disk (from {drift['built']}) against its rebuild:"
+    if not lines:
+        return [f"{head} no difference."]
+    flagged = any(t["lost"] or t["gained"] or t["columns_removed"] for t in drift["tables"].values())
+    tail = (
+        ["  - Values lost or gained by rebuilding the same code are drift upstream or a regression in shared code: find "
+         "which before trusting the comparison below, where a regression shows nothing (it affects both versions)."]
+        if flagged
+        else []
+    )  # fmt: skip
+    return [head, *lines, *tail]
+
+
 def cut(items: list) -> str:
     shown = ", ".join(f"`{i}`" if not isinstance(i, tuple) else str(i) for i in items[:SHOWN])
-    return shown + (f", ... ({len(items) - SHOWN} more)" if len(items) > SHOWN else "")
+    return shown + (
+        f", ... ({len(items) - SHOWN} more in the workbench's changes_*.json)" if len(items) > SHOWN else ""
+    )
 
 
 def write_section(path: Path, name: str, section: str) -> None:

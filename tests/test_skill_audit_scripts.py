@@ -479,3 +479,35 @@ def test_a_day_axis_pin_is_graded_on_the_charts_epoch_not_the_indicators_zero_da
     assert finding["latest"] == 2360 and finding["severity"] == "🔴"
     assert pins.as_date(2178) == "2026-01-07" and pins.as_date(2360) == "2026-07-08"
     assert "(2026-01-07)" in pins.render([finding], [], type("Env", (), {"chart_site": lambda self, s: s})())
+
+
+def test_a_pin_at_the_last_period_every_series_reaches_may_be_a_guard():
+    cfg = {
+        "timelineMaxTime": 2024,
+        "dimensions": [{"property": "y", "variableId": 1}, {"property": "y", "variableId": 2}],
+    }
+    # One component already has 2025, the other stops at 2024: without the pin the bar would mix periods.
+    partial = FakeAvailability({1: indicator(times=[2023, 2024, 2025]), 2: indicator(times=[2023, 2024])})
+    (finding,) = pins.grade_config("chart", 7, "aid-by-type", cfg, partial, current_year=2026)
+    assert finding["severity"] == pins.PARTIAL and finding["fix"] == pins.PARTIAL_FIX
+    assert "end at different times (2024 to 2025)" in finding["notes"][0]
+    # When every series reaches 2025, the same pin hides the update.
+    complete = FakeAvailability({1: indicator(times=[2025]), 2: indicator(times=[2025])})
+    (finding,) = pins.grade_config("chart", 7, "aid-by-type", cfg, complete, current_year=2026)
+    assert finding["severity"] == "🔴"
+    # A pin below the last complete period hides data all series have.
+    (finding,) = pins.grade_config("chart", 7, "aid-by-type", {**cfg, "timelineMaxTime": 2023}, partial, 2026)
+    assert finding["severity"] == "🔴"
+
+
+def test_the_entity_audit_says_how_much_it_checked():
+    configs = {
+        ("chart", 1): ({"selectedEntityNames": ["France", "Chad"]}, "a"),
+        ("chart", 2): ({}, "b"),
+        ("mdim view", 3): ({"selectedEntityNames": ["World"]}, "c"),
+    }
+    refs = [{"surface": "gdoc", "query_string": "?country=FRA~TCD"}, {"surface": "gdoc", "query_string": ""}]
+    checked = entities.coverage_counts(configs, refs)
+    assert checked == {"chart": 2, "pinned entities": 3, "mdim view": 1, "article links with country=": 1}
+    report = entities.render([], [], env=None, checked=checked)
+    assert "Checked: chart: 2, pinned entities: 3, mdim view: 1, article links with country=: 1." in report

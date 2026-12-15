@@ -13,9 +13,12 @@ Flags, per numeric column:
   COVERAGE   the latest period has under 70% of the previous period's countries, per slice of the extra dimensions
   CONSTANT   more than half of a series repeats the previous period's non-zero value (a source forward-fill?)
   WORLD_SUM  in an additive unit, World differs from the sum of countries by more than 5% in the latest year
+  TRUNCATED  a column has more OUTLIER or BREAK values than the 20 listed: the count, so a cut list never reads as all
 
-A series is one entity and one value of every extra dimension (sex, age, ...). Tables without a country or a time
-column get only the EMPTY, UNIT and SIGN checks.
+OUTLIER and BREAK list a column's 20 most extreme values (furthest from their series, largest jump), not its first 20
+rows: the first rows are the first entities in alphabetical order, whatever their size. A series is one entity and one
+value of every extra dimension (sex, age, ...). Tables without a country or a time column get only the EMPTY, UNIT and
+SIGN checks. A garden table that the built grapher dataset doesn't have reaches no chart, and is not scanned.
 
     .venv/bin/python .claude/skills/fact-check-dataset/scripts/anomaly_scan.py <namespace>/<version>/<short_name> \
         [--columns a,b] [--entities "France,World"] [--out anomalies.csv]
@@ -58,6 +61,13 @@ def scan_table(
     def add(column: str, kind: str, detail: str, period="") -> None:
         findings.append({"table": table_name, "column": column, "kind": kind, "period": period, "detail": detail})
 
+    def cut(column: str, kind: str, total: int, which: str) -> None:
+        if total > MAX_ROWS_PER_FLAG:
+            detail = (
+                f"{kind}: {total - MAX_ROWS_PER_FLAG:,} more values than the {MAX_ROWS_PER_FLAG} listed (the {which})"
+            )
+            add(column, "TRUNCATED", f"{detail}; `--columns {column}` with `--entities` narrows it down")
+
     year_col = "year" if "year" in tb.columns else ("date" if "date" in tb.columns else None)
     has_country = "country" in tb.columns
     keys = (["country"] if has_country else []) + ([year_col] if year_col else [])
@@ -93,17 +103,24 @@ def scan_table(
         deviation = (s[column] - median).abs()
         mad = deviation.groupby([s[k] for k in series_keys], observed=True).transform("median").replace(0, np.nan)
         z = ((s[column] - median) / mad).where(groups.transform("count") >= MIN_POINTS_FOR_OUTLIERS)
-        for _, row in s[z.abs() > 6].head(MAX_ROWS_PER_FLAG).iterrows():
+        # The furthest from their own series first: the cut then drops the mildest, not the last in the alphabet.
+        outliers = s.assign(_rank=z.abs().to_numpy())
+        outliers = outliers[outliers["_rank"] > 6].sort_values("_rank", ascending=False, kind="stable")
+        for _, row in outliers.head(MAX_ROWS_PER_FLAG).iterrows():
             add(column, "OUTLIER", f"{label(row)}: {row[column]:.4g} (|z|>6)", row[year_col])
+        cut(column, "OUTLIER", len(outliers), "furthest from their series")
 
         ordered = s.sort_values(series_keys + [year_col])
         ordered_groups = ordered.groupby(series_keys, observed=True)[column]
         ratio = ordered_groups.pct_change().add(1).abs()
         with np.errstate(divide="ignore", invalid="ignore"):
             # A jump from or to zero has no ratio: it is not the ×10 signature of a unit error.
-            jumps = np.log10(ratio.replace([0, np.inf], np.nan).astype(float)).abs() >= 1
-        for _, row in ordered[jumps].head(MAX_ROWS_PER_FLAG).iterrows():
+            size = np.log10(ratio.replace([0, np.inf], np.nan).astype(float)).abs()
+        breaks = ordered.assign(_rank=size.to_numpy())
+        breaks = breaks[breaks["_rank"] >= 1].sort_values("_rank", ascending=False, kind="stable")
+        for _, row in breaks.head(MAX_ROWS_PER_FLAG).iterrows():
             add(column, "BREAK", f"{label(row)}: ≥×10 jump from the previous period", row[year_col])
+        cut(column, "BREAK", len(breaks), "largest jumps")
 
         # Each slice of the extra dimensions is compared with itself: a slice that drops out of the latest period
         # entirely counts as zero countries there, even when the other slices keep every country.
@@ -200,7 +217,16 @@ def scan_dataset(
     findings: list[dict] = []
     judged = 0
     matched: set[str] = set()
+    charted = charted_tables(path, dataset.table_names)
+    skipped = [name for name in dataset.table_names if charted is not None and name not in charted]
+    if skipped:
+        notes.append(
+            f"{len(skipped)} table(s) not scanned, since the grapher dataset doesn't have them and no chart can read "
+            "them: " + ", ".join(f"`{name}`" for name in skipped)
+        )
     for table_name in dataset.table_names:
+        if table_name in skipped:
+            continue
         tb = dataset.read(table_name, safe_types=False)
         if tb.index.names != [None]:
             tb = tb.reset_index()
@@ -229,6 +255,17 @@ def scan_dataset(
             "NOT FOUND in this dataset, so not judged: " + ", ".join(f"`{c}`" for c in sorted(columns - matched))
         )
     return findings, notes
+
+
+def charted_tables(garden: Path, tables: list[str]) -> set[str] | None:
+    """The garden tables that the built grapher dataset also has, or None when that can't be told: the grapher dataset
+    isn't built, or names its tables differently (it shares none with garden)."""
+    grapher = garden.parents[3] / "grapher" / Path(*garden.parts[-3:])
+    index = grapher / "index.json"
+    if not index.exists():
+        return None
+    names = {p.name[: -len(".meta.json")] for p in grapher.glob("*.meta.json")}
+    return names & set(tables) or None
 
 
 def column_matches(requested: str, column: str) -> bool:

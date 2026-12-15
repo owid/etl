@@ -277,3 +277,13 @@ def test_check_on_no_log_counts_a_closed_item_as_nothing_to_send(tmp_path):
         "- [x] [producer-log] Keep the producer-issue log | evidence: no problem found in the raw data\n"
     )
     assert pi.closed_without_log(progress)
+
+
+def test_a_problem_in_the_producers_documentation_needs_no_value_in_the_snapshot():
+    issue = _issue(kind="documentation", summary="The methodology and the dataset page give different base years.")
+    del issue["in_raw_snapshot"]
+    assert pi.verdict(issue) == ("ready", [])
+    # A data problem still has to be found in the raw file first.
+    held = _issue()
+    del held["in_raw_snapshot"]
+    assert pi.verdict(held)[0] == "held"

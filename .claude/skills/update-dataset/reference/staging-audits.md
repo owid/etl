@@ -5,7 +5,7 @@ Done when: checklist items `[7-years]`, `[7-entities]`, `[7-prose]`, `[7-images]
 ## 7) Audits after the indicator upgrade
 
 - **All three step-7 audits below share one surface sweep.** `find-chart-references` enumerates every surface carrying the dataset's indicators (charts, MDim views, explorer views, narrative charts, article links/embeds, data insights, static viz, key-chart slots) and classifies each reference as `embed` / `render` / `link`. The `.venv/bin/python .claude/skills/update-dataset/scripts/update_step.py staging <short_name> verify` stage runs it once (`--dataset-id <new grapher dataset id> --transitive --json <out> --gaps-json <gaps>`, into `references.json` and `reference_gaps.json` in the workbench, and prints the commands of the two audits' scripts, `check-hardcoded-years/scripts/audit_pins.py` and `check-empty-entities/scripts/audit_entities.py`, which read that file) and let all three audits read that list, instead of each re-deriving its own joins. The second file is the sweep's own list of what it could not see (also printed as `COVERAGE GAP:` lines); an empty result on any of those surfaces means *unknown*, not *nothing references it*, so every audit's outcome names them. It is also the tool to reach for outside these audits, whenever the question is "what would this change touch".
-- **Hardcoded-time-bounds audit (run the skill after all remaps).** A chart pinned to `maxTime: <old year>` keeps opening at the old year after the update ships — the new data is on the indicator but invisible by default, and its edit history shows a human bumping the pin every cycle. Run the **`check-hardcoded-years` skill** in dataset mode: it sweeps the same surfaces as the empty-entity audit (charts, map tabs, MDim views, explorer views, narrative charts, article `time=` embeds/links) for numeric `minTime`/`maxTime`/`timelineMinTime`/`timelineMaxTime`/`map.time` pins and grades each against the new indicators' latest time (metadata fetches share the empty-entity audit's cache when both run). It's cheap enough to run unconditionally. A pin **below** the new max = the update is invisible on that surface — propose setting it to `"latest"` before merge, with user sign-off (reader-facing default-view change): charts get fixed on staging so the edit rides Chart Diff, MDim/explorer pins get fixed in their ETL YAMLs + export re-run, article pins go to content follow-up. A pin **equal to** the new max goes stale next cycle — propose the same fix now. Deliberate pins (year in title/subtitle/slug, narrative charts, single-year comparisons) are listed, not fixed — they're coupled to FAUST text.
+- **Hardcoded-time-bounds audit (run the skill after all remaps).** A chart pinned to `maxTime: <old year>` keeps opening at the old year after the update ships — the new data is on the indicator but invisible by default, and its edit history shows a human bumping the pin every cycle. Run the **`check-hardcoded-years` skill** in dataset mode: it sweeps the same surfaces as the empty-entity audit (charts, map tabs, MDim views, explorer views, narrative charts, article `time=` embeds/links) for numeric `minTime`/`maxTime`/`timelineMinTime`/`timelineMaxTime`/`map.time` pins and grades each against the new indicators' latest time (metadata fetches share the empty-entity audit's cache when both run). It's cheap enough to run unconditionally. A pin **below** the new max = the update is invisible on that surface — propose setting it to `"latest"` before merge, with user sign-off (reader-facing default-view change): charts get fixed on staging so the edit rides Chart Diff, MDim/explorer pins get fixed in their ETL YAMLs + export re-run, article pins go to content follow-up. A pin **equal to** the new max goes stale next cycle — propose the same fix now. A pin the audit grades 🟡 partial sits at the last period every indicator of the chart reaches, while some go further: it is usually the guard of the tip below, so check each series' latest time and leave a guard in place. Deliberate pins (year in title/subtitle/slug, narrative charts, single-year comparisons) are listed, not fixed — they're coupled to FAUST text.
 - **Referencing-prose audit (run after all remaps).** The other two audits check whether a
   surface still *renders* correctly. This one checks whether the words around it are still *true*. Our own
   metadata prose is covered separately (see the "Grep metadata prose for numbers carried from the old
@@ -28,7 +28,9 @@ Done when: checklist items `[7-years]`, `[7-entities]`, `[7-prose]`, `[7-images]
   `posts_gdocs.markdown` (the body) **and** `posts_gdocs.content->>'$.title'` — the title is stored in the
   content JSON, not in `markdown`, so a body-only read misses the headline, and a body can be correctly
   hedged while the title states the bare multiple — and the title is what readers see in feeds and social
-  cards. Read each document **in full**: a scan for sentences with numbers misses claims without digits.
+  cards. `markdown` also leaves out the text of callouts, chart stories and prominent links to other
+  documents: read those blocks in `content`. Read each document **in full**: a scan for sentences with
+  numbers misses claims without digits.
   Then check every claim against the new data and the new chart configs:
   - **numbers**, re-derived from the new data;
   - **claims without numbers**: trends ("has doubled", "declined, then increased"), comparisons ("more women
@@ -36,7 +38,9 @@ Done when: checklist items `[7-years]`, `[7-entities]`, `[7-prose]`, `[7-images]
     chart lets readers do ("you can only choose one country");
   - **embed and link parameters** (`country=`, `time=`, `tab=`, `stackMode=`): each must still make sense on
     the chart as it now is. A chart that changes type or coverage in this update (a line chart turned into a
-    single-year bar, a series gone) can turn a valid parameter into a near-empty view.
+    single-year bar, a series gone) can turn a valid parameter into a near-empty view. For an embed or link
+    with no `time=`, or with `latest`, name the period it now opens on, and read the sentence around it
+    against that period: text written for one year next to a chart that opens on another is a finding.
   The distinction that decides whether there is anything to do:
   - **Time-bounded claims survive appended periods — but not revisions of the periods they name.** "In
     early 2023 it was around $4 billion; by late 2025 it had grown to $62 billion" is untouched by a new
@@ -46,6 +50,12 @@ Done when: checklist items `[7-years]`, `[7-entities]`, `[7-prose]`, `[7-images]
     the diff for touched periods before granting it.
   - **Unbounded or "latest-implied" claims do.** "has grown 1,300-fold", "now accounts for over 90%",
     "the biggest single segment" all silently re-point at whatever the newest data is. Recompute each one.
+  - **A figure in constant prices moves with the price base alone.** When the update changes the base year,
+    every such amount in the text changes without anything having happened: report those as a re-basing, with
+    the old and new base, apart from the claims the new data makes false.
+  Say for each finding whether this update causes it or it was already wrong on production: only the first
+  kind waits on this PR. A draft gets the same read; say that it is a draft, since its author is still
+  editing it.
   **Narrative charts carry claims of their own, and they go stale on staging, not later.** A narrative
   chart's pinned `title`/`subtitle` often restates the post's headline ("…has grown 5-fold since late
   2022"), but unlike a static image it renders live data: with `maxTime: "latest"` it draws the new months
@@ -82,7 +92,7 @@ Done when: checklist items `[7-years]`, `[7-entities]`, `[7-prose]`, `[7-images]
   sweep's `--markdown` report already builds the doc and scroll-to-text links; carry them into your own table
   rather than dropping them. The same applies to every other reference list you hand to a person — empty
   entities, hardcoded years, Codex follow-ups: name the surface *and* link it.
-- **Static images built from the dataset.** A static image placed in a post keeps showing the old data. Run `scripts/find_static_images.py` on the new grapher dataset to list the ones on posts carrying the dataset's topic tags (data insights and /latest posts excluded), offer to refresh each, and propose a pipeline for the ones the user wants refreshed: [reference/static-images.md](static-images.md).
+- **Static images built from the dataset.** A static image placed in a post keeps showing the old data. Run `scripts/find_static_images.py` on the new grapher dataset to list the ones on posts carrying the dataset's topic tags (data insights and /latest posts excluded; it searches by the dataset's own source names, and names the shared inputs such as population that it left out), offer to refresh each, and propose a pipeline for the ones the user wants refreshed: [reference/static-images.md](static-images.md).
 - **Empty-entity audit (run it in the background after the indicator upgrade).** An upgrade can leave a view pinned to entities that have no data in the new indicators — it renders with those series missing (or empty) and no error anywhere. The **`check-empty-entities` skill** audits charts (entity selections + map `columnSlug`), MDim views, explorer views, narrative charts, and published-gdoc `country=` references, and grades every finding against production. Its automated pass always covers every surface; on widely charted datasets, scale only the follow-up (start with changed data, most-viewed charts, and views most likely to break) and report unchecked surfaces as coverage gaps. When it runs: a pinned entity that had data on production and lost it on staging is a **regression from this update — fix it before merge** (remap the view or restore the entities); a gap identical on production is pre-existing — it still needs fixing (chart-config edit or content follow-up on the gdoc), just not necessarily in this PR, so list it in the PR body with a planned fix.
 
 ## Guardrails and tips

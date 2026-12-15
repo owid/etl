@@ -5,6 +5,7 @@
     .venv/bin/python .claude/skills/update-dataset/scripts/progress.py check <short_name> --before merge
     .venv/bin/python .claude/skills/update-dataset/scripts/progress.py check <short_name>
     .venv/bin/python .claude/skills/update-dataset/scripts/progress.py tick <short_name> <id> --evidence "<artifact, link or reason>"
+    .venv/bin/python .claude/skills/update-dataset/scripts/progress.py tick <short_name> <id> --evidence "<...>" --partial "<what wasn't done>"
     .venv/bin/python .claude/skills/update-dataset/scripts/progress.py reopen <short_name> <id> [<id> ...]
 
 `init` copies every item of the skill's checklist (`checklist.md`, next to SKILL.md) into progress.md (it refuses to
@@ -22,6 +23,11 @@ its items' text.
 `tick` does that edit for one item, named by its id (or, for an item added during the update, by the start of its
 text): it ticks the box and writes the evidence, replacing any evidence already there. It refuses an empty evidence
 and an id that matches no item or several.
+
+An item done only in part (a skill's script run without the rest of the skill, one note tested out of six) is ticked
+with `--partial "<what wasn't done>"`: it stops blocking the checkpoints, and `check`, `status`, the hand-off and the
+PR body list it with what is left, until it is ticked again without `--partial`. Keep it under "Still open" in every
+message until then. `tick` reminds of this when the item names a skill.
 
 An audit ([6b], [6b-docs], [6c-bis], [7-years], [7-entities], [7-prose]) is only as good as the files it read. `tick`
 fingerprints them in workbench/<short_name>/audits.json, and `check` lists each closed audit whose files changed since,
@@ -45,11 +51,14 @@ import argparse
 import hashlib
 import json
 import re
-import subprocess
 import sys
 from pathlib import Path
 
 import yaml
+
+# Next to this file, so the script runs from anywhere.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from run_state import gh  # noqa: E402
 
 CHECKLIST = Path(__file__).resolve().parents[1] / "checklist.md"
 # The repository root (scripts/ -> update-dataset/ -> skills/ -> .claude/ -> root), so the script runs from anywhere.
@@ -62,6 +71,12 @@ ITEM_ID = re.compile(r"^\[(?P<id>[\w.-]+)\] ")
 # Evidence follows the item text after " | evidence: " (item texts contain dashes, so a dash can't mark it).
 EVIDENCE_MARKER = " | evidence:"
 EVIDENCE = re.compile(r" \| evidence: (?P<evidence>\S.*)$")
+# What is left of an item ticked with `--partial` follows its evidence.
+PARTIAL_MARKER = " | partial:"
+PARTIAL = re.compile(r" \| partial: (?P<left>\S.*)$")
+SKILLS = Path(__file__).resolve().parents[2]
+# A skill an item names: `/check-metadata-style`, `check-empty-entities`, `/owid-staff:draft-data-update-post`.
+SKILL_NAME = re.compile(r"`/?(?P<plugin>[a-z-]+:)?(?P<name>[a-z][a-z0-9-]+)`")
 # What each audit reads: the metadata text, the time bounds set in it, the data (step code, snapshots) and the charts
 # authored in ETL.
 AUDITS = {
@@ -155,16 +170,18 @@ def check(short_name: str, before: str | None) -> None:
         for key, files in changed_since_closed(short_name).items()
         if key in closed
     ]
+    in_part = [f"[{key}] not done: {left}" for key, left in partials(short_name)]
     for title, found in [
         ("Missing from progress.md (copy them in from the skill's checklist)", missing),
         ("Open", open_items),
         ("Ticked without evidence (add ' | evidence: <artifact, link or reason>')", no_evidence),
         ("Closed before a later edit to what they read (run again on these files, then tick again)", reopened),
+        ("Done in part (not blocking; list each under 'Still open' until it is finished)", in_part),
     ]:
         if found:
             print(f"{title} ({len(found)}):")
             for text in found:
-                print(f"  - {text[:160]}")
+                print(f"  - {text}")
     # After the merge, the tracking issue must be closed on GitHub, not only ticked in progress.md.
     issue_problem = tracking_issue_problem(short_name) if before is None else None
     if issue_problem:
@@ -190,17 +207,37 @@ def tracking_issue_problem(short_name: str) -> str | None:
     m = TRACKING_ISSUE.match(str(issue).strip())
     if m is None:
         return f"`source.tracking_issue: {issue}` isn't in the form `owid/owid-issues#NNNN`."
-    result = subprocess.run(
-        ["gh", "issue", "view", m.group("number"), "-R", m.group("repo"), "--json", "state,url"],
-        capture_output=True,
-        text=True,
-    )
+    result = gh("issue", "view", m.group("number"), "-R", m.group("repo"), "--json", "state,url")
     if result.returncode != 0:
         return f"`gh issue view` failed for {issue}: {result.stderr.strip()}"
     state = json.loads(result.stdout)
     if state["state"] != "CLOSED":
         return f"{issue} is still {state['state'].lower()}; close it ({state['url']})."
     return None
+
+
+def partials(short_name: str) -> list[tuple[str, str]]:
+    """(id or text, what wasn't done) for each item ticked with `--partial`."""
+    path = WORKBENCH / short_name / "progress.md"
+    if not path.exists():
+        return []
+    keys = item_keys(checklist()[0])
+    found = []
+    for line in path.read_text().splitlines():
+        m = ITEM.match(line)
+        if m and m.group("mark") != " " and (left := PARTIAL.search(m.group("text"))):
+            name = m.group("text").split(EVIDENCE_MARKER)[0].rstrip()
+            found.append((keys.get(item_id(name) or name, name), left.group("left")))
+    return found
+
+
+def skills_named(text: str) -> list[str]:
+    """The skills an item's text names: a backticked name with a SKILL.md in this repo, or one from a plugin."""
+    found = []
+    for m in SKILL_NAME.finditer(text):
+        if m.group("plugin") or (SKILLS / m.group("name") / "SKILL.md").exists():
+            found.append((m.group("plugin") or "") + m.group("name"))
+    return list(dict.fromkeys(found))
 
 
 def fingerprint(short_name: str, reads: set[str]) -> dict[str, str] | None:
@@ -301,13 +338,18 @@ def reopen(short_name: str, names: list[str]) -> None:
     path.write_text("\n".join(lines) + "\n")
 
 
-def tick(short_name: str, name: str, evidence: str) -> None:
+def tick(short_name: str, name: str, evidence: str, partial: str | None = None) -> None:
     path = WORKBENCH / short_name / "progress.md"
     if not path.exists():
         sys.exit(f"{path} doesn't exist. Run `progress.py init {short_name}` first.")
     evidence = " ".join(evidence.split())
     if not evidence:
         sys.exit("Give the evidence: the artifact, link or reason that shows the item is done.")
+    if PARTIAL_MARKER.strip() in evidence:
+        sys.exit("Say what wasn't done with --partial, not inside the evidence.")
+    partial = " ".join(partial.split()) if partial is not None else None
+    if partial == "":
+        sys.exit("Say what wasn't done: --partial takes the part that is left.")
     items, _ = checklist()
     keys = item_keys(items)
     lines = path.read_text().splitlines()
@@ -325,10 +367,18 @@ def tick(short_name: str, name: str, evidence: str) -> None:
         found = "\n".join(f"  - {text[:120]}" for _, text in hits)
         sys.exit(f"'{name}' matches {len(hits)} items in {path}; name one exactly:\n{found}")
     number, text = hits[0]
-    lines[number] = f"- [x] {text}{EVIDENCE_MARKER} {evidence}"
+    lines[number] = f"- [x] {text}{EVIDENCE_MARKER} {evidence}" + (f"{PARTIAL_MARKER} {partial}" if partial else "")
     path.write_text("\n".join(lines) + "\n")
     record_audit(short_name, keys.get(item_id(text) or text), evidence)
-    print(f"Ticked: {text[:120]}")
+    print(f"Ticked{' in part' if partial else ''}: {text[:120]}")
+    named = skills_named(text)
+    if partial:
+        print(f"Left: {partial}. List it under 'Still open' until the item is ticked again without --partial.")
+    elif named and not NOT_RUN.match(evidence):
+        print(
+            f"This item names {', '.join('/' + n for n in named)}: when only part of a skill ran (its script without "
+            'the rest), tick it again with --partial "<what wasn\'t run>".'
+        )
 
 
 def main() -> None:
@@ -338,13 +388,14 @@ def main() -> None:
     parser.add_argument("item", nargs="*", help="tick: the item's id (an added item: its start); reopen: the ids.")
     parser.add_argument("--before", help="check: only the skill items above this checkpoint (handoff, merge).")
     parser.add_argument("--evidence", help="tick: the artifact, link or reason that shows the item is done.")
+    parser.add_argument("--partial", help="tick: what wasn't done, for an item closed only in part.")
     args = parser.parse_args()
     if args.command == "init":
         init(args.short_name)
     elif args.command == "tick":
         if len(args.item) != 1 or args.evidence is None:
             parser.error("tick needs one item's id and --evidence")
-        tick(args.short_name, args.item[0], args.evidence)
+        tick(args.short_name, args.item[0], args.evidence, args.partial)
     elif args.command == "reopen":
         if not args.item:
             parser.error("reopen needs the ids of the items to reopen")

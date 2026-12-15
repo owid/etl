@@ -4,7 +4,7 @@ Done when: checklist item `[archive]` is closed with evidence (`scripts/progress
 
 ## Removing the old version & reordering the DAG
 
-After the ETL update, `etl update` appends the new version entries to the **bottom** of the main DAG file while the old version's entries stay in their original slot. **Always ask the user** whether to remove the old version — but never skip this checklist item, and when the user agrees, always do the reorder too.
+After the ETL update, `etl update` appends the new version entries to the **bottom** of the main DAG file while the old version's entries stay in their original slot. **Always ask the user** whether to remove the old version, in the one message that gathers the decisions due before the hand-off (SKILL.md, "Messages to the user") — but never skip this checklist item, and when the user agrees, always do the reorder too.
 
 **Timing: dag entries now, files only after the PR review is done.** Reviewers compare consecutive versions with the `compare-previous-version` VS Code extension, which is purely filesystem-based: it diffs the open step file against the same-named file in the nearest lower `YYYY-MM-DD` sibling folder, and never reads the dag. So split the removal in two:
 

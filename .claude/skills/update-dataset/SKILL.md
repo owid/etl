@@ -38,7 +38,7 @@ Assumptions:
 
 The items are in [checklist.md](checklist.md), in the order the work is done; `progress.py init` copies them into the workbench, so read them there.
 
-**Every checklist item is mandatory.** When an item names a skill, run that skill; a partial hand check doesn't count. Skip an item only on the user's explicit request, and list the skip in the PR's open items.
+**Every checklist item is mandatory.** When an item names a skill, run that skill; a partial hand check doesn't count. An item done only in part is ticked with `--partial "<what wasn't done>"`, which keeps it listed until it is finished. Skip an item only on the user's explicit request, and list the skip in the PR's open items.
 
 **Track it with the script, not from memory.** `.venv/bin/python .claude/skills/update-dataset/scripts/progress.py init <short_name>` copies these items into `workbench/<short_name>/progress.md`. Close each one with ` | evidence: <artifact, link or reason>` (an `N/A` needs its reason). Every check you tell the user you'll run goes in that file's "Added during this update" section the moment you say it. `.venv/bin/python .claude/skills/update-dataset/scripts/progress.py check <short_name> --before handoff` lists what is still open among the items above the `handoff` checkpoint, plus every added item, and exits with 1 until nothing is: run it before the QA hand-off, with `--before merge` before saying the update is ready to merge, and with no flag after the merge. It also fails when `progress.md` lacks an item this checklist has (an update resumed on a file from an older version of this skill): copy those items in.
 
@@ -56,6 +56,7 @@ Persistence:
 - The `etl update` dry run (`bump`, step 1) bumps more than the dataset's own chain (another dataset's steps, companions, or `--direct-only`): `bump` says so; approve the set before `bump --apply`
 - A step fails and the fix is ambiguous (multiple reasonable approaches, or you're unsure of the correct one)
 - Data structure changed significantly (columns removed/renamed, large row count drops, schema changes that may affect charts)
+- Every snapshot file is byte-identical to the old version's (`compare snapshot` says so): check the producer's newest channel for a later release, then ask whether the update is still worth doing
 - Country harmonization has new unmatched countries that need manual decisions
 - The snapshot requires a manual download or credentials you don't have
 - Indicator upgrade had imperfect matches (< 100% similarity) that need human review
@@ -70,15 +71,16 @@ Persistence:
 
 ## Messages to the user
 
-The user follows an update between other work. A message carries what they need to decide, or to trust the data, and fits on one screen. Write one at a checkpoint, at a hand-off, or when something unexpected turns up; not after each step.
+The user follows an update between other work. A message carries what they need to decide, or to trust the data, and fits on one screen. Write one for the 0b brief, at a checkpoint, at a hand-off, or when something unexpected turns up; not after each step.
 
 - **Open with the result,** in a sentence.
 - **The data, the first time you report it:** the new period, two or three headline values, how many earlier values changed and the largest change, and what was added, dropped or flagged, by name.
 - **Decisions, as a numbered list after the facts:** only what the user alone can settle. Each is one or two lines: the question in words that need no background, and your recommendation with its reason in a clause (none on the QA sign-off, which is the user's own look). A question inside a paragraph gets missed.
+- **Decisions that can wait go in one message before the hand-off:** the reader-facing fixes (6b-docs, the fact check) and whether to remove the old version (`[archive]`) must both be settled by then, so ask them together, not as each comes up.
 - **Don't ask what has one sensible answer** (a typo, whether to push to the update's own PR): do it, and say so in a few words. Reader-facing fixes still need the user's agreement, so ask for them as one decision: link the full list, and name only those that change what a reader sees or understands.
 - **Facts, not the story:** no commands, commit hashes, how you verified something, or how a tool misbehaved (log that in `lessons.md`, and mention the file once, when the run ends). A mistake that reached something outside this update gets a sentence: what happened, and that it's fixed.
 - **Only what's new since your last message,** apart from the reminders below.
-- **Close with "Still open", in every message that has any:** one line each for what no later step of the checklist will pick up, until it's settled. That is a decision from an earlier message, something only the user can do (a setting in the production admin, a reply to a producer), a check nobody has made, or work put off to another PR. Leave out what a later step covers (the release check, deleting the old files, the announcement). Keep the same list in the PR body.
+- **Close with "Still open", in every message that has any:** one line each for what no later step of the checklist will pick up, until it's settled. That is a decision from an earlier message, something only the user can do (a setting in the production admin, a reply to a producer), a check nobody has made or an item ticked `--partial`, or work put off to another PR. Leave out what a later step covers (the release check, deleting the old files, the announcement). Keep the same list in the PR body.
 - **One line for all the checks that came out clean or N/A,** by name.
 
 ## Workflow orchestration
@@ -90,8 +92,9 @@ The stage column names `.venv/bin/python .claude/skills/update-dataset/scripts/u
 | Step | What it settles | Stage | Read at that step |
 |---|---|---|---|
 | 0, 0b | Workbench and checklist; the pipeline brief for the user, with a provisional structure verdict | `start <dataset>` | [etl-update.md](reference/etl-update.md) |
-| 1, 1a-bis, 1b, 1c, 1d | `etl update`; `dataset.owners`; outdated practices; the catalog of carried-over notes and sanity checks | `bump`, then `bump --apply` | [etl-update.md](reference/etl-update.md) |
-| 2 | Draft PR and work branch | `pr open --apply` | [etl-update.md](reference/etl-update.md) |
+| 1 | `etl update` | `bump`, then `bump --apply` | [etl-update.md](reference/etl-update.md) |
+| 2 | Draft PR and work branch, opened before any fix so that the fixes show as changes | `pr open --apply` | [etl-update.md](reference/etl-update.md) |
+| 1a-bis, 1b, 1c, 1d | `dataset.owners`; outdated practices; the catalog of carried-over notes and sanity checks | (`bump --apply` ran their checks) | [etl-update.md](reference/etl-update.md) |
 | 3 | Snapshot run and comparison; the producer's documentation for the new release | `etls` (see the file), then `compare snapshot` | [snapshot.md](reference/snapshot.md), and [source-quirks.md](reference/source-quirks.md) by producer |
 | 4, 5 | Meadow and garden: run, fix, diff, summarize; new indicators | `compare meadow`, `compare garden --rebuild-old` | [data-steps.md](reference/data-steps.md) |
 | 5b, 5b-bis | What the sanity checks say on the new data; checks the step lacks | `checks sanity` | [sanity-checks.md](reference/sanity-checks.md) |
@@ -101,13 +104,13 @@ The stage column names `.venv/bin/python .claude/skills/update-dataset/scripts/u
 | 6c-bis | Adversarial review, as two background lanes |  | [fact-check.md](reference/fact-check.md) |
 | 6d | The scheduled issue in owid-issues | `schedule` | [scheduled-issue.md](reference/scheduled-issue.md) |
 | Committing and pushing | Commits as you go; the PR description | `pr commit -m … <paths> --apply`, `pr body` | [pr-and-review.md](reference/pr-and-review.md) |
-| 7 | Admin edits pulled into ETL; indicator upgrade on staging; MDims; narrative charts; charts that pin their own FAUST | `staging upsert`, `staging map --apply`, `staging upgrade --apply`, `staging verify` | [indicator-upgrade.md](reference/indicator-upgrade.md) |
+| 7 | Admin edits pulled into ETL; indicator upgrade on staging; MDims; narrative charts; charts that pin their own FAUST | `staging upsert --apply`, `staging map --apply`, `staging upgrade --apply`, `staging verify` | [indicator-upgrade.md](reference/indicator-upgrade.md) |
 | 7, audits | The shared surface sweep; hardcoded years; empty entities; referencing prose; static images | (`staging verify` runs the sweep) | [staging-audits.md](reference/staging-audits.md) |
-| 7, Anomalist pass | Anomalist's candidates added to the fact check |  | [fact-check.md](reference/fact-check.md) |
+| 7, Anomalist pass | Anomalist's candidates added to the fact check | `staging detectors --apply` | [fact-check.md](reference/fact-check.md) |
 | 10 | Codex review: trigger, address, resolve |  | [pr-and-review.md](reference/pr-and-review.md) |
 | Downstream dependency check, Silent-breakage check | Consumers still on the old version; what a repoint changed in them; a long-lived branch | `downstream` | [downstream.md](reference/downstream.md) |
 | Removing the old version & reordering the DAG | Archive the old DAG entries, move the new ones into their slot; the old files go last | `archive`, `archive --scope` | [archive-and-reorder.md](reference/archive-and-reorder.md) |
-| Final QA hand-off | The four QA links and the 5 most-viewed pages for the user; `etl approve`; open items; the gates before merging; production after the merge | `handoff`, then `handoff production` | [qa-handoff.md](reference/qa-handoff.md) |
+| Final QA hand-off | `etl approve`; the four QA links and the 5 most-viewed pages for the user; open items; the gates before merging; production after the merge | `handoff`, then `handoff production` | [qa-handoff.md](reference/qa-handoff.md) |
 | 8, 9, 9b | `update-context.yml`; the Slack announcement; the optional /latest post; closing the tracking issue | `handoff context --apply` | [announcements.md](reference/announcements.md) |
 | Producer issues | The log, kept all through the update, and the message to the producer |  | below, and [producer-issues.md](reference/producer-issues.md) |
 | Not a drop-in version bump | A renamed dataset, a new schema, a changed indicator set |  | [restructure.md](reference/restructure.md) |
@@ -130,7 +133,7 @@ Problems in the producer's data surface all through an update: the snapshot diff
 ## Artifacts (expected)
 
 - `workbench/<short_name>/run.json` (what the stages settled), `progress.md`, and `audits.json` (what each closed audit read)
-- `workbench/<short_name>/pipeline_overview.md` (step 0b) and `producer_docs.md` (step 3)
+- `workbench/<short_name>/pipeline_overview.md` and `previous_update.md` (step 0b), and `producer_docs.md` (step 3)
 - `workbench/<short_name>/notes_to_check.md` (one entry per carried-over `# NOTE:` / `# TODO:`, plus detected `sanity_checks` functions and their log-control flags)
 - `workbench/<short_name>/changes.md` and `changes_<channel>.json` (the snapshot, meadow and garden comparisons)
 - `workbench/<short_name>/sanity_checks.log` and `sanity_checks.md` (only if step 5b ran)

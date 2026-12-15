@@ -14,8 +14,12 @@ and unused mappings, unknown excluded entries), validates every `.countries.json
 garden tables against the canonical set (the latest regions dataset plus the latest World Bank income groups), flags
 "(Provider)"-suffixed targets as provider regions not yet in `regions.yml` (`/add-provider-regions`), and audits
 `.excluded_countries.json` (canonical entries dropped; an empty file to delete, and whether the step loads it by
-explicit path, which then fails). It writes `harmonization_audit.md`, listing every flagged entity, and says whether
-to stop and decide with the user.
+explicit path, which then fails). A warning the step turns off (`warn_on_unused_countries=False` and the like) can't
+appear in the log: the audit computes the unused mappings and unknown exclusions itself from the meadow tables, or
+says "not checked". Findings the old version already had (the same target in its `.countries.json`, entity in its
+garden output, or excluded entry) were accepted in earlier updates: they are counted, listed at the end of the file,
+and don't stop the update. It writes `harmonization_audit.md`, listing every flagged entity, and says whether to stop
+and decide with the user.
 
 `regions` lists the sets in `regions.yml` that this dataset's producer defines (membership sets included), with the
 reference page and `# NOTE:` of each, for the drift check.
@@ -33,14 +37,32 @@ import subprocess
 import sys
 from pathlib import Path
 
-from run_state import ROOT, need, read_run, step_uri, workbench
+import pandas as pd
+from run_state import ROOT, need, read_run, shorten, step_uri, workbench
 
 WARNINGS = {
     "missing": re.compile(r"\d+ missing values in mapping\."),
     "unused": re.compile(r"\d+ unused values in mapping\."),
     "unknown_excluded": re.compile(r"Unknown country names in excluded countries file:"),
 }
-FINDING = re.compile(r"warning|dropped|outlier|assertionerror|sanity", re.I)
+# Log lines that report something the step did to the data or found in it, whatever their level: a check that sets
+# values to missing says so at info level.
+FINDING = re.compile(
+    r"warning|error|critical|outlier|assertionerror|sanity|mismatch|inconsisten|negative|"
+    r"drop(?:ped|ping|s)?\b|remov\w+|exclud\w+|discard\w+|replac\w+|blank\w*|"
+    r"set(?:ting)? to (?:nan|missing|null|none)|missing values|not equal|differ",
+    re.I,
+)
+# Arguments that turn a harmonization warning off, or its entity list: the log then can't report that section.
+SILENCERS = {
+    "missing": re.compile(r"warn_on_missing_countries\s*=\s*False|show_full_warning\s*=\s*False"),
+    "unused": re.compile(r"warn_on_unused_countries\s*=\s*False|show_full_warning\s*=\s*False"),
+    "unknown_excluded": re.compile(r"warn_on_unknown_excluded_countries\s*=\s*False|show_full_warning\s*=\s*False"),
+}
+# The heading under which the audit lists what the old version already had; the terminal and the PR body stop there.
+CARRIED = "## Carried over from"
+# How the reason of a section the audit filled itself starts.
+COMPUTED = "computed"
 PROVIDER_SUFFIX = re.compile(r"\([\w .&-]+\)$")
 REGIONS_YML = ROOT / "etl/steps/data/garden/regions/2023-01-01/regions.yml"
 SECTIONS = [
@@ -111,12 +133,14 @@ def sanity(run: dict, args) -> int:
         f"- Flags turned on for the run and back off: {', '.join(flags) or 'none (the checks run on every build)'}."
     )
     lines.append(f"- The garden step {'failed' if code else 'ran'} (exit {code}); full log in {log.name}.")
-    lines.append(f"- Lines reporting findings ({len(findings)}):")
-    lines += [f"  - {line.strip()[:300]}" for line in findings[:60]]
-    if len(findings) > 60:
-        lines.append(f"  - ... {len(findings) - 60} more in {log.name}")
-    (folder / "sanity_checks.md").write_text("\n".join(lines) + "\n")
-    print("\n".join(lines))
+    logged = [line for line in log.read_text().splitlines() if line.strip()]
+    lines.append(
+        f"- Lines reporting findings ({len(findings)} of the {len(logged)} lines logged; read the rest in {log.name}):"
+    )
+    lines += [f"  - {line.strip()}" for line in findings]
+    report = "\n".join(lines)
+    (folder / "sanity_checks.md").write_text(report + "\n")
+    print(shorten(report, folder / "sanity_checks.md", 60))
     print("\nLeft to judgment (reference/sanity-checks.md): what each finding means; report them in the PR body.")
     return 0
 
@@ -154,8 +178,10 @@ def harmonization(run: dict, args) -> int:
     mapping = json.loads(countries.read_text()) if countries.exists() else {}
     audit["targets_not_canonical"] = targets_not_canonical(mapping, canonical)
     excluded_file = step.with_suffix(".excluded_countries.json")
+    excluded = json.loads(excluded_file.read_text()) if excluded_file.exists() else []
+    code = step.with_suffix(".py").read_text() if step.with_suffix(".py").exists() else ""
+    not_checked = silenced_sections(audit, code, mapping, excluded, source_names(run))
     if excluded_file.exists():
-        excluded = json.loads(excluded_file.read_text())
         audit["excluded_canonical"] = sorted(set(excluded) & canonical)
         if not excluded:
             explicit = "excluded_countries_file=paths.excluded_countries_path" in step.with_suffix(".py").read_text()
@@ -168,6 +194,8 @@ def harmonization(run: dict, args) -> int:
                 )
             )
     audit["output_not_canonical"] = sorted(garden_entities(run) - canonical)
+    # What the old version already had leaves the audit here, so the notes below are about what is new.
+    carried = carried_over(audit, *old_version_state(run))
     provider = [t["target"] for t in audit["targets_not_canonical"] if PROVIDER_SUFFIX.search(t["target"])]
     if provider:
         notes.append(
@@ -178,11 +206,104 @@ def harmonization(run: dict, args) -> int:
     if in_aggregates:
         notes.append(f"excluded entries that are continents or aggregates: {', '.join(in_aggregates)}")
 
-    report = render_audit(audit, notes)
-    (folder / "harmonization_audit.md").write_text(report + "\n")
-    print(report)
-    print(f"\nWritten to {folder / 'harmonization_audit.md'}. Triage: reference/harmonization.md (5c).")
+    report = render_audit(audit, notes, not_checked, carried, run.get("old_version"))
+    path = folder / "harmonization_audit.md"
+    path.write_text(report + "\n")
+    print(shorten(report.split(CARRIED)[0].rstrip(), path))
+    print(f"\nWritten to {path}. Triage: reference/harmonization.md (5c).")
     return 0
+
+
+def silenced_sections(audit: dict, code: str, mapping: dict, excluded: list, names: set[str] | None) -> dict[str, str]:
+    """For each warning the step turns off, fill its section from the source names instead, or say why it isn't
+    checked: {section: reason}. A warning that is off never reaches the log, so an empty section there proves nothing."""
+    not_checked = {}
+    for key, pattern in SILENCERS.items():
+        match = pattern.search(code)
+        if not match:
+            continue
+        off = f"the step passes `{match.group(0)}`, so the log can't list them"
+        if key == "missing":
+            not_checked[key] = off
+        elif names is None:
+            not_checked[key] = f"{off}, and no meadow dataset is built to compute them from"
+        else:
+            entries = mapping if key == "unused" else excluded
+            audit[key] = sorted(e for e in entries if e not in names)
+            not_checked[key] = (
+                f"{COMPUTED}, since {off}: the entries that appear in no text column of the meadow tables"
+            )
+    return not_checked
+
+
+def source_names(run: dict) -> set[str] | None:
+    """Every value of the text columns of the meadow dataset's tables, or None when it isn't built: the names the
+    harmonization could have been given."""
+    from owid.catalog import Dataset
+
+    path = ROOT / f"data/meadow/{run['namespace']}/{run['new_version']}/{run['short_name']}"
+    if not (path / "index.json").exists():
+        return None
+    names: set[str] = set()
+    ds = Dataset(path)
+    for table in ds.table_names:
+        tb = ds.read(table, reset_index=True, safe_types=False)
+        for column in tb.columns:
+            names |= text_values(pd.Series(tb[column]))
+    return names
+
+
+def text_values(series: pd.Series) -> set[str]:
+    if isinstance(series.dtype, pd.CategoricalDtype):
+        return {str(v) for v in series.cat.categories}
+    if series.dtype == object or pd.api.types.is_string_dtype(series):
+        return {str(v) for v in series.dropna().unique()}
+    return set()
+
+
+def old_version_state(run: dict) -> tuple[dict | None, list | None, set[str] | None]:
+    """The old version's mapping, excluded entries and garden output entities; None for each that isn't on disk."""
+    namespace, old, short_name = run["namespace"], run.get("old_version"), run["short_name"]
+    step = ROOT / f"etl/steps/data/garden/{namespace}/{old}/{short_name}"
+    files = [step.with_suffix(".countries.json"), step.with_suffix(".excluded_countries.json")]
+    mapping, excluded = (json.loads(f.read_text()) if f.exists() else None for f in files)
+    # A step without an exclusions file had none: only a step that is gone tells nothing.
+    if excluded is None and files[0].exists():
+        excluded = []
+    return mapping, excluded, entities_of(namespace, old, short_name) if old else None
+
+
+def carried_over(audit: dict, old_mapping: dict | None, old_excluded: list | None, old_entities: set | None) -> dict:
+    """Move out of `audit` the findings the old version already had, and return them by section, with under
+    `unknown` the sections that couldn't be split because the old version isn't on disk."""
+    known = {
+        "targets_not_canonical": None if old_mapping is None else set(old_mapping.values()),
+        "excluded_canonical": None if old_excluded is None else set(old_excluded),
+        "output_not_canonical": old_entities,
+    }
+    reasons = {
+        "targets_not_canonical": "the old version's .countries.json is gone",
+        "excluded_canonical": "the old version's step files are gone",
+        "output_not_canonical": "the old garden dataset isn't built (`compare garden --rebuild-old` builds it)",
+    }
+    carried: dict = {"unknown": []}
+    for key, old in known.items():
+        if old is None:
+            if audit[key]:
+                carried["unknown"].append(f"{dict(SECTIONS)[key]}: {reasons[key]}, so every entry counts as new")
+            continue
+        name = lambda item: item["target"] if isinstance(item, dict) else item  # noqa: E731
+        carried[key] = [item for item in audit[key] if name(item) in old]
+        audit[key] = [item for item in audit[key] if name(item) not in old]
+    if old_mapping is not None:
+        # A new source name pointed at a target accepted earlier: worth a line, not a stop.
+        carried["new_sources"] = sorted(
+            f"`{source}` -> `{item['target']}`"
+            for item in carried.get("targets_not_canonical", [])
+            for source in item["sources"]
+            if source not in old_mapping
+        )
+    return carried
 
 
 def log_warnings(text: str) -> dict[str, list[str]]:
@@ -233,11 +354,21 @@ def targets_not_canonical(mapping: dict[str, str], canonical: set[str]) -> list[
 
 
 def garden_entities(run: dict) -> set[str]:
+    entities = entities_of(run["namespace"], run["new_version"], run["short_name"])
+    if entities is None:
+        sys.exit(
+            f"data/garden/{run['namespace']}/{run['new_version']}/{run['short_name']} isn't built: run the garden step first."
+        )
+    return entities
+
+
+def entities_of(namespace: str, version: str, short_name: str) -> set[str] | None:
+    """The `country` values of a built garden dataset's tables, or None when it isn't built."""
     from owid.catalog import Dataset
 
-    path = ROOT / f"data/garden/{run['namespace']}/{run['new_version']}/{run['short_name']}"
+    path = ROOT / f"data/garden/{namespace}/{version}/{short_name}"
     if not (path / "index.json").exists():
-        sys.exit(f"{path.relative_to(ROOT)} isn't built: run the garden step first.")
+        return None
     ds = Dataset(path)
     entities: set[str] = set()
     for name in ds.table_names:
@@ -247,25 +378,60 @@ def garden_entities(run: dict) -> set[str]:
     return entities
 
 
-def render_audit(audit: dict, notes: list[str]) -> str:
+def render_audit(
+    audit: dict,
+    notes: list[str],
+    not_checked: dict[str, str] | None = None,
+    carried: dict | None = None,
+    old_version: str | None = None,
+) -> str:
+    """The audit: the verdict, then every finding that is new in this version, then what wasn't checked, and last
+    (under `CARRIED`) the findings the old version already had, which don't count for the verdict."""
+    not_checked, carried = not_checked or {}, carried or {}
+    labels = dict(SECTIONS)
     lines = ["# Harmonization audit (5c)", ""]
     stops = [label for key, label in SECTIONS if audit[key] and key in STOP]
     lines.append(
         "**Verdict:** " + (f"stop and decide with the user ({'; '.join(stops)})." if stops else "nothing blocks.")
     )
+    kept = {key: items for key, items in carried.items() if key in labels and items}
+    if kept:
+        counts = "; ".join(f"{len(items)} {labels[key][0].lower()}{labels[key][1:]}" for key, items in kept.items())
+        lines.append(
+            f"Already in {old_version} and accepted then, so not counted above: {counts}. They are listed at the end "
+            "of harmonization_audit.md."
+        )
     for key, label in SECTIONS:
         items = audit[key]
         if not items:
             continue
-        lines += ["", f"## {label} ({len(items)})", ""]
-        for item in items:
-            if isinstance(item, dict):
-                lines.append(f"- `{item['target']}` <- {', '.join(f'`{s}`' for s in item['sources'])}")
-            else:
-                lines.append(f"- `{item}`")
+        new = " new in this version" if key in carried else ""
+        lines += ["", f"## {label}{new} ({len(items)})", ""]
+        if key in not_checked:
+            lines += [f"{not_checked[key][0].upper()}{not_checked[key][1:]}.", ""]
+        lines += [item_line(item) for item in items]
+    empty = {key: why for key, why in not_checked.items() if not audit[key]}
+    unchecked = [f"- {labels[key]}: {why}." for key, why in empty.items() if not why.startswith(COMPUTED)]
+    unchecked += [f"- {why}." for why in carried.get("unknown", [])]
+    if unchecked:
+        lines += ["", "## Not checked", ""] + unchecked
+    notes = list(notes)
+    notes += [f"{labels[key]}: none ({why})" for key, why in empty.items() if why.startswith(COMPUTED)]
+    if carried.get("new_sources"):
+        notes.append("new source names mapped to targets accepted earlier: " + ", ".join(carried["new_sources"]))
     if notes:
         lines += ["", "## Notes", ""] + [f"- {n}" for n in notes]
+    if kept:
+        lines += ["", f"{CARRIED} {old_version} (accepted in earlier updates)"]
+        for key, items in kept.items():
+            lines += ["", f"### {labels[key]} ({len(items)})", ""] + [item_line(item) for item in items]
     return "\n".join(lines)
+
+
+def item_line(item) -> str:
+    if isinstance(item, dict):
+        return f"- `{item['target']}` <- {', '.join(f'`{s}`' for s in item['sources'])}"
+    return f"- `{item}`"
 
 
 # 5d

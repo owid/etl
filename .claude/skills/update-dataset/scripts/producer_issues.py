@@ -26,9 +26,15 @@ from urllib.parse import urljoin, urlsplit
 import yaml
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+from run_state import gh as run_gh  # noqa: E402
+
 LOG = "producer-issues.yml"
 MESSAGE = "producer-message.md"
-KINDS = ("error", "suspected", "question")
+KINDS = ("error", "suspected", "question", "documentation")
+# A problem in what the producer wrote (two pages that contradict each other, a page that describes the data wrongly)
+# has no value in the snapshot to attribute.
+DOCUMENTATION = "documentation"
 STATUSES = ("open", "sent", "answered", "dropped")
 # The producer documentation every entry must have been checked against. A kind the producer does not publish is
 # recorded with `document: not published`, so "not searched" and "does not exist" stay apart.
@@ -110,7 +116,7 @@ def verdict(issue: dict) -> tuple[str, list[str]]:
     in_raw = issue.get("in_raw_snapshot")
     if in_raw is False:
         return "ours", ["not in the raw snapshot: our processing introduced it, so fix the step; never sent"]
-    if in_raw is not True:
+    if in_raw is not True and issue.get("kind") != DOCUMENTATION:
         reasons.append("`in_raw_snapshot` not established: read the raw snapshot first (source-errors.md)")
     checked = {entry.get("kind"): entry for entry in issue.get("docs_checked") or [] if isinstance(entry, dict)}
     missing = [kind for kind in DOC_KINDS if kind not in checked]
@@ -480,7 +486,7 @@ def reported_lines(text: str) -> list[str]:
 
 def gh(arguments: list[str]) -> list[str]:
     try:
-        result = subprocess.run(["gh", *arguments], capture_output=True, text=True, timeout=60)
+        result = run_gh(*arguments, timeout=60)
     except (OSError, subprocess.TimeoutExpired) as error:
         return [f"- FAILED ({error}): run `gh {' '.join(arguments)}` by hand"]
     if result.returncode != 0:
@@ -500,14 +506,14 @@ title: {title}
 release: {release}
 issues: []
 # - id: 1
-#   kind: error                 # error | suspected | question
+#   kind: error                 # error | suspected | question | documentation (their pages, not a value)
 #   found_by: fact check, values lane
 #   summary: One sentence, in the producer's terms.
 #   where: {{file: <file or sheet>, indicator: <producer's code or name>, entity: <country>, period: <year>}}
 #   values: {{ours: <value>, expected: <value>, independent: <value and source>}}
 #   evidence:
 #     - <link>: <what it shows>
-#   in_raw_snapshot: true       # true (theirs) | false (ours: fix the step) | unknown
+#   in_raw_snapshot: true       # true (theirs) | false (ours: fix the step) | unknown; leave out for `documentation`
 #   docs_checked:               # every kind, or `document: not published`
 #     - {{kind: methodology, document: <url>, looked_for: <terms or section>, result: nothing on it}}
 #     - {{kind: codebook, document: <url>, looked_for: ..., result: ...}}

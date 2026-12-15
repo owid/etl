@@ -86,13 +86,25 @@ def main(argv: list[str] | None = None) -> int:
     caveats += [f"metadata fetch failed for variable {v}: its surfaces weren't checked" for v in staging.failed()]
     caveats.append("legacy CSV-backed explorers (data://explorers/...) aren't in any DB table: check them by hand")
 
-    report = render(findings, caveats, env)
+    checked = coverage_counts(configs, refs)
+    report = render(findings, caveats, env, checked)
     args.out.write_text(report + "\n")
     args.out.with_suffix(".json").write_text(
-        json.dumps({"findings": findings, "caveats": caveats}, indent=1, default=sorted) + "\n"
+        json.dumps({"findings": findings, "caveats": caveats, "checked": checked}, indent=1, default=sorted) + "\n"
     )
     print(report)
     return 0
+
+
+def coverage_counts(configs: dict, refs: list[dict]) -> dict[str, int]:
+    """How much the audit looked at, so "nothing found" can be told from "nothing checked"."""
+    counts: dict[str, int] = {}
+    for (surface, _), (cfg, _) in configs.items():
+        counts[surface] = counts.get(surface, 0) + 1
+        counts["pinned entities"] = counts.get("pinned entities", 0) + len(cfg.get("selectedEntityNames") or [])
+    links = [r for r in refs if r["surface"] in ARTICLE_SURFACES and "country=" in (r.get("query_string") or "")]
+    counts["article links with country="] = len(links)
+    return counts
 
 
 def is_scatter_like(cfg: dict) -> bool:
@@ -232,10 +244,12 @@ def grade_against_production(findings: list[dict]) -> None:
         f["regressions"] = regressions
 
 
-def render(findings: list[dict], caveats: list[str], env) -> str:
+def render(findings: list[dict], caveats: list[str], env, checked: dict[str, int] | None = None) -> str:
     """Findings by grade. Views of one MDim or explorer that lose the same entities (one selection applied to every
     view) collapse into one row with their count and an example view."""
     lines = ["# Empty entities", ""]
+    if checked is not None:
+        lines += ["Checked: " + (", ".join(f"{name}: {n}" for name, n in checked.items()) or "nothing") + ".", ""]
     groups = [
         ("Regressions (fix before merge)", [f for f in findings if f.get("grade") == "regression"]),
         ("Pre-existing gaps (still need fixing)", [f for f in findings if f.get("grade") == "pre-existing"]),

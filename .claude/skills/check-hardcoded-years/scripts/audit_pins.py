@@ -10,9 +10,11 @@ pins (`minTime`, `maxTime`, `timelineMinTime`, `timelineMaxTime`, and `map.time`
 is exposed), and grades each against the indicators' latest time from the staging indicators API: the max over the
 y-variables, or for map pins the map's own indicator (`map.columnSlug`, else the first y), on the chart's own axis
 (a day axis counts from grapher's 2020-01-21, an indicator from its `zeroDay`). It applies the rubric's
-mechanical rules: 🔴 a hiding field below the latest time, 🟡 equal to it, ℹ️ the rest; the projection exception (a
-year axis whose latest time is in the future); the single-year view (`minTime == maxTime`); and the deliberate-pin
-signal (the pinned year in the title, subtitle, note or slug). It parses `time=` in article references (`a..b` ranges,
+mechanical rules: 🔴 a hiding field below the latest time, 🟡 equal to it, ℹ️ the rest; 🟡 partial for a hiding field
+below the latest time but at or after the last period every y-variable reaches (the newest period is only partly
+reported, so the pin may be a guard); the projection exception (a year axis whose latest time is in the future); the
+single-year view (`minTime == maxTime`); and the deliberate-pin signal (the pinned year in the title, subtitle, note or
+slug). It parses `time=` in article references (`a..b` ranges,
 `earliest`/`latest`, ISO dates on day axes), and, with `--dataset`, scans the dataset's own `.meta.yml` files for
 indicator-level pins, nested `map:` blocks included. A failed metadata fetch is a coverage caveat, never a grade.
 
@@ -49,6 +51,8 @@ from sweep_configs import (  # noqa: E402
 FIELDS = ["minTime", "maxTime", "timelineMinTime", "timelineMaxTime"]
 MAP_FIELDS = ["map.time", "map.startTime"]
 HIDING = {"maxTime", "timelineMaxTime", "map.time"}
+PARTIAL = "🟡 partial"
+PARTIAL_FIX = "none while the newest period is partial (a guard: bump it when every series reaches it); else as for 🔴"
 FIX_ROUTE = {
     "chart": "chart config on staging (AdminAPI), rides Chart Diff",
     "mdim view": "the MDim YAML in etl/steps/viz/chart, then re-run the step",
@@ -153,6 +157,8 @@ def grade_config(surface, surface_id, slug, cfg, availability, current_year) -> 
     known = [i for i in ys if i is not None and i.latest is not None]
     # Chart-wide pins are graded only when every y-variable is known: a failed fetch could hold the latest time.
     latest = max(on_chart_axis(i) for i in known) if known and len(known) == len(ys) else None
+    # The last period every y-variable reaches: past it, the chart shows some series and not others.
+    complete = min(on_chart_axis(i) for i in known) if latest is not None else None
     day_axis = any(i.zero_day for i in known)
     map_indicator = availability.get(map_ids(cfg)[0]) if map_ids(cfg) else (ys[0] if ys else None)
     if latest is None and (map_indicator is None or map_indicator.latest is None):
@@ -170,6 +176,13 @@ def grade_config(surface, surface_id, slug, cfg, availability, current_year) -> 
             continue
         severity = grade(field, value, ref, day_axis, current_year)
         notes = []
+        fix = FIX_ROUTE.get(surface, "")
+        if severity == "🔴" and not field.startswith("map.") and complete is not None and complete <= value:
+            severity, fix = PARTIAL, PARTIAL_FIX
+            notes.append(
+                f"the chart's indicators end at different times ({complete} to {latest}), and the pin is at or after "
+                'the last one all of them reach: it may guard a partly reported period. Check before proposing "latest"'
+            )
         if surface == "narrative chart":
             severity, notes = "ℹ️", ["narrative chart: a pinned period is often the point"]
         if window.get("minTime") is not None and window.get("minTime") == window.get("maxTime"):
@@ -183,7 +196,7 @@ def grade_config(surface, surface_id, slug, cfg, availability, current_year) -> 
                 severity = "ℹ️ coupled"
         found.append(
             {"severity": severity, "surface": surface, "id": surface_id, "slug": slug, "field": field,
-             "value": value, "latest": ref, "day_axis": day_axis, "notes": notes, "fix": FIX_ROUTE.get(surface, "")}
+             "value": value, "latest": ref, "day_axis": day_axis, "notes": notes, "fix": fix}
         )  # fmt: skip
     return found
 
@@ -279,7 +292,7 @@ def walk_pins(node, trail: tuple = ()):
 
 
 def render(findings: list[dict], caveats: list[str], env) -> str:
-    order = ["🔴", "🟡", "🟡 article", "ℹ️ coupled", "ℹ️ projection", "ℹ️", "ℹ️ article", "ℹ️ metadata"]
+    order = ["🔴", PARTIAL, "🟡", "🟡 article", "ℹ️ coupled", "ℹ️ projection", "ℹ️", "ℹ️ article", "ℹ️ metadata"]
     lines = ["# Hardcoded time bounds", ""]
     counts = {s: sum(f["severity"] == s for f in findings) for s in order}
     lines.append(

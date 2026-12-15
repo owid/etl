@@ -4,14 +4,14 @@
 
 - [ ] [0-inputs] Parse inputs and resolve: channel, namespace, version, short_name, old_version, branch
 - [ ] [0-workbench] Clean workbench directory: delete `workbench/<short_name>` unless continuing existing update
-- [ ] [0b] Pipeline refresher: run `scripts/pipeline_overview.py`, brief the user on the chain (what each step does, external inputs, consumers, who last updated it), link the producer's main documentation (methodology, indicator definitions, codebook, main report), and give a provisional structure verdict — re-confirm it after the snapshot + meadow diffs (see 0b)
+- [ ] [0b] Pipeline refresher: run `scripts/pipeline_overview.py`, brief the user on the chain (what each step does, external inputs, consumers, who last updated it), on what the previous update's PR left open, deferred or decided (`previous_update.md`), link the producer's main documentation (methodology, indicator definitions, codebook, main report), and give a provisional structure verdict — re-confirm it after the snapshot + meadow diffs (see 0b)
 - [ ] [1] Run `etl update` with the `bump` stage: dry run → the user's approval of the set of steps when `bump` asks for it (more than the dataset's own chain) → `bump --apply`, then its checks
+- [ ] [2] Create or reuse draft PR and work branch (`pr open --apply`), right after `bump --apply` and before fixing anything, so the fixes of 1a-bis to 1d show in the PR as changes
 - [ ] [1a-bis] Add yourself to `dataset.owners` in the new garden `.meta.yml` (don't reorder; preserve existing names and markers)
-- [ ] [1b] Run `/check-outdated-practices` on every new step file (`bump` lists them; add any helper module copied by hand) and fix its findings before going on (see 1b)
+- [ ] [1b] Run `/check-outdated-practices` on the new step files `bump` lists, the `.py` and the `.yml` of each step (add any helper module copied by hand), and fix its findings before going on (see 1b)
 - [ ] [1c] Catalog `# NOTE:` / `# TODO:` comments carried over from the old step files into `notes_to_check.md`
 - [ ] [1d] Detect any `sanity_checks` functions and their log-control flags; append to `notes_to_check.md`
-- [ ] [2] Create or reuse draft PR and work branch (`pr open --apply`)
-- [ ] [3] Update snapshot and compare to previous version; capture summary
+- [ ] [3] Read the producer's current terms, then update snapshot and compare to previous version; capture summary (the evidence names the terms page read)
 - [ ] [3-docs] Find the producer's latest documentation for the new release (dataset page, methodology, indicator definitions, codebook, main report, what's new); ask the user for anything missing, insufficient or inaccessible (see 3)
 - [ ] [4] Meadow step: run + fix + diff + summarize
 - [ ] [5] Garden step: run + fix + diff + summarize
@@ -33,13 +33,14 @@
 - [ ] [7] Run indicator upgrade on staging and persist report
 - [ ] [7-years] Run `check-hardcoded-years` after all remaps — numeric time pins below the new data's latest time hide the update; propose `"latest"` fixes with user sign-off (see step 7)
 - [ ] [7-entities] Run the empty-entity audit (`check-empty-entities`) as a background agent after the indicator upgrade: full automated pass, scaled follow-up; regressions vs production = fix, pre-existing = document (see step 7)
-- [ ] [7-anomalist] Run the Anomalist pass of the fact check after the indicator upgrade: check Anomalist's coverage on staging, `anomalist_candidates.py`, one background agent on its new candidates, then `assemble_report.py` again (see step 7)
+- [ ] [7-anomalist] Run the Anomalist pass of the fact check after the indicator upgrade, in this order: the upgrade detectors on the full mapping (`staging detectors --apply`), Anomalist's coverage on staging, `anomalist_candidates.py`, one background agent on its new candidates, then `assemble_report.py` again (see step 7)
 - [ ] [7-prose] Run the referencing-prose audit — read every document the sweep found **in full**, check every claim it makes about the data (numeric or not) and the parameters of every embed and link against the new data and the new chart configs, and hand the findings to content — never edit published prose yourself (see step 7)
 - [ ] [7-images] Find the static images built from the dataset on posts with its topic tags (`scripts/find_static_images.py`; data insights and /latest posts excluded) and offer to refresh them; when the user wants one refreshed, propose its pipeline: a `viz://static` step or the Figma route (see step 7)
 - [ ] [10] Post `@codex review` as a separate PR comment once the last data or metadata change is pushed, then address its comments (fix valid ones + resolve all threads). Request it again after every later push that changes the PR's own content (step code, metadata, snapshots, DAG entries), including fixes from the QA review, so the merged and announced version is the reviewed one; merging master or deleting the old version's files doesn't need one
 - [ ] [downstream] Run downstream-dependency check (`rg "<namespace>/<old_version>/<short_name>" dag/ -g "*.yml" | grep -v "^dag/archive"`); for each consumer outside the dataset's own chain, decide with the user whether to bump in this PR or document under "Downstream dependencies" for a follow-up PR (see "Downstream dependency check" for details)
 - [ ] [silent-breakage] Run the silent-breakage check whenever downstream consumers were repointed in this PR: confirm the `buildkite/etl-automated-staging-environment/etl-build` PR check is green, then triage the data-diff report's data-point losses and 🔴-tier datasets and run the full-report audit probes (see "Silent-breakage check" section)
 - [ ] [archive] Ask the user whether to remove the old version; if yes, remove+archive its DAG entries now and relocate the new entries into the old slot, but keep the old step files until review sign-off — the consecutive-version review diffs them from disk; deleting the files is the final commit before merge (see "Removing the old version & reordering the DAG")
+- [ ] [approve] Bulk-approve the chart diffs that need no look (`etl approve --dry-run`, then for real) and tell the user how many charts are left for them in Chart Diff; when it can't run, say why (see "Final QA hand-off")
 <!-- checkpoint: handoff -->
 - [ ] [qa] Hand off the QA links to the user (Anomalist + Chart Diff + Metadata Diff on the staging branch, plus the data-diff report) together with the staging links to the 5 most-viewed data pages, and **wait for the user's sign-off** — they read those pages themselves, and the announcements below wait for it (see "Final QA hand-off")
 - [ ] [8] Update `update-context.yml` with published chart count and 1–3 chart views for the public announcement

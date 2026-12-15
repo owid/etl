@@ -12,7 +12,11 @@ The command is the one `start` composed (`run.json` `etl_update_command`). After
 - the `# NOTE:` / `# TODO:` comments of the new files, and those of the old `.dvc` twins, which `etl update` drops
   (copy them into the new `.dvc` by hand), into `notes_to_check.md` (1c);
 - sanity-check logic, function and inline forms, with any log-control flag, into `notes_to_check.md` (1d);
-- the new step files to give `/check-outdated-practices` (1b).
+- the new step files to give `/check-outdated-practices` (1b): each step's `.py` and its `.yml` files, since some rules
+  read the metadata.
+
+With `--apply` it also puts the comments of each old `.dvc` back into its new twin, next to the same field, and lists
+the ones it couldn't place.
 
 For a grouped update (`run.json` `group`, from `start` with several datasets) the combined command runs once: `--apply`
 on any member runs it and the checks of every member; on a member whose group already ran it, `--apply` runs only the
@@ -42,6 +46,9 @@ SANITY = re.compile(r"def sanity_check|sanity_check\w*\(|#\s*sanity checks?\b", 
 LOG_FLAG = re.compile(
     r"^(?P<flag>[A-Z][A-Z0-9_]*(?:DEBUG|LOGS?|SANITY\w*|LONG_FORMAT)\w*|DEBUG)\s*=\s*(True|False)\b", re.M
 )
+SANITY_DEF = re.compile(r"^\s*def (sanity_check\w*)", re.M)
+# A comment after a field, on the same line (a `#` inside a URL has no space before it).
+INLINE_COMMENT = re.compile(r"^(?P<code>[^#]*?\S)\s+(?P<comment>#\s.*)$")
 NOTES_FILE = "notes_to_check.md"
 CHANNELS = ("meadow", "garden", "grapher")
 
@@ -116,6 +123,7 @@ def checks(run: dict, args) -> None:
     findings = check_dag(namespace, old, new, short_name, run)
     findings += check_owners(namespace, new, short_name, apply=args.apply)
     notes, sanity = catalog_notes(namespace, old, new, run)
+    copied = restore_dvc_comments(notes) if args.apply else []
     notes_file = folder / NOTES_FILE
     if notes_file.exists() and not args.rewrite_notes:
         print(f"Kept the existing {notes_file} (--rewrite-notes regenerates it, dropping what was written in it).")
@@ -129,12 +137,22 @@ def checks(run: dict, args) -> None:
         print(f"  - {finding}")
     print(f"  - {len(notes)} note(s) and {len(sanity)} sanity-check site(s) in {folder / NOTES_FILE}")
     dvc_notes = [n for n in notes if n["copy_to"]]
-    if dvc_notes:
-        print(f"    {len(dvc_notes)} of the notes are in old .dvc files: copy each into the new .dvc at the same spot.")
+    for line in copied:
+        print(f"    {line}")
+    if dvc_notes and not args.apply:
+        print(
+            f"    {len(dvc_notes)} of the notes are in old .dvc files, which `etl update` drops: copy each into the new "
+            ".dvc at the same spot (`bump --apply` does it when it runs `etl update`)."
+        )
     print(f"  - Give /check-outdated-practices these {len(files)} file(s), plus any helper module copied by hand:")
     for path in files:
         print(f"      {path}")
     print("\nLeft to judgment (reference/etl-update.md, 1-1d): the findings above; what each note's workaround does.")
+    if not run.get("pr"):
+        print(
+            f"Next: `update_step.py pr {short_name} open --apply`, before fixing any of this: a fix made first goes "
+            "into the update's own commit, where the PR's link to the changes after it doesn't show it."
+        )
 
 
 # `etl update` logs a step as "Updating <step> to version <new>.", or, for a `latest` step it only rewires,
@@ -275,22 +293,105 @@ def notes_in(path: Path, copy_to: Path | None) -> list[dict]:
 
 
 def sanity_in(path: Path) -> list[dict]:
+    """The sanity-check sites of a step file: each function once, at its definition (a call to a function the file
+    defines isn't listed again), with its docstring's first line; calls to functions defined elsewhere; and inline
+    `# Sanity check` blocks."""
     text = path.read_text(errors="replace")
     flags = sorted({m.group("flag") for m in LOG_FLAG.finditer(text)})
+    lines = text.splitlines()
+    defined = set(SANITY_DEF.findall(text))
     found = []
-    for number, line in enumerate(text.splitlines(), 1):
-        if SANITY.search(line):
-            form = "inline comment" if line.lstrip().startswith("#") else "function"
-            found.append(
-                {
-                    "path": rel(path),
-                    "line": number,
-                    "form": form,
-                    "flags": flags if form == "function" else [],
-                    "text": line.strip(),
-                }
-            )
+    for number, line in enumerate(lines, 1):
+        if not SANITY.search(line):
+            continue
+        is_definition = bool(SANITY_DEF.search(line))
+        if not is_definition and any(re.search(rf"\b{re.escape(name)}\(", line) for name in defined):
+            continue
+        form = "inline comment" if line.lstrip().startswith("#") else "function"
+        found.append(
+            {
+                "path": rel(path),
+                "line": number,
+                "form": form,
+                "flags": flags if form == "function" else [],
+                "text": line.strip(),
+                "asserts": docstring_after(lines, number) if is_definition else "",
+            }
+        )
     return found
+
+
+def docstring_after(lines: list[str], number: int) -> str:
+    """The first line of the docstring of the function defined at line `number` (1-based), or ''."""
+    for line in lines[number : number + 6]:
+        stripped = line.strip()
+        if stripped.startswith(('"""', "'''")):
+            return stripped.strip("\"'").strip()
+        if stripped and not stripped.endswith((",", "(", ":")) and "->" not in stripped:
+            break
+    return ""
+
+
+def restore_dvc_comments(notes: list[dict]) -> list[str]:
+    """Put the comments of each old `.dvc` back into its new twin, and say what was done."""
+    said = []
+    for old, new in sorted({(n["path"], n["copy_to"]) for n in notes if n["copy_to"]}):
+        text, placed, unplaced = copy_comments((ROOT / old).read_text(), (ROOT / new).read_text())
+        if placed:
+            (ROOT / new).write_text(text)
+            said.append(f"copied {placed} comment line(s) from {old} into {new}")
+        # Whatever the parsing above made of it, a note of the old file that isn't in the new one is said.
+        text = (ROOT / new).read_text()
+        missing = {n["text"][n["text"].index("#") :] for n in notes if n["path"] == old and n["copy_to"] == new}
+        for comment in sorted({c.strip() for c in unplaced} | {c for c in missing if c not in text}):
+            said.append(f"couldn't place in {new} (its field changed or repeats): copy by hand: {comment}")
+    return said
+
+
+def copy_comments(old: str, new: str) -> tuple[str, int, list[str]]:
+    """`new` with the comments of `old` put back, how many lines were placed, and the ones that couldn't be.
+
+    `etl update` writes a `.dvc` through a YAML load and dump, which keeps the fields and drops every comment. A
+    comment block goes back above the line it preceded, an inline comment after its field; the line is found by its
+    whole text, else by its key, and only when exactly one line matches."""
+    old_lines, new_lines = old.splitlines(), new.splitlines()
+    placed, unplaced = 0, []
+    i = 0
+    while i < len(old_lines):
+        line = old_lines[i]
+        if line.lstrip().startswith("#"):
+            j = i
+            while j < len(old_lines) and old_lines[j].lstrip().startswith("#"):
+                j += 1
+            block = [c for c in old_lines[i:j] if c not in new_lines]
+            anchor = next((later for later in old_lines[j:] if later.strip()), None)
+            at = len(new_lines) if anchor is None else line_like(new_lines, anchor)
+            if block and at is not None:
+                new_lines[at:at] = block
+                placed += len(block)
+            else:
+                unplaced += block
+            i = j
+            continue
+        if (m := INLINE_COMMENT.match(line)) and m.group("comment") not in new:
+            at = line_like(new_lines, m.group("code"))
+            if at is not None and not INLINE_COMMENT.match(new_lines[at]):
+                new_lines[at] += "  " + m.group("comment")
+                placed += 1
+            else:
+                unplaced.append(m.group("comment"))
+        i += 1
+    return "\n".join(new_lines) + "\n", placed, unplaced
+
+
+def line_like(lines: list[str], wanted: str) -> int | None:
+    """The index of the one line that reads like `wanted`: the same text, else the same YAML key."""
+    wanted = INLINE_COMMENT.sub(lambda m: m.group("code"), wanted).strip()
+    same = [k for k, line in enumerate(lines) if INLINE_COMMENT.sub(lambda m: m.group("code"), line).strip() == wanted]
+    if len(same) != 1 and ":" in wanted:
+        key = wanted.split(":", 1)[0] + ":"
+        same = [k for k, line in enumerate(lines) if line.strip().startswith(key)]
+    return same[0] if len(same) == 1 else None
 
 
 def channel_of(path: Path) -> str:
@@ -315,10 +416,17 @@ def write_notes(path: Path, notes: list[dict], sanity: list[dict]) -> None:
     lines += ["", "## Sanity checks (1d; review at 5b)", ""]
     for s in sanity:
         flags = f", log flag {', '.join(s['flags'])}" if s["flags"] else ""
-        lines += [f"- `{s['path']}:{s['line']}` ({s['form']}{flags}): {s['text']}", "  - What it asserts: "]
+        lines += [
+            f"- `{s['path']}:{s['line']}` ({s['form']}{flags}): {s['text']}",
+            f"  - What it asserts: {s.get('asserts', '')}",
+        ]
     if not sanity:
         lines.append("None.")
     path.write_text("\n".join(lines) + "\n")
+
+
+# What `/check-outdated-practices`' detector reads: some of its rules are on the metadata, not the code.
+CHECKED_SUFFIXES = (".py", ".yml", ".yaml")
 
 
 def new_step_files(namespace: str, new: str) -> list[str]:
@@ -326,8 +434,8 @@ def new_step_files(namespace: str, new: str) -> list[str]:
         rel(p)
         for folder in new_folders(namespace, new)
         if folder.exists()
-        for p in sorted(folder.rglob("*.py"))
-        if "__pycache__" not in p.parts
+        for p in sorted(folder.rglob("*"))
+        if p.is_file() and p.suffix in CHECKED_SUFFIXES and "__pycache__" not in p.parts
     ]
 
 

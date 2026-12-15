@@ -22,6 +22,11 @@ The audit's "canonical" set is the union of these two. A `.countries.json` entry
 
 **Run `.venv/bin/python .claude/skills/update-dataset/scripts/update_step.py checks <short_name> harmonization`.** It does steps 1–6 below: re-runs the garden step into `workbench/<short_name>/harmonization.log`, reads the three warnings, resolves the canonical set from the latest built regions and income-groups datasets (it stops when the regions dataset isn't built, and notes when income groups aren't), runs the three checks, and writes `harmonization_audit.md` with every flagged entity and its verdict (stop, or nothing blocks). The steps say what each check means, so you can triage what it flags.
 
+Two things the audit does so that its verdict means something:
+
+- **It stops only on what is new.** A target, an output entity or an excluded entry that the old version already had (in its `.countries.json`, its built garden dataset, its `.excluded_countries.json`) was accepted in an earlier update. The verdict counts those in one line and the file lists them last; they don't stop this update. When the old version isn't on disk, the audit says so and counts every entry as new.
+- **It doesn't read an empty section as clean when the step turns the warning off.** A step that passes `warn_on_unused_countries=False`, `warn_on_unknown_excluded_countries=False`, `warn_on_missing_countries=False` or `show_full_warning=False` never logs that list. The audit then computes the unused mappings and unknown exclusions itself (entries that appear in no text column of the meadow tables), or says "not checked" with the reason.
+
 1. **Capture a fresh garden log:**
 
 2. **Scan the log for the three harmonization warnings.** These are emitted by `etl/data_helpers/geo.py` (excluded list) and `lib/datautils/owid/datautils/dataframes.py` (mapping warnings) — the wording is stable:
@@ -40,7 +45,7 @@ The audit's "canonical" set is the union of these two. A `.countries.json` entry
 5. **Audit garden output entities.** Always run this check, regardless of whether `.countries.json` exists or is populated — JSON mappings describe *inputs* to the harmonizer, but the entities that actually reach Grapher are whatever sits in the `country` column/index of the built garden tables. Inline `country` assignments (e.g. hardcoded `tb["country"] = "England and Wales"`) and post-harmonization mutations both bypass the JSON check entirely; this is the only step that catches them.
    Same triage rules as the JSON-targets check (step 3): typo / casing / alias / legitimately custom aggregate. A non-empty list means at least one entity that ships to Grapher isn't registered in either the regions catalog or the income-groups dataset. **Stop and decide with the user before proceeding.** Common fixes: typo or casing → patch the inline assignment (or `.countries.json`, whichever is the source) so the value matches the canonical name; alias → switch to the canonical name; legitimate custom aggregate → accept and note in the PR description that the entity lives outside the canonical system.
 
-6. **Write findings** to `workbench/<short_name>/harmonization_audit.md` with six sections, populated only when non-empty. **Each section must list every flagged entity**, not just a count — counts alone aren't actionable, the user (or you) needs to read the actual names to judge whether each is intentional. For long lists (>20 entries) group by pattern when the grouping is obvious (e.g. ILO's `" (ILO)"`-suffixed regions vs. international orgs vs. derived "World ..." aggregates) so the reviewer can scan categories instead of one flat list. Sections:
+6. **Write findings** to `workbench/<short_name>/harmonization_audit.md` with six sections, populated only when non-empty. **Each section must list every flagged entity that is new in this version**, not just a count — counts alone aren't actionable, the user (or you) needs to read the actual names to judge whether each is intentional. The ones carried over from the old version are a count, with their list at the end of the file. For long lists (>20 entries) group by pattern when the grouping is obvious (e.g. ILO's `" (ILO)"`-suffixed regions vs. international orgs vs. derived "World ..." aggregates) so the reviewer can scan categories instead of one flat list. Sections:
    - `## Missing in mapping` — countries in source data not in `.countries.json` (from log warning #1) — list each missing source name
    - `## Unused mappings` — `.countries.json` entries the data never used (warning #2) — list each unused source→target pair
    - `## Unknown excluded entries` — `.excluded_countries.json` entries not present in source data (warning #3) — list each
@@ -48,14 +53,15 @@ The audit's "canonical" set is the union of these two. A `.countries.json` entry
    - `## Excluded entries matching canonical regions` — possible over-exclusion (step 4) — list each
    - `## Garden output entities not in OWID's canonical regions or income groups` — distinct `country` values found in the built garden tables that aren't in canonical regions or income groups (step 5) — list each entity
 
-7. **Surface in PR.** If any section was populated, add a collapsed "Harmonization audit" section to the PR description (after the per-step sections) **with the same listings**, not just a summary. Empty sections can be omitted.
+7. **Surface in PR.** If any section was populated, add a collapsed "Harmonization audit" section to the PR description (after the per-step sections) **with the same listings**, not just a summary (`pr body` does, leaving the carried-over lists as their count). Empty sections can be omitted.
 
 **When you report progress to the user during the workflow, never just give a count — always include the list (or grouped categories) so they can judge in one glance.**
 
 **Checkpoint summary:**
-- "Targets not in OWID's canonical regions or income groups" or "Garden output entities not in OWID's canonical regions or income groups" or "Missing in mapping" non-empty ⇒ stop, decide with user.
-- "Excluded entries matching canonical regions" non-empty ⇒ stop, ask whether each exclusion is intentional.
+- "Targets not in OWID's canonical regions or income groups" or "Garden output entities not in OWID's canonical regions or income groups" with entries new in this version, or "Missing in mapping" non-empty ⇒ stop, decide with user.
+- "Excluded entries matching canonical regions" with entries new in this version ⇒ stop, ask whether each exclusion is intentional.
 - "Unused mappings" or "Unknown excluded entries" non-empty ⇒ surface in PR description; not a blocker.
+- "Not checked" non-empty ⇒ say so in the PR description: that part of the audit didn't run.
 
 ## 5d) Region-provider drift — if this dataset *defines* OWID regions, propagate the change
 
@@ -66,3 +72,4 @@ The harmonization audit (5c-3) catches providers **not yet** in `regions.yml`. T
 - **Re-extract** the provider's region→country mapping from the **new** version — from the same source the regions were originally derived from (a `region`/`subregion` column, region entities, or a table-of-contents tier; see `/add-provider-regions` Step 1) — and **diff it against `regions.yml`** (`defined_by: <provider>` members), set-equality per region, plus new/removed/renamed regions. If the new version no longer carries the composition, the provider's section in the [world-region-map-definitions](https://ourworldindata.org/world-region-map-definitions) article links to the defining source — use it to re-derive the provider's **existing** regions (regions newly introduced by this update won't be documented there yet — get those from the source or ask the user).
 - **If it drifted:** **stop and decide with the user** (composition changes move every region-aggregated value downstream), then update `regions.yml` and re-propagate via **`/add-provider-regions`** — rebuild garden regions, refresh the `{provider}_region` grapher indicators + metadata, regenerate owid-grapher `regions.data.ts` (`runRegionsUpdater`), and update the article section.
 - **If unchanged:** note it and move on.
+- **A comparison of two empty sets passes.** When you check members against the data with a snippet, print how many entities each side holds before reading the result.

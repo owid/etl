@@ -340,7 +340,8 @@ def test_a_sheet_in_one_file_only_is_described_too(tmp_path):
         with pd.ExcelWriter(path) as writer:
             for sheet in sheets:
                 pd.DataFrame({"country": ["A"], sheet: [1]}).to_excel(writer, sheet_name=sheet, index=False)
-        snaps.append(types.SimpleNamespace(path=path, m=types.SimpleNamespace(version=version)))
+        meta = types.SimpleNamespace(version=version, outs=[{"md5": f"md5-of-{version}"}])
+        snaps.append(types.SimpleNamespace(path=path, m=meta))
     result = stage_compare.compare_snapshot_pair(*snaps, "demo.xlsx")
     assert result["sheets"]["new"]["columns_added"] == ["country", "new"]
     assert result["sheets"]["old"]["columns_removed"] == ["country", "old"]
@@ -1190,7 +1191,7 @@ def test_pr_open_adopts_a_branch_that_isnt_master_instead_of_cutting_a_new_one(m
     monkeypatch.setattr(stage_pr.subprocess, "run", run_command)
     run = {"namespace": "ai", "old_version": "2026-03-23", "new_version": "2026-12-14", "short_name": "robots",
            "group": ["robots", "automation"]}  # fmt: skip
-    args = types.SimpleNamespace(apply=True, base="skill-stack")
+    args = types.SimpleNamespace(apply=True, base="skill-stack", trailer=[])
     assert stage_pr.open_pr(run, args) == 0
     assert not any("etl" in str(cmd[0]) and "pr" in cmd for cmd in ran)  # no `etl pr`: it can't adopt a branch
     create = next(cmd for cmd in ran if cmd[:3] == ["gh", "pr", "create"])
@@ -1300,15 +1301,18 @@ def test_preflight_reads_the_extent_of_a_table_with_dates(tmp_path, monkeypatch)
 
 
 def test_preflight_chart_texts_list_pins_and_say_when_staging_is_unreachable(monkeypatch):
-    run = {"namespace": "ai", "old_version": "2026-03-23", "short_name": "robots", "branch": "data-x"}
+    run = {"namespace": "ai", "old_version": "2026-03-23", "new_version": "2026-12-14", "short_name": "robots",
+           "branch": "data-x"}  # fmt: skip
+    long_note = "A note that runs well past three hundred characters. " * 8
     rows = pd.DataFrame(
         [
             {
                 "id": 6985,
                 "slug": "worry",
+                "published": 1,
                 "title": "Worry",
                 "subtitle": "Share.",
-                "note": None,
+                "note": long_note,
                 "min_time": None,
                 "max_time": 2178,
             },
@@ -1316,16 +1320,22 @@ def test_preflight_chart_texts_list_pins_and_say_when_staging_is_unreachable(mon
             {
                 "id": 7001,
                 "slug": "jobs",
+                "published": 1,
                 "title": float("nan"),
                 "subtitle": float("nan"),
                 "note": float("nan"),
                 "min_time": float("nan"),
                 "max_time": float("nan"),
             },
+            {"id": 7002, "slug": "draft", "published": 0, "title": "A draft", "subtitle": None, "note": None,
+             "min_time": None, "max_time": None},
         ]
-    )
+    )  # fmt: skip
+    reads = pd.DataFrame({"chart_id": [6985], "path": ["grapher/ai/2026-03-23/robots/robots#worry"]})
     queries = []
-    env = type("Env", (), {"read_sql": lambda self, q, params=None: queries.append(q) or rows})()
+    env = type(
+        "Env", (), {"read_sql": lambda self, q, params=None: queries.append(q) or (reads if "chart_id" in q else rows)}
+    )()
     monkeypatch.setattr(run_state, "staging_env", lambda branch: env)
     text = stage_preflight.chart_texts(run)
     # A column the schema doesn't have would fail every run into the "read by hand" fallback below.
@@ -1334,6 +1344,12 @@ def test_preflight_chart_texts_list_pins_and_say_when_staging_is_unreachable(mon
         assert used and used <= set(model.__table__.columns.keys())
     assert "6985 `worry`" in text and "maxTime 2178" in text and "subtitle: Share." in text
     assert "7001 `jobs`: (title from the indicator)" in text and "nan" not in text
+    # 6b-docs checks every sentence, so a note is printed whole; and a chart left out is said to be.
+    assert " ".join(long_note.split()) in text
+    assert (
+        "7002" not in text.split("Not listed")[0]
+        and "Not listed: 1 draft chart(s) on the old version (ids 7002)" in text
+    )
 
     def unreachable(branch):
         raise run_state.RunError("no staging server")
@@ -1411,3 +1427,533 @@ def test_production_falls_back_to_the_end_period_the_handoff_saved(monkeypatch, 
     run = {"short_name": "automation", "pr": 7, "top_pages": {"a": "automation"}}
     stage_handoff.production({**run, "latest_periods": {"automation": "2026-07-08"}})
     assert "like the dataset" in (tmp_path / "production.md").read_text()
+
+
+# Lessons of a run on a large dataset: checks that passed without checking, and results cut without saying so.
+
+
+def test_gh_calls_leave_out_the_token_that_dot_env_put_in_the_environment(tmp_path):
+    env_file = tmp_path / ".env"
+    env_file.write_text("OTHER=1\nGITHUB_TOKEN='from-the-file'\n")
+    # The ETL's token, loaded by `etl.config`, would replace gh's own login.
+    assert "GITHUB_TOKEN" not in run_state.gh_env({"GITHUB_TOKEN": "from-the-file", "PATH": "/bin"}, env_file)
+    # A token the shell exported itself is the login there.
+    assert run_state.gh_env({"GITHUB_TOKEN": "from-the-shell"}, env_file)["GITHUB_TOKEN"] == "from-the-shell"
+    assert run_state.gh_env({"GITHUB_TOKEN": "x"}, tmp_path / "missing")["GITHUB_TOKEN"] == "x"
+
+
+def test_gh_runs_with_the_environment_as_it_is_when_it_has_no_login_of_its_own(monkeypatch):
+    import types
+
+    calls = []
+
+    def fake_run(command, **kw):
+        calls.append(kw.get("env"))
+        return types.SimpleNamespace(
+            returncode=run_state.GH_NEEDS_LOGIN if len(calls) == 1 else 0, stdout="", stderr=""
+        )
+
+    monkeypatch.setenv("GITHUB_TOKEN", "t")
+    monkeypatch.setattr(run_state.subprocess, "run", fake_run)
+    assert run_state.gh("pr", "view").returncode == 0
+    assert len(calls) == 2 and calls[1] is None
+
+
+def test_every_gh_call_of_the_skill_goes_through_the_helper():
+    for path in sorted(_scripts_dir().glob("*.py")):
+        if path.name != "run_state.py":
+            assert not re.search(r"""\[\s*["']gh["']""", path.read_text()), f"{path.name} calls gh directly"
+
+
+def test_pr_body_says_ghs_error_instead_of_raising(workbench, monkeypatch):
+    import types
+
+    (workbench / "robots").mkdir()
+    (workbench / "robots" / "pr_body.md").write_text("> _Written by Claude X — @someone at the wheel._\n\nSummary.\n")
+    failed = types.SimpleNamespace(returncode=1, stdout="", stderr="your token lacks the read:org scope")
+    monkeypatch.setattr(stage_pr, "gh", lambda *args: failed)
+    with pytest.raises(SystemExit, match="read:org"):
+        stage_pr.body({"short_name": "robots", "pr": 7}, types.SimpleNamespace(apply=True))
+
+
+def test_a_long_list_is_cut_on_the_terminal_with_a_count_and_the_file():
+    report = "\n".join(["## Charts", "- Pinned (30):", *[f"  - chart {n}" for n in range(30)], "- Next", "  - one"])
+    shown = run_state.shorten(report, "staging_verify.md", limit=5)
+    assert "  - chart 4" in shown and "  - chart 5" not in shown
+    assert "  - … and 25 more in staging_verify.md" in shown
+    # Lists of other levels, and short ones, are left alone.
+    assert shown.endswith("- Next\n  - one")
+    assert run_state.shorten("- a\n- b", "f.md", limit=5) == "- a\n- b"
+
+
+def test_the_staging_reports_hold_every_line():
+    # A slice with a fixed length is how a list of 29 became 25 with nothing said: the file gets all, `shorten` trims
+    # what is printed, and says so.
+    source = (_scripts_dir() / "stage_staging.py").read_text()
+    assert not re.search(r"(?<!sha)\[:\d+\]|\.head\(\d+\)", source)  # a short commit hash is no list
+    assert "print(shorten(report, path))" in source
+
+
+def test_the_inputs_of_the_datasets_own_new_step_arent_another_datasets_lines():
+    diff = "\n".join(
+        [
+            "--- a/dag/main.yml",
+            "+++ b/dag/main.yml",
+            "@@ -10,0 +11,5 @@",
+            "+  data://garden/ns/2026-01-01/demo:",
+            "+    - data://garden/regions/2023-01-01/regions",
+            "+    - data://garden/demography/2024-07-15/population",
+            "+    - data://meadow/ns/2026-01-01/demo",
+            "+  data://garden/other/2020-01-01/thing:",
+            "+    - data://garden/regions/2023-01-01/regions",
+        ]
+    )
+    found = dag_checks.unrelated_dag_changes(diff, ["demo", "2026-01-01"])
+    assert found == ["+  data://garden/other/2020-01-01/thing:", "+    - data://garden/regions/2023-01-01/regions"]
+
+
+def test_bump_lists_each_steps_metadata_for_the_outdated_practices_check(tmp_path, monkeypatch):
+    garden = tmp_path / "etl/steps/data/garden/ns/2026"
+    garden.mkdir(parents=True)
+    for name in ("demo.py", "demo.meta.yml", "demo.countries.json"):
+        (garden / name).write_text("")
+    monkeypatch.setattr(stage_bump, "ROOT", tmp_path)
+    # Some rules read the metadata: listing only the `.py` files, the check passes without having read it.
+    assert stage_bump.new_step_files("ns", "2026") == [
+        "etl/steps/data/garden/ns/2026/demo.meta.yml",
+        "etl/steps/data/garden/ns/2026/demo.py",
+    ]
+
+
+OLD_DVC = """# Learn more at:
+# http://docs.owid.io
+meta:
+  origin:
+    # NOTE: the producer replaces this file in place at each release.
+    title: Aid
+    date_published: "2026-04-16"  # NOTE: the April release
+    url_main: https://example.org/a#b
+    license:
+      name: CC BY 4.0
+outs:
+  - md5: abc
+"""
+NEW_DVC = """meta:
+  origin:
+    title: Aid
+    date_published: '2026-04-16'
+    url_main: https://example.org/a#b
+    date_accessed: 2026-12-15
+    license:
+      name: CC BY 4.0
+"""
+
+
+def test_the_comments_of_an_old_dvc_go_back_next_to_their_field():
+    text, placed, unplaced = stage_bump.copy_comments(OLD_DVC, NEW_DVC)
+    lines = text.splitlines()
+    assert lines[:2] == ["# Learn more at:", "# http://docs.owid.io"]
+    assert (
+        lines[lines.index("    title: Aid") - 1]
+        == "    # NOTE: the producer replaces this file in place at each release."
+    )
+    assert "    date_published: '2026-04-16'  # NOTE: the April release" in lines
+    assert "    url_main: https://example.org/a#b" in lines  # a `#` inside a URL is no comment
+    assert (placed, unplaced) == (4, [])
+    # Running it again changes nothing.
+    assert stage_bump.copy_comments(OLD_DVC, text) == (text, 0, [])
+
+
+def test_a_comment_whose_field_is_gone_is_said_not_dropped(tmp_path, monkeypatch):
+    monkeypatch.setattr(stage_bump, "ROOT", tmp_path)
+    (tmp_path / "old.dvc").write_text("meta:\n  origin:\n    # NOTE: check the embargo date\n    embargo: 2026\n")
+    (tmp_path / "new.dvc").write_text("meta:\n  origin:\n    title: Aid\n")
+    notes = stage_bump.notes_in(tmp_path / "old.dvc", copy_to=tmp_path / "new.dvc")
+    said = stage_bump.restore_dvc_comments(notes)
+    assert said == [
+        "couldn't place in new.dvc (its field changed or repeats): copy by hand: # NOTE: check the embargo date"
+    ]
+    assert "NOTE" not in (tmp_path / "new.dvc").read_text()
+
+
+def test_a_sanity_function_is_catalogued_once_with_what_it_asserts(tmp_path, monkeypatch):
+    monkeypatch.setattr(stage_bump, "ROOT", tmp_path)
+    step = tmp_path / "etl/steps/data/garden/ns/2026/demo.py"
+    step.parent.mkdir(parents=True)
+    step.write_text(
+        "from shared import sanity_check_inputs\n\n\ndef run():\n    sanity_check_inputs(tb)\n    sanity_check_outputs(tb)\n"
+        '\n\ndef sanity_check_outputs(tb):\n    """Shares add up to 100."""\n    assert True\n'
+    )
+    found = stage_bump.sanity_in(step)
+    # The call to a function the file defines isn't a second site; the call to an imported one is the only trace.
+    assert [(s["line"], s["asserts"]) for s in found] == [(5, ""), (9, "Shares add up to 100.")]
+
+
+def _snapshot(path, version, md5):
+    import types
+
+    def pull(force=False):
+        raise AssertionError("an identical file needs no download")
+
+    return types.SimpleNamespace(path=path, pull=pull, m=types.SimpleNamespace(version=version, outs=[{"md5": md5}]))
+
+
+def test_identical_snapshot_files_are_reported_as_identical(tmp_path):
+    old, new = (_snapshot(tmp_path / f"{v}.zip", v, "same-md5") for v in ("2025", "2026"))
+    result = stage_compare.compare_snapshot_pair(old, new, "aid.zip")
+    assert result["identical"] == "same-md5" and "note" not in result
+    text = stage_compare.render_snapshots([result])
+    assert "Identical bytes to 2025" in text and 'isn\'t "no new data"' in text
+    # Before `etls` ran there is nothing to compare, and that is said too.
+    new.m.outs = None
+    assert "no `outs` yet" in stage_compare.compare_snapshot_pair(old, new, "aid.zip")["note"]
+
+
+def test_the_tables_inside_a_zip_are_compared(tmp_path):
+    import zipfile
+
+    snaps = []
+    for version, rows in (("2025", "A;2023;1\n"), ("2026", "A;2023;1\nA;2024;2\n")):
+        path = tmp_path / f"{version}.zip"
+        with zipfile.ZipFile(path, "w") as archive:
+            archive.writestr("data/aid.csv", "country;year;aid\n" + rows)
+            archive.writestr("readme.pdf", "not a table")
+        snaps.append(_snapshot(path, version, f"md5-{version}"))
+    result = stage_compare.compare_snapshot_pair(*snaps, "aid.zip")
+    assert result["sheets"]["data/aid.csv"]["rows"] == [1, 2]
+    assert result["sheets"]["data/aid.csv"]["entity_times_added"] == [("A", "2024")]
+    assert result["unread"] == ["readme.pdf"]
+    assert "Not read (not tables): `readme.pdf`" in stage_compare.render_snapshots([result])
+
+
+def test_rebuild_old_builds_whatever_dot_env_prefers(monkeypatch):
+    import etl.dag_helpers
+
+    environments = []
+    monkeypatch.setenv("PREFER_DOWNLOAD", "1")
+    monkeypatch.setattr(etl.dag_helpers, "load_dag", lambda: {"data://garden/energy/2025/energy_mix": set()})
+    monkeypatch.setattr(
+        stage_compare.subprocess,
+        "run",
+        lambda cmd, **kw: environments.append(kw["env"]["PREFER_DOWNLOAD"]) or type("R", (), {"returncode": 0})(),
+    )
+    run = {"namespace": "energy", "old_version": "2025", "short_name": "energy_mix"}
+    # With PREFER_DOWNLOAD=1, `etlr --force --only` fetches the published dataset: no rebuild at all.
+    stage_compare.rebuild_old(run, "garden")
+    stage_compare.rebuild_old(run, "garden", published=True)
+    assert environments == ["0", "1"]
+
+
+def _save_dataset(path, values):
+    from owid.catalog import Dataset, Table
+
+    tb = Table({"country": ["A", "A", "B"], "year": [2022, 2023, 2023], "aid": values}).set_index(["country", "year"])
+    tb.metadata.short_name = "aid"
+    ds = Dataset.create_empty(path)
+    ds.metadata.short_name = "aid"
+    ds.add(tb)
+    ds.save()
+
+
+def test_rebuild_old_says_what_the_rebuild_changed_in_the_old_version(tmp_path, monkeypatch):
+    import etl.dag_helpers
+
+    built = tmp_path / "data/garden/agency/2025/aid"
+    _save_dataset(built, [1.0, 2.0, 3.0])
+    monkeypatch.setattr(stage_compare, "ROOT", tmp_path)
+    monkeypatch.setattr(etl.dag_helpers, "load_dag", lambda: {"data://garden/agency/2025/aid": set()})
+
+    def rebuild(cmd, **kw):
+        # A regression in shared code blanks two values. The new version would have it too, so the comparison of
+        # the two rebuilds shows nothing: only the build that was on disk still has them.
+        _save_dataset(built, [1.0, None, None])
+        return type("R", (), {"returncode": 0})()
+
+    monkeypatch.setattr(stage_compare.subprocess, "run", rebuild)
+    drift = stage_compare.rebuild_old({"namespace": "agency", "old_version": "2025", "short_name": "aid"}, "garden")
+    assert drift["tables"]["aid"]["lost"] == {"aid": 2} and drift["tables"]["aid"]["gained"] == {}
+    text = "\n".join(stage_compare.render_old_build("garden", drift))
+    assert "1 indicator(s) lost non-null values in the rebuild: `aid` (2)" in text
+    assert "a regression shows nothing" in text
+
+
+def test_a_rebuild_that_changes_nothing_says_so():
+    drift = {"built": "2026-07-27", "tables": {"aid": stage_compare.values_drift({"indicators": {}, "columns_added": [], "columns_removed": []})}}  # fmt: skip
+    assert stage_compare.render_old_build("garden", drift) == [
+        "- The old version's build on disk (from 2026-07-27) against its rebuild: no difference."
+    ]
+
+
+def test_a_warning_the_step_turns_off_is_computed_or_said_to_be_unchecked():
+    empty = {key: [] for key, _ in stage_checks.SECTIONS}
+    code = "tb = paths.regions.harmonize_names(tb, warn_on_unused_countries=False)\n"
+    mapping = {"France": "France", "Example Fund": "Example Fund"}
+    # The step's log can never hold the "unused" warning, so an empty section there proves nothing.
+    audit = dict(empty)
+    not_checked = stage_checks.silenced_sections(audit, code, mapping, [], {"France", "Spain"})
+    assert audit["unused"] == ["Example Fund"] and not_checked["unused"].startswith("computed")
+    report = stage_checks.render_audit(audit, [], not_checked)
+    assert "## Unused mappings (1)" in report and "`Example Fund`" in report
+
+    audit = dict(empty)
+    not_checked = stage_checks.silenced_sections(audit, code, mapping, [], None)
+    report = stage_checks.render_audit(audit, [], not_checked)
+    assert "## Not checked" in report and "warn_on_unused_countries=False" in report and "no meadow dataset" in report
+    # A step that silences nothing leaves the audit to the log.
+    assert stage_checks.silenced_sections(dict(empty), "harmonize_names(tb)\n", mapping, [], {"France"}) == {}
+
+
+def test_text_values_reads_categories_and_strings_only():
+    assert stage_checks.text_values(pd.Series(["A", "B", None])) == {"A", "B"}
+    assert stage_checks.text_values(pd.Series(["A", "B"], dtype="category")) == {"A", "B"}
+    assert stage_checks.text_values(pd.Series([1.0, 2.0])) == set()
+
+
+def test_the_harmonization_audit_stops_only_on_what_the_old_version_didnt_have():
+    empty = {key: [] for key, _ in stage_checks.SECTIONS}
+    targets = [
+        {"target": "Club members", "sources": ["Club", "Club (all)"]},
+        {"target": "Northern donors", "sources": ["North"]},
+    ]
+    old_mapping = {"Club": "Club members", "North": "Northern donors"}
+    audit = {
+        **empty,
+        "targets_not_canonical": list(targets),
+        "output_not_canonical": ["Club members", "Northern donors"],
+    }
+    carried = stage_checks.carried_over(audit, old_mapping, [], {"Club members", "Northern donors"})
+    report = stage_checks.render_audit(audit, [], {}, carried, "2026-07-27")
+    # Everything was accepted in an earlier update: counted, listed last, and no stop.
+    head, tail = report.split(stage_checks.CARRIED)
+    assert "nothing blocks" in head and "2 targets not in" in head and "`Northern donors`" not in head
+    assert "`Northern donors` <- `North`" in tail
+    assert "new source names mapped to targets accepted earlier: `Club (all)` -> `Club members`" in head
+
+    audit = {
+        **empty,
+        "targets_not_canonical": list(targets),
+        "output_not_canonical": ["Northern donors", "Southern donors"],
+    }
+    carried = stage_checks.carried_over(audit, {"Club": "Club members"}, [], {"Northern donors"})
+    report = stage_checks.render_audit(audit, [], {}, carried, "2026-07-27")
+    head = report.split(stage_checks.CARRIED)[0]
+    assert "stop and decide" in head and "`Northern donors` <- `North`" in head and "`Southern donors`" in head
+    assert "new in this version (1)" in head
+
+    # Without the old version on disk nothing can be called carried over, and the audit says so.
+    audit = {**empty, "output_not_canonical": ["Northern donors"]}
+    report = stage_checks.render_audit(audit, [], {}, stage_checks.carried_over(audit, None, None, None))
+    assert "stop and decide" in report and "so every entry counts as new" in report
+
+
+def test_the_sanity_log_lists_info_lines_that_say_what_the_step_did_to_the_data():
+    finding = stage_checks.FINDING
+    assert finding.search("[info] Setting to missing the totals of 2010 and 2020")
+    assert finding.search("[info] 12 rows removed: no donor code")
+    assert not finding.search("[info] Loading meadow dataset")
+
+
+def test_preflight_strips_the_emphasis_around_a_markdown_link():
+    clean = stage_preflight.clean_url
+    assert clean("https://example.org/a.html)_") == "https://example.org/a.html"
+    assert clean("https://example.org/a.html)**") == "https://example.org/a.html"
+    assert clean("https://example.org/wiki/A_(b)") == "https://example.org/wiki/A_(b)"
+    assert clean("https://example.org/a_") == "https://example.org/a_"
+
+
+def test_preflight_flags_a_price_base_year_the_new_indicator_doesnt_have():
+    indicators = {"aid#net": "constant 2024 US$ | $ | Net aid", "aid#donors": "donors"}
+    found = stage_preflight.price_base_findings("Foreign aid given, in constant 2023 US$.", indicators)
+    assert found == ["the chart's text says 2023; `aid#net` is in 2024 in the new version"]
+    assert stage_preflight.price_base_findings("Foreign aid, in constant 2024 US$.", indicators) == []
+    both = "GDP per capita in 2021 international-$, and foreign aid in constant 2024 US$."
+    assert stage_preflight.price_base_findings(both, indicators) == []
+    assert stage_preflight.price_base_years("in 2021 international-$, or 2017 prices; in 2023 it grew") == {
+        "2021",
+        "2017",
+    }
+
+
+def test_an_unchanged_release_date_is_right_when_the_file_is_the_same():
+    origin = {"date_published": "2026-04-16", "date_accessed": "2026-12-15"}
+    (same,) = stage_preflight.dvc_findings(origin, {"date_published": "2026-04-16", "license": "x"}, same_file=True)
+    assert "as it should be" in same and "another channel" in same
+    (changed,) = stage_preflight.dvc_findings(origin, {"date_published": "2026-04-16", "license": "x"})
+    assert "set the producer's release date" in changed
+
+
+def test_a_failed_upsert_says_what_its_error_asks_for():
+    (advice,) = stage_staging.upsert_advice("pymysql.err.OperationalError: (1054, \"Unknown column 'licenses'\")")
+    assert "Merge master" in advice
+    assert stage_staging.upsert_advice("Traceback ...") == ["Read the log: the step itself failed."]
+
+
+def test_the_upgraders_warnings_and_narrative_charts_reach_the_report():
+    logged = [
+        {"log_level": "info", "event": "Affected narrative charts:"},
+        {"log_level": "info", "event": "  - Narrative chart 12: aid-since-1960"},
+        {"log_level": "warning", "event": "Narrative chart 12 (aid-since-1960) overrides user-facing text"},
+    ]
+    assert stage_staging.narrative_charts_named(logged) == ["12: aid-since-1960"]
+    assert stage_staging.upgrader_warnings(logged) == [
+        "- The upgrader's warnings (1):",
+        "  - Narrative chart 12 (aid-since-1960) overrides user-facing text",
+    ]
+    assert stage_staging.upgrader_warnings(logged[:2]) == []
+
+
+def test_the_detectors_fetch_the_published_old_dataset_before_they_run(workbench, monkeypatch):
+    import types
+
+    (workbench / "aid").mkdir()
+    ran = []
+
+    def fake_run(command, **kw):
+        ran.append((command, kw["env"]))
+        return types.SimpleNamespace(returncode=0, stdout="", stderr="")
+
+    monkeypatch.setenv("STAGING", "data-aid")
+    monkeypatch.setenv("PREFER_DOWNLOAD", "0")
+    monkeypatch.setattr(stage_staging.subprocess, "run", fake_run)
+    monkeypatch.setattr(stage_staging, "step_uri", lambda run, channel, version: "data://grapher/agency/2025/aid")
+    helper = types.SimpleNamespace(load_variable_mapping=lambda new_ids, pairs: {1: 11, 2: 12})
+    monkeypatch.setitem(sys.modules, "apps.wizard.app_pages.anomalist.utils", helper)
+    run = {"namespace": "agency", "old_version": "2025", "new_version": "2026", "short_name": "aid", "branch": "data-aid",
+           "dataset_id_new": 20, "dataset_id_old": 10}  # fmt: skip
+
+    assert "Run with --apply" in stage_staging.detectors(None, run, apply=False) and not ran
+    report = stage_staging.detectors(None, run, apply=True)
+    (fetch, fetch_env), (anomalist, anomalist_env) = ran
+    # The detectors compare with the copy on disk: a local build from an earlier catalog makes them store changes
+    # that don't exist, so the published one is fetched first, and not from the staging server.
+    assert fetch[1:] == ["data://grapher/agency/2025/aid", "--force", "--only"]
+    assert fetch_env["PREFER_DOWNLOAD"] == "1" and "STAGING" not in fetch_env
+    assert anomalist[1] == "anomalist" and anomalist[anomalist.index("--sample-n") + 1] == "0"
+    assert json.loads(anomalist[anomalist.index("--variable-mapping") + 1]) == {"1": 11, "2": 12}
+    assert anomalist_env["STAGING"] == "data-aid"
+    assert "2 old-new pairs" in report and "anomalist_candidates.py" in report
+
+
+def test_a_commit_says_how_the_staging_build_of_the_previous_push_went():
+    report = stage_pr.build_report
+    assert report("abc1234567890", "success", "") == "Staging build of the previous push (abc1234567): success."
+    failed = report("abc1234567890", "failure", "https://buildkite.example/1")
+    assert "Read it now" in failed and "merge master" in failed and "https://buildkite.example/1" in failed
+    assert "as expected" in report("abc1234567890", "failure", "https://buildkite.example/1", first_push=True)
+
+
+def test_pr_open_ends_its_commits_with_the_trailers_given(monkeypatch):
+    import types
+
+    commits = []
+    answers = {("branch", "--show-current"): "data-aid", ("ls-files", "-m", "-o", "--exclude-standard"): "dag/aid.yml",
+               ("rev-parse", "HEAD"): "init1", ("ls-remote", "origin", "refs/heads/data-aid"): "init1\trefs"}  # fmt: skip
+
+    def git(*args, check=True):
+        if args[0] == "commit":
+            commits.append(args)
+        return answers.get(args, "")
+
+    monkeypatch.setattr(stage_pr, "git", git)
+    monkeypatch.setattr(stage_pr, "update_run", lambda name, **fields: None)
+    monkeypatch.setattr(stage_pr, "gh", lambda *args: types.SimpleNamespace(returncode=0, stdout='[{"number": 7, "baseRefName": "master"}]' if args[1] == "list" else '{"number": 7}', stderr=""))  # fmt: skip
+    run = {"namespace": "agency", "old_version": "2025", "new_version": "2026", "short_name": "aid"}
+    trailer = "Co-Authored-By: Someone <someone@example.org>"
+    assert stage_pr.open_pr(run, types.SimpleNamespace(apply=True, base="master", trailer=[trailer])) == 0
+    assert len(commits) == 2 and all(commit[commit.index("--trailer") + 1] == trailer for commit in commits)
+
+
+def test_the_pr_body_leaves_out_what_the_old_version_already_had_and_lists_partial_items(workbench):
+    folder = workbench / "aid"
+    folder.mkdir()
+    (folder / "harmonization_audit.md").write_text(
+        "# Harmonization audit (5c)\n\n**Verdict:** nothing blocks.\nAlready in 2025: 2 targets.\n\n## Notes\n\n- a note\n\n"
+        f"{stage_checks.CARRIED} 2025 (accepted in earlier updates)\n\n### Targets (2)\n\n- `Club members` <- `Club`\n"
+    )
+    progress.init("aid")
+    progress.tick("aid", "6b", "typos clean; style: the script's whitespace pass", partial="the style guide pass")
+    body = "\n\n".join(stage_pr.body_sections({"short_name": "aid"}, folder))
+    assert "a note" in body and "Club members" not in body
+    assert "- `[6b]` done in part: the style guide pass" in body.split("## Open items")[1]
+
+
+def test_an_item_done_in_part_stays_listed_until_it_is_finished(workbench, capsys):
+    progress.init("aid")
+    progress.tick("aid", "6b", "typos: clean", partial="/check-metadata-style: only its whitespace pass ran")
+    assert progress.partials("aid") == [("6b", "/check-metadata-style: only its whitespace pass ran")]
+    assert "List it under 'Still open'" in capsys.readouterr().out
+    update_step.status("aid")
+    assert "Done in part: [6b] /check-metadata-style: only its whitespace pass ran" in capsys.readouterr().out
+    with pytest.raises(SystemExit):
+        progress.check("aid", "handoff")  # other items are open; the partial one is listed, not counted as open
+    out = capsys.readouterr().out
+    assert "Done in part" in out and "[6b] not done" in out
+    assert "[6b]" not in out.split("Done in part")[0].split("Open (")[1]
+    with pytest.raises(SystemExit, match="--partial"):
+        progress.tick("aid", "6b", "x | partial: smuggled in")
+    # Finishing the item clears it.
+    progress.tick("aid", "6b", "both skills ran: no finding left")
+    assert progress.partials("aid") == []
+
+
+def test_ticking_an_item_that_names_a_skill_reminds_of_partial(workbench, capsys):
+    progress.init("aid")
+    assert progress.skills_named("Run `/check-metadata-typos` and `/check-metadata-style` on the new steps") == [
+        "check-metadata-typos",
+        "check-metadata-style",
+    ]
+    assert progress.skills_named("Run `etl update` with the `bump` stage") == []
+    progress.tick("aid", "6b", "ran the script")
+    assert "--partial" in capsys.readouterr().out
+    progress.tick("aid", "6", "N/A, the dataset has no grapher step")
+    assert "--partial" not in capsys.readouterr().out
+
+
+def test_the_checklist_opens_the_pr_before_the_fixes_and_asks_for_etl_approve():
+    items, checkpoints = progress.checklist()
+    ids = [progress.item_id(text) for text in items]
+    # Fixes made before the PR's first commit are hidden from the PR's link to the changes after it.
+    assert ids.index("1") < ids.index("2") < ids.index("1a-bis")
+    assert ids.index("approve") < checkpoints["handoff"]
+
+
+def test_start_saves_what_the_previous_updates_pr_left_open(tmp_path, monkeypatch):
+    import types
+
+    overview = (
+        "- Owners: A\n"
+        "- Garden step created (the last update): abc1234 2026-07-27 Someone — 📊 Update aid (#6524)\n"
+        "- Last commits touching the chain's files:\n"
+    )
+    body = (
+        "## Summary\nNew year.\n\n<details><summary>Harmonization audit</summary>\nlong list\n</details>\n\n"
+        "## Not covered in this PR\n- The index is in constant prices: left for the topic owner.\n\n"
+        "## Per-step\nboilerplate\n"
+    )
+    asked = []
+
+    def fake_gh(*args):
+        asked.append(args)
+        return types.SimpleNamespace(
+            returncode=0, stdout=json.dumps({"title": "Update aid", "url": "u", "body": body}), stderr=""
+        )
+
+    monkeypatch.setattr(stage_start, "gh", fake_gh)
+    said = stage_start.save_previous_update(overview, tmp_path)
+    assert asked[0][:3] == ("pr", "view", "6524") and "PR #6524" in said
+    text = (tmp_path / "previous_update.md").read_text()
+    assert "left for the topic owner" in text and "New year." in text
+    assert "long list" not in text and "boilerplate" not in text
+    # Without a PR number, or when gh fails, it says so and writes nothing misleading.
+    assert "by hand" in stage_start.save_previous_update(
+        "- Garden step created (the last update): abc Someone — x\n", tmp_path
+    )
+    monkeypatch.setattr(
+        stage_start, "gh", lambda *a: types.SimpleNamespace(returncode=1, stdout="", stderr="no access")
+    )
+    assert "couldn't read PR #6524 (no access)" in stage_start.save_previous_update(overview, tmp_path)
+
+
+def test_a_pr_body_without_such_headings_is_kept_whole():
+    assert stage_start.carried_sections("Just a paragraph.\n\nAnd another.") == "Just a paragraph.\n\nAnd another."
+    assert stage_start.carried_sections("") == "(The PR has no description.)"

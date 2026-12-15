@@ -7,6 +7,7 @@ Done when: checklist items `[4]`, `[5]`, `[5-new]`, `[6]`, `[6a]` are closed wit
 ## 4) Meadow step repair/verify
 
 - Run, fix, re-run; produce diffs
+- Read what the step logs when it runs, here and in garden, info lines included: a step that blanks, drops or replaces values says so there and nowhere else, and a clean exit hides it.
 - Save diffs and summaries
 - **Watch for meadow input checks keyed on absolute row/column positions.** Producers quietly restructure their files (e.g. dropping the legend rows above the first country, which shifts the row count and moves every country up). Data extraction that keys off content (drop rows without an id, then melt) survives, but hardcoded `tb.loc[N]` / exact-row-count asserts break — update them to the new positions/counts and drop a `# NOTE` so the next maintainer re-checks. The break is the check doing its job; don't loosen it into uselessness.
 - **Re-confirm the step-0b structure verdict.** The snapshot comparison and the meadow diff are the first real evidence of shape: added or removed columns, a wide ↔ long change, new dimensions, different files. If the verdict changes, tell the user in one line what changed, update `update_summary.pipeline_structure`, and switch to "When the update isn't a drop-in version bump". If it holds, say nothing until the PR line.
@@ -17,8 +18,10 @@ Done when: checklist items `[4]`, `[5]`, `[5-new]`, `[6]`, `[6a]` are closed wit
 - Save diffs and summaries
 
 **Diff against a freshly-rebuilt old version, not the stale feather on disk.** The old version's `data/garden/.../` feather was built whenever it last ran — possibly against an *earlier* snapshot of a shared upstream dataset (population, regions, income_groups). A fresh build of the new version uses the *current* upstream, so a naive new-vs-old-feather diff shows differences in **every population-weighted cell across all years and regions** — pure upstream drift that has nothing to do with your change. Before trusting any diff, rebuild the old version on the current catalog and diff against *that*:
-`.venv/bin/python .claude/skills/update-dataset/scripts/update_step.py compare <short_name> garden --rebuild-old` does both, then the comparison.
-The apples-to-apples diff should collapse to just your intended change. Mention the drift separately in the PR (Chart Diff on staging *will* show it, because the live data is also stale relative to current upstream). Don't skip it.
+`.venv/bin/python .claude/skills/update-dataset/scripts/update_step.py compare <short_name> garden --rebuild-old` does both, then the comparison. It builds the old version with `PREFER_DOWNLOAD=0`, whatever `.env` sets: with it on, `etlr --force --only` fetches the published dataset instead of building it.
+The apples-to-apples diff should collapse to just your intended change.
+
+**The rebuild hides one kind of problem: a regression in shared code.** A bug in a library or helper both versions use changes both rebuilds alike, so the comparison shows nothing, and the published data may carry it too. So before the rebuild overwrites the old build on disk, the stage compares the two and lists the indicators that lost or gained non-null values. Each one is either drift in a shared input or such a regression: find which before going on, and treat values that disappeared without a change in any input as a bug to report, outside this update if it isn't the dataset's. `--old-published` compares with the published old version instead, which is what readers see today. Mention the drift separately in the PR (Chart Diff on staging *will* show it, because the live data is also stale relative to current upstream). Don't skip it.
 
 **When NaN can appear on one side, don't let `.fillna(False)` hide it.** In a cell-by-cell diff, `(a - b).abs() <= tol` evaluates to `NaN` when exactly one side is NaN; a downstream `.fillna(False)` then silently drops that real one-sided change. Treat "one side NaN, other side not" as a difference explicitly.
 

@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import os
+import subprocess
 from pathlib import Path
 
 # The repository root (scripts/ -> update-dataset/ -> skills/ -> .claude/ -> root), so the scripts run from anywhere.
@@ -32,6 +33,10 @@ SETTLED_BY = {
     "dataset_id_old": "staging",
     "dataset_id_new": "staging",
 }
+
+
+# The commit status the branch's staging server reports once it has built the branch's data.
+STAGING_BUILD = "buildkite/etl-automated-staging-environment/etl-build"
 
 
 class RunError(Exception):
@@ -122,3 +127,87 @@ def staging_env(branch: str):
             "unset ENV_FILE and run this again"
         )
     return config.OWID_ENV
+
+
+def env_value(name: str, env_file: Path | None = None) -> str | None:
+    """A value from the etl repo's `.env` (or the file `ENV_FILE` names), quotes stripped, or None when it isn't set."""
+    env_file = env_file or Path(os.environ.get("ENV_FILE") or ROOT / ".env")
+    if not env_file.exists():
+        return None
+    for line in env_file.read_text().splitlines():
+        key, sep, value = line.partition("=")
+        if sep and key.strip() == name:
+            return value.strip().strip("\"'") or None
+    return None
+
+
+def gh_env(environ: dict | None = None, env_file: Path | None = None) -> dict:
+    """The environment for a `gh` call: without the `GITHUB_TOKEN` that `etl.config` loaded from `.env`.
+
+    Importing anything from `etl` puts `.env` into the process. A `GITHUB_TOKEN` there is the ETL's own (often with
+    fewer scopes) and, once in the environment, replaces gh's own login, so commands that need more fail. A token the
+    shell exported itself is kept: there it is the login."""
+    env = dict(os.environ if environ is None else environ)
+    token = env_value("GITHUB_TOKEN", env_file)
+    if token and env.get("GITHUB_TOKEN") == token:
+        del env["GITHUB_TOKEN"]
+    return env
+
+
+# gh's exit code for "this command needs a login".
+GH_NEEDS_LOGIN = 4
+
+
+def gh(*args: str, cwd: Path | None = None, timeout: float | None = None) -> subprocess.CompletedProcess:
+    """Run `gh` with its own login (see `gh_env`); when it has none, with the environment as it is. Every `gh` call
+    of the skill goes through here. The caller reads `returncode` and `stderr`: nothing raises."""
+    command = ["gh", *args]
+    result = subprocess.run(command, capture_output=True, text=True, cwd=cwd or ROOT, env=gh_env(), timeout=timeout)
+    if result.returncode == GH_NEEDS_LOGIN and os.environ.get("GITHUB_TOKEN"):
+        result = subprocess.run(command, capture_output=True, text=True, cwd=cwd or ROOT, timeout=timeout)
+    return result
+
+
+# How many lines of a flat list a stage prints before pointing at its report file.
+SHOWN = 15
+
+
+def shorten(report: str, where: Path | str, limit: int = SHOWN) -> str:
+    """A report for the terminal: a flat run of more than `limit` list lines keeps the first `limit` and says how many
+    more are in the file. The file keeps every line, and nothing is cut without saying so."""
+    out: list[str] = []
+    run: list[str] = []
+
+    def flush() -> None:
+        if len(run) > limit:
+            indent = run[0][: len(run[0]) - len(run[0].lstrip())]
+            out.extend(run[:limit])
+            out.append(f"{indent}- … and {len(run) - limit} more in {where}")
+        else:
+            out.extend(run)
+        run.clear()
+
+    for line in report.splitlines():
+        is_item = line.lstrip().startswith("- ")
+        same_list = run and len(line) - len(line.lstrip()) == len(run[0]) - len(run[0].lstrip())
+        if is_item and (not run or same_list):
+            run.append(line)
+            continue
+        flush()
+        if is_item:
+            run.append(line)
+        else:
+            out.append(line)
+    flush()
+    return "\n".join(out)
+
+
+def staging_build(sha: str) -> tuple[str, str]:
+    """(state, url) of the staging server's build of a commit: `success`, `failure`, `pending`, or `not reported`."""
+    result = gh("api", f"repos/owid/etl/commits/{sha}/status?per_page=100")
+    if result.returncode:
+        return f"unknown (`gh api` failed: {result.stderr.strip()[:120]})", ""
+    for status in json.loads(result.stdout or "{}").get("statuses", []):
+        if status.get("context") == STAGING_BUILD:
+            return status.get("state", "unknown"), status.get("target_url") or ""
+    return "not reported", ""

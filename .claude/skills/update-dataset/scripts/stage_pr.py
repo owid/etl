@@ -19,11 +19,15 @@ remote ref itself (`git ls-remote`) must equal HEAD; `origin/<branch>` doesn't m
 
 `commit` checks the current branch against the run's before committing (the checkout is shared with the IDE, and a
 branch switch there moves the shell too), stages only the given paths, commits, pushes, and confirms the remote moved.
+It also says how the staging server's build of the previous push went, so a failed build is seen at the next commit
+and not at step 7: a failed build means the server doesn't hold the branch's data. The build of `open`'s own push
+fails when the chain has a snapshot, since its new `.dvc` has no data until step 3.
 
 `body` writes `workbench/<short_name>/pr_body.md` from the workbench: the tracking-issue line, the link to the changes
-after the initial update, the structure line, new indicators, the harmonization audit, sanity-check findings,
-carried-over notes, and downstream consumers, each only when there is something to say. Claude writes the summary at
-the top and edits the rest; `--apply` sets the PR description from the file (attribution line first, per CLAUDE.md).
+after the initial update, the structure line, new indicators, the harmonization audit's new findings (with a count of
+the ones carried over), sanity-check findings, downstream consumers, and the checklist items closed in part, each only
+when there is something to say. Claude writes the summary at the top and edits the rest; `--apply` sets the PR
+description from the file (attribution line first, per CLAUDE.md).
 
 Left to judgment: every word of the summary, which per-step sections the diff needs, and the open items.
 """
@@ -37,10 +41,11 @@ import subprocess
 import sys
 
 import dag_checks
+import progress
 import yaml
 from pipeline_overview import sibling_imports
 from rapidfuzz import fuzz
-from run_state import ROOT, need, read_run, update_run, workbench
+from run_state import ROOT, gh, need, read_run, staging_build, update_run, workbench
 
 BRANCH_LIMIT = 28
 ATTRIBUTION = "> _Written by Claude <model> — @<handle> at the wheel._"
@@ -54,6 +59,9 @@ def main(argv: list[str]) -> int:
     parser.add_argument("-m", "--message", help="commit: the commit message")
     parser.add_argument("--apply", action="store_true")
     parser.add_argument("--base", default="master", help="open, on an adopted branch: the PR's base (default master)")
+    parser.add_argument(
+        "--trailer", action="append", default=[], help="open: a line to end its commits' messages with (repeatable)"
+    )
     # Intermixed, so `-m <message>` can come before the paths on every supported Python (3.11 included).
     args = parser.parse_intermixed_args(argv)
     run = read_run(args.short_name)
@@ -94,10 +102,7 @@ def dataset_names(run: dict) -> list[str]:
 def open_pr_of(branch: str) -> dict | None:
     """The branch's open PR (`etl pr --worktree` opens one with the branch), or None. Stops when `gh` fails, before
     anything is committed."""
-    result = subprocess.run(
-        ["gh", "pr", "list", "--head", branch, "--state", "open", "--json", "number,baseRefName"],
-        capture_output=True, text=True, cwd=ROOT,
-    )  # fmt: skip
+    result = gh("pr", "list", "--head", branch, "--state", "open", "--json", "number,baseRefName")
     if result.returncode:
         sys.exit(f"gh pr list failed: {result.stderr.strip()[:300]}")
     found = json.loads(result.stdout or "[]")
@@ -155,25 +160,29 @@ def open_pr(run: dict, args) -> int:
     for line in dag_checks.unrelated_dag_changes(git("diff", "-U0", "--", "dag/"), keep)[:5]:
         print(f"  warning: a DAG line that isn't this dataset's is in the commit: {line[:120]}")
     git("add", "--", *paths)
-    git("commit", "-m", f"📊🤖 Update {namespace}/{', '.join(names)} to {new}", "--", *paths)
-    git("commit", "--allow-empty", "-m", "Finish init")
+    trailers = [arg for line in args.trailer for arg in ("--trailer", line)]
+    git("commit", "-m", f"📊🤖 Update {namespace}/{', '.join(names)} to {new}", *trailers, "--", *paths)
+    git("commit", "--allow-empty", "-m", "Finish init", *trailers)
     init_sha = git("rev-parse", "HEAD")
     if not push(branch, set_upstream=True):
         return 1
     if adopt and not existing:
-        create = ["gh", "pr", "create", "--draft", "--base", args.base, "--head", branch, "--title", f"📊🤖 {title}"]
-        result = subprocess.run([*create, "--body", "", "--assignee", "@me"], capture_output=True, text=True, cwd=ROOT)
+        create = ["pr", "create", "--draft", "--base", args.base, "--head", branch, "--title", f"📊🤖 {title}"]
+        result = gh(*create, "--body", "", "--assignee", "@me")
         print((result.stdout + result.stderr)[-1000:])
         if result.returncode:
             return 1
-    pr = json.loads(
-        subprocess.run(["gh", "pr", "view", "--json", "number"], capture_output=True, text=True, cwd=ROOT).stdout
-        or "{}"
-    )
+    pr = json.loads(gh("pr", "view", "--json", "number").stdout or "{}")
     # The PR is the whole group's, so every member's later stages need its branch and number.
     for name in names:
         update_run(name, branch=branch, pr=pr.get("number"), init_commit=init_sha)
     print(f"PR #{pr.get('number')} on {branch}; the update's own changes start after {init_sha[:10]}.")
+    print(
+        "Its description is empty: write a one-line summary with `pr body`, then `pr body --apply`, so the PR carries "
+        "the attribution line from the start."
+    )
+    if any(p.endswith(".dvc") for p in paths):
+        print("The staging build of this push will fail: the new `.dvc` files have no data until step 3. Expected.")
     return 0
 
 
@@ -259,10 +268,26 @@ def commit(run: dict, args) -> int:
     leftover = git("status", "--porcelain", "--", *args.paths)
     if leftover:
         print(f"The pre-commit hook left changes unstaged in the committed paths:\n{leftover}\nStage and amend them.")
+    previous = remote_head(branch)
     if not push(branch):
         return 1
     print("Pushed.")
+    if previous:
+        print(build_report(previous, *staging_build(previous), first_push=previous == run.get("init_commit")))
     return 0
+
+
+def build_report(sha: str, state: str, url: str, first_push: bool = False) -> str:
+    """One line on the staging server's build of the push before this one."""
+    line = f"Staging build of the previous push ({sha[:10]}): {state}"
+    if state in ("failure", "error"):
+        if first_push:
+            return f"{line}, as expected: the update's first push has `.dvc` files with no data yet."
+        return (
+            f"{line} ({url}). Read it now: until a build is green, the staging server doesn't hold this branch's data. "
+            "On `Unknown column`, the branch is behind master: merge master and push."
+        )
+    return f"{line}."
 
 
 def body(run: dict, args) -> int:
@@ -281,7 +306,9 @@ def body(run: dict, args) -> int:
         content = path.read_text()
         if "<model>" in content or "<!-- Claude writes" in content:
             sys.exit(f"{path} still has placeholders (attribution, summary): fill them in first.")
-        subprocess.run(["gh", "pr", "edit", str(pr), "--body-file", str(path)], check=True, cwd=ROOT)
+        result = gh("pr", "edit", str(pr), "--body-file", str(path))
+        if result.returncode:
+            sys.exit(f"`gh pr edit {pr}` failed: {result.stderr.strip()[:500]}")
         print(f"Set the description of PR #{pr}.")
     return 0
 
@@ -318,12 +345,17 @@ def body_sections(run: dict, folder) -> list[str]:
     ):
         path = folder / name
         if path.exists() and "\n- " in path.read_text():
-            inner = path.read_text().split("\n", 1)[1].strip()
+            # Without the list of what the old version already had: the verdict line counts those.
+            inner = path.read_text().split("\n", 1)[1].split("\n## Carried over from")[0].strip()
             sections.append(f"<details><summary>{title}</summary>\n\n{inner}\n\n</details>")
     downstream = folder / "downstream.md"
     if downstream.exists() and "\n- " in downstream.read_text():
         sections.append(downstream.read_text().strip())
-    sections.append("## Open items\n\n<!-- What's still open, who owns it, what nobody checked. -->")
+    partial = [f"- `[{key}]` done in part: {left}" for key, left in progress.partials(run["short_name"])]
+    sections.append(
+        "## Open items\n\n<!-- What's still open, who owns it, what nobody checked. -->"
+        + ("\n" + "\n".join(partial) if partial else "")
+    )
     return sections
 
 

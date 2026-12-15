@@ -8,7 +8,9 @@ It resolves a bare short name through the active DAG (never `dag/archive`), sets
 lists the chain's snapshots and the companion datasets that must bump with it (same-version siblings, and garden
 dependencies sharing the old version's date), composes the `etl update` command, starts the workbench and its
 checklist (a workbench with a progress.md is a resumed update and is kept as it is), writes the pipeline overview and
-shows the scheduled-issue workflow and open tracking issues. It writes `run.json`.
+shows the scheduled-issue workflow and open tracking issues. It also saves what the previous update's PR left open,
+deferred or decided to `previous_update.md`, for the 0b brief and the fact-check lanes: a later update otherwise
+reports as new what the last one had settled. It writes `run.json`.
 
 A grouped update (several datasets, as a group workflow's issue names them) keeps one workbench per dataset, so every
 per-dataset stage runs as for one dataset, and links them: each `run.json` lists the `group`, and all carry the same
@@ -32,7 +34,7 @@ import sys
 import progress
 from owid_issues import body_problems, find_workflows, issues_dir
 from pipeline_overview import CHAIN_SCHEMES, SNAPSHOT_SCHEMES, find_upstream_members, step_key
-from run_state import ROOT, RUN, workbench, write_run
+from run_state import ROOT, RUN, gh, workbench, write_run
 
 # A dataset with more direct consumers than this outside its own chain is foundational (income groups, regions,
 # population): plain `--include-usages` would try to bump every consumer, so the command gets `--direct-only`.
@@ -194,6 +196,7 @@ def start_one(p: dict, args, branch: str, command: str, group: list[str] | None,
     )
     print(f"Branch: {run['branch']}")
     print(f"Workbench: {folder} (run.json, progress.md, {overview.name})")
+    print(save_previous_update(overview.read_text(), folder))
     print(f"Snapshots: {', '.join(p['snapshots']) or 'none in the chain'}")
     if p["companions"]:
         print("Companions on the old version's date (check whether they bump together):")
@@ -203,6 +206,51 @@ def start_one(p: dict, args, branch: str, command: str, group: list[str] | None,
     print(f"etl update command (the bump stage runs it): {run['etl_update_command']}")
     print_schedule(namespace, short_name, group or [short_name])
     print_tracking_issues(short_name)
+
+
+# The overview's line on the commit that created the garden step: a squash-merge's subject ends with its PR number.
+CREATED_BY = re.compile(r"^- Garden step created \([^)]*\): .*\(#(\d+)\)\s*$", re.M)
+# Headings of a PR body that hold what the next update needs.
+CARRIED_HEADINGS = re.compile(
+    r"summary|not covered|open|remind|follow[- ]?up|next update|to ?do|known|decision|caveat|downstream|pending|deferred",
+    re.I,
+)
+PREVIOUS = "previous_update.md"
+
+
+def save_previous_update(overview: str, folder) -> str:
+    """Write what the previous update's PR left for this one to `previous_update.md`, and say so in a line."""
+    m = CREATED_BY.search(overview)
+    if not m:
+        return "Previous update: no PR number on the commit that created the garden step; find its PR by hand."
+    number = m.group(1)
+    result = gh("pr", "view", number, "-R", "owid/etl", "--json", "title,url,body")
+    if result.returncode:
+        return f"Previous update: couldn't read PR #{number} ({result.stderr.strip()[:160]}); read it by hand."
+    pr = json.loads(result.stdout)
+    (folder / PREVIOUS).write_text(
+        f"# The previous update: PR #{number}, {pr['title']}\n\n{pr['url']}\n\n"
+        "What it left open, deferred or decided. Check each item against this update, and pass this file to the "
+        "fact check (`prepare.py --known`), so what was known isn't reported as new.\n\n"
+        + carried_sections(pr.get("body") or "")
+        + "\n"
+    )
+    return f"Previous update: PR #{number} ({PREVIOUS}): its open items, reminders and decisions go in the 0b brief."
+
+
+def carried_sections(body: str) -> str:
+    """The sections of a PR body whose heading says they hold open items, reminders or decisions; the whole body when
+    no heading does."""
+    sections, current = [], []
+    for line in body.replace("\r\n", "\n").splitlines():
+        if re.match(r"#{1,6}\s|<details>", line) and current:
+            sections.append(current)
+            current = []
+        current.append(line)
+    sections = [s for s in [*sections, current] if s]
+    # The heading's words, without the tags of a `<details><summary>` line.
+    kept = [s for s in sections if CARRIED_HEADINGS.search(re.sub(r"<[^>]+>", " ", s[0]))]
+    return "\n".join("\n".join(s).rstrip() + "\n" for s in (kept or sections)).strip() or "(The PR has no description.)"
 
 
 def saved_run(folder) -> dict | None:
@@ -323,10 +371,9 @@ def print_schedule(namespace: str, short_name: str, names: list[str] | None = No
 
 
 def print_tracking_issues(short_name: str) -> None:
-    result = subprocess.run(
-        ["gh", "issue", "list", "-R", "owid/owid-issues", "--state", "open", "--search", f'"{short_name}" in:title,body',
-         "--json", "number,title,url", "--limit", "5"],
-        capture_output=True, text=True,
+    result = gh(
+        "issue", "list", "-R", "owid/owid-issues", "--state", "open", "--search", f'"{short_name}" in:title,body',
+        "--json", "number,title,url", "--limit", "5",
     )  # fmt: skip
     if result.returncode != 0:
         print(f"\nTracking issue: `gh issue list` failed ({result.stderr.strip()[:200]}); look it up by hand.")

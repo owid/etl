@@ -53,7 +53,7 @@ Each rulebook carries its own sync date, so check [STYLE_GUIDE.md](STYLE_GUIDE.m
 Read the `> Last synced from Notion: YYYY-MM-DD` line in the header of [STYLE_GUIDE.md](STYLE_GUIDE.md).
 
 - If the date is **less than two weeks** before today, no fetch is needed: move on to `HARMONIZED_FAUST.md` below.
-- If the line is missing or the date is **two weeks old or more**, refresh the snapshot, trying in order:
+- If the line is missing or the date is **two weeks old or more**, refresh the snapshot, trying in order (but when this skill runs as a step of another workflow, such as a dataset update or a PR review, don't start the refresh there: say how old the copy is, audit with it, and list the refresh as an open item, since it is its own PR):
 
 1. **Notion MCP.** Load the Notion tools with `ToolSearch` (query `+notion fetch`) and fetch the [Notion page](https://app.notion.com/p/owid/Writing-and-style-guide-d51a3739ff8542ca90297fa8de40437c). Use the result only if it looks complete: all sections present (Branding, Capitalization, Grammar and syntax, Short citations for charts, Writing in GDoc, Descriptions, Dates, Punctuation, Spelling) with the ❌/✅ examples intact. Note: authorizing the connector **mid-session doesn't help** — MCP tool lists are fixed at session start (subagents inherit the same registry, and resuming the session doesn't refresh it either), so a newly authorized connector is only reachable from a brand-new session.
 2. **Manual export.** If the Notion MCP is unavailable or unauthenticated, or the fetched content is incomplete or mangled, ask the user to download a markdown export of the page (open the Notion link → `•••` menu → **Export** → format **Markdown & CSV**) and provide the file path.
@@ -155,21 +155,29 @@ for table_name in ds.table_names:
             rows.append(entry)
 
 # Step 4: whitespace artifacts in the rendered strings
-# A source description and a markdown description_key are multi-paragraph by design, so newlines don't count as
-# artifacts there.
-multi_paragraph = lambda k: k.endswith('.description') or k.startswith('description_key')
-# In a description_key, a paragraph holding a single line break is two paragraphs rendered as one. It comes from a
-# conditional closed with <%- endif %> before a paragraph, or from a line break written in the text. Parsing the
+# A source description, a markdown description_key and a description_processing are multi-paragraph by design, so
+# newlines don't count as artifacts there.
+markdown_field = lambda k: k.startswith('description_key') or k == 'description_processing'
+multi_paragraph = lambda k: k.endswith('.description') or markdown_field(k)
+# In those markdown fields, a paragraph holding a single line break is two paragraphs rendered as one. It comes from
+# a conditional closed with <%- endif %> before a paragraph, or from a line break written in the text. Parsing the
 # markdown leaves alone the line breaks that start a list item, table row, heading, quote or code block.
 md = MarkdownIt('commonmark').enable('table')
 merged_paragraphs = lambda v: any(t.type == 'inline' and any(c.type == 'softbreak' for c in t.children or [])
                                   for t in md.parse(v))
-ws = [(r['table'], r['variable'], k, v) for r in rows for k, v in r['fields'].items()
-      if isinstance(v, str) and ('  ' in v or v != v.strip() or ('\n' in v and not multi_paragraph(k))
-                                 or (k.startswith('description_key') and merged_paragraphs(v)))]
-print(f'WHITESPACE ISSUES: {len(ws)}')
-for t, var, k, v in ws:
-    print(f'  {t}.{var}.{k}: {v[:150]!r}')
+# Each distinct text once, with the indicators that carry it: a shared definition repeats on every indicator.
+field_of = lambda k: re.sub(r'\[\d+\]', '[]', k)
+texts = {}
+for r in rows:
+    for k, v in r['fields'].items():
+        if isinstance(v, str):
+            texts.setdefault((field_of(k), v), []).append(f\"{r['table']}.{r['variable']}\")
+ws = [(k, v, where) for (k, v), where in texts.items()
+      if '  ' in v or v != v.strip() or ('\n' in v and not multi_paragraph(k))
+      or (markdown_field(k) and merged_paragraphs(v))]
+print(f'WHITESPACE ISSUES: {len(ws)} distinct texts')
+for k, v, where in ws:
+    print(f'  {k} ({len(where)} indicator(s), e.g. {where[0]}): {v!r}')
 print('---')
 
 # Step 5b: indicators measured in money, for the currency rules of HARMONIZED_FAUST.md.
@@ -198,10 +206,14 @@ for r in money_rows:
     print(f\"  {r['table']}.{r['variable']}: unit={u!r} short_unit={s!r}{note}\")
 print('---')
 
-# Step 5: strings for the style audit
-print(json.dumps(rows, indent=2, ensure_ascii=False))
+# Step 5: strings for the style audit, each distinct text once
+strings = [{'field': k, 'text': v, 'indicators': len(where), 'e.g.': where[:3]} for (k, v), where in texts.items()]
+print(f'STRINGS: {len(strings)} distinct texts in {len(rows)} indicators')
+print(json.dumps(strings, indent=1, ensure_ascii=False))
 "
 ```
+
+The script prints each distinct text once, with the number of indicators that carry it and up to three of them: a definition shared across a dataset would otherwise repeat on every indicator. Judge and report a text once, with that count.
 
 **Fields checked:**
 
@@ -211,7 +223,7 @@ print(json.dumps(rows, indent=2, ensure_ascii=False))
 | `unit`, `short_unit` | Axis and tooltip units; checked only in the harmonized-FAUST pass (e.g. `current US$`, `% of GDP`) |
 | `display.unit`, `display.shortUnit` | Override `unit` and `short_unit` in Grapher when set, so the harmonized-FAUST pass checks these instead |
 | `description_short` | One-liner rendered under chart titles |
-| `description_processing` | Processing note on data pages; collected for the whitespace pass only, the style rules skip it |
+| `description_processing` | Processing note on data pages; collected for the whitespace pass only (paragraph breaks are fine there, as in `description_key`), the style rules skip it |
 | `description_key[i]` | Key information on chart data pages (markdown string, or legacy bullet list) |
 | `display.name` | Series label in chart legends |
 | `presentation.title_public` | Public-facing chart title |
@@ -258,7 +270,7 @@ Read the `WHITESPACE ISSUES` block the step-3 script printed. Every hit is a def
 | Leading whitespace | ` Share of children` | Template newline rendered as leading space |
 | Trailing whitespace | `Share of children ` | Template block left trailing space |
 | Embedded newline | `Share of\nchildren` | Multi-line Jinja block not properly trimmed |
-| Merged paragraphs | `…the average wage.\nThe OECD…` in a `description_key` | Markdown renders paragraphs separated by one line break as one. After a conditional, close it with `<%- endif +%>`; in text written across lines (a multi-line `\|-` definition), put a blank line between the paragraphs |
+| Merged paragraphs | `…the average wage.\nThe OECD…` in a `description_key` or `description_processing` | Markdown renders paragraphs separated by one line break as one. After a conditional, close it with `<%- endif +%>`; in text written across lines (a multi-line `\|-` definition), put a blank line between the paragraphs |
 
 Report them grouped by table and field, showing the rendered value with `repr()` so the whitespace is visible. The fix is in the YAML source, not in the rendered string:
 
@@ -277,7 +289,7 @@ Focus on rules the guide actually states (e.g. sentence case vs. title case, acr
 Report format, one block per violation:
 
 ```
-[<table>.<variable>.<field>] "<offending text>"
+[<table>.<variable>.<field>] (and N more indicators) "<offending text>"
   Rule: <section name / short rule>
   Why:  <one line rationale>
   Fix:  "<suggested rewrite>"

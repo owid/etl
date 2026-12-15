@@ -15,11 +15,10 @@ from __future__ import annotations
 
 import argparse
 import json
-import subprocess
 import sys
 
 from pipeline_overview import step_key
-from run_state import ROOT, need, read_run, workbench
+from run_state import gh, need, read_run, workbench
 
 
 def main(argv: list[str]) -> int:
@@ -75,9 +74,7 @@ def old_version_consumers(dag: dict[str, set[str]], namespace: str, old: str, sh
 
 
 def build_check(pr: int) -> str:
-    result = subprocess.run(
-        ["gh", "pr", "checks", str(pr), "--json", "name,state"], capture_output=True, text=True, cwd=ROOT
-    )
+    result = gh("pr", "checks", str(pr), "--json", "name,state")
     if result.returncode and not result.stdout:
         return f"`gh pr checks` failed ({result.stderr.strip()[:200]})"
     for check in json.loads(result.stdout or "[]"):

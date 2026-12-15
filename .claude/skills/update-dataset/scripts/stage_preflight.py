@@ -5,8 +5,9 @@
 It checks the run's own files (a version folder can hold other datasets updated the same day), and writes to
 `workbench/<short_name>/preflight.md`:
 - the new `.dvc` files against their old twins, since `etl update` copies them verbatim but for `date_accessed`:
-  `date_published` unchanged, the year in `citation_full` / `attribution` different from `date_published`'s, and the
-  license (still to confirm against the producer's terms page);
+  `date_published` unchanged (expected when the file is byte-identical to the old one), the year in `citation_full` /
+  `attribution` different from `date_published`'s, and the license (still to confirm against the producer's terms
+  page);
 - the mandatory fields of every indicator in the built grapher dataset (6c's table), `description_processing` on
   every `major` indicator, and `update_period_days` in the garden `.meta.yml`;
 - every URL in the new `.dvc` and `.meta.yml` files: its HTTP status, and for a URL with a fragment whether the page
@@ -16,9 +17,11 @@ It checks the run's own files (a version folder can hold other datasets updated 
 - prose numbers carried over: sentences of the prose fields (descriptions, notes, subtitles, `description_key`) with
   a number that read exactly as in the old version (counts, ranges, sample sizes, years), next to the new data's
   actual entity count and year range;
-- the published charts on the old version's indicators, with the text and time bounds of their own config (title,
-  subtitle, note, `minTime`/`maxTime`), for the contrast with the producer's documentation (6b-docs) and as an early
-  look at pins that would hide the new data (step 7's hardcoded-years audit grades them).
+- the published charts on the old version's indicators, with the whole text and the time bounds of their own config
+  (title, subtitle, note, `minTime`/`maxTime`), for the contrast with the producer's documentation (6b-docs) and as an
+  early look at pins that would hide the new data (step 7's hardcoded-years audit grades them); a price base year in
+  that text ("constant 2023 US$") that the new version of the chart's indicators doesn't have; and how many draft
+  charts it left out.
 
 Left to judgment: the producer's real release date and terms, typos and style (`/check-metadata-typos`,
 `/check-metadata-style`), clarity, the contrast with the producer's documentation (6b-docs), the changelog, links in
@@ -39,8 +42,16 @@ from run_state import ROOT, need, read_run, workbench
 from stage_compare import time_range
 
 URL = re.compile(r"https?://[^\s\"'<>`]+")
-# Characters a URL picks up from the text around it: closing parens of markdown links, sentence punctuation.
+# Characters a URL picks up from the text around it: closing parens of markdown links, sentence punctuation, and
+# the markers of emphasis around a link (`_[text](url)_`, `**[text](url)**`).
 TRAILING = ".,;:)>]}*"
+EMPHASIS = "_*"
+# A price base year in reader-facing text: "constant 2023 US$", "in 2021 international-$", "2017 prices".
+PRICE_BASE = re.compile(
+    r"\b(?:constant|in|at)\s+((?:19|20)\d\d)\s+(?:US\$|US dollars|international[- ]\$|int\.?-?\$|dollars|euros|prices|PPPs?)"
+    r"|\b((?:19|20)\d\d)\s+(?:prices|PPPs?|US\$|international[- ]\$)",
+    re.I,
+)
 # Fragments that name no element id: scroll-to-text, query-like (#gid=, #page=), hash routes, hashbangs.
 NON_DOM = re.compile(r"[=/]|^!")
 HEADERS = {"User-Agent": "Mozilla/5.0"}
@@ -125,8 +136,9 @@ def dvc_freshness(namespace: str, old: str, new: str, names: set[str] | None = N
         if names is not None and path.name.split(".")[0] not in names:
             continue
         twin = ROOT / f"snapshots/{namespace}/{old}/{path.name}"
+        same_file = twin.exists() and load_md5(path) is not None and load_md5(path) == load_md5(twin)
         lines += [f"- `{path.name}`"] + [
-            f"  - {f}" for f in dvc_findings(load_origin(path), load_origin(twin) if twin.exists() else None)
+            f"  - {f}" for f in dvc_findings(load_origin(path), load_origin(twin) if twin.exists() else None, same_file)
         ]
     return "\n".join(lines) if len(lines) > 1 else ""
 
@@ -136,11 +148,22 @@ def load_origin(path: Path) -> dict:
     return meta.get("origin") or {}
 
 
-def dvc_findings(new: dict, old: dict | None) -> list[str]:
+def load_md5(path: Path) -> str | None:
+    outs = (yaml.safe_load(path.read_text()) or {}).get("outs") or []
+    return outs[0].get("md5") if outs else None
+
+
+def dvc_findings(new: dict, old: dict | None, same_file: bool = False) -> list[str]:
+    """`same_file`: the new file is byte-identical to the old version's, so its release date is the old one."""
     found = []
     published, accessed = str(new.get("date_published") or ""), str(new.get("date_accessed") or "")
     if old is not None and published and published == str(old.get("date_published") or ""):
-        found.append(f"`date_published` is unchanged ({published}): set the producer's release date for this version")
+        found.append(
+            f"`date_published` is unchanged ({published}), as it should be: the file is byte-identical to the old "
+            "version's. Check the producer hasn't released on another channel (reference/snapshot.md)"
+            if same_file
+            else f"`date_published` is unchanged ({published}): set the producer's release date for this version"
+        )
     if published and published == accessed:
         found.append("`date_published` equals `date_accessed`: fine only when no release date can be found")
     year = published[:4]
@@ -222,7 +245,7 @@ def carried_numbers(namespace: str, old: str, new: str, short_name: str, names: 
         by_sentence.setdefault(sentence, []).append(name)
     for sentence, names in by_sentence.items():
         where = f"`{names[0]}`" + (f" and {len(names) - 1} more" if len(names) > 1 else "")
-        lines.append(f"- {where}: {sentence[:300]}")
+        lines.append(f"- {where}: {sentence}")
     lines.append(data_extent(namespace, new, short_name))
     return "\n".join(lines)
 
@@ -280,25 +303,40 @@ def chart_texts(run: dict) -> str:
     from run_state import staging_env
 
     query = (
-        "SELECT DISTINCT c.id, cc.slug, JSON_UNQUOTE(JSON_EXTRACT(cc.config, '$.title')) title, "
+        "SELECT DISTINCT c.id, cc.slug, c.published, JSON_UNQUOTE(JSON_EXTRACT(cc.config, '$.title')) title, "
         "JSON_UNQUOTE(JSON_EXTRACT(cc.config, '$.subtitle')) subtitle, JSON_UNQUOTE(JSON_EXTRACT(cc.config, '$.note')) note, "
         "JSON_EXTRACT(cc.config, '$.minTime') min_time, JSON_EXTRACT(cc.config, '$.maxTime') max_time "
         "FROM charts c JOIN chart_configs cc ON cc.id = c.configId JOIN chart_dimensions cd ON cd.chartId = c.id "
         "JOIN variables v ON v.id = cd.variableId "
-        "WHERE v.catalogPath LIKE %(p)s AND c.published = 1 ORDER BY c.id"
+        "WHERE v.catalogPath LIKE %(p)s ORDER BY c.id"
+    )
+    uses = (
+        "SELECT DISTINCT cd.chartId chart_id, v.catalogPath path FROM chart_dimensions cd "
+        "JOIN variables v ON v.id = cd.variableId WHERE v.catalogPath LIKE %(p)s"
     )
     escape = lambda s: s.replace("_", "\\_")  # noqa: E731
     path = f"grapher/{escape(run['namespace'])}/{escape(run['old_version'])}/{escape(run['short_name'])}/%"
     try:
-        charts = staging_env(run.get("branch") or "").read_sql(query, params={"p": path})
+        env = staging_env(run.get("branch") or "")
+        charts = env.read_sql(query, params={"p": path})
+        used = env.read_sql(uses, params={"p": path})
     except Exception as e:  # no staging server yet, or no access: 6b-docs reads production's configs by hand
         return (
             f"## Chart texts\n- Couldn't read the staging server's chart configs ({type(e).__name__}): read the same "
             "charts' production configs by hand (reference/metadata.md, links in chart configs)."
         )
     lines = ["## Chart texts and time bounds (published charts on the old version, from staging)"]
+    # The indicators each chart reads, as `<table>#<column>`, and what the new version says of each.
+    new_texts = indicator_texts(run["namespace"], run["new_version"], run["short_name"])
+    reads: dict[int, list[str]] = {}
+    for row in used.itertuples():
+        reads.setdefault(int(row.chart_id), []).append(str(row.path).rsplit("/", 1)[-1])
     # A NULL reads back as NaN, which is truthy: make it None.
-    for row in charts.astype(object).where(charts.notna(), None).itertuples():
+    charts = charts.astype(object).where(charts.notna(), None)
+    drafts = [str(row.id) for row in charts.itertuples() if not row.published]
+    for row in charts.itertuples():
+        if not row.published:
+            continue
         bounds = ", ".join(
             f"{k} {v}" for k, v in (("minTime", row.min_time), ("maxTime", row.max_time)) if v is not None
         )
@@ -307,12 +345,57 @@ def chart_texts(run: dict) -> str:
         )
         for label, text in (("subtitle", row.subtitle), ("note", row.note)):
             if text:
-                lines.append(f"  - {label}: {' '.join(str(text).split())[:300]}")
+                lines.append(f"  - {label}: {' '.join(str(text).split())}")
+        text = " ".join(str(t) for t in (row.title, row.subtitle, row.note) if t)
+        indicators = {key: new_texts[key] for key in reads.get(int(row.id), []) if key in new_texts}
+        lines += [f"  - PRICE BASE: {finding}" for finding in price_base_findings(text, indicators)]
     if len(lines) == 1:
         lines.append("- No published chart on the old version's indicators.")
     else:
         lines.append("- On a day axis, minTime/maxTime count days from 2020-01-21.")
+    if drafts:
+        lines.append(f"- Not listed: {len(drafts)} draft chart(s) on the old version (ids {', '.join(drafts)}).")
+    if not new_texts:
+        lines.append("- Price base years weren't compared: the new grapher dataset isn't built.")
     return "\n".join(lines)
+
+
+def indicator_texts(namespace: str, version: str, short_name: str) -> dict[str, str]:
+    """{`<table>#<column>`: unit, short unit, title and description_short} of a built grapher dataset's indicators."""
+    from owid.catalog import Dataset
+
+    path = ROOT / f"data/grapher/{namespace}/{version}/{short_name}"
+    if not (path / "index.json").exists():
+        return {}
+    ds = Dataset(path)
+    texts = {}
+    for table in ds.table_names:
+        tb = ds.read(table, reset_index=False, load_data=False)
+        for column in tb.columns:
+            meta = tb[column].metadata
+            fields = (meta.unit, meta.short_unit, meta.title, meta.description_short)
+            texts[f"{table}#{column}"] = " | ".join(str(f) for f in fields if f)
+    return texts
+
+
+def price_base_years(text: str) -> set[str]:
+    return {a or b for a, b in PRICE_BASE.findall(text or "")}
+
+
+def price_base_findings(chart_text: str, indicators: dict[str, str]) -> list[str]:
+    """A price base year the chart's own text names that one of its indicators doesn't have in the new version: the
+    text was written for another base year (a chart's pinned text doesn't follow the indicator's metadata)."""
+    said = price_base_years(chart_text)
+    found = []
+    for key, text in sorted(indicators.items()):
+        base = price_base_years(text)
+        stale = sorted(said - base)
+        # A text that names the indicator's base year too is fine: the other year belongs to another indicator.
+        if base and said and not said & base:
+            found.append(
+                f"the chart's text says {', '.join(stale)}; `{key}` is in {', '.join(sorted(base))} in the new version"
+            )
+    return found
 
 
 # Links
@@ -331,8 +414,11 @@ def urls_in(files: list[Path]) -> list[str]:
 def clean_url(url: str) -> str:
     """Drop what the text around a URL glued to it: sentence punctuation, and a closing paren that has no opening
     one in the URL (a markdown link), while keeping balanced ones (`.../a_(b)`)."""
-    while url and url[-1] in TRAILING:
+    while url and url[-1] in TRAILING + EMPHASIS:
         if url[-1] == ")" and url.count("(") >= url.count(")"):
+            break
+        # An underscore or asterisk can end a real URL: it is markup only when a markdown link closes before it.
+        if url[-1] in EMPHASIS and not (url.rstrip(EMPHASIS).endswith(")") and url.count("(") < url.count(")")):
             break
         url = url[:-1]
     return url

@@ -30,7 +30,7 @@ Any rewrites you propose use American spelling.
 ## Inputs
 
 - A step path `garden/<namespace>/<version>/<short_name>` (the `data://` URI form also works), or a bare `<short_name>`: `prepare.py` resolves it to the latest active version and stops when it is ambiguous — ask the user then.
-- Optional: `--top N` (deep-review cap, default 10), `--full` (deep-review every indicator regardless of chart usage), `--indicators a,b` (name the ones to deep-review).
+- Optional: `--top N` (deep-review cap, default 10), `--full` (deep-review every indicator regardless of chart usage), `--indicators a,b` (name the ones to deep-review), `--known <file>` (what an earlier review or update already settled about the dataset: both lanes read it first, and don't report it as new).
 - A **single chart** (slug, link or id) or a **static chart's brief** (`check_facts.md` from `/owid-staff:create-figma-chart`): the review is scoped to that chart's indicators, its displayed values and its strings. Drafts count (`--staging <branch>`; they have no production row).
 - Precondition for a dataset: the garden dataset is built locally (`.venv/bin/etlr data://garden/<ns>/<version>/<short_name>`; `PREFER_DOWNLOAD=1` is fine for already-published upstream deps). Without it the anomaly scan does not run, and the dossier says so. **Exceptions:** the `snapshot` context needs only the `.dvc`, and a chart needs no local build.
 

@@ -1,13 +1,16 @@
 """Stage `staging` (step 7, items [7] and the sweep the [7-*] audits share): the indicator upgrade on the branch's
 staging server.
 
-    update_step.py staging <short_name> upsert            # did the new variables land? dataset ids old and new
+    update_step.py staging <short_name> upsert [--apply]  # did the new variables land? dataset ids old and new
     update_step.py staging <short_name> map [--apply]     # shortName mapping from every older version
     update_step.py staging <short_name> upgrade --apply   # remap the charts with the stored mapping
     update_step.py staging <short_name> verify            # what still points at old versions, and the shared sweep
+    update_step.py staging <short_name> detectors [--apply]   # Anomalist's old-vs-new detectors, on the full mapping
 
 `upsert` counts the new variables in the staging DB and checks that their metadata is served (a local upsert can
-fail on R2 after the rows are written), and records both dataset ids in `run.json`.
+fail on R2 after the rows are written), records both dataset ids in `run.json`, and says how the staging server's
+build of the current commit went. When no variable is there, `--apply` runs the upsert (`etlr grapher://… --grapher`
+with `STAGING`), and reads a failure: an "Unknown column" means the branch is behind master.
 
 `map` pairs variables by table and `shortName` from every older version of the dataset (namespace-scoped, with `_` escaped in
 every `LIKE`, since short names recur across namespaces and `_` is a wildcard) to the new one. It reports the pairs
@@ -24,9 +27,15 @@ variable in their own config (the upgrader can't reach those), narrative charts 
 stale copy of the parent's, and charts whose own config pins FAUST over the indicator metadata. It then runs the
 `find-chart-references` sweep once (`references.json`, `reference_gaps.json`) for the step-7 audits to share.
 
-Everything is written to `workbench/<short_name>/staging_<subcommand>.md`. Left to judgment: hand pairings of
-renames, retired indicators, the remap of stale narrative pins (map to the parent's current indicator), and every
-FAUST change, which needs the user's agreement (reference/indicator-upgrade.md).
+`detectors` runs Anomalist's `upgrade_missing` and `upgrade_change` on every indicator: it first fetches the published
+old grapher dataset (they compare against the copy on disk, and a local build from an earlier catalog makes them
+store changes that don't exist), builds the full mapping (`load_variable_mapping`) and runs `etl anomalist` with it.
+
+Everything is written to `workbench/<short_name>/staging_<subcommand>.md`, whole; the terminal shows the first lines of
+a long list and says how many more are in the file. The upgrader's own log goes to `staging_<subcommand>.log`, and its
+warnings into the report. Left to judgment: hand pairings of renames, retired indicators, the remap of stale narrative
+pins (map to the parent's current indicator), and every FAUST change, which needs the user's agreement
+(reference/indicator-upgrade.md).
 """
 
 from __future__ import annotations
@@ -34,13 +43,14 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 from collections import Counter
 from pathlib import Path
 
 import pandas as pd
-from run_state import ROOT, need, read_run, staging_env, update_run, workbench
+from run_state import ROOT, need, read_run, shorten, staging_build, staging_env, step_uri, update_run, workbench
 from stage_compare import changed_columns
 
 FAUST_FIELDS = ("title", "subtitle", "note", "sourceDesc")
@@ -49,20 +59,35 @@ FAUST_FIELDS = ("title", "subtitle", "note", "sourceDesc")
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(prog="update_step.py staging", description=__doc__)
     parser.add_argument("short_name")
-    parser.add_argument("action", choices=["upsert", "map", "upgrade", "verify"])
-    parser.add_argument("--apply", action="store_true", help="map: store the mapping; upgrade: remap the charts")
+    parser.add_argument("action", choices=list(ACTIONS))
+    parser.add_argument(
+        "--apply",
+        action="store_true",
+        help="upsert: run it when nothing landed; map: store the mapping; upgrade: remap the charts; detectors: run them",
+    )
+    parser.add_argument(
+        "--old-on-disk", action="store_true", help="detectors: the old grapher dataset on disk is the published one"
+    )
     args = parser.parse_args(argv)
 
     run = read_run(args.short_name)
     OWID_ENV = staging_env(need(run, "branch")[0])
-    report = {"upsert": upsert, "map": map_variables, "upgrade": upgrade, "verify": verify}[args.action](
-        OWID_ENV, run, args.apply
-    )
+    run["old_on_disk"] = args.old_on_disk
+    report = globals()[ACTIONS[args.action]](OWID_ENV, run, args.apply)
     path = workbench(args.short_name) / f"staging_{args.action}.md"
     path.write_text(report + "\n")
-    print(report)
+    print(shorten(report, path))
     print(f"\nWritten to {path}.")
     return 0
+
+
+ACTIONS = {
+    "upsert": "upsert",
+    "map": "map_variables",
+    "upgrade": "upgrade",
+    "verify": "verify",
+    "detectors": "detectors",
+}
 
 
 def like(*parts: str) -> str:
@@ -86,13 +111,36 @@ def upsert(env, run: dict, apply: bool) -> str:
         "SELECT COUNT(*) n, MIN(id) first FROM variables WHERE catalogPath LIKE %(p)s",
         params={"p": like("grapher", namespace, new, short_name, "%")},
     ).iloc[0]
-    lines = ["## Staging upsert", ""]
+    lines = ["## Staging upsert", "", build_line()]
     if not count.n:
-        lines += [
-            f"No variable of {namespace}/{new}/{short_name} is in the staging DB. Run the upsert, then this again:",
-            f"`STAGING={run['branch']} .venv/bin/etlr grapher://grapher/{namespace}/{new}/{short_name} --grapher`",
-        ]
-        return "\n".join(lines)
+        command = [str(ROOT / ".venv/bin/etlr"), f"grapher://grapher/{namespace}/{new}/{short_name}", "--grapher"]
+        if not apply:
+            lines += [
+                f"No variable of {namespace}/{new}/{short_name} is in the staging DB. Run this again with --apply to "
+                f"upsert it (`STAGING={run['branch']} .venv/bin/etlr {command[1]} --grapher`)."
+            ]
+            return "\n".join(lines)
+        result = subprocess.run(
+            command, capture_output=True, text=True, cwd=ROOT, env=os.environ | {"STAGING": run["branch"]}
+        )
+        log = workbench(short_name) / "staging_upsert.log"
+        log.write_text(result.stdout + result.stderr)
+        if result.returncode:
+            lines += [f"- The upsert failed (exit {result.returncode}); its output is in {log}."]
+            lines += [f"  - {advice}" for advice in upsert_advice(result.stdout + result.stderr)]
+            return "\n".join(lines)
+        lines.append(f"- Ran the upsert ({log.name}).")
+        count = env.read_sql(
+            "SELECT COUNT(*) n, MIN(id) first FROM variables WHERE catalogPath LIKE %(p)s",
+            params={"p": like("grapher", namespace, new, short_name, "%")},
+        ).iloc[0]
+        datasets = env.read_sql(
+            "SELECT id, version, catalogPath FROM datasets WHERE catalogPath LIKE %(p)s",
+            params={"p": like(namespace, "%", short_name)},
+        )
+        ids = {row.version: int(row.id) for row in datasets.itertuples()}
+        if not count.n:
+            return "\n".join(lines + [f"- Still no variable in the staging DB: read {log}."])
     lines.append(f"- {int(count.n)} variables of {namespace}/{new}/{short_name} in the staging DB.")
     lines.append(f"- Dataset ids: old ({old}) {ids.get(old, 'not found')}, new ({new}) {ids.get(new, 'not found')}.")
     other = sorted(v for v in ids if v not in (old, new))
@@ -115,6 +163,35 @@ def upsert(env, run: dict, apply: bool) -> str:
             "wait for a green `etl-build` check on your latest push, and check again before the upgrade."
         )
     return "\n".join(lines)
+
+
+def build_line() -> str:
+    """How the staging server's build of the current commit went: a failed build means the server doesn't hold this
+    branch's data, whatever the DB says."""
+    sha = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True, cwd=ROOT).stdout.strip()
+    state, url = staging_build(sha)
+    line = f"- Staging build of {sha[:10]}: {state}" + (f" ({url})" if url else "") + "."
+    if state in ("failure", "error"):
+        line += " Read its log before going on: the server doesn't have this commit's data."
+    elif state != "success":
+        line += " Until it is green, what the server holds is an earlier commit's."
+    return line
+
+
+def upsert_advice(output: str) -> list[str]:
+    """What a failed upsert's output asks for."""
+    advice = []
+    if "Unknown column" in output:
+        advice.append(
+            "`Unknown column`: the staging database follows master's schema and this branch's code doesn't. Merge "
+            "master into the branch (`git merge origin/master`), push, wait for the staging build, then run this again."
+        )
+    if "AccessDenied" in output:
+        advice.append(
+            "`AccessDenied`: no write access to the staging bucket from here. Push and let the staging build upload it, "
+            "then run this again without --apply."
+        )
+    return advice or ["Read the log: the step itself failed."]
 
 
 # map
@@ -147,27 +224,27 @@ def map_variables(env, run: dict, apply: bool) -> str:
         lines.append(f"- {version} (dataset {dataset_id}) -> {new}: {len(pairs)} variables paired by shortName.")
     if result["name_changed"]:
         lines.append(
-            f"- {len(result['name_changed'])} pairs changed `name` (why `etl indicator-upgrade auto` can match nothing): "
-            + ", ".join(f"`{s}`" for s in result["name_changed"][:10])
+            f"- {len(result['name_changed'])} pairs changed `name` (why `etl indicator-upgrade auto` can match nothing):"
         )
+        lines += [f"  - `{s}`" for s in result["name_changed"]]
     lines.append(
-        f"- New shortNames with no twin in {old} ({len(result['unpaired_new'])}): {short_list(result['unpaired_new'])}"
+        f"- New shortNames with no twin in {old} ({len(result['unpaired_new'])}):"
+        + ("" if result["unpaired_new"] else " none.")
     )
+    lines += [f"  - `{s}`" for s in result["unpaired_new"]]
     if new_indicators is not None:
         unexplained = sorted(k for k in result["unpaired_new"] if k.split("#")[-1] not in new_indicators)
         if unexplained:
-            lines.append(
-                f"  - Not among the garden comparison's new indicators, so check for a missed rename: {short_list(unexplained)}"
-            )
+            lines.append("- Of those, not among the garden comparison's new indicators, so check for a missed rename:")
+            lines += [f"  - `{s}`" for s in unexplained]
     if result["unpaired_charted"]:
         lines.append("- Charted variables with no twin in the new version (renamed or retired; pair renames by hand):")
-        for row in result["unpaired_charted"][:20]:
+        for row in result["unpaired_charted"]:
             lines.append(f"  - {row['version']} `{row['shortName']}` (id {row['id']}, {row['charts']} chart(s))")
     if not apply:
         lines.append("\nRun with --apply to store this mapping in the wizard DB and preview the affected charts.")
         return "\n".join(lines)
 
-    from apps.indicator_upgrade.upgrade import cli_upgrade_indicators
     from apps.wizard.utils.db import WizardDB
 
     # The wizard holds one mapping at a time: a group's datasets are stored together, or each replaces the last.
@@ -188,16 +265,43 @@ def map_variables(env, run: dict, apply: bool) -> str:
             )
     stored = sum(len(p) for res in results.values() for p in res["mappings"].values())
     lines.append(f"\nStored {stored} pairs in the wizard DB ({', '.join(results)}). Preview:")
-    preview = cli_upgrade_indicators(dry_run=True)
-    lines.append(f"- Dry run {'succeeded' if preview['success'] else 'failed'}.")
+    preview, logged = run_upgrader(dry_run=True, log=folder / "staging_map.log")
+    lines.append(f"- Dry run {'succeeded' if preview['success'] else 'failed'} (the upgrader's log: staging_map.log).")
     old_ids = sorted({int(o) for res in results.values() for pairs in res["mappings"].values() for o in pairs})
     charts = affected_charts(env, old_ids)
     lines.append(f"- Charts the remap will touch ({len(charts)}):")
-    lines += [f"  - {row.id} `{row.slug}`" for row in charts.head(40).itertuples()]
-    if len(charts) > 40:
-        lines.append(f"  - ... {len(charts) - 40} more")
+    lines += [f"  - {row.id} `{row.slug}`" for row in charts.itertuples()]
+    narratives = narrative_charts_named(logged)
+    if narratives:
+        lines.append(f"- Narrative charts it will visit ({len(narratives)}):")
+        lines += [f"  - {name}" for name in narratives]
+    lines += upgrader_warnings(logged)
     lines.append(f"Next: `update_step.py staging {short_name} upgrade --apply` (GRAPHER_USER_ID must be yours).")
     return "\n".join(lines)
+
+
+def run_upgrader(dry_run: bool, log: Path) -> tuple[dict, list[dict]]:
+    """Run the indicator upgrader with its log captured: written whole to `log`, and returned for the report. Left on
+    the terminal it is tens of kilobytes (the whole mapping, every chart), which hides the stage's own findings."""
+    from structlog.testing import capture_logs
+
+    from apps.indicator_upgrade.upgrade import cli_upgrade_indicators
+
+    with capture_logs() as logged:
+        result = cli_upgrade_indicators(dry_run=dry_run)
+    log.write_text("".join(f"[{entry.get('log_level', '')}] {entry.get('event', '')}\n" for entry in logged))
+    return result, logged
+
+
+def upgrader_warnings(logged: list[dict]) -> list[str]:
+    """The upgrader's warnings and errors, whole: stale text on a narrative chart, a pin its mapping can't reach."""
+    events = [str(e.get("event", "")).strip() for e in logged if e.get("log_level") in ("warning", "error", "critical")]
+    return [f"- The upgrader's warnings ({len(events)}):"] + [f"  - {event}" for event in events] if events else []
+
+
+def narrative_charts_named(logged: list[dict]) -> list[str]:
+    found = [re.match(r"\s*- Narrative chart (\d+: .*)", str(entry.get("event", ""))) for entry in logged]
+    return [m.group(1) for m in found if m]
 
 
 def affected_charts(env, old_ids: list[int]):
@@ -266,11 +370,6 @@ def garden_new_indicators(folder: Path) -> set[str] | None:
     return added - removed
 
 
-def short_list(items: list, n: int = 15) -> str:
-    shown = ", ".join(f"`{i}`" for i in items[:n])
-    return (shown + (f", ... ({len(items) - n} more)" if len(items) > n else "")) or "none"
-
-
 # upgrade
 
 
@@ -284,15 +383,16 @@ def upgrade(env, run: dict, apply: bool) -> str:
             "GRAPHER_USER_ID isn't set: add your own grapher user id to .env (`SELECT id, fullName FROM users` on "
             "staging shows it; another .env may carry a colleague's), then run this again."
         )
-    from apps.indicator_upgrade.upgrade import cli_upgrade_indicators
-
-    result = cli_upgrade_indicators(dry_run=False)
+    result, logged = run_upgrader(dry_run=False, log=workbench(run["short_name"]) / "staging_upgrade.log")
     lines = ["## Indicator upgrade", ""]
-    lines.append(f"- {'Succeeded' if result['success'] else 'Finished with errors'}.")
+    lines.append(
+        f"- {'Succeeded' if result['success'] else 'Finished with errors'} (the upgrader's log: staging_upgrade.log)."
+    )
     for err in result["chart_errors"]:
         lines.append(f"  - chart {err['chart_id']} ({err['chart_slug']}): {err['error']}")
     for err in result["narrative_chart_errors"]:
         lines.append(f"  - narrative chart {err['narrative_chart_id']} ({err['name']}): {err['error']}")
+    lines += upgrader_warnings(logged)
     lines.append(f"Next: `update_step.py staging {run['short_name']} verify`.")
     return "\n".join(lines)
 
@@ -382,7 +482,7 @@ def verify(env, run: dict, apply: bool) -> str:
             f"- Charts whose own config pins FAUST over the indicator metadata ({len(faust)}; metadata rewrites won't reach "
             "them, so check the pinned text against the new data):"
         )
-        for item in faust[:25]:
+        for item in faust:
             lines.append(
                 f"  - {item['slug']} (id {item['id']}{', draft' if not item['published'] else ''}): {', '.join(item['fields'])}"
             )
@@ -449,6 +549,79 @@ def charts_pinning_faust(charts: pd.DataFrame) -> list[dict]:
         if fields:
             found.append({"id": int(row.id), "slug": row.slug, "published": bool(row.published), "fields": fields})
     return sorted(found, key=lambda r: (not r["published"], r["slug"] or ""))
+
+
+# detectors
+
+
+def detectors(env, run: dict, apply: bool) -> str:
+    """Anomalist's old-vs-new detectors on every indicator, against the published old version."""
+    namespace, old, new, short_name, branch = need(
+        run, "namespace", "old_version", "new_version", "short_name", "branch"
+    )
+    new_id, old_id = need(run, "dataset_id_new", "dataset_id_old")
+    folder = workbench(short_name)
+    mapping_file = folder / "anomalist_mapping.json"
+    lines = ["## Anomalist's upgrade detectors", ""]
+    etl = str(ROOT / ".venv/bin/etl")
+    anomalist = [etl, "anomalist", "--anomaly-types", "upgrade_missing", "--anomaly-types", "upgrade_change",
+                 "--dataset-ids", str(new_id), "--sample-n", "0", "--force"]  # fmt: skip
+    if not apply:
+        lines += [
+            f"Would fetch the published grapher/{namespace}/{old}/{short_name} (the detectors compare with the copy on "
+            "disk), write the full mapping to anomalist_mapping.json, and run:",
+            f"`STAGING={branch} {' '.join(anomalist[1:])} --variable-mapping <the mapping>` with .venv/bin/etl.",
+            "Run with --apply (the detectors write to the staging DB).",
+        ]
+        return "\n".join(lines)
+
+    if not run.get("old_on_disk"):
+        try:
+            uri = step_uri(run, "grapher", "old_version")
+        except Exception as e:  # the old chain already left the DAG: etlr can't fetch it
+            return "\n".join(lines + [
+                f"- Can't fetch the old grapher dataset with etlr ({e}). Download its folder as reference/fact-check.md "
+                "says (\"The upgrade detectors also need the old grapher dataset\"), then run this with --old-on-disk."
+            ])  # fmt: skip
+        environ = {k: v for k, v in os.environ.items() if k != "STAGING"} | {"PREFER_DOWNLOAD": "1"}
+        fetched = subprocess.run(
+            [str(ROOT / ".venv/bin/etlr"), uri, "--force", "--only"],
+            capture_output=True,
+            text=True,
+            cwd=ROOT,
+            env=environ,
+        )
+        if fetched.returncode:
+            (folder / "staging_detectors.log").write_text(fetched.stdout + fetched.stderr)
+            return "\n".join(
+                lines + [f"- Fetching {uri} failed (exit {fetched.returncode}): read staging_detectors.log."]
+            )
+        lines.append(f"- Fetched the published {uri}.")
+    else:
+        lines.append("- Old grapher dataset: the copy on disk, as asked (--old-on-disk).")
+
+    from structlog.testing import capture_logs
+
+    from apps.wizard.app_pages.anomalist.utils import load_variable_mapping
+
+    with capture_logs():  # the helper logs to stdout
+        mapping = load_variable_mapping([int(new_id)], {int(new_id): int(old_id)})
+    mapping_file.write_text(json.dumps({int(k): int(v) for k, v in mapping.items()}) + "\n")
+    lines.append(f"- Mapping: {len(mapping)} old-new pairs (anomalist_mapping.json).")
+    result = subprocess.run(
+        [*anomalist, "--variable-mapping", mapping_file.read_text().strip()],
+        capture_output=True, text=True, cwd=ROOT, env=os.environ | {"STAGING": branch},
+    )  # fmt: skip
+    (folder / "staging_detectors.log").write_text(result.stdout + result.stderr)
+    lines.append(
+        f"- `etl anomalist` {'ran' if result.returncode == 0 else f'failed (exit {result.returncode})'}: "
+        "staging_detectors.log."
+    )
+    lines.append(
+        f"Next: `STAGING={branch} .venv/bin/etl anomalist-view --dataset-ids {new_id}` for the coverage, then "
+        "`anomalist_candidates.py` (reference/fact-check.md): the candidates only hold what is stored by then."
+    )
+    return "\n".join(lines)
 
 
 def to_dict(value) -> dict:

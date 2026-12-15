@@ -39,7 +39,7 @@ STAGES = {
     "checks": ("stage_checks", "sanity-check logs and the country harmonization audit"),
     "preflight": ("stage_preflight", "metadata coverage, .dvc freshness, links and anchors, carried-over numbers"),
     "schedule": ("stage_schedule", "the scheduled-issue workflow in owid-issues"),
-    "staging": ("stage_staging", "upsert check, indicator mapping and upgrade, and the sweeps after it"),
+    "staging": ("stage_staging", "upsert, indicator mapping and upgrade, the sweeps after it, Anomalist's detectors"),
     "downstream": ("stage_downstream", "consumers still on the old version"),
     "archive": ("stage_archive", "removing the old version from the DAG: what remains, and the checks after"),
     "handoff": ("stage_handoff", "the QA hand-off: links, most-viewed pages, open items"),
@@ -48,7 +48,7 @@ STAGES = {
 
 # What the stages write, so `status` can show what a resumed run already has.
 STAGE_OUTPUTS = {
-    "pipeline_overview.md", "producer_docs.md", "notes_to_check.md", "changes.md", "sanity_checks.md", "harmonization_audit.md",
+    "pipeline_overview.md", "previous_update.md", "producer_docs.md", "notes_to_check.md", "changes.md", "sanity_checks.md", "harmonization_audit.md",
     "preflight.md", "indicator_mapping.json", "staging_upsert.md", "staging_map.md", "staging_upgrade.md",
     "staging_verify.md", "references.json", "downstream.md", "handoff.md", "pr_body.md",
     "production.md",
@@ -72,7 +72,7 @@ ITEM_FILES = {
     **dict.fromkeys(["7-years", "7-entities", "7-prose", "7-images"], "staging-audits.md"),
     **dict.fromkeys(["downstream", "silent-breakage"], "downstream.md"),
     "archive": "archive-and-reorder.md",
-    **dict.fromkeys(["qa", "release-check", "production"], "qa-handoff.md"),
+    **dict.fromkeys(["approve", "qa", "release-check", "production"], "qa-handoff.md"),
     **dict.fromkeys(["8", "9", "9b", "9-post", "8-close"], "announcements.md"),
 }
 
@@ -106,6 +106,8 @@ def status(short_name: str) -> int:
     outputs = sorted(p.name for p in workbench(short_name).iterdir() if p.name in STAGE_OUTPUTS)
     if outputs:
         print(f"Stage outputs on disk (read them before redoing a stage; tick what they settle): {', '.join(outputs)}")
+    for key, left in progress.partials(short_name):
+        print(f"Done in part: [{key}] {left}")
     if not open_items:
         print("Nothing open. Before merging, run `progress.py check <short_name>`.")
         return 0

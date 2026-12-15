@@ -1203,3 +1203,108 @@ def test_production_metadata_carries_each_indicators_origins(monkeypatch, tmp_pa
     assert source.startswith("production")
     assert indicators[0]["origins"] == [{"producer": "Ember", "title": "Yearly data", "urlMain": "https://ember.org"}]
     assert prepare.unique_origins(indicators[0]["origins"])[0]["url_main"] == "https://ember.org"
+
+
+# ----------------------------------------------------------------------------------------------------------------
+# Cuts are ranked and said; known findings and repeated ones
+# ----------------------------------------------------------------------------------------------------------------
+
+
+def test_scan_lists_the_most_extreme_values_first_and_says_what_it_cut():
+    # 30 entities each with one jump; the one that jumps most is last in the alphabet.
+    frames = [_series(f"C{n:02d}", [10, 11, 10, 12, 11, 10, 11, 10 * (11 + n)]) for n in range(30)]
+    findings = anomaly_scan.scan_table(pd.concat(frames), "t", {})
+    breaks = [f for f in findings if f["kind"] == "BREAK"]
+    # The first 20 rows of the table would be C00 to C19, the mildest jumps: a cut must keep the largest.
+    assert len(breaks) == anomaly_scan.MAX_ROWS_PER_FLAG and breaks[0]["detail"].startswith("C29 ")
+    assert all(not f["detail"].startswith("C00 ") for f in breaks)
+    cut = [f["detail"] for f in findings if f["kind"] == "TRUNCATED"]
+    assert any(detail.startswith("BREAK: 10 more values than the 20 listed") for detail in cut)
+
+
+def test_scan_skips_garden_tables_that_no_chart_can_read(tmp_path):
+    from owid.catalog import Dataset, Table
+
+    def save(channel, names):
+        ds = Dataset.create_empty(tmp_path / "data" / channel / "ns" / "2026" / "aid")
+        ds.metadata.short_name = "aid"
+        for name in names:
+            tb = Table({"country": ["A", "A"], "year": [2020, 2021], "x": [1.0, 100.0]}).set_index(["country", "year"])
+            tb.metadata.short_name = name
+            ds.add(tb)
+        ds.save()
+        return tmp_path / "data" / channel / "ns" / "2026" / "aid"
+
+    garden = save("garden", ["totals", "raw_flows"])
+    # Without a grapher build nothing can be told, so every table is scanned.
+    findings, notes = anomaly_scan.scan_dataset(garden)
+    assert {f["table"] for f in findings} == {"totals", "raw_flows"}
+    save("grapher", ["totals"])
+    findings, notes = anomaly_scan.scan_dataset(garden)
+    assert {f["table"] for f in findings} == {"totals"}
+    assert any("1 table(s) not scanned" in note and "`raw_flows`" in note for note in notes)
+
+
+def test_anomalist_cap_counts_entity_years_not_rows():
+    stored = _stored(
+        [
+            ("time_change", 1, "Turkey", 2021, 0.9),
+            ("time_change", 2, "Turkey", 2021, 0.8),
+            ("upgrade_change", 1, "France", 2023, 0.7),
+            ("gp_outlier", 2, "Peru", 2020, 0.6),
+        ]
+    )
+    rows = anomalist_candidates.candidates(stored, INDICATORS, NO_FIRST_PASS, top=2)
+    # One bad entity-year flags many indicators: counted by row it would use the whole cap.
+    assert [(r["entity"], r["selected"]) for r in rows] == [
+        ("Turkey", True),
+        ("Turkey", True),
+        ("France", True),
+        ("Peru", False),
+    ]
+    assert rows[1]["why"] == "same entity and year as #1: one check for the group"
+    assert "past the cap of 2 new entity-years" in rows[3]["why"]
+
+
+def test_anomalist_says_to_run_the_upgrade_detectors_before_the_agent():
+    rows = anomalist_candidates.candidates(
+        _stored([("time_change", 1, "Chad", 2020, 0.5)]), INDICATORS, NO_FIRST_PASS, top=5
+    )
+    args = ("ns/v/thing", "ai/fact-check/ns/v/thing", rows, [], NO_FIRST_PASS, 0.3)
+    text = anomalist_candidates.render(*args, upgrade_missing=True)
+    assert text.index("run them first") < text.index("Start one background agent")
+    assert "run them first" not in anomalist_candidates.render(*args)
+
+
+def test_the_lane_briefs_carry_what_was_already_settled(tmp_path, monkeypatch):
+    monkeypatch.setattr(prepare.paths, "BASE_DIR", tmp_path)
+    dossier = tmp_path / "ai" / "fact-check" / "ns" / "v" / "thing"
+    dossier.mkdir(parents=True)
+    known = tmp_path / "workbench" / "thing" / "previous_update.md"
+    prepare.write_lane_briefs("update", dossier, "ns", "v", "thing", [], [], known)
+    for lane in ("lane_claims.md", "lane_values.md"):
+        text = (dossier / lane).read_text()
+        assert "workbench/thing/previous_update.md" in text and "is not a new finding" in text
+    prepare.write_lane_briefs("update", dossier, "ns", "v", "thing", [], [])
+    assert "Already settled" not in (dossier / "lane_claims.md").read_text()
+    assert "previous_update.md" in "\n".join(prepare.section_earlier("thing", dossier, known))
+
+
+def test_the_report_opens_with_every_finding_in_a_line_and_marks_the_repeated_ones(tmp_path):
+    claims = CLAIMS.replace(
+        '1. 🟡 [text-level] Title says "global" but the source covers 120 countries',
+        "1. 🔴 [text-level] The share of income in `aid_share` is in constant prices",
+    )
+    values = VALUES.replace(
+        "1. 🟢 [data-level] Chad 2019 could not be verified",
+        "1. 🟡 [data-level] `aid_share` is a share of income computed on constant prices",
+    )
+    text, problems, counts = assemble_report.assemble(
+        _dossier(tmp_path, claims=claims, values=values), False, None, "2026-11-16"
+    )
+    assert problems == [] and counts == {"🔴": 2, "🟡": 1, "🟢": 0}
+    glance = text.split("## Findings at a glance")[1].split("## Part 0")[0]
+    assert glance.count("\n") < 8  # one line per finding
+    # Two lanes that grade one problem differently leave the choice of severity to the caller.
+    assert "possibly the same as #3 (🟡): keep one, with one severity" in glance
+    assert "Laos 2024 is ten times" in glance and "possibly" not in glance.split("Laos")[1].splitlines()[0]

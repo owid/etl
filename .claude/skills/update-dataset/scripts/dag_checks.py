@@ -73,14 +73,28 @@ def mentions(pattern: str, files: list[Path] | None = None) -> list[str]:
 
 
 def unrelated_dag_changes(diff: str, keep: list[str]) -> list[str]:
-    """Changed lines in a `git diff -U0 dag/` that mention none of `keep` (the dataset's short names and versions):
-    `etl update` can re-indent a whole nested DAG file, rewriting other datasets' blocks."""
+    """Changed lines in a `git diff -U0 dag/` that belong to another dataset: `etl update` can re-indent a whole nested
+    DAG file, rewriting other datasets' blocks.
+
+    A line is the dataset's when it mentions one of `keep` (its short names and versions), or sits inside the block of
+    a key that does: the dependencies listed under one of its own steps name other datasets (regions, population)."""
     found = []
+    sign, own_indent = "", None  # the indent of the dataset's own key whose block the lines are in
     for line in diff.splitlines():
         if line.startswith(("+++", "---")) or not line.startswith(("+", "-")):
+            own_indent = None  # a hunk header, or the next file
             continue
         body = line[1:].strip()
-        if body and not body.startswith("#") and not any(k in body for k in keep):
+        if not body or body.startswith("#"):
+            continue
+        indent = len(line[1:]) - len(line[1:].lstrip())
+        if line[0] != sign or (own_indent is not None and indent <= own_indent):
+            own_indent = None
+        sign = line[0]
+        if any(k in body for k in keep):
+            if body.endswith(":") and (own_indent is None or indent < own_indent):
+                own_indent = indent
+        elif own_indent is None:
             found.append(line)
     return found
 
