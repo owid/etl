@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
 <!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
   "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
-<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="612pt" height="720pt" viewBox="0 0 612 720" xmlns="http://www.w3.org/2000/svg" version="1.1">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="612pt" height="707.04pt" viewBox="0 0 612 707.04" xmlns="http://www.w3.org/2000/svg" version="1.1">
  <metadata>
   <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
    <cc:Work>
@@ -15,11 +15,11 @@
  </defs>
  <g id="figure_1">
   <g id="patch_1">
-   <path d="M 0 720 
-L 612 720 
+   <path d="M 0 707.04 
+L 612 707.04 
 L 612 0 
 L 0 0 
-L 0 720 
+L 0 707.04 
 z
 " style="fill: none"/>
   </g>
@@ -918,17 +918,14 @@ z
   <g id="subtitle">
    <text style="font-size: 11.52px; font-family: 'Lato', 'Arial', 'Helvetica', sans-serif; text-anchor: start; fill: #5b5b5b" x="11.52" y="40.6458" transform="rotate(-0 11.52 40.6458)">National data from the United States between 2019 and 2024.</text>
   </g>
-  <g id="note">
-   <text style="font-size: 8.64px; font-family: 'Lato', 'Arial', 'Helvetica', sans-serif; text-anchor: start; fill: #858585" x="11.52" y="679.34565" transform="rotate(-0 11.52 679.34565)">Note: The first day of life is the first 24 hours after birth. The day after it has a lower rate than the next one because it covers only about half a day.</text>
-  </g>
   <g id="data-source">
-   <text style="font-size: 8.64px; font-family: 'Lato', 'Arial', 'Helvetica', sans-serif; text-anchor: start; fill: #858585" x="11.52" y="692.31105" transform="rotate(-0 11.52 692.31105)">Data source: National Center for Health Statistics (2026), via CDC WONDER</text>
+   <text style="font-size: 8.64px; font-family: 'Lato', 'Arial', 'Helvetica', sans-serif; text-anchor: start; fill: #858585" x="11.52" y="679.35105" transform="rotate(-0 11.52 679.35105)">Data source: National Center for Health Statistics (2026), via CDC WONDER</text>
   </g>
   <g id="tagline">
-   <text style="font-size: 7.92px; font-family: 'Lato', 'Arial', 'Helvetica', sans-serif; text-anchor: start; fill: #858585" x="11.52" y="704.746463" transform="rotate(-0 11.52 704.746463)">OurWorldinData.org — Research and data to make progress against the world’s largest problems.</text>
+   <text style="font-size: 7.92px; font-family: 'Lato', 'Arial', 'Helvetica', sans-serif; text-anchor: start; fill: #858585" x="11.52" y="691.786462" transform="rotate(-0 11.52 691.786462)">OurWorldinData.org — Research and data to make progress against the world’s largest problems.</text>
   </g>
   <g id="license">
-   <text style="font-size: 7.92px; font-family: 'Lato', 'Arial', 'Helvetica', sans-serif; text-anchor: end; fill: #858585" x="600.48" y="704.741512" transform="rotate(-0 600.48 704.741512)">Licensed under CC-BY by Saloni Dattani and Pablo Arriagada</text>
+   <text style="font-size: 7.92px; font-family: 'Lato', 'Arial', 'Helvetica', sans-serif; text-anchor: end; fill: #858585" x="600.48" y="691.781512" transform="rotate(-0 600.48 691.781512)">Licensed under CC-BY by Saloni Dattani and Pablo Arriagada</text>
   </g>
   <g id="heading__rate">
    <text style="font-weight: 700; font-size: 10.8px; font-family: 'Lato', 'Arial', 'Helvetica', sans-serif; text-anchor: start; fill: #5b5b5b" x="11.52" y="61.730437" transform="rotate(-0 11.52 61.730437)">Death rate per day</text>
@@ -937,7 +934,7 @@ z
    <text style="font-size: 10.08px; font-family: 'Lato', 'Arial', 'Helvetica', sans-serif; text-anchor: start; fill: #5b5b5b" x="11.52" y="74.925" transform="rotate(-0 11.52 74.925)">Deaths per 1,000 live births, on a logarithmic scale</text>
   </g>
   <g id="heading__share">
-   <text style="font-weight: 700; font-size: 10.8px; font-family: 'Lato', 'Arial', 'Helvetica', sans-serif; text-anchor: start; fill: #5b5b5b" x="11.52" y="412.243718" transform="rotate(-0 11.52 412.243718)">Cumulative share of infants who have died</text>
+   <text style="font-weight: 700; font-size: 10.8px; font-family: 'Lato', 'Arial', 'Helvetica', sans-serif; text-anchor: start; fill: #5b5b5b" x="11.52" y="412.243717" transform="rotate(-0 11.52 412.243717)">Cumulative share of infants who have died</text>
   </g>
   <g id="heading__share-unit">
    <text style="font-size: 10.08px; font-family: 'Lato', 'Arial', 'Helvetica', sans-serif; text-anchor: start; fill: #5b5b5b" x="11.52" y="425.408355" transform="rotate(-0 11.52 425.408355)">Share of all live births</text>

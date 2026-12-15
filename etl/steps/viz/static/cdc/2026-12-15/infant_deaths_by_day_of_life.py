@@ -11,13 +11,12 @@ risk of death change as we age". Same design, with two corrections to what that 
   them in the second half of the year. So its total was too low, and it said that 80% of deaths had happened by the 70th
   day, when the 2020 total puts that two weeks later. Combining six years leaves no day hidden.
 
-The lower rate on day 1 is an artifact of how the source counts age, which the Note explains: see the garden metadata.
+The lower rate on day 1 is an artifact of how the source counts age: see the garden metadata. The chart does not explain it.
 
 Every number in the annotations is computed from the data. Colors, fonts and the logo are applied in Figma.
 
-Layout: the desktop frame is 95px shorter than its template, because the two panels don't need the full height. The mobile
-frame has the same panels, with shorter annotations and fewer age ticks, and no Note, because its template has no room for
-one.
+Layout: the desktop frame is 113px shorter than its template, because it has no Note and the two panels don't need the full
+height. The mobile frame has the same panels, with shorter annotations and fewer age ticks.
 
 Figma
 -----
@@ -26,7 +25,7 @@ File `Charts (2026)`, key `s6Sv60bakebRRW2TxsMQbF`, page `20261215 Infant death 
 
 | Frame | Node | Template |
 |---|---|---|
-| `infant-death-rates-first-year` | `33159:616` | `Static Chart Template_Vertical` (`5332:93`), cut from 1095 to 1000px tall |
+| `infant-death-rates-first-year` | `33159:616` | `Static Chart Template_Vertical` (`5332:93`), cut from 1095 to 982px tall |
 | `infant-death-rates-first-year-mobile` | `33159:2969` | `Static Chart Template_Mobile (example 2)` (`24590:32`, 540x824) |
 
 https://www.figma.com/design/s6Sv60bakebRRW2TxsMQbF/Charts--2026-?node-id=33159-616
@@ -42,8 +41,9 @@ To rebuild a frame, use `figma_step.py local-svg` from `/owid-staff:create-figma
    Palette/Coral` (key `e9f3a0fed2eeeae607b6aaf75f79806830fcda78`) for `death-rate`; base `#937860` as `Default
    Palette/Copper` (key `62e7cd3fcbaf2bb3b60879679b4da5bde0b4d251`) for `cumulative-share`, `share-first-day`,
    `share-most` and `share-end`. These are the colors of the original chart.
-3. On desktop, cut the frame to 1000px and move its footer up by 95px. Then import the SVG again with `inheritStyles:
-   true`, which fits the chart to the shorter frame. Both charts should fit at scale 1, with gaps of 14px.
+3. On desktop, delete the `Note:` row, cut the frame to 982px, and keep the footer 16px above its bottom edge. Then
+   import the SVG again with `inheritStyles: true`, which fits the chart to the shorter frame. Both charts should fit at
+   scale 1, with gaps of 14px.
 4. Replace each `annotation__arrow-*` group with a house arrow (`aim_house_arrow.js`), with the same tail, control point
    and tip. Set `parentId` to the frame, because the imported chart is a frame of its own, then move the arrows into
    `chart`.
@@ -56,9 +56,9 @@ Once the frames have house arrows, later imports need `inheritStyles: false` and
 arrows bind the gray of the texts to another style.
 
 Expected result of the checks: on desktop, `verify_page.js` fails only `text-floor` (the template's own 11px footer), and
-`diff_against_template.js` reports the frame's height and the footer's position. On mobile, nothing fails, and the
-template comparison reports only the bold names in the license. Some arrows share a similar curve, and some run 1 to 5px short of the library's shortest
-one, which is accepted.
+`diff_against_template.js` reports the frame's height, the footer's position and the missing Note. On mobile, nothing
+fails, and the template comparison reports only the bold names in the license. Some arrows share a similar curve, and
+some run 1 to 5px short of the library's shortest one, which is accepted.
 """
 
 import logging
@@ -94,10 +94,6 @@ paths = PathFinder(__file__)
 
 TITLE = "Infant death rates across the first year of life"
 SUBTITLE = "National data from the United States between {first_year} and {last_year}."
-NOTE = (
-    "Note: The first day of life is the first 24 hours after birth. The day after it has a lower rate than the next one "
-    "because it covers only about half a day."
-)
 AUTHORS = "Saloni Dattani and Pablo Arriagada"
 TAGLINE = "OurWorldinData.org — Research and data to make progress against the world’s largest problems."
 # Without "the authors", which would run into the tagline with two names.
@@ -140,7 +136,7 @@ FOOTER_COLOR = "#858585"
 # Template geometry, in template pixels from the top edge (TEMPLATES.md in /create-static-viz).
 MARGIN = 16
 TITLE_Y = 12
-TITLE_LINE, SUBTITLE_LINE, NOTE_LINE = 29, 19, 14
+TITLE_LINE, SUBTITLE_LINE = 29, 19
 TITLE_GAP = 4
 
 # Heights inside each panel: its two-line heading, and the tick labels and axis label under it.
@@ -156,7 +152,7 @@ PANEL_GAP = 22
 LAYOUTS = {
     "desktop": {
         "template": "vertical",
-        "height": 1000,
+        "height": 982,
         "title": [TITLE],
         "body": 14,
         "line": 17,
@@ -482,12 +478,10 @@ def draw_footer(fig, layout: dict, source: str) -> float:
     assert text_width(TAGLINE, 11) + license_width + 10 < width - 2 * MARGIN, "The license runs into the tagline."
     footer_y = height - 29.2
     source_y = footer_y - 18
-    note_y = source_y - 4 - NOTE_LINE
-    draw_text(fig, MARGIN, note_y, NOTE, 12, "note", color=FOOTER_COLOR)
     draw_text(fig, MARGIN, source_y, source, 12, "data-source", color=FOOTER_COLOR)
     draw_text(fig, MARGIN, footer_y, TAGLINE, 11, "tagline", color=FOOTER_COLOR)
     draw_text(fig, width - MARGIN, footer_y, LICENSE, 11, "license", color=FOOTER_COLOR, ha="right")
-    return note_y
+    return source_y
 
 
 def add_panel(fig, layout: dict, top: float, plot_height: float, heading: tuple[str, str], name: str):
