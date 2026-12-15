@@ -35,6 +35,7 @@ NEW_SKETCH = _locate(SCRIPTS / "new_sketch.py")
 FINALIZE = _locate(SCRIPTS / "finalize_sketch.py")
 VERIFY = _locate(SCRIPTS / "verify_static_viz.py")
 CHART_TEXTS = _locate(SCRIPTS / "chart_texts.py")
+TEXT_LINK = _locate(SCRIPTS / "text_link.py")
 RUFF = Path(sys.executable).with_name("ruff")
 
 STEP = "viz://static/demo/2026-09-17/demo"
@@ -1572,3 +1573,72 @@ def test_a_step_newer_than_its_svgs_is_reported(step_with_two_frames):
     later = step_with_two_frames.with_name("demo.svg").stat().st_mtime + 60
     os.utime(step_with_two_frames, (later, later))
     assert "Render it again" in chart_texts(step_with_two_frames).stderr
+
+
+# --- text_link.py ----------------------------------------------------------------------------------
+
+PAGE = """<html><head><script>{"text": "Only in the page's data"}</script></head><body>
+<p>Deaths fell between 2017 and 2020, in <b>low-income</b> countries.<br>The baby’s risk is highest at birth.</p>
+<ul><li>Find the <a href="x">scripts</a> here.</li><li>Find the scripts here.</li></ul>
+<div class="slides"><div class="slide grid"><h4 id="first-insight">First</h4><div><h4 id="subheading">More</h4><p>In the first slide.</p></div></div>
+<div class="slide grid"><h4 id="second-insight">Second</h4><p>In the second slide.</p></div></div>
+<h4 id="not-an-insight">After</h4><p>After the slides.</p></body></html>"""
+
+
+@pytest.fixture
+def text_link(tmp_path):
+    page = tmp_path / "page.html"
+    page.write_text(PAGE)
+    return lambda sentence, url="https://example.org/page": run(TEXT_LINK, url, sentence, "--html", page)
+
+
+def test_a_link_highlights_the_sentence_across_inline_markup(text_link):
+    result = text_link("between 2017 and 2020, in low-income countries")
+    # A bare comma or hyphen is syntax in a text fragment, so both are encoded.
+    assert result.stdout.strip() == (
+        "https://example.org/page#:~:text=between%202017%20and%202020%2C%20in%20low%2Dincome%20countries"
+    ), result.stderr
+    assert result.stderr == ""
+
+
+def test_a_link_uses_the_quotes_of_the_page(text_link):
+    assert "The%20baby%E2%80%99s%20risk" in text_link("The baby's risk").stdout
+
+
+@pytest.mark.parametrize("sentence, insight", [("In the first slide.", "first"), ("In the second slide.", "second")])
+def test_a_link_into_a_key_insight_opens_its_slide(text_link, sentence, insight):
+    expected = f"https://example.org/page?insight={insight}-insight#key-insights:~:text="
+    assert text_link(sentence).stdout.startswith(expected)
+
+
+def test_text_after_the_slides_opens_no_slide(text_link):
+    assert text_link("After the slides.").stdout.startswith("https://example.org/page#:~:text=")
+
+
+def test_a_long_sentence_is_named_by_its_ends(tmp_path):
+    words = [f"word{i}" for i in range(40)]
+    page = tmp_path / "page.html"
+    page.write_text(f"<p>{' '.join(words)}</p>")
+    link = run(TEXT_LINK, "https://example.org/page", " ".join(words), "--html", page).stdout.strip()
+    assert link.endswith("word7,word35%20word36%20word37%20word38%20word39"), link
+
+
+def test_a_repeated_sentence_is_reported(text_link):
+    result = text_link("Find the scripts here.")
+    assert result.returncode == 0 and "2 times" in result.stderr
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "Only in the page's data",
+        "countries. The baby",
+        "countries.The baby",
+        "here. Find the scripts",
+        "Not there",
+        " ",
+    ],
+)
+def test_a_sentence_the_reader_cannot_see_in_one_block_is_refused(text_link, sentence):
+    result = text_link(sentence)
+    assert result.returncode != 0 and result.stdout == ""
