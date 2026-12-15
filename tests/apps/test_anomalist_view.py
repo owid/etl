@@ -1,8 +1,13 @@
 """Tests for the ranking and rendering of stored anomalies (no database involved)."""
 
-import pandas as pd
+from types import SimpleNamespace
+from unittest.mock import MagicMock
 
-from apps.anomalist.view import ROW_COLUMNS, build_table, render_markdown, select_anomalies
+import pandas as pd
+import pytest
+
+from apps.anomalist import view
+from apps.anomalist.view import ROW_COLUMNS, build_table, render, render_markdown, select_anomalies
 
 
 def _scores() -> pd.DataFrame:
@@ -126,3 +131,20 @@ def test_unknown_indicator_ids_survive_rendering() -> None:
     out = render_markdown(header=["# header"], table=table, group_stats=group_stats, group_by="indicator", top=1)
 
     assert "## 1 [1]" in out
+
+
+def test_nothing_stored_lists_ids_plainly_and_suggests_a_runnable_command(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(view, "load_anomalies", lambda *args: [])
+
+    out = render(MagicMock(), dataset_ids=[11, 12])
+
+    assert "No anomalies stored for dataset(s) 11, 12.\n" in out
+    assert "`etl anomalist --dataset-ids 11 --dataset-ids 12`" in out
+
+
+def test_no_scored_rows_lists_ids_plainly(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(view, "load_anomalies", lambda *args: [SimpleNamespace(dfReduced=None)])
+
+    out = render(MagicMock(), dataset_ids=[11, 12])
+
+    assert out == "Anomalies exist for dataset(s) 11, 12 but hold no scored rows.\n"
