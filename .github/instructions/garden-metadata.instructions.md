@@ -258,13 +258,13 @@ When filling metadata for garden datasets, follow these guidelines:
     "title": "Indicator's final license",
     "type": "string",
     "description": "License of the indicator, which depends on the indicator's processing level and the origins' licenses.",
-    "requirement_level": "required (in the future this could be automatic)",
+    "requirement_level": "optional",
     "guidelines": [
     [
-        "If the indicator's `processing_level` is major, assign `CC BY 4.0`."
+        "Leave it empty by default. Fill it only to override the default license, when special restrictions apply to the indicator."
     ],
     [
-        "If the indicator's `processing_level` is minor, choose the most strict license among the origins' `licenses`."
+        "The default license follows from the indicator's `processing_level`: `CC BY 4.0` if it is major, and the most strict license among the licenses of its origins if it is minor."
     ]
     ],
     "category": "metadata"
