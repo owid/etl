@@ -371,10 +371,14 @@ def build(tb: Table, layout: dict, facts: dict, source: str) -> plt.Figure:
     days = tb["days_since_birth"].astype(int).to_numpy()
     rate = tb["death_rate"].astype(float).to_numpy()
     ax_rate.set_yscale("log")
-    ax_rate.set_ylim(0.0007, 3)
+    # As in Grapher, label the powers of 10 (the only labels it would show over a range this wide), and start the axis at
+    # the lowest of them.
+    ax_rate.set_ylim(0.001, 3)
     ax_rate.set_yticks([0.001, 0.01, 0.1, 1], ["0.001", "0.01", "0.1", "1"])
     ax_rate.minorticks_off()
-    assert 0.0007 < rate.min() and rate.max() < 3, "Some death rates fall outside the axis."
+    # The baseline already draws the line at the lowest label.
+    ax_rate.yaxis.get_gridlines()[0].set_visible(False)
+    assert 0.001 <= rate.min() and rate.max() < 3, "Some death rates fall outside the axis."
     ax_rate.plot(
         days,
         rate,
@@ -384,6 +388,8 @@ def build(tb: Table, layout: dict, facts: dict, source: str) -> plt.Figure:
         markeredgewidth=0,
         color=rate_color,
         alpha=DOT_OPACITY,
+        # Over the axis line, which the lowest dots touch.
+        zorder=3,
         gid="dot__death-rate",
     )
 
