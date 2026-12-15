@@ -18,6 +18,8 @@ reviewer approves in a reply. Finalize first ([FINALIZING.md](FINALIZING.md)), t
 
 - **Ask for a written reply, never "a thumbs-up is enough".** A reaction sends the user no
   notification, so an approval given that way is easy to miss.
+- **Once the comment is posted, add the reviewer to the issue's assignees**, keeping the existing ones:
+  `gh issue edit <number> --repo owid/owid-issues --add-assignee <handle>`.
 
 ```markdown
 > _Written by Claude <model name> — @<handle> at the wheel._
