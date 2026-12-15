@@ -1,0 +1,27 @@
+# Learn more at:
+# http://docs.owid.io/projects/etl/architecture/metadata/reference/
+meta:
+  origin:
+    # Data product / Snapshot
+    title: "Red List categories of species in the Living Planet Database"
+    description: |-
+      The IUCN Red List category of each species in the 2026 Living Planet Report that has a matching English Wikipedia article, from the conservation status in the article's taxobox, or from the species' Wikidata item where the taxobox has none. The categories range from Least Concern to Extinct, plus Data Deficient. Older IUCN 2.3 "Lower Risk" categories are mapped to Near Threatened or Least Concern. Where the taxobox cites the assessment, its year is included.
+    date_published: "2026-12-01"
+
+    # Citation
+    producer: "IUCN, via Wikipedia and Wikidata"
+    citation_full: |-
+      IUCN (2026). The IUCN Red List of Threatened Species, as given in English Wikipedia articles and on Wikidata, retrieved on 2026-12-01. https://www.iucnredlist.org
+
+    # Files
+    url_main: https://www.iucnredlist.org
+    date_accessed: 2026-12-01
+
+    # License
+    license:
+      name: "CC BY-SA 4.0 (Wikipedia) and CC0 (Wikidata)"
+      url: https://en.wikipedia.org/wiki/Wikipedia:Copyrights
+outs:
+  - md5: 46b24082bf3a15db871496b400d9fe89
+    size: 733890
+    path: living_planet_database_species_status.json
