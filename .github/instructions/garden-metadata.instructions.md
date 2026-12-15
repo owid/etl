@@ -289,21 +289,6 @@ When filling metadata for garden datasets, follow these guidelines:
 "display": {
     "$ref": "definitions.json#/display"
 },
-"presentation_license": {
-    "type": "object",
-    "description": "License to display for the indicator, overriding `license`.",
-    "additionalProperties": false,
-    "properties": {
-    "url": {
-        "description": "",
-        "type": "string"
-    },
-    "name": {
-        "description": "",
-        "type": "string"
-    }
-    }
-},
 "sort": {
     "title": "Ordered categorical values for ordinal type",
     "description": "",

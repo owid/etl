@@ -988,21 +988,6 @@
                 "display": {
                   "$ref": "definitions.json#/display"
                 },
-                "presentation_license": {
-                  "type": "object",
-                  "description": "License to display for the indicator, overriding `license`.",
-                  "additionalProperties": false,
-                  "properties": {
-                    "url": {
-                      "description": "",
-                      "type": "string"
-                    },
-                    "name": {
-                      "description": "",
-                      "type": "string"
-                    }
-                  }
-                },
                 "presentation": {
                   "type": "object",
                   "description": "An indicator's presentation defines how the indicator's metadata will be shown on our website (e.g. in data pages). The indicator presentation metadata fields are the attributes of the `VariablePresentationMeta`object in ETL.",
