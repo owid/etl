@@ -5,7 +5,13 @@ import urllib.parse
 import pandas as pd
 import requests
 
-from etl.analytics.config import ANALYTICS_CSV_URL, ANALYTICS_URL, MAX_DATASETTE_N_ROWS, OWID_DATASETTE_JSON_URL
+from etl.analytics.config import (
+    ANALYTICS_CSV_URL,
+    ANALYTICS_URL,
+    MAX_DATASETTE_N_ROWS,
+    OWID_DATASETTE_JSON_URL,
+    OWID_DATASETTE_PAGE_SIZE,
+)
 from etl.analytics.utils import _safe_concat, clean_sql_query
 from etl.http import session as http_session
 
@@ -155,7 +161,6 @@ def _owid_datasette(sql: str) -> tuple[list[str], list[dict]]:
     ordered by every column so that no row falls between two pages. Each page must finish within Datasette's 1 s time
     limit.
     """
-    page_size = 1000
 
     def fetch(query: str) -> dict:
         response = http_session.get(OWID_DATASETTE_JSON_URL, params={"sql": query, "_shape": "objects"}, timeout=120)
@@ -179,9 +184,11 @@ def _owid_datasette(sql: str) -> tuple[list[str], list[dict]]:
     order = ", ".join(str(i) for i in range(1, len(columns) + 1))
     rows: list[dict] = []
     while True:
-        page = fetch(f"SELECT * FROM ({sql}) AS q ORDER BY {order} LIMIT {page_size} OFFSET {len(rows)}")["rows"]
+        page = fetch(
+            f"SELECT * FROM ({sql}) AS q ORDER BY {order} LIMIT {OWID_DATASETTE_PAGE_SIZE} OFFSET {len(rows)}"
+        )["rows"]
         rows.extend(page)
-        if len(page) < page_size:
+        if len(page) < OWID_DATASETTE_PAGE_SIZE:
             return columns, rows
 
 

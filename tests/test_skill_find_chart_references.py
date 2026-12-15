@@ -436,7 +436,7 @@ def test_datasette_env_fills_params_and_translates_the_published_column(mod, mon
     """Params are inlined as quoted literals, and MySQL's `c.published` becomes the copy's `c.isPublished`."""
     env = mod.DatasetteEnv()
     seen = []
-    monkeypatch.setattr(env, "_read", lambda sql: seen.append(sql) or pd.DataFrame())
+    monkeypatch.setattr(mod, "read_owid_datasette", lambda sql: seen.append(sql) or pd.DataFrame())
     env.read_sql(
         "SELECT 1 FROM charts c WHERE c.published AND cc.slug IN %(s)s AND c.id = %(i)s",
         params={"s": ("it's", "b"), "i": np.int64(3)},
@@ -447,7 +447,7 @@ def test_datasette_env_fills_params_and_translates_the_published_column(mod, mon
 def test_datasette_env_reports_a_missing_table_as_one_coverage_gap(mod, monkeypatch):
     """A table the copy lacks returns no rows and records one gap, without querying Datasette."""
     env = mod.DatasetteEnv()
-    monkeypatch.setattr(env, "_read", lambda sql: pytest.fail(f"queried Datasette: {sql}"))
+    monkeypatch.setattr(mod, "read_owid_datasette", lambda sql: pytest.fail(f"queried Datasette: {sql}"))
     monkeypatch.setattr(mod, "COVERAGE_GAPS", [])
     for _ in range(2):
         assert env.read_sql("SELECT sv.id FROM static_viz sv WHERE sv.grapherSlug IN %(s)s", params={"s": ("a",)}).empty

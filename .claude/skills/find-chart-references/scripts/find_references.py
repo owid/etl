@@ -52,6 +52,7 @@ from urllib.parse import parse_qs, quote, urlencode, urlsplit
 
 import pandas as pd
 
+from etl.analytics.datasette import read_owid_datasette
 from etl.config import OWID_ENV
 
 RENDER, EMBED, LINK = "render", "embed", "link"
@@ -119,9 +120,6 @@ class DatasetteEnv:
     MISSING_TABLE_RE = re.compile(r"\b(?:FROM|JOIN)\s+(" + "|".join(sorted(MISSING_TABLES)) + r")\b", re.IGNORECASE)
 
     def __init__(self):
-        from etl.analytics.datasette import read_owid_datasette
-
-        self._read = read_owid_datasette
         self._gapped: set[str] = set()
 
     @staticmethod
@@ -152,7 +150,7 @@ class DatasetteEnv:
         # The driver fills `%(name)s` placeholders only when params are given (so a bare `%` then stays literal); same here.
         if params:
             sql = sql % {key: self._literal(value) for key, value in params.items()}
-        return self._read(sql)
+        return read_owid_datasette(sql)
 
 
 COLUMNS = [
