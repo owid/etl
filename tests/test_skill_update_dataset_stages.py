@@ -145,6 +145,18 @@ def test_a_foundational_dataset_gets_direct_only_and_its_siblings_as_seeds():
     assert many.count("etl update") == 1 and "--include-usages" in many
 
 
+def test_direct_only_keeps_the_chain_when_the_snapshots_have_other_names():
+    from apps.step_update.cli import _filter_direct_only_steps
+
+    snapshots = ["snapshot://un/2024/un_wpp_fertility.csv", "snapshot://un/2024/un_wpp_deaths.csv"]
+    chain = [f"data://{channel}/un/2024/un_wpp" for channel in ("garden", "grapher", "meadow")]
+    consumers = [f"data://garden/ns{i}/2025/consumer" for i in range(50)]
+    command = stage_start.update_command(snapshots, chain, snapshots, consumers, "2026-01-01")
+    seeds = [word for word in command.split() if "://" in word]
+    # What `etl update` keeps of everything the usages reach: the whole chain, and no consumer.
+    assert _filter_direct_only_steps(seeds, snapshots + chain + consumers) == snapshots + chain
+
+
 # dag_checks
 
 

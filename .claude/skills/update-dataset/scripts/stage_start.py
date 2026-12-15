@@ -240,12 +240,13 @@ def datasets_named(body: str) -> list[str]:
 
 def update_command(snapshots: list[str], chain: list[str], siblings: list[str], consumers: list[str], new: str) -> str:
     """The single `etl update` run for the whole chain: from the snapshots (the source data changes), with the
-    usages; for a foundational dataset, `--direct-only` plus the same-version siblings as seeds, since `--direct-only`
-    drops steps with another short name."""
+    usages; for a foundational dataset, `--direct-only` plus the chain's data steps and the same-version siblings as
+    seeds, since `--direct-only` drops every step whose namespace, version and short name no seed has (a snapshot can
+    have another name than its dataset)."""
     seeds = list(snapshots) or [s for s in chain if "://garden/" in s]
     flags = ["--include-usages"]
     if len(consumers) > FOUNDATIONAL_CONSUMERS:
-        seeds += [s for s in siblings if s not in seeds and s.partition("://")[0] not in SNAPSHOT_SCHEMES]
+        seeds += [s for s in chain + siblings if s not in seeds and s.partition("://")[0] not in SNAPSHOT_SCHEMES]
         flags.append("--direct-only")
     return " ".join([".venv/bin/etl update", *seeds, *flags, f"--step-version-new {new}"])
 
