@@ -7,11 +7,14 @@ like. They use fictional steps and frames, with no database or network.
 """
 
 import importlib
+import re
 import sys
 from pathlib import Path
 
 import pandas as pd
 import pytest
+
+import etl.grapher.model as gm
 
 SCRIPTS = Path(".claude/skills/update-dataset/scripts")
 
@@ -750,6 +753,37 @@ def test_pr_open_commits_only_the_updates_own_files():
     ]
 
 
+def test_pr_open_commits_the_snapshot_scripts_etl_update_copied(tmp_path, monkeypatch):
+    monkeypatch.setattr(stage_pr, "ROOT", tmp_path)
+    old_files = [
+        "other/2024/deflator.xlsx.dvc",
+        "other/2024/deflator.py",
+        "other/2024/hens.py",
+        "gcp/2024/budget_national.xlsx.dvc",
+        "gcp/2024/global_carbon_budget.py",
+        "plain/2024/rates.csv.dvc",
+    ]
+    for name in old_files:
+        path = tmp_path / "snapshots" / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("")
+    run = {
+        "namespace": "ns", "new_version": "2026", "short_name": "demo",
+        "snapshots": ["snapshot://other/2024/deflator.xlsx", "snapshot://plain/2024/rates.csv"],
+    }  # fmt: skip
+    own = [
+        "snapshots/gcp/2026/budget_national.xlsx.dvc",
+        "snapshots/gcp/2026/global_carbon_budget.py",  # the folder's only script, under another name
+        "snapshots/other/2026/deflator.py",
+        "snapshots/other/2026/deflator.xlsx.dvc",
+        "snapshots/plain/2026/rates.csv.dvc",
+    ]
+    # Another dataset's scripts: one the closest name rules out, one beside a snapshot that never had a script.
+    others = ["snapshots/other/2026/hens.py", "snapshots/plain/2026/someone_elses.py"]
+    diff = "+      - snapshot://gcp/2026/budget_national.xlsx\n"
+    assert stage_pr.update_files(run, own + others, diff, read=lambda path: "") == own
+
+
 def test_an_mdim_with_an_old_variable_in_any_slot_is_listed():
     views = pd.DataFrame(
         [
@@ -988,7 +1022,8 @@ def test_pr_open_adopts_a_branch_that_isnt_master_instead_of_cutting_a_new_one(m
         ("ls-remote", "origin", "refs/heads/data-yougov"): "init1\trefs/heads/data-yougov",
     }
     monkeypatch.setattr(stage_pr, "git", lambda *args, check=True: answers.get(args, ""))
-    monkeypatch.setattr(stage_pr, "update_run", lambda *a, **k: None)
+    recorded = {}
+    monkeypatch.setattr(stage_pr, "update_run", lambda name, **fields: recorded.update({name: fields}))
     monkeypatch.setattr(
         stage_pr.subprocess,
         "run",
@@ -1002,6 +1037,9 @@ def test_pr_open_adopts_a_branch_that_isnt_master_instead_of_cutting_a_new_one(m
     create = next(cmd for cmd in ran if cmd[:3] == ["gh", "pr", "create"])
     assert create[create.index("--base") + 1] == "skill-stack" and create[create.index("--head") + 1] == "data-yougov"
     assert "robots, automation" in create[create.index("--title") + 1]
+    # The PR is the group's, so every member's run gets it, not only the one named.
+    shared = {"branch": "data-yougov", "pr": 7, "init_commit": "init1"}
+    assert recorded == {"robots": shared, "automation": shared}
 
 
 def test_pr_open_commits_a_helper_imported_with_plain_import():
@@ -1090,13 +1128,29 @@ def test_preflight_chart_texts_list_pins_and_say_when_staging_is_unreachable(mon
                 "note": None,
                 "min_time": None,
                 "max_time": 2178,
-            }
+            },
+            # A NULL beside filled rows reads back as NaN.
+            {
+                "id": 7001,
+                "slug": "jobs",
+                "title": float("nan"),
+                "subtitle": float("nan"),
+                "note": float("nan"),
+                "min_time": float("nan"),
+                "max_time": float("nan"),
+            },
         ]
     )
-    env = type("Env", (), {"read_sql": lambda self, q, params=None: rows})()
+    queries = []
+    env = type("Env", (), {"read_sql": lambda self, q, params=None: queries.append(q) or rows})()
     monkeypatch.setattr(run_state, "staging_env", lambda branch: env)
     text = stage_preflight.chart_texts(run)
+    # A column the schema doesn't have would fail every run into the "read by hand" fallback below.
+    for alias, model in (("cc", gm.ChartConfig), ("c", gm.Chart)):
+        used = set(re.findall(rf"\b{alias}\.(\w+)", queries[0]))
+        assert used and used <= set(model.__table__.columns.keys())
     assert "6985 `worry`" in text and "maxTime 2178" in text and "subtitle: Share." in text
+    assert "7001 `jobs`: (title from the indicator)" in text and "nan" not in text
 
     def unreachable(branch):
         raise run_state.RunError("no staging server")

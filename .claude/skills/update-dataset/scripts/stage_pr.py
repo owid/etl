@@ -11,7 +11,7 @@ worktree made for the update) it adopts that branch instead: `etl pr` can't, and
 make it the PR's base. Either way it then commits the update's files with `📊🤖 Update <namespace>/<short_name> to
 <new_version>`, adds the empty "Finish init" commit whose hash marks where the update's own changes start, pushes, opens
 the draft PR when `etl pr` didn't (against master, or `--base <branch>`), and records the PR number, branch and that
-hash in `run.json`.
+hash in `run.json` (in a grouped update, every dataset's).
 
 Every push names its destination (`<branch>:refs/heads/<branch>`): with `push.default=upstream`, a bare `git push origin
 <branch>` updates the branch it tracks, which for a branch cut from another one is that other branch. After it, the
@@ -39,6 +39,7 @@ import sys
 import dag_checks
 import yaml
 from pipeline_overview import sibling_imports
+from rapidfuzz import fuzz
 from run_state import ROOT, need, read_run, update_run, workbench
 
 BRANCH_LIMIT = 28
@@ -151,7 +152,9 @@ def open_pr(run: dict, args) -> int:
         subprocess.run(["gh", "pr", "view", "--json", "number"], capture_output=True, text=True, cwd=ROOT).stdout
         or "{}"
     )
-    update_run(short_name, branch=branch, pr=pr.get("number"), init_commit=init_sha)
+    # The PR is the whole group's, so every member's later stages need its branch and number.
+    for name in names:
+        update_run(name, branch=branch, pr=pr.get("number"), init_commit=init_sha)
     print(f"PR #{pr.get('number')} on {branch}; the update's own changes start after {init_sha[:10]}.")
     return 0
 
@@ -176,11 +179,16 @@ def update_files(run: dict, changed: list[str], dag_diff: str = "", read=None) -
         elif len(parts) == 4 and parts[2] == new:
             steps.add((parts[0], parts[1], parts[3]))
 
+    # A snapshot's script can have another name (`deflator.xlsx` -> `deflator.py`, or one script for a whole folder).
+    scripts = {(ns, script) for ns, name in snapshots if (script := snapshot_script(ns, name, new))}
+
     found = {p for p in changed if p.startswith("dag/") and p.endswith(".yml") and not p.startswith("dag/archive/")}
     for path in changed:
         parts = path.split("/")
         if parts[0] == "snapshots" and len(parts) == 4 and parts[2] == new:
-            if any(parts[1] == ns and (parts[3] == f or parts[3].startswith(f + ".")) for ns, f in snapshots):
+            if (parts[1], parts[3]) in scripts or any(
+                parts[1] == ns and (parts[3] == f or parts[3].startswith(f + ".")) for ns, f in snapshots
+            ):
                 found.add(path)
         elif path.startswith("etl/steps/data/") and len(parts) >= 7 and parts[5] == new:
             channel, namespace, rest = parts[3], parts[4], "/".join(parts[6:])
@@ -196,6 +204,14 @@ def update_files(run: dict, changed: list[str], dag_diff: str = "", read=None) -
         for name in sibling_imports(read(path)):
             found |= {p for p in changed if p == f"{folder}/{name}.py" or p.startswith(f"{folder}/{name}/")}
     return sorted(found)
+
+
+def snapshot_script(namespace: str, name: str, new: str) -> str | None:
+    """The file name of the script `etl update` copies along with a snapshot, by its own rule (`_update_snapshot_step`
+    in apps/step_update/cli.py): the old folder's only script, or the one whose name is closest to the snapshot's."""
+    old = [p.parent for p in (ROOT / "snapshots" / namespace).glob(f"*/{name}.dvc") if p.parent.name < new]
+    scripts = sorted(max(old, key=lambda folder: folder.name).glob("*.py")) if old else []
+    return max(scripts, key=lambda p: fuzz.ratio(name.split(".")[0], p.stem)).name if scripts else None
 
 
 def commit(run: dict, args) -> int:

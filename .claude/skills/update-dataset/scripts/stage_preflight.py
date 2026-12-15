@@ -278,12 +278,12 @@ def chart_texts(run: dict) -> str:
     from run_state import staging_env
 
     query = (
-        "SELECT DISTINCT c.id, cc.slug, JSON_UNQUOTE(JSON_EXTRACT(cc.full, '$.title')) title, "
-        "JSON_UNQUOTE(JSON_EXTRACT(cc.full, '$.subtitle')) subtitle, JSON_UNQUOTE(JSON_EXTRACT(cc.full, '$.note')) note, "
-        "JSON_EXTRACT(cc.full, '$.minTime') min_time, JSON_EXTRACT(cc.full, '$.maxTime') max_time "
+        "SELECT DISTINCT c.id, cc.slug, JSON_UNQUOTE(JSON_EXTRACT(cc.config, '$.title')) title, "
+        "JSON_UNQUOTE(JSON_EXTRACT(cc.config, '$.subtitle')) subtitle, JSON_UNQUOTE(JSON_EXTRACT(cc.config, '$.note')) note, "
+        "JSON_EXTRACT(cc.config, '$.minTime') min_time, JSON_EXTRACT(cc.config, '$.maxTime') max_time "
         "FROM charts c JOIN chart_configs cc ON cc.id = c.configId JOIN chart_dimensions cd ON cd.chartId = c.id "
         "JOIN variables v ON v.id = cd.variableId "
-        "WHERE v.catalogPath LIKE %(p)s AND JSON_EXTRACT(cc.full, '$.isPublished') = true ORDER BY c.id"
+        "WHERE v.catalogPath LIKE %(p)s AND c.published = 1 ORDER BY c.id"
     )
     escape = lambda s: s.replace("_", "\\_")  # noqa: E731
     path = f"grapher/{escape(run['namespace'])}/{escape(run['old_version'])}/{escape(run['short_name'])}/%"
@@ -295,7 +295,8 @@ def chart_texts(run: dict) -> str:
             "charts' production configs by hand (reference/metadata.md, links in chart configs)."
         )
     lines = ["## Chart texts and time bounds (published charts on the old version, from staging)"]
-    for row in charts.itertuples():
+    # A NULL reads back as NaN, which is truthy: make it None.
+    for row in charts.astype(object).where(charts.notna(), None).itertuples():
         bounds = ", ".join(
             f"{k} {v}" for k, v in (("minTime", row.min_time), ("maxTime", row.max_time)) if v is not None
         )
