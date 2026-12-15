@@ -373,12 +373,12 @@ def build(tb: Table, layout: dict, facts: dict, source: str) -> plt.Figure:
     days = tb["days_since_birth"].astype(int).to_numpy()
     rate = tb["death_rate"].astype(float).to_numpy()
     ax_rate.set_yscale("log")
-    # Label the powers of 10, the only labels Grapher would show over a range this wide. Grapher would start the axis at the
-    # lowest rate, which is just above 0.001. Start it at 0.001 instead, to keep that label.
+    # Label the powers of 10, as Grapher would over a range this wide. Grapher would start the axis at the lowest rate (just
+    # above 0.001) and leave out that label. Do the same, but close the panel with a dashed line at 0.001. A solid line
+    # would look like zero.
     ax_rate.set_ylim(0.001, 3)
-    ax_rate.set_yticks([0.001, 0.01, 0.1, 1], ["0.001", "0.01", "0.1", "1"])
+    ax_rate.set_yticks([0.001, 0.01, 0.1, 1], ["", "0.01", "0.1", "1"])
     ax_rate.minorticks_off()
-    # As in Grapher, only zero gets a solid line, so this panel has a gridline at the bottom and the tick marks.
     ax_rate.spines["bottom"].set_visible(False)
     assert 0.001 <= rate.min() and rate.max() < 3, "Some death rates fall outside the axis."
     ax_rate.plot(

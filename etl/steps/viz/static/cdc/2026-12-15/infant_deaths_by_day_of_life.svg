@@ -172,9 +172,6 @@ L 599.117143 356.99328
 " style="fill: none; stroke-dasharray: 2.88,2.88; stroke-dashoffset: 0; stroke: #dddddd; stroke-width: 0.72"/>
      </g>
      <g id="axes__y-tick-0.001"/>
-     <g id="axes__y-tick-label-0.001">
-      <text style="font-size: 10.08px; font-family: 'Lato', 'Arial', 'Helvetica', sans-serif; text-anchor: end; fill: #5b5b5b" x="38.88" y="360.600818" transform="rotate(-0 38.88 360.600818)">0.001</text>
-     </g>
     </g>
     <g id="ytick_2">
      <g id="axes__y-grid-0.01">
