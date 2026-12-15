@@ -884,7 +884,7 @@ def humanize_number(number, sig_figs=2):
 
 def _format_list_metadata(key: str, value: list) -> str:
     """Format list metadata based on key type."""
-    if key in ["description_key", "origins", "licenses"]:
+    if key in ["description_key", "origins"]:
         return "\n".join(str(item) for item in value)
     elif len(str(value)) > 100:
         return f"[List with {len(value)} items] {str(value)[:100]}..."

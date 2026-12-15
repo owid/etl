@@ -10,7 +10,6 @@ meta:
     date_accessed: '2024-03-19'
   name: Global aviation emissions (Bergero et al. 2023)
   description: Global trends in aviation demand, energy use, and carbon emissions from 1990 onwards.
-  license: {}
 outs:
   - md5: 8aa6e689d33e8fd1a4a0c007138e95a5
     size: 1769

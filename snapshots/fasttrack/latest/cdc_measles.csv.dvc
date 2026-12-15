@@ -18,8 +18,6 @@ meta:
       url: https://wonder.cdc.gov/wonder/help/faq.html#8
   name: CDC Summary of Notifiable Infectious Diseases - Measles (2002-2015)
   description: ''
-  license:
-    url: https://wonder.cdc.gov/wonder/help/faq.html#8
 outs:
   - md5: 9534db6d3240e384e12ff410a8aa1b33
     size: 21080

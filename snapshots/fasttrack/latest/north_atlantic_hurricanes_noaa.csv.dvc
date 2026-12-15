@@ -10,7 +10,6 @@ meta:
     date_published: "2024"
   name: North Atlantic Hurricanes (HURDAT, NOAA 2024)
   description: The number of hurricanes in the North Atlantic and landfalling in the United States since 1851.
-  license: {}
 outs:
   - md5: 31c980706d7b57343b65c337661dd3f5
     size: 5565

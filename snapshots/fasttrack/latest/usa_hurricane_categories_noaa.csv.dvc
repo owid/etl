@@ -18,7 +18,6 @@ meta:
     date_published: "2024"
   name: USA Hurricanes by category (HURDAT, NOAA 2024)
   description: The number of landfalling hurricanes in the United States, by category.
-  license: {}
 outs:
   - md5: b5d24d9d88e3355955eedb0d17478188
     size: 5106

@@ -7,7 +7,6 @@ meta:
     date_accessed: '2024-04-25'
   name: test
   description: ''
-  license: {}
 outs:
   - md5: 32be581caea2e7a862a6554e2c37def2
     size: 33

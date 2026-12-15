@@ -20,8 +20,6 @@ dataset:
     Certain conditions originating in the perinatal period = 760*-779*,
     Symptoms signs and ill-defined conditions = 780*-799*,
     External causes (injury and poisoning) = 800*-999*
-  licenses:
-    - {}
   owners:
     - Fiona Spooner
 tables:

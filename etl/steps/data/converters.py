@@ -18,7 +18,6 @@ def convert_snapshot_metadata(snap: SnapshotMeta) -> DatasetMeta:
         version=snap.version,
         title=snap.origin.title,
         description=snap.origin.description,
-        licenses=[snap.license] if snap.license else [],
     )
     ds_meta.origins = [snap.origin]
 

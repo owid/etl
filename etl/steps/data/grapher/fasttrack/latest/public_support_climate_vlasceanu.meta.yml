@@ -1,8 +1,6 @@
 dataset:
   title: Support for climate action (Vlasceanu et al. 2024)
   description: The share of populations across the world that support climate action.
-  licenses:
-    - {}
   owners:
     - Hannah Ritchie  # fasttrack
 tables:

@@ -8,14 +8,12 @@ import pandas as pd
 import pytest
 
 from owid.catalog.core.indicators import (
-    License,
     Variable,
     combine_indicators_metadata,
     combine_indicators_processing_level,
-    get_unique_licenses_from_indicators,
     get_unique_origins_from_indicators,
 )
-from owid.catalog.core.meta import Annotation, VariableMeta, VariablePresentationMeta
+from owid.catalog.core.meta import Annotation, License, VariableMeta, VariablePresentationMeta
 
 # description_key of the indicators defined in conftest.py.
 DESCRIPTION_KEY_A = "- Key description point 1 of Indicator 1\n- Common key description point"
@@ -82,7 +80,7 @@ def _assert_untouched_data_and_metadata_did_not_change(tb1, tb1_expected):
         assert tb1._fields[column] == tb1_expected._fields[column]
 
 
-def test_create_new_variable_as_sum_of_other_two(table_1, origins, licenses) -> None:
+def test_create_new_variable_as_sum_of_other_two(table_1, origins) -> None:
     tb1 = table_1.copy()
     tb1["c"] = tb1["a"] + tb1["b"]
     _assert_untouched_data_and_metadata_did_not_change(tb1=tb1, tb1_expected=table_1)
@@ -92,7 +90,6 @@ def test_create_new_variable_as_sum_of_other_two(table_1, origins, licenses) -> 
     assert tb1["c"].metadata.description is None
     assert tb1["c"].metadata.description_key == f"{DESCRIPTION_KEY_A}\n\n{DESCRIPTION_KEY_B}"
     assert tb1["c"].metadata.origins == [origins[2], origins[1], origins[3]]
-    assert tb1["c"].metadata.licenses == [licenses[1], licenses[2], licenses[3]]
     # Processing level should be the highest of the two variables.
     assert tb1["c"].metadata.processing_level == "major"
     # Both "a" and "b" have different values in presentation, the combination should have no presentation.
@@ -113,7 +110,6 @@ def test_create_new_variable_as_sum_of_another_variable_plus_a_scalar(table_1) -
         "Common key description point",
     ]
     assert tb1["d"].metadata.origins == table_1["a"].metadata.origins
-    assert tb1["d"].metadata.licenses == table_1["a"].metadata.licenses
     assert tb1["d"].metadata.processing_level == "minor"
     assert tb1["d"].metadata.presentation == tb1["a"].metadata.presentation
     assert tb1["d"].metadata.display == tb1["a"].metadata.display
@@ -157,7 +153,7 @@ def test_operations_of_variable_and_scalar(table_1):
     assert table_1["a"].metadata == table_1_original["a"].metadata
 
 
-def test_create_new_variable_as_product_of_other_two(table_1, origins, licenses) -> None:
+def test_create_new_variable_as_product_of_other_two(table_1, origins) -> None:
     tb1 = table_1.copy()
     tb1["e"] = tb1["a"] * tb1["b"]
     _assert_untouched_data_and_metadata_did_not_change(tb1=tb1, tb1_expected=table_1)
@@ -166,7 +162,6 @@ def test_create_new_variable_as_product_of_other_two(table_1, origins, licenses)
     assert tb1["e"].metadata.description is None
     assert tb1["e"].metadata.description_key == f"{DESCRIPTION_KEY_A}\n\n{DESCRIPTION_KEY_B}"
     assert tb1["e"].metadata.origins == [origins[2], origins[1], origins[3]]
-    assert tb1["e"].metadata.licenses == [licenses[1], licenses[2], licenses[3]]
     # Processing level should be the highest of the two variables.
     assert tb1["e"].metadata.processing_level == "major"
     # Both "a" and "b" have different values in presentation, the combination should have no presentation.
@@ -175,7 +170,7 @@ def test_create_new_variable_as_product_of_other_two(table_1, origins, licenses)
     assert tb1["e"].metadata.display == tb1["a"].metadata.display
 
 
-def test_create_new_variable_as_product_of_other_three(table_1, origins, licenses) -> None:
+def test_create_new_variable_as_product_of_other_three(table_1, origins) -> None:
     tb1 = table_1.copy()
     tb1["c"] = tb1["a"] + tb1["b"]
     tb1["f"] = tb1["a"] * tb1["b"] * tb1["c"]
@@ -186,7 +181,6 @@ def test_create_new_variable_as_product_of_other_three(table_1, origins, license
     assert tb1["f"].metadata.description is None
     assert tb1["f"].metadata.description_key == f"{DESCRIPTION_KEY_A}\n\n{DESCRIPTION_KEY_B}"
     assert tb1["f"].metadata.origins == [origins[2], origins[1], origins[3]]
-    assert tb1["f"].metadata.licenses == [licenses[1], licenses[2], licenses[3]]
     # Processing level should be the highest of all variables.
     assert tb1["c"].metadata.processing_level == "major"
     # Both "a" and "b" have different values in presentation, the combination should have no presentation.
@@ -195,7 +189,7 @@ def test_create_new_variable_as_product_of_other_three(table_1, origins, license
     assert tb1["c"].metadata.display == tb1["a"].metadata.display
 
 
-def test_create_new_variable_as_division_of_other_two(table_1, origins, licenses) -> None:
+def test_create_new_variable_as_division_of_other_two(table_1, origins) -> None:
     tb1 = table_1.copy()
     tb1["g"] = tb1["a"] / tb1["b"]
     _assert_untouched_data_and_metadata_did_not_change(tb1=tb1, tb1_expected=table_1)
@@ -204,7 +198,6 @@ def test_create_new_variable_as_division_of_other_two(table_1, origins, licenses
     assert tb1["g"].metadata.description is None
     assert tb1["g"].metadata.description_key == f"{DESCRIPTION_KEY_A}\n\n{DESCRIPTION_KEY_B}"
     assert tb1["g"].metadata.origins == [origins[2], origins[1], origins[3]]
-    assert tb1["g"].metadata.licenses == [licenses[1], licenses[2], licenses[3]]
     # Processing level should be the highest of the two variables.
     assert tb1["g"].metadata.processing_level == "major"
     # Both "a" and "b" have different values in presentation, the combination should have no presentation.
@@ -213,7 +206,7 @@ def test_create_new_variable_as_division_of_other_two(table_1, origins, licenses
     assert tb1["g"].metadata.display == tb1["a"].metadata.display
 
 
-def test_create_new_variable_as_floor_division_of_other_two(table_1, origins, licenses) -> None:
+def test_create_new_variable_as_floor_division_of_other_two(table_1, origins) -> None:
     tb1 = table_1.copy()
     tb1["h"] = tb1["b"] // tb1["a"]
     _assert_untouched_data_and_metadata_did_not_change(tb1=tb1, tb1_expected=table_1)
@@ -223,7 +216,6 @@ def test_create_new_variable_as_floor_division_of_other_two(table_1, origins, li
     # Note that the order of key descriptions should be first b and then a.
     assert tb1["h"].metadata.description_key == f"{DESCRIPTION_KEY_B}\n\n{DESCRIPTION_KEY_A}"
     assert tb1["h"].metadata.origins == [origins[2], origins[3], origins[1]]
-    assert tb1["h"].metadata.licenses == [licenses[2], licenses[3], licenses[1]]
     # Processing level should be the highest of the two variables.
     assert tb1["h"].metadata.processing_level == "major"
     # Both "a" and "b" have different values in presentation, the combination should have no presentation.
@@ -232,7 +224,7 @@ def test_create_new_variable_as_floor_division_of_other_two(table_1, origins, li
     assert tb1["h"].metadata.display == tb1["a"].metadata.display
 
 
-def test_create_new_variable_as_module_division_of_other_two(table_1, origins, licenses) -> None:
+def test_create_new_variable_as_module_division_of_other_two(table_1, origins) -> None:
     tb1 = table_1.copy()
     tb1["i"] = tb1["a"] % tb1["b"]
     _assert_untouched_data_and_metadata_did_not_change(tb1=tb1, tb1_expected=table_1)
@@ -241,7 +233,6 @@ def test_create_new_variable_as_module_division_of_other_two(table_1, origins, l
     assert tb1["i"].metadata.description is None
     assert tb1["i"].metadata.description_key == f"{DESCRIPTION_KEY_A}\n\n{DESCRIPTION_KEY_B}"
     assert tb1["i"].metadata.origins == [origins[2], origins[1], origins[3]]
-    assert tb1["i"].metadata.licenses == [licenses[1], licenses[2], licenses[3]]
     # Processing level should be the highest of the two variables.
     assert tb1["i"].metadata.processing_level == "major"
     # Both "a" and "b" have different values in presentation, the combination should have no presentation.
@@ -250,7 +241,7 @@ def test_create_new_variable_as_module_division_of_other_two(table_1, origins, l
     assert tb1["i"].metadata.display == tb1["a"].metadata.display
 
 
-def test_create_new_variable_as_another_variable_to_the_power_of_a_scalar(table_1, origins, licenses) -> None:
+def test_create_new_variable_as_another_variable_to_the_power_of_a_scalar(table_1, origins) -> None:
     tb1 = table_1.copy()
     tb1["j"] = tb1["a"] ** 2
     _assert_untouched_data_and_metadata_did_not_change(tb1=tb1, tb1_expected=table_1)
@@ -262,13 +253,12 @@ def test_create_new_variable_as_another_variable_to_the_power_of_a_scalar(table_
         "Common key description point",
     ]
     assert tb1["j"].metadata.origins == [origins[2], origins[1]]
-    assert tb1["j"].metadata.licenses == [licenses[1]]
     assert tb1["j"].metadata.processing_level == "minor"
     assert tb1["j"].metadata.presentation == tb1["a"].metadata.presentation
     assert tb1["j"].metadata.display == tb1["a"].metadata.display
 
 
-def test_create_new_variables_as_another_variable_to_the_power_of_another_variable(table_1, origins, licenses) -> None:
+def test_create_new_variables_as_another_variable_to_the_power_of_another_variable(table_1, origins) -> None:
     tb1 = table_1.copy()
     tb1["k"] = tb1["a"] ** tb1["b"]
     _assert_untouched_data_and_metadata_did_not_change(tb1=tb1, tb1_expected=table_1)
@@ -277,7 +267,6 @@ def test_create_new_variables_as_another_variable_to_the_power_of_another_variab
     assert tb1["k"].metadata.description is None
     assert tb1["k"].metadata.description_key == f"{DESCRIPTION_KEY_A}\n\n{DESCRIPTION_KEY_B}"
     assert tb1["k"].metadata.origins == [origins[2], origins[1], origins[3]]
-    assert tb1["k"].metadata.licenses == [licenses[1], licenses[2], licenses[3]]
     # Processing level should be the highest of the two variables.
     assert tb1["k"].metadata.processing_level == "major"
     # Both "a" and "b" have different values in presentation, the combination should have no presentation.
@@ -292,13 +281,7 @@ def test_get_unique_origins_from_indicators(variable_1, variable_2, origins):
     assert get_unique_origins_from_indicators([variable_2, variable_1]) == [origins[2], origins[3], origins[1]]
 
 
-def test_get_unique_licenses_from_indicators(variable_1, variable_2, licenses):
-    assert get_unique_licenses_from_indicators([variable_1, variable_2]) == [licenses[1], licenses[2], licenses[3]]
-    # Ensure that the function respects the order in which sources appear.
-    assert get_unique_licenses_from_indicators([variable_2, variable_1]) == [licenses[2], licenses[3], licenses[1]]
-
-
-def test_combine_indicators_metadata_with_different_fields(variable_1, variable_2, origins, licenses) -> None:
+def test_combine_indicators_metadata_with_different_fields(variable_1, variable_2, origins) -> None:
     variable_1 = variable_1.copy()
     variable_2 = variable_2.copy()
     for operation in ["+", "-", "melt", "pivot", "concat"]:
@@ -310,7 +293,6 @@ def test_combine_indicators_metadata_with_different_fields(variable_1, variable_
         assert metadata.unit is None
         assert metadata.short_unit is None
         assert metadata.origins == [origins[2], origins[1], origins[3]]
-        assert metadata.licenses == [licenses[1], licenses[2], licenses[3]]
         # variable_2 has a major processing level, so the combined variable should have a major processing level.
         assert metadata.processing_level == "major"
         # Both variables have different values in presentation, so the combination should have no presentation.
@@ -331,7 +313,6 @@ def test_combine_indicators_metadata_with_equal_fields(variable_1, variable_2) -
         assert metadata.unit == variable_1.metadata.unit
         assert metadata.short_unit == variable_1.metadata.short_unit
         assert metadata.origins == variable_1.metadata.origins
-        assert metadata.licenses == variable_2.metadata.licenses
         # Now both variables have the same processing level, which is minor.
         assert metadata.processing_level == "minor"
         # Both variables have the same presentation, so the combination should have the same presentation.
@@ -369,7 +350,7 @@ def test_copy() -> None:
     assert v1.metadata.license.name == "dog license"
 
 
-def test_divide_variables_where_only_numerator_has_metadata(variable_1, variable_2, origins, licenses) -> None:
+def test_divide_variables_where_only_numerator_has_metadata(variable_1, variable_2, origins) -> None:
     variable_1 = variable_1.copy()
     variable_2 = variable_2.copy()
     # We remove metadata values from the denominator.
@@ -384,9 +365,8 @@ def test_divide_variables_where_only_numerator_has_metadata(variable_1, variable
     assert variable.metadata.description == variable_1.metadata.description
     assert variable.metadata.unit == variable_1.metadata.unit
     assert variable.metadata.short_unit == variable_1.metadata.short_unit
-    # Sources, origins and licenses should be propagated as normally.
+    # Sources and origins should be propagated as normally.
     assert variable.metadata.origins == [origins[2], origins[1], origins[3]]
-    assert variable.metadata.licenses == [licenses[1], licenses[2], licenses[3]]
     # variable_2 has a major processing level, so the combined variable should have a major processing level.
     assert variable.metadata.processing_level == "major"
     # Both variables have different values in presentation, so the combination should have no presentation.
@@ -395,7 +375,7 @@ def test_divide_variables_where_only_numerator_has_metadata(variable_1, variable
     assert variable.metadata.display == variable_1.metadata.display
 
 
-def test_divide_variables_where_only_denominator_has_metadata(variable_1, variable_2, origins, licenses) -> None:
+def test_divide_variables_where_only_denominator_has_metadata(variable_1, variable_2, origins) -> None:
     variable_1 = variable_1.copy()
     variable_2 = variable_2.copy()
     # We remove metadata values from the numerator.
@@ -410,9 +390,8 @@ def test_divide_variables_where_only_denominator_has_metadata(variable_1, variab
     assert variable.metadata.description is None
     assert variable.metadata.unit is None
     assert variable.metadata.short_unit is None
-    # Sources, origins and licenses should be propagated as normally.
+    # Sources and origins should be propagated as normally.
     assert variable.metadata.origins == [origins[2], origins[1], origins[3]]
-    assert variable.metadata.licenses == [licenses[1], licenses[2], licenses[3]]
     # variable_2 has a major processing level, so the combined variable should have a major processing level.
     assert variable.metadata.processing_level == "major"
     # Both variables have different values in presentation, so the combination should have no presentation.
@@ -514,7 +493,6 @@ def test_combine_indicators_metadata_uses_all_fields() -> None:
         "description_key",
         "annotations",
         "origins",
-        "licenses",
         "unit",
         "short_unit",
         "display",

@@ -1,8 +1,6 @@
 dataset:
   title: Agricultural policies (Wuepper et al. 2024)
   description: The number and stringency of agricultural-environmental policies by country.
-  licenses:
-    - {}
   owners:
     - Hannah Ritchie  # fasttrack
 tables:

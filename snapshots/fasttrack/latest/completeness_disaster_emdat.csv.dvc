@@ -12,7 +12,6 @@ meta:
   name: Completeness of disaster data (EM-DAT, 2022)
   description: |-
     The share of disaster events in the EM-DAT database with missing data for a given metric. This is measured over the period from 1990 to 2020.
-  license: {}
 wdir: ../../../data/snapshots/fasttrack/latest
 outs:
 - md5: d7e169a6767c2e80c2f26bcdd3ccaa88

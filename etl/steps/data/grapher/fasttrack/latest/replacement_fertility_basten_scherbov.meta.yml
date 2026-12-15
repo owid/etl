@@ -1,8 +1,6 @@
 dataset:
   title: Replacement rate of fertility - Gietel-Basten and Scherbov (2019)
   description: ''
-  licenses:
-    - {}
   owners:
     - Lucas Rodés-Guirao
 tables:

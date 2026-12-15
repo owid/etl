@@ -28,7 +28,6 @@ from owid.catalog.core.meta import (
     PROCESSING_LEVELS,
     PROCESSING_LEVELS_ORDER,
     Annotation,
-    License,
     Markdown,
     Origin,
     VariableMeta,
@@ -97,7 +96,7 @@ class Indicator(pd.Series):
     - Automatic metadata propagation through arithmetic operations
     - Processing log tracking for data provenance
     - Integration with OWID catalog metadata system
-    - Support for rich metadata including sources, origins, licenses
+    - Support for rich metadata including sources and origins
 
     Attributes:
         _name: Internal name storage for metadata mapping.
@@ -694,31 +693,6 @@ def get_unique_annotations_from_indicators(indicators: list[Indicator]) -> list[
     return annotations
 
 
-def get_unique_licenses_from_indicators(indicators: list[Indicator]) -> list[License]:
-    """Get unique licenses from a list of indicators.
-
-    Collects all unique License objects from the metadata of multiple indicators,
-    preserving order of first occurrence.
-
-    Args:
-        indicators: List of Indicator objects to extract licenses from.
-
-    Returns:
-        List of unique License objects in order of first appearance.
-
-    Example:
-        ```python
-        licenses = get_unique_licenses_from_indicators([ind1, ind2, ind3])
-        print(f"Data uses {len(licenses)} different licenses")
-        ```
-    """
-    # Make a list of all licenses of all indicators.
-    licenses = []
-    for indicator in indicators:
-        licenses += [license for license in indicator.metadata.licenses if license not in licenses]
-    return licenses
-
-
 def get_unique_description_key_points_from_indicators(indicators: list[Indicator]) -> str | list[str] | None:
     """Combine the description_key of a list of indicators.
 
@@ -871,7 +845,7 @@ def combine_indicators_metadata(
     combined through operations like addition, division, etc. The logic varies by field:
 
     - If all indicators have identical values for a field, that value is preserved
-    - For lists (sources, origins, licenses), all unique values are combined
+    - For lists (sources, origins), all unique values are combined
     - For some operations (e.g., division), only the first indicator's metadata is kept
     - Processing logs are merged and a new entry is added for the operation
 
@@ -945,7 +919,6 @@ def combine_indicators_metadata(
     )
     metadata.annotations = get_unique_annotations_from_indicators(indicators=indicators_only)
     metadata.origins = get_unique_origins_from_indicators(indicators=indicators_only)
-    metadata.licenses = get_unique_licenses_from_indicators(indicators=indicators_only)
     metadata.display = combine_indicators_display(indicators=indicators_only, operation=operation)
     metadata.presentation = combine_indicators_presentation(indicators=indicators_only, operation=operation)
     metadata.processing_level = combine_indicators_processing_level(indicators=indicators_only)
