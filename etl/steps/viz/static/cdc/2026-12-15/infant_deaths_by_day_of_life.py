@@ -48,7 +48,7 @@ To rebuild a frame, use `figma_step.py local-svg` from `/owid-staff:create-figma
    and tip. Set `parentId` to the frame, because the imported chart is a frame of its own, then move the arrows into
    `chart`.
 5. Bind the chart's `#5b5b5b` texts to `Text/Gray 80` (key `5a7394f8beea1df86bd3ad44cd77182c6625f525`).
-6. Set each dot under `dot__death-rate` to 70% opacity (`DOT_OPACITY`): binding the color drops it.
+6. Set the opacity of each dot under `dot__death-rate`, which binding the color drops: 90% on desktop, 70% on mobile.
 
 Once the frames have house arrows, later imports need `inheritStyles: false` and the families of step 2, because the
 arrows bind the gray of the texts to another style.
@@ -122,7 +122,6 @@ assert _DRAWN == _MEASURED, f"Draws {Path(_DRAWN).name}, but measures {Path(_MEA
 PT = 72 / PIXELS_PER_INCH
 
 GRID_COLOR = "#dddddd"
-DOT_OPACITY = 0.7
 GRID_DASHES = (0, (4, 4))
 TITLE_COLOR = "#2d2e2d"
 FOOTER_COLOR = "#858585"
@@ -153,6 +152,7 @@ LAYOUTS = {
         "y_labels": 47,
         # Days between the ticks of the age axis.
         "age_step": 30,
+        "dot_opacity": 0.9,
         "age_padding": 3,
         "rate_share": 0.58,
         # Space between the header or footer and the chart. The template asks for 14px, but the room reserved for the
@@ -216,6 +216,8 @@ LAYOUTS = {
         "y_labels": 53,
         # At 30 days, "Birth" and "30" would run into each other.
         "age_step": 60,
+        # The dots overlap more than on desktop, so they are more transparent.
+        "dot_opacity": 0.7,
         "age_padding": 8,
         "rate_share": 0.53,
         "band_inset": 12.2,
@@ -375,8 +377,7 @@ def build(tb: Table, layout: dict, facts: dict, source: str) -> plt.Figure:
         markersize=4 * PT,
         markeredgewidth=0,
         color=rate_color,
-        # The dots overlap, above all on mobile.
-        alpha=DOT_OPACITY,
+        alpha=layout["dot_opacity"],
         gid="dot__death-rate",
     )
 
