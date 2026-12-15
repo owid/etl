@@ -178,8 +178,6 @@ SECTORS_DAC5 = {
 # Recipients whose aid is not assigned to a single country: aid to a region as a whole (e.g. "Africa, regional (OECD)"),
 # or to a broader group (e.g. "Developing countries, unspecified (OECD)").
 SUFFIXES_NOT_ASSIGNED = (", regional (OECD)", ", unspecified (OECD)")
-# Annotation shown next to their names in charts.
-ANNOTATION_NOT_ASSIGNED = "not assigned to a single country"
 # Regions whose total is the sum of their subregions and of the aid to the region as a whole (in the OECD's data).
 REGIONS_WITH_PARTS = {
     "Africa (OECD)": ["North of Sahara (OECD)", "South of Sahara (OECD)", "Africa, regional (OECD)"],
@@ -192,10 +190,8 @@ ALL_RECIPIENTS = "All recipients"
 MULTILATERAL_DONORS = "Multilateral organizations"
 EU_INSTITUTIONS = "EU institutions"
 NON_DAC_COUNTRIES = "Non-DAC countries"
-# As recipients, multilateral organizations get the same name as the donor group, with their own annotation.
+# As recipients, multilateral organizations get the same name as the donor group.
 MULTILATERAL_RECIPIENTS = "Multilateral organizations"
-ANNOTATION_MULTILATERAL_RECIPIENTS = "e.g. World Bank and UN agencies"
-ANNOTATION_ALL_RECIPIENTS = "Countries and multilateral organizations"
 
 
 def run() -> None:
@@ -317,13 +313,9 @@ def run() -> None:
         tables=[tb, tb_dac2a],
         check_variables_metadata=True,
         default_metadata=ds_meadow.metadata,
-        yaml_params={
-            "ENTITY_ANNOTATIONS_RECIPIENTS": "\n".join(
-                [f"{name}: {ANNOTATION_NOT_ASSIGNED}" for name in names_not_assigned]
-                + [f"{MULTILATERAL_RECIPIENTS}: {ANNOTATION_MULTILATERAL_RECIPIENTS}"]
-                + [f"{ALL_RECIPIENTS}: {ANNOTATION_ALL_RECIPIENTS}"]
-            )
-        },
+    )
+    sanity_check_annotations(
+        tb=ds_garden.read(paths.short_name, reset_index=False, load_data=False), names=names_not_assigned
     )
 
     # Save changes in the new garden dataset.
@@ -756,8 +748,7 @@ def _find_incomplete_years(tb: Table, components: list[str]) -> set[int]:
     keeps doing so), so a category going from "reported by someone" to "reported by nobody" marks a
     year the source has not finished publishing rather than a year of genuine zeros.
     """
-    reporters_per_year = tb.groupby("year", observed=True)[components].apply(lambda group: group.notna().sum())
-    reporters_per_year = reporters_per_year.sort_index()
+    reporters_per_year = tb.groupby("year", observed=True)[components].count().sort_index()
     withdrawn = (reporters_per_year == 0) & (reporters_per_year.shift(1) > 0)
 
     return set(reporters_per_year.index[withdrawn.any(axis=1)])
@@ -851,6 +842,12 @@ def sanity_check_outputs(tb: Table, subcomponent_list: list[str]) -> None:
                 f"otherwise unreported components are silently counted as zero."
             )
 
+        # A year in which every component is reported must have a total.
+        reported = tb.groupby("year", observed=True)[components + [f"oda_indonor_{suffix}"]].count()
+        complete_years = reported.index[(reported[components] > 0).all(axis=1)]
+        missing = sorted(set(complete_years) & set(reported.index[reported[f"oda_indonor_{suffix}"] == 0]))
+        assert not missing, f"oda_indonor_{suffix} is missing in {missing}, where all its components are reported."
+
         # Years the source has not finished publishing must not carry an aggregate either.
         incomplete_years = _find_incomplete_years(tb=tb, components=components)
         offending = tb.loc[tb["year"].isin(incomplete_years) & tb[f"oda_indonor_{suffix}"].notna()]
@@ -885,3 +882,11 @@ def sanity_check_not_assigned(tb: Table) -> list[str]:
         )
 
     return names_not_assigned
+
+
+def sanity_check_annotations(tb: Table, names: list[str]) -> None:
+    """Check that the metadata annotates exactly the recipients whose aid is not assigned to a single country."""
+    annotated = set(tb["oda_recipient"].metadata.annotations[0].entities)
+    assert annotated == set(names), (
+        f"Update `annotations_recipients` in the .meta.yml: {sorted(annotated ^ set(names))} are only in one of the two."
+    )
