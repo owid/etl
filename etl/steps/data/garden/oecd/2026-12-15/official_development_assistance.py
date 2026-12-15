@@ -3,7 +3,7 @@
 """Load a meadow dataset and create a garden dataset."""
 
 import owid.catalog.processing as pr
-from owid.catalog import Table
+from owid.catalog import Table, Variable
 
 from etl.helpers import PathFinder
 
@@ -12,6 +12,12 @@ paths = PathFinder(__file__)
 
 # Define conversions for columns.
 TO_MILLION = 1e6
+
+# A group total is kept in the latest year only if at least this share of the donors that reported an indicator the year
+# before have reported it again.
+# NOTE: In the October 2026 release, the share is above 65% for the indicators the OECD had published in full and at most
+# 33% for the rest, so the result does not depend on the exact value. Check this again when a release is partial.
+MIN_SHARE_OF_DONORS_REPORTING = 0.5
 
 # Define region aggregates
 REGIONS = [
@@ -22,6 +28,9 @@ REGIONS = [
 ]
 
 # categories to keep
+# NOTE: The OECD renumbers its aid types from time to time (the October 2026 release moved OOF from II to III, and
+# recoveries from I.A.9 to I.A.10, among others). Update the source labels here, but keep the new names: they carry the
+# numbers used before that release, and renaming them would change the indicators' short names.
 CATEGORIES = {
     "dac1": {
         "aid_type": {
@@ -43,14 +52,14 @@ CATEGORIES = {
             "I. Official Development Assistance (ODA) (I.A + I.B)": {
                 "new_name": "i_oda",
             },
-            "II. Other Official Flows (OOF)": {"new_name": "ii_oof"},
-            "III. Officially Supported Export Credits": {
+            "III. Other Official Flows (OOF)": {"new_name": "ii_oof"},
+            "IV. Officially Supported Export Credits": {
                 "new_name": "iii_officially_supported_export_credits",
             },
-            "IV. Private Flows at Market Terms": {
+            "V. Private Flows at Market Terms": {
                 "new_name": "iv_private_flows_market_terms",
             },
-            "V. Net Private Grants (V.1 minus V.2)": {"new_name": "v_net_private_grants"},
+            "VI. Net Private Grants (V.1 minus V.2)": {"new_name": "v_net_private_grants"},
             "I.A.1. Budget support": {"new_name": "i_a_1_budget_support"},
             "I.A.2. Bilateral core contributions & pooled programmes & funds": {
                 "new_name": "i_a_2_bilateral_core_contributions_pooled_programmes_funds",
@@ -72,12 +81,12 @@ CATEGORIES = {
             "I.A.8.2. Refugees in donor countries, of which: Support to refugees and asylum seekers in other provider countries": {
                 "new_name": "i_a_8_2_refugees_other_provider_countries",
             },
-            "I.A.9. Recoveries on bilateral ODA grants / negative commitments": {
+            "I.A.10. Recoveries on bilateral ODA grants / negative commitments": {
                 "new_name": "i_a_9_recoveries_bilateral_oda_grants_negative_commitments",
             },
-            "I.A.10. Other loans repayments": {"new_name": "i_a_10_other_loans_repayments"},
-            "I.A.11. Private sector instruments": {"new_name": "i_a_11_private_sector_instruments"},
-            "I.A.12. Other ODA not assigned to the above categories (historical series)": {
+            "I.A.11. Other loans repayments": {"new_name": "i_a_10_other_loans_repayments"},
+            "I.A.12. Private sector instruments": {"new_name": "i_a_11_private_sector_instruments"},
+            "I.A.13. Other ODA not assigned to the above categories (historical series)": {
                 "new_name": "i_a_12_other_oda_not_assigned_to_the_above_categories_historical_series",
             },
             "Population": {"new_name": "population"},
@@ -178,8 +187,6 @@ SECTORS_DAC5 = {
 # Recipients whose aid is not assigned to a single country: aid to a region as a whole (e.g. "Africa, regional (OECD)"),
 # or to a broader group (e.g. "Developing countries, unspecified (OECD)").
 SUFFIXES_NOT_ASSIGNED = (", regional (OECD)", ", unspecified (OECD)")
-# Annotation shown next to their names in charts.
-ANNOTATION_NOT_ASSIGNED = "not assigned to a single country"
 # Regions whose total is the sum of their subregions and of the aid to the region as a whole (in the OECD's data).
 REGIONS_WITH_PARTS = {
     "Africa (OECD)": ["North of Sahara (OECD)", "South of Sahara (OECD)", "Africa, regional (OECD)"],
@@ -190,12 +197,22 @@ REGIONS_WITH_PARTS = {
 # nothing and the step runs without error. `sanity_check_entity_names` asserts that each of them is in the data.
 ALL_RECIPIENTS = "All recipients"
 MULTILATERAL_DONORS = "Multilateral organizations"
+PRIVATE_DONORS = "Private donors"
 EU_INSTITUTIONS = "EU institutions"
 NON_DAC_COUNTRIES = "Non-DAC countries"
-# As recipients, multilateral organizations get the same name as the donor group, with their own annotation.
+# As recipients, multilateral organizations get the same name as the donor group.
 MULTILATERAL_RECIPIENTS = "Multilateral organizations"
-ANNOTATION_MULTILATERAL_RECIPIENTS = "e.g. World Bank and UN agencies"
-ANNOTATION_ALL_RECIPIENTS = "Countries and multilateral organizations"
+# Groups of donors, whose totals mean little when only some of their members have reported.
+DONOR_GROUPS = [
+    "DAC countries",
+    "DAC EU countries",
+    "DAC EU countries and EU institutions",
+    "G7 countries",
+    NON_DAC_COUNTRIES,
+    "Official donors",
+    MULTILATERAL_DONORS,
+    PRIVATE_DONORS,
+]
 
 
 def run() -> None:
@@ -265,6 +282,11 @@ def run() -> None:
 
     sanity_check_entity_names(tb_dac1=tb_dac1, tb_dac2a=tb_dac2a)
 
+    # Remove the totals of donor groups in the latest year when most donors have not reported yet.
+    tb_dac1 = remove_incomplete_group_totals(tb=tb_dac1, donor_col="country", groups=DONOR_GROUPS)
+    tb_dac2a = remove_incomplete_group_totals(tb=tb_dac2a, donor_col="donor", groups=DONOR_GROUPS)
+    tb_dac5 = remove_incomplete_group_totals(tb=tb_dac5, donor_col="country", groups=DONOR_GROUPS)
+
     tb_dac1 = create_indicators_per_capita(
         tb=tb_dac1, indicator_list=["i_oda_net_disbursements", "oda_grant_equivalents"]
     )
@@ -317,13 +339,9 @@ def run() -> None:
         tables=[tb, tb_dac2a],
         check_variables_metadata=True,
         default_metadata=ds_meadow.metadata,
-        yaml_params={
-            "ENTITY_ANNOTATIONS_RECIPIENTS": "\n".join(
-                [f"{name}: {ANNOTATION_NOT_ASSIGNED}" for name in names_not_assigned]
-                + [f"{MULTILATERAL_RECIPIENTS}: {ANNOTATION_MULTILATERAL_RECIPIENTS}"]
-                + [f"{ALL_RECIPIENTS}: {ANNOTATION_ALL_RECIPIENTS}"]
-            )
-        },
+    )
+    sanity_check_annotations(
+        tb=ds_garden.read(paths.short_name, reset_index=False), names_not_assigned=names_not_assigned
     )
 
     # Save changes in the new garden dataset.
@@ -380,6 +398,54 @@ def reformat_table_and_make_it_wide(
     ).reset_index(drop=True)
 
     return tb
+
+
+def remove_incomplete_group_totals(
+    tb: Table, donor_col: str, groups: list[str], indicators: list[str] | None = None
+) -> Table:
+    """
+    Remove the totals of `groups` in the latest year, for the indicators that most donors have not reported yet.
+
+    The OECD can publish a year when only a few donors have reported the details, with group totals that add up just those
+    few: in October 2026, the 2025 total of "Private donors" was mostly the Gates Foundation's. The income groups we add
+    up have the same problem. Values of individual donors stay.
+    """
+    tb = tb.copy()
+
+    all_indicators = [col for col in tb.columns if col not in ["country", "year", "donor", "sector"]]
+    indicators = indicators or all_indicators
+
+    latest_year = tb["year"].max()
+    incomplete = _find_incomplete_indicators(tb=tb, donor_col=donor_col, groups=groups, indicators=indicators)
+    is_group_total = tb[donor_col].isin(groups) & (tb["year"] == latest_year)
+    removed = {
+        col: sorted(tb.loc[is_group_total & tb[col].notna(), donor_col].astype(str).unique()) for col in incomplete
+    }
+    removed = {col: names for col, names in removed.items() if names}
+    if removed:
+        paths.log.info(f"Group totals removed in {latest_year}, as most donors have not reported yet: {removed}")
+        tb.loc[is_group_total, incomplete] = None
+        # Drop the rows that are now empty.
+        tb = tb[~is_group_total | tb[all_indicators].notna().any(axis=1)].reset_index(drop=True)
+
+    return tb
+
+
+def _find_incomplete_indicators(tb: Table, donor_col: str, groups: list[str], indicators: list[str]) -> list[str]:
+    """Find the indicators that far fewer donors report in the latest year than in the year before."""
+    latest_year = tb["year"].max()
+    tb_donors = tb[~tb[donor_col].isin(groups)]
+
+    incomplete = []
+    for indicator in indicators:
+        reporting = tb_donors[tb_donors[indicator].notna()]
+        n_before, n_latest = [
+            reporting.loc[reporting["year"] == year, donor_col].nunique() for year in (latest_year - 1, latest_year)
+        ]
+        if n_latest < MIN_SHARE_OF_DONORS_REPORTING * n_before:
+            incomplete.append(indicator)
+
+    return incomplete
 
 
 def create_indicators_per_capita(tb: Table, indicator_list: list[str]) -> Table:
@@ -559,6 +625,11 @@ def create_indicators_per_capita_owid_population(tb: Table, indicator_list: list
         check_for_region_overlaps=False,
     )
 
+    # Aid by sector comes from donors, so the totals of income groups can be incomplete too.
+    tb = remove_incomplete_group_totals(
+        tb=tb, donor_col="country", groups=DONOR_GROUPS + REGIONS, indicators=["oda_by_sector"]
+    )
+
     tb = paths.regions.add_per_capita(
         tb=tb,
         index_columns=index_columns,
@@ -710,18 +781,15 @@ def add_oda_components_as_share_of_oda(tb: Table, subcomponent_list: list[str]) 
         components = [f"{subcomponent}_{suffix}" for subcomponent in subcomponent_list]
         total = tb[components].sum(axis=1, min_count=1)
 
-        # Suppress the total for years the source has not fully published yet. The OECD's preliminary
-        # April release reports only some aid types, so summing it would understate in-donor aid (the
-        # missing components are ~25% of it on average). Coverage of these categories otherwise only
-        # ever widens over time, so a component that was reported last year and by nobody this year
-        # means "not published yet" rather than "nil".
-        incomplete_years = _find_incomplete_years(tb=tb, components=components)
-        if incomplete_years:
+        # Leave the total undefined where the source has not published all the components yet, because summing the rest
+        # would understate in-donor aid.
+        is_incomplete = _find_incomplete_totals(tb=tb, components=components)
+        if is_incomplete.any():
             paths.log.info(
-                f"In-donor {suffix} aggregates are left undefined for {sorted(incomplete_years)}: the "
-                f"source stopped reporting a component it reported the year before."
+                f"In-donor {suffix} aggregates are left undefined in {tb['year'].max()} for "
+                f"{sorted(tb.loc[is_incomplete, 'country'].astype(str))}: they lack a component reported the year before."
             )
-            total = total.where(~tb["year"].isin(incomplete_years))
+            total = total.where(~is_incomplete)
 
         tb[f"oda_indonor_{suffix}"] = total
 
@@ -748,19 +816,22 @@ def add_oda_components_as_share_of_oda(tb: Table, subcomponent_list: list[str]) 
     return tb
 
 
-def _find_incomplete_years(tb: Table, components: list[str]) -> set[int]:
+def _find_incomplete_totals(tb: Table, components: list[str]) -> Variable:
     """
-    Find years in which the source withdrew a component it reported the year before.
+    Flag the donors whose in-donor components are incomplete in the latest year.
 
-    Reporting of the in-donor categories widens over time (a donor starts reporting a category and
-    keeps doing so), so a category going from "reported by someone" to "reported by nobody" marks a
-    year the source has not finished publishing rather than a year of genuine zeros.
+    When most donors have not reported a component yet, a donor that reported it the year before and not in the latest
+    year is waiting for publication, rather than having nothing to report.
     """
-    reporters_per_year = tb.groupby("year", observed=True)[components].apply(lambda group: group.notna().sum())
-    reporters_per_year = reporters_per_year.sort_index()
-    withdrawn = (reporters_per_year == 0) & (reporters_per_year.shift(1) > 0)
+    latest_year = tb["year"].max()
+    pending = _find_incomplete_indicators(tb=tb, donor_col="country", groups=DONOR_GROUPS, indicators=components)
 
-    return set(reporters_per_year.index[withdrawn.any(axis=1)])
+    is_incomplete = tb["year"] == -1
+    for component in pending:
+        reported_before = tb.loc[(tb["year"] == latest_year - 1) & tb[component].notna(), "country"]
+        is_incomplete |= (tb["year"] == latest_year) & tb[component].isna() & tb["country"].isin(set(reported_before))
+
+    return is_incomplete
 
 
 def sanity_check_inputs(tb_dac1: Table, tb_dac2a: Table, tb_dac5: Table) -> None:
@@ -794,7 +865,7 @@ def sanity_check_entity_names(tb_dac1: Table, tb_dac2a: Table) -> None:
             "country",
             [ALL_RECIPIENTS, MULTILATERAL_RECIPIENTS] + list(REGIONS_WITH_PARTS) + sum(REGIONS_WITH_PARTS.values(), []),
         ),
-        (tb_dac2a, "donor", [MULTILATERAL_DONORS, EU_INSTITUTIONS]),
+        (tb_dac2a, "donor", [EU_INSTITUTIONS] + DONOR_GROUPS),
     ]
     for tb, column, names in expected:
         missing = sorted(set(names) - set(tb[column].astype(str).unique()))
@@ -851,13 +922,28 @@ def sanity_check_outputs(tb: Table, subcomponent_list: list[str]) -> None:
                 f"otherwise unreported components are silently counted as zero."
             )
 
-        # Years the source has not finished publishing must not carry an aggregate either.
-        incomplete_years = _find_incomplete_years(tb=tb, components=components)
-        offending = tb.loc[tb["year"].isin(incomplete_years) & tb[f"oda_indonor_{suffix}"].notna()]
+        # Donors with a component still to be published must not carry an aggregate either.
+        offending = tb.loc[_find_incomplete_totals(tb=tb, components=components) & tb[f"oda_indonor_{suffix}"].notna()]
         assert offending.empty, (
-            f"oda_indonor_{suffix} has a value in {sorted(incomplete_years)}, where the source "
-            f"withdrew a component it reported the previous year."
+            f"oda_indonor_{suffix} has a value in the latest year for {sorted(offending['country'].astype(str))}, which "
+            f"lack a component they reported the year before."
         )
+
+    # Every release publishes at least the total ODA of DAC countries for its latest year.
+    latest = tb[(tb["country"] == "DAC countries") & (tb["year"] == tb["year"].max())]
+    assert latest["i_oda_net_disbursements"].notna().any() and latest["oda_grant_equivalents"].notna().any(), (
+        f"Total ODA of DAC countries is missing in {tb['year'].max()}."
+    )
+
+    # The latest year must not show the total of a group when most donors have not reported it.
+    for indicators, groups in [
+        (["oda_by_sector"], DONOR_GROUPS + REGIONS),
+        (["i_oda_net_disbursements", "oda_grant_equivalents"], DONOR_GROUPS),
+    ]:
+        incomplete = _find_incomplete_indicators(tb=tb, donor_col="country", groups=groups, indicators=indicators)
+        is_group_total = tb["country"].isin(groups) & (tb["year"] == tb["year"].max())
+        for indicator in incomplete:
+            assert tb.loc[is_group_total, indicator].isna().all(), f"{indicator} has incomplete group totals."
 
 
 def sanity_check_not_assigned(tb: Table) -> list[str]:
@@ -885,3 +971,12 @@ def sanity_check_not_assigned(tb: Table) -> list[str]:
         )
 
     return names_not_assigned
+
+
+def sanity_check_annotations(tb: Table, names_not_assigned: list[str]) -> None:
+    """Check that the metadata annotates every recipient whose aid is not assigned to a single country."""
+    annotated = tb["oda_recipient"].metadata.annotations[0].entities
+    assert set(annotated) == set(names_not_assigned), (
+        f"`annotations_recipients` in the .meta.yml does not match the recipients in the data: "
+        f"{sorted(set(annotated) ^ set(names_not_assigned))}."
+    )

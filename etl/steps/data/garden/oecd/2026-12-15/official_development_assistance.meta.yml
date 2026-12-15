@@ -9,35 +9,83 @@ definitions:
       attribution_short: OECD
     display: &common_display
       tolerance: 5
-      # NOTE: I also define another entity annotations map for the cases where Multilateral organizations is just EU institutions.
-      entityAnnotationsMap: |-
-        DAC countries: Major aid donors in the OECD
-        Non-DAC countries: Qatar, Saudi Arabia, Turkey, UAE, among others
-        G7 countries: Canada, France, Germany, Italy, Japan, UK and US
-        Multilateral organizations: e.g. World Bank and UN agencies
-        Official donors: DAC countries, non-DAC countries and multilateral organizations
-        Private donors: Civil society organizations reporting aid data
+    # NOTE: Other annotations below replace these where "Multilateral organizations" only includes EU institutions, where
+    # EU institutions are left out, and for recipients.
+    annotations:
+      - &annotation_dac
+        entities: [DAC countries]
+        text: Major aid donors in the OECD.
+      - &annotation_non_dac
+        entities: [Non-DAC countries]
+        text: Qatar, Saudi Arabia, Turkey, UAE, among others.
+      - &annotation_g7
+        entities: [G7 countries]
+        text: Canada, France, Germany, Italy, Japan, UK, and US.
+      - &annotation_multilateral
+        entities: [Multilateral organizations]
+        text: E.g. World Bank and UN agencies.
+      - &annotation_official
+        entities: [Official donors]
+        text: DAC countries, non-DAC countries, and multilateral organizations.
+      - &annotation_private
+        entities: [Private donors]
+        text: Civil society organizations reporting aid data.
 
   # NOTE: Base year of the OECD's constant-price series. The OECD rebases it at each release, so
   # this must be bumped on every update, together with CONSTANT_PRICE_BASE_YEAR in the meadow step
   # (whose assertion fails loudly if the two drift apart from the source).
   inflation_year: 2024
 
-  # NOTE: These annotations only differ from the default one on the definition of multilateral organizations.
-  entity_annotations_alternative: &entity_annotations_alternative |-
-    DAC countries: Major aid donors in the OECD
-    Non-DAC countries: Qatar, Saudi Arabia, Turkey, UAE, among others
-    G7 countries: Canada, France, Germany, Italy, Japan, UK and US
-    Multilateral organizations: EU institutions
-    Official donors: DAC countries, non-DAC countries and multilateral organizations
-    Private donors: Civil society organizations reporting aid data
+  # NOTE: These annotations only differ from the default ones on the definition of multilateral organizations.
+  annotations_eu_institutions: &annotations_eu_institutions
+    - *annotation_dac
+    - *annotation_non_dac
+    - *annotation_g7
+    - entities: [Multilateral organizations]
+      text: EU institutions.
+    - *annotation_official
+    - *annotation_private
 
-  # NOTE: These annotations exclude EU institutions from the definition of DAC countries, because we use it for per capita and as a share of GNI calculations.
-  entity_annotations_alternative_2: &entity_annotations_alternative_2 |-
-    DAC countries: Major aid donors in the OECD
-    Non-DAC countries: Qatar, Saudi Arabia, Turkey, UAE, among others
-    G7 countries: Canada, France, Germany, Italy, Japan, UK and US
-    Official donors: DAC countries and non-DAC countries
+  # NOTE: These annotations leave out multilateral organizations, because we use them for per capita and as a share of GNI calculations.
+  annotations_countries: &annotations_countries
+    - *annotation_dac
+    - *annotation_non_dac
+    - *annotation_g7
+    - entities: [Official donors]
+      text: DAC countries and non-DAC countries.
+
+  # NOTE: The step checks that the first annotation names every recipient whose aid isn't assigned to a single country.
+  annotations_recipients: &annotations_recipients
+    - entities:
+        - Africa, regional (OECD)
+        - America, regional (OECD)
+        - Asia, regional (OECD)
+        - Caribbean and Central America, regional (OECD)
+        - Caribbean, regional (OECD)
+        - Central America, regional (OECD)
+        - Central Asia, regional (OECD)
+        - Developing countries, unspecified (OECD)
+        - Eastern Africa, regional (OECD)
+        - Europe, regional (OECD)
+        - Far East Asia, regional (OECD)
+        - Melanesia, regional (OECD)
+        - Micronesia, regional (OECD)
+        - Middle Africa, regional (OECD)
+        - Middle East, regional (OECD)
+        - North of Sahara, regional (OECD)
+        - Oceania, regional (OECD)
+        - Polynesia, regional (OECD)
+        - South America, regional (OECD)
+        - South Asia, regional (OECD)
+        - South and Central Asia, regional (OECD)
+        - South of Sahara, regional (OECD)
+        - Southern Africa, regional (OECD)
+        - States of the former Yugoslavia, unspecified (OECD)
+        - Western Africa, regional (OECD)
+      text: Not assigned to a single country.
+    - *annotation_multilateral
+    - entities: [All recipients]
+      text: Countries and multilateral organizations.
 
   short_oda: "[Official development assistance (ODA)](#dod:oda) is defined as government aid designed to promote the economic development and welfare of developing countries."
 
@@ -332,8 +380,8 @@ tables:
         display:
           name: Other official flows (OOF) by donor - Net disbursements
           numDecimalPlaces: 0
-          entityAnnotationsMap: *entity_annotations_alternative
           <<: *common_display
+        annotations: *annotations_eu_institutions
 
       iii_officially_supported_export_credits_net_disbursements:
         title: Officially supported export credits by donor - Net disbursements
@@ -351,8 +399,8 @@ tables:
         display:
           name: Officially supported export credits by donor - Net disbursements
           numDecimalPlaces: 0
-          entityAnnotationsMap: *entity_annotations_alternative
           <<: *common_display
+        annotations: *annotations_eu_institutions
 
       iv_private_flows_market_terms_net_disbursements:
         title: Private flows at market terms by donor - Net disbursements
@@ -369,8 +417,8 @@ tables:
         display:
           name: Private flows at market terms by donor - Net disbursements
           numDecimalPlaces: 0
-          entityAnnotationsMap: *entity_annotations_alternative
           <<: *common_display
+        annotations: *annotations_eu_institutions
 
       v_net_private_grants_net_disbursements:
         title: Net private grants by donor - Net disbursements
@@ -384,8 +432,8 @@ tables:
         display:
           name: Net private grants by donor - Net disbursements
           numDecimalPlaces: 0
-          entityAnnotationsMap: *entity_annotations_alternative
           <<: *common_display
+        annotations: *annotations_eu_institutions
 
       i_oda_net_disbursements_share_gni:
         title: ODA by donor (% of GNI) - Net disbursements
@@ -408,8 +456,8 @@ tables:
         display:
           name: ODA by donor (% of GNI) - Net disbursements
           numDecimalPlaces: 2
-          entityAnnotationsMap: *entity_annotations_alternative_2
           <<: *common_display
+        annotations: *annotations_countries
 
       oda_grant_equivalents_share_gni:
         title: ODA by donor (% of GNI) - Grant equivalents
@@ -432,8 +480,8 @@ tables:
         display:
           name: ODA by donor (% of GNI) - Grant equivalents
           numDecimalPlaces: 2
-          entityAnnotationsMap: *entity_annotations_alternative_2
           <<: *common_display
+        annotations: *annotations_countries
 
       oda_official_estimate_share_gni:
         title: ODA by donor (% of GNI) - Official estimate
@@ -455,8 +503,8 @@ tables:
         display:
           name: ODA by donor (% of GNI) - Official estimate
           numDecimalPlaces: 2
-          entityAnnotationsMap: *entity_annotations_alternative_2
           <<: *common_display
+        annotations: *annotations_countries
 
       oda_bilateral_grant_equivalents:
         title: Bilateral ODA by donor - Grant equivalents
@@ -477,8 +525,8 @@ tables:
         display:
           name: Bilateral ODA by donor - Grant equivalents
           numDecimalPlaces: 0
-          entityAnnotationsMap: *entity_annotations_alternative
           <<: *common_display
+        annotations: *annotations_eu_institutions
 
       oda_multilateral_grant_equivalents:
         title: Multilateral ODA by donor - Grant equivalents
@@ -498,8 +546,8 @@ tables:
         display:
           name: Multilateral ODA by donor - Grant equivalents
           numDecimalPlaces: 0
-          entityAnnotationsMap: *entity_annotations_alternative
           <<: *common_display
+        annotations: *annotations_eu_institutions
 
       oda_bilateral_2_net_disbursements:
         title: Bilateral ODA by donor - Net disbursements
@@ -520,8 +568,8 @@ tables:
         display:
           name: Bilateral ODA by donor - Net disbursements
           numDecimalPlaces: 0
-          entityAnnotationsMap: *entity_annotations_alternative
           <<: *common_display
+        annotations: *annotations_eu_institutions
 
       oda_multilateral_2_net_disbursements:
         title: Multilateral ODA by donor - Net disbursements
@@ -541,8 +589,8 @@ tables:
         display:
           name: Multilateral ODA by donor - Net disbursements
           numDecimalPlaces: 0
-          entityAnnotationsMap: *entity_annotations_alternative
           <<: *common_display
+        annotations: *annotations_eu_institutions
 
       oda_grant_equivalents:
         title: Official development assistance (ODA) by donor - Grant equivalents
@@ -562,8 +610,8 @@ tables:
         display:
           name: Official development assistance (ODA) by donor - Grant equivalents
           numDecimalPlaces: 0
-          entityAnnotationsMap: *entity_annotations_alternative
           <<: *common_display
+        annotations: *annotations_eu_institutions
 
       flows_share_gni_net_disbursements:
         title: Official and private flows by donor (% of GNI) - Net disbursements
@@ -580,8 +628,8 @@ tables:
         display:
           name: Official and private flows by donor (% of GNI) - Net disbursements
           numDecimalPlaces: 2
-          entityAnnotationsMap: *entity_annotations_alternative_2
           <<: *common_display
+        annotations: *annotations_countries
 
       flows_net_disbursements:
         title: Official and private flows by donor - Net disbursements
@@ -598,8 +646,8 @@ tables:
         display:
           name: Official and private flows by donor - Net disbursements
           numDecimalPlaces: 0
-          entityAnnotationsMap: *entity_annotations_alternative
           <<: *common_display
+        annotations: *annotations_eu_institutions
 
       flows_share_gni_grant_equivalents:
         title: Official and private flows by donor (% of GNI) - Grant equivalents
@@ -616,8 +664,8 @@ tables:
         display:
           name: Official and private flows by donor (% of GNI) - Grant equivalents
           numDecimalPlaces: 2
-          entityAnnotationsMap: *entity_annotations_alternative_2
           <<: *common_display
+        annotations: *annotations_countries
 
       i_oda_net_disbursements_per_capita:
         title: ODA per capita by donor - Net disbursements
@@ -639,8 +687,8 @@ tables:
         display:
           name: ODA per capita by donor - Net disbursements
           numDecimalPlaces: 2
-          entityAnnotationsMap: *entity_annotations_alternative_2
           <<: *common_display
+        annotations: *annotations_countries
 
       oda_grant_equivalents_per_capita:
         title: ODA per capita by donor - Grant equivalents
@@ -662,8 +710,8 @@ tables:
         display:
           name: ODA per capita by donor - Grant equivalents
           numDecimalPlaces: 2
-          entityAnnotationsMap: *entity_annotations_alternative_2
           <<: *common_display
+        annotations: *annotations_countries
 
       i_a_1_budget_support_grant_equivalents:
         title: ODA by donor - Budget support - Grant equivalents
@@ -1179,22 +1227,22 @@ tables:
           numDecimalPlaces: 0
           <<: *common_display
 
-      # i_a_11_private_sector_instruments_net_disbursements:
-      #   title: "ODA by donor - Private sector instruments - Net disbursements"
-      #   unit: "constant {definitions.inflation_year} US$"
-      #   short_unit: "$"
-      #   description_short: "[Official development assistance](#dod:oda) component that represents private sector instruments. {definitions.short_net_disbursements} {definitions.short_constant_usd}"
-      #   description_key:
-      #     - "{definitions.key_oda}"
-      #     - "{definitions.key_oda_coverage_limits}"
-      #     - "{definitions.key_net_disbursements}"
-      #     - "{definitions.key_constant_usd}"
-      #   presentation:
-      #     title_variant: Net disbursements
-      #   display:
-      #     name: "ODA by donor - Private sector instruments"
-      #     numDecimalPlaces: 0
-      #     <<: *common_display
+      i_a_11_private_sector_instruments_net_disbursements:
+        title: "ODA by donor - Private sector instruments - Net disbursements"
+        unit: "constant {definitions.inflation_year} US$"
+        short_unit: "$"
+        description_short: "[Official development assistance](#dod:oda) component that represents private sector instruments. {definitions.short_net_disbursements} {definitions.short_constant_usd}"
+        description_key:
+          - "{definitions.key_oda}"
+          - "{definitions.key_oda_coverage_limits}"
+          - "{definitions.key_net_disbursements}"
+          - "{definitions.key_constant_usd}"
+        presentation:
+          title_variant: Net disbursements
+        display:
+          name: "ODA by donor - Private sector instruments"
+          numDecimalPlaces: 0
+          <<: *common_display
 
       i_a_12_other_oda_not_assigned_to_the_above_categories_historical_series_net_disbursements:
         title: "ODA by donor - Other ODA not assigned to the above categories (historical series) - Net disbursements"
@@ -1552,8 +1600,8 @@ tables:
         display:
           name: Official development assistance (ODA) by recipient
           numDecimalPlaces: 0
-          entityAnnotationsMap: "{ENTITY_ANNOTATIONS_RECIPIENTS}"
           <<: *common_display
+        annotations: *annotations_recipients
 
       oda_share_gni_recipient:
         title: ODA by recipient (% of GNI) (<<donor>>)
@@ -1574,8 +1622,8 @@ tables:
         display:
           name: ODA by recipient (% of GNI)
           numDecimalPlaces: 1
-          entityAnnotationsMap: "{ENTITY_ANNOTATIONS_RECIPIENTS}"
           <<: *common_display
+        annotations: *annotations_recipients
 
       grants_recipient:
         title: Grants by recipient (<<donor>>)
@@ -1597,8 +1645,8 @@ tables:
         display:
           name: Grants by recipient
           numDecimalPlaces: 0
-          entityAnnotationsMap: "{ENTITY_ANNOTATIONS_RECIPIENTS}"
           <<: *common_display
+        annotations: *annotations_recipients
 
       loans_recipient:
         title: Loans by recipient (<<donor>>)
@@ -1620,8 +1668,8 @@ tables:
         display:
           name: Loans by recipient
           numDecimalPlaces: 0
-          entityAnnotationsMap: "{ENTITY_ANNOTATIONS_RECIPIENTS}"
           <<: *common_display
+        annotations: *annotations_recipients
 
       capital_subscriptions_deposits_recipient:
         title: Capital subscriptions (deposits) by recipient (<<donor>>)
@@ -1642,8 +1690,8 @@ tables:
         display:
           name: Capital subscriptions (deposits) by recipient
           numDecimalPlaces: 0
-          entityAnnotationsMap: "{ENTITY_ANNOTATIONS_RECIPIENTS}"
           <<: *common_display
+        annotations: *annotations_recipients
 
       recoveries_recipient:
         title: Recoveries on grants by recipient (<<donor>>)
@@ -1663,8 +1711,8 @@ tables:
         display:
           name: Recoveries on grants by recipient
           numDecimalPlaces: 0
-          entityAnnotationsMap: "{ENTITY_ANNOTATIONS_RECIPIENTS}"
           <<: *common_display
+        annotations: *annotations_recipients
 
       humanitarian_aid_recipient:
         title: Humanitarian aid by recipient (<<donor>>)
@@ -1686,8 +1734,8 @@ tables:
         display:
           name: Humanitarian aid by recipient
           numDecimalPlaces: 0
-          entityAnnotationsMap: "{ENTITY_ANNOTATIONS_RECIPIENTS}"
           <<: *common_display
+        annotations: *annotations_recipients
 
       development_food_aid_recipient:
         title: Development food aid by recipient (<<donor>>)
@@ -1712,8 +1760,8 @@ tables:
         display:
           name: Development food aid by recipient
           numDecimalPlaces: 0
-          entityAnnotationsMap: "{ENTITY_ANNOTATIONS_RECIPIENTS}"
           <<: *common_display
+        annotations: *annotations_recipients
 
       technical_cooperation_recipient:
         title: Technical cooperation by recipient (<<donor>>)
@@ -1735,8 +1783,8 @@ tables:
         display:
           name: Technical cooperation by recipient
           numDecimalPlaces: 0
-          entityAnnotationsMap: "{ENTITY_ANNOTATIONS_RECIPIENTS}"
           <<: *common_display
+        annotations: *annotations_recipients
 
       oda_recipient_per_capita:
         title: ODA per capita by recipient (<<donor>>)
@@ -1759,8 +1807,8 @@ tables:
         display:
           name: ODA per capita by recipient
           numDecimalPlaces: 2
-          entityAnnotationsMap: "{ENTITY_ANNOTATIONS_RECIPIENTS}"
           <<: *common_display
+        annotations: *annotations_recipients
 
       grants_recipient_per_capita:
         title: Grants per capita by recipient (<<donor>>)
@@ -1782,8 +1830,8 @@ tables:
         display:
           name: Grants per capita by recipient
           numDecimalPlaces: 2
-          entityAnnotationsMap: "{ENTITY_ANNOTATIONS_RECIPIENTS}"
           <<: *common_display
+        annotations: *annotations_recipients
 
       loans_recipient_per_capita:
         title: Loans per capita by recipient (<<donor>>)
@@ -1805,8 +1853,8 @@ tables:
         display:
           name: Loans per capita by recipient
           numDecimalPlaces: 2
-          entityAnnotationsMap: "{ENTITY_ANNOTATIONS_RECIPIENTS}"
           <<: *common_display
+        annotations: *annotations_recipients
 
       humanitarian_aid_recipient_per_capita:
         title: Humanitarian aid per capita by recipient (<<donor>>)
@@ -1828,8 +1876,8 @@ tables:
         display:
           name: Humanitarian aid per capita by recipient
           numDecimalPlaces: 2
-          entityAnnotationsMap: "{ENTITY_ANNOTATIONS_RECIPIENTS}"
           <<: *common_display
+        annotations: *annotations_recipients
 
       development_food_aid_recipient_per_capita:
         title: Development food aid per capita by recipient (<<donor>>)
@@ -1853,8 +1901,8 @@ tables:
         display:
           name: Development food aid per capita by recipient
           numDecimalPlaces: 2
-          entityAnnotationsMap: "{ENTITY_ANNOTATIONS_RECIPIENTS}"
           <<: *common_display
+        annotations: *annotations_recipients
 
       technical_cooperation_recipient_per_capita:
         title: Technical cooperation per capita by recipient (<<donor>>)
@@ -1876,8 +1924,8 @@ tables:
         display:
           name: Technical cooperation per capita by recipient
           numDecimalPlaces: 2
-          entityAnnotationsMap: "{ENTITY_ANNOTATIONS_RECIPIENTS}"
           <<: *common_display
+        annotations: *annotations_recipients
 
       # From DAC5 dataset
       oda_by_sector:
