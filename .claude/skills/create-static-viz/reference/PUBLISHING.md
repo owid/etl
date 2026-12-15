@@ -13,7 +13,8 @@ for with one comment on the viz's child issue in `owid/owid-issues`, drafted for
 repo is private, so naming the colleagues who gave feedback is fine there; never post the comment in
 this public repo, where CLAUDE.md's rule on internal context applies. Use this template, filling
 the angle brackets and dropping the lines that don't apply. Nothing goes on the site before the final
-reviewer approves in a reply. Export the PNGs first (section 1).
+reviewer approves in a reply. Finalize first ([FINALIZING.md](FINALIZING.md)), then export the PNGs
+(section 1).
 
 - **Ask for a written reply, never "a thumbs-up is enough".** A reaction sends the user no
   notification, so an approval given that way is easy to miss.
@@ -158,6 +159,12 @@ and the blocks just before and after each placement. Check every sentence that d
   still draw them, and under the same name?
 - **Every number or comparison read off the chart:** recompute it from the step's data.
 - **The sources it credits**, against the viz's data source.
+- **Any mention of the scripts behind the chart**, in the text or an endnote. The `{.static-viz}` block
+  shows the data source and links the code, so propose dropping the mention rather than updating its link.
+
+**A proposed sentence is a new claim, so it gets the chart's own check** ([FINALIZING.md](FINALIZING.md),
+items 3 and 4) before anyone sees it. Changing only the years in the old sentence keeps whatever else was
+wrong with it: check what the data counts (births, deaths, people) and how it assigns them to a year.
 
 As in `/update-dataset`'s referencing-prose audit, never edit published prose yourself, since it
 belongs to its author. Report each finding with its page and Doc links, the current sentence and a
