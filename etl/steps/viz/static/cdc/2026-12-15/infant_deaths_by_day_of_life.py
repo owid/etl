@@ -16,7 +16,8 @@ The lower rate on day 1 is an artifact of how the source counts age, which the N
 Every number in the annotations is computed from the data. Colors, fonts and the logo are applied in Figma.
 
 Layout: the desktop frame is 95px shorter than its template, because the two panels don't need the full height. The mobile
-frame has the same panels and annotations, but no Note, because its template has no room for one.
+frame has the same panels, with shorter annotations and fewer age ticks, and no Note, because its template has no room for
+one.
 
 Figma
 -----
@@ -47,10 +48,14 @@ To rebuild a frame, use `figma_step.py local-svg` from `/owid-staff:create-figma
    and tip. Set `parentId` to the frame, because the imported chart is a frame of its own, then move the arrows into
    `chart`.
 5. Bind the chart's `#5b5b5b` texts to `Text/Gray 80` (key `5a7394f8beea1df86bd3ad44cd77182c6625f525`).
+6. Set each dot under `dot__death-rate` to 70% opacity (`DOT_OPACITY`): binding the color drops it.
+
+Once the frames have house arrows, later imports need `inheritStyles: false` and the families of step 2, because the
+arrows bind the gray of the texts to another style.
 
 Expected result of the checks: on desktop, `verify_page.js` fails only `text-floor` (the template's own 11px footer), and
 `diff_against_template.js` reports the frame's height and the footer's position. On mobile, nothing fails, and the
-template comparison reports only the bold names in the license. Some arrows run 1 to 5px short of the library's shortest
+template comparison reports only the bold names in the license. Some arrows share a similar curve, and some run 1 to 5px short of the library's shortest
 one, which is accepted.
 """
 
@@ -117,12 +122,11 @@ assert _DRAWN == _MEASURED, f"Draws {Path(_DRAWN).name}, but measures {Path(_MEA
 PT = 72 / PIXELS_PER_INCH
 
 GRID_COLOR = "#dddddd"
+DOT_OPACITY = 0.7
 GRID_DASHES = (0, (4, 4))
 TITLE_COLOR = "#2d2e2d"
 FOOTER_COLOR = "#858585"
 
-# Age ticks, in days. The first is labeled "Birth".
-AGE_TICKS = [0, 60, 120, 180, 240, 300, 360]
 
 # Template geometry, in template pixels from the top edge (TEMPLATES.md in /create-static-viz).
 MARGIN = 16
@@ -146,13 +150,15 @@ LAYOUTS = {
         "title": [TITLE],
         "body": 14,
         "line": 17,
-        "y_labels": 44,
+        "y_labels": 47,
+        # Days between the ticks of the age axis.
+        "age_step": 30,
         "age_padding": 3,
         "rate_share": 0.58,
         # Space between the header or footer and the chart. The template asks for 14px, but the room reserved for the
         # headings and axis labels is slightly taller than their ink.
         "band_inset": 11,
-        "slower_days": (203, 215),
+        "slower_days": (120, 130),
         "highest": {
             "lines": ["The chances of dying are highest", "on the first day of life"],
             "at": (38, 1.75),
@@ -166,10 +172,13 @@ LAYOUTS = {
             "bend": 0.3,
         },
         "slower": {
-            "lines": ["Death rates keep falling, more", "slowly, over the rest of the year"],
-            "at": (95, 0.036),
-            "tail": ("right", -13),
-            "bend": -0.25,
+            "lines": [
+                "Death rates keep falling, more",
+                "slowly, over the rest of the year",
+            ],
+            "at": (148, 0.055),
+            "tail": (-6, 4),
+            "bend": 0.25,
         },
         "first_day": {
             "lines": [
@@ -204,52 +213,65 @@ LAYOUTS = {
         "title": ["Infant death rates across", "the first year of life"],
         "body": 15,
         "line": 18,
-        "y_labels": 50,
+        "y_labels": 53,
+        # At 30 days, "Birth" and "30" would run into each other.
+        "age_step": 60,
         "age_padding": 8,
         "rate_share": 0.53,
         "band_inset": 12.2,
-        "slower_days": (264, 276),
+        "slower_days": (120, 130),
         "highest": {
-            "lines": ["The chances of dying are highest", "on the first day of life"],
+            "lines": [
+                "Highest on the",
+                "first day of life",
+            ],
             "at": (46, 2.2),
             "tail": (-6, 4),
             "bend": -0.2,
         },
         "drop": {
-            "lines": ["In the following days and weeks,", "death rates drop sharply"],
+            "lines": [
+                "Sharp drop in the",
+                "following weeks",
+            ],
             "at": (62, 0.25),
             "tail": (-6, 4),
             "bend": 0.3,
         },
         "slower": {
-            "lines": ["Death rates keep falling, more", "slowly, over the rest of the year"],
-            "at": (80, 0.052),
-            "tail": ("right", -14),
-            "bend": -0.2,
+            "lines": [
+                "Slower decline over",
+                "the rest of the year",
+            ],
+            "at": (152, 0.052),
+            "tail": (-6, 4),
+            "bend": 0.25,
         },
         "first_day": {
             "lines": [
-                "{first_day_share:.2f}% of infants, or about 1 in {first_day_one_in},",
-                "died on their first day of life",
+                "{first_day_share:.2f}% (about 1 in {first_day_one_in})",
+                "died on the first day",
             ],
             "at": (54, 0.13),
             "tail": (-6, 4),
             "bend": -0.3,
         },
         "most": {
-            "lines": ["80% of infants who", "died in the first year", "had died by day {day_80}"],
-            "at": (114, 0.31),
+            "lines": [
+                "80% of first-year",
+                "deaths happened",
+                "by day {day_80}",
+            ],
+            "at": (118, 0.322),
             "tail": (-6, 4),
             "bend": -0.3,
         },
         "end": {
             "lines": [
-                "By the end of the",
-                "first year, {end_share:.2f}% of",
-                "infants, or about",
-                "1 in {end_one_in}, had died",
+                "{end_share:.2f}% (about 1 in {end_one_in})",
+                "died in the first year",
             ],
-            "at": (366, 0.362),
+            "at": (366, 0.345),
             "align": "right",
             "tail": (-24, 17),
             "bend": 0.2,
@@ -353,6 +375,8 @@ def build(tb: Table, layout: dict, facts: dict, source: str) -> plt.Figure:
         markersize=4 * PT,
         markeredgewidth=0,
         color=rate_color,
+        # The dots overlap, above all on mobile.
+        alpha=DOT_OPACITY,
         gid="dot__death-rate",
     )
 
@@ -455,11 +479,12 @@ def add_panel(fig, layout: dict, top: float, plot_height: float, heading: tuple[
     ax.spines["bottom"].set(color=AXIS_LINE_COLOR, linewidth=AXIS_LINE_PT, capstyle="butt")
     ax.set_axisbelow(True)
     ax.yaxis.grid(True, color=GRID_COLOR, linewidth=PT, linestyle=GRID_DASHES)
-    ax.tick_params(axis="y", length=0, pad=6 * PT, labelsize=body * PT, labelcolor=TICK_LABEL_COLOR)
+    ax.tick_params(axis="y", length=0, pad=9 * PT, labelsize=body * PT, labelcolor=TICK_LABEL_COLOR)
 
-    # Leave some room around the first and last day, so their marks don't sit on the edges of the plot.
-    ax.set_xlim(-3, 364 + layout["age_padding"])
-    ax.set_xticks(AGE_TICKS, ["Birth", *(str(tick) for tick in AGE_TICKS[1:])])
+    # Start the axis at birth, and leave some room after the last day for the last label.
+    ax.set_xlim(0, 364 + layout["age_padding"])
+    ticks = range(0, 361, layout["age_step"])
+    ax.set_xticks(ticks, ["Birth", *(str(tick) for tick in ticks[1:])])
     ax.tick_params(
         axis="x",
         length=TICK_LENGTH_PT,
