@@ -371,8 +371,8 @@ def build(tb: Table, layout: dict, facts: dict, source: str) -> plt.Figure:
     days = tb["days_since_birth"].astype(int).to_numpy()
     rate = tb["death_rate"].astype(float).to_numpy()
     ax_rate.set_yscale("log")
-    # As in Grapher, label the powers of 10 (the only labels it would show over a range this wide), and start the axis at
-    # the lowest of them.
+    # Label the powers of 10, the only labels Grapher would show over a range this wide. Grapher would start the axis at the
+    # lowest rate, which is just above 0.001. Start it at 0.001 instead, so that the axis line has a label.
     ax_rate.set_ylim(0.001, 3)
     ax_rate.set_yticks([0.001, 0.01, 0.1, 1], ["0.001", "0.01", "0.1", "1"])
     ax_rate.minorticks_off()
