@@ -118,10 +118,15 @@ _DRAWN = findfont(FontProperties(family=EMITTED_FONT_STACK))
 _MEASURED = findfont(FontProperties(family=MEASURED_FONT_STACK))
 assert _DRAWN == _MEASURED, f"Draws {Path(_DRAWN).name}, but measures {Path(_MEASURED).name}."
 
+# End of the age axis: the first birthday, one day after the last day of data.
+DAYS_IN_YEAR = 365
+
 # A template pixel in points.
 PT = 72 / PIXELS_PER_INCH
 
 GRID_COLOR = "#dddddd"
+# Diameter of the dots that the annotations of the second panel point at, in px.
+LARGE_DOT = 8
 # The dots of the first panel overlap, above all on mobile.
 DOT_OPACITY = 0.8
 GRID_DASHES = (0, (4, 4))
@@ -156,7 +161,6 @@ LAYOUTS = {
         "age_step": 30,
         # Diameter of the daily dots, in px.
         "dot_size": 5,
-        "age_padding": 3,
         "rate_share": 0.58,
         # Space between the header or footer and the chart. The template asks for 14px, but the room reserved for the
         # headings and axis labels is slightly taller than their ink.
@@ -204,7 +208,7 @@ LAYOUTS = {
                 "{end_share:.2f}% of infants, or about",
                 "1 in {end_one_in}, had died",
             ],
-            "at": (364, 0.36),
+            "at": (365, 0.36),
             "align": "right",
             "tail": (-34, 17),
             "bend": 0.25,
@@ -221,7 +225,6 @@ LAYOUTS = {
         "age_step": 60,
         # Smaller than on desktop, because the days are closer together.
         "dot_size": 4,
-        "age_padding": 8,
         "rate_share": 0.53,
         "band_inset": 12.2,
         "slower_days": (120, 130),
@@ -276,7 +279,7 @@ LAYOUTS = {
                 "{end_share:.2f}% (about 1 in {end_one_in})",
                 "died in the first year",
             ],
-            "at": (366, 0.345),
+            "at": (365, 0.345),
             "align": "right",
             "tail": (-24, 17),
             "bend": 0.2,
@@ -399,7 +402,7 @@ def build(tb: Table, layout: dict, facts: dict, source: str) -> plt.Figure:
             [day],
             [share[day]],
             marker="o",
-            markersize=8 * PT,
+            markersize=LARGE_DOT * PT,
             markeredgewidth=0,
             color=share_color,
             gid=f"dot__share-{name}",
@@ -412,7 +415,7 @@ def build(tb: Table, layout: dict, facts: dict, source: str) -> plt.Figure:
     for name, day in {"highest": 0, "drop": 11, "slower": slower_day}.items():
         annotate(ax_rate, layout, name, facts, day, days, rate, mark_radius=layout["dot_size"] / 2)
     for name, day in {"first_day": 0, "most": facts["day_80"], "end": days[-1]}.items():
-        annotate(ax_share, layout, name, facts, day, days, share, mark_radius=4)
+        annotate(ax_share, layout, name, facts, day, days, share, mark_radius=LARGE_DOT / 2)
     return fig
 
 
@@ -476,7 +479,9 @@ def add_panel(fig, layout: dict, top: float, plot_height: float, heading: tuple[
 
     left = MARGIN + layout["y_labels"]
     bottom = top + HEADING_HEIGHT + plot_height
-    ax = fig.add_axes((left / width, 1 - bottom / height, (width - MARGIN - left) / width, plot_height / height))
+    # End the plot where the dot on the last day reaches the margin.
+    plot_width = (width - MARGIN - left - LARGE_DOT / 2) / (1 - 1 / DAYS_IN_YEAR)
+    ax = fig.add_axes((left / width, 1 - bottom / height, plot_width / width, plot_height / height))
     ax.patch.set_visible(False)
     for side, spine in ax.spines.items():
         spine.set_visible(side == "bottom")
@@ -485,9 +490,9 @@ def add_panel(fig, layout: dict, top: float, plot_height: float, heading: tuple[
     ax.yaxis.grid(True, color=GRID_COLOR, linewidth=PT, linestyle=GRID_DASHES)
     ax.tick_params(axis="y", length=0, pad=9 * PT, labelsize=body * PT, labelcolor=TICK_LABEL_COLOR)
 
-    # Start the axis at birth, and leave some room after the last day for the last label.
-    ax.set_xlim(0, 364 + layout["age_padding"])
-    ticks = range(0, 361, layout["age_step"])
+    # Close the axis at birth and at the end of the first year, which takes the place of the round tick before it (360).
+    ax.set_xlim(0, DAYS_IN_YEAR)
+    ticks = [*range(0, 360, layout["age_step"]), DAYS_IN_YEAR]
     ax.set_xticks(ticks, ["Birth", *(str(tick) for tick in ticks[1:])])
     ax.tick_params(
         axis="x",
@@ -497,8 +502,9 @@ def add_panel(fig, layout: dict, top: float, plot_height: float, heading: tuple[
         labelsize=body * PT,
         labelcolor=TICK_LABEL_COLOR,
     )
-    # Start the first label at its tick, so it stays clear of the value axis.
+    # Set the labels at both ends inside the axis.
     ax.xaxis.get_major_ticks()[0].label1.set_horizontalalignment("left")
+    ax.xaxis.get_major_ticks()[-1].label1.set_horizontalalignment("right")
     ax.set_xlabel("Age in days", fontsize=body * PT, color=TICK_LABEL_COLOR, fontweight="bold", labelpad=3 * PT)
     return ax
 
