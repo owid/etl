@@ -55,6 +55,10 @@ def sanity_check_outputs(tb: Table) -> None:
     for column in tb.columns:
         if column.startswith("cost_of_"):
             assert (tb[column] > 0).all(), f"{column} has non-positive values"
+        if column.startswith(("percent_of_the_population", "cost_share_")):
+            assert tb[column].dropna().between(0, 100).all(), f"{column} has values outside the range 0-100%"
+        if column.startswith("people_who_cannot_afford"):
+            assert (tb[column].dropna() >= 0).all(), f"{column} has negative values"
 
     error = "The cost of a healthy diet was expected to be larger than the cost of a nutrient-adequate diet."
     assert (
