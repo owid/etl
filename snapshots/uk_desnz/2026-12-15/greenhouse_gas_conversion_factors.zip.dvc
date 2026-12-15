@@ -5,7 +5,7 @@ meta:
     # Data product / Snapshot
     title: "UK government conversion factors for company reporting of greenhouse gas emissions"
     description: |-
-      The UK government conversion factors for company reporting of greenhouse gas emissions enable users to calculate and report their emissions based on their activity data, such as volume of fuel used, kWh of electricity purchased, or distance traveled, for their Scope 1, 2, and 3 emissions separately.
+      The UK government conversion factors for company reporting of greenhouse gas emissions enable users to calculate and report their emissions based on their activity data, such as volume of fuel used, kWh of electricity purchased, or distance traveled, for their Scope 1, 2, and 3 emissions separately. They are suitable for use by UK-based organizations of all sizes, and by international organizations reporting on their UK operations.
 
       An update is published each year, together with a methodology report explaining how they are derived and a major changes report explaining any major changes since the previous publication.
     date_published: "2026-07-31"
