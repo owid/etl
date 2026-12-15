@@ -40,7 +40,7 @@ definitions:
   description_processing_categories: |-
     We take the scores of the five categories from Gapminder’s compilation of the Economist Intelligence Unit’s (EIU) yearly reports for 2006 to 2020, and from the yearly reports themselves for 2021 to 2024. EIU didn’t publish the index for 2007 and 2009, so these years are not included.
   description_processing_regime: |-
-    We classify each country’s regime from its overall score, using the Economist Intelligence Unit’s (EIU) bands (authoritarian regime below 4, hybrid regime 4 to 5.99, flawed democracy 6 to 7.99, full democracy 8 or higher), instead of the regime type EIU lists, which in some years doesn’t match its own score.
+    We classify each country’s regime from its overall score, using the Economist Intelligence Unit’s (EIU) bands (authoritarian regime 4 or less, hybrid regime more than 4 and up to 6, flawed democracy more than 6 and up to 8, full democracy more than 8), instead of the regime type EIU lists, which in some years doesn’t match its own score. Like EIU, we apply these bands to the unrounded score, so a country whose score shows as 6.00 can be a flawed democracy.
   description_processing_aggregates: |-
     For the world as a whole and for each region (as [defined by us](https://ourworldindata.org/grapher/continents-according-to-our-world-in-data)), we calculate both simple country averages and [population-weighted](https://ourworldindata.org/grapher/democracy?country=World+%28population-weighted%29~Africa+%28population-weighted%29~Asia+%28population-weighted%29~Europe+%28population-weighted%29~North+America+%28population-weighted%29~Oceania+%28population-weighted%29~South+America+%28population-weighted%29&dataset=eiu&metric=democracy&sub_metric=main_index&tab=line) averages. A population-weighted average assigns more weight to countries with larger populations, so that the results better reflect the experiences of the average person.
     These averages use our [long-term population estimates](https://ourworldindata.org/population-sources). Population estimates from 2024 onwards are projections released by the UN. Countries that are not covered by the source are excluded from these totals.
@@ -106,6 +106,8 @@ tables:
               - url: "https://ourworldindata.org/grapher/democracy"
                 text: "How do different approaches score democracy across the world?"
             <<: *config_index_10
+        display:
+          numDecimalPlaces: 2
 
       elect_freefair_eiu:
         description_processing: |-
@@ -209,10 +211,10 @@ tables:
           Political regime of a country. It distinguishes between authoritarian regimes, hybrid regimes, flawed democracies, and full democracies.
         description_key: &regime_eiu_key
           - The Economist Intelligence Unit classifies each country by its overall score on the Democracy Index, which ranges from 0 to 10.
-          - Full democracies score 8 or higher. They have comprehensive democratic features, with a high extent to which citizens can choose their political leaders in free and fair elections, enjoy civil liberties, prefer democracy over other political systems, can and do participate in politics, and have a functioning government that acts on their behalf.
-          - Flawed democracies score from 6 to 7.99. They have some weaknesses in democratic institutions and culture.
-          - Hybrid regimes score from 4 to 5.99. They have serious weaknesses in democratic institutions and culture.
-          - Authoritarian regimes score below 4. They have few democratic institutions and little democratic culture.
+          - Full democracies score more than 8. They have comprehensive democratic features, with a high extent to which citizens can choose their political leaders in free and fair elections, enjoy civil liberties, prefer democracy over other political systems, can and do participate in politics, and have a functioning government that acts on their behalf.
+          - Flawed democracies score more than 6, and up to 8. They have some weaknesses in democratic institutions and culture.
+          - Hybrid regimes score more than 4, and up to 6. They have serious weaknesses in democratic institutions and culture.
+          - Authoritarian regimes score 4 or less. They have few democratic institutions and little democratic culture.
         presentation:
           grapher_config:
             title: Democracy

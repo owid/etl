@@ -1,0 +1,18 @@
+meta:
+  origin:
+    producer: YouGov
+    title: Robot intelligence survey
+    description: |-
+      Twice-yearly YouGov survey tracking whether US adults think robots have already become, will become, or will never become more intelligent than humans. Respondents are volunteers from YouGov’s online panel. YouGov selects them to be representative of US adults, and weights the results. Each wave includes 1,001–1,085 US adults.
+    citation_full: YouGov plc, 2026, © All rights reserved. Robot intelligence. https://yougov.com/en-us/trackers/robot-intelligence
+    url_main: https://yougov.com/en-us/trackers/robot-intelligence
+    url_download: https://today.yougov.com/_pubapis/v5/us/trackers/robot-intelligence/download
+    date_accessed: '2026-12-14'
+    date_published: '2026-06-24'
+    license:
+      name: CC BY-NC 4.0
+      url: https://yougov.com/en-us/about/terms/public-data-license
+outs:
+  - md5: c5adc8e2956bfa9401fb00c0786f0b25
+    size: 31604
+    path: yougov_robots.xlsx

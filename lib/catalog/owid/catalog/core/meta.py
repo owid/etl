@@ -816,7 +816,7 @@ class DatasetMeta(MetaBase):
     update_period_days: int | None = None
     # prohibit redistribution (disable chart download)
     non_redistributable: bool = False
-    # opt this dataset into a public dataset page, with its Schema.org JSON-LD
+    # opt this dataset into a public dataset page on ourworldindata.org/datasets/
     # (set via `dataset: dataset_page: true` in the step's .meta.yml)
     dataset_page: bool = False
     # OWID team members who maintain this dataset; first entry is the accountable owner

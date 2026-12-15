@@ -88,14 +88,14 @@ steps:
   # AI polls
 
   # YouGov AI surveys
-  data://grapher/artificial_intelligence/2026-03-23/yougov_robots:
-    - data://garden/artificial_intelligence/2026-03-23/yougov_robots:
-      - data://meadow/artificial_intelligence/2026-03-23/yougov_robots:
-        - snapshot://artificial_intelligence/2026-03-23/yougov_robots.xlsx
-  data://grapher/artificial_intelligence/2026-03-23/yougov_job_automation:
-    - data://garden/artificial_intelligence/2026-03-23/yougov_job_automation:
-      - data://meadow/artificial_intelligence/2026-03-23/yougov_job_automation:
-        - snapshot://artificial_intelligence/2026-03-23/yougov_job_automation.xlsx
+  data://grapher/artificial_intelligence/2026-12-14/yougov_robots:
+    - data://garden/artificial_intelligence/2026-12-14/yougov_robots:
+      - data://meadow/artificial_intelligence/2026-12-14/yougov_robots:
+        - snapshot://artificial_intelligence/2026-12-14/yougov_robots.xlsx
+  data://grapher/artificial_intelligence/2026-12-14/yougov_job_automation:
+    - data://garden/artificial_intelligence/2026-12-14/yougov_job_automation:
+      - data://meadow/artificial_intelligence/2026-12-14/yougov_job_automation:
+        - snapshot://artificial_intelligence/2026-12-14/yougov_job_automation.xlsx
 
   # Datacenter construction spending (U.S. Census Bureau)
   data://grapher/us_census_bureau/2026-10-02/datacenter_construction:
