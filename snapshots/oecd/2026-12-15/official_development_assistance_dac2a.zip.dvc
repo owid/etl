@@ -16,3 +16,7 @@ meta:
     license:
       name: OECD Terms & conditions
       url: https://www.oecd.org/en/about/terms-conditions.html
+outs:
+  - md5: 6a7b07702b8bcc865cbe940644341858
+    size: 80121158
+    path: official_development_assistance_dac2a.zip

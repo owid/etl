@@ -4,8 +4,7 @@ meta:
     title: 'OECD Official Development Assistance (ODA) – DAC5: Aid (ODA) by sector and provider'
     description: |-
       This dataset provides aggregate statistics on the sectoral destination of bilateral official development assistance (ODA) flows and other official flows (OOF), excluding officially-supported export credits.
-    citation_full: 'OECD (2026). OECD Official Development Assistance (ODA) – DAC5: Aid (ODA) by sector and provider. OECD
-      Data Explorer.'
+    citation_full: 'OECD (2026). OECD Official Development Assistance (ODA) – DAC5: Aid (ODA) by sector and provider. OECD Data Explorer.'
     url_main: https://www.oecd.org/en/topics/policy-issues/official-development-assistance-oda.html
     # NOTE: These stats.oecd.org `IDFile` links are stable permalinks — the OECD refreshes the file in
     # place at each release, so the same URL serves the latest data. Do not re-hunt them each cycle
@@ -16,3 +15,7 @@ meta:
     license:
       name: OECD Terms & conditions
       url: https://www.oecd.org/en/about/terms-conditions.html
+outs:
+  - md5: 4e634c696acece48e4c9f257a8385638
+    size: 6797696
+    path: official_development_assistance_dac5.zip
