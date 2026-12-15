@@ -1016,19 +1016,6 @@ def test_start_reads_every_dataset_a_group_issue_names():
     ]
 
 
-def test_bump_warns_when_a_groups_steps_share_a_helper(tmp_path, monkeypatch):
-    monkeypatch.setattr(stage_bump, "ROOT", tmp_path)
-    folder = tmp_path / "etl/steps/data/meadow/ai/2026"
-    folder.mkdir(parents=True)
-    (folder / "shared.py").write_text("def renormalize(): ...\n")
-    (folder / "robots.py").write_text("import shared\n")
-    (folder / "automation.py").write_text("from shared import renormalize\n")
-    run = {"namespace": "ai", "old_version": "2026", "group": ["robots", "automation"]}
-    (warning,) = stage_bump.shared_helper_warnings(run)
-    assert "shared.py" in warning and "automation, robots" in warning
-    assert stage_bump.shared_helper_warnings({**run, "group": ["robots"]}) == []
-
-
 def test_a_groups_dry_run_counts_every_members_chain_as_its_own():
     log = DRY_RUN_OWN + "x [info] Updating data://garden/ns/2025/other to version 2026.\n"
     assert stage_bump.dry_run_scope(log, {**RUN, "group": ["demo", "other"]}, ["etl"]) == []

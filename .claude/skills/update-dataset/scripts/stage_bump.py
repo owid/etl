@@ -16,8 +16,7 @@ The command is the one `start` composed (`run.json` `etl_update_command`). After
 
 For a grouped update (`run.json` `group`, from `start` with several datasets) the combined command runs once: `--apply`
 on any member runs it and the checks of every member; on a member whose group already ran it, `--apply` runs only the
-checks. The dry run also asks for a pause when two of the group's steps import the same helper module (`shared.py`):
-`etl update` stops on the second dataset's copy of it, leaving a half-done update.
+checks.
 
 Left to judgment: approving the dry run when it bumps more than the dataset's own chain (the stage says when), the same-short-name dependencies, what each note's workaround
 does and whether it still holds (6a, after the steps run), and the outdated-practices fixes.
@@ -33,7 +32,6 @@ import sys
 from pathlib import Path
 
 import dag_checks
-from pipeline_overview import sibling_imports
 from run_state import ROOT, need, read_run, update_run, workbench
 
 NOTE = re.compile(r"#\s*(NOTE|TODO|FIXME|HACK|XXX):\s*(?P<text>.*)")
@@ -76,7 +74,7 @@ def main(argv: list[str]) -> int:
             print(f"etl update exited with {result.returncode}: read {log}.")
             return 1
         if not args.apply:
-            reasons = dry_run_scope(result.stdout + result.stderr, run, command) + shared_helper_warnings(run)
+            reasons = dry_run_scope(result.stdout + result.stderr, run, command)
             if reasons:
                 print("\nPause for the user's approval of the set of steps above:")
                 for reason in reasons:
@@ -119,30 +117,6 @@ def checks(run: dict, args) -> None:
     for path in files:
         print(f"      {path}")
     print("\nLeft to judgment (reference/etl-update.md, 1-1d): the findings above; what each note's workaround does.")
-
-
-def shared_helper_warnings(run: dict) -> list[str]:
-    """Helper modules that steps of two or more of the group's datasets import from the same folder."""
-    members = run.get("group") or []
-    if len(members) < 2:
-        return []
-    users: dict[Path, set[str]] = {}
-    for member in members:
-        for channel in CHANNELS:
-            script = ROOT / f"etl/steps/data/{channel}/{run['namespace']}/{run['old_version']}/{member}.py"
-            if not script.exists():
-                continue
-            for name in sibling_imports(script.read_text(errors="replace")):
-                helper = script.with_name(f"{name}.py")
-                if helper.exists():
-                    users.setdefault(helper, set()).add(member)
-    return [
-        f"{helper.relative_to(ROOT)} is imported by {', '.join(sorted(names))}: `etl update` stops when the "
-        "second dataset's copy already exists, leaving a half-done update, and separate runs fail the same way. Until "
-        "`apps/step_update/cli.py` accepts an identical copy, this needs a local patch there (revert it afterwards)."
-        for helper, names in sorted(users.items())
-        if len(names) > 1
-    ]
 
 
 # `etl update` logs a step as "Updating <step> to version <new>.", or, for a `latest` step it only rewires,
