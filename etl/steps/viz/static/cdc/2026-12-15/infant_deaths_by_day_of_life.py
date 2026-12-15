@@ -154,6 +154,8 @@ LAYOUTS = {
         "y_labels": 47,
         # Days between the ticks of the age axis.
         "age_step": 30,
+        # Diameter of the daily dots, in px.
+        "dot_size": 5,
         "age_padding": 3,
         "rate_share": 0.58,
         # Space between the header or footer and the chart. The template asks for 14px, but the room reserved for the
@@ -217,6 +219,8 @@ LAYOUTS = {
         "y_labels": 53,
         # At 30 days, "Birth" and "30" would run into each other.
         "age_step": 60,
+        # Smaller than on desktop, because the days are closer together.
+        "dot_size": 4,
         "age_padding": 8,
         "rate_share": 0.53,
         "band_inset": 12.2,
@@ -373,7 +377,7 @@ def build(tb: Table, layout: dict, facts: dict, source: str) -> plt.Figure:
         rate,
         linestyle="none",
         marker="o",
-        markersize=4 * PT,
+        markersize=layout["dot_size"] * PT,
         markeredgewidth=0,
         color=rate_color,
         alpha=DOT_OPACITY,
@@ -406,7 +410,7 @@ def build(tb: Table, layout: dict, facts: dict, source: str) -> plt.Figure:
     first, last = layout["slower_days"]
     slower_day = first + int(rate[first : last + 1].argmax())
     for name, day in {"highest": 0, "drop": 11, "slower": slower_day}.items():
-        annotate(ax_rate, layout, name, facts, day, days, rate, mark_radius=2)
+        annotate(ax_rate, layout, name, facts, day, days, rate, mark_radius=layout["dot_size"] / 2)
     for name, day in {"first_day": 0, "most": facts["day_80"], "end": days[-1]}.items():
         annotate(ax_share, layout, name, facts, day, days, share, mark_radius=4)
     return fig
