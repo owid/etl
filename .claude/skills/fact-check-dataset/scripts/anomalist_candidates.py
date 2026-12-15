@@ -214,9 +214,12 @@ def old_dataset(engine, dataset: dict) -> tuple[str | None, dict[int, str], str]
             engine,
             params={"d": int(dataset["id"])},
         )
-    except DBAPIError as error:
-        if not is_missing_table(error):
-            reason = f"unavailable: the variable mapping could not be read ({type(error.orig).__name__}: {error.orig})"
+    except (DBAPIError, pd.errors.DatabaseError) as error:
+        # pandas raises its own error from the driver's.
+        cause = error if isinstance(error, DBAPIError) else error.__cause__ or error
+        if not is_missing_table(cause):
+            orig = getattr(cause, "orig", cause)
+            reason = f"unavailable: the variable mapping could not be read ({type(orig).__name__}: {orig})"
             return None, {}, reason[:240]
         mapping = pd.DataFrame()
     if not mapping.empty:
@@ -578,7 +581,7 @@ def coverage_notes(stored: pd.DataFrame, indicators: pd.DataFrame, dataset: dict
     if any(t in missing for t in UPGRADE_TYPES):
         out.append(
             "The old-vs-new detectors are missing: they run only with a variable mapping and the old grapher "
-            "dataset on disk. See `/update-dataset` step 7 for the full-mapping re-run."
+            "dataset on disk. Run `upgrade_detectors.py` (reference/anomalist-pass.md)."
         )
     stale = stale_types(notes, dataset)
     if stale:
@@ -656,14 +659,14 @@ def render(
             f"{held_back:,} candidates come from Anomalist results of an earlier build and are not selected. Wait for "
             "the staging build of your latest push (or re-run `etl anomalist` with `--force`), then run this "
             "script again before closing the Anomalist pass. A type still stale after a forced re-run found no "
-            "anomaly on this build, and its old record stays: delete it as `/update-dataset` step 7 says "
-            '("Upgrade-detector coverage").',
+            "anomaly on this build, and its old record stays: delete it as reference/anomalist-pass.md says "
+            '("A type that stays stale").',
             "",
         ]
     if selected and upgrade_missing:
         out += [
             "The old-vs-new detectors have nothing stored. If they haven't run on this build, run them first and then "
-            'this script again (`/update-dataset` step 7, "Upgrade-detector coverage"): an agent started before '
+            "this script again (`upgrade_detectors.py`, reference/anomalist-pass.md): an agent started before "
             'them reports the comparison with the old version as "no results".',
             "",
         ]

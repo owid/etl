@@ -19,9 +19,8 @@ It checks the run's own files (a version folder can hold other datasets updated 
   actual entity count and year range;
 - the published charts on the old version's indicators, with the whole text and the time bounds of their own config
   (title, subtitle, note, `minTime`/`maxTime`), for the contrast with the producer's documentation (6b-docs) and as an
-  early look at pins that would hide the new data (step 7's hardcoded-years audit grades them); a price base year in
-  that text ("constant 2023 US$") that the new version of the chart's indicators doesn't have; and how many draft
-  charts it left out.
+  early look at pins that would hide the new data (step 7's hardcoded-years audit grades them), and how many
+  draft charts were left out.
 
 Left to judgment: the producer's real release date and terms, typos and style (`/check-metadata-typos`,
 `/check-metadata-style`), clarity, the contrast with the producer's documentation (6b-docs), the changelog, links in
@@ -46,12 +45,6 @@ URL = re.compile(r"https?://[^\s\"'<>`]+")
 # the markers of emphasis around a link (`_[text](url)_`, `**[text](url)**`).
 TRAILING = ".,;:)>]}*"
 EMPHASIS = "_*"
-# A price base year in reader-facing text: "constant 2023 US$", "in 2021 international-$", "2017 prices".
-PRICE_BASE = re.compile(
-    r"\b(?:constant|in|at)\s+((?:19|20)\d\d)\s+(?:US\$|US dollars|international[- ]\$|int\.?-?\$|dollars|euros|prices|PPPs?)"
-    r"|\b((?:19|20)\d\d)\s+(?:prices|PPPs?|US\$|international[- ]\$)",
-    re.I,
-)
 # Fragments that name no element id: scroll-to-text, query-like (#gid=, #page=), hash routes, hashbangs.
 NON_DOM = re.compile(r"[=/]|^!")
 HEADERS = {"User-Agent": "Mozilla/5.0"}
@@ -310,27 +303,17 @@ def chart_texts(run: dict) -> str:
         "JOIN variables v ON v.id = cd.variableId "
         "WHERE v.catalogPath LIKE %(p)s ORDER BY c.id"
     )
-    uses = (
-        "SELECT DISTINCT cd.chartId chart_id, v.catalogPath path FROM chart_dimensions cd "
-        "JOIN variables v ON v.id = cd.variableId WHERE v.catalogPath LIKE %(p)s"
-    )
     escape = lambda s: s.replace("_", "\\_")  # noqa: E731
     path = f"grapher/{escape(run['namespace'])}/{escape(run['old_version'])}/{escape(run['short_name'])}/%"
     try:
         env = staging_env(run.get("branch") or "")
         charts = env.read_sql(query, params={"p": path})
-        used = env.read_sql(uses, params={"p": path})
     except Exception as e:  # no staging server yet, or no access: 6b-docs reads production's configs by hand
         return (
             f"## Chart texts\n- Couldn't read the staging server's chart configs ({type(e).__name__}): read the same "
             "charts' production configs by hand (reference/metadata.md, links in chart configs)."
         )
     lines = ["## Chart texts and time bounds (published charts on the old version, from staging)"]
-    # The indicators each chart reads, as `<table>#<column>`, and what the new version says of each.
-    new_texts = indicator_texts(run["namespace"], run["new_version"], run["short_name"])
-    reads: dict[int, list[str]] = {}
-    for row in used.itertuples():
-        reads.setdefault(int(row.chart_id), []).append(str(row.path).rsplit("/", 1)[-1])
     # A NULL reads back as NaN, which is truthy: make it None.
     charts = charts.astype(object).where(charts.notna(), None)
     drafts = [str(row.id) for row in charts.itertuples() if not row.published]
@@ -346,56 +329,13 @@ def chart_texts(run: dict) -> str:
         for label, text in (("subtitle", row.subtitle), ("note", row.note)):
             if text:
                 lines.append(f"  - {label}: {' '.join(str(text).split())}")
-        text = " ".join(str(t) for t in (row.title, row.subtitle, row.note) if t)
-        indicators = {key: new_texts[key] for key in reads.get(int(row.id), []) if key in new_texts}
-        lines += [f"  - PRICE BASE: {finding}" for finding in price_base_findings(text, indicators)]
     if len(lines) == 1:
         lines.append("- No published chart on the old version's indicators.")
     else:
         lines.append("- On a day axis, minTime/maxTime count days from 2020-01-21.")
     if drafts:
         lines.append(f"- Not listed: {len(drafts)} draft chart(s) on the old version (ids {', '.join(drafts)}).")
-    if not new_texts:
-        lines.append("- Price base years weren't compared: the new grapher dataset isn't built.")
     return "\n".join(lines)
-
-
-def indicator_texts(namespace: str, version: str, short_name: str) -> dict[str, str]:
-    """{`<table>#<column>`: unit, short unit, title and description_short} of a built grapher dataset's indicators."""
-    from owid.catalog import Dataset
-
-    path = ROOT / f"data/grapher/{namespace}/{version}/{short_name}"
-    if not (path / "index.json").exists():
-        return {}
-    ds = Dataset(path)
-    texts = {}
-    for table in ds.table_names:
-        tb = ds.read(table, reset_index=False, load_data=False)
-        for column in tb.columns:
-            meta = tb[column].metadata
-            fields = (meta.unit, meta.short_unit, meta.title, meta.description_short)
-            texts[f"{table}#{column}"] = " | ".join(str(f) for f in fields if f)
-    return texts
-
-
-def price_base_years(text: str) -> set[str]:
-    return {a or b for a, b in PRICE_BASE.findall(text or "")}
-
-
-def price_base_findings(chart_text: str, indicators: dict[str, str]) -> list[str]:
-    """A price base year the chart's own text names that one of its indicators doesn't have in the new version: the
-    text was written for another base year (a chart's pinned text doesn't follow the indicator's metadata)."""
-    said = price_base_years(chart_text)
-    found = []
-    for key, text in sorted(indicators.items()):
-        base = price_base_years(text)
-        stale = sorted(said - base)
-        # A text that names the indicator's base year too is fine: the other year belongs to another indicator.
-        if base and said and not said & base:
-            found.append(
-                f"the chart's text says {', '.join(stale)}; `{key}` is in {', '.join(sorted(base))} in the new version"
-            )
-    return found
 
 
 # Links

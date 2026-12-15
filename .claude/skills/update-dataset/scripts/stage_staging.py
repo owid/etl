@@ -5,7 +5,6 @@ staging server.
     update_step.py staging <short_name> map [--apply]     # shortName mapping from every older version
     update_step.py staging <short_name> upgrade --apply   # remap the charts with the stored mapping
     update_step.py staging <short_name> verify            # what still points at old versions, and the shared sweep
-    update_step.py staging <short_name> detectors [--apply]   # Anomalist's old-vs-new detectors, on the full mapping
 
 `upsert` counts the new variables in the staging DB and checks that their metadata is served (a local upsert can
 fail on R2 after the rows are written), records both dataset ids in `run.json`, and says how the staging server's
@@ -27,10 +26,6 @@ variable in their own config (the upgrader can't reach those), narrative charts 
 stale copy of the parent's, and charts whose own config pins FAUST over the indicator metadata. It then runs the
 `find-chart-references` sweep once (`references.json`, `reference_gaps.json`) for the step-7 audits to share.
 
-`detectors` runs Anomalist's `upgrade_missing` and `upgrade_change` on every indicator: it first fetches the published
-old grapher dataset (they compare against the copy on disk, and a local build from an earlier catalog makes them
-store changes that don't exist), builds the full mapping (`load_variable_mapping`) and runs `etl anomalist` with it.
-
 Everything is written to `workbench/<short_name>/staging_<subcommand>.md`, whole; the terminal shows the first lines of
 a long list and says how many more are in the file. The upgrader's own log goes to `staging_<subcommand>.log`, and its
 warnings into the report. Left to judgment: hand pairings of renames, retired indicators, the remap of stale narrative
@@ -50,7 +45,7 @@ from collections import Counter
 from pathlib import Path
 
 import pandas as pd
-from run_state import ROOT, need, read_run, shorten, staging_build, staging_env, step_uri, update_run, workbench
+from run_state import ROOT, need, read_run, shorten, staging_build, staging_env, update_run, workbench
 from stage_compare import changed_columns
 
 FAUST_FIELDS = ("title", "subtitle", "note", "sourceDesc")
@@ -63,16 +58,12 @@ def main(argv: list[str]) -> int:
     parser.add_argument(
         "--apply",
         action="store_true",
-        help="upsert: run it when nothing landed; map: store the mapping; upgrade: remap the charts; detectors: run them",
-    )
-    parser.add_argument(
-        "--old-on-disk", action="store_true", help="detectors: the old grapher dataset on disk is the published one"
+        help="upsert: run it when nothing landed; map: store the mapping; upgrade: remap the charts",
     )
     args = parser.parse_args(argv)
 
     run = read_run(args.short_name)
     OWID_ENV = staging_env(need(run, "branch")[0])
-    run["old_on_disk"] = args.old_on_disk
     report = globals()[ACTIONS[args.action]](OWID_ENV, run, args.apply)
     path = workbench(args.short_name) / f"staging_{args.action}.md"
     path.write_text(report + "\n")
@@ -86,7 +77,6 @@ ACTIONS = {
     "map": "map_variables",
     "upgrade": "upgrade",
     "verify": "verify",
-    "detectors": "detectors",
 }
 
 
@@ -549,79 +539,6 @@ def charts_pinning_faust(charts: pd.DataFrame) -> list[dict]:
         if fields:
             found.append({"id": int(row.id), "slug": row.slug, "published": bool(row.published), "fields": fields})
     return sorted(found, key=lambda r: (not r["published"], r["slug"] or ""))
-
-
-# detectors
-
-
-def detectors(env, run: dict, apply: bool) -> str:
-    """Anomalist's old-vs-new detectors on every indicator, against the published old version."""
-    namespace, old, new, short_name, branch = need(
-        run, "namespace", "old_version", "new_version", "short_name", "branch"
-    )
-    new_id, old_id = need(run, "dataset_id_new", "dataset_id_old")
-    folder = workbench(short_name)
-    mapping_file = folder / "anomalist_mapping.json"
-    lines = ["## Anomalist's upgrade detectors", ""]
-    etl = str(ROOT / ".venv/bin/etl")
-    anomalist = [etl, "anomalist", "--anomaly-types", "upgrade_missing", "--anomaly-types", "upgrade_change",
-                 "--dataset-ids", str(new_id), "--sample-n", "0", "--force"]  # fmt: skip
-    if not apply:
-        lines += [
-            f"Would fetch the published grapher/{namespace}/{old}/{short_name} (the detectors compare with the copy on "
-            "disk), write the full mapping to anomalist_mapping.json, and run:",
-            f"`STAGING={branch} {' '.join(anomalist[1:])} --variable-mapping <the mapping>` with .venv/bin/etl.",
-            "Run with --apply (the detectors write to the staging DB).",
-        ]
-        return "\n".join(lines)
-
-    if not run.get("old_on_disk"):
-        try:
-            uri = step_uri(run, "grapher", "old_version")
-        except Exception as e:  # the old chain already left the DAG: etlr can't fetch it
-            return "\n".join(lines + [
-                f"- Can't fetch the old grapher dataset with etlr ({e}). Download its folder as reference/fact-check.md "
-                "says (\"The upgrade detectors also need the old grapher dataset\"), then run this with --old-on-disk."
-            ])  # fmt: skip
-        environ = {k: v for k, v in os.environ.items() if k != "STAGING"} | {"PREFER_DOWNLOAD": "1"}
-        fetched = subprocess.run(
-            [str(ROOT / ".venv/bin/etlr"), uri, "--force", "--only"],
-            capture_output=True,
-            text=True,
-            cwd=ROOT,
-            env=environ,
-        )
-        if fetched.returncode:
-            (folder / "staging_detectors.log").write_text(fetched.stdout + fetched.stderr)
-            return "\n".join(
-                lines + [f"- Fetching {uri} failed (exit {fetched.returncode}): read staging_detectors.log."]
-            )
-        lines.append(f"- Fetched the published {uri}.")
-    else:
-        lines.append("- Old grapher dataset: the copy on disk, as asked (--old-on-disk).")
-
-    from structlog.testing import capture_logs
-
-    from apps.wizard.app_pages.anomalist.utils import load_variable_mapping
-
-    with capture_logs():  # the helper logs to stdout
-        mapping = load_variable_mapping([int(new_id)], {int(new_id): int(old_id)})
-    mapping_file.write_text(json.dumps({int(k): int(v) for k, v in mapping.items()}) + "\n")
-    lines.append(f"- Mapping: {len(mapping)} old-new pairs (anomalist_mapping.json).")
-    result = subprocess.run(
-        [*anomalist, "--variable-mapping", mapping_file.read_text().strip()],
-        capture_output=True, text=True, cwd=ROOT, env=os.environ | {"STAGING": branch},
-    )  # fmt: skip
-    (folder / "staging_detectors.log").write_text(result.stdout + result.stderr)
-    lines.append(
-        f"- `etl anomalist` {'ran' if result.returncode == 0 else f'failed (exit {result.returncode})'}: "
-        "staging_detectors.log."
-    )
-    lines.append(
-        f"Next: `STAGING={branch} .venv/bin/etl anomalist-view --dataset-ids {new_id}` for the coverage, then "
-        "`anomalist_candidates.py` (reference/fact-check.md): the candidates only hold what is stored by then."
-    )
-    return "\n".join(lines)
 
 
 def to_dict(value) -> dict:

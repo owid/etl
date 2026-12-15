@@ -39,7 +39,7 @@ STAGES = {
     "checks": ("stage_checks", "sanity-check logs and the country harmonization audit"),
     "preflight": ("stage_preflight", "metadata coverage, .dvc freshness, links and anchors, carried-over numbers"),
     "schedule": ("stage_schedule", "the scheduled-issue workflow in owid-issues"),
-    "staging": ("stage_staging", "upsert, indicator mapping and upgrade, the sweeps after it, Anomalist's detectors"),
+    "staging": ("stage_staging", "upsert, indicator mapping and upgrade, and the sweeps after it"),
     "downstream": ("stage_downstream", "consumers still on the old version"),
     "archive": ("stage_archive", "removing the old version from the DAG: what remains, and the checks after"),
     "handoff": ("stage_handoff", "the QA hand-off: links, most-viewed pages, open items"),

@@ -21,7 +21,7 @@ the drift itself is large. Before the rebuild overwrites it, the old build on di
 rebuild: an indicator that lost or gained non-null values there is drift upstream or a regression in shared code, and
 a regression affects both rebuilt versions alike, so the main comparison can't show it.
 
-`--old-published` compares with the published old version instead (`PREFER_DOWNLOAD=1`): what readers see today,
+`--old-published` compares with the published old version instead, downloaded from the catalog: what readers see today,
 drift included.
 
 Everything goes into `workbench/<short_name>/changes.md` (one section per comparison, replaced when re-run) and
@@ -51,6 +51,10 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+
+# The published build is fetched by the skill that compares with it most, `/fact-check-dataset`.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "fact-check-dataset/scripts"))
+import published_dataset  # noqa: E402
 from run_state import ROOT, RunError, need, read_run, step_uri, workbench
 
 CHANGES = "changes.md"
@@ -79,8 +83,10 @@ def main(argv: list[str]) -> int:
         section = render_snapshots(result)
     else:
         drift = None
-        if args.rebuild_old or args.old_published:
-            drift = rebuild_old(run, args.what, published=args.old_published)
+        if args.old_published:
+            published_dataset.fetch("/".join([args.what, *need(run, "namespace", "old_version", "short_name")]))
+        elif args.rebuild_old:
+            drift = rebuild_old(run, args.what)
         result = compare_datasets(run, args.what)
         result["old_side"] = "published" if args.old_published else "rebuilt" if args.rebuild_old else "on disk"
         if drift is not None:
@@ -316,13 +322,12 @@ def render_snapshots(pairs: list[dict]) -> str:
 # Built datasets.
 
 
-def rebuild_old(run: dict, channel: str, published: bool = False) -> dict | None:
+def rebuild_old(run: dict, channel: str) -> dict | None:
     """Rebuild the old version's steps of this channel (and its meadow, for garden) that exist in the active DAG: a
     garden built from other gardens has no meadow, and a chain can mix versions (that meadow is already on disk).
 
-    `PREFER_DOWNLOAD` is set for the run whatever `.env` says: 0 to build on the current catalog, 1 (`published`) to
-    fetch the published build. Returns how the build that was on disk differs from the result, or None when there
-    was none (or it was fetched, which says nothing new)."""
+    `PREFER_DOWNLOAD` is 0 for the run whatever `.env` says, so the step is built and not downloaded. Returns how the
+    build that was on disk differs from the result, or None when there was none."""
     from etl.dag_helpers import load_dag
 
     dag = load_dag()
@@ -335,17 +340,15 @@ def rebuild_old(run: dict, channel: str, published: bool = False) -> dict | None
                 sys.exit(f"{e}, so it can't be rebuilt: compare without --rebuild-old.")
     namespace, old, short_name = need(run, "namespace", "old_version", "short_name")
     built = ROOT / f"data/{channel}/{namespace}/{old}/{short_name}"
-    env = {**os.environ, "PREFER_DOWNLOAD": "1" if published else "0"}
+    env = {**os.environ, "PREFER_DOWNLOAD": "0"}
     with tempfile.TemporaryDirectory() as scratch:
         kept, stamp = None, ""
-        if not published and (built / "index.json").exists():
+        if (built / "index.json").exists():
             # The build on disk is overwritten below: keep it, to see what the rebuild changes in the old version.
             kept = Path(shutil.copytree(built, Path(scratch) / "before"))
             stamp = dt.date.fromtimestamp((built / "index.json").stat().st_mtime).isoformat()
         for uri in uris:
-            print(
-                f"{'Fetching the published' if published else 'Rebuilding'} {uri}{'' if published else ' on the current catalog'}..."
-            )
+            print(f"Rebuilding {uri} on the current catalog...")
             result = subprocess.run(
                 [str(ROOT / ".venv/bin/etlr"), uri, "--force", "--only"],
                 cwd=ROOT,

@@ -4,7 +4,8 @@
     update_step.py handoff <short_name> context [--apply]  # mechanical fields of update-context.yml
     update_step.py handoff <short_name> production         # after the merge: the deploy, and the live charts
 
-The hand-off runs `progress.py check --before handoff` (what's still open must be closed first), and gathers into
+The hand-off runs `progress.py check --before handoff` for every dataset of the update (what's still open must be closed
+first), and gathers into
 `workbench/<short_name>/handoff.md`: the four QA links (Anomalist, Chart Diff and Metadata Diff on the branch's staging
 container, and the data-diff report, whose URL keeps the branch's dots and underscores), owidbot's data-diff summary
 from the PR, and the 5 published charts and MDims on the new indicators with the most views in the past year, as
@@ -66,14 +67,14 @@ def main(argv: list[str]) -> int:
         return context(OWID_ENV, run, args.apply)
 
     folder = workbench(args.short_name)
-    check = subprocess.run(
-        [sys.executable, str(ROOT / ".claude/skills/update-dataset/scripts/progress.py"), "check", args.short_name, "--before", "handoff"],
-        capture_output=True, text=True,
-    )  # fmt: skip
+    members = run.get("group") or [args.short_name]
+    blockers = open_before_handoff(members)
     container = get_container_name(branch)
     lines = ["# Final QA hand-off", ""]
-    if check.returncode:
-        lines += ["**Not ready: items due before the hand-off are still open.**", "", check.stdout.strip(), ""]
+    if blockers:
+        lines += ["**Not ready: items due before the hand-off are still open.**", ""]
+        for member, problems in blockers.items():
+            lines += ([f"### {member}", ""] if len(members) > 1 else []) + [problems, ""]
     lines += ["## Links for the user", ""] + [f"- {line}" for line in qa_links(container, branch)]
     summary = data_diff_summary(run.get("pr"))
     lines.append(f"- owidbot's data-diff summary: {summary}")
@@ -92,10 +93,12 @@ def main(argv: list[str]) -> int:
         )
     if not len(pages):
         lines.append("- None published on the new indicators: has the indicator upgrade run?")
-    in_part = progress.partials(args.short_name)
+    in_part = [(member, *item) for member in members for item in progress.partials(member)]
     if in_part:
         lines += ["", '## Checklist items done in part (say so under "Still open")', ""]
-        lines += [f"- [{key}] not done: {left}" for key, left in in_part]
+        lines += [
+            f"- {f'{member} ' if len(members) > 1 else ''}[{key}] not done: {left}" for member, key, left in in_part
+        ]
     lines += [
         "",
         "Wait for the user's sign-off, and for them to have read every page. Suggest a non-expert colleague read the",
@@ -105,7 +108,21 @@ def main(argv: list[str]) -> int:
     report = "\n".join(lines)
     (folder / "handoff.md").write_text(report + "\n")
     print(report)
-    return 1 if check.returncode else 0
+    return 1 if blockers else 0
+
+
+def open_before_handoff(members: list[str]) -> dict[str, str]:
+    """{dataset: what `progress.py check --before handoff` lists} for each dataset of the update that isn't ready. A
+    grouped update has one hand-off, so every dataset's checklist counts."""
+    script = str(ROOT / ".claude/skills/update-dataset/scripts/progress.py")
+    found = {}
+    for member in members:
+        check = subprocess.run(
+            [sys.executable, script, "check", member, "--before", "handoff"], capture_output=True, text=True
+        )
+        if check.returncode:
+            found[member] = (check.stdout + check.stderr).strip()
+    return found
 
 
 def mdims_using(env, path: str) -> pd.DataFrame:

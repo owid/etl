@@ -106,7 +106,7 @@ The stage column names `.venv/bin/python .claude/skills/update-dataset/scripts/u
 | Committing and pushing | Commits as you go; the PR description | `pr commit -m … <paths> --apply`, `pr body` | [pr-and-review.md](reference/pr-and-review.md) |
 | 7 | Admin edits pulled into ETL; indicator upgrade on staging; MDims; narrative charts; charts that pin their own FAUST | `staging upsert --apply`, `staging map --apply`, `staging upgrade --apply`, `staging verify` | [indicator-upgrade.md](reference/indicator-upgrade.md) |
 | 7, audits | The shared surface sweep; hardcoded years; empty entities; referencing prose; static images | (`staging verify` runs the sweep) | [staging-audits.md](reference/staging-audits.md) |
-| 7, Anomalist pass | Anomalist's candidates added to the fact check | `staging detectors --apply` | [fact-check.md](reference/fact-check.md) |
+| 7, Anomalist pass | Anomalist's candidates added to the fact check |  | [fact-check.md](reference/fact-check.md) |
 | 10 | Codex review: trigger, address, resolve |  | [pr-and-review.md](reference/pr-and-review.md) |
 | Downstream dependency check, Silent-breakage check | Consumers still on the old version; what a repoint changed in them; a long-lived branch | `downstream` | [downstream.md](reference/downstream.md) |
 | Removing the old version & reordering the DAG | Archive the old DAG entries, move the new ones into their slot; the old files go last | `archive`, `archive --scope` | [archive-and-reorder.md](reference/archive-and-reorder.md) |

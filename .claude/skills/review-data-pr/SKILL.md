@@ -148,7 +148,8 @@ Run after the §4 pipeline build. Three checks:
 
 1. **Garden log warnings.** Re-run the garden step capturing output and scan for the three stable warning strings:
    ```bash
-   .venv/bin/etlr data://garden/<namespace>/<new_version>/<short_name> --force --only \
+   # PREFER_DOWNLOAD=0: otherwise etlr can fetch the published build, and the log would look clean.
+   PREFER_DOWNLOAD=0 .venv/bin/etlr data://garden/<namespace>/<new_version>/<short_name> --force --only \
        > /tmp/<short_name>_harmon.log 2>&1
    rg -n "missing values in mapping\.|unused values in mapping\.|Unknown country names in excluded countries file:" /tmp/<short_name>_harmon.log
    ```

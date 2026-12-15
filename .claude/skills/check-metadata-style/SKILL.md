@@ -93,124 +93,7 @@ Accept the step path in any of these forms and normalize it before loading:
 - `grapher/un/2026-04-08/child_labor_report`
 
 ```bash
-.venv/bin/python -c "
-from etl.paths import DATA_DIR
-from owid.catalog import Dataset
-
-raw = '<step path as the user gave it>'
-step_path = raw.removeprefix('data://').removeprefix('etl/steps/data/').strip('/')
-# step_path is now '<channel>/<namespace>/<version>/<dataset>', e.g. grapher/un/2026-04-08/child_labor_report
-ds = Dataset(DATA_DIR / step_path)
-
-import json
-import re
-from markdown_it import MarkdownIt
-rows = []
-for table_name in ds.table_names:
-    tb = ds[table_name]
-    for col in tb.columns:
-        m = tb[col].metadata
-        entry = {'table': table_name, 'variable': col, 'fields': {}}
-
-        def put(key, val):
-            if val:
-                entry['fields'][key] = val
-
-        put('title', getattr(m, 'title', None))
-        put('unit', getattr(m, 'unit', None))  # harmonized-FAUST pass only
-        put('short_unit', getattr(m, 'short_unit', None))  # harmonized-FAUST pass only
-        put('description_short', getattr(m, 'description_short', None))
-        put('description_processing', getattr(m, 'description_processing', None))  # whitespace pass only
-
-        dk = getattr(m, 'description_key', None) or []
-        if isinstance(dk, str):  # modern format: one free-form markdown string
-            dk = [dk]
-        for i, v in enumerate(dk):
-            put(f'description_key[{i}]', v)
-
-        display = getattr(m, 'display', None) or {}
-        put('display.name', display.get('name'))
-        put('display.unit', display.get('unit'))  # harmonized-FAUST pass only; Grapher shows it over unit
-        put('display.shortUnit', display.get('shortUnit'))  # harmonized-FAUST pass only; Grapher shows it over short_unit
-
-        pres = getattr(m, 'presentation', None)
-        if pres is not None:
-            put('presentation.title_public', getattr(pres, 'title_public', None))
-            put('presentation.title_variant', getattr(pres, 'title_variant', None))
-            put('presentation.attribution', getattr(pres, 'attribution', None))
-            put('presentation.attribution_short', getattr(pres, 'attribution_short', None))
-            gc = getattr(pres, 'grapher_config', None) or {}
-            put('presentation.grapher_config.title', gc.get('title'))
-            put('presentation.grapher_config.subtitle', gc.get('subtitle'))
-            put('presentation.grapher_config.note', gc.get('note'))
-
-        # The chart footer resolves presentation.attribution > origin.attribution >
-        # origin.producer (year), so the visible credit usually comes from the origin.
-        for i, o in enumerate(getattr(m, 'origins', None) or []):
-            put(f'origins[{i}].attribution', getattr(o, 'attribution', None))
-            put(f'origins[{i}].producer', getattr(o, 'producer', None))
-            put(f'origins[{i}].description', getattr(o, 'description', None))
-
-        if entry['fields']:
-            rows.append(entry)
-
-# Step 4: whitespace artifacts in the rendered strings
-# A source description, a markdown description_key and a description_processing are multi-paragraph by design, so
-# newlines don't count as artifacts there.
-markdown_field = lambda k: k.startswith('description_key') or k == 'description_processing'
-multi_paragraph = lambda k: k.endswith('.description') or markdown_field(k)
-# In those markdown fields, a paragraph holding a single line break is two paragraphs rendered as one. It comes from
-# a conditional closed with <%- endif %> before a paragraph, or from a line break written in the text. Parsing the
-# markdown leaves alone the line breaks that start a list item, table row, heading, quote or code block.
-md = MarkdownIt('commonmark').enable('table')
-merged_paragraphs = lambda v: any(t.type == 'inline' and any(c.type == 'softbreak' for c in t.children or [])
-                                  for t in md.parse(v))
-# Each distinct text once, with the indicators that carry it: a shared definition repeats on every indicator.
-field_of = lambda k: re.sub(r'\[\d+\]', '[]', k)
-texts = {}
-for r in rows:
-    for k, v in r['fields'].items():
-        if isinstance(v, str):
-            texts.setdefault((field_of(k), v), []).append(f\"{r['table']}.{r['variable']}\")
-ws = [(k, v, where) for (k, v), where in texts.items()
-      if '  ' in v or v != v.strip() or ('\n' in v and not multi_paragraph(k))
-      or (markdown_field(k) and merged_paragraphs(v))]
-print(f'WHITESPACE ISSUES: {len(ws)} distinct texts')
-for k, v, where in ws:
-    print(f'  {k} ({len(where)} indicator(s), e.g. {where[0]}): {v!r}')
-print('---')
-
-# Step 5b: indicators measured in money, for the currency rules of HARMONIZED_FAUST.md.
-money = re.compile(r'\\\$|€|£|¥|currency|dollar|euro|pound|yen|yuan|rupee|peso', re.I)
-try:
-    # ISO 4217 codes legal tender somewhere today; babel ships with the full dev venv. Withdrawn codes are left
-    # out because some collide with acronyms in units (SDP, the old Sudanese pound, vs surplus domestic product).
-    import datetime
-    from babel.core import get_global
-    from babel.numbers import get_territory_currencies
-    today = datetime.date.today()
-    codes = {c for t in get_global('territory_currencies') for c in get_territory_currencies(t, today)} | {'LCU'}
-except ImportError:
-    print('WARNING: babel is not installed, so units written only as an ISO currency code (SEK, DKK, ...) are missed')
-    codes = {'USD', 'EUR', 'GBP', 'JPY', 'CNY', 'INR', 'LCU'}
-code = re.compile(r'\b(?:' + '|'.join(sorted(codes)) + r')\b')  # case-sensitive: codes are upper case
-# Grapher shows display.unit and display.shortUnit over unit and short_unit, so scan what it shows.
-shown = lambda f: (f.get('display.unit') or f.get('unit', ''), f.get('display.shortUnit') or f.get('short_unit', ''))
-money_rows = [r for r in rows if any(money.search(u) or code.search(u) for u in shown(r['fields']))]
-print(f'MONEY INDICATORS: {len(money_rows)}')
-for r in money_rows:
-    f = r['fields']
-    u, s = shown(f)
-    under = (f.get('unit', ''), f.get('short_unit', ''))
-    note = '' if (u, s) == under else f'  (display overrides unit={under[0]!r} short_unit={under[1]!r})'
-    print(f\"  {r['table']}.{r['variable']}: unit={u!r} short_unit={s!r}{note}\")
-print('---')
-
-# Step 5: strings for the style audit, each distinct text once
-strings = [{'field': k, 'text': v, 'indicators': len(where), 'e.g.': where[:3]} for (k, v), where in texts.items()]
-print(f'STRINGS: {len(strings)} distinct texts in {len(rows)} indicators')
-print(json.dumps(strings, indent=1, ensure_ascii=False))
-"
+.venv/bin/python .claude/skills/check-metadata-style/scripts/rendered_texts.py <step path as the user gave it>
 ```
 
 The script prints each distinct text once, with the number of indicators that carry it and up to three of them: a definition shared across a dataset would otherwise repeat on every indicator. Judge and report a text once, with that count.
@@ -310,6 +193,14 @@ Check each indicator that is one of the metrics in `HARMONIZED_FAUST.md` against
 - The footnote gives the technical unit (e.g. "constant 2019 US$", "[international-$](#dod:int_dollar_abbreviation) at 2021 prices") and, when OWID adjusted for inflation, the deflator.
 - The title mentions none of it.
 - `unit` and `short_unit` follow the case: `current US$` / `$`, `constant 2019 US$` / `$`, `international-$ in 2017 prices` / `$`, `current international-$` / `$`. These are the currency part only: keep any scale, denominator or per-capita qualifier the unit already carries (`million current US$`, `constant 2024 US$ per kilowatt-hour`, `current US$ per capita`), in `short_unit` too, and flag only the currency part.
+
+**A chart's own text doesn't follow a new base year.** When the dataset has charts and a version with constant prices was just built, check the years their pinned texts name against the indicators:
+
+```bash
+.venv/bin/python .claude/skills/check-metadata-style/scripts/chart_price_base.py <namespace>/<version>/<short_name> --staging <branch>
+```
+
+Each mismatch is a finding on that chart's config, fixed on staging through `/edit-faust-metadata`.
 
 Also flag any indicator whose unit is a share of GDP but is written as `%` alone: the long unit must be `% of GDP`.
 

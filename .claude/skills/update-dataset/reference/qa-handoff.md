@@ -8,7 +8,7 @@ Done when: checklist items `[approve]`, `[qa]`, `[producer-message]`, `[release-
 
 This is the **last step** of the pre-review work, and it comes **before the announcements** (steps 8, 9 and 9b): wait for the user's sign-off here before drafting either one. The old step files are still on disk at this point (deleting them is the final commit after review sign-off; see "Removing the old version & reordering the DAG"). These pages are for the user's own judgment: hand off the four links so the user can review and click through, together with the 5 most-viewed data pages (see "The 5 most-viewed data pages" below). The Anomalist pass of step 7 has already fact-checked Anomalist's top candidates; the Wizard page is still worth the user's look, because it shows every flagged series on a chart.
 
-- **Anomalist** — flags variables whose new values diverge from the old version beyond statistical thresholds. Catches accidental scale changes, base-year rebases that propagated the wrong way, and silent drops. Its coverage (missing or partial upgrade detectors) is settled in step 7, "Upgrade-detector coverage".
+- **Anomalist** — flags variables whose new values diverge from the old version beyond statistical thresholds. Catches accidental scale changes, base-year rebases that propagated the wrong way, and silent drops. Its coverage (missing or partial upgrade detectors) is settled in the Anomalist pass of step 7.
   ```
   http://staging-site-<container_branch>/etl/wizard/anomalist
   ```

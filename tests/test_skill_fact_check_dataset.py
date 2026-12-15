@@ -39,6 +39,8 @@ fetch_docs = _load("fetch_docs")
 assemble_report = _load("assemble_report")
 prepare = _load("prepare")
 anomalist_candidates = _load("anomalist_candidates")
+published_dataset = _load("published_dataset")
+upgrade_detectors = _load("upgrade_detectors")
 
 
 # ----------------------------------------------------------------------------------------------------------------
@@ -760,7 +762,7 @@ def test_anomalist_stale_types_are_never_selected():
     text = anomalist_candidates.render("ns/v/thing", "ai/fact-check/ns/v/thing", rows, [], NO_FIRST_PASS, 0.3)
     assert "earlier build and are not selected" in text
     # A forced re-run that finds nothing keeps the stale record: the output says how to get out of that loop.
-    assert "still stale after a forced re-run" in text and "Upgrade-detector coverage" in text
+    assert "still stale after a forced re-run" in text and "A type that stays stale" in text
 
 
 def test_anomalist_old_values_come_from_the_version_being_replaced():
@@ -1308,3 +1310,83 @@ def test_the_report_opens_with_every_finding_in_a_line_and_marks_the_repeated_on
     # Two lanes that grade one problem differently leave the choice of severity to the caller.
     assert "possibly the same as #3 (🟡): keep one, with one severity" in glance
     assert "Laos 2024 is ten times" in glance and "possibly" not in glance.split("Laos")[1].splitlines()[0]
+
+
+# ----------------------------------------------------------------------------------------------------------------
+# Anomalist's old-vs-new detectors
+# ----------------------------------------------------------------------------------------------------------------
+
+
+def test_the_detectors_fetch_the_published_old_dataset_before_they_run(tmp_path, monkeypatch):
+    import types
+
+    ran = []
+
+    def fake_run(command, **kw):
+        ran.append((command, kw["env"]))
+        return types.SimpleNamespace(returncode=0, stdout="", stderr="")
+
+    monkeypatch.setattr(upgrade_detectors.subprocess, "run", fake_run)
+    monkeypatch.setattr(upgrade_detectors.published_dataset, "fetch", lambda path: ran.append(path))
+    helper = types.SimpleNamespace(load_variable_mapping=lambda new_ids, pairs: {1: 11, 2: 12})
+    monkeypatch.setitem(sys.modules, "apps.wizard.app_pages.anomalist.utils", helper)
+    args = (20, 10, "agency/2025/aid", "data-aid", tmp_path)
+
+    assert "Run with --apply" in upgrade_detectors.run(*args, apply=False) and not ran
+    report = upgrade_detectors.run(*args, apply=True)
+    # The detectors compare with the copy on disk: a local build from an earlier catalog makes them store changes that
+    # don't exist.
+    fetched, (anomalist, environ) = ran
+    assert fetched == "grapher/agency/2025/aid"
+    assert anomalist[1] == "anomalist" and anomalist[anomalist.index("--sample-n") + 1] == "0"
+    assert json.loads(anomalist[anomalist.index("--variable-mapping") + 1]) == {"1": 11, "2": 12}
+    assert environ["STAGING"] == "data-aid"
+    assert "2 old-new pairs" in report and "anomalist_candidates.py" in report
+
+
+@pytest.mark.parametrize("private", [False, True])
+def test_the_published_build_comes_from_the_bucket_that_holds_the_data(tmp_path, monkeypatch, private):
+    from owid.catalog import s3_utils
+
+    from etl import config
+
+    monkeypatch.setattr(config, "R2_BUCKET", "public")
+    monkeypatch.setattr(config, "R2_BUCKET_PRIVATE", "private")
+    holder = "private" if private else "public"
+    asked = []
+
+    def download(folder, target, client=None, include=(), delete=False):
+        asked.append(folder)
+        target.mkdir(parents=True, exist_ok=True)
+        (target / "aid.feather").write_text("")
+        if folder.startswith("s3://public"):
+            (target / "index.json").write_text("{}")
+
+    monkeypatch.setattr(s3_utils, "connect_r2_cached", lambda: None)
+    monkeypatch.setattr(s3_utils, "list_s3_objects", lambda f, client=None: ["x/aid.feather"] if holder in f else [])
+    monkeypatch.setattr(s3_utils, "download_s3_folder", download)
+    target = published_dataset.fetch("grapher/agency/2025/aid", data_dir=tmp_path)
+    assert asked[0] == f"s3://{holder}/grapher/agency/2025/aid/" and (target / "index.json").exists()
+    # Never a silent fallback: a comparison must not run against another build.
+    monkeypatch.setattr(s3_utils, "list_s3_objects", lambda f, client=None: [])
+    with pytest.raises(SystemExit, match="isn't in the published catalog"):
+        published_dataset.fetch("grapher/agency/2024/aid", data_dir=tmp_path)
+
+
+def test_a_missing_mapping_table_falls_back_to_the_latest_older_version(monkeypatch):
+    import types
+
+    import etl.db
+
+    def read_sql(sql, engine, params=None):
+        if "wiz__variable_mapping" in sql:
+            # As pandas raises it: its own error, from the driver's.
+            orig = types.SimpleNamespace(args=(anomalist_candidates.NO_SUCH_TABLE, "doesn't exist"))
+            cause = RuntimeError("table missing")
+            cause.orig = orig  # ty: ignore
+            raise pd.errors.DatabaseError("Execution failed") from cause
+        return pd.DataFrame({"catalogPath": ["agency/2025/aid"]})
+
+    monkeypatch.setattr(etl.db, "read_sql", read_sql)
+    dataset = {"id": 1, "namespace": "agency", "shortName": "aid", "version": "2026"}
+    assert anomalist_candidates.old_dataset(None, dataset) == ("agency/2025/aid", {}, "")

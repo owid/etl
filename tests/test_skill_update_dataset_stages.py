@@ -1348,11 +1348,8 @@ def test_preflight_chart_texts_list_pins_and_say_when_staging_is_unreachable(mon
              "min_time": None, "max_time": None},
         ]
     )  # fmt: skip
-    reads = pd.DataFrame({"chart_id": [6985], "path": ["grapher/ai/2026-03-23/robots/robots#worry"]})
     queries = []
-    env = type(
-        "Env", (), {"read_sql": lambda self, q, params=None: queries.append(q) or (reads if "chart_id" in q else rows)}
-    )()
+    env = type("Env", (), {"read_sql": lambda self, q, params=None: queries.append(q) or rows})()
     monkeypatch.setattr(run_state, "staging_env", lambda branch: env)
     text = stage_preflight.chart_texts(run)
     # A column the schema doesn't have would fail every run into the "read by hand" fallback below.
@@ -1657,8 +1654,7 @@ def test_rebuild_old_builds_whatever_dot_env_prefers(monkeypatch):
     run = {"namespace": "energy", "old_version": "2025", "short_name": "energy_mix"}
     # With PREFER_DOWNLOAD=1, `etlr --force --only` fetches the published dataset: no rebuild at all.
     stage_compare.rebuild_old(run, "garden")
-    stage_compare.rebuild_old(run, "garden", published=True)
-    assert environments == ["0", "1"]
+    assert environments == ["0"]
 
 
 def _save_dataset(path, values):
@@ -1778,19 +1774,6 @@ def test_preflight_strips_the_emphasis_around_a_markdown_link():
     assert clean("https://example.org/a_") == "https://example.org/a_"
 
 
-def test_preflight_flags_a_price_base_year_the_new_indicator_doesnt_have():
-    indicators = {"aid#net": "constant 2024 US$ | $ | Net aid", "aid#donors": "donors"}
-    found = stage_preflight.price_base_findings("Foreign aid given, in constant 2023 US$.", indicators)
-    assert found == ["the chart's text says 2023; `aid#net` is in 2024 in the new version"]
-    assert stage_preflight.price_base_findings("Foreign aid, in constant 2024 US$.", indicators) == []
-    both = "GDP per capita in 2021 international-$, and foreign aid in constant 2024 US$."
-    assert stage_preflight.price_base_findings(both, indicators) == []
-    assert stage_preflight.price_base_years("in 2021 international-$, or 2017 prices; in 2023 it grew") == {
-        "2021",
-        "2017",
-    }
-
-
 def test_an_unchanged_release_date_is_right_when_the_file_is_the_same():
     origin = {"date_published": "2026-04-16", "date_accessed": "2026-12-15"}
     (same,) = stage_preflight.dvc_findings(origin, {"date_published": "2026-04-16", "license": "x"}, same_file=True)
@@ -1817,38 +1800,6 @@ def test_the_upgraders_warnings_and_narrative_charts_reach_the_report():
         "  - Narrative chart 12 (aid-since-1960) overrides user-facing text",
     ]
     assert stage_staging.upgrader_warnings(logged[:2]) == []
-
-
-def test_the_detectors_fetch_the_published_old_dataset_before_they_run(workbench, monkeypatch):
-    import types
-
-    (workbench / "aid").mkdir()
-    ran = []
-
-    def fake_run(command, **kw):
-        ran.append((command, kw["env"]))
-        return types.SimpleNamespace(returncode=0, stdout="", stderr="")
-
-    monkeypatch.setenv("STAGING", "data-aid")
-    monkeypatch.setenv("PREFER_DOWNLOAD", "0")
-    monkeypatch.setattr(stage_staging.subprocess, "run", fake_run)
-    monkeypatch.setattr(stage_staging, "step_uri", lambda run, channel, version: "data://grapher/agency/2025/aid")
-    helper = types.SimpleNamespace(load_variable_mapping=lambda new_ids, pairs: {1: 11, 2: 12})
-    monkeypatch.setitem(sys.modules, "apps.wizard.app_pages.anomalist.utils", helper)
-    run = {"namespace": "agency", "old_version": "2025", "new_version": "2026", "short_name": "aid", "branch": "data-aid",
-           "dataset_id_new": 20, "dataset_id_old": 10}  # fmt: skip
-
-    assert "Run with --apply" in stage_staging.detectors(None, run, apply=False) and not ran
-    report = stage_staging.detectors(None, run, apply=True)
-    (fetch, fetch_env), (anomalist, anomalist_env) = ran
-    # The detectors compare with the copy on disk: a local build from an earlier catalog makes them store changes
-    # that don't exist, so the published one is fetched first, and not from the staging server.
-    assert fetch[1:] == ["data://grapher/agency/2025/aid", "--force", "--only"]
-    assert fetch_env["PREFER_DOWNLOAD"] == "1" and "STAGING" not in fetch_env
-    assert anomalist[1] == "anomalist" and anomalist[anomalist.index("--sample-n") + 1] == "0"
-    assert json.loads(anomalist[anomalist.index("--variable-mapping") + 1]) == {"1": 11, "2": 12}
-    assert anomalist_env["STAGING"] == "data-aid"
-    assert "2 old-new pairs" in report and "anomalist_candidates.py" in report
 
 
 def test_a_commit_says_how_the_staging_build_of_the_previous_push_went():
@@ -1974,3 +1925,18 @@ def test_start_saves_what_the_previous_updates_pr_left_open(tmp_path, monkeypatc
 def test_a_pr_body_without_such_headings_is_kept_whole():
     assert stage_start.carried_sections("Just a paragraph.\n\nAnd another.") == "Just a paragraph.\n\nAnd another."
     assert stage_start.carried_sections("") == "(The PR has no description.)"
+
+
+def test_the_handoff_of_a_group_checks_every_dataset(monkeypatch):
+    import types
+
+    def check(command, **kw):
+        name = command[3]
+        return types.SimpleNamespace(
+            returncode=int(name == "b"), stdout="Open (1):\n  - [6b]" if name == "b" else "", stderr=""
+        )
+
+    monkeypatch.setattr(stage_handoff.subprocess, "run", check)
+    # The hand-off covers the whole group, so one dataset's open audits hold it back whichever member is named.
+    assert stage_handoff.open_before_handoff(["a", "b"]) == {"b": "Open (1):\n  - [6b]"}
+    assert stage_handoff.open_before_handoff(["a"]) == {}

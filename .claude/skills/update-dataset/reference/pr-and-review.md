@@ -21,40 +21,6 @@ At the end of the workflow, update the PR description with:
 
 ## 10) Codex review: trigger, address comments and resolve threads
 
-- **Post `@codex review` as a separate PR comment** (not in the PR description) once the last data or metadata change is pushed, before the final QA hand-off, so its findings are handled before the user reviews. Request it again after every later push that changes the PR's own content — step code, metadata, snapshots, DAG entries, fixes from the QA review included: the review must cover the content that gets merged and announced. Merging master into the branch or deleting the old version's files doesn't change that content, so it doesn't need a new review. Before pushing again or posting another request, wait for the current round to complete and handle its findings: a later request doesn't clear them, they stay as open threads. Use:
-  ```bash
-  gh pr comment <pr_number> --body "@codex review"
-  ```
-- **`.venv/bin/python .claude/skills/babysit-pr/scripts/pr_status.py <pr_number> --since <trigger created_at> --trigger-id <id>` reads every channel below in one call** and prints the verdict and the commit it covers; the bullets say what each channel means.
-- **Codex's delivery channel depends on the verdict — poll both.** A **clean pass** arrives as an *issue comment* ("Didn't find any major issues") from `chatgpt-codex-connector[bot]`, with zero inline comments and no formal review object. A review **with findings** arrives as a formal review ("💡 Codex Review") with inline comments, and *no* issue comment. A watcher polling only one channel waits forever on the other outcome — treat a hit on either as completion. A third clean-pass shape: the automatic review on **opening or marking ready** can end with only a 👍 reaction on the PR and no comment at all — it counts only when the reacting login starts with `chatgpt-codex-connector` and it is stamped after the trigger. When the `codex-pull-request-review-summary` issue comment is present, it is the most direct completion signal: it is edited in place, and its table row shows `✅ Completed` with the reviewed commit, which must match your HEAD.
-- Wait ~60 seconds after posting `@codex review`, then poll both channels:
-  ```bash
-  gh api repos/owid/etl/issues/<pr_number>/comments | python3 -m json.tool   # clean-pass summary lands here
-  gh api repos/owid/etl/pulls/<pr_number>/comments | python3 -m json.tool    # findings land here as inline comments
-  gh api --paginate repos/owid/etl/issues/<pr_number>/reactions \
-    --jq '.[] | select(.content == "+1" and (.user.login | startswith("chatgpt-codex-connector"))) | .created_at'   # bare-👍 clean pass
-  ```
-- **A findings review can also carry its finding only in the review body** (no inline comments, no resolvable threads) — list `gh api repos/owid/etl/pulls/<n>/reviews` and read each new review's `body`; polling only the two comment endpoints misses it (there is no thread to resolve — reply via a normal PR comment instead):
-  ```bash
-  # clean-pass summaries land in the issue comments:
-  gh api repos/owid/etl/issues/<pr_number>/comments \
-    --jq '.[] | select(.user.login | test("codex";"i")) | .body'
-  # review-body-only findings (the third shape) — no thread, no issue comment:
-  gh api repos/owid/etl/pulls/<pr_number>/reviews \
-    --jq '.[] | select(.user.login | test("codex";"i")) | .body'
-  ```
-- Fetch open review thread IDs via GraphQL:
-  ```bash
-  gh api graphql -f query='{ repository(owner:"owid", name:"etl") { pullRequest(number:<pr_number>) { reviewThreads(first:20) { nodes { id isResolved comments(first:1) { nodes { body } } } } } } }'
-  ```
-- For each unresolved Codex comment:
-  - **If valid**: apply the fix, commit, push, then resolve the thread:
-    ```bash
-    gh api graphql -f query='mutation { resolveReviewThread(input:{threadId:"<thread_id>"}) { thread { id isResolved } } }'
-    ```
-  - **If not valid / not applicable**: reply explaining why, then resolve the thread:
-    ```bash
-    gh api repos/owid/etl/pulls/<pr_number>/comments/<comment_id>/replies -f body="<explanation>"
-    gh api graphql -f query='mutation { resolveReviewThread(input:{threadId:"<thread_id>"}) { thread { id isResolved } } }'
-    ```
-- If neither the inline-comments endpoint nor the issue-comments endpoint shows a Codex post after 60 s, wait another 60 s and retry (up to ~5 min total). Codex can take 5–10 min.
+- **Post `@codex review` as a separate PR comment** (not in the PR description) once the last data or metadata change is pushed, before the final QA hand-off, so its findings are handled before the user reviews. Request it again after every later push that changes the PR's own content — step code, metadata, snapshots, DAG entries, fixes from the QA review included: the review must cover the content that gets merged and announced. Merging master into the branch or deleting the old version's files doesn't change that content, so it doesn't need a new review. Before pushing again or posting another request, wait for the current round to complete and handle its findings: a later request doesn't clear them, they stay as open threads.
+- **`/babysit-pr` does the rest:** posting the request, telling Codex's answer apart on each channel it uses, judging and fixing findings, replying and resolving threads, and the checks meanwhile. Run it in the background. For a single look, its `pr_status.py` prints the verdict and the commit it covers.
+- Tell the babysitter what is deliberate in an update, so it rebuts instead of reverting: the archive entries written by `etl archive-dag`, the old step files kept until sign-off, and their deletion at the end ("Removing the old version & reordering the DAG").
