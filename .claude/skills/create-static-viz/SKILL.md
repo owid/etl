@@ -78,6 +78,7 @@ The step-by-step detail lives in [`reference/`](reference/) and is read *at* tha
 |---|---|---|
 | [reference/WRITING-THE-STEP.md](reference/WRITING-THE-STEP.md) | Step 4 | The handoff contract, grapher's axis and tick treatment, encoding diagrams, desktop/mobile pairing, text slots, labelling many categories, Figma-surviving anchors, the assertions to write. |
 | [reference/GOTCHAS.md](reference/GOTCHAS.md) | Its **Data** section at Step 1, before any column is used; the rest on an error, or grep by symptom | Data, layout and workflow pitfalls. |
+| [reference/FINALIZING.md](reference/FINALIZING.md) | Step 8b, and before any review request | The fact, style and Figma checks on the final texts of every frame. |
 | [reference/SKETCHING.md](reference/SKETCHING.md) | Sketch mode, instead of Steps 1–4 | Data pull, scaffold, render, verify, the Figma sketch handoff, iterating, finalizing into a step. |
 
 **Size budget, enforced by `--structure`: this spine under 40 KB, TEMPLATES.md under 25 KB.** Both are read on every
@@ -394,6 +395,7 @@ Then, in this order:
 
 Show the render. When a design choice is genuinely open, **measure the options and offer the
 numbers**, not adjectives — see the [panel-aspect gotcha](reference/GOTCHAS.md) under Layout for why.
+An edit that changes a text undoes its Step 5 check: say so in the reply. Step 8b checks it again.
 
 **Feedback from anyone other than the user** — a Figma comment, a Slack thread, a colleague's PR
 review, a note the user relays — goes through the feedback ledger (`/owid-staff:create-figma-chart` →
@@ -503,6 +505,13 @@ rewrite it as "set X to Y, because Z": the reader wants to reproduce the state, 
 **A designer's rework of the frame goes back into the step, not only into the frame**, or the next
 re-import undoes it: [reference/WRITING-THE-STEP.md](reference/WRITING-THE-STEP.md) → *Porting a
 designer's rework* has the round trip.
+
+## Step 8b — Finalize: check the final texts again
+
+> **Read [reference/FINALIZING.md](reference/FINALIZING.md) for this step.**
+
+When the user says the chart is done, and before every review request. `scripts/chart_texts.py <step>.py`
+lists the texts no check has seen since they changed, on every frame. Ask for no review while it lists one.
 
 ## Step 9 — PR and the review chain
 

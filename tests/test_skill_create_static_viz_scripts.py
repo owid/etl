@@ -8,6 +8,7 @@ refusals: a sketch whose markers are gone must not be finalized quietly.
 """
 
 import ast
+import os
 import re
 import shutil
 import subprocess
@@ -33,6 +34,7 @@ def _locate(relative: Path) -> Path:
 NEW_SKETCH = _locate(SCRIPTS / "new_sketch.py")
 FINALIZE = _locate(SCRIPTS / "finalize_sketch.py")
 VERIFY = _locate(SCRIPTS / "verify_static_viz.py")
+CHART_TEXTS = _locate(SCRIPTS / "chart_texts.py")
 RUFF = Path(sys.executable).with_name("ruff")
 
 STEP = "viz://static/demo/2026-09-17/demo"
@@ -1450,3 +1452,78 @@ def test_a_zero_gridline_under_the_axis_line(tmp_path, spine, message):
         assert "axis line differs" not in result.stdout, result.stdout
     else:
         assert message in result.stdout, result.stdout
+
+
+# --- chart_texts.py --------------------------------------------------------------------------------
+
+
+def write_svg(path: Path, texts: list[tuple[str, str]]) -> None:
+    """Write an SVG shaped like matplotlib's: each text inside a group that carries its gid."""
+    groups = "".join(f'<g id="{gid}"><text>{text}</text></g>' for gid, text in texts)
+    path.write_text(f'<svg xmlns="http://www.w3.org/2000/svg"><g id="figure_1">{groups}</g></svg>')
+
+
+@pytest.fixture
+def step_with_two_frames(tmp_path) -> Path:
+    write_svg(
+        tmp_path / "demo.svg",
+        [("title", "Deaths in the first year"), ("note", "Just over 0.2% of infants,"), ("note-line1", "or 1 in 500")],
+    )
+    write_svg(
+        tmp_path / "demo_mobile.svg",
+        [
+            ("title", "Deaths in the first year"),
+            ("note", "1 in 500"),
+            ("tick", "0.2%"),
+            ("value", "10km"),
+            ("unit", "5 m"),
+        ],
+    )
+    return tmp_path / "demo.py"
+
+
+def chart_texts(step: Path, *extra: str):
+    return run(CHART_TEXTS, step, "--out-dir", step.parent / "out", *extra)
+
+
+def listed(step: Path) -> list[str]:
+    return (step.parent / "out" / f"{step.stem}.txt").read_text().splitlines()
+
+
+def test_texts_of_every_frame_are_listed_and_unchecked_at_first(step_with_two_frames):
+    result = chart_texts(step_with_two_frames)
+    assert result.returncode == 1, result.stdout + result.stderr
+    # The wrapped note is one text, the mobile wording is its own, and numbers with a unit are left out.
+    assert listed(step_with_two_frames) == [
+        "Deaths in the first year",
+        "Just over 0.2% of infants, or 1 in 500",
+        "1 in 500",
+    ]
+    assert "3 of 3 texts unchecked" in result.stdout
+
+
+def test_an_edit_after_the_recorded_check_is_unchecked_again(step_with_two_frames):
+    assert chart_texts(step_with_two_frames, "--record", "fact check").returncode == 0
+    assert chart_texts(step_with_two_frames).returncode == 0
+
+    write_svg(step_with_two_frames.with_name("demo_mobile.svg"), [("note", "1 in 400")])
+    result = chart_texts(step_with_two_frames)
+    assert result.returncode == 1
+    assert "UNCHECKED 1 in 400" in result.stdout and "1 of 3 texts unchecked" in result.stdout
+    # The listing is what goes to the fact check, so the changed text comes first.
+    assert listed(step_with_two_frames)[0] == "1 in 400"
+
+
+def test_a_record_must_say_how_and_a_step_must_be_rendered(step_with_two_frames, tmp_path):
+    assert chart_texts(step_with_two_frames, "--record", " ").returncode != 0
+    assert chart_texts(step_with_two_frames).returncode == 1
+    missing = chart_texts(tmp_path / "other.py")
+    assert missing.returncode != 0 and "Render the step first" in missing.stderr
+
+
+def test_a_step_newer_than_its_svgs_is_reported(step_with_two_frames):
+    assert "WARNING" not in chart_texts(step_with_two_frames).stderr
+    step_with_two_frames.write_text("")
+    later = step_with_two_frames.with_name("demo.svg").stat().st_mtime + 60
+    os.utime(step_with_two_frames, (later, later))
+    assert "Render it again" in chart_texts(step_with_two_frames).stderr
