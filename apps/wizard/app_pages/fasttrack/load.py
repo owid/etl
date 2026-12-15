@@ -403,7 +403,7 @@ def parse_metadata_from_sheets(
             "Fasttrack now requires Origin metadata; the legacy 'sources_meta' sheet is no longer supported."
         )
     dataset_meta, license = _parse_dataset(dataset_meta_df)
-    # The license belongs in the origin; the dataset's license fields are only a fallback.
+    # The license belongs in the origin; the license cells on the sheet's `dataset_meta` tab are only a fallback.
     if not origin.license and license:
         origin.license = license
     variables_meta_dict = _parse_variables(variables_meta_df)
