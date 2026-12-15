@@ -8,7 +8,8 @@
 surface in it (charts, MDim views, explorer views, and narrative charts through their merged config), finds the numeric
 pins (`minTime`, `maxTime`, `timelineMinTime`, `timelineMaxTime`, and `map.time` / `map.startTime` only where the map
 is exposed), and grades each against the indicators' latest time from the staging indicators API: the max over the
-y-variables, or for map pins the map's own indicator (`map.columnSlug`, else the first y). It applies the rubric's
+y-variables, or for map pins the map's own indicator (`map.columnSlug`, else the first y), on the chart's own axis
+(a day axis counts from grapher's 2020-01-21, an indicator from its `zeroDay`). It applies the rubric's
 mechanical rules: 🔴 a hiding field below the latest time, 🟡 equal to it, ℹ️ the rest; the projection exception (a
 year axis whose latest time is in the future); the single-year view (`minTime == maxTime`); and the deliberate-pin
 signal (the pinned year in the title, subtitle, note or slug). It parses `time=` in article references (`a..b` ranges,
@@ -100,6 +101,24 @@ def main(argv: list[str] | None = None) -> int:
     return 0
 
 
+# Grapher's day zero: on a day axis a chart's minTime/maxTime count days from it, while each indicator's times count from
+# its own `display.zeroDay`. Compare the two only on the chart's axis.
+CHART_EPOCH = dt.date(2020, 1, 21)
+
+
+def on_chart_axis(indicator) -> int | None:
+    """The indicator's latest time on the chart's axis: a year, or for a day axis days since `CHART_EPOCH`."""
+    if indicator is None or indicator.latest is None:
+        return None
+    if not indicator.zero_day:
+        return indicator.latest
+    return indicator.latest + (dt.date.fromisoformat(indicator.zero_day) - CHART_EPOCH).days
+
+
+def as_date(days: float) -> str:
+    return (CHART_EPOCH + dt.timedelta(days=int(days))).isoformat()
+
+
 def pins(cfg: dict) -> list[tuple[str, float]]:
     """Numeric time pins, quoted numbers included; map pins only where the map is exposed."""
     fields = FIELDS + (MAP_FIELDS if cfg.get("hasMapTab") or cfg.get("tab") == "map" else [])
@@ -133,7 +152,7 @@ def grade_config(surface, surface_id, slug, cfg, availability, current_year) -> 
     ys = [availability.get(v) for v in y_ids(cfg)]
     known = [i for i in ys if i is not None and i.latest is not None]
     # Chart-wide pins are graded only when every y-variable is known: a failed fetch could hold the latest time.
-    latest = max(i.latest for i in known) if known and len(known) == len(ys) else None
+    latest = max(on_chart_axis(i) for i in known) if known and len(known) == len(ys) else None
     day_axis = any(i.zero_day for i in known)
     map_indicator = availability.get(map_ids(cfg)[0]) if map_ids(cfg) else (ys[0] if ys else None)
     if latest is None and (map_indicator is None or map_indicator.latest is None):
@@ -144,7 +163,7 @@ def grade_config(surface, surface_id, slug, cfg, availability, current_year) -> 
         if field.startswith("map."):
             if map_indicator is None or map_indicator.latest is None:
                 continue  # the map's own indicator is unknown (a caveat), never graded on another series
-            ref = map_indicator.latest
+            ref = on_chart_axis(map_indicator)
         else:
             ref = latest
         if ref is None:
@@ -282,10 +301,11 @@ def render(findings: list[dict], caveats: list[str], env) -> str:
             if f["surface"] in CONFIG_SURFACES and f["slug"]:
                 where = f"[{f['slug']}]({env.chart_site(f['slug'])})"
             value = int(f["value"]) if isinstance(f["value"], float) and f["value"].is_integer() else f["value"]
-            lines.append(
-                f"| {f['surface']} | {where} | `{f['field']}: {value}` | {f['latest'] if f['latest'] is not None else '-'} "
-                f"| {'; '.join(f['notes'])} | {f['fix']} |"
-            )
+            pin, latest = f"`{f['field']}: {value}`", f["latest"] if f["latest"] is not None else "-"
+            if f["day_axis"] and f["surface"] in CONFIG_SURFACES:  # days since CHART_EPOCH: show them as dates too
+                pin += f" ({as_date(f['value'])})" if isinstance(f["value"], (int, float)) else ""
+                latest = f"{latest} ({as_date(latest)})" if isinstance(latest, (int, float)) else latest
+            lines.append(f"| {f['surface']} | {where} | {pin} | {latest} | {'; '.join(f['notes'])} | {f['fix']} |")
     if caveats:
         lines += ["", "## Coverage caveats", ""] + [f"- {c}" for c in caveats]
     return "\n".join(lines)

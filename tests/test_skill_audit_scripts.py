@@ -467,3 +467,15 @@ def test_a_link_without_a_tab_opens_the_configs_default_tab():
     }
     assert sweep.rendered_variables(opens_on_map, "?time=2020") == [7]
     assert sweep.rendered_variables(opens_on_map, "?tab=chart&time=2020") == [5, 7]
+
+
+def test_a_day_axis_pin_is_graded_on_the_charts_epoch_not_the_indicators_zero_day():
+    # The chart pins maxTime to 2178 days after grapher's 2020-01-21 (2026-01-07). The indicator counts from its own
+    # zeroDay, 2021-01-14, so its latest wave, 2026-07-08, is day 2001 there: compared raw, the pin looks newer than the
+    # data and harmless; on the chart's axis the latest wave is day 2360, and the pin hides it.
+    cfg = {"maxTime": 2178, "dimensions": [{"property": "y", "variableId": 1}]}
+    lookup = FakeAvailability({1: indicator(times=[1500, 2001], zero_day="2021-01-14")})
+    (finding,) = pins.grade_config("chart", 6985, "worry-automation", cfg, lookup, current_year=2026)
+    assert finding["latest"] == 2360 and finding["severity"] == "🔴"
+    assert pins.as_date(2178) == "2026-01-07" and pins.as_date(2360) == "2026-07-08"
+    assert "(2026-01-07)" in pins.render([finding], [], type("Env", (), {"chart_site": lambda self, s: s})())
