@@ -117,6 +117,7 @@ class DatasetteEnv:
     site = "https://ourworldindata.org"
     admin_site = "https://admin.owid.io/admin"
     MISSING_TABLES = {"static_viz", "featured_metrics", "multi_dim_redirects"}
+    MAX_LIST_CHARS = 2000
     MISSING_TABLE_RE = re.compile(r"\b(?:FROM|JOIN)\s+(" + "|".join(sorted(MISSING_TABLES)) + r")\b", re.IGNORECASE)
 
     def __init__(self):
@@ -148,9 +149,23 @@ class DatasetteEnv:
         # params go in, so a value can't be rewritten.
         sql = re.sub(r"\bc\.published\b", "c.isPublished", sql)
         # The driver fills `%(name)s` placeholders only when params are given (so a bare `%` then stays literal); same here.
-        if params:
-            sql = sql % {key: self._literal(value) for key, value in params.items()}
-        return read_owid_datasette(sql)
+        if not params:
+            return read_owid_datasette(sql)
+        # The SQL travels in a GET URL, which the server refuses past ~8 KB (HTTP 414), so a long list (an indicator's
+        # hundreds of charts) is sent in chunks. Only the longest list is split: a row can then match in two chunks only
+        # where a query ORs two uses of it, and the one such query's caller keys its rows by id. Order holds per chunk.
+        key = max(params, key=lambda k: len(self._literal(params[k])))
+        values = params[key]
+        if isinstance(values, (list, tuple, set)) and len(self._literal(values)) > self.MAX_LIST_CHARS:
+            chunks, chunk = [], []
+            for value in sorted(values) if isinstance(values, set) else values:
+                if chunk and len(self._literal([*chunk, value])) > self.MAX_LIST_CHARS:
+                    chunks.append(chunk)
+                    chunk = []
+                chunk.append(value)
+            chunks.append(chunk)
+            return pd.concat([self.read_sql(sql, {**params, key: tuple(c)}) for c in chunks], ignore_index=True)
+        return read_owid_datasette(sql % {k: self._literal(v) for k, v in params.items()})
 
 
 COLUMNS = [
@@ -447,16 +462,24 @@ def url_query(target: str, fallback: str = "") -> str:
 def sweep_gdoc_url_links(by_slug: dict[str, dict]) -> list[dict]:
     """Raw URL links (linkType='url') pointing at a live grapher page."""
     slugs = tuple(by_slug)
-    clauses = " OR ".join(f"pgl.target LIKE %(t{i})s" for i in range(len(slugs)))
-    params: dict[str, str] = {f"t{i}": f"%/grapher/{s}%" for i, s in enumerate(slugs)}
-    params["wrap"] = WRAPPER_LIKE
-    df = OWID_ENV.read_sql(
-        "SELECT pg.id AS gdoc_id, pg.slug AS post_slug, pg.type AS post_type, pg.published, "
-        "       pgl.target, pgl.queryString, pgl.componentType, pgl.text "
-        f"FROM posts_gdocs_links pgl JOIN posts_gdocs pg ON pg.id = pgl.sourceId "
-        f"WHERE pgl.linkType = 'url' AND ({clauses} OR pgl.target LIKE %(wrap)s)",
-        params=params,
-    )
+    # In batches, since `--datasette` sends the SQL in a GET URL that the server refuses past ~8 KB; a link matching
+    # in two batches (the wrapper pattern, or one slug prefixing another) is kept once, by its id.
+    frames = []
+    for start in range(0, len(slugs), 40):
+        batch = slugs[start : start + 40]
+        clauses = " OR ".join(f"pgl.target LIKE %(t{i})s" for i in range(len(batch)))
+        params: dict[str, str] = {f"t{i}": f"%/grapher/{s}%" for i, s in enumerate(batch)}
+        params["wrap"] = WRAPPER_LIKE
+        frames.append(
+            OWID_ENV.read_sql(
+                "SELECT pgl.id AS link_id, pg.id AS gdoc_id, pg.slug AS post_slug, pg.type AS post_type, "
+                "       pg.published, pgl.target, pgl.queryString, pgl.componentType, pgl.text "
+                f"FROM posts_gdocs_links pgl JOIN posts_gdocs pg ON pg.id = pgl.sourceId "
+                f"WHERE pgl.linkType = 'url' AND ({clauses} OR pgl.target LIKE %(wrap)s)",
+                params=params,
+            )
+        )
+    df = pd.concat(frames, ignore_index=True).drop_duplicates("link_id") if frames else pd.DataFrame()
     out = []
     for r in df.to_dict("records"):
         target = unwrap_redirect(r["target"])

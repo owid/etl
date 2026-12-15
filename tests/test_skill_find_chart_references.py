@@ -444,6 +444,18 @@ def test_datasette_env_fills_params_and_translates_the_published_column(mod, mon
     assert seen == ["SELECT 1 FROM charts c WHERE c.isPublished AND cc.slug IN ('it''s', 'b') AND c.id = 3"]
 
 
+def test_datasette_env_sends_a_long_list_in_chunks(mod, monkeypatch):
+    """A list too long for one GET URL is split into queries that each stay under the limit, and their rows combined."""
+    env = mod.DatasetteEnv()
+    seen = []
+    monkeypatch.setattr(mod, "read_owid_datasette", lambda sql: seen.append(sql) or pd.DataFrame({"n": [len(seen)]}))
+    slugs = tuple(f"a-fairly-long-chart-slug-{i}" for i in range(300))
+    df = env.read_sql("SELECT 1 FROM t WHERE x = %(y)s AND (a IN %(s)s OR b IN %(s)s)", params={"s": slugs, "y": "z"})
+    assert len(seen) > 1 and df["n"].tolist() == list(range(1, len(seen) + 1))
+    assert all(len(sql) < 2 * env.MAX_LIST_CHARS + 100 and "x = 'z'" in sql for sql in seen)
+    assert sorted(s for sql in seen for s in re.findall(r"'(a-fairly[^']*)'", sql)) == sorted(slugs * 2)
+
+
 def test_datasette_env_reports_a_missing_table_as_one_coverage_gap(mod, monkeypatch):
     """A table the copy lacks returns no rows and records one gap, without querying Datasette."""
     env = mod.DatasetteEnv()
