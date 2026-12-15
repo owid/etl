@@ -106,6 +106,11 @@ L 0 3.6
    </g>
    <g id="matplotlib.axis_2">
     <g id="ytick_1">
+     <g id="axes__y-grid-0.001">
+      <path d="M 49.68 280.72656 
+L 375.292088 280.72656 
+" style="fill: none; stroke-dasharray: 2.88,2.88; stroke-dashoffset: 0; stroke: #dddddd; stroke-width: 0.72"/>
+     </g>
      <g id="axes__y-tick-0.001"/>
      <g id="axes__y-tick-label-0.001">
       <text style="font-size: 10.8px; font-family: 'Lato', 'Arial', 'Helvetica', sans-serif; text-anchor: end; fill: #5b5b5b" x="43.2" y="284.591779" transform="rotate(-0 43.2 284.591779)">0.001</text>
@@ -144,11 +149,6 @@ L 375.292088 133.688927
       <text style="font-size: 10.8px; font-family: 'Lato', 'Arial', 'Helvetica', sans-serif; text-anchor: end; fill: #5b5b5b" x="43.2" y="137.554145" transform="rotate(-0 43.2 137.554145)">1</text>
      </g>
     </g>
-   </g>
-   <g id="axes__spine-bottom">
-    <path d="M 49.68 280.72656 
-L 375.292088 280.72656 
-" style="fill: none; stroke: #999999; stroke-width: 0.72; stroke-linejoin: miter"/>
    </g>
    <g id="dot__death-rate">
     <defs>

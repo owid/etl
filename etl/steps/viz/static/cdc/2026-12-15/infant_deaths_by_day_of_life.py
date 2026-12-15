@@ -49,6 +49,8 @@ To rebuild a frame, use `figma_step.py local-svg` from `/owid-staff:create-figma
    `chart`.
 5. Bind the chart's `#5b5b5b` texts to `Text/Gray 80` (key `5a7394f8beea1df86bd3ad44cd77182c6625f525`).
 6. Set the opacity of each dot under `dot__death-rate`, which binding the color drops, to 80%.
+7. Give `axes__y-grid-0.001` the stroke and dashes of `axes__y-grid-0.01`: the import takes it for an axis line and makes
+   it solid, which looks like zero.
 
 Once the frames have house arrows, later imports need `inheritStyles: false` and the families of step 2, because the
 arrows bind the gray of the texts to another style.
@@ -372,12 +374,12 @@ def build(tb: Table, layout: dict, facts: dict, source: str) -> plt.Figure:
     rate = tb["death_rate"].astype(float).to_numpy()
     ax_rate.set_yscale("log")
     # Label the powers of 10, the only labels Grapher would show over a range this wide. Grapher would start the axis at the
-    # lowest rate, which is just above 0.001. Start it at 0.001 instead, so that the axis line has a label.
+    # lowest rate, which is just above 0.001. Start it at 0.001 instead, to keep that label.
     ax_rate.set_ylim(0.001, 3)
     ax_rate.set_yticks([0.001, 0.01, 0.1, 1], ["0.001", "0.01", "0.1", "1"])
     ax_rate.minorticks_off()
-    # The baseline already draws the line at the lowest label.
-    ax_rate.yaxis.get_gridlines()[0].set_visible(False)
+    # As in Grapher, only zero gets a solid line, so this panel has a gridline at the bottom and the tick marks.
+    ax_rate.spines["bottom"].set_visible(False)
     assert 0.001 <= rate.min() and rate.max() < 3, "Some death rates fall outside the axis."
     ax_rate.plot(
         days,
@@ -388,8 +390,6 @@ def build(tb: Table, layout: dict, facts: dict, source: str) -> plt.Figure:
         markeredgewidth=0,
         color=rate_color,
         alpha=DOT_OPACITY,
-        # Over the axis line, which the lowest dots touch.
-        zorder=3,
         gid="dot__death-rate",
     )
 
