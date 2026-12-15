@@ -1,0 +1,27 @@
+# NOTE: To learn more about the fields, hover over their names.
+definitions:
+  common:
+    processing_level: minor
+    presentation:
+      topic_tags:
+        - Transport
+        - CO2 & Greenhouse Gas Emissions
+
+# Learn more about the available fields:
+# http://docs.owid.io/projects/etl/architecture/metadata/reference/
+dataset:
+  update_period_days: 365
+  owners:
+    - Hannah Ritchie
+    - Pablo Rosado
+
+tables:
+  greenhouse_gas_conversion_factors:
+    variables:
+      transport_emissions_factor:
+        title: Transport emissions per kilometer traveled
+        unit: kgCO2e
+        short_unit: kg
+        description_short: Estimated greenhouse gas emissions per kilometer traveled. This is measured in kilograms of carbon-dioxide equivalents (CO2e) per kilometer.
+        display:
+          numDecimalPlaces: 2
