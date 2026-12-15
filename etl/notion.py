@@ -235,6 +235,17 @@ def get_notion_table_period(
     return df
 
 
+def _split_producers(value: Any) -> set[str]:
+    """Data producers of a row, lowercased.
+
+    The column is a comma-separated text field ("Ember, Energy Institute"); it used to be a multi-select, which
+    arrives as a list, so both are accepted.
+    """
+    if isinstance(value, str):
+        value = value.split(",")
+    return {name.strip().lower() for name in value or [] if name.strip()}
+
+
 def get_impact_highlights(
     producers: list[str] | None = None,
     min_date: str = NOTION_IMPACT_HIGHLIGHTS_MIN_DATE,
@@ -252,7 +263,8 @@ def get_impact_highlights(
 
     if producers is not None:
         # Find indexes of rows where the given producers are mentioned.
-        indexes = [i for i, producers_in_row in enumerate(df[producer_col]) if set(producers) & set(producers_in_row)]
+        wanted = _split_producers(producers)
+        indexes = [i for i, in_row in enumerate(df[producer_col]) if wanted & _split_producers(in_row)]
         # Select relevant rows.
         df = df.loc[indexes].reset_index(drop=True)
 

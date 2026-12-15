@@ -88,6 +88,9 @@ Maintainer notes — how the version is bumped, how a release reaches PyPI, and 
 
 ## Changelog
 
+### `v1.6.0`
+- **Removed** the `schema_org` module (`dataset_to_schema_org`, `TableSchemaInput` and its helpers): OWID no longer publishes Schema.org JSON-LD for catalog datasets, and nothing replaces it
+
 ### `v1.5.2`
 - Dev tooling: ty 1.1.0; type-ignore comments use the rule names ty 1.0 introduced. No change in behavior
 
