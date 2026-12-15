@@ -62,16 +62,20 @@ ITEM_ID = re.compile(r"^\[(?P<id>[\w.-]+)\] ")
 # Evidence follows the item text after " | evidence: " (item texts contain dashes, so a dash can't mark it).
 EVIDENCE_MARKER = " | evidence:"
 EVIDENCE = re.compile(r" \| evidence: (?P<evidence>\S.*)$")
-# What each audit reads: the metadata text, the data (step code, snapshots) and the charts authored in ETL.
+# What each audit reads: the metadata text, the time bounds set in it, the data (step code, snapshots) and the charts
+# authored in ETL.
 AUDITS = {
     "6b": {"metadata"},
     "6b-docs": {"metadata", "charts"},
     "6c-bis": {"metadata", "data"},
-    "7-years": {"data", "charts"},
+    "7-years": {"time_bounds", "data", "charts"},
     "7-entities": {"data", "charts"},
     "7-prose": {"metadata", "data", "charts"},
 }
 AUDITS_FILE = "audits.json"
+# A line of a `.meta.yml` that sets a time bound: minTime, timelineMaxTime, a map's `time`, ... Only these count for an
+# audit of the time bounds, so a wording edit doesn't reopen it.
+TIME_BOUND = re.compile(rb"^.*\b(?:\w+T|t)ime:.*$", re.M)
 NOT_RUN = re.compile(r"^(n/?a\b|skipped)", re.I)
 TRACKING_ISSUE = re.compile(r"^(?P<repo>[\w.-]+/[\w.-]+)#(?P<number>\d+)$")
 
@@ -236,6 +240,8 @@ def fingerprint(short_name: str, reads: set[str]) -> dict[str, str] | None:
             elif path.name.endswith(".meta.yml"):
                 if "metadata" in reads:
                     add(path, content)
+                elif "time_bounds" in reads and (bounds := TIME_BOUND.findall(content)):
+                    add(path, b"\n".join(bounds))
             elif "data" in reads:
                 add(path, content)
     if "charts" in reads:

@@ -161,23 +161,24 @@ def open_pr(run: dict, args) -> int:
 
 def update_files(run: dict, changed: list[str], dag_diff: str = "", read=None) -> list[str]:
     """The changed files that belong to this update: the active DAG files; the snapshots and steps at the new version
-    of this dataset, its companions, and every step the DAG diff adds (`--include-usages` creates downstream steps);
-    and the sibling helpers those steps import (`etl update` copies a `shared.py` along). Anything else in the
-    checkout (another session's work, another dataset updated the same day) stays out."""
+    of this dataset, its companions, and every step the DAG diff adds (`--include-usages` creates downstream steps,
+    `viz://` and `export://` ones included); and the `shared.*` files `etl update` copies along with those steps, plus
+    the sibling helpers they import. Anything else in the checkout (another session's work, another dataset updated
+    the same day) stays out."""
     read = read or (lambda path: (ROOT / path).read_text(errors="replace"))
     new = run["new_version"]
-    steps = {(c, run["namespace"], run["short_name"]) for c in ("meadow", "garden", "grapher")}
-    steps |= {(c, run["namespace"], c_name) for c in ("meadow", "garden", "grapher") for c_name in
+    steps = {("data", c, run["namespace"], run["short_name"]) for c in ("meadow", "garden", "grapher")}
+    steps |= {("data", c, run["namespace"], c_name) for c in ("meadow", "garden", "grapher") for c_name in
               (uri.rsplit("/", 1)[-1] for uri in run.get("companions", []))}  # fmt: skip
     snapshots = {(uri.partition("://")[2].split("/")[0], uri.rsplit("/", 1)[-1]) for uri in run.get("snapshots", [])}
     snapshots.add((run["namespace"], run["short_name"]))  # the snapshot script, named after the dataset
-    for uri in re.findall(r"^\+[\s-]*((?:data|data-private|snapshot|snapshot-private)://[^\s:]+)", dag_diff, re.M):
+    for uri in re.findall(r"^\+[\s-]*((?:snapshot|data|viz|export)(?:-private)?://[^\s:]+)", dag_diff, re.M):
         scheme, _, path = uri.partition("://")
-        parts = path.split("/")
-        if scheme.startswith("snapshot") and len(parts) == 3 and parts[1] == new:
+        kind, parts = scheme.removesuffix("-private"), path.split("/")
+        if kind == "snapshot" and len(parts) == 3 and parts[1] == new:
             snapshots.add((parts[0], parts[2]))
         elif len(parts) == 4 and parts[2] == new:
-            steps.add((parts[0], parts[1], parts[3]))
+            steps.add((kind, parts[0], parts[1], parts[3]))
 
     # A snapshot's script can have another name (`deflator.xlsx` -> `deflator.py`, or one script for a whole folder).
     scripts = {(ns, script) for ns, name in snapshots if (script := snapshot_script(ns, name, new))}
@@ -190,13 +191,12 @@ def update_files(run: dict, changed: list[str], dag_diff: str = "", read=None) -
                 parts[1] == ns and (parts[3] == f or parts[3].startswith(f + ".")) for ns, f in snapshots
             ):
                 found.add(path)
-        elif path.startswith("etl/steps/data/") and len(parts) >= 7 and parts[5] == new:
-            channel, namespace, rest = parts[3], parts[4], "/".join(parts[6:])
-            if any(
-                (channel, namespace) == (c, ns) and (rest.startswith((n + ".", n + "/")) or rest == n)
-                for c, ns, n in steps
-            ):
+        elif path.startswith("etl/steps/") and len(parts) >= 7 and parts[5] == new:
+            folder, rest = tuple(parts[2:5]), "/".join(parts[6:])  # (data, garden, <namespace>), (viz, static, ...)
+            if any(folder == tuple(step) and rest.startswith((n + ".", n + "/")) for *step, n in steps):
                 found.add(path)
+    folders = {p.rsplit("/", 1)[0] for p in found if p.startswith("etl/steps/")}
+    found |= {p for p in changed if any(p.startswith(f"{folder}/shared.") for folder in folders)}
     # Sibling helpers the steps import: `from .shared import ...`, `from . import shared`, `import shared` and
     # `from shared import ...` (a step folder is on the path when it runs, so the absolute forms work too).
     for path in sorted(p for p in found if p.endswith(".py") and p.startswith("etl/steps/")):

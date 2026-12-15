@@ -31,7 +31,6 @@ import re
 import subprocess
 import sys
 
-import dag_checks
 import pandas as pd
 import yaml
 from run_state import ROOT, catalog_path, need, read_run, staging_env, update_run, workbench
@@ -279,7 +278,9 @@ def data_diff_caveat(run: dict, summary: str, mentions=None) -> str | None:
     found no predecessor (reference/downstream.md, "Check which old version the data-diff compared against")."""
     if "no differences" not in summary.lower():
         return None
-    mentions = mentions or dag_checks.mentions
+    if mentions is None:
+        # Imported here: it loads etl.config, which must not happen before `staging_env` sets STAGING.
+        from dag_checks import mentions
     if mentions(f"/{run['namespace']}/{run['old_version']}/{run['short_name']}"):
         return None
     return (

@@ -247,6 +247,20 @@ def test_a_metadata_edit_reopens_only_the_audits_that_read_metadata(audited, cap
     progress.check("demo", "handoff")
 
 
+def test_only_a_time_bound_in_the_metadata_reopens_the_time_pin_audit(audited):
+    meta = audited / "etl/steps/data/garden/ns/2026/demo.meta.yml"
+    progress.record_audit("demo", "7-years", "hardcoded_years.md")
+    meta.write_text("title: Rewritten\n")
+    assert "7-years" not in progress.changed_since_closed("demo")
+    for pin in (
+        "grapher_config:\n  maxTime: 2020\n",
+        "grapher_config:\n  map:\n    time: 2020\n",
+        "map: {time: 2020}\n",
+    ):
+        meta.write_text("title: Rewritten\n" + pin)
+        assert progress.changed_since_closed("demo")["7-years"] == ["etl/steps/data/garden/ns/2026/demo.meta.yml"]
+
+
 def test_new_data_in_a_snapshot_reopens_the_data_audits_not_the_style_check(audited):
     dvc = audited / "snapshots/ns/2026/demo.csv.dvc"
     dvc.write_text(dvc.read_text().replace("aaa", "bbb"))

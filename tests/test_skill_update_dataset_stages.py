@@ -8,6 +8,7 @@ like. They use fictional steps and frames, with no database or network.
 
 import importlib
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -751,6 +752,33 @@ def test_pr_open_commits_only_the_updates_own_files():
         "snapshots/ns/2026/demo.py",
         "snapshots/other/2026/deflator.xlsx.dvc",
     ]
+
+
+def test_pr_open_commits_the_viz_and_export_steps_the_dag_diff_adds_and_shared_files():
+    run = {"namespace": "who", "new_version": "2026", "short_name": "growth", "snapshots": []}
+    own = [
+        "etl/steps/data/garden/who/2026/growth.py",
+        "etl/steps/data/garden/who/2026/shared.meta.yml",
+        "etl/steps/export/github/who/2026/growth_files.py",
+        "etl/steps/viz/static/who/2026/height_for_age.py",
+        "etl/steps/viz/static/who/2026/shared.py",
+    ]
+    others = [
+        "etl/steps/data/garden/who/2026/height_for_age.py",  # the viz step's name, but a data step the diff doesn't add
+        "etl/steps/viz/static/oecd/2026/shared.py",
+        "etl/steps/viz/static/who/2026/someone_elses.py",
+    ]
+    diff = "+  viz://static/who/2026/height_for_age:\n+  export://github/who/2026/growth_files:\n"
+    assert stage_pr.update_files(run, own + others, diff, read=lambda path: "") == own
+
+
+def test_stages_that_use_staging_load_no_config_before_they_point_it_there():
+    # etl.config reads STAGING once, when first imported: too early, and `staging_env` refuses to go on.
+    for path in sorted(_scripts_dir().glob("stage_*.py")):
+        if "staging_env(" in path.read_text():
+            code = f"import sys; sys.path.insert(0, {str(path.parent)!r}); import {path.stem}; print('etl.config' in sys.modules)"
+            result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
+            assert result.stdout.strip() == "False", f"{path.stem} loads etl.config when imported"
 
 
 def test_pr_open_commits_the_snapshot_scripts_etl_update_copied(tmp_path, monkeypatch):
