@@ -5,11 +5,12 @@ from typing import Any
 
 import sentry_sdk
 from owid.catalog.core import CatalogPath
-from owid.catalog.schema_org import DEFAULT_CATALOG_BASE_URL
 
 from api_search.indicators import load_indicators
 from apps.wizard.app_pages.indicator_search.data import Indicator
 from apps.wizard.utils.embeddings import EmbeddingsModel, get_model
+
+CATALOG_BASE_URL = "https://catalog.ourworldindata.org"
 
 # Global variables to store preloaded data and initialization state
 _indicators: list[Indicator] | None = None
@@ -27,7 +28,7 @@ def build_catalog_info(catalog_path: str) -> dict[str, str]:
     p = CatalogPath.from_str(catalog_path)
     assert p.variable
 
-    parquet_url = f"{DEFAULT_CATALOG_BASE_URL}/{p.table_path}.parquet"
+    parquet_url = f"{CATALOG_BASE_URL}/{p.table_path}.parquet"
     sql_tpl = f"SELECT country, year, {p.variable} FROM '{parquet_url}' WHERE country = '??' LIMIT 100"
     return {
         "parquet_url": parquet_url,

@@ -84,10 +84,8 @@ def test_build_writes_page_files_and_manifest(tmp_path: Path) -> None:
     )
 
     assert result.pages == [catalog_path]
-    assert result.emitted == [catalog_path]
     page_dir = data_dir / "energy" / "owid_energy"
     assert sorted(path.name for path in page_dir.iterdir()) == [
-        "dataset.jsonld",
         "manifest.json",
         "owid_energy.codebook.csv",
         "owid_energy.csv",
@@ -133,7 +131,7 @@ def test_build_writes_page_files_and_manifest(tmp_path: Path) -> None:
     workbook = pd.ExcelFile(page_dir / "owid_energy.xlsx")
     assert workbook.sheet_names == ["data", "codebook", "sources"]
     assert pd.read_excel(workbook, "data").columns.tolist() == ["country", "year", "hydro_energy_twh"]
-    assert manifest["jsonld"] == "dataset.jsonld"
+    assert "jsonld" not in manifest
     # Owners in order, first the accountable one; a name without a team page carries no url.
     assert manifest["owners"] == [
         {"name": "Pablo Rosado", "url": "https://ourworldindata.org/team/pablo-rosado"},
@@ -191,31 +189,6 @@ def test_build_writes_page_files_and_manifest(tmp_path: Path) -> None:
     assert feather["url"] == f"https://catalog.ourworldindata.org/{catalog_path}/owid_energy.feather"
     assert all(entry["url"].startswith("https://") for entry in manifest["files"])
 
-    # The JSON-LD lists the same data files as the manifest, so search engines see the downloads the page has.
-    jsonld = json.loads((page_dir / "dataset.jsonld").read_text())
-    # The changelog is a section of the page, not part of the description search engines show.
-    assert jsonld["description"] == "Dataset description."
-    # The dated metadata file is not a download of the data, so it stays out of the JSON-LD.
-    assert [entry["name"] for entry in jsonld["distribution"]] == [
-        "owid_energy.csv",
-        "owid_energy.parquet",
-        "owid_energy.xlsx",
-        "owid_energy.feather",
-    ]
-    assert jsonld["distribution"][0] == {
-        "@type": "DataDownload",
-        "name": "owid_energy.csv",
-        "encodingFormat": "text/csv",
-        "contentUrl": "https://catalog.ourworldindata.org/energy/owid_energy/owid_energy.csv",
-        "contentSize": str(csv["size_bytes"]),
-    }
-    assert jsonld["variableMeasured"][-1]["identifier"] == "hydro_energy_twh"
-
-    sitemap = (data_dir / "sitemap.xml").read_text()
-    assert "<loc>https://catalog.ourworldindata.org/energy/owid_energy/</loc>" in sitemap
-    report = json.loads((data_dir / "jsonld_quality_report.json").read_text())
-    assert report["summary"]["pages"] == 1
-
 
 def test_build_writes_one_csv_per_table(tmp_path: Path) -> None:
     data_dir = tmp_path / "data"
@@ -232,12 +205,6 @@ def test_build_writes_one_csv_per_table(tmp_path: Path) -> None:
     manifest = json.loads((page_dir / "manifest.json").read_text())
     # The main table (named after the dataset) comes first.
     assert [table["name"] for table in manifest["tables"]] == ["owid_energy", "extra_1"]
-    # A multi-table dataset still has the variables of its main table and every table's files at the top level
-    # of its JSON-LD, which is what Dataset Search reads.
-    jsonld = json.loads((page_dir / "dataset.jsonld").read_text())
-    assert [variable["identifier"] for variable in jsonld["variableMeasured"]] == ["hydro_energy_twh"]
-    assert {entry["name"] for entry in jsonld["distribution"]} >= {"owid_energy.csv", "extra_1.csv", "extra_1.parquet"}
-    assert [part["identifier"] for part in jsonld["hasPart"]] == ["owid_energy", "extra_1"]
     # Each table has its own codebook and sources; there is no dataset-wide codebook.
     assert not (page_dir / "codebook.csv").exists()
     for name in ["owid_energy", "extra_1"]:
@@ -248,9 +215,8 @@ def test_build_writes_one_csv_per_table(tmp_path: Path) -> None:
     assert [table["codebook"] for table in manifest["tables"]] == ["owid_energy.codebook.csv", "extra_1.codebook.csv"]
 
 
-def test_page_is_written_even_when_jsonld_gates_fail(tmp_path: Path) -> None:
+def test_page_is_written_without_a_dataset_description(tmp_path: Path) -> None:
     data_dir = tmp_path / "data"
-    # No dataset description: a JSON-LD blocker ("missing_description"), but not a page blocker.
     catalog_path = _add_dataset(data_dir, description=None)
 
     result = build_catalog_page_artifacts(
@@ -258,14 +224,8 @@ def test_page_is_written_even_when_jsonld_gates_fail(tmp_path: Path) -> None:
     )
 
     assert result.pages == [catalog_path]
-    assert result.emitted == []
-    assert [item.catalog_path for item in result.skipped] == [catalog_path]
-    page_dir = data_dir / "energy" / "owid_energy"
-    assert (page_dir / "manifest.json").exists()
-    assert not (page_dir / "dataset.jsonld").exists()
-    manifest = json.loads((page_dir / "manifest.json").read_text())
-    assert "jsonld" not in manifest
-    assert "energy/owid_energy/dataset.jsonld" not in result.page_keys
+    assert result.skipped == {}
+    assert (data_dir / "energy" / "owid_energy" / "manifest.json").exists()
 
 
 def test_dataset_saved_as_csv_gets_a_dated_csv_link(tmp_path: Path) -> None:
@@ -330,7 +290,7 @@ def test_non_redistributable_dataset_gets_no_page_and_its_published_files_are_de
     )
 
     assert result.pages == []
-    assert [item.catalog_path for item in result.skipped] == [catalog_path]
+    assert result.skipped == {catalog_path: ["non_redistributable"]}
     assert not (tmp_path / "pages" / "energy").exists()
     delete_keys = _page_keys(result, data_dir)[1]
     assert {"energy/owid_energy/manifest.json", "energy/owid_energy/owid_energy.csv"} <= set(delete_keys)
@@ -398,12 +358,12 @@ not_a_table:
             "grapher/energy/2020-01-01/energy_mix/energy_mix#hydro_twh",
         ]
     }
-    assert [item.warnings for item in result.warnings] == [
+    assert list(result.link_problems.values()) == [
         [
-            "indicator_links: no active grapher step for 'grapher/energy/2020-01-01/energy_mix/energy_mix#hydro_twh'",
-            "indicator_links: not a grapher catalog path 'energy_mix#hydro_twh'",
-            "indicator_links: unknown column 'owid_energy#not_a_column'",
-            "indicator_links: unknown table 'not_a_table'",
+            "no active grapher step for 'grapher/energy/2020-01-01/energy_mix/energy_mix#hydro_twh'",
+            "not a grapher catalog path 'energy_mix#hydro_twh'",
+            "unknown column 'owid_energy#not_a_column'",
+            "unknown table 'not_a_table'",
         ]
     ]
 
@@ -440,11 +400,10 @@ owid_energy:
     manifest = json.loads((tmp_path / "pages" / "energy" / "owid_energy" / "manifest.json").read_text())
     # The three paths are kept as written.
     assert len(manifest["tables"][0]["indicator_links"]["hydro_energy_twh"]) == 3
-    assert [item.warnings for item in result.warnings] == [
+    assert list(result.link_problems.values()) == [
         [
-            "indicator_links: no column 'not_a_column' in the grapher table for "
-            "'grapher/energy/*/energy_mix/energy_mix#not_a_column'",
-            "indicator_links: no table 'not_a_table' in the grapher dataset for "
+            "no column 'not_a_column' in the grapher table for 'grapher/energy/*/energy_mix/energy_mix#not_a_column'",
+            "no table 'not_a_table' in the grapher dataset for "
             "'grapher/energy/*/energy_mix/not_a_table#hydro_energy_twh'",
         ]
     ]
@@ -488,9 +447,9 @@ owid_energy:
         steps_dir=steps_dir,
     )
 
-    assert [item.warnings for item in result.warnings] == [
+    assert list(result.link_problems.values()) == [
         [
-            "indicator_links: no column 'births' in the grapher table for 'grapher/health/*/deaths/deaths#births'",
+            "no column 'births' in the grapher table for 'grapher/health/*/deaths/deaths#births'",
         ]
     ]
 

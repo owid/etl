@@ -64,14 +64,14 @@ class CannotPublish(Exception):
     "--dataset-pages",
     is_flag=True,
     default=False,
-    help="Generate and publish the page files (CSV, XLSX, codebook, README, manifest, Schema.org JSON-LD) "
+    help="Generate and publish the page files (CSV, XLSX, codebook, README, manifest) "
     "of the datasets that opt in via `dataset: dataset_page: true` in their metadata.",
 )
 @click.option(
     "--dataset-pages-base-url",
     type=str,
     default="https://catalog.ourworldindata.org",
-    help="Base URL to use in generated manifest, README, JSON-LD and sitemap URLs.",
+    help="Base URL to use in generated manifest and README URLs.",
 )
 @click.option(
     "--dataset-pages-only",
