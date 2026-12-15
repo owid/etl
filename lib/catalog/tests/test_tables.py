@@ -1055,6 +1055,36 @@ def test_groupby_apply_constant(table_1) -> None:
     assert tb_out.country.m.title == "Country Title"
 
 
+@pytest.mark.parametrize("selection", [["a"], ["b", "a"], ["country", "a"]])
+def test_groupby_apply_passes_only_the_selected_columns(table_1, selection) -> None:
+    def columns_seen(groupby) -> list[list[str]]:
+        seen = []
+        groupby.apply(lambda g: seen.append(list(g.columns)) or len(g))
+        return seen
+
+    expected = columns_seen(pd.DataFrame(table_1).groupby("country")[selection])
+    assert all(columns == selection for columns in expected)
+    assert columns_seen(table_1.groupby("country")[selection]) == expected
+
+
+def test_groupby_apply_with_selection_ignores_the_other_columns(table_1) -> None:
+    # A missing value outside the selection must not reach the function.
+    table_1["b"] = float("nan")
+
+    def func(g: pd.DataFrame) -> pd.Series:
+        return g.notna().sum()
+
+    df_out = pd.DataFrame(table_1).groupby("country")[["a"]].apply(func)
+    tb_out = table_1.groupby("country")[["a"]].apply(func)
+    assert pd.DataFrame(tb_out).equals(df_out)
+
+
+def test_groupby_apply_with_selection_keeps_metadata(table_1) -> None:
+    tb = table_1.groupby("country")[["a"]].apply(lambda g: g)
+    assert list(tb.columns) == ["a"]
+    assert tb.a.metadata == table_1.a.metadata
+
+
 def test_groupby_count(table_1) -> None:
     gt = table_1.groupby("country").count()
     assert gt.values.tolist() == [[1, 1, 1], [2, 2, 2]]
