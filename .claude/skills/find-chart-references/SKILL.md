@@ -47,6 +47,8 @@ ENV_FILE=<creds> DATA_API_ENV=production .venv/bin/python \
   --json ai/refs.json --csv ai/refs.csv
 ```
 
+**Without production DB credentials**, pass `--datasette` instead of the env vars: it reads the internal Datasette's copy of production (Tailscale only), which has published objects only, lags a few days and lacks `static_viz`, `featured_metrics` and `multi_dim_redirects`. The run reports those as coverage gaps: pass them on with where to check by hand in the admin (`/admin/featured-metrics`, `/admin/static-viz`, an MDim's own page for its redirects).
+
 Subjects (combinable): `--chart-ids` · `--chart-slugs` · `--variable-ids` ·
 `--dataset-id` · `--mdim <slug|catalogPath>` · `--explorer <slug>` ·
 `--image-filenames <a.png,b.png>` (an image in the admin library, such as a static viz
