@@ -20,6 +20,7 @@ import importlib.util
 import re
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -438,7 +439,7 @@ def test_datasette_env_fills_params_and_translates_the_published_column(mod, mon
     monkeypatch.setattr(env, "_read", lambda sql: seen.append(sql) or pd.DataFrame())
     env.read_sql(
         "SELECT 1 FROM charts c WHERE c.published AND cc.slug IN %(s)s AND c.id = %(i)s",
-        params={"s": ("it's", "b"), "i": 3},
+        params={"s": ("it's", "b"), "i": np.int64(3)},
     )
     assert seen == ["SELECT 1 FROM charts c WHERE c.isPublished AND cc.slug IN ('it''s', 'b') AND c.id = 3"]
 

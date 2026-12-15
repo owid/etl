@@ -44,6 +44,7 @@ in `DatasetteEnv.MISSING_TABLES`, which the run reports as coverage gaps.
 import argparse
 import csv
 import json
+import numbers
 import re
 from collections import defaultdict
 from pathlib import Path
@@ -131,7 +132,8 @@ class DatasetteEnv:
             return "NULL"
         if isinstance(value, bool):
             return "TRUE" if value else "FALSE"
-        if isinstance(value, (int, float)):
+        # `numbers.Real` also covers the numpy integers and floats a value read back from a frame can be.
+        if isinstance(value, numbers.Real):
             return str(value)
         return "'" + str(value).replace("'", "''") + "'"
 
@@ -144,11 +146,12 @@ class DatasetteEnv:
                 gap(f"`{table}` is not in the internal Datasette, so the surfaces read from it were not searched "
                     "(rerun with production DB credentials to cover them)")  # fmt: skip
             return pd.DataFrame()
+        # The copy names the live-state column `isPublished`; MySQL's `charts` calls it `published`. Renamed before the
+        # params go in, so a value can't be rewritten.
+        sql = re.sub(r"\bc\.published\b", "c.isPublished", sql)
         # The driver fills `%(name)s` placeholders only when params are given (so a bare `%` then stays literal); same here.
         if params:
             sql = sql % {key: self._literal(value) for key, value in params.items()}
-        # The copy names the live-state column `isPublished`; MySQL's `charts` calls it `published`.
-        sql = re.sub(r"\bc\.published\b", "c.isPublished", sql)
         return self._read(sql)
 
 
