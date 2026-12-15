@@ -212,6 +212,23 @@ class StepUpdater:
             log.error(f"No step files found for step {step}.")
             return 1
 
+        # Check all destinations before copying anything, so that a refusal leaves no new files behind.
+        files_to_copy = {}
+        # If the step has version "latest", the files do not need to be updated, but the dag may need to be updated.
+        if step_info["version"] != "latest":
+            for step_file in step_files:
+                # Define the path to the new version of this file.
+                step_file_new = Path(str(step_file).replace(step_info["version"], step_version_new))  # ty: ignore
+
+                if not step_file_new.exists():
+                    files_to_copy[step_file] = step_file_new
+                elif not _is_shared_helper(step_file, folder=folder, step_name=step_info["name"]):
+                    log.error(f"New file already exists: {step_file_new}")
+                    return 1
+                elif step_file_new.read_bytes() != step_file.read_bytes():
+                    log.error(f"New shared file already exists, and differs from {step_file}: {step_file_new}")
+                    return 1
+
         # Define the new step.
         if step_info["version"] == "latest":
             # If the step has version "latest", the new step will also have version "latest".
@@ -239,23 +256,13 @@ class StepUpdater:
             step_header = get_comments_above_step_in_dag(step=step, dag_file=dag_file)
 
         if not self.dry_run:
-            # If the step has version "latest", the files do not need to be updated, but the dag may need to be updated.
-            if step_info["version"] != "latest":
-                # Copy files to new folder.
-                for step_file in step_files:
-                    # Define the path to the new version of this file.
-                    step_file_new = Path(str(step_file).replace(step_info["version"], step_version_new))  # ty: ignore
+            # Copy files to new folder.
+            for step_file, step_file_new in files_to_copy.items():
+                # If new folder does not exist, create it.
+                step_file_new.parent.mkdir(parents=True, exist_ok=True)
 
-                    # Check that the new file does not exist.
-                    if step_file_new.exists():
-                        log.error(f"New file already exists: {step_file_new}")
-                        return 1
-
-                    # If new folder does not exist, create it.
-                    step_file_new.parent.mkdir(parents=True, exist_ok=True)
-
-                    # Create new file.
-                    step_file_new.write_bytes(step_file.read_bytes())
+                # Create new file.
+                step_file_new.write_bytes(step_file.read_bytes())
 
             # Add new step and its dependencies to the dag, with a blank line above each new block.
             write_to_dag_file(
@@ -392,6 +399,14 @@ class StepUpdater:
                 if success == 1:
                     log.error(f"Stopped because of a failure on step {step}.")
                     break
+
+
+def _is_shared_helper(step_file: Path, folder: Path, step_name: str) -> bool:
+    """Check whether a file is shared by the steps of a version folder, so that another step may have copied it already.
+
+    A `shared.py` inside a step's own folder belongs only to that step.
+    """
+    return step_file.parent == folder and step_file.name.split(".")[0] == "shared" and step_name != "shared"
 
 
 def _update_temporary_dag(dag_active, dag_all_reverse) -> None:
