@@ -87,7 +87,8 @@ def build_and_publish_catalog_pages(
         if dry_run:
             print(
                 f"Catalog pages dry run: would write pages for {len(result.pages)} datasets, skip "
-                f"{len(result.skipped)}, fail {len(result.page_failures)}"
+                f"{len(result.skipped)}, fail {len(result.page_failures)}, "
+                f"with indicator-links problems in {len(result.link_problems)}"
             )
             return
         sync_page_files(s3, bucket, output_dir, *_page_keys(result, catalog_dir), key_prefix=key_prefix)
