@@ -70,6 +70,7 @@ import numpy as np
 import seaborn as sns
 from matplotlib.font_manager import FontProperties, findfont
 from matplotlib.patches import FancyArrowPatch
+from matplotlib.path import Path as MplPath
 from matplotlib.textpath import TextPath
 from owid.catalog import Table
 
@@ -149,7 +150,8 @@ PANEL_GAP = 22
 
 # The annotations of each frame: their lines (with the numbers of `chart_facts`), where their first line starts (age in
 # days, and the panel's own unit), where the arrow starts relative to that point (px right and up, or "right" for the end
-# of the longest line), and how much it bends.
+# of the longest line), how much it bends, and how far from its dot it stops
+# ("gap", 5px unless set).
 # A block with "align": "right" ends at its position instead of starting there.
 LAYOUTS = {
     "desktop": {
@@ -178,7 +180,9 @@ LAYOUTS = {
             "lines": ["In the following days and weeks,", "death rates drop sharply"],
             "at": (45, 0.18),
             "tail": (-6, 4),
-            "bend": 0.3,
+            "bend": 0.22,
+            # Further than the others, because the dots are steep here and the arrow would run into the ones beside it.
+            "gap": 7,
         },
         "slower": {
             "lines": [
@@ -246,7 +250,9 @@ LAYOUTS = {
             ],
             "at": (62, 0.25),
             "tail": (-6, 4),
-            "bend": 0.3,
+            "bend": 0.22,
+            # Further than the others, because the dots are steep here and the arrow would run into the ones beside it.
+            "gap": 7,
         },
         "slower": {
             "lines": [
@@ -418,7 +424,7 @@ def build(tb: Table, layout: dict, facts: dict, source: str) -> plt.Figure:
     # The arrow about the rest of the year points at the highest dot of a few days, so it doesn't run into the others.
     first, last = layout["slower_days"]
     slower_day = first + int(rate[first : last + 1].argmax())
-    for name, day in {"highest": 0, "drop": 11, "slower": slower_day}.items():
+    for name, day in {"highest": 0, "drop": 15, "slower": slower_day}.items():
         annotate(ax_rate, layout, name, facts, day, days, rate, mark_radius=layout["dot_size"] / 2)
     for name, day in {"first_day": 0, "most": facts["day_80"], "end": days[-1]}.items():
         annotate(ax_share, layout, name, facts, day, days, share, mark_radius=LARGE_DOT / 2)
@@ -557,23 +563,24 @@ def annotate(ax, layout: dict, name: str, facts: dict, day: int, days, values, m
         )
         assert not inside.any(), f"The annotation {name!r} covers the data on days {days[inside]}."
 
-    # End the arrow 5px short of its mark, along its own chord.
+    # Draw the arrow as a curve that aims at the center of its mark and stops a few px short of it.
     tail_x, tail_y = spec["tail"]
     if tail_x == "right":
         tail_x = max(text_width(line.format(**facts), body) for line in spec["lines"]) + 3
     tail = np.array([x + tail_x, y + tail_y])
     target = to_px(day, values[list(days).index(day)])
-    tip = target + (tail - target) / np.linalg.norm(tail - target) * (mark_radius + 5)
-    scale = np.array([width, height])
+    across = target - tail
+    control = (tail + target) / 2 + spec["bend"] * np.array([across[1], -across[0]])
+    # The curve ends in the direction of its control point, so put the tip on the line from there to the mark.
+    tip = target + (control - target) / np.linalg.norm(control - target) * (mark_radius + spec.get("gap", 5))
     fig.add_artist(
         FancyArrowPatch(
-            tuple(tail / scale),
-            tuple(tip / scale),
+            path=MplPath(
+                [tail / [width, height], control / [width, height], tip / [width, height]],
+                [MplPath.MOVETO, MplPath.CURVE3, MplPath.CURVE3],
+            ),
             transform=fig.transFigure,
-            connectionstyle=f"arc3,rad={spec['bend']}",
             arrowstyle="-|>,head_length=3.5,head_width=1.8",
-            shrinkA=0,
-            shrinkB=0,
             linewidth=PT,
             color=TICK_LABEL_COLOR,
             mutation_scale=1.4,

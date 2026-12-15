@@ -735,61 +735,61 @@ L 375.292088 513.936
   </g>
   <g id="annotation__arrow-highest">
    <path d="M 86.396044 114.02592 
-Q 71.12435 121.807002 55.453601 117.134301 
+Q 68.706034 123.039158 55.264184 119.03107 
 " style="fill: none; stroke: #5b5b5b; stroke-width: 0.72; stroke-linecap: round"/>
-   <path d="M 59.429213 120.949391 
-L 55.453601 117.134301 
-L 60.869378 116.119533 
+   <path d="M 59.239796 122.84616 
+L 55.264184 119.03107 
+L 60.679962 118.016303 
 z
 " style="fill: #5b5b5b; stroke: #5b5b5b; stroke-width: 0.72; stroke-linecap: round"/>
   </g>
   <g id="annotation__arrow-drop">
    <path d="M 100.669451 160.317419 
-Q 71.636332 166.249783 63.432006 193.904303 
+Q 72.005502 174.452453 65.09509 198.158305 
 " style="fill: none; stroke: #5b5b5b; stroke-width: 0.72; stroke-linecap: round"/>
-   <path d="M 67.241586 189.923411 
-L 63.432006 193.904303 
-L 62.409738 188.489937 
+   <path d="M 68.885701 194.159345 
+L 65.09509 198.158305 
+L 64.047092 192.748859 
 z
 " style="fill: #5b5b5b; stroke: #5b5b5b; stroke-width: 0.72; stroke-linecap: round"/>
   </g>
   <g id="annotation__arrow-slower">
    <path d="M 180.957363 193.74087 
-Q 161.522374 207.524044 160.908881 230.555072 
+Q 159.224203 209.153893 158.669892 229.963154 
 " style="fill: none; stroke: #5b5b5b; stroke-width: 0.72; stroke-linecap: round"/>
-   <path d="M 163.558466 225.723912 
-L 160.908881 230.555072 
-L 158.520253 225.589706 
+   <path d="M 161.319477 225.131995 
+L 158.669892 229.963154 
+L 156.281264 224.997789 
 z
 " style="fill: #5b5b5b; stroke: #5b5b5b; stroke-width: 0.72; stroke-linecap: round"/>
   </g>
   <g id="annotation__arrow-first-day">
    <path d="M 93.532747 478.311288 
-Q 69.766917 481.64062 56.108548 462.87395 
+Q 66.025 482.164822 53.956353 465.58244 
 " style="fill: none; stroke: #5b5b5b; stroke-width: 0.72; stroke-linecap: round"/>
-   <path d="M 56.954449 468.318658 
-L 56.108548 462.87395 
-L 61.029458 465.35287 
+   <path d="M 54.802255 471.027148 
+L 53.956353 465.58244 
+L 58.877263 468.06136 
 z
 " style="fill: #5b5b5b; stroke: #5b5b5b; stroke-width: 0.72; stroke-linecap: round"/>
   </g>
   <g id="annotation__arrow-most">
    <path d="M 150.626374 429.949867 
-Q 133.383948 424.744033 130.017114 407.852286 
+Q 129.76676 423.651932 126.928005 409.409612 
 " style="fill: none; stroke: #5b5b5b; stroke-width: 0.72; stroke-linecap: round"/>
-   <path d="M 128.503546 413.150352 
-L 130.017114 407.852286 
-L 133.446319 412.165167 
+   <path d="M 125.414437 414.707679 
+L 126.928005 409.409612 
+L 130.357211 413.722494 
 z
 " style="fill: #5b5b5b; stroke: #5b5b5b; stroke-width: 0.72; stroke-linecap: round"/>
   </g>
   <g id="annotation__arrow-end">
    <path d="M 358.012088 414.796572 
-Q 371.806334 400.520827 371.944237 381.457072 
+Q 374.231162 398.01136 374.347433 381.937939 
 " style="fill: none; stroke: #5b5b5b; stroke-width: 0.72; stroke-linecap: round"/>
-   <path d="M 369.388858 386.338715 
-L 371.944237 381.457072 
-L 374.428726 386.375172 
+   <path d="M 371.792054 386.819582 
+L 374.347433 381.937939 
+L 376.831922 386.85604 
 z
 " style="fill: #5b5b5b; stroke: #5b5b5b; stroke-width: 0.72; stroke-linecap: round"/>
   </g>
