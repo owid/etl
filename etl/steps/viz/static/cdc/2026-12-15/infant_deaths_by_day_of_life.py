@@ -96,8 +96,9 @@ TITLE = "Infant death rates across the first year of life"
 SUBTITLE = "National data from the United States between {first_year} and {last_year}."
 AUTHORS = "Saloni Dattani and Pablo Arriagada"
 TAGLINE = "OurWorldinData.org — Research and data to make progress against the world’s largest problems."
-# Without "the authors", which would run into the tagline with two names.
+# Desktop leaves out "the authors", which would run into the tagline with two names.
 LICENSE = f"Licensed under CC-BY by {AUTHORS}"
+LICENSE_MOBILE = f"Licensed under CC-BY by the authors {AUTHORS}"
 
 # The stack written to the SVG asks Figma for the template's typeface; the other is what this step measures with.
 EMITTED_FONT_STACK = ["Lato", "Arial", "Helvetica", "sans-serif"]
@@ -470,8 +471,9 @@ def draw_footer(fig, layout: dict, source: str) -> float:
     if layout["template"] == "mobile":
         source_y = height - 54
         draw_text(fig, MARGIN, source_y, source, 14, "data-source", color=FOOTER_COLOR)
-        draw_text(fig, MARGIN, height - 33, LICENSE, 14, "license", color=FOOTER_COLOR)
+        draw_text(fig, MARGIN, height - 33, LICENSE_MOBILE, 14, "license", color=FOOTER_COLOR)
         assert text_width(source, 14) < width - 2 * MARGIN, "The data source no longer fits on one line."
+        assert text_width(LICENSE_MOBILE, 14) < width - 2 * MARGIN, "The license no longer fits on one line."
         return source_y
 
     license_width = text_width(LICENSE, 11)
