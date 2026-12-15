@@ -13,11 +13,11 @@ paths = PathFinder(__file__)
 # Define conversions for columns.
 TO_MILLION = 1e6
 
-# A group total is kept in the latest year only if at least this share of the donors that reported an indicator the year
-# before have reported it again.
-# NOTE: In the October 2026 release, the share is above 65% for the indicators the OECD had published in full and at most
-# 33% for the rest, so the result does not depend on the exact value. Check this again when a release is partial.
-MIN_SHARE_OF_DONORS_REPORTING = 0.5
+# A group total is kept in the latest year only if the members that have reported it gave at least this share of what all
+# members gave the year before.
+# NOTE: In the October 2026 release, the share is above 95% for the totals the OECD had published in full and at most 89%
+# for the rest, so the result does not depend on the exact value. Check this again when a release is partial.
+MIN_SHARE_OF_AID_REPORTED = 0.95
 
 # Define region aggregates
 REGIONS = [
@@ -202,7 +202,7 @@ EU_INSTITUTIONS = "EU institutions"
 NON_DAC_COUNTRIES = "Non-DAC countries"
 # As recipients, multilateral organizations get the same name as the donor group.
 MULTILATERAL_RECIPIENTS = "Multilateral organizations"
-# Groups of donors, whose totals mean little when only some of their members have reported.
+# Groups of donors, whose totals are incomplete when some of their members have not reported.
 DONOR_GROUPS = [
     "DAC countries",
     "DAC EU countries",
@@ -213,6 +213,7 @@ DONOR_GROUPS = [
     MULTILATERAL_DONORS,
     PRIVATE_DONORS,
 ]
+G7_COUNTRIES = ["Canada", "France", "Germany", "Italy", "Japan", "United Kingdom", "United States"]
 
 
 def run() -> None:
@@ -282,7 +283,7 @@ def run() -> None:
 
     sanity_check_entity_names(tb_dac1=tb_dac1, tb_dac2a=tb_dac2a)
 
-    # Remove the totals of donor groups in the latest year when most donors have not reported yet.
+    # Remove the totals of donor groups in the latest year when important members have not reported yet.
     tb_dac1 = remove_incomplete_group_totals(tb=tb_dac1, donor_col="country", groups=DONOR_GROUPS)
     tb_dac2a = remove_incomplete_group_totals(tb=tb_dac2a, donor_col="donor", groups=DONOR_GROUPS)
     tb_dac5 = remove_incomplete_group_totals(tb=tb_dac5, donor_col="country", groups=DONOR_GROUPS)
@@ -404,11 +405,11 @@ def remove_incomplete_group_totals(
     tb: Table, donor_col: str, groups: list[str], indicators: list[str] | None = None
 ) -> Table:
     """
-    Remove the totals of `groups` in the latest year, for the indicators that most donors have not reported yet.
+    Remove the totals of `groups` in the latest year, for the indicators that important members have not reported yet.
 
-    The OECD can publish a year when only a few donors have reported the details, with group totals that add up just those
-    few: in October 2026, the 2025 total of "Private donors" was mostly the Gates Foundation's. The income groups we add
-    up have the same problem. Values of individual donors stay.
+    The OECD can publish a year when only some donors have reported, with group totals that add up just those donors: in
+    October 2026, the 2025 total of "Non-DAC countries" lacked Saudi Arabia, which gave 31% of it in 2024. The income
+    groups we add up have the same problem. Values of individual donors stay.
     """
     tb = tb.copy()
 
@@ -416,36 +417,58 @@ def remove_incomplete_group_totals(
     indicators = indicators or all_indicators
 
     latest_year = tb["year"].max()
-    incomplete = _find_incomplete_indicators(tb=tb, donor_col=donor_col, groups=groups, indicators=indicators)
-    is_group_total = tb[donor_col].isin(groups) & (tb["year"] == latest_year)
-    removed = {
-        col: sorted(tb.loc[is_group_total & tb[col].notna(), donor_col].astype(str).unique()) for col in incomplete
-    }
-    removed = {col: names for col, names in removed.items() if names}
+    removed = {}
+    for group in groups:
+        is_total = (tb[donor_col] == group) & (tb["year"] == latest_year)
+        published = [col for col in indicators if tb.loc[is_total, col].notna().any()]
+        incomplete = _find_incomplete_indicators(tb=tb, donor_col=donor_col, indicators=published, group=group)
+        if incomplete:
+            removed[group] = incomplete
+            tb.loc[is_total, incomplete] = None
+            # Drop the rows that are now empty.
+            tb = tb[~is_total | tb[all_indicators].notna().any(axis=1)].reset_index(drop=True)
     if removed:
-        paths.log.info(f"Group totals removed in {latest_year}, as most donors have not reported yet: {removed}")
-        tb.loc[is_group_total, incomplete] = None
-        # Drop the rows that are now empty.
-        tb = tb[~is_group_total | tb[all_indicators].notna().any(axis=1)].reset_index(drop=True)
+        paths.log.info(f"Group totals removed in {latest_year}, as important members have not reported yet: {removed}")
 
     return tb
 
 
-def _find_incomplete_indicators(tb: Table, donor_col: str, groups: list[str], indicators: list[str]) -> list[str]:
-    """Find the indicators that far fewer donors report in the latest year than in the year before."""
+def _find_incomplete_indicators(
+    tb: Table, donor_col: str, indicators: list[str], group: str | None = None
+) -> list[str]:
+    """
+    Find the indicators that important members of a group have not reported in the latest year.
+
+    A member is important when it gave a large part of the group's total the year before. Where we don't know the members
+    of a group (e.g. private donors), or no group is given, we look at all individual donors.
+    """
     latest_year = tb["year"].max()
-    tb_donors = tb[~tb[donor_col].isin(groups)]
+    members = _get_group_members(group)
+    is_member = tb[donor_col].isin(members) if members else ~tb[donor_col].isin(DONOR_GROUPS + REGIONS)
+    tb_before = tb[is_member & (tb["year"] == latest_year - 1)]
+    tb_latest = tb[is_member & (tb["year"] == latest_year)]
 
     incomplete = []
     for indicator in indicators:
-        reporting = tb_donors[tb_donors[indicator].notna()]
-        n_before, n_latest = [
-            reporting.loc[reporting["year"] == year, donor_col].nunique() for year in (latest_year - 1, latest_year)
-        ]
-        if n_latest < MIN_SHARE_OF_DONORS_REPORTING * n_before:
+        # Use absolute values, since net aid can be negative.
+        amounts = tb_before[indicator].abs()
+        reported_again = tb_before[donor_col].isin(set(tb_latest.loc[tb_latest[indicator].notna(), donor_col]))
+        if amounts[reported_again].sum() < MIN_SHARE_OF_AID_REPORTED * amounts.sum():
             incomplete.append(indicator)
 
     return incomplete
+
+
+def _get_group_members(group: str | None) -> list[str]:
+    """Get the members of a group of donors, or an empty list if we don't know them."""
+    if group == "G7 countries":
+        return G7_COUNTRIES
+    if group == "DAC EU countries":
+        members_eu = paths.regions.get_region("European Union (27)")["members"]
+        return [country for country in paths.regions.get_region("DAC countries")["members"] if country in members_eu]
+    if group in ["DAC countries", NON_DAC_COUNTRIES] + REGIONS:
+        return paths.regions.get_region(group)["members"]
+    return []
 
 
 def create_indicators_per_capita(tb: Table, indicator_list: list[str]) -> Table:
@@ -820,11 +843,11 @@ def _find_incomplete_totals(tb: Table, components: list[str]) -> Variable:
     """
     Flag the donors whose in-donor components are incomplete in the latest year.
 
-    When most donors have not reported a component yet, a donor that reported it the year before and not in the latest
+    When important donors have not reported a component yet, a donor that reported it the year before and not in the latest
     year is waiting for publication, rather than having nothing to report.
     """
     latest_year = tb["year"].max()
-    pending = _find_incomplete_indicators(tb=tb, donor_col="country", groups=DONOR_GROUPS, indicators=components)
+    pending = _find_incomplete_indicators(tb=tb, donor_col="country", indicators=components)
 
     is_incomplete = tb["year"] == -1
     for component in pending:
@@ -935,15 +958,22 @@ def sanity_check_outputs(tb: Table, subcomponent_list: list[str]) -> None:
         f"Total ODA of DAC countries is missing in {tb['year'].max()}."
     )
 
-    # The latest year must not show the total of a group when most donors have not reported it.
+    # The latest year must not show the total of a group when important members have not reported it.
+    tb_latest = tb[tb["year"] == tb["year"].max()]
     for indicators, groups in [
         (["oda_by_sector"], DONOR_GROUPS + REGIONS),
-        (["i_oda_net_disbursements", "oda_grant_equivalents"], DONOR_GROUPS),
+        (
+            ["i_oda_net_disbursements", "oda_grant_equivalents", "i_a_3_project_type_interventions_net_disbursements"],
+            ["DAC countries", "DAC EU countries", "G7 countries", NON_DAC_COUNTRIES],
+        ),
     ]:
-        incomplete = _find_incomplete_indicators(tb=tb, donor_col="country", groups=groups, indicators=indicators)
-        is_group_total = tb["country"].isin(groups) & (tb["year"] == tb["year"].max())
-        for indicator in incomplete:
-            assert tb.loc[is_group_total, indicator].isna().all(), f"{indicator} has incomplete group totals."
+        for group in groups:
+            for indicator in _find_incomplete_indicators(
+                tb=tb, donor_col="country", indicators=indicators, group=group
+            ):
+                assert tb_latest.loc[tb_latest["country"] == group, indicator].isna().all(), (
+                    f"The total of {group} is incomplete in the latest year for {indicator}."
+                )
 
 
 def sanity_check_not_assigned(tb: Table) -> list[str]:
