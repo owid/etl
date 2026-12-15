@@ -33,32 +33,22 @@ https://www.figma.com/design/s6Sv60bakebRRW2TxsMQbF/Charts--2026-?node-id=33159-
 
 The frame names are the durable reference (they name the exported PNGs); node ids go stale.
 
-To rebuild a frame, use `figma_step.py local-svg` from `/owid-staff:create-figma-chart`, one run per frame:
+To rebuild a frame, use `figma_step.py local-svg --mode build` from `/owid-staff:create-figma-chart`, one run per frame, with
+this step's SVG and PNG, `--format "static vertical"` (or `"static mobile 2"`) and the frame's name as `--slug`. One call
+places the texts, the arrows, the dots' opacity and the frame's height. It needs the colors of the original chart, as
+`--config "restyle_static_import.js:families=[...]"` with two entries, each member at weight 0:
 
-1. In the run's `state.json`, take ` [sketch]` off the page name. In `texts.json`, set `authors` to `["Saloni Dattani",
-   "Pablo Arriagada"]` and, on mobile, the title to both of its lines. The texts are this step's own.
-2. Pass two color families to `restyle_static_import.js`, each member at weight 0: base `#c44e52` as `Default
-   Palette/Coral` (key `e9f3a0fed2eeeae607b6aaf75f79806830fcda78`) for `death-rate`; base `#937860` as `Default
-   Palette/Copper` (key `62e7cd3fcbaf2bb3b60879679b4da5bde0b4d251`) for `cumulative-share`, `share-first-day`,
-   `share-most` and `share-end`. These are the colors of the original chart.
-3. On desktop, delete the `Note:` row, cut the frame to 982px, and keep the footer 16px above its bottom edge. Then
-   import the SVG again with `inheritStyles: true`, which fits the chart to the shorter frame. Both charts should fit at
-   scale 1, with gaps of 14px.
-4. Replace each `annotation__arrow-*` group with a house arrow (`aim_house_arrow.js`), with the same tail, control point
-   and tip. Set `parentId` to the frame, because the imported chart is a frame of its own, then move the arrows into
-   `chart`.
-5. Bind the chart's `#5b5b5b` texts to `Text/Gray 80` (key `5a7394f8beea1df86bd3ad44cd77182c6625f525`).
-6. Set the opacity of each dot under `dot__death-rate`, which binding the color drops, to 80%.
-7. Give `axes__y-grid-0.001` the stroke and dashes of `axes__y-grid-0.01`: the import takes it for an axis line and makes
-   it solid, which looks like zero.
+| Base | Library style | Key | Members |
+|---|---|---|---|
+| `#c44e52` | `Default Palette/Coral` | `e9f3a0fed2eeeae607b6aaf75f79806830fcda78` | `death-rate` |
+| `#937860` | `Default Palette/Copper` | `62e7cd3fcbaf2bb3b60879679b4da5bde0b4d251` | `cumulative-share`, `share-first-day`, `share-most`, `share-end` |
 
-Once the frames have house arrows, later imports need `inheritStyles: false` and the families of step 2, because the
-arrows bind the gray of the texts to another style.
+After a change to this step, `figma_step.py reimport` puts the new SVG in the same frame and keeps its colors. Both charts
+should fit at scale 1, with gaps of 14px.
 
-Expected result of the checks: on desktop, `verify_page.js` fails only `text-floor` (the template's own 11px footer), and
-`diff_against_template.js` reports the frame's height, the footer's position and the missing Note. On mobile, nothing
-fails, and the template comparison reports only the bold names in the license. Some arrows share a similar curve, and
-some run 1 to 5px short of the library's shortest one, which is accepted.
+Expected result of `figma_step.py gate`: on desktop, only `text-floor` fails (the template's own 11px footer). On mobile,
+nothing fails. The template comparison is clean on desktop; on mobile it may report the bold names in the license. Some
+arrows share a similar curve, and some run 1 to 5px short of the library's shortest one, which is accepted.
 """
 
 import logging
