@@ -96,7 +96,7 @@ The disclosure rule does **not** apply to OWID-reader-facing artifacts (e.g. the
 
 3. **This repo is public — keep internal context out of it.** PR descriptions, commit messages, and issue/review comments must never identify people who contact us (no names, roles, or employers — say "a reader pointed out ..." instead), and must not reference internal discussions (Slack threads, Notion docs) or who suggested what internally. Motivate changes using public facts only; internal context stays internal.
 
-4. **Upload a comment's images yourself; don't leave a placeholder for the user to fill.** `gh` can't upload images, but with the Chrome extension you can, through the comment box of the issue or PR, once the user has said to post. The steps are in `.claude/skills/create-static-viz/reference/PUBLISHING.md`, under *Ask for each review with the same template*. Without the extension, give the user the image's full path.
+4. **Upload a comment's images yourself; don't leave a placeholder for the user to fill.** `gh` can't upload images, but with the Chrome extension you can, once the user has said to post: see `.claude/docs/github-images.md`.
 
 ## Pipeline Overview
 
@@ -364,6 +364,7 @@ See `.claude/docs/` for:
 - `pipeline-stages.md` - Pipeline architecture details
 - `cloud-sandbox.md` - Claude Code on the web: what a cloud session can and can't do
 - `open-items.md` - What tends to be left open at the end of multi-step work
+- `github-images.md` - How to add images to a GitHub comment
 
 If you are running in a Claude Code cloud sandbox (`CLAUDE_CODE_REMOTE=true`), read
 `.claude/docs/cloud-sandbox.md` **before starting work** — it covers the pre-created
