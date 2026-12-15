@@ -18,7 +18,8 @@ Flags, per numeric column:
 OUTLIER and BREAK list a column's 20 most extreme values (furthest from their series, largest jump), not its first 20
 rows: the first rows are the first entities in alphabetical order, whatever their size. A series is one entity and one
 value of every extra dimension (sex, age, ...). Tables without a country or a time column get only the EMPTY, UNIT and
-SIGN checks. A garden table that the built grapher dataset doesn't have reaches no chart, and is not scanned.
+SIGN checks. A garden table that the grapher dataset leaves out is not scanned (see `tables_left_out` for how that is
+told); `--columns` looks in every table.
 
     .venv/bin/python .claude/skills/fact-check-dataset/scripts/anomaly_scan.py <namespace>/<version>/<short_name> \
         [--columns a,b] [--entities "France,World"] [--out anomalies.csv]
@@ -27,6 +28,7 @@ SIGN checks. A garden table that the built grapher dataset doesn't have reaches 
 import argparse
 import csv
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -217,12 +219,12 @@ def scan_dataset(
     findings: list[dict] = []
     judged = 0
     matched: set[str] = set()
-    charted = charted_tables(path, dataset.table_names)
-    skipped = [name for name in dataset.table_names if charted is not None and name not in charted]
+    # A requested column is looked for in every table, also in those that reach no chart.
+    skipped = [] if columns else tables_left_out(path)
     if skipped:
         notes.append(
-            f"{len(skipped)} table(s) not scanned, since the grapher dataset doesn't have them and no chart can read "
-            "them: " + ", ".join(f"`{name}`" for name in skipped)
+            f"{len(skipped)} table(s) not scanned, since the grapher dataset leaves them out (`--columns` scans them): "
+            + ", ".join(f"`{name}`" for name in skipped)
         )
     for table_name in dataset.table_names:
         if table_name in skipped:
@@ -249,7 +251,7 @@ def scan_dataset(
             frame = frame[keep]
         judged += sum(1 for c in frame.columns if c not in ("year", "date") and _is_value(frame[c]))
         findings += scan_table(frame, table_name, units, countries, dims)
-    notes.insert(0, f"{judged} numeric columns judged in {len(dataset.table_names)} table(s)")
+    notes.insert(0, f"{judged} numeric columns judged in {len(dataset.table_names) - len(skipped)} table(s)")
     if columns and columns - matched:
         notes.append(
             "NOT FOUND in this dataset, so not judged: " + ", ".join(f"`{c}`" for c in sorted(columns - matched))
@@ -257,15 +259,38 @@ def scan_dataset(
     return findings, notes
 
 
-def charted_tables(garden: Path, tables: list[str]) -> set[str] | None:
-    """The garden tables that the built grapher dataset also has, or None when that can't be told: the grapher dataset
-    isn't built, or names its tables differently (it shares none with garden)."""
+def tables_left_out(garden: Path) -> list[str]:
+    """The garden tables that the built grapher dataset leaves out; none when that can't be told.
+
+    A missing name alone proves nothing, since a grapher step can rename, split or merge tables. So every table and
+    column of the grapher dataset must first be found in the garden table of the same name. A table that the grapher
+    step's code names is also kept: it may be published under the name of another garden table.
+    """
+    from etl import paths
+
     grapher = garden.parents[3] / "grapher" / Path(*garden.parts[-3:])
-    index = grapher / "index.json"
-    if not index.exists():
-        return None
-    names = {p.name[: -len(".meta.json")] for p in grapher.glob("*.meta.json")}
-    return names & set(tables) or None
+    # The whole version folder, so that a package step and a shared module are read too.
+    code = "\n".join(
+        file.read_text() for file in (paths.STEP_DIR / "data" / "grapher" / Path(*garden.parts[-3:-1])).rglob("*.py")
+    )
+    if not code or not (grapher / "index.json").exists():
+        return []
+    in_garden, in_grapher = table_columns(garden), table_columns(grapher)
+    for table, columns in in_grapher.items():
+        sources = in_garden.get(table, set())
+        if any(not any(column_matches(column, source) for source in sources) for column in columns):
+            return []
+    missing = set(in_garden) - set(in_grapher) if in_grapher else set()
+    return sorted(name for name in missing if not re.search(rf"\b{re.escape(name)}\b", code))
+
+
+def table_columns(dataset: Path) -> dict[str, set[str]]:
+    """The columns of each table of a built dataset, without its keys. A table with only keys has an empty set."""
+    tables = {}
+    for file in dataset.glob("*.meta.json"):
+        meta = json.loads(file.read_text())
+        tables[file.name.removesuffix(".meta.json")] = set(meta["fields"]) - set(meta.get("primary_key") or [])
+    return tables
 
 
 def column_matches(requested: str, column: str) -> bool:

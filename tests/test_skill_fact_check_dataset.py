@@ -1224,27 +1224,74 @@ def test_scan_lists_the_most_extreme_values_first_and_says_what_it_cut():
     assert any(detail.startswith("BREAK: 10 more values than the 20 listed") for detail in cut)
 
 
-def test_scan_skips_garden_tables_that_no_chart_can_read(tmp_path):
+def _build(tmp_path, channel, tables):
+    """A built dataset with one table per item of `tables` (name: its value column), each with a jump to flag."""
     from owid.catalog import Dataset, Table
 
-    def save(channel, names):
-        ds = Dataset.create_empty(tmp_path / "data" / channel / "ns" / "2026" / "aid")
-        ds.metadata.short_name = "aid"
-        for name in names:
-            tb = Table({"country": ["A", "A"], "year": [2020, 2021], "x": [1.0, 100.0]}).set_index(["country", "year"])
-            tb.metadata.short_name = name
-            ds.add(tb)
-        ds.save()
-        return tmp_path / "data" / channel / "ns" / "2026" / "aid"
+    path = tmp_path / "data" / channel / "ns" / "2026" / "aid"
+    ds = Dataset.create_empty(path)
+    ds.metadata.short_name = "aid"
+    for name, column in tables.items():
+        tb = Table({"country": ["A", "A"], "year": [2020, 2021], column: [1.0, 100.0]}).set_index(["country", "year"])
+        tb.metadata.short_name = name
+        ds.add(tb)
+    ds.save()
+    return path
 
-    garden = save("garden", ["totals", "raw_flows"])
+
+@pytest.fixture
+def grapher_step(tmp_path, monkeypatch):
+    """The code of the grapher step of the dataset that `_build` makes."""
+    from etl import paths
+
+    monkeypatch.setattr(paths, "STEP_DIR", tmp_path / "steps")
+    step = tmp_path / "steps" / "data" / "grapher" / "ns" / "2026" / "aid.py"
+    step.parent.mkdir(parents=True)
+    step.write_text('tb = ds_garden["totals"]')
+    return step
+
+
+def test_scan_skips_garden_tables_that_the_grapher_dataset_leaves_out(tmp_path, grapher_step):
+    garden = _build(tmp_path, "garden", {"totals": "x", "raw_flows": "x"})
     # Without a grapher build nothing can be told, so every table is scanned.
     findings, notes = anomaly_scan.scan_dataset(garden)
     assert {f["table"] for f in findings} == {"totals", "raw_flows"}
-    save("grapher", ["totals"])
+    _build(tmp_path, "grapher", {"totals": "x__sex_female"})  # a flattened dimension is still garden's `x`
     findings, notes = anomaly_scan.scan_dataset(garden)
     assert {f["table"] for f in findings} == {"totals"}
     assert any("1 table(s) not scanned" in note and "`raw_flows`" in note for note in notes)
+    assert notes[0] == "1 numeric columns judged in 1 table(s)"
+    # A column asked for by name is judged wherever it is.
+    findings, _ = anomaly_scan.scan_dataset(garden, {"x"})
+    assert {f["table"] for f in findings} == {"totals", "raw_flows"}
+
+
+@pytest.mark.parametrize(
+    "grapher",
+    [
+        {"totals": "x", "flows": "y"},  # `raw_flows` renamed, or split into tables with other names
+        {"totals": "y"},  # its column merged into a table that keeps its name
+    ],
+)
+def test_scan_keeps_every_garden_table_when_the_grapher_step_renames_any(tmp_path, grapher_step, grapher):
+    garden = _build(tmp_path, "garden", {"totals": "x", "raw_flows": "y"})
+    _build(tmp_path, "grapher", grapher)
+    findings, notes = anomaly_scan.scan_dataset(garden)
+    assert {f["table"] for f in findings} == {"totals", "raw_flows"}
+    assert not any("not scanned" in note for note in notes)
+
+
+def test_scan_keeps_a_garden_table_published_under_the_name_of_another(tmp_path, grapher_step):
+    # `totals_original` becomes grapher's `totals`, which garden's own `totals` would explain by name and column.
+    garden = _build(tmp_path, "garden", {"totals": "x", "totals_original": "x", "raw_flows": "x"})
+    _build(tmp_path, "grapher", {"totals": "x"})
+    grapher_step.write_text('tb = ds_garden["totals_original"].update_metadata(short_name="totals")')
+    findings, _ = anomaly_scan.scan_dataset(garden)
+    assert {f["table"] for f in findings} == {"totals", "totals_original"}
+    # Without the step's code nothing can be told, so every table is scanned.
+    grapher_step.unlink()
+    findings, _ = anomaly_scan.scan_dataset(garden)
+    assert {f["table"] for f in findings} == {"totals", "totals_original", "raw_flows"}
 
 
 def test_anomalist_cap_counts_entity_years_not_rows():
