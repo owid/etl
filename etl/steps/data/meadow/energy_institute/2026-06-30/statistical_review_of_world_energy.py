@@ -13,7 +13,7 @@ and reserves.
 import re
 
 import owid.catalog.processing as pr
-from owid.catalog import License, Table
+from owid.catalog import Table
 from owid.datautils.dataframes import map_series
 
 from etl.helpers import PathFinder
@@ -513,7 +513,7 @@ def run() -> None:
         keys=["year"], sort_columns=True, short_name="statistical_review_of_world_energy_prices"
     )
 
-    # Prices variables need to cite S&P Global Platts, and include their license.
+    # Prices variables need to cite S&P Global Platts.
     year_published = tb_prices[tb_prices.columns[0]].metadata.origins[0].date_published[0:4]
     for column in tb_prices.columns:
         assert len(tb_prices[column].metadata.origins) == 1, f"Unexpected origins in column {column}"
@@ -527,7 +527,6 @@ def run() -> None:
         ].citation_full = (
             f"Energy Institute based on S&P Global Platts – Statistical Review of World Energy ({year_published})"
         )
-        tb_prices[column].metadata.licenses.append(License(name=f"© S&P Global Inc. {year_published}"))
 
     #
     # Save outputs.

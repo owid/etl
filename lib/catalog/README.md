@@ -88,6 +88,9 @@ Maintainer notes — how the version is bumped, how a release reaches PyPI, and 
 
 ## Changelog
 
+### `v1.7.0`
+- **Removed `VariableMeta.licenses` and `DatasetMeta.licenses`** (and the `Indicator.licenses` and `Dataset.licenses` properties), along with `get_unique_licenses_from_indicators` and `get_unique_licenses_from_tables`. A license belongs to the origin it comes from: use `Origin.license`, or `VariableMeta.license` for the license of the indicator itself. Metadata files that still have a `licenses` key load without error, and the key is ignored
+
 ### `v1.6.0`
 - **Removed** the `schema_org` module (`dataset_to_schema_org`, `TableSchemaInput` and its helpers): OWID no longer publishes Schema.org JSON-LD for catalog datasets, and nothing replaces it
 

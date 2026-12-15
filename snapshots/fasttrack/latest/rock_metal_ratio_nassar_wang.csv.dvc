@@ -16,7 +16,6 @@ meta:
     date_accessed: '2024-07-16'
   name: Rock-to-metal mining ratio (Nassar et al. 2022 and Wang et al. 2024)
   description: The amount of rock that has to be mined to produce one unit of metal.
-  license: {}
 outs:
   - md5: 901760b108a4d250829b435216b4836e
     size: 411

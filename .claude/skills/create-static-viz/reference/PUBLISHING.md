@@ -13,10 +13,13 @@ for with one comment on the viz's child issue in `owid/owid-issues`, drafted for
 repo is private, so naming the colleagues who gave feedback is fine there; never post the comment in
 this public repo, where CLAUDE.md's rule on internal context applies. Use this template, filling
 the angle brackets and dropping the lines that don't apply. Nothing goes on the site before the final
-reviewer approves in a reply. Export the PNGs first (section 1).
+reviewer approves in a reply. Finalize first ([FINALIZING.md](FINALIZING.md)), then export the PNGs
+(section 1).
 
 - **Ask for a written reply, never "a thumbs-up is enough".** A reaction sends the user no
   notification, so an approval given that way is easy to miss.
+- **Once the comment is posted, add the reviewer to the issue's assignees**, keeping the existing ones:
+  `gh issue edit <number> --repo owid/owid-issues --add-assignee <handle>`.
 
 ```markdown
 > _Written by Claude <model name> — @<handle> at the wheel._
@@ -32,9 +35,16 @@ It includes feedback from <names>. The main changes from <the original | the las
 - <change, with the reason when it isn't obvious>
 - <change>
 
-<Text on the page that changes with the chart, in one sentence, when there is any (section 4 finds it).>
+<Text on the page that changes with the chart, in one sentence, when there is any (section 4 finds it),
+then the table of corrections below the Figma link.>
 
 [Figma](https://www.figma.com/design/<fileKey>/<FileName>?node-id=<desktop frame id>)
+
+**Proposed text corrections**
+
+| Page | Now | Proposed |
+|---|---|---|
+| [<Topic page or Article>](https://ourworldindata.org/<slug>#:~:text=<the sentence, encoded>) | "<the sentence, as the page has it>" | "<the new sentence>", or Drop it |
 
 **Before (published <year>)**
 <img src="<old image>" width="850">
@@ -47,10 +57,22 @@ It includes feedback from <names>. The main changes from <the original | the las
 ```
 
 - **The images stay HTML tags** at those widths, so they render at a set size; GitHub's drag-and-drop
-  inserts full-width Markdown images instead. A session cannot upload to GitHub, so each `src` is a
+  inserts full-width Markdown images instead. Until the images are uploaded, each `src` is a
   placeholder naming its file (the old image from `scripts/fetch_original_image.py`, the new PNGs from
-  section 1); the user drags each file into the comment box and moves the `user-attachments` URL
-  GitHub inserts into its tag.
+  section 1). `gh` cannot upload them. With the user's go-ahead to post and the Chrome extension, do it in
+  the issue's comment box: add a temporary file input to the page, `file_upload` the PNGs to it, and
+  dispatch `dragenter`, `dragover` and `drop` on the box with those files. GitHub writes one
+  `user-attachments` URL per file into the box: move each into its tag, empty the box, post with `gh`, and
+  check that every image loads. Without the extension, the user drags each file in and moves its URL.
+- **Each row of the table links to its own sentence**, highlighted, so the reviewer reads it in place.
+  Get the link from the script, which checks that the live page has the sentence:
+
+  ```bash
+  .venv/bin/python .claude/skills/create-static-viz/scripts/text_link.py <page url> "<the sentence>"
+  ```
+
+  In a topic page's key insight, the link always opens the right slide, but the highlight doesn't always
+  show. Drop the table when no text changes.
 - **A follow-up after a round** ("Thanks @<reviewer>! I applied your suggestions…") keeps the same
   shape: what changed and anything not applied, with the reason, then the Figma link and the images of
   the new version only, without the before.
@@ -158,9 +180,16 @@ and the blocks just before and after each placement. Check every sentence that d
   still draw them, and under the same name?
 - **Every number or comparison read off the chart:** recompute it from the step's data.
 - **The sources it credits**, against the viz's data source.
+- **Any mention of the scripts behind the chart**, in the text or an endnote. The `{.static-viz}` block
+  shows the data source and links the code, so propose dropping the mention rather than updating its link.
+
+**A proposed sentence is a new claim, so it gets the chart's own check** ([FINALIZING.md](FINALIZING.md),
+items 3 and 4) before anyone sees it. Changing only the years in the old sentence keeps whatever else was
+wrong with it: check what the data counts (births, deaths, people) and how it assigns them to a year.
 
 As in `/update-dataset`'s referencing-prose audit, never edit published prose yourself, since it
-belongs to its author. Report each finding with its page and Doc links, the current sentence and a
+belongs to its author. Report each finding with its page and Doc links, the page link opening on the
+highlighted sentence (`scripts/text_link.py`), the current sentence and a
 proposed one, and repeat the unsettled ones in every reply until the user decides. The text and the
 image go live together, because a new image under an uncorrected description reads as an error. A
 fragment that no published data page shows is low priority, but its text gets the same read when it

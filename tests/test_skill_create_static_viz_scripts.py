@@ -8,6 +8,7 @@ refusals: a sketch whose markers are gone must not be finalized quietly.
 """
 
 import ast
+import os
 import re
 import shutil
 import subprocess
@@ -33,6 +34,8 @@ def _locate(relative: Path) -> Path:
 NEW_SKETCH = _locate(SCRIPTS / "new_sketch.py")
 FINALIZE = _locate(SCRIPTS / "finalize_sketch.py")
 VERIFY = _locate(SCRIPTS / "verify_static_viz.py")
+CHART_TEXTS = _locate(SCRIPTS / "chart_texts.py")
+TEXT_LINK = _locate(SCRIPTS / "text_link.py")
 RUFF = Path(sys.executable).with_name("ruff")
 
 STEP = "viz://static/demo/2026-09-17/demo"
@@ -1450,3 +1453,192 @@ def test_a_zero_gridline_under_the_axis_line(tmp_path, spine, message):
         assert "axis line differs" not in result.stdout, result.stdout
     else:
         assert message in result.stdout, result.stdout
+
+
+# --- chart_texts.py --------------------------------------------------------------------------------
+
+
+def write_svg(path: Path, texts: list[tuple[str, str]]) -> None:
+    """Write an SVG shaped like matplotlib's: each text inside a group that carries its gid."""
+    groups = "".join(f'<g id="{gid}"><text>{text}</text></g>' for gid, text in texts)
+    path.write_text(f'<svg xmlns="http://www.w3.org/2000/svg"><g id="figure_1">{groups}</g></svg>')
+
+
+@pytest.fixture
+def step_with_two_frames(tmp_path) -> Path:
+    write_svg(
+        tmp_path / "demo.svg",
+        [("title", "Deaths in the first year"), ("note", "Just over 0.2% of infants,"), ("note-line1", "or 1 in 500")],
+    )
+    write_svg(
+        tmp_path / "demo_mobile.svg",
+        [
+            ("title", "Deaths in the first year"),
+            ("note", "1 in 500"),
+            ("tick", "0.2%"),
+            ("value", "10km"),
+            ("unit", "5 m"),
+        ],
+    )
+    return tmp_path / "demo.py"
+
+
+def chart_texts(step: Path, *extra: str):
+    return run(CHART_TEXTS, step, "--out-dir", step.parent / "out", *extra)
+
+
+def listed(step: Path) -> list[str]:
+    return (step.parent / "out" / f"{step.stem}.txt").read_text().splitlines()
+
+
+def listed_after(step: Path) -> list[str]:
+    chart_texts(step)
+    return listed(step)
+
+
+def test_texts_of_every_frame_are_listed_and_unchecked_at_first(step_with_two_frames):
+    result = chart_texts(step_with_two_frames)
+    assert result.returncode == 1, result.stdout + result.stderr
+    # The wrapped note is one text, the mobile wording is its own, and numbers with a unit are left out.
+    assert listed(step_with_two_frames) == [
+        "Deaths in the first year",
+        "Just over 0.2% of infants, or 1 in 500",
+        "1 in 500",
+    ]
+    assert "3 of 3 texts unchecked" in result.stdout
+
+
+def test_an_edit_after_the_recorded_check_is_unchecked_again(step_with_two_frames):
+    assert chart_texts(step_with_two_frames, "--record", "fact check").returncode == 0
+    assert chart_texts(step_with_two_frames).returncode == 0
+
+    write_svg(step_with_two_frames.with_name("demo_mobile.svg"), [("note", "1 in 400")])
+    result = chart_texts(step_with_two_frames)
+    assert result.returncode == 1
+    assert "UNCHECKED 1 in 400" in result.stdout and "1 of 3 texts unchecked" in result.stdout
+    # The listing is what goes to the fact check, so the changed text comes first.
+    assert listed(step_with_two_frames)[0] == "1 in 400"
+
+
+def test_a_number_on_its_own_line_of_a_wrapped_label_is_checked(step_with_two_frames):
+    mobile = step_with_two_frames.with_name("demo_mobile.svg")
+    ticks = [("axes__x-tick-label-0", "Birth"), ("axes__x-tick-label-30", "30")]
+    write_svg(mobile, [("label__World-end-1", "Global rate in 2024:"), ("label__World-end-2", "4.3%"), *ticks])
+    assert chart_texts(step_with_two_frames, "--record", "fact check").returncode == 0
+    assert "Global rate in 2024: 4.3%" in listed_after(step_with_two_frames)
+    assert "Birth" in listed_after(step_with_two_frames), "a tick label is not a line of its neighbor"
+
+    write_svg(mobile, [("label__World-end-1", "Global rate in 2024:"), ("label__World-end-2", "43%"), *ticks])
+    result = chart_texts(step_with_two_frames)
+    assert result.returncode == 1 and "UNCHECKED Global rate in 2024: 43%" in result.stdout, result.stdout
+
+
+def test_a_record_must_say_how_and_a_step_must_be_rendered(step_with_two_frames, tmp_path):
+    assert chart_texts(step_with_two_frames, "--record", " ").returncode != 0
+    assert chart_texts(step_with_two_frames).returncode == 1
+    missing = chart_texts(tmp_path / "other.py")
+    assert missing.returncode != 0 and "Render the step first" in missing.stderr
+
+
+@pytest.mark.parametrize(
+    "content, message",
+    [
+        ("", "no text found"),
+        ('<use xlink:href="#DejaVuSans-44"/>', "saved as outlines"),
+        # One editable text doesn't make up for the outlined ones.
+        ('<text>Deaths</text><use xlink:href="#DejaVuSans-Bold-44"/>', "saved as outlines"),
+    ],
+)
+@pytest.mark.parametrize("extra", [(), ("--record", "fact check")])
+def test_a_frame_whose_text_cannot_be_read_is_refused(step_with_two_frames, content, message, extra):
+    step_with_two_frames.with_name("demo_mobile.svg").write_text(
+        '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">' + content + "</svg>"
+    )
+    result = chart_texts(step_with_two_frames, *extra)
+    assert result.returncode != 0 and message in result.stderr, result.stdout + result.stderr
+    assert not (step_with_two_frames.parent / "out" / "demo.checked.json").exists()
+
+
+def test_a_reused_marker_is_not_outlined_text(step_with_two_frames):
+    step_with_two_frames.with_name("demo_mobile.svg").write_text(
+        '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">'
+        '<text>Deaths</text><use xlink:href="#m1e0d3ffa9e"/></svg>'
+    )
+    assert "UNCHECKED Deaths" in chart_texts(step_with_two_frames).stdout
+
+
+def test_a_step_newer_than_its_svgs_is_reported(step_with_two_frames):
+    assert "WARNING" not in chart_texts(step_with_two_frames).stderr
+    step_with_two_frames.write_text("")
+    later = step_with_two_frames.with_name("demo.svg").stat().st_mtime + 60
+    os.utime(step_with_two_frames, (later, later))
+    assert "Render it again" in chart_texts(step_with_two_frames).stderr
+
+
+# --- text_link.py ----------------------------------------------------------------------------------
+
+PAGE = """<html><head><script>{"text": "Only in the page's data"}</script></head><body>
+<p>Deaths fell between 2017 and 2020, in <b>low-income</b> countries.<br>The baby’s risk is highest at birth.</p>
+<ul><li>Find the <a href="x">scripts</a> here.</li><li>Find the scripts here.</li></ul>
+<div class="slides"><div class="slide grid"><h4 id="first-insight">First</h4><div><h4 id="subheading">More</h4><p>In the first slide.</p></div></div>
+<div class="slide grid"><h4 id="second-insight">Second</h4><p>In the second slide.</p></div></div>
+<h4 id="not-an-insight">After</h4><p>After the slides.</p></body></html>"""
+
+
+@pytest.fixture
+def text_link(tmp_path):
+    page = tmp_path / "page.html"
+    page.write_text(PAGE)
+    return lambda sentence, url="https://example.org/page": run(TEXT_LINK, url, sentence, "--html", page)
+
+
+def test_a_link_highlights_the_sentence_across_inline_markup(text_link):
+    result = text_link("between 2017 and 2020, in low-income countries")
+    # A bare comma or hyphen is syntax in a text fragment, so both are encoded.
+    assert result.stdout.strip() == (
+        "https://example.org/page#:~:text=between%202017%20and%202020%2C%20in%20low%2Dincome%20countries"
+    ), result.stderr
+    assert result.stderr == ""
+
+
+def test_a_link_uses_the_quotes_of_the_page(text_link):
+    assert "The%20baby%E2%80%99s%20risk" in text_link("The baby's risk").stdout
+
+
+@pytest.mark.parametrize("sentence, insight", [("In the first slide.", "first"), ("In the second slide.", "second")])
+def test_a_link_into_a_key_insight_opens_its_slide(text_link, sentence, insight):
+    expected = f"https://example.org/page?insight={insight}-insight#key-insights:~:text="
+    assert text_link(sentence).stdout.startswith(expected)
+
+
+def test_text_after_the_slides_opens_no_slide(text_link):
+    assert text_link("After the slides.").stdout.startswith("https://example.org/page#:~:text=")
+
+
+def test_a_long_sentence_is_named_by_its_ends(tmp_path):
+    words = [f"word{i}" for i in range(40)]
+    page = tmp_path / "page.html"
+    page.write_text(f"<p>{' '.join(words)}</p>")
+    link = run(TEXT_LINK, "https://example.org/page", " ".join(words), "--html", page).stdout.strip()
+    assert link.endswith("word7,word35%20word36%20word37%20word38%20word39"), link
+
+
+def test_a_repeated_sentence_is_reported(text_link):
+    result = text_link("Find the scripts here.")
+    assert result.returncode == 0 and "2 times" in result.stderr
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "Only in the page's data",
+        "countries. The baby",
+        "countries.The baby",
+        "here. Find the scripts",
+        "Not there",
+        " ",
+    ],
+)
+def test_a_sentence_the_reader_cannot_see_in_one_block_is_refused(text_link, sentence):
+    result = text_link(sentence)
+    assert result.returncode != 0 and result.stdout == ""

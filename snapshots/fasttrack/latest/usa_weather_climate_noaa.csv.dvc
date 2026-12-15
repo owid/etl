@@ -11,7 +11,6 @@ meta:
     date_published: "2024"
   name: US Weather and Climate (NOAA via EPA, 2024)
   description: Weather and climate indicators such as temperature, precipitation, and droughts in the United States.
-  license: {}
 outs:
   - md5: 690104badc66215d3b381bb575e1e2b8
     size: 38510

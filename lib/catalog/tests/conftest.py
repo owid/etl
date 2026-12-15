@@ -6,7 +6,6 @@ import pytest
 from owid.catalog.core.indicators import Indicator
 from owid.catalog.core.meta import (
     DatasetMeta,
-    License,
     Origin,
     TableMeta,
     VariableMeta,
@@ -27,25 +26,13 @@ def origins():
 
 
 @pytest.fixture
-def licenses():
-    licenses = {
-        1: License(name="Name of License 1", url="URL of License 1"),
-        2: License(name="Name of License 2", url="URL of License 2"),
-        3: License(name="Name of License 3", url="URL of License 3"),
-        4: License(name="Name of License 4", url="URL of License 4"),
-    }
-    return licenses
-
-
-@pytest.fixture
-def variable_1(origins, licenses):
+def variable_1(origins):
     v1 = Indicator(pd.Series([1, 2, 3]), name="Indicator 1")
     v1.metadata.title = "Title of Indicator 1"
     v1.metadata.description = "Description of Indicator 1"
     v1.metadata.unit = "Unit of Indicator 1"
     v1.metadata.unit = "Short unit of Indicator 1"
     v1.metadata.origins = [origins[2], origins[1]]
-    v1.metadata.licenses = [licenses[1]]
     v1.metadata.processing_level = "minor"
     v1.metadata.presentation = VariablePresentationMeta(title_public="Title of Indicator 1")
     v1.metadata.display = {"isProjection": True, "numDecimalPlaces": 1}
@@ -53,14 +40,13 @@ def variable_1(origins, licenses):
 
 
 @pytest.fixture
-def variable_2(origins, licenses):
+def variable_2(origins):
     v2 = Indicator(pd.Series([4, 5, 6]), name="Indicator 2")
     v2.metadata.title = "Title of Indicator 2"
     v2.metadata.description = "Description of Variable 2"
     v2.metadata.unit = "Unit of Indicator 2"
     v2.metadata.unit = "Short unit of Indicator 2"
     v2.metadata.origins = [origins[2], origins[3]]
-    v2.metadata.licenses = [licenses[2], licenses[3]]
     v2.metadata.processing_level = "major"
     v2.metadata.presentation = VariablePresentationMeta(title_public="Title of Indicator 2")
     v2.metadata.display = {"isProjection": True, "numDecimalPlaces": 1}
@@ -76,14 +62,12 @@ def variable_3(origins):
 
 
 @pytest.fixture
-def table_1(licenses, origins):
+def table_1(origins):
     tb1 = Table({"country": ["Spain", "Spain", "France"], "year": [2020, 2021, 2021], "a": [1, 2, 3], "b": [4, 5, 6]})
     tb1.metadata = TableMeta(
         title="Title of Table 1",
         description="Description of Table 1",
-        dataset=DatasetMeta(
-            licenses=[licenses[1], licenses[2], licenses[3]],
-        ),
+        dataset=DatasetMeta(),
     )
     tb1._fields = defaultdict(
         VariableMeta,
@@ -99,7 +83,6 @@ def table_1(licenses, origins):
                 ],
                 description_from_producer="Common description from producer",
                 origins=[origins[2], origins[1]],
-                licenses=[licenses[1]],
                 processing_level="minor",
                 presentation=VariablePresentationMeta(title_public="Title of Indicator a"),
                 display={"isProjection": True, "numDecimalPlaces": 1},
@@ -115,7 +98,6 @@ def table_1(licenses, origins):
                 ],
                 description_from_producer="Common description from producer",
                 origins=[origins[2], origins[3]],
-                licenses=[licenses[2], licenses[3]],
                 processing_level="major",
                 presentation=VariablePresentationMeta(title_public="Title of Indicator 2"),
                 display={"isProjection": True, "numDecimalPlaces": 1},
@@ -126,7 +108,7 @@ def table_1(licenses, origins):
 
 
 @pytest.fixture
-def table_2(origins, licenses):
+def table_2(origins):
     tb2 = Table(
         {"country": ["Spain", "France", "France"], "year": [2020, 2021, 2022], "a": [10, 20, 30], "c": [40, 50, 60]}
     )
@@ -141,7 +123,6 @@ def table_2(origins, licenses):
                 title="Title of Table 2 Indicator a",
                 description="Description of Table 2 Indicator a",
                 origins=[origins[2]],
-                licenses=[licenses[2]],
                 processing_level="major",
                 presentation=VariablePresentationMeta(title_public="Title of Indicator a"),
                 display={"isProjection": True, "numDecimalPlaces": 1, "tolerance": 2},
@@ -150,7 +131,6 @@ def table_2(origins, licenses):
                 title="Title of Table 2 Indicator c",
                 description="Description of Table 2 Indicator c",
                 origins=[origins[2], origins[4]],
-                licenses=[licenses[4], licenses[2]],
             ),
         },
     )

@@ -33,7 +33,7 @@ from pandas.core.series import Series
 
 from owid.catalog.api.utils import session, storage_options_for_http
 from owid.catalog.core import docs, indicators, utils, warnings
-from owid.catalog.core.meta import SOURCE_EXISTS_OPTIONS, DatasetMeta, License, Origin, TableMeta, VariableMeta
+from owid.catalog.core.meta import SOURCE_EXISTS_OPTIONS, DatasetMeta, Origin, TableMeta, VariableMeta
 
 # Columns of Table.codebook, in order.
 CODEBOOK_COLUMNS = [
@@ -2455,7 +2455,6 @@ def _add_table_and_variables_metadata_to_table(
                 table._fields[column].origins = [origin]
             else:
                 table._fields[column].sources = metadata.dataset.sources  # ty: ignore
-            table._fields[column].licenses = metadata.dataset.licenses  # ty: ignore
     return table
 
 
@@ -2826,16 +2825,6 @@ def copy_metadata(from_table: Table, to_table: Table, deep: bool = False) -> Tab
 
     tab._fields = new_fields
     return tab
-
-
-def get_unique_licenses_from_tables(tables: Iterable[Table]) -> list[License]:
-    # Make a list of all licenses of all variables in all tables.
-    licenses = []
-    for table in tables:
-        for column in list(table.all_columns):
-            # Get unique array of tuples of source fields (respecting the order).
-            licenses += [license for license in table._fields[column].licenses if license not in licenses]
-    return licenses
 
 
 def _get_metadata_value_from_tables_if_all_identical(tables: Iterable[Table], field: str) -> Any | None:

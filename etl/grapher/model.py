@@ -1191,8 +1191,6 @@ class Variable(Base):
     descriptionKey: Mapped[str | None] = mapped_column(JSON, default=None)
     descriptionProcessing: Mapped[str | None] = mapped_column(TEXT, default=None)
     annotations: Mapped[list[dict] | None] = mapped_column(JSON, default=None)
-    # NOTE: Use of `licenses` is discouraged, they should be captured in origins.
-    licenses: Mapped[list[dict] | None] = mapped_column(JSON, default=None)
     # NOTE: License should be the resulting license, given all licenses of the indicator’s origins and given the indicator’s processing level.
     license: Mapped[dict | None] = mapped_column(JSON, default=None)
     type: Mapped[VARIABLE_TYPE | None] = mapped_column(ENUM(*get_args(VARIABLE_TYPE)), default=None)
@@ -1242,7 +1240,6 @@ class Variable(Base):
             ds.descriptionKey = self.descriptionKey
             ds.descriptionProcessing = self.descriptionProcessing
             ds.annotations = self.annotations
-            ds.licenses = self.licenses
             ds.license = self.license
             ds.type = self.type
             ds.updatedAt = datetime.now(timezone.utc)
@@ -1322,7 +1319,6 @@ class Variable(Base):
             descriptionKey=metadata.description_key,
             descriptionProcessing=metadata.description_processing,
             annotations=[humps.camelize(a.to_dict()) for a in metadata.annotations] or None,
-            licenses=[license.to_dict() for license in metadata.licenses] if metadata.licenses else None,
             license=metadata.license.to_dict() if metadata.license else None,
             type=metadata.type,
             sort=metadata.sort,
@@ -1672,7 +1668,7 @@ class Origin(Base):
     def _upsert_select(self) -> Select:
         # match on all fields for now, otherwise we could get an origin from a different dataset
         # and modify it, which would make it out of sync with origin from its recipe
-        # NOTE: we don't match on license because it's JSON and hard to compare
+        # NOTE: the license is JSON and hard to compare in SQL, so `upsert` compares it in Python
         cls = self.__class__
         return select(cls).where(
             cls.producer == self.producer,
@@ -1711,7 +1707,8 @@ class Origin(Base):
         return session.scalars(self._upsert_select).one()
         """
 
-        origins = session.scalars(self._upsert_select).all()
+        # Reuse a saved origin only if its license matches too, so that a license fix is saved.
+        origins = [o for o in session.scalars(self._upsert_select).all() if o.license == self.license]
         if not origins:
             # create new origin
             origin = self

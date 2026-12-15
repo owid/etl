@@ -646,8 +646,6 @@ class VariableMeta(MetaBase):
     # Short notes shown on charts, e.g. a change in measurement for some entities and years. See `Annotation`.
     annotations: list[Annotation] = field(default_factory=list)
     origins: list[Origin] = field(default_factory=list)  # Origins is the new replacement for sources
-    # Use of `licenses` is discouraged, they should be captured in origins.
-    licenses: list[License] = field(default_factory=list)
     unit: str | None = None
     short_unit: str | None = None
     # We keep display for the time being as the "less powerful sibling" of grapherConfig below
@@ -811,7 +809,6 @@ class DatasetMeta(MetaBase):
     short_name: str | None = None
     title: str | None = None
     description: str | None = None
-    licenses: list[License] = field(default_factory=list)
     is_public: bool = True
     additional_info: dict[str, Any] | None = None
     version: str | None = None

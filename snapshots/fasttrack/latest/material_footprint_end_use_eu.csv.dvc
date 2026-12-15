@@ -9,7 +9,6 @@ meta:
     date_accessed: '2025-10-23'
   name: Material footprint in EU-27 by end use (Eurostat, 2025)
   description: Raw material consumption in the EU-27, broken down by the end use of the final products.
-  license: {}
 outs:
   - md5: dd55019c059693bba11aba705cc83734
     size: 2592

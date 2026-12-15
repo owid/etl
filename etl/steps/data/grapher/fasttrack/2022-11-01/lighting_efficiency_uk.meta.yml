@@ -1,8 +1,6 @@
 dataset:
   title: Lighting efficiency and shares in the UK
   description: ''
-  licenses:
-    - {}
   owners:
     - Hannah Ritchie
     - Pablo Rosado
