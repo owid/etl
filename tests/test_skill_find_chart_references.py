@@ -418,3 +418,36 @@ def test_slugless_chart_is_labelled_by_id_and_is_a_transitive_gap(mod, monkeypat
 
     assert mod.main() == 0
     assert len(mod.COVERAGE_GAPS) == 1 and "chart id(s) [11]" in mod.COVERAGE_GAPS[0]
+
+
+def test_data_insight_slug_is_cut_from_its_grapher_url(mod, monkeypatch):
+    """The slug comes from the last `/grapher/` segment up to the query string, matched exactly."""
+    rows = [
+        {"gdoc_id": "g1", "post_slug": "one", "published": 1, "grapher_url": "https://ourworldindata.org/grapher/a-chart?tab=map"},
+        {"gdoc_id": "g2", "post_slug": "two", "published": 1, "grapher_url": "https://ourworldindata.org/grapher/a-chart-2"},
+    ]  # fmt: skip
+    monkeypatch.setattr(mod.OWID_ENV, "read_sql", lambda sql, params=None: pd.DataFrame(rows))
+    refs = mod.sweep_data_insights({"a-chart": {"id": 1}})
+    assert [(r["where"], r["subject"], r["query_string"]) for r in refs] == [("one", "a-chart", "tab=map")]
+
+
+def test_datasette_env_fills_params_and_translates_the_published_column(mod, monkeypatch):
+    """Params are inlined as quoted literals, and MySQL's `c.published` becomes the copy's `c.isPublished`."""
+    env = mod.DatasetteEnv()
+    seen = []
+    monkeypatch.setattr(env, "_read", lambda sql: seen.append(sql) or pd.DataFrame())
+    env.read_sql(
+        "SELECT 1 FROM charts c WHERE c.published AND cc.slug IN %(s)s AND c.id = %(i)s",
+        params={"s": ("it's", "b"), "i": 3},
+    )
+    assert seen == ["SELECT 1 FROM charts c WHERE c.isPublished AND cc.slug IN ('it''s', 'b') AND c.id = 3"]
+
+
+def test_datasette_env_reports_a_missing_table_as_one_coverage_gap(mod, monkeypatch):
+    """A table the copy lacks returns no rows and records one gap, without querying Datasette."""
+    env = mod.DatasetteEnv()
+    monkeypatch.setattr(env, "_read", lambda sql: pytest.fail(f"queried Datasette: {sql}"))
+    monkeypatch.setattr(mod, "COVERAGE_GAPS", [])
+    for _ in range(2):
+        assert env.read_sql("SELECT sv.id FROM static_viz sv WHERE sv.grapherSlug IN %(s)s", params={"s": ("a",)}).empty
+    assert len(mod.COVERAGE_GAPS) == 1 and "`static_viz`" in mod.COVERAGE_GAPS[0]

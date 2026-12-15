@@ -35,6 +35,10 @@ Usage:
     ENV_FILE=<creds> DATA_API_ENV=production .venv/bin/python \
         .claude/skills/find-chart-references/scripts/find_references.py \
         --chart-slugs life-expectancy --json out.json
+
+Without production DB credentials, `--datasette` reads production from the internal Datasette
+instead (Tailscale only): published charts only, a few days behind, and without the surfaces
+in `DatasetteEnv.MISSING_TABLES`, which the run reports as coverage gaps.
 """
 
 import argparse
@@ -44,6 +48,8 @@ import re
 from collections import defaultdict
 from pathlib import Path
 from urllib.parse import parse_qs, quote, urlencode, urlsplit
+
+import pandas as pd
 
 from etl.config import OWID_ENV
 
@@ -95,6 +101,55 @@ def gap(message: str) -> None:
     """Record a coverage gap and say so on stdout."""
     COVERAGE_GAPS.append(message)
     print(f"  COVERAGE GAP: {message}")
+
+
+class DatasetteEnv:
+    """Stands in for `OWID_ENV` under `--datasette`: the same queries, read from the internal Datasette.
+
+    For someone without production DB credentials, who still has Tailscale. The copy holds published
+    charts only and lags production by a few days, and it lacks a few tables (`MISSING_TABLES`):
+    the sweeps reading those come back empty and record a coverage gap rather than failing the run.
+    """
+
+    name = "production, via the internal Datasette"
+    site = "https://ourworldindata.org"
+    admin_site = "https://admin.owid.io/admin"
+    MISSING_TABLES = {"static_viz", "featured_metrics", "multi_dim_redirects"}
+    MISSING_TABLE_RE = re.compile(r"\b(?:FROM|JOIN)\s+(" + "|".join(sorted(MISSING_TABLES)) + r")\b", re.IGNORECASE)
+
+    def __init__(self):
+        from etl.analytics.datasette import read_owid_datasette
+
+        self._read = read_owid_datasette
+        self._gapped: set[str] = set()
+
+    @staticmethod
+    def _literal(value) -> str:
+        if isinstance(value, (list, tuple, set)):
+            return "(" + ", ".join(DatasetteEnv._literal(v) for v in value) + ")"
+        if value is None:
+            return "NULL"
+        if isinstance(value, bool):
+            return "TRUE" if value else "FALSE"
+        if isinstance(value, (int, float)):
+            return str(value)
+        return "'" + str(value).replace("'", "''") + "'"
+
+    def read_sql(self, sql: str, params: dict | None = None) -> pd.DataFrame:
+        missing = self.MISSING_TABLE_RE.search(sql)
+        if missing:
+            table = missing.group(1)
+            if table not in self._gapped:
+                self._gapped.add(table)
+                gap(f"`{table}` is not in the internal Datasette, so the surfaces read from it were not searched "
+                    "(rerun with production DB credentials to cover them)")  # fmt: skip
+            return pd.DataFrame()
+        # The driver fills `%(name)s` placeholders only when params are given (so a bare `%` then stays literal); same here.
+        if params:
+            sql = sql % {key: self._literal(value) for key, value in params.items()}
+        # The copy names the live-state column `isPublished`; MySQL's `charts` calls it `published`.
+        sql = re.sub(r"\bc\.published\b", "c.isPublished", sql)
+        return self._read(sql)
 
 
 COLUMNS = [
@@ -502,25 +557,25 @@ def sweep_narrative_charts_of_charts(by_slug: dict[str, dict]) -> list[dict]:
 
 def sweep_data_insights(by_slug: dict[str, dict]) -> list[dict]:
     """Data insights store the chart in content->>'$."grapher-url"', not in posts_gdocs_links."""
-    slugs = tuple(by_slug)
+    # The slug is cut out of the URL in Python, so the query also runs on the Datasette copy (DuckDB has no
+    # SUBSTRING_INDEX). Every data insight with a grapher-url comes back: a few thousand rows at most.
     df = OWID_ENV.read_sql(
-        "SELECT gdoc_id, post_slug, published, grapher_url, slug FROM ("
-        "  SELECT pg.id AS gdoc_id, pg.slug AS post_slug, pg.published,"
-        "         pg.content->>'$.\"grapher-url\"' AS grapher_url,"
-        "         SUBSTRING_INDEX(SUBSTRING_INDEX(pg.content->>'$.\"grapher-url\"', '/grapher/', -1), '?', 1) AS slug"
-        "  FROM posts_gdocs pg WHERE pg.type = 'data-insight'"
-        "    AND pg.content->>'$.\"grapher-url\"' IS NOT NULL"
-        ") t WHERE slug IN %(s)s",
-        params={"s": slugs},
+        "SELECT pg.id AS gdoc_id, pg.slug AS post_slug, pg.published,"
+        "       pg.content->>'$.\"grapher-url\"' AS grapher_url"
+        " FROM posts_gdocs pg WHERE pg.type = 'data-insight'"
+        "   AND pg.content->>'$.\"grapher-url\"' IS NOT NULL"
     )
     out = []
     for r in df.to_dict("records"):
         url = r["grapher_url"] or ""
+        slug = url.rsplit("/grapher/", 1)[-1].split("?", 1)[0]
+        if slug not in by_slug:
+            continue
         out.append(
             rec(
                 "chart",
-                r["slug"],
-                by_slug[r["slug"]]["id"],
+                slug,
+                by_slug[slug]["id"],
                 "data insight",
                 EMBED,
                 r["post_slug"],
@@ -1767,6 +1822,7 @@ def write_markdown(findings: list[dict], path: str, host: str, admin: str, cavea
 
 
 def main() -> int:
+    global OWID_ENV
     ap = argparse.ArgumentParser(description="Find every surface that references a chart, indicator, MDIM or explorer.")
     ap.add_argument("--chart-ids", help="comma-separated chart ids")
     ap.add_argument("--chart-slugs", help="comma-separated chart slugs")
@@ -1786,7 +1842,11 @@ def main() -> int:
     ap.add_argument("--gaps-json", dest="gaps_out",
                     help="write the surfaces this run could not sweep as JSON to this path")  # fmt: skip
     ap.add_argument("--host", default=None, help="site for links (default: the DB environment's site)")
+    ap.add_argument("--datasette", action="store_true",
+                    help="read production from the internal Datasette (Tailscale, no DB credentials) instead of OWID_ENV")  # fmt: skip
     args = ap.parse_args()
+    if args.datasette:
+        OWID_ENV = DatasetteEnv()  # type: ignore[assignment]
 
     def ints(value: str | None) -> list[int]:
         return [int(x) for x in value.split(",") if x.strip()] if value else []
@@ -1806,6 +1866,11 @@ def main() -> int:
     # Coverage limits specific to this invocation, carried into the report so it can never
     # present a partial sweep as a full one.
     caveats: list[str] = []
+    if args.datasette:
+        caveats.append(
+            "Read from the internal Datasette's copy of production: it holds published charts only and can lag "
+            "production by a few days, so a reference added or a chart published since then is not in this report."
+        )
 
     by_slug = resolve_chart_subjects(chart_ids, chart_slugs)
     if (chart_ids or chart_slugs) and not by_slug:

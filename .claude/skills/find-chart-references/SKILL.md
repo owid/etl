@@ -47,6 +47,8 @@ ENV_FILE=<creds> DATA_API_ENV=production .venv/bin/python \
   --json ai/refs.json --csv ai/refs.csv
 ```
 
+**Without production DB credentials** (most people outside the data team), pass `--datasette` instead of the env vars: it reads production from the internal Datasette, which needs only Tailscale. Its copy holds published objects only and lags production by a few days, and it lacks the `static_viz`, `featured_metrics` and `multi_dim_redirects` tables. The run lists the surfaces it couldn't search as coverage gaps and states the lag in the report, so pass both on to the person, with where to check each gap by hand in the admin: `/admin/featured-metrics` and `/admin/static-viz` (search for the slug), and an MDim's redirects on its own page under `/admin/multi-dims`. Everything else it finds matches a run on production MySQL.
+
 Subjects (combinable): `--chart-ids` · `--chart-slugs` · `--variable-ids` ·
 `--dataset-id` · `--mdim <slug|catalogPath>` · `--explorer <slug>` ·
 `--image-filenames <a.png,b.png>` (an image in the admin library, such as a static viz
