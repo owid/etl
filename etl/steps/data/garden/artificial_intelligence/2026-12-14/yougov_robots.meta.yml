@@ -13,8 +13,8 @@ definitions:
 
       We rescaled the values so that response shares sum to exactly 100% within each survey wave.
     description_key:
-      - YouGov has asked US adults this question twice a year since January 2021. Respondents come from YouGov’s online panel, and the results are weighted to be nationally representative on characteristics such as age, gender, race, and education.
-      - Each survey wave includes 1,001–1,085 respondents. The age groups and the groups of men and women rest on smaller samples — about 175–365 respondents per age group and about 465–570 each for men and women — so changes of a few percentage points between waves can be noise.
+      - YouGov has asked US adults this question twice a year since January 2021. Respondents are volunteers from YouGov’s online panel. YouGov selects them to be representative of US adults, and weights the results.
+      - 'Each survey wave includes 1,001–1,085 respondents. Results for age groups, men, and women rest on smaller samples: about 175–365 people per age group, and about 465–570 each for men and women. Changes of a few percentage points between waves can be noise.'
       - The shares include people who answered “Don’t know” or “None of these”, so the five answers add up to 100%.
     description_short: Survey respondents were asked, “Which one, if any, of the following statements do you most agree with?”
     unit: '%'

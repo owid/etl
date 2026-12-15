@@ -15,8 +15,8 @@ definitions:
 
       We rescaled the values so that response shares sum to exactly 100% within each survey wave.
     description_key:
-      - YouGov has asked US adults in work this question twice a year since January 2021. Respondents come from YouGov’s online panel, and the results are weighted to be nationally representative on characteristics such as age, gender, race, and education.
-      - Each survey wave includes 460–568 respondents. The age groups and the groups of men and women rest on much smaller samples — about 115–195 respondents per age group, only 16–37 for ages 65+, and about 210–305 each for men and women — so changes of a few percentage points between waves can be noise.
+      - YouGov has asked US adults in work this question twice a year since January 2021. Respondents are volunteers from YouGov’s online panel. YouGov selects them to be representative of US adults, and weights the results.
+      - 'Each survey wave includes 460–568 respondents. Results for age groups, men, and women rest on smaller samples: about 115–195 people per age group, only 16–37 for ages 65+, and about 210–305 each for men and women. Changes of a few percentage points between waves can be noise.'
       - The shares include people who answered “Don’t know”, so the five answers add up to 100%.
     description_short: Survey respondents were asked, “How worried, if at all, are you that your type of work could be automated within your lifetime?”
     unit: '%'
