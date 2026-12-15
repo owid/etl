@@ -697,6 +697,11 @@ steps:
       - data://meadow/cdc/2026-11-12/cdc_wonder_deaths_by_cause:
         - snapshot://cdc/2026-11-12/cdc_wonder_deaths_by_cause.csv
 
+  # Infant deaths by day of life in the United States (CDC WONDER)
+  data://garden/cdc/2026-12-15/infant_deaths_by_day_of_life:
+    - data://meadow/cdc/2026-12-15/infant_deaths_by_day_of_life:
+      - snapshot://cdc/2026-12-15/infant_deaths_by_day_of_life.csv
+
   # Global Health Observatory (GHO) from WHO
   data://garden/who/2026-05-22/gho:
     - data://garden/regions/2023-01-01/regions

@@ -1,0 +1,33 @@
+# Learn more at:
+# http://docs.owid.io/projects/etl/architecture/metadata/reference/
+meta:
+  origin:
+    # Data product / Snapshot
+    title: "Linked Birth / Infant Death Records (CDC WONDER)"
+    description: |-
+      CDC WONDER is the online database of the Centers for Disease Control and Prevention (CDC). Its “Linked Birth / Infant Death Records” cover deaths of children under one year old in the United States whose mothers lived in the country. Each death certificate is linked to the child’s birth certificate, which shows how old the child was and details about the birth and the mother. The data comes from the National Center for Health Statistics (NCHS), which compiles the birth and death records of all 50 states and the District of Columbia.
+
+      In 2024, 1.2% of infant deaths could not be linked to a birth certificate. NCHS gives the linked deaths a slightly higher weight to make up for them, so the totals include them too. Deaths of children born outside the 50 states and the District of Columbia are not included.
+
+      From 2019 onward, NCHS calculates the age at death from the date and time of birth on the birth certificate. Before that, it used the age in the death records, based on the date of birth on the death certificate. The change moved some deaths from “1 day” to “0 days”, so NCHS says that these two ages are not fully comparable before and after 2019.
+    # NOTE: WONDER's “What's new” page says the 2024 data was shared in September 2026.
+    date_published: "2026"
+
+    # Citation
+    producer: "National Center for Health Statistics"
+    citation_full: |-
+      Centers for Disease Control and Prevention, National Center for Health Statistics. National Vital Statistics System, Linked Birth / Infant Deaths on CDC WONDER Online Database. Data are from the Linked Birth / Infant Deaths Records 2017-2024, as compiled from data provided by the 57 vital statistics jurisdictions through the Vital Statistics Cooperative Program.
+    attribution_short: "NCHS"
+
+    # Files
+    url_main: https://wonder.cdc.gov/lbd-current-expanded.html
+    date_accessed: 2026-12-15
+
+    # License
+    license:
+      name: "Public domain"
+      url: https://www.cdc.gov/other/agencymaterials.html
+outs:
+  - md5: c98f9691e440d8ec5036589f1b4d9da1
+    size: 17420
+    path: infant_deaths_by_day_of_life.csv
