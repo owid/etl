@@ -1876,10 +1876,18 @@ class TableGroupBy:
     # fixes type hints
     __annotations__ = {}
 
-    def __init__(self, groupby: pd.core.groupby.DataFrameGroupBy, metadata: TableMeta, fields: dict[str, Any]):
+    def __init__(
+        self,
+        groupby: pd.core.groupby.DataFrameGroupBy,
+        metadata: TableMeta,
+        fields: dict[str, Any],
+        has_selection: bool = False,
+    ):
         self.groupby = groupby
         self.metadata = metadata
         self._fields = fields
+        # Whether columns were selected after grouping, as in `tb.groupby("country")[["a", "b"]]`.
+        self._has_selection = has_selection
 
     @overload
     def __getattr__(self, name: Literal["count", "size", "sum", "mean", "median"]) -> Callable[[], Table]: ...
@@ -1914,7 +1922,7 @@ class TableGroupBy:
 
     def __getitem__(self, key: str | list) -> VariableGroupBy | TableGroupBy:
         if isinstance(key, list):
-            return TableGroupBy(self.groupby[key], self.metadata, self._fields)
+            return TableGroupBy(self.groupby[key], self.metadata, self._fields, has_selection=True)
         else:
             self.__annotations__[key] = VariableGroupBy
             return VariableGroupBy(self.groupby[key], key, self._fields[key], self.metadata)
@@ -1940,6 +1948,8 @@ class TableGroupBy:
 
         # pandas 3 removed `include_groups=True`, so groups always arrive without the grouping columns.
         # Emulate it: hand `func` the full group from the original object (all columns, same order).
+        # With a column selection, pandas already passes exactly the selected columns, so leave the group as it is.
+        include_groups = include_groups and not self._has_selection
         obj = self.groupby.obj
         keys = self.groupby.keys
         keys = keys if isinstance(keys, list) else [keys]
