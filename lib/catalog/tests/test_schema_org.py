@@ -46,8 +46,10 @@ def test_single_table_dataset_flattens_table_metadata() -> None:
 
     assert jsonld["@type"] == "Dataset"
     assert jsonld["name"] == "Cherry Blossom Full Bloom Dates in Kyoto, Japan"
-    # The public URL/@id are built from the stable short page_path, not the dated catalog path.
-    assert jsonld["url"] == "https://catalog.ourworldindata.org/biodiversity/cherry_blossom/"
+    # The @id is built from the stable short page_path, not the dated catalog path. The page that shows the
+    # dataset adds its own url and catalog.
+    assert "url" not in jsonld
+    assert "includedInDataCatalog" not in jsonld
     assert jsonld["@id"] == "https://catalog.ourworldindata.org/biodiversity/cherry_blossom/#dataset"
     # identifier documents the real, dated catalog location.
     assert jsonld["identifier"] == "garden/biodiversity/2025-04-07/cherry_blossom"
@@ -158,7 +160,7 @@ def test_distribution_content_urls_use_dated_path_not_short_page_path() -> None:
         "https://catalog.ourworldindata.org/garden/emissions/2025-12-04/owid_co2/owid_co2.feather",
         "https://catalog.ourworldindata.org/garden/emissions/2025-12-04/owid_co2/owid_co2.csv",
     }
-    assert jsonld["url"] == "https://catalog.ourworldindata.org/emissions/owid_co2/"
+    assert jsonld["@id"] == "https://catalog.ourworldindata.org/emissions/owid_co2/#dataset"
 
 
 def test_multi_table_dataset_uses_has_part() -> None:

@@ -71,7 +71,7 @@ class CannotPublish(Exception):
     "--dataset-pages-base-url",
     type=str,
     default="https://catalog.ourworldindata.org",
-    help="Base URL to use in generated manifest, README, JSON-LD and sitemap URLs.",
+    help="Base URL to use in generated manifest, README and JSON-LD URLs.",
 )
 @click.option(
     "--dataset-pages-only",

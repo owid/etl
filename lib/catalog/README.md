@@ -88,6 +88,9 @@ Maintainer notes — how the version is bumped, how a release reaches PyPI, and 
 
 ## Changelog
 
+### `v1.5.3`
+- `dataset_to_schema_org` no longer writes `url` or `includedInDataCatalog`: the page that shows the dataset adds them, so the JSON-LD carries no page address of its own. `@id` is unchanged
+
 ### `v1.5.2`
 - Dev tooling: ty 1.1.0; type-ignore comments use the rule names ty 1.0 introduced. No change in behavior
 

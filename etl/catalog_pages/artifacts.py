@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -39,18 +38,14 @@ from etl.catalog_pages.quality import (
     find_duplicate_short_key_paths,
     jsonld_contains_raw_jinja,
 )
-from etl.catalog_pages.sitemap import SitemapEntry, sitemap_xml
 from etl.dag_helpers import graph_nodes, load_dag
 from etl.paths import DATA_DIR
 
 log = get_logger()
 
 QUALITY_REPORT_FILENAME = "jsonld_quality_report.json"
-SITEMAP_FILENAME = "sitemap.xml"
 # One object per dataset with a page, for the grapher bake to link to them: its namespace, short name and version.
 DATASET_PAGES_FILENAME = "dataset_pages.json"
-
-_VERSION_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
 @dataclass(frozen=True)
@@ -112,7 +107,7 @@ def build_catalog_page_artifacts(
     published_build_checksum: Callable[[str], str | None] | None = None,
     steps_dir: Path | None = None,
 ) -> JsonLdBuildResult:
-    """Generate the page files of every opted-in dataset, plus sitemap, dataset page list and JSON-LD quality report, locally.
+    """Generate the page files of every opted-in dataset, plus the dataset page list and JSON-LD quality report, locally.
 
     The datasets are read from ``catalog_dir``, and the files are written into ``output_dir``, laid out as they
     are published: a stable, version-agnostic short-key tree (``output_dir / "<namespace>" / "<dataset>" / ...``),
@@ -151,7 +146,6 @@ def build_catalog_page_artifacts(
             entries = [entry for entry in entries if entry.short_key in only]
         latest_paths.extend(entries)
     result = JsonLdBuildResult()
-    sitemap_entries: list[SitemapEntry] = []
 
     # Every on-disk build whose step isn't in the active DAG is excluded from `latest_paths`
     # above, so a superseded or fully-archived version never becomes an emitted or skipped
@@ -289,11 +283,9 @@ def build_catalog_page_artifacts(
                 result.page_keys.extend(page_files.keys)
         result.pages.append(catalog_path)
         result.page_entries.append(entry)
-        sitemap_entries.append(_sitemap_entry(entry, base_url))
 
     if not dry_run:
         output_dir.mkdir(parents=True, exist_ok=True)
-        (output_dir / SITEMAP_FILENAME).write_text(sitemap_xml(sitemap_entries))
         dataset_pages = [
             {"namespace": entry.namespace, "short_name": entry.dataset, "version": entry.version}
             for entry in sorted(result.page_entries, key=lambda entry: entry.short_key)
@@ -302,16 +294,6 @@ def build_catalog_page_artifacts(
         (output_dir / QUALITY_REPORT_FILENAME).write_text(json.dumps(quality_report(result), indent=2) + "\n")
 
     return result
-
-
-def _sitemap_entry(entry: LatestDatasetPath, base_url: str) -> SitemapEntry:
-    return SitemapEntry(
-        url=f"{base_url.rstrip('/')}/{entry.short_key}/",
-        # Non-date versions (e.g. "latest") carry no real modification date; omit
-        # lastmod rather than stamping the build date, which would falsely mark the
-        # page as modified on every publish.
-        lastmod=entry.version if _VERSION_DATE_RE.match(entry.version) else None,
-    )
 
 
 def _remove_if_exists(path: Path) -> None:

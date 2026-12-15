@@ -55,7 +55,7 @@ def _add_eligible_dataset(
     return f"garden/{namespace}/{version}/{dataset}"
 
 
-def test_build_catalog_page_artifacts_writes_dataset_jsonld_sitemap_and_report(tmp_path: Path) -> None:
+def test_build_catalog_page_artifacts_writes_dataset_jsonld_and_report(tmp_path: Path) -> None:
     data_dir = tmp_path / "data"
     dataset_dir = data_dir / "garden" / "example" / "2025-01-01" / "example_dataset"
     origin = Origin(
@@ -104,16 +104,13 @@ def test_build_catalog_page_artifacts_writes_dataset_jsonld_sitemap_and_report(t
     assert not (dataset_dir / "dataset.jsonld").exists()
     jsonld = json.loads(jsonld_path.read_text())
     assert jsonld["name"] == "Example dataset"
-    assert jsonld["url"] == "https://catalog.ourworldindata.org/example/example_dataset/"
+    assert "url" not in jsonld
     assert jsonld["identifier"] == "garden/example/2025-01-01/example_dataset"
     assert jsonld["version"] == "2025-01-01"
     assert "license" not in jsonld
     assert jsonld["temporalCoverage"] == "2020"
     assert jsonld["variableMeasured"][0]["identifier"] == "value"
-    sitemap = (data_dir / "sitemap.xml").read_text()
-    assert sitemap.count("<url>") == 1
-    assert "<loc>https://catalog.ourworldindata.org/example/example_dataset/</loc>" in sitemap
-    assert "<lastmod>2025-01-01</lastmod>" in sitemap
+    assert not (data_dir / "sitemap.xml").exists()
     assert json.loads((data_dir / "dataset_pages.json").read_text()) == [
         {"namespace": "example", "short_name": "example_dataset", "version": "2025-01-01"}
     ]
@@ -190,11 +187,6 @@ def test_build_catalog_page_artifacts_only_allowlist_restricts_emission(tmp_path
     assert (data_dir / "emissions" / "owid_co2" / "dataset.jsonld").exists()
     assert not (data_dir / "garden" / "emissions" / "2025-01-01" / "owid_co2" / "dataset.jsonld").exists()
     assert not (data_dir / "energy_data" / "owid_energy" / "dataset.jsonld").exists()
-    # Sitemap lists exactly the allowlisted dataset, at its stable short-key URL.
-    sitemap = (data_dir / "sitemap.xml").read_text()
-    assert sitemap.count("<url>") == 1
-    assert "<loc>https://catalog.ourworldindata.org/emissions/owid_co2/</loc>" in sitemap
-    assert co2_path not in sitemap
 
 
 def test_build_catalog_page_artifacts_only_is_version_agnostic(tmp_path: Path) -> None:
@@ -315,7 +307,6 @@ def test_build_catalog_page_artifacts_only_unmatched_entry_warns_and_emits_nothi
         )
 
     assert result.emitted == []
-    assert (data_dir / "sitemap.xml").read_text().count("<url>") == 0
     assert json.loads((data_dir / "dataset_pages.json").read_text()) == []
     warnings = [entry for entry in logs if entry["event"] == "catalog_pages.allowlist_entry_unmatched"]
     assert [entry["dataset"] for entry in warnings] == ["wb/does_not_exist"]
@@ -334,24 +325,6 @@ def test_build_catalog_page_artifacts_excludes_non_redistributable(tmp_path: Pat
     assert [item.catalog_path for item in result.skipped] == ["garden/wb/2025-01-01/restricted"]
     assert "non_redistributable" in result.skipped[0].blockers
     assert not (data_dir / "garden" / "wb" / "2025-01-01" / "restricted" / "dataset.jsonld").exists()
-
-
-def test_build_catalog_page_artifacts_omits_lastmod_for_non_date_version(tmp_path: Path) -> None:
-    """Datasets versioned "latest" have no real modification date; the sitemap entry must omit
-    lastmod rather than stamping the build date, which would falsely mark the page as modified
-    on every publish."""
-    data_dir = tmp_path / "data"
-    path = _add_eligible_dataset(data_dir, namespace="emissions", dataset="owid_co2", version="latest")
-    LocalCatalog(data_dir, channels=("garden",)).reindex()
-
-    result = build_catalog_page_artifacts(
-        output_dir=data_dir, catalog_dir=data_dir, channel="garden", active_steps={_step_uri(path)}
-    )
-
-    assert result.emitted == ["garden/emissions/latest/owid_co2"]
-    sitemap = (data_dir / "sitemap.xml").read_text()
-    assert "<loc>https://catalog.ourworldindata.org/emissions/owid_co2/</loc>" in sitemap
-    assert "<lastmod>" not in sitemap
 
 
 def test_build_catalog_page_artifacts_blocks_reserved_namespace(tmp_path: Path) -> None:

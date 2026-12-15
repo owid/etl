@@ -211,8 +211,6 @@ def test_build_writes_page_files_and_manifest(tmp_path: Path) -> None:
     }
     assert jsonld["variableMeasured"][-1]["identifier"] == "hydro_energy_twh"
 
-    sitemap = (data_dir / "sitemap.xml").read_text()
-    assert "<loc>https://catalog.ourworldindata.org/energy/owid_energy/</loc>" in sitemap
     report = json.loads((data_dir / "jsonld_quality_report.json").read_text())
     assert report["summary"]["pages"] == 1
 

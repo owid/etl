@@ -2,10 +2,11 @@
 
 The files are published at the dataset's stable key ``<namespace>/<short_name>/`` of the catalog bucket, next to
 the ``dataset.jsonld`` side product. They are built in a folder of their own, never in the local catalog, whose
-top level holds only channels. The Cloudflare Worker that serves ``catalog.ourworldindata.org`` renders the
-dataset page from ``manifest.json`` and the tables' codebooks and sources; ``readme.md`` is a download of its own,
-which the page links to but does not read. Everything in them is derived from the dataset's own metadata by
-``owid.catalog``. The manifest contract (version 1) is shared with the Worker: keep both sides equal.
+top level holds only channels. The site bakes the dataset page at ``ourworldindata.org/datasets/`` from
+``manifest.json``, the tables' codebooks and sources, and ``dataset.jsonld``, to which it adds the page's own address;
+``readme.md`` is a download of its own. Everything in them is derived from the dataset's own metadata by
+``owid.catalog``. The manifest contract (version 1) is shared with owid-grapher's baker
+(``baker/datasetPage/datasetPageFiles.ts``): keep both sides equal.
 """
 
 from __future__ import annotations

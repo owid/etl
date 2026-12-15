@@ -75,7 +75,9 @@ def dataset_to_schema_org(
     each table is represented as a nested Dataset via ``hasPart``.
 
     ``page_path`` is the stable, version-agnostic short key (``"<namespace>/<dataset>"``)
-    used for the public landing page URL and ``@id``. ``dataset_path`` is the full,
+    used for the dataset's ``@id``, its address in the catalog. The page that shows the dataset adds its own
+    ``url`` and the catalog listing it (``includedInDataCatalog``), so this JSON-LD carries no page address that
+    could disagree with the page's. ``dataset_path`` is the full,
     dated catalog path (``"garden/<namespace>/<version>/<dataset>"``) and is only used
     for ``identifier``, documenting where the dataset actually lives in the catalog.
     ``version`` is the real dated version to report (falls back to ``dataset_meta.version``
@@ -87,7 +89,7 @@ def dataset_to_schema_org(
     dataset_url = f"{base_url.rstrip('/')}/{page_path}/"
     # Data files themselves stay at their real, dated catalog location (old dated files persist
     # on R2 after a new version ships), so distribution contentUrls are built from dataset_path,
-    # not the short page_path used for the landing page's own url/@id.
+    # not the short page_path used for the @id.
     file_base_url = f"{base_url.rstrip('/')}/{dataset_path}/"
     resolved_version = version or dataset_meta.version
 
@@ -99,16 +101,10 @@ def dataset_to_schema_org(
         "@context": "https://schema.org/",
         "@type": "Dataset",
         "@id": f"{dataset_url}#dataset",
-        "url": dataset_url,
         "identifier": dataset_path,
         "name": title,
         "description": description,
         "publisher": {**OWID_ORGANIZATION, "logo": DEFAULT_LOGO_URL},
-        "includedInDataCatalog": {
-            "@type": "DataCatalog",
-            "name": "Our World in Data catalog",
-            "url": base_url.rstrip("/") + "/",
-        },
         "isAccessibleForFree": True,
         "thumbnailUrl": DEFAULT_THUMBNAIL_URL,
     }
