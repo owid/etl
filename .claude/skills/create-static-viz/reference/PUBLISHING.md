@@ -159,6 +159,8 @@ and the blocks just before and after each placement. Check every sentence that d
   still draw them, and under the same name?
 - **Every number or comparison read off the chart:** recompute it from the step's data.
 - **The sources it credits**, against the viz's data source.
+- **Any mention of the scripts behind the chart**, in the text or an endnote. The `{.static-viz}` block
+  shows the data source and links the code, so propose dropping the mention rather than updating its link.
 
 **A proposed sentence is a new claim, so it gets the chart's own check** ([FINALIZING.md](FINALIZING.md),
 items 3 and 4) before anyone sees it. Changing only the years in the old sentence keeps whatever else was

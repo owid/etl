@@ -29,8 +29,9 @@ SVG = "{http://www.w3.org/2000/svg}"
 XLINK = "{http://www.w3.org/1999/xlink}"
 # A word of two letters or more that isn't a unit stuck to a number ("1 in 500", but not "6h 8m").
 WORD = re.compile(r"(?<![^\W_])[^\W\d_]{2,}")
-# The later lines of a wrapped text: `<gid>-line1` continues `<gid>`.
-CONTINUATION = re.compile(r"-line\d+$")
+# The lines of a wrapped text: `<gid>-line1` continues `<gid>`, and some steps number them `<gid>-1`, `<gid>-2`.
+# A tick label ends in its value (`x-tick-label-30`), so it stays on its own.
+CONTINUATION = re.compile(r"(?<!tick-label)-(?:line)?\d{1,2}$")
 # A glyph of a text saved as outlines (`#DejaVuSans-Bold-44`). A reused marker has no hyphen (`#m1e0d3ffa9e`).
 GLYPH_REF = re.compile(r"^#.+-[0-9a-f]{2,6}$")
 

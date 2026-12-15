@@ -1490,6 +1490,11 @@ def listed(step: Path) -> list[str]:
     return (step.parent / "out" / f"{step.stem}.txt").read_text().splitlines()
 
 
+def listed_after(step: Path) -> list[str]:
+    chart_texts(step)
+    return listed(step)
+
+
 def test_texts_of_every_frame_are_listed_and_unchecked_at_first(step_with_two_frames):
     result = chart_texts(step_with_two_frames)
     assert result.returncode == 1, result.stdout + result.stderr
@@ -1512,6 +1517,19 @@ def test_an_edit_after_the_recorded_check_is_unchecked_again(step_with_two_frame
     assert "UNCHECKED 1 in 400" in result.stdout and "1 of 3 texts unchecked" in result.stdout
     # The listing is what goes to the fact check, so the changed text comes first.
     assert listed(step_with_two_frames)[0] == "1 in 400"
+
+
+def test_a_number_on_its_own_line_of_a_wrapped_label_is_checked(step_with_two_frames):
+    mobile = step_with_two_frames.with_name("demo_mobile.svg")
+    ticks = [("axes__x-tick-label-0", "Birth"), ("axes__x-tick-label-30", "30")]
+    write_svg(mobile, [("label__World-end-1", "Global rate in 2024:"), ("label__World-end-2", "4.3%"), *ticks])
+    assert chart_texts(step_with_two_frames, "--record", "fact check").returncode == 0
+    assert "Global rate in 2024: 4.3%" in listed_after(step_with_two_frames)
+    assert "Birth" in listed_after(step_with_two_frames), "a tick label is not a line of its neighbor"
+
+    write_svg(mobile, [("label__World-end-1", "Global rate in 2024:"), ("label__World-end-2", "43%"), *ticks])
+    result = chart_texts(step_with_two_frames)
+    assert result.returncode == 1 and "UNCHECKED Global rate in 2024: 43%" in result.stdout, result.stdout
 
 
 def test_a_record_must_say_how_and_a_step_must_be_rendered(step_with_two_frames, tmp_path):
