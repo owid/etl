@@ -9,7 +9,7 @@ meta:
     date_published: '2026-06-11'
     license:
       name: Open Government Licence v3.0
-      url: https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/
+      url: https://www.gov.uk/government/publications/greenhouse-gas-reporting-conversion-factors-2026
   name: Transport CO2 emissions by mode (UK Government)
   description: This provides the estimated greenhouse gas emissions factor for different transport modes, as provided by the UK Government's Department for Energy Security and Net Zero. It is based on average emissions of transport modes in the UK, based on standard vehicle standards and the UK's electricity mix.
 wdir: ../../../data/snapshots/fasttrack/latest
