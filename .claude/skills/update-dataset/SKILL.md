@@ -68,7 +68,18 @@ Persistence:
 - Expected warnings (SettingWithCopyWarning, known unmapped territories)
 - Straightforward filename/version reference updates
 
-When you do stop, present a concise summary of the issue and what options exist.
+## Messages to the user
+
+The user follows an update between other work. A message carries what they need to decide, or to trust the data, and fits on one screen. Write one at a checkpoint, at a hand-off, or when something unexpected turns up; not after each step.
+
+- **Open with the result,** in a sentence.
+- **The data, the first time you report it:** the new period, two or three headline values, how many earlier values changed and the largest change, and what was added, dropped or flagged, by name.
+- **Decisions, as a numbered list after the facts:** only what the user alone can settle. Each is one or two lines: the question in words that need no background, and your recommendation with its reason in a clause (none on the QA sign-off, which is the user's own look). A question inside a paragraph gets missed.
+- **Don't ask what has one sensible answer** (a typo, whether to push to the update's own PR): do it, and say so in a few words. Reader-facing fixes still need the user's agreement, so ask for them as one decision: link the full list, and name only those that change what a reader sees or understands.
+- **Facts, not the story:** no commands, commit hashes, how you verified something, or how a tool misbehaved (log that in `lessons.md`, and mention the file once, when the run ends). A mistake that reached something outside this update gets a sentence: what happened, and that it's fixed.
+- **Only what's new since your last message,** apart from the reminders below.
+- **Close with "Still open", in every message that has any:** one line each for what no later step of the checklist will pick up, until it's settled. That is a decision from an earlier message, something only the user can do (a setting in the production admin, a reply to a producer), a check nobody has made, or work put off to another PR. Leave out what a later step covers (the release check, deleting the old files, the announcement). Keep the same list in the PR body.
+- **One line for all the checks that came out clean or N/A,** by name.
 
 ## Workflow orchestration
 
