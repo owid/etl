@@ -82,9 +82,6 @@ tables:
             date_accessed: "2023-09-21"
             date_published: "2020-01-30"
             license:
-              name: CC BY 4.0# License (same as origin.license, for backwards compatibility)
+              name: CC BY 4.0
               url: https://docs.google.com/document/d/1-RmthhS2EPMK_HIpnPctcXpB0n7ADSWnXa5Hb3PxNq4/edit
-        licenses:
-          - name: CC BY 4.0
-            url: https://docs.google.com/document/d/1-RmthhS2EPMK_HIpnPctcXpB0n7ADSWnXa5Hb3PxNq4/edit
         unit: deaths per 1,000 live births

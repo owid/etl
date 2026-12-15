@@ -9,7 +9,6 @@ meta:
     date_published: "2022"
   name: Welfare of broiler chickens (Welfare Footprint Project)
   description: ''
-  license: {}
   is_public: false
 wdir: ../../../data/snapshots/fasttrack/latest
 outs:

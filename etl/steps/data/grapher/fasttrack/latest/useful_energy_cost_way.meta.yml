@@ -1,8 +1,6 @@
 dataset:
   title: Useful energy costs (Way et al. 2022)
   description: ''
-  licenses:
-    - {}
   owners:
     - Hannah Ritchie  # fasttrack
 tables:

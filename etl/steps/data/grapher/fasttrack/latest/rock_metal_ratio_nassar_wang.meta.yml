@@ -1,8 +1,6 @@
 dataset:
   title: Rock-to-metal mining ratio (Nassar et al. 2022 and Wang et al. 2024)
   description: The amount of rock that has to be mined to produce one unit of metal.
-  licenses:
-    - {}
   owners:
     - Hannah Ritchie  # fasttrack
 tables:

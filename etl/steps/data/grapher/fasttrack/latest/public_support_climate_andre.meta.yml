@@ -2,8 +2,6 @@ dataset:
   title: Public support for climate action (Andre et al, 2024)
   description: |-
     The share of populations across the world that support climate action, and would be willing to give 1% of their income to it.
-  licenses:
-    - {}
   owners:
     - Hannah Ritchie  # fasttrack
 tables:

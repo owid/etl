@@ -9,7 +9,6 @@ meta:
     date_accessed: '2024-11-01'
   name: Material prices and Simon-Ehrlich wager (USGS)
   description: ''
-  license: {}
 outs:
   - md5: b4f501e36fe4e849924692f2361f6ee2
     size: 20373

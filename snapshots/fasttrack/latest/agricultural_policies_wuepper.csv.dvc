@@ -10,7 +10,6 @@ meta:
     date_accessed: '2024-04-15'
   name: Agricultural policies (Wuepper et al. 2024)
   description: The number and stringency of agricultural-environmental policies by country.
-  license: {}
 outs:
   - md5: 616cb47603ee7f243557db1dd54b02e1
     size: 10089
