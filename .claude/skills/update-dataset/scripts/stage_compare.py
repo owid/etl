@@ -39,7 +39,7 @@ from run_state import ROOT, RunError, need, read_run, step_uri, workbench
 
 CHANGES = "changes.md"
 # Columns that name the entity and the time of a row, in the order they are tried.
-ENTITY_COLUMNS = ("country", "entity", "location", "cname", "country_name", "region", "iso3", "code")
+ENTITY_COLUMNS = ("country", "entity", "location", "cname", "country_name", "region", "iso3", "code", "group")
 TIME_COLUMNS = ("year", "date", "period", "time")
 # Relative tolerance below which two numbers are the same value.
 TOLERANCE = 1e-9
@@ -243,9 +243,17 @@ def compare_datasets(run: dict, channel: str) -> dict:
 
     namespace, old, new, short_name = need(run, "namespace", "old_version", "new_version", "short_name")
     paths = {v: ROOT / f"data/{channel}/{namespace}/{v}/{short_name}" for v in (old, new)}
-    for version, path in paths.items():
-        if not (path / "index.json").exists():
-            sys.exit(f"{path} isn't built: run `etlr data://{channel}/{namespace}/{version}/{short_name}` first.")
+    missing = [v for v, path in paths.items() if not (path / "index.json").exists()]
+    if missing:
+        sys.exit(
+            "Not built: "
+            + "; ".join(
+                f"the {'old' if v == old else 'new'} version, `PREFER_DOWNLOAD=1 .venv/bin/etlr "
+                f"data://{channel}/{namespace}/{v}/{short_name}`"
+                for v in missing
+            )
+            + ". Build it, then compare (the new version once its step runs cleanly; the old one with --rebuild-old)."
+        )
     ds_old, ds_new = Dataset(paths[old]), Dataset(paths[new])
     result = {
         "channel": channel,
@@ -276,8 +284,8 @@ def compare_tables(old: pd.DataFrame, new: pd.DataFrame) -> dict:
     # Coverage is compared on index levels both versions have: a level renamed or added (`location` to `country`,
     # `date` to `year`) would make the old index raise, so it is reported instead.
     old_index = [n for n in old.index.names if n is not None]
-    entity = next((n for n in index if n in ENTITY_COLUMNS and n in old_index), None)
     time = next((n for n in index if n in TIME_COLUMNS and n in old_index), None)
+    entity = entity_level(index, time, old_index)
     if old_index != index:
         result["index_changed"] = [old_index, index]
     dims = [n for n in index if n not in (entity, time)]
@@ -309,15 +317,24 @@ def compare_tables(old: pd.DataFrame, new: pd.DataFrame) -> dict:
         result["indicators"] = {c: compare_values(joined_old[c], joined_new[c]) for c in common}
     else:
         result["note"] = "the index changed or has duplicates: values weren't compared row by row"
-    new_entity = next((n for n in index if n in ENTITY_COLUMNS), None)
     new_time = next((n for n in index if n in TIME_COLUMNS), None)
+    new_entity = entity_level(index, new_time)
     if new_time and new_entity:
         result["latest"] = latest_values(new, new_time, new_entity)
     return result
 
 
+def entity_level(index: list[str], time: str | None, old_index: list[str] | None = None) -> str | None:
+    """The entity level: a known entity name (`country`, `group`, ...), else the first other non-time level (a survey
+    keyed by respondent group). With `old_index`, only a level both versions have."""
+    candidates = [n for n in index if n != time and (old_index is None or n in old_index)]
+    return next((n for n in candidates if n in ENTITY_COLUMNS), candidates[0] if candidates else None)
+
+
 def time_range(frame: pd.DataFrame, time: str) -> list[str]:
     values = frame.index.get_level_values(time)
+    if isinstance(values.dtype, pd.CategoricalDtype):  # an unordered categorical (ISO date strings) has no min
+        values = values.astype(str)
     return [str(values.min()), str(values.max())] if len(values) else []
 
 
@@ -358,8 +375,11 @@ def compare_values(old: pd.Series, new: pd.Series) -> dict:
 
 def latest_values(frame: pd.DataFrame, time: str, entity: str, entities: int = 5) -> dict:
     """A few values of each numeric indicator in the latest time, for the report to the user."""
-    latest = frame.index.get_level_values(time).max()
-    rows = frame[frame.index.get_level_values(time) == latest]
+    times = frame.index.get_level_values(time)
+    if isinstance(times.dtype, pd.CategoricalDtype):  # an unordered categorical (ISO date strings) has no max
+        times = times.astype(str)
+    latest = times.max()
+    rows = frame[times == latest]
     found = {"time": str(latest), "values": {}}
     for column in rows.select_dtypes("number").columns[:10]:
         values = rows[column].dropna()
@@ -418,8 +438,16 @@ def render_dataset(channel: str, r: dict) -> str:
             lines.append(f"- Index changed: {', '.join(t['index_changed'][0])} -> {', '.join(t['index_changed'][1])}")
         if t.get("note"):
             lines.append(f"- {t['note']}")
-        changed = {c: v for c, v in t.get("indicators", {}).items() if v["changed"] or v["only_old"] or v["only_new"]}
-        unchanged = len(t.get("indicators", {})) - len(changed)
+        indicators = t.get("indicators", {})
+        added = {c: v for c, v in indicators.items() if v["only_new"] and not v["changed"] and not v["only_old"]}
+        changed = {c: v for c, v in indicators.items() if v["changed"] or v["only_old"]}
+        unchanged = len(indicators) - len(changed) - len(added)
+        if added:
+            lines.append(
+                f"- Indicators with values only added, none changed or removed ({len(added)}): "
+                + ", ".join(f"`{c}` (+{v['only_new']:,})" for c, v in list(added.items())[:SHOWN])
+                + (f", and {len(added) - SHOWN} more" if len(added) > SHOWN else "")
+            )
         if changed:
             lines.append(f"- Indicators with changed values ({len(changed)}; {unchanged} unchanged):")
             ranked = sorted(changed.items(), key=lambda kv: -(kv[1]["max_relative_change"] or 0))
@@ -436,7 +464,7 @@ def render_dataset(channel: str, r: dict) -> str:
                 )
             if len(ranked) > SHOWN:
                 lines.append(f"  - ... and {len(ranked) - SHOWN} more (changes_{channel}.json)")
-        elif "indicators" in t:
+        elif "indicators" in t and not added:
             lines.append(f"- No value changed in the {unchanged} indicator(s) both versions share.")
         lines.append("")
     if r.get("new_columns"):

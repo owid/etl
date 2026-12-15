@@ -51,6 +51,7 @@ STAGE_OUTPUTS = {
     "pipeline_overview.md", "producer_docs.md", "notes_to_check.md", "changes.md", "sanity_checks.md", "harmonization_audit.md",
     "preflight.md", "indicator_mapping.json", "staging_upsert.md", "staging_map.md", "staging_upgrade.md",
     "staging_verify.md", "references.json", "downstream.md", "handoff.md", "pr_body.md",
+    "production.md",
 }  # fmt: skip
 
 # The reference file for each checklist item, so `status` can say what to read next. The spine's stage table is the
@@ -71,7 +72,7 @@ ITEM_FILES = {
     **dict.fromkeys(["7-years", "7-entities", "7-prose", "7-images"], "staging-audits.md"),
     **dict.fromkeys(["downstream", "silent-breakage"], "downstream.md"),
     "archive": "archive-and-reorder.md",
-    **dict.fromkeys(["qa", "release-check"], "qa-handoff.md"),
+    **dict.fromkeys(["qa", "release-check", "production"], "qa-handoff.md"),
     **dict.fromkeys(["8", "9", "9b", "9-post", "8-close"], "announcements.md"),
 }
 

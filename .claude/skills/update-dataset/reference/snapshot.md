@@ -6,10 +6,13 @@ Quirks of one producer (OECD SDMX and the like) are in [source-quirks.md](source
 
 ## 3) Snapshot run & compare
 
-`.venv/bin/python .claude/skills/update-dataset/scripts/update_step.py compare <short_name> snapshot` compares each new snapshot file with its old one (size, sheets, columns, rows, time and entity range) into `workbench/<short_name>/changes.md`.
+**First, the terms.** Read the producer's current terms before running `etls`, which uploads:
+- Before the first upload, check whether the data must stay private: the producer's terms restrict redistribution, or it isn't meant for public sharing (a draft, a file supplied privately); ask the user when unclear. If so, apply every control in "Make your dataset completely private" (`docs/guides/private-import.md`), including the dag's `snapshot-private://` dependencies, which `etl update` carries forward as `snapshot://`. A public upload can't be undone from our side (see `/create-snapshot`, `is_private`).
+- `etl update` copies the license from the old `.dvc`, so a public previous version is no evidence that the terms still allow redistribution.
+
+Then run the snapshot, `.venv/bin/etls <namespace>/<new_version>/<short_name>` (`--skip-upload` to look at the file first), and compare: `.venv/bin/python .claude/skills/update-dataset/scripts/update_step.py compare <short_name> snapshot` compares each new snapshot file with its old one (size, sheets, columns, rows, time and entity range) into `workbench/<short_name>/changes.md`.
 
 - Inputs: `<namespace>/<new_version>/<short_name>` and `<old_version>`
-- Before the first upload, check whether the data must stay private: the producer's terms restrict redistribution, or it isn't meant for public sharing (a draft, a file supplied privately); ask the user when unclear. If so, apply every control in "Make your dataset completely private" (`docs/guides/private-import.md`), including the dag's `snapshot-private://` dependencies, which `etl update` carries forward as `snapshot://`. A public upload can't be undone from our side (see `/create-snapshot`, `is_private`).
 
 **After editing a snapshot script, upload with `etls` before running `etlr`.** A `--skip-upload` run leaves the `.dvc` md5 unchanged, so `etlr` treats the snapshot as current and downloads the old file from R2 over your local one.
 

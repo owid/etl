@@ -17,6 +17,11 @@ Read before editing any file of this skill. Nothing here is needed to run an upd
 - `scripts/` holds the stages (`update_step.py` and its `stage_*.py` modules) and the checklist tracker (`progress.py`). Mechanical procedure belongs there; the reference file keeps the rule, its reason and how to judge what the stage reports, and names the stage that runs it. The stages that only read, or write in the workbench, are in the frontmatter's `allowed-tools`; the ones that write elsewhere (`bump`, `staging`, `pr`) are not, so each of their runs is seen. A stage change comes with its tests in `tests/test_skill_update_dataset_stages.py`, and a lesson moved into code becomes an assertion there.
 - `scripts/resume_hint.py` runs at every session start, resume and compaction (`.claude/settings.json`): it prints one line when the current branch has an open run, and nothing otherwise.
 
+## Testing an unmerged version on a real update
+
+- Start the session in the worktree that holds the unmerged version: `/update-dataset` loads the skill from the checkout Claude Code was launched in, so a session launched from a checkout on master runs master's skill.
+- Run its scripts by absolute path from that worktree. When the data PR is rebased onto master to merge before the skill, its checkout gets master's scripts back.
+
 After editing any doc of this skill:
 
 ```bash

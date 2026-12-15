@@ -27,7 +27,7 @@ This page is the spine: the rules that hold for the whole run, when to pause, an
 
 ## Inputs
 
-- `<namespace>/<old_version>/<name>`, a bare `<short_name>` (resolved through the DAG), or several short names for a grouped update on one branch and PR. An optional trailing argument names the working branch.
+- `<namespace>/<old_version>/<name>`, a bare `<short_name>` (resolved through the DAG), or several short names for a grouped update on one branch and PR (`start` takes them all: one workbench each, one combined `etl update`). An optional trailing argument names the working branch.
 - How each form is resolved, and what to read before running `etl update` (the scheduled-issue body, companion datasets): [reference/etl-update.md](reference/etl-update.md), "Inputs".
 
 Assumptions:
@@ -42,7 +42,7 @@ The items are in [checklist.md](checklist.md), in the order the work is done; `p
 
 **Track it with the script, not from memory.** `.venv/bin/python .claude/skills/update-dataset/scripts/progress.py init <short_name>` copies these items into `workbench/<short_name>/progress.md`. Close each one with ` | evidence: <artifact, link or reason>` (an `N/A` needs its reason). Every check you tell the user you'll run goes in that file's "Added during this update" section the moment you say it. `.venv/bin/python .claude/skills/update-dataset/scripts/progress.py check <short_name> --before handoff` lists what is still open among the items above the `handoff` checkpoint, plus every added item, and exits with 1 until nothing is: run it before the QA hand-off, with `--before merge` before saying the update is ready to merge, and with no flag after the merge. It also fails when `progress.md` lacks an item this checklist has (an update resumed on a file from an older version of this skill): copy those items in.
 
-**A later change reopens the checks that read it.** When you change chart configs (type, selection, FAUST, links), metadata text or the data after an audit ran, run that audit again on the changed surfaces before handing off: the referencing-prose audit, the empty-entity audit, and the contrast with the producer's documentation.
+**A later change reopens the checks that read it.** When you change chart configs (type, selection, FAUST, links), metadata text or the data after an audit ran, run that audit again on the changed surfaces before handing off: the style check, the contrast with the producer's documentation, the fact check, and the hardcoded-years, empty-entity and referencing-prose audits. `progress.py check` lists the closed audits whose files changed since, and fails until each is run again and ticked again. It can't see a chart config edited on staging: after such an edit, `progress.py reopen <short_name> 6b-docs 7-years 7-entities 7-prose`.
 
 Persistence:
 - Keep `workbench/<short_name>/progress.md` current through `scripts/progress.py` (see above): tick each item with its evidence as you finish it.
@@ -96,7 +96,7 @@ The stage column names `.venv/bin/python .claude/skills/update-dataset/scripts/u
 | 10 | Codex review: trigger, address, resolve |  | [pr-and-review.md](reference/pr-and-review.md) |
 | Downstream dependency check, Silent-breakage check | Consumers still on the old version; what a repoint changed in them; a long-lived branch | `downstream` | [downstream.md](reference/downstream.md) |
 | Removing the old version & reordering the DAG | Archive the old DAG entries, move the new ones into their slot; the old files go last | `archive`, `archive --scope` | [archive-and-reorder.md](reference/archive-and-reorder.md) |
-| Final QA hand-off | The four QA links and the 5 most-viewed pages for the user; `etl approve`; open items; the gates before merging | `handoff` | [qa-handoff.md](reference/qa-handoff.md) |
+| Final QA hand-off | The four QA links and the 5 most-viewed pages for the user; `etl approve`; open items; the gates before merging; production after the merge | `handoff`, then `handoff production` | [qa-handoff.md](reference/qa-handoff.md) |
 | 8, 9, 9b | `update-context.yml`; the Slack announcement; the optional /latest post; closing the tracking issue | `handoff context --apply` | [announcements.md](reference/announcements.md) |
 | Producer issues | The log, kept all through the update, and the message to the producer |  | below, and [producer-issues.md](reference/producer-issues.md) |
 | Not a drop-in version bump | A renamed dataset, a new schema, a changed indicator set |  | [restructure.md](reference/restructure.md) |
@@ -118,7 +118,7 @@ Problems in the producer's data surface all through an update: the snapshot diff
 
 ## Artifacts (expected)
 
-- `workbench/<short_name>/run.json` (what the stages settled) and `progress.md`
+- `workbench/<short_name>/run.json` (what the stages settled), `progress.md`, and `audits.json` (what each closed audit read)
 - `workbench/<short_name>/pipeline_overview.md` (step 0b) and `producer_docs.md` (step 3)
 - `workbench/<short_name>/notes_to_check.md` (one entry per carried-over `# NOTE:` / `# TODO:`, plus detected `sanity_checks` functions and their log-control flags)
 - `workbench/<short_name>/changes.md` and `changes_<channel>.json` (the snapshot, meadow and garden comparisons)
@@ -127,7 +127,7 @@ Problems in the producer's data surface all through an update: the snapshot diff
 - `workbench/<short_name>/preflight.md` (steps 6b and 6c)
 - `ai/adversarial-review-<short_name>-<date>.md` (from step 6c-bis, rewritten by the Anomalist pass of step 7)
 - `workbench/<short_name>/indicator_mapping.json`, `staging_<upsert|map|upgrade|verify>.md` and `references.json` (step 7)
-- `workbench/<short_name>/downstream.md`, `handoff.md` and `pr_body.md`
+- `workbench/<short_name>/downstream.md`, `handoff.md`, `pr_body.md` and, after the merge, `production.md`
 - `workbench/<short_name>/snapshot-runner.md` (when the snapshot-runner subagent ran)
 - `workbench/<short_name>/producer-issues.yml` and, when a message is drafted, `producer-message.md` (see "Producer issues")
 - `workbench/<short_name>/update-context.yml` (canonical facts gathered during the update; consumed by `draft-data-update-slack-post`)

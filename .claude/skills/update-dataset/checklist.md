@@ -48,5 +48,6 @@
 - [ ] [producer-message] After the QA sign-off, run `producer_issues.py check`; when entries are ready, look for earlier reports, find the contact, and offer the draft message to the producer (the user picks the entries; Claude never sends it). An empty log completes this item (see "Producer issues")
 - [ ] [release-check] Right before merging, check the producer hasn't published a newer release since the snapshot (see "Final QA hand-off")
 <!-- checkpoint: merge -->
+- [ ] [production] After the merge, confirm production with the `handoff production` stage: the merge commit's deploy and chart sync succeeded, and the live charts reach the new data. Due even when the announcements are postponed (see "After the merge: production")
 - [ ] [9-post] After the merge, post the approved Slack announcement to #data-updates-comms: the main post as a Slack draft the user sends with the PNGs, then the form as a thread reply (or, without the Slack connector, hand over the text to post by hand). See step 9
 - [ ] [8-close] After the merge, close the tracking issue in owid-issues (the one the PR body's `Tracks:` line links), so the update doesn't stay open there (see step 8)

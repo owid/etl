@@ -905,3 +905,56 @@ def test_companions_direct_only_and_an_unreadable_dry_run_ask_for_approval():
     assert any("companions" in r for r in stage_bump.dry_run_scope(DRY_RUN_OWN, with_companion, ["etl"]))
     assert any("--direct-only" in r for r in stage_bump.dry_run_scope(DRY_RUN_OWN, RUN, ["etl", "--direct-only"]))
     assert stage_bump.dry_run_scope("nothing here", RUN, ["etl"])
+
+
+# Grouped updates and survey-shaped tables (lessons from the first real run)
+
+
+def test_compare_reads_a_categorical_date_index_and_a_group_entity_and_sees_rows_only_added():
+    def table(dates, groups, values):
+        index = pd.MultiIndex.from_arrays(
+            [pd.Categorical(dates), pd.Categorical(groups)], names=["date", "group"]
+        )  # ISO strings in an unordered categorical, as `safe_types=False` reads them
+        return pd.DataFrame({"worried": values}, index=index)
+
+    old = table(["2025-12-31", "2025-12-31"], ["All", "18-29"], [40.0, 30.0])
+    new = table(
+        ["2025-12-31", "2025-12-31", "2026-07-08", "2026-07-08"],
+        ["All", "18-29", "All", "18-29"],
+        [40.0, 30.0, 45.0, 35.0],
+    )
+    result = stage_compare.compare_tables(old, new)
+    assert result["time"] == [["2025-12-31", "2025-12-31"], ["2025-12-31", "2026-07-08"]]
+    assert result["entity_times_added"] == [("18-29", "2026-07-08"), ("All", "2026-07-08")]
+    assert "latest" in result
+    text = stage_compare.render_dataset(
+        "garden", {"versions": ["a", "b"], "tables_added": [], "tables_removed": [], "tables": {"t": result}}
+    )
+    assert "values only added" in text and "changed values" not in text
+
+
+def test_start_reads_every_dataset_a_group_issue_names():
+    body = "Update AI survey data:\n- artificial_intelligence/*/yougov_job_automation\n- artificial_intelligence/*/yougov_robots\n"
+    assert stage_start.datasets_named(body) == ["yougov_job_automation", "yougov_robots"]
+    assert stage_start.datasets_named("```\n/update-dataset monthly_revenue operating_data\n```") == [
+        "monthly_revenue",
+        "operating_data",
+    ]
+
+
+def test_bump_warns_when_a_groups_steps_share_a_helper(tmp_path, monkeypatch):
+    monkeypatch.setattr(stage_bump, "ROOT", tmp_path)
+    folder = tmp_path / "etl/steps/data/meadow/ai/2026"
+    folder.mkdir(parents=True)
+    (folder / "shared.py").write_text("def renormalize(): ...\n")
+    (folder / "robots.py").write_text("import shared\n")
+    (folder / "automation.py").write_text("from shared import renormalize\n")
+    run = {"namespace": "ai", "old_version": "2026", "group": ["robots", "automation"]}
+    (warning,) = stage_bump.shared_helper_warnings(run)
+    assert "shared.py" in warning and "automation, robots" in warning
+    assert stage_bump.shared_helper_warnings({**run, "group": ["robots"]}) == []
+
+
+def test_a_groups_dry_run_counts_every_members_chain_as_its_own():
+    log = DRY_RUN_OWN + "x [info] Updating data://garden/ns/2025/other to version 2026.\n"
+    assert stage_bump.dry_run_scope(log, {**RUN, "group": ["demo", "other"]}, ["etl"]) == []

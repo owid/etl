@@ -1,6 +1,6 @@
 # Final QA hand-off and the gates before merging
 
-Done when: checklist items `[qa]`, `[producer-message]`, `[release-check]` are closed with evidence (`scripts/progress.py check <short_name>`).
+Done when: checklist items `[qa]`, `[producer-message]`, `[release-check]`, `[production]` are closed with evidence (`scripts/progress.py check <short_name>`).
 
 ## Final QA hand-off — Anomalist, Chart Diff, Metadata Diff and data-diff
 
@@ -89,3 +89,13 @@ In the same message, remind the user that when the dataset is important and the 
 **A draft PR is merged only after its Codex round on being marked ready.** `gh pr ready` starts an automatic Codex review of the head, so mark the PR ready, wait for that verdict (it can arrive as only a 👍 on the PR, see step 10), and merge only when it is clean on the head you merge.
 
 When the update is review-heavy and you need iterative back-and-forth with a topic owner over staging, see the [`report-indicator-changes`](../../report-indicator-changes/SKILL.md) skill for drafting the message.
+
+## After the merge: production
+
+A merged PR isn't a published update: the production ETL run can fail, the chart sync can fail on its own, and a chart can stay on the old period. Nothing else in the workflow looks, so do this first after the merge, before any announcement, and also when the announcements are postponed.
+
+`.venv/bin/python .claude/skills/update-dataset/scripts/update_step.py handoff <short_name> production` reads the merge commit's `etl-deploy-master` statuses (`build-etl`, `sync-charts-to-production`) and compares the last period of each page the hand-off listed with its dataset's. It exits with 1 until the deploy has finished; run it again then. Close `[production]` with `workbench/<short_name>/production.md`.
+
+- **A failed deploy step:** open its Buildkite build from the merge commit's statuses and tell the user; don't announce the update.
+- **A chart that ends before the data:** fine when its indicator stops earlier. Otherwise look for a pinned end time, a chart whose change wasn't approved in Chart Diff, or a cached page.
+- The check reads the data of the chart's default view, not its drawing: a bar chart can draw the newest period without labeling it, so a missing label proves nothing.

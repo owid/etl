@@ -2,12 +2,17 @@
 
     update_step.py start <namespace>/<old_version>/<short_name> [--branch <branch>]
     update_step.py start <short_name>            # a bare short name, as owid-issues bodies give it
+    update_step.py start <short_name> <short_name> ...   # a grouped update: one branch, PR and `etl update`
 
 It resolves a bare short name through the active DAG (never `dag/archive`), sets the new version to today's UTC date,
 lists the chain's snapshots and the companion datasets that must bump with it (same-version siblings, and garden
 dependencies sharing the old version's date), composes the `etl update` command, starts the workbench and its
 checklist (a workbench with a progress.md is a resumed update and is kept as it is), writes the pipeline overview and
 shows the scheduled-issue workflow and open tracking issues. It writes `run.json`.
+
+A grouped update (several datasets, as a group workflow's issue names them) keeps one workbench per dataset, so every
+per-dataset stage runs as for one dataset, and links them: each `run.json` lists the `group`, and all carry the same
+combined `etl update` command, which the `bump` stage runs once for the whole group.
 
 Left to judgment: briefing the user from `pipeline_overview.md` and the step code (0b), the provisional structure
 verdict, which companions really bump together, and approving the `etl update` dry run at the `bump` stage when it bumps more than the chain.
@@ -18,6 +23,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -34,7 +40,9 @@ FOUNDATIONAL_CONSUMERS = 10
 
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(prog="update_step.py start", description=__doc__)
-    parser.add_argument("dataset", help="<namespace>/<old_version>/<short_name>, or a bare <short_name>")
+    parser.add_argument(
+        "dataset", nargs="+", help="<namespace>/<old_version>/<short_name>, or a bare <short_name>; several for a group"
+    )
     parser.add_argument("--branch", help="the working branch (default: the current branch)")
     parser.add_argument("--fresh", action="store_true", help="delete the dataset's workbench and start over")
     args = parser.parse_args(argv)
@@ -43,10 +51,36 @@ def main(argv: list[str]) -> int:
     from etl.steps import reverse_graph
 
     dag = load_dag()
-    namespace, old_version, short_name = resolve(args.dataset, dag)
+    reverse = reverse_graph(dag)
     new_version = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d")
+    plans = [plan(dataset, dag, reverse, new_version, args.fresh) for dataset in args.dataset]
+    group = [p["short_name"] for p in plans]
+    if len(set(group)) < len(group):
+        sys.exit(f"The same dataset is named twice: {', '.join(group)}.")
+    snapshots = [s for p in plans for s in p["snapshots"]]
+    chain = [s for p in plans for s in p["chain"]]
+    siblings = [s for p in plans for s in p["siblings"]]
+    consumers = sorted({c for p in plans for c in p["consumers"]} - set(chain + siblings))
+    command = update_command(snapshots, chain, siblings, consumers, new_version)
+    branch = args.branch or git("rev-parse", "--abbrev-ref", "HEAD")
+    for p in plans:
+        start_one(p, args, branch, command, group if len(group) > 1 else None)
+    if len(group) > 1:
+        print(
+            f"\nGrouped update of {', '.join(group)}: one workbench each, one combined etl update (`bump` runs it once)."
+        )
+    print(
+        "\nLeft to judgment (reference/etl-update.md, 0b): brief the user from pipeline_overview.md and the step code;"
+    )
+    print("link the producer's documentation; give the provisional structure verdict.")
+    return 0
+
+
+def plan(dataset: str, dag: dict, reverse: dict, new_version: str, fresh: bool) -> dict:
+    """What one dataset's update is: its versions, chain, snapshots, companions and consumers."""
+    namespace, old_version, short_name = resolve(dataset, dag)
     folder = workbench(short_name)
-    if args.fresh and folder.exists():
+    if fresh and folder.exists():
         shutil.rmtree(folder)
     saved = saved_run(folder)
     if saved is not None:
@@ -55,13 +89,24 @@ def main(argv: list[str]) -> int:
             sys.exit(f"{folder} holds another run ({problem}): finish or move it, or pass --fresh to start over.")
     elif new_version == old_version:
         sys.exit(f"{namespace}/{old_version}/{short_name} is already today's version: is the update already done?")
-
     chain, siblings = chain_of(dag, namespace, old_version, short_name)
-    snapshots = [s for s in chain + siblings if s.partition("://")[0] in SNAPSHOT_SCHEMES]
-    companions = companion_steps(dag, chain, namespace, old_version, short_name)
-    consumers = consumers_outside(reverse_graph(dag), chain + siblings)
-    command = update_command(snapshots, chain, siblings, consumers, new_version)
+    return {
+        "namespace": namespace,
+        "old_version": old_version,
+        "short_name": short_name,
+        "new_version": new_version,
+        "folder": folder,
+        "saved": saved,
+        "chain": chain,
+        "siblings": siblings,
+        "snapshots": [s for s in chain + siblings if s.partition("://")[0] in SNAPSHOT_SCHEMES],
+        "companions": companion_steps(dag, chain, namespace, old_version, short_name),
+        "consumers": consumers_outside(reverse, chain + siblings),
+    }
 
+
+def start_one(p: dict, args, branch: str, command: str, group: list[str] | None) -> None:
+    namespace, old_version, short_name, folder = p["namespace"], p["old_version"], p["short_name"], p["folder"]
     # Workbench and checklist: a progress.md means the update is being resumed, so nothing is deleted.
     resumed = (folder / "progress.md").exists()
     if not resumed:
@@ -78,23 +123,24 @@ def main(argv: list[str]) -> int:
     )  # fmt: skip
     overview.write_text(result.stdout + (f"\n\nstderr:\n{result.stderr}" if result.returncode else ""))
 
-    branch = args.branch or git("rev-parse", "--abbrev-ref", "HEAD")
     run = {
         "namespace": namespace,
         "short_name": short_name,
         "old_version": old_version,
-        "new_version": new_version,
+        "new_version": p["new_version"],
         "branch": branch,
         # A branch named on purpose (to share a staging server with an owid-grapher PR) is kept by `pr open`.
         "branch_requested": bool(args.branch),
-        "snapshots": snapshots,
-        "companions": companions,
-        "consumers_outside_chain": len(consumers),
+        "snapshots": p["snapshots"],
+        "companions": p["companions"],
+        "consumers_outside_chain": len(p["consumers"]),
         "etl_update_command": command,
     }
-    if saved is not None:
+    if group:
+        run["group"] = group
+    if p["saved"] is not None:
         # Keep what later stages settled (PR, dataset ids), and the versions the update started with.
-        run = {**run, **saved}
+        run = {**run, **p["saved"]}
         if args.branch:
             run["branch"], run["branch_requested"] = args.branch, True
     write_run(short_name, run)
@@ -104,20 +150,15 @@ def main(argv: list[str]) -> int:
     )
     print(f"Branch: {run['branch']}")
     print(f"Workbench: {folder} (run.json, progress.md, {overview.name})")
-    print(f"Snapshots: {', '.join(snapshots) or 'none in the chain'}")
-    if companions:
+    print(f"Snapshots: {', '.join(p['snapshots']) or 'none in the chain'}")
+    if p["companions"]:
         print("Companions on the old version's date (check whether they bump together):")
-        for step in companions:
+        for step in p["companions"]:
             print(f"  - {step}")
-    print(f"Consumers outside the chain: {len(consumers)}")
-    print(f"etl update command (the bump stage runs it): {command}")
-    print_schedule(namespace, short_name)
+    print(f"Consumers outside the chain: {len(p['consumers'])}")
+    print(f"etl update command (the bump stage runs it): {run['etl_update_command']}")
+    print_schedule(namespace, short_name, group or [short_name])
     print_tracking_issues(short_name)
-    print(
-        "\nLeft to judgment (reference/etl-update.md, 0b): brief the user from pipeline_overview.md and the step code;"
-    )
-    print("link the producer's documentation; give the provisional structure verdict.")
-    return 0
 
 
 def saved_run(folder) -> dict | None:
@@ -187,6 +228,16 @@ def consumers_outside(usages: dict[str, set[str]], members: list[str]) -> list[s
     return sorted({user for step in members for user in usages.get(step, set())} - inside)
 
 
+def datasets_named(body: str) -> list[str]:
+    """The datasets an issue body names: the `/update-dataset` command's arguments and `<namespace>/*/<short_name>`
+    paths."""
+    names = []
+    for line in re.findall(r"/update-dataset\s+([^\n`]+)", body):
+        names += [w.rsplit("/", 1)[-1] for w in line.split() if re.fullmatch(r"[\w/.*-]+", w) and not w.startswith("-")]
+    names += re.findall(r"\b[a-z0-9_]+/\*/([a-z0-9_]+)\b", body)
+    return list(dict.fromkeys(names))
+
+
 def update_command(snapshots: list[str], chain: list[str], siblings: list[str], consumers: list[str], new: str) -> str:
     """The single `etl update` run for the whole chain: from the snapshots (the source data changes), with the
     usages; for a foundational dataset, `--direct-only` plus the same-version siblings as seeds, since `--direct-only`
@@ -199,7 +250,7 @@ def update_command(snapshots: list[str], chain: list[str], siblings: list[str], 
     return " ".join([".venv/bin/etl update", *seeds, *flags, f"--step-version-new {new}"])
 
 
-def print_schedule(namespace: str, short_name: str) -> None:
+def print_schedule(namespace: str, short_name: str, names: list[str] | None = None) -> None:
     checkout = issues_dir()
     if checkout is None or not checkout.exists():
         print("\nScheduled issue: OWID_ISSUES_DIR isn't set in .env (or doesn't exist): ask the user where owid-issues")
@@ -210,8 +261,15 @@ def print_schedule(namespace: str, short_name: str) -> None:
         print(f"\nScheduled issue: no workflow in {checkout} names {short_name} (6d proposes one).")
         return
     print("\nScheduled-issue workflows (read the body for companion datasets):")
+    names = names or [short_name]
     for w in workflows:
-        problems = w.problems + body_problems(w.body, [short_name])
+        problems = w.problems + body_problems(w.body, names)
+        others = sorted(set(datasets_named(w.body or "")) - set(names))
+        if others:
+            problems.append(
+                f"the body also names {', '.join(others)}: start them together for one grouped update "
+                f"(`start {' '.join([*names, *others])}`)"
+            )
         print(f"  - {w.path.name} ({w.matched_by}); cron {', '.join(w.cron) or '-'}")
         if w.body:
             print("    " + " ".join(w.body.split())[:300])

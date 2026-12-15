@@ -14,6 +14,11 @@ The command is the one `start` composed (`run.json` `etl_update_command`). After
 - sanity-check logic, function and inline forms, with any log-control flag, into `notes_to_check.md` (1d);
 - the new step files to give `/check-outdated-practices` (1b).
 
+For a grouped update (`run.json` `group`, from `start` with several datasets) the combined command runs once: `--apply`
+on any member runs it and the checks of every member; on a member whose group already ran it, `--apply` runs only the
+checks. The dry run also asks for a pause when two of the group's steps import the same helper module (`shared.py`):
+`etl update` stops on the second dataset's copy of it, leaving a half-done update.
+
 Left to judgment: approving the dry run when it bumps more than the dataset's own chain (the stage says when), the same-short-name dependencies, what each note's workaround
 does and whether it still holds (6a, after the steps run), and the outdated-practices fixes.
 """
@@ -52,10 +57,13 @@ def main(argv: list[str]) -> int:
     args = parser.parse_args(argv)
 
     run = read_run(args.short_name)
-    namespace, old, new, short_name = need(run, "namespace", "old_version", "new_version", "short_name")
-    folder = workbench(short_name)
+    folder = workbench(run["short_name"])
+    members = run.get("group") or [run["short_name"]]
+    already = args.apply and len(members) > 1 and run.get("bumped")
+    if already:
+        print("The group's etl update already ran (this member is bumped): running only the checks.")
 
-    if not args.checks:
+    if not args.checks and not already:
         command = shlex.split(need(run, "etl_update_command")[0]) + ([] if args.apply else ["--dry-run"])
         log = folder / ("etl_update.log" if args.apply else "etl_update_dry_run.log")
         result = subprocess.run(command, capture_output=True, text=True, cwd=ROOT)
@@ -67,7 +75,7 @@ def main(argv: list[str]) -> int:
             print(f"etl update exited with {result.returncode}: read {log}.")
             return 1
         if not args.apply:
-            reasons = dry_run_scope(result.stdout + result.stderr, run, command)
+            reasons = dry_run_scope(result.stdout + result.stderr, run, command) + shared_helper_warnings(run)
             if reasons:
                 print("\nPause for the user's approval of the set of steps above:")
                 for reason in reasons:
@@ -79,6 +87,15 @@ def main(argv: list[str]) -> int:
                 )
             return 0
 
+    # After the group's one real run every member's checks are due; `--checks` covers the one named.
+    for member in members if args.apply and not already else [run["short_name"]]:
+        checks(read_run(member) if member != run["short_name"] else run, args)
+    return 0
+
+
+def checks(run: dict, args) -> None:
+    namespace, old, new, short_name = need(run, "namespace", "old_version", "new_version", "short_name")
+    folder = workbench(short_name)
     findings = check_dag(namespace, old, new, short_name, run)
     findings += check_owners(namespace, new, short_name, apply=args.apply)
     notes, sanity = catalog_notes(namespace, old, new, run)
@@ -90,7 +107,7 @@ def main(argv: list[str]) -> int:
     files = new_step_files(namespace, new)
     update_run(short_name, bumped=True)
 
-    print("\nChecks after etl update:")
+    print(f"\nChecks after etl update ({short_name}):")
     for finding in findings or ["DAG and owners: nothing to fix."]:
         print(f"  - {finding}")
     print(f"  - {len(notes)} note(s) and {len(sanity)} sanity-check site(s) in {folder / NOTES_FILE}")
@@ -101,7 +118,33 @@ def main(argv: list[str]) -> int:
     for path in files:
         print(f"      {path}")
     print("\nLeft to judgment (reference/etl-update.md, 1-1d): the findings above; what each note's workaround does.")
-    return 0
+
+
+HELPER_IMPORT = re.compile(r"^\s*(?:from \.?(\w+) import|from \. import (\w+)|import (\w+))", re.M)
+
+
+def shared_helper_warnings(run: dict) -> list[str]:
+    """Helper modules that steps of two or more of the group's datasets import from the same folder."""
+    members = run.get("group") or []
+    if len(members) < 2:
+        return []
+    users: dict[Path, set[str]] = {}
+    for member in members:
+        for channel in CHANNELS:
+            script = ROOT / f"etl/steps/data/{channel}/{run['namespace']}/{run['old_version']}/{member}.py"
+            if not script.exists():
+                continue
+            for groups in HELPER_IMPORT.findall(script.read_text(errors="replace")):
+                helper = script.with_name(f"{next(g for g in groups if g)}.py")
+                if helper.exists():
+                    users.setdefault(helper, set()).add(member)
+    return [
+        f"{helper.relative_to(ROOT)} is imported by {', '.join(sorted(names))}: `etl update` stops when the "
+        "second dataset's copy already exists, leaving a half-done update, and separate runs fail the same way. Until "
+        "`apps/step_update/cli.py` accepts an identical copy, this needs a local patch there (revert it afterwards)."
+        for helper, names in sorted(users.items())
+        if len(names) > 1
+    ]
 
 
 # `etl update` logs a step as "Updating <step> to version <new>.", or, for a `latest` step it only rewires,
@@ -115,7 +158,7 @@ def dry_run_scope(log: str, run: dict, command: list[str]) -> list[str]:
     another dataset, the companions `start` added as seeds, or `--direct-only`, which is there because the dataset
     has consumers the bump must leave alone."""
     namespace, old, short_name = run["namespace"], run["old_version"], run["short_name"]
-    names = {short_name} | {s.rsplit("/", 1)[-1].split(".")[0] for s in run.get("snapshots", [])}
+    names = {short_name, *run.get("group", [])} | {s.rsplit("/", 1)[-1].split(".")[0] for s in run.get("snapshots", [])}
     steps = UPDATING.findall(log)
     if not steps:
         return ["no `Updating <step>` lines in the dry run: read the log before going on"]
