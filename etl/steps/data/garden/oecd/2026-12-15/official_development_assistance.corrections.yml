@@ -1,0 +1,11 @@
+# Known errors in the OECD's data, corrected locally until fixed at the source.
+# See etl/data_corrections.py for the format.
+- indicator: population_net_disbursements
+  entity: Liechtenstein
+  years: [2023]
+  action: override
+  value: null
+  expect: {gt: 1000000}
+  reason: The population of Liechtenstein in 2023 is given as 4.31 million, the same value as Kuwait's, against 0.04 million in every other year.
+  producer: OECD
+  status: open

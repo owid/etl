@@ -126,6 +126,14 @@ INDONOR_SUBCOMPONENTS = [
     "i_a_8_2_refugees_in_donor_countries",
 ]
 
+# Aid through private sector instruments, and the last year in which the OECD reported all of it in this category. From
+# 2023, most of it is in "II. Private sector instruments (PSI)", which is not part of net ODA.
+PRIVATE_SECTOR_INSTRUMENTS = [
+    "i_a_11_private_sector_instruments_net_disbursements",
+    "i_a_11_private_sector_instruments_grant_equivalents",
+]
+LAST_YEAR_PRIVATE_SECTOR_INSTRUMENTS = 2022
+
 # Define indices for pivot tables.
 INDICES = {
     "dac1": ["country", "year"],
@@ -283,8 +291,17 @@ def run() -> None:
 
     sanity_check_entity_names(tb_dac1=tb_dac1, tb_dac2a=tb_dac2a)
 
+    # Correct known errors in the source data.
+    tb_dac1 = paths.apply_corrections(tb_dac1)
+
+    # End the series on private sector instruments before the OECD moved most of them to another category.
+    tb_dac1.loc[tb_dac1["year"] > LAST_YEAR_PRIVATE_SECTOR_INSTRUMENTS, PRIVATE_SECTOR_INSTRUMENTS] = None
+
     # Remove the totals of donor groups in the latest year when important members have not reported yet.
-    tb_dac1 = remove_incomplete_group_totals(tb=tb_dac1, donor_col="country", groups=DONOR_GROUPS)
+    # In DAC1, multilateral organizations are only EU institutions, so their total is never incomplete.
+    tb_dac1 = remove_incomplete_group_totals(
+        tb=tb_dac1, donor_col="country", groups=[group for group in DONOR_GROUPS if group != MULTILATERAL_DONORS]
+    )
     tb_dac2a = remove_incomplete_group_totals(tb=tb_dac2a, donor_col="donor", groups=DONOR_GROUPS)
     tb_dac5 = remove_incomplete_group_totals(tb=tb_dac5, donor_col="country", groups=DONOR_GROUPS)
 
@@ -1004,7 +1021,23 @@ def sanity_check_not_assigned(tb: Table) -> list[str]:
 
 
 def sanity_check_annotations(tb: Table, names_not_assigned: list[str]) -> None:
-    """Check that the metadata annotates every recipient whose aid is not assigned to a single country."""
+    """Check that the annotations in the metadata match the data."""
+    # "Multilateral organizations" must be annotated as EU institutions where they are the only ones in the data.
+    tb_donors = tb.reset_index()
+    tb_donors = tb_donors[tb_donors["donor"].isna() & tb_donors["sector"].isna()]
+    columns_dac1 = [column for column in tb.columns if column.startswith(("i_a_", "oda_indonor_", "oda_overseas_"))]
+    for column in columns_dac1:
+        multilateral, eu_institutions = [
+            tb_donors[(tb_donors["country"] == name) & tb_donors[column].notna()].set_index("year")[column]
+            for name in (MULTILATERAL_DONORS, EU_INSTITUTIONS)
+        ]
+        texts = [a.text for a in tb[column].metadata.annotations if MULTILATERAL_DONORS in a.entities]
+        only_eu = len(multilateral) > 0 and multilateral.equals(eu_institutions)
+        assert not (only_eu and texts != ["EU institutions."]), (
+            f"{column} only includes EU institutions in {MULTILATERAL_DONORS}, but its annotation says {texts}."
+        )
+
+    # Every recipient whose aid is not assigned to a single country must have its annotation.
     annotated = tb["oda_recipient"].metadata.annotations[0].entities
     assert set(annotated) == set(names_not_assigned), (
         f"`annotations_recipients` in the .meta.yml does not match the recipients in the data: "
