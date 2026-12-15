@@ -971,6 +971,23 @@ def test_checks_run_the_private_garden_step(monkeypatch, tmp_path):
     assert ran == ["data-private://garden/bmi/2026/prices"]
 
 
+def test_checks_run_the_garden_step_whatever_dot_env_prefers(monkeypatch, tmp_path):
+    environments = []
+    monkeypatch.setenv("PREFER_DOWNLOAD", "1")
+    monkeypatch.setattr(stage_checks, "step_uri", lambda run, channel: f"data://{channel}/energy/2026/energy_mix")
+    monkeypatch.setattr(
+        stage_checks.subprocess,
+        "run",
+        lambda cmd, **kw: (
+            environments.append((kw.get("env") or {}).get("PREFER_DOWNLOAD"))
+            or type("R", (), {"returncode": 0, "stdout": "", "stderr": ""})()
+        ),
+    )
+    # A downloaded build logs no harmonization warning and runs no sanity check.
+    stage_checks.run_garden({}, tmp_path / "log")
+    assert environments == ["0"]
+
+
 def test_a_renamed_index_level_is_reported_not_a_crash():
     old = _table([{"location": "A", "date": 2020, "x": 1}], ["location", "date"])
     new = _table([{"country": "A", "year": 2020, "x": 1}], ["country", "year"])

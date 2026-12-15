@@ -32,6 +32,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import subprocess
 import sys
@@ -93,9 +94,15 @@ def garden_step(run: dict) -> Path:
 
 
 def run_garden(run: dict, log: Path) -> int:
+    """Run the garden step into `log`, with `PREFER_DOWNLOAD=0` whatever `.env` says: with it on, `etlr` can fetch the
+    published build instead of running the step, and a log without warnings would read as a clean check."""
     uri = step_uri(run, "garden")  # a private dataset's step is data-private://
     result = subprocess.run(
-        [str(ROOT / ".venv/bin/etlr"), uri, "--force", "--only"], capture_output=True, text=True, cwd=ROOT
+        [str(ROOT / ".venv/bin/etlr"), uri, "--force", "--only"],
+        capture_output=True,
+        text=True,
+        cwd=ROOT,
+        env={**os.environ, "PREFER_DOWNLOAD": "0"},
     )
     log.write_text(result.stdout + result.stderr)
     return result.returncode
