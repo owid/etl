@@ -14,7 +14,7 @@ meta:
     date_published: '2026-07-21'
     license:
       name: CC BY 4.0
-      url: https://www.worldbank.org/en/about/legal/terms-of-use-for-datasets
+      url: https://datacatalog.worldbank.org/search/dataset/0061222
 outs:
   - md5: ec61a11424e63da6b1bc4103550c42e2
     size: 1024043
