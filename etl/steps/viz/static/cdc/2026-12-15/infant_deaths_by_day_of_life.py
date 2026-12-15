@@ -17,6 +17,41 @@ Every number in the annotations is computed from the data. Colors, fonts and the
 
 Layout: the desktop frame is 95px shorter than its template, because the two panels don't need the full height. The mobile
 frame has the same panels and annotations, but no Note, because its template has no room for one.
+
+Figma
+-----
+File `Charts (2026)`, key `s6Sv60bakebRRW2TxsMQbF`, page `20261215 Infant death rates across the first year of life
+(Pablo A)` (`33159:5`). From left to right: the published original, then each frame with this step's render beside it.
+
+| Frame | Node | Template |
+|---|---|---|
+| `infant-death-rates-first-year` | `33159:616` | `Static Chart Template_Vertical` (`5332:93`), cut from 1095 to 1000px tall |
+| `infant-death-rates-first-year-mobile` | `33159:2969` | `Static Chart Template_Mobile (example 2)` (`24590:32`, 540x824) |
+
+https://www.figma.com/design/s6Sv60bakebRRW2TxsMQbF/Charts--2026-?node-id=33159-616
+https://www.figma.com/design/s6Sv60bakebRRW2TxsMQbF/Charts--2026-?node-id=33159-2969
+
+The frame names are the durable reference (they name the exported PNGs); node ids go stale.
+
+To rebuild a frame, use `figma_step.py local-svg` from `/owid-staff:create-figma-chart`, one run per frame:
+
+1. In the run's `state.json`, take ` [sketch]` off the page name. In `texts.json`, set `authors` to `["Saloni Dattani",
+   "Pablo Arriagada"]` and, on mobile, the title to both of its lines. The texts are this step's own.
+2. Pass two color families to `restyle_static_import.js`, each member at weight 0: base `#c44e52` as `Default
+   Palette/Coral` (key `e9f3a0fed2eeeae607b6aaf75f79806830fcda78`) for `death-rate`; base `#937860` as `Default
+   Palette/Copper` (key `62e7cd3fcbaf2bb3b60879679b4da5bde0b4d251`) for `cumulative-share`, `share-first-day`,
+   `share-most` and `share-end`. These are the colors of the original chart.
+3. On desktop, cut the frame to 1000px and move its footer up by 95px. Then import the SVG again with `inheritStyles:
+   true`, which fits the chart to the shorter frame. Both charts should fit at scale 1, with gaps of 14px.
+4. Replace each `annotation__arrow-*` group with a house arrow (`aim_house_arrow.js`), with the same tail, control point
+   and tip. Set `parentId` to the frame, because the imported chart is a frame of its own, then move the arrows into
+   `chart`.
+5. Bind the chart's `#5b5b5b` texts to `Text/Gray 80` (key `5a7394f8beea1df86bd3ad44cd77182c6625f525`).
+
+Expected result of the checks: on desktop, `verify_page.js` fails only `text-floor` (the template's own 11px footer), and
+`diff_against_template.js` reports the frame's height and the footer's position. On mobile, nothing fails, and the
+template comparison reports only the bold names in the license. Some arrows run 1 to 5px short of the library's shortest
+one, which is accepted.
 """
 
 import logging
@@ -94,7 +129,6 @@ MARGIN = 16
 TITLE_Y = 12
 TITLE_LINE, SUBTITLE_LINE, NOTE_LINE = 29, 19, 14
 TITLE_GAP = 4
-BAND_INSET = 14
 
 # Heights inside each panel: its two-line heading, and the tick labels and axis label under it.
 HEADING_HEIGHT = 48
@@ -102,7 +136,8 @@ BELOW_PLOT_HEIGHT = 44
 PANEL_GAP = 22
 
 # The annotations of each frame: their lines (with the numbers of `chart_facts`), where their first line starts (age in
-# days, and the panel's own unit), where the arrow starts relative to that point (px right and up), and how much it bends.
+# days, and the panel's own unit), where the arrow starts relative to that point (px right and up, or "right" for the end
+# of the longest line), and how much it bends.
 # A block with "align": "right" ends at its position instead of starting there.
 LAYOUTS = {
     "desktop": {
@@ -111,12 +146,16 @@ LAYOUTS = {
         "title": [TITLE],
         "body": 14,
         "line": 17,
-        "y_labels": 40,
+        "y_labels": 44,
         "age_padding": 3,
         "rate_share": 0.58,
+        # Space between the header or footer and the chart. The template asks for 14px, but the room reserved for the
+        # headings and axis labels is slightly taller than their ink.
+        "band_inset": 11,
+        "slower_days": (203, 215),
         "highest": {
             "lines": ["The chances of dying are highest", "on the first day of life"],
-            "at": (25, 1.75),
+            "at": (38, 1.75),
             "tail": (-6, 4),
             "bend": -0.25,
         },
@@ -128,22 +167,22 @@ LAYOUTS = {
         },
         "slower": {
             "lines": ["Death rates keep falling, more", "slowly, over the rest of the year"],
-            "at": (150, 0.036),
-            "tail": (-6, 4),
-            "bend": 0.25,
+            "at": (95, 0.036),
+            "tail": ("right", -13),
+            "bend": -0.25,
         },
         "first_day": {
             "lines": [
                 "{first_day_share:.2f}% of infants, or about 1 in {first_day_one_in},",
                 "died on their first day of life",
             ],
-            "at": (30, 0.135),
+            "at": (44, 0.125),
             "tail": (-6, 4),
             "bend": -0.3,
         },
         "most": {
             "lines": ["80% of infants who died in the", "first year had died by day {day_80}"],
-            "at": (112, 0.335),
+            "at": (112, 0.3),
             "tail": (-6, 4),
             "bend": -0.3,
         },
@@ -165,12 +204,14 @@ LAYOUTS = {
         "title": ["Infant death rates across", "the first year of life"],
         "body": 15,
         "line": 18,
-        "y_labels": 46,
+        "y_labels": 50,
         "age_padding": 8,
         "rate_share": 0.53,
+        "band_inset": 12.2,
+        "slower_days": (264, 276),
         "highest": {
             "lines": ["The chances of dying are highest", "on the first day of life"],
-            "at": (36, 2.2),
+            "at": (46, 2.2),
             "tail": (-6, 4),
             "bend": -0.2,
         },
@@ -182,22 +223,22 @@ LAYOUTS = {
         },
         "slower": {
             "lines": ["Death rates keep falling, more", "slowly, over the rest of the year"],
-            "at": (150, 0.046),
-            "tail": (-6, 4),
-            "bend": 0.25,
+            "at": (80, 0.052),
+            "tail": ("right", -14),
+            "bend": -0.2,
         },
         "first_day": {
             "lines": [
                 "{first_day_share:.2f}% of infants, or about 1 in {first_day_one_in},",
                 "died on their first day of life",
             ],
-            "at": (36, 0.14),
+            "at": (54, 0.13),
             "tail": (-6, 4),
             "bend": -0.3,
         },
         "most": {
             "lines": ["80% of infants who", "died in the first year", "had died by day {day_80}"],
-            "at": (112, 0.345),
+            "at": (114, 0.31),
             "tail": (-6, 4),
             "bend": -0.3,
         },
@@ -215,9 +256,6 @@ LAYOUTS = {
         },
     },
 }
-
-# The annotations of each panel, and the day each one points at.
-RATE_ANNOTATIONS = {"highest": 0, "drop": 11, "slower": 118}
 
 
 def run() -> None:
@@ -279,8 +317,8 @@ def build(tb: Table, layout: dict, facts: dict, source: str) -> plt.Figure:
     band_bottom = draw_footer(fig, layout, source)
 
     # Split the band between the two panels.
-    top = band_top + BAND_INSET
-    plots_height = band_bottom - BAND_INSET - top - PANEL_GAP - 2 * (HEADING_HEIGHT + BELOW_PLOT_HEIGHT)
+    top = band_top + layout["band_inset"]
+    plots_height = band_bottom - layout["band_inset"] - top - PANEL_GAP - 2 * (HEADING_HEIGHT + BELOW_PLOT_HEIGHT)
     rate_height = plots_height * layout["rate_share"]
     ax_rate = add_panel(
         fig,
@@ -336,14 +374,17 @@ def build(tb: Table, layout: dict, facts: dict, source: str) -> plt.Figure:
             markersize=8 * PT,
             markeredgewidth=0,
             color=share_color,
-            gid=f"dot__{name}",
+            gid=f"dot__share-{name}",
         )
 
     # Annotate both panels.
-    for name, day in RATE_ANNOTATIONS.items():
-        annotate(ax_rate, layout, name, facts, day, days, rate)
+    # The arrow about the rest of the year points at the highest dot of a few days, so it doesn't run into the others.
+    first, last = layout["slower_days"]
+    slower_day = first + int(rate[first : last + 1].argmax())
+    for name, day in {"highest": 0, "drop": 11, "slower": slower_day}.items():
+        annotate(ax_rate, layout, name, facts, day, days, rate, mark_radius=2)
     for name, day in {"first_day": 0, "most": facts["day_80"], "end": days[-1]}.items():
-        annotate(ax_share, layout, name, facts, day, days, share)
+        annotate(ax_share, layout, name, facts, day, days, share, mark_radius=4)
     return fig
 
 
@@ -433,7 +474,7 @@ def add_panel(fig, layout: dict, top: float, plot_height: float, heading: tuple[
     return ax
 
 
-def annotate(ax, layout: dict, name: str, facts: dict, day: int, days: np.ndarray, values: np.ndarray) -> None:
+def annotate(ax, layout: dict, name: str, facts: dict, day: int, days, values, mark_radius: float) -> None:
     """Write an annotation and draw an arrow from it to the data on `day`.
 
     Positions come from the layout. The text must not cover any data, which is checked here.
@@ -475,10 +516,13 @@ def annotate(ax, layout: dict, name: str, facts: dict, day: int, days: np.ndarra
         )
         assert not inside.any(), f"The annotation {name!r} covers the data on days {days[inside]}."
 
-    # End the arrow a few pixels short of its mark, along its own chord.
-    tail = np.array([x + spec["tail"][0], y + spec["tail"][1]])
+    # End the arrow 5px short of its mark, along its own chord.
+    tail_x, tail_y = spec["tail"]
+    if tail_x == "right":
+        tail_x = max(text_width(line.format(**facts), body) for line in spec["lines"]) + 3
+    tail = np.array([x + tail_x, y + tail_y])
     target = to_px(day, values[list(days).index(day)])
-    tip = target + (tail - target) / np.linalg.norm(tail - target) * 10
+    tip = target + (tail - target) / np.linalg.norm(tail - target) * (mark_radius + 5)
     scale = np.array([width, height])
     fig.add_artist(
         FancyArrowPatch(
