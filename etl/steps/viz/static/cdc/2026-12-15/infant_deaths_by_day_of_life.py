@@ -195,7 +195,7 @@ LAYOUTS = {
         },
         "first_day": {
             "lines": [
-                "{first_day_share:.2f}% of infants, or about 1 in {first_day_one_in},",
+                "Just over {first_day_share:.1f}% of infants, or 1 in {first_day_one_in},",
                 "died on their first day of life",
             ],
             "at": (44, 0.125),
@@ -211,7 +211,7 @@ LAYOUTS = {
         "end": {
             "lines": [
                 "By the end of the first year,",
-                "{end_share:.2f}% of infants, or about",
+                "over {end_share:.1f}% of infants, or",
                 "1 in {end_one_in}, had died",
             ],
             "at": (365, 0.36),
@@ -265,7 +265,7 @@ LAYOUTS = {
         },
         "first_day": {
             "lines": [
-                "{first_day_share:.2f}% (about 1 in {first_day_one_in})",
+                "Over {first_day_share:.1f}% (1 in {first_day_one_in})",
                 "died on the first day",
             ],
             "at": (54, 0.13),
@@ -284,7 +284,7 @@ LAYOUTS = {
         },
         "end": {
             "lines": [
-                "{end_share:.2f}% (about 1 in {end_one_in})",
+                "Over {end_share:.1f}% (1 in {end_one_in})",
                 "died in the first year",
             ],
             "at": (365, 0.345),
@@ -324,13 +324,22 @@ def chart_facts(tb: Table) -> dict:
     assert weekly[0] > 4 * weekly[1] > 4 * weekly[2], "Death rates no longer fall throughout the year."
     assert (weekly[0] / weekly[1]) ** (1 / 23) > (weekly[1] / weekly[2]) ** (1 / 330), "The fall no longer slows down."
 
+    # The annotations round the shares down to one decimal and say "over" ("just over" for the first day).
+    first_day_share, end_share = (np.floor(value * 10) / 10 for value in (share[0], share[-1]))
+    assert 1 < share[0] / first_day_share < 1.1, (
+        "The share who died on the first day is no longer just over a round number."
+    )
+    assert 1 < share[-1] / end_share < 1.15, (
+        "The share who died in the first year is no longer close to a round number."
+    )
+
     return {
         "first_year": int(first_year),
         "last_year": int(last_year),
-        "first_day_share": share[0],
-        "first_day_one_in": int(round(100 / share[0], -1)),
-        "end_share": share[-1],
-        "end_one_in": int(round(100 / share[-1], -1)),
+        "first_day_share": first_day_share,
+        "first_day_one_in": round(100 / first_day_share),
+        "end_share": end_share,
+        "end_one_in": round(100 / end_share),
         # First day by which 80% of the deaths in the first year have happened.
         "day_80": int(days[(tb["cumulative_share_of_infant_deaths"].astype(float) >= 80).to_numpy().argmax()]),
     }
