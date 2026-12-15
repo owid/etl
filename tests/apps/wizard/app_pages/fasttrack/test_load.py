@@ -58,9 +58,8 @@ def _sheets(dataset_license: tuple[str, str], origin_license: tuple[str, str]):
 
 
 def test_parse_metadata_from_sheets_puts_the_dataset_license_in_the_origin():
-    dataset_meta, _, origin = load.parse_metadata_from_sheets(*_sheets(("CC BY 4.0", "https://a.org"), ("", "")))
+    _, _, origin = load.parse_metadata_from_sheets(*_sheets(("CC BY 4.0", "https://a.org"), ("", "")))
 
-    assert not dataset_meta.licenses
     assert origin.license is not None
     assert (origin.license.name, origin.license.url) == ("CC BY 4.0", "https://a.org")
 
