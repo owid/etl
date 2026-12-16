@@ -322,6 +322,17 @@ def test_overlapping_edits_are_refused():
         article_edits.build(doc("one two three"), edits)
 
 
+def test_two_edits_of_one_address_are_refused_since_its_link_is_set_whole():
+    url = "https://example.org/grapher/aid?time=2023&country=USA"
+    edits = [{"context": url, "old": "2023", "new": "2024"}, {"context": url, "old": "USA", "new": "FRA"}]
+    with pytest.raises(article_edits.EditError, match="same address"):
+        article_edits.build(doc((url, {"url": url})), edits)
+    joined = {"context": url, "old": "2023&country=USA", "new": "2024&country=FRA"}
+    request, _ = article_edits.build(doc((url, {"url": url})), [joined])
+    link = request["requests"][-1]["updateTextStyle"]["textStyle"]["link"]["url"]
+    assert link == "https://example.org/grapher/aid?time=2024&country=FRA"
+
+
 def test_pending_shows_suggestions_and_a_saved_tool_result_is_read():
     with_suggestion = doc("In ", ("2022", {"del": 1}), ("2023", {"ins": 1}), ", aid fell.")
     assert article_edits.pending(with_suggestion) == ["In [-2022-]{+2023+}, aid fell."]

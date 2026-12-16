@@ -159,7 +159,7 @@ def build(doc: dict, edits: list[dict]) -> tuple[dict, list[str]]:
     ranges = sorted((p.tab or "", p.segment, start, end) for p, start, end, _, _ in placed)
     for a, b in zip(ranges, ranges[1:]):
         if a[:2] == b[:2] and b[2] < a[3]:
-            problems.append(f"two edits overlap at index {b[2]}: join them in one")
+            problems.append(f"two edits overlap, or change the same address, at index {b[2]}: join them in one")
     if problems:
         raise EditError("\n".join(problems))
     placed.sort(key=lambda item: -item[1])
@@ -204,6 +204,8 @@ def text_edit(found: list[Paragraph], edit: dict):
         whole = where(paragraph, startIndex=run.start, endIndex=run.start + utf16(run.text) + utf16(new))
         requests.append({"updateTextStyle": {"textStyle": {"link": {"url": url}}, "fields": "link", "range": whole}})
         line += f" (its link too: {url})"
+        # The edit takes the whole address: a second one would set a link without this change.
+        first, last = run.start, run.start + utf16(run.text)
     return paragraph, first, last, requests, line
 
 
