@@ -312,7 +312,7 @@ End the checkpoint and the final hand-off by saying what's still open — a line
     [--set title='New title'] [--set-json maxTime=2024] [--dry-run]
 ```
 
-- With no option it shows what the chart pins and what is stale, with the option that fixes each: `--refresh` when it still shows the parent's old text, `--reset` for a pinned copy of that text, `--remap` for an indicator the parent no longer uses.
+- With no option it shows what the chart pins and what is stale, with the option that fixes each: `--refresh` when it still shows the parent's old text, `--reset` for a pinned copy of that text, `--remap` for an indicator the parent no longer uses. While it has one of those, its data is old too, so `--refresh` and `--reset` are refused: `--remap` updates the data and the text together.
 - Every option can change what readers see, `--refresh` too: the parent's new text may not fit the narrative chart's framing (a title that says "the last 15 years"). Run `--dry-run`, show the user, then apply. `--refresh` takes several `--id`.
 - It saves the stored patch, reads the chart back and fails when the result isn't the expected one. It also says whether the edit reaches production with the parent or has to be repeated there by hand (a multidim parent).
 

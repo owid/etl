@@ -491,7 +491,9 @@ def test_narrative_charts_showing_the_parents_old_text_are_found_under_charts_an
             return pd.DataFrame([{"id": i, "config": json.dumps(parents[i])} for i in params["ids"]])
 
     found = stage_staging.outdated_narratives(Env(), narratives, {11})
-    assert [(f["id"], f["fields"]) for f in found] == [(1, ["subtitle"]), (4, ["subtitle"])]
+    assert [(f["id"], f["fields"], f["foreign"]) for f in found] == [(1, ["subtitle"], []), (4, ["subtitle"], [])]
+    narratives.loc[0, "full"] = json.dumps({"dimensions": [{"variableId": 5}], **old})
+    assert stage_staging.outdated_narratives(Env(), narratives, {11})[0]["foreign"] == [5]
     assert [f["id"] for f in stage_staging.stale_faust(Env(), narratives, {11})] == [3]
 
 

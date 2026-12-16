@@ -123,7 +123,8 @@ def compare_one(result: Result, name: str, short: str, total: pd.Series, values:
     periods = [p for p in values.index if p < latest]
     now = values.loc[latest] if latest in values.index else pd.Series(float("nan"), index=values.columns)
     missing, share = missing_members(values.loc[periods[-1]], now)
-    usual = [missing_members(values.loc[a], values.loc[b])[1] for a, b in zip(periods[-USUAL - 1 :], periods[-USUAL:])]
+    window = periods[-USUAL - 1 :]
+    usual = [missing_members(values.loc[a], values.loc[b])[1] for a, b in zip(window, window[1:])]
     if share > max([LEAST_SHARE, *usual]):
         previous = values.loc[periods[-1]].dropna()
         result.latest.append(

@@ -189,6 +189,14 @@ def test_a_gap_the_series_has_every_year_is_not_a_finding():
     assert compared(rows).latest == []
 
 
+def test_the_usual_gap_is_measured_in_a_short_history_too():
+    """Four earlier periods, fewer than the window: each is compared with the one before, not with itself."""
+    rows = {y: {"Ada": 80.0, "Bo": 15.0, "Donors": 95.0} for y in (2020, 2022)}
+    rows |= {y: {"Ada": 80.0, "Cy": 15.0, "Donors": 95.0} for y in (2021, 2023)}
+    rows[2024] = {"Ada": 80.0, "Donors": 80.0}
+    assert compared(rows).latest == []
+
+
 def test_a_total_the_step_already_removed_is_counted_not_listed():
     result = compared(FULL | {2024: {"Cy": 5.0}})
     assert result.latest == [] and result.without_total == 1

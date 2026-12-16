@@ -100,6 +100,40 @@ def test_an_old_indicator_is_remapped_only_to_one_of_the_parents():
     assert api.patch["dimensions"] == [{"variableId": 20}] and api.patch["map"]["columnSlug"] == "20"
 
 
+def test_the_parents_new_text_is_not_put_over_old_data():
+    """The text and the data go together: a refresh alone would say 2024 US$ over an indicator in 2023 US$."""
+    old_data = PATCH | {"dimensions": [{"variableId": 10}]}
+    api = Api(old_data, full={**PARENT, **old_data, "subtitle": "Aid in constant 2023 US$."})
+    assert "old subtitle: comes with the --remap" in run(api)
+    for option in ({"refresh": True}, {"reset": ["title"]}):
+        with pytest.raises(SystemExit, match="about other data"):
+            run(api, **option)
+    assert api.saves == 0
+    run(api, remap=["10=20"])
+    assert api.full["subtitle"] == PARENT["subtitle"] and api.full["dimensions"][0]["variableId"] == 20
+
+
+def test_a_remap_points_at_the_unit_it_leaves_old_and_one_call_fixes_both():
+    old_data = PATCH | {"dimensions": [{"variableId": 10, "display": {"unit": "constant 2023 US$"}}]}
+    said = run(Api(old_data), remap=["10=20"], dry_run=True)
+    assert "Still a copy of an older unit (indicator 20)" in said and '--reset "unit (indicator 20)"' in said
+    api = Api(old_data)
+    assert "Still a copy" not in run(api, remap=["10=20"], reset=["unit (indicator 20)"])
+    assert api.full["dimensions"] == PARENT["dimensions"]
+
+
+def test_every_setting_that_comes_from_the_parent_is_shown_not_only_the_text():
+    parent = PARENT | {"id": 3, "map": {"time": 2024, "colorScale": {"baseColorScheme": "Reds"}}}
+    patch = PATCH | {"map": {"time": 2020}}
+    api = Api(
+        patch,
+        full={**PARENT, **patch, "map": {"time": 2020, "colorScale": {"baseColorScheme": "Blues"}}},
+        parent=parent,
+    )
+    said = run(api, refresh=True, dry_run=True)
+    assert '{"time": 2020, "colorScale": {"baseColorScheme": "Reds"}}' in said and "  id:" not in said
+
+
 def test_a_dry_run_saves_nothing_and_shows_every_change():
     api = outdated()
     said = run(api, sets=["title=Aid in 2023"], set_jsons=["maxTime=2022"], dry_run=True)

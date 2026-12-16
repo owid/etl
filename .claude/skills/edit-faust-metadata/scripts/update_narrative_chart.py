@@ -9,6 +9,9 @@ stale in three ways, and each has its option:
 - its patch holds a copy of the parent's old text: `--reset <field>` drops the copy, so it follows the parent again;
 - its patch names an indicator of an old version: `--remap <old id>=<new id>`, to the one the parent uses now.
 
+While it names an indicator the parent doesn't use, its data is old too, and the parent's text would describe other data:
+`--refresh` and `--reset` are refused until `--remap`, which brings the data and the text up to date together.
+
 `--set` and `--set-json` write something of its own (a new title, a `maxTime` that keeps a dated claim true).
 
     update_narrative_chart.py --branch <b> --id 81                          # what is pinned, and what is stale
@@ -62,6 +65,8 @@ from etl.indicator_upgrade.indicator_update import (  # noqa: E402
 ALWAYS_IN_PATCH = {
     "chartTypes", "tab", "selectedEntityNames", "selectedEntityColors", "minTime", "maxTime", "focusedSeriesNames", "map",
 }  # fmt: skip
+# Fields of the parent the server leaves out of the merge (grapher's `NARRATIVE_CHART_PROPS_TO_OMIT`).
+PARENT_ONLY = {"id", "slug", "version"}
 DISPLAY_FIELDS = {**FAUST_DISPLAY_TEXT_FIELDS, **FAUST_DISPLAY_NUMERIC_FIELDS}
 OF_INDICATOR = re.compile(r"(?P<label>.+) \(indicator (?P<id>\d+)\)$")
 ABSENT = "<none>"
@@ -72,6 +77,13 @@ def outdated_fields(full: dict, patch: dict, parent: dict) -> list[str]:
     return [
         field for field in FAUST_FIELDS if field not in patch and (full.get(field) or "") != (parent.get(field) or "")
     ]
+
+
+def foreign_indicators(patch: dict, parent: dict) -> list[int]:
+    """The indicators the narrative chart draws that its parent doesn't use."""
+    return sorted(
+        collect_variable_ids_from_narrative_config(patch) - collect_variable_ids_from_narrative_config(parent)
+    )
 
 
 def reset(patch: dict, parent: dict, field: str) -> None:
@@ -135,6 +147,15 @@ def edited(patch: dict, parent: dict, args: argparse.Namespace) -> dict:
     return new
 
 
+def merged(parent: dict, patch: dict) -> dict:
+    """The config the server will store: the patch over the parent, without what identifies the parent."""
+    result = {key: value for key, value in parent.items() if key not in PARENT_ONLY}
+    for key, value in patch.items():
+        both = isinstance(value, dict) and isinstance(result.get(key), dict)
+        result[key] = merged(result[key], value) if both else value
+    return result
+
+
 def seen(config: dict) -> dict[str, Any]:
     """The text readers see in a merged config, and its indicators."""
     result: dict[str, Any] = {field: config.get(field) or None for field in FAUST_FIELDS}
@@ -150,12 +171,16 @@ def status(chart: dict) -> list[str]:
         f"Pinned: {', '.join(own)}",
     ]
     theirs = collect_variable_ids_from_narrative_config(parent)
-    for variable in sorted(collect_variable_ids_from_narrative_config(patch) - theirs):
+    foreign = foreign_indicators(patch, parent)
+    for variable in foreign:
         lines.append(f"- indicator {variable} isn't one of the parent's ({sorted(theirs)}): --remap {variable}=<id>")
     for field, mine, parents in _find_stale_faust_overrides(patch, parent):
         lines += [f'- copy of an older {field}: --reset "{field}"', f"    here:   {mine}", f"    parent: {parents}"]
     for field in outdated_fields(full, patch, parent):
-        lines += [f"- still shows the parent's old {field}: --refresh", f"    here:   {full.get(field) or ABSENT}"]
+        lines += [
+            f"- still shows the parent's old {field}: {'comes with the --remap' if foreign else '--refresh'}",
+            f"    here:   {full.get(field) or ABSENT}",
+        ]
         lines.append(f"    parent: {parent.get(field) or ABSENT}")
     return lines if len(lines) > 2 else [*lines, "Nothing stale."]
 
@@ -178,14 +203,26 @@ def update(api, chart_id: int, args: argparse.Namespace) -> list[str]:
         return status(chart)
     full, patch, parent = chart["configFull"], chart["configPatch"], chart["parentConfigFull"]
     new = edited(patch, parent, args)
-    expected = seen({**parent, **new})
+    left = foreign_indicators(new, parent)
+    if left and (args.refresh or args.reset or args.remap):
+        raise SystemExit(
+            f"Narrative chart {chart_id} would draw {left}, which the parent doesn't use, under the parent's text about "
+            f"other data: --remap each to one of the parent's, {sorted(collect_variable_ids_from_narrative_config(parent))}."
+        )
+    result = merged(parent, new)
+    expected = seen(result)
     lines = [
         f"Narrative chart {chart_id} ({chart['name']})",
         "What readers see:",
         *(changes(seen(full), expected) or ["  no change"]),
     ]
-    in_patch = changes({k: v for k, v in patch.items() if k not in FAUST_FIELDS}, {k: v for k, v in new.items() if k not in FAUST_FIELDS})  # fmt: skip
-    lines += ["Other settings:", *in_patch] if in_patch else []
+    rest = [{k: v for k, v in c.items() if k not in FAUST_FIELDS and k != "$schema"} for c in (full, result)]
+    others = changes(*rest)
+    lines += ["Other settings (the parent's newer ones come along too):", *others] if others else []
+    for field, mine, parents in _find_stale_faust_overrides(new, parent):
+        lines += [
+            f'Still a copy of an older {field}: {mine!r}, where the parent says {parents!r}. Add --reset "{field}".'
+        ]
     if args.dry_run:
         return [*lines, "--dry-run: nothing saved."]
 

@@ -483,13 +483,18 @@ def verify(env, run: dict, apply: bool) -> str:
             )
     outdated = outdated_narratives(env, narratives, new_ids)
     if outdated:
-        ids = " ".join(f"--id {item['id']}" for item in outdated)
+        ids = " ".join(f"--id {item['id']}" for item in outdated if not item["foreign"])
         lines.append(
             "- Narrative charts that still show the parent's old text (ask, since the new one may not fit their framing; "
             f"`{NARRATIVE_EDITOR} --refresh {ids}`):"
         )
         for item in outdated:
-            lines.append(f"  - {item['id']} {item['name']}: {', '.join(item['fields'])}")
+            data = (
+                f"; its data is old too (variables {item['foreign']}), so `--remap` those instead"
+                if item["foreign"]
+                else ""
+            )
+            lines.append(f"  - {item['id']} {item['name']}: {', '.join(item['fields'])}{data}")
 
     pinned = env.read_sql(
         "SELECT DISTINCT c.id, cc.slug, c.published, pc.config patch FROM charts c "
@@ -560,7 +565,8 @@ def outdated_narratives(env, narratives: pd.DataFrame, new_ids: set[int]) -> lis
         full, patch = to_dict(row.full), to_dict(row.patch)
         fields = [f for f in INHERITED if f not in patch and (full.get(f) or "") != (parent.get(f) or "")]
         if fields:
-            found.append({"id": int(row.id), "name": row.name, "fields": fields})
+            mine, parents = ({d.get("variableId") for d in c.get("dimensions") or []} for c in (full, parent))
+            found.append({"id": int(row.id), "name": row.name, "fields": fields, "foreign": sorted(mine - parents)})
     return found
 
 
