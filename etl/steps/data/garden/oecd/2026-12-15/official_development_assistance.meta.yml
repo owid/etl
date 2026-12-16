@@ -9,48 +9,97 @@ definitions:
       attribution_short: OECD
     display: &common_display
       tolerance: 5
-      # NOTE: I also define another entity annotations map for the cases where Multilateral organizations is just EU institutions.
-      entityAnnotationsMap: |-
-        DAC countries: Major aid donors in the OECD
-        Non-DAC countries: Qatar, Saudi Arabia, Turkey, UAE, among others
-        G7 countries: Canada, France, Germany, Italy, Japan, UK and US
-        Multilateral organizations: e.g. World Bank and UN agencies
-        Official donors: DAC countries, non-DAC countries and multilateral organizations
-        Private donors: Civil society organizations reporting aid data
+    # NOTE: Other annotations below replace these where "Multilateral organizations" only includes EU institutions, where
+    # EU institutions are left out, and for recipients.
+    annotations:
+      - &annotation_dac
+        entities: [DAC countries]
+        text: Major aid donors in the OECD.
+      - &annotation_non_dac
+        entities: [Non-DAC countries]
+        text: Qatar, Saudi Arabia, Turkey, UAE, among others.
+      - &annotation_g7
+        entities: [G7 countries]
+        text: Canada, France, Germany, Italy, Japan, UK, and US.
+      - &annotation_multilateral
+        entities: [Multilateral organizations]
+        text: E.g. World Bank and UN agencies.
+      - &annotation_official
+        entities: [Official donors]
+        text: DAC countries, non-DAC countries, and multilateral organizations.
+      - &annotation_private
+        entities: [Private donors]
+        # NOTE: Keep "civil society organizations" for private donors. We chose it over "private foundations" on purpose.
+        text: Civil society organizations reporting aid data.
 
   # NOTE: Base year of the OECD's constant-price series. The OECD rebases it at each release, so
   # this must be bumped on every update, together with CONSTANT_PRICE_BASE_YEAR in the meadow step
   # (whose assertion fails loudly if the two drift apart from the source).
   inflation_year: 2024
 
-  # NOTE: These annotations only differ from the default one on the definition of multilateral organizations.
-  entity_annotations_alternative: &entity_annotations_alternative |-
-    DAC countries: Major aid donors in the OECD
-    Non-DAC countries: Qatar, Saudi Arabia, Turkey, UAE, among others
-    G7 countries: Canada, France, Germany, Italy, Japan, UK and US
-    Multilateral organizations: EU institutions
-    Official donors: DAC countries, non-DAC countries and multilateral organizations
-    Private donors: Civil society organizations reporting aid data
+  # NOTE: These annotations only differ from the default ones on the definition of multilateral organizations.
+  annotations_eu_institutions: &annotations_eu_institutions
+    - *annotation_dac
+    - *annotation_non_dac
+    - *annotation_g7
+    - entities: [Multilateral organizations]
+      text: EU institutions.
+    - *annotation_official
+    - *annotation_private
 
-  # NOTE: These annotations exclude EU institutions from the definition of DAC countries, because we use it for per capita and as a share of GNI calculations.
-  entity_annotations_alternative_2: &entity_annotations_alternative_2 |-
-    DAC countries: Major aid donors in the OECD
-    Non-DAC countries: Qatar, Saudi Arabia, Turkey, UAE, among others
-    G7 countries: Canada, France, Germany, Italy, Japan, UK and US
-    Official donors: DAC countries and non-DAC countries
+  # NOTE: These annotations leave out multilateral organizations, because we use them for per capita and as a share of GNI calculations.
+  annotations_countries: &annotations_countries
+    - *annotation_dac
+    - *annotation_non_dac
+    - *annotation_g7
+    - entities: [Official donors]
+      text: DAC countries and non-DAC countries.
+
+  # NOTE: The step checks that the first annotation names every recipient whose aid isn't assigned to a single country.
+  annotations_recipients: &annotations_recipients
+    - entities:
+        - Africa, regional (OECD)
+        - America, regional (OECD)
+        - Asia, regional (OECD)
+        - Caribbean and Central America, regional (OECD)
+        - Caribbean, regional (OECD)
+        - Central America, regional (OECD)
+        - Central Asia, regional (OECD)
+        - Developing countries, unspecified (OECD)
+        - Eastern Africa, regional (OECD)
+        - Europe, regional (OECD)
+        - Far East Asia, regional (OECD)
+        - Melanesia, regional (OECD)
+        - Micronesia, regional (OECD)
+        - Middle Africa, regional (OECD)
+        - Middle East, regional (OECD)
+        - North of Sahara, regional (OECD)
+        - Oceania, regional (OECD)
+        - Polynesia, regional (OECD)
+        - South America, regional (OECD)
+        - South Asia, regional (OECD)
+        - South and Central Asia, regional (OECD)
+        - South of Sahara, regional (OECD)
+        - Southern Africa, regional (OECD)
+        - States of the former Yugoslavia, unspecified (OECD)
+        - Western Africa, regional (OECD)
+      text: Not assigned to a single country.
+    - *annotation_multilateral
+    - entities: [All recipients]
+      text: Countries and multilateral organizations.
 
   short_oda: "[Official development assistance (ODA)](#dod:oda) is defined as government aid designed to promote the economic development and welfare of developing countries."
 
   short_grant_equivalents: Monetary aid is estimated as [grant equivalents](#dod:grant-equivalents).
   short_net_disbursements: Monetary aid is estimated as net disbursements.
-  short_commitments_sectors: Monetary aid is estimated using commitment or gross disbursement data.
+  short_commitments_sectors: This only covers bilateral aid. It is measured as commitments, which is money that donors pledge and can pay out over several years. For donors that don’t report commitments, it is the money they paid out.
 
   short_oof: Other official flows (OOF) are official sector transactions that do not meet [official development assistance (ODA)](#dod:oda) criteria.
   short_officially_supported_export_credits: Officially supported export credits are credits that governments provide to support national exporters competing for overseas sales.
-  short_private_flows_market_terms: Private flows are defined as financial flows at market terms financed out of private sector resources and private grants.
+  short_private_flows_market_terms: Private flows at market terms are investments and loans by the private sector, such as foreign direct investment, bank loans, and purchases of stocks and bonds. They don’t include private grants.
   short_net_private_grants: Grants by private voluntary agencies and non-government organizations (NGOs) are defined as transfers for development made by private voluntary agencies and NGOs in cash, goods or services for which no payment is required.
 
-  short_flows: Total official and private flows are defined as the sum of official development assistance, other official flows and private flows. This represents the total net disbursements by the official and private sector of the creditor country to the recipient country.
+  short_flows: Total official and private flows are the sum of official development assistance, other official flows, officially supported export credits, private flows at market terms, and private grants. Since 2023, they also include private sector instruments. This represents the total net disbursements by the official and private sector of the creditor country to the recipient country.
 
   short_oda_bilateral: Bilateral [ODA](#dod:oda) represents flows from official (government) sources directly to the recipient country.
   short_oda_multilateral: Multilateral [ODA](#dod:oda) represents core contributions from official (government) sources to multilateral agencies which use them to fund their own developmental programs.
@@ -64,7 +113,7 @@ definitions:
 
   key_regional: |-
     Entities named "regional (OECD)", such as "Africa, regional (OECD)", show aid to a region as a whole, for example programs that cover several countries, which donors do not assign to a single country. Entities named "unspecified (OECD)", such as "Developing countries, unspecified (OECD)", show aid not assigned to any country within a broader group. This aid is already included in the totals of the corresponding regions, for example in Africa (OECD).
-  key_oda_list_of_countries_recipients: DAC country recipients are all low- and middle-income countries as defined by the World Bank, or least-developed countries as defined by the United Nations. All recipients are listed on [the OECD website](https://www.oecd.org/en/topics/sub-issues/oda-eligibility-and-conditions/dac-list-of-oda-recipients.html).
+  key_oda_list_of_countries_recipients: Countries that can receive ODA are the low- and middle-income countries as defined by the World Bank, except former G8 members and EU members. The list also includes all least-developed countries as defined by the United Nations. All recipients are listed on [the OECD website](https://www.oecd.org/en/topics/sub-issues/oda-eligibility-and-conditions/dac-list-of-oda-recipients.html).
 
   key_oda_list_of_countries_donors: Most ODA is provided by [DAC members](https://www.oecd.org/en/about/committees/development-assistance-committee.html), which are major aid donors in the OECD plus the European Union. However, some non-DAC countries, such as Turkey or Saudi Arabia, also give aid that follows ODA guidelines.
 
@@ -72,7 +121,7 @@ definitions:
     ODA does not include military aid, except for the cost of using armed forces to deliver humanitarian aid. It also excludes spending on peacekeeping unless it is closely related to development.
 
   key_net_disbursements_base: |-
-    is reported as net disbursements. This refers to aid ultimately given and is different from commitments, which is only aid that has been pledged. These are net amounts because any money coming in (like loan repayments or interest) has been subtracted from money going out (like new grants or loans).
+    is reported as net disbursements. This refers to aid ultimately given and is different from commitments, which is only aid that has been pledged. These are net amounts because any money coming back (like loan repayments, but not interest) has been subtracted from money going out (like new grants or loans).
   key_grant_equivalents_base: |-
     is reported as [grant-equivalent](#dod:grant-equivalents) disbursements. They better estimate how favorable a loan is and the extent to which it constitutes a grant.
 
@@ -80,6 +129,8 @@ definitions:
     The data {definitions.key_net_disbursements_base}
   key_grant_equivalents: |-
     The data {definitions.key_grant_equivalents_base}
+
+  key_net_without_private_sector_instruments: Since 2023, the OECD reports most private sector instruments, such as loans to private companies, separately. They are not part of these net amounts.
 
   key_net_disbursements_official: |-
     Before 2018, ODA {definitions.key_net_disbursements_base}
@@ -89,15 +140,15 @@ definitions:
   key_oda_target: A long-standing United Nations target is that developed countries should devote 0.7% of their GNI to ODA.
 
   key_commitments_sectors: |-
-    Aid by sector is presented as commitment or gross disbursement data. Commitments refer to money pledged, and may be different from how much and how it is ultimately given/received. Gross disbursements measure total new flows given/received before repayments are deducted. Net disbursements are not used because there is no evidence that the source of financing to reimburse loans in a sector is actually the sector itself.
+    Aid by sector is presented as commitments, or as gross disbursements for donors that don’t report commitments. Commitments refer to money pledged, and may be different from how much and how it is ultimately given or received. Gross disbursements are the money paid out, before subtracting loan repayments. This data only covers bilateral aid, so it doesn’t include what donors give to the core budgets of multilateral organizations. Net disbursements are not used because there is no evidence that the source of financing to reimburse loans in a sector is actually the sector itself.
 
-  key_gni: The indicator is here divided by the country’s gross national income (GNI). GNI is a measure of the total income earned by residents of a country or region each year. It is calculated as GDP plus net income received from abroad, plus taxes (minus subsidies) on production.
+  key_gni: The indicator is here divided by the country’s gross national income (GNI). GNI is a measure of the total income earned by residents of a country or region each year. It is calculated as GDP plus net income received from abroad.
 
-  key_oof: This indicator includes grants to developing countries for representational or essentially commercial purposes; official bilateral transactions intended to promote development, but having a grant element of less than 25%; and, official bilateral transactions, whatever their grant element, that are primarily export-facilitating in purpose.
+  key_oof: This indicator includes grants to developing countries for representational or essentially commercial purposes; official bilateral transactions intended to promote development, but not favorable enough to count as ODA (until 2017, those with a grant element of less than 25%); and, official bilateral transactions, whatever their grant element, that are primarily export-facilitating in purpose.
   key_officially_supported_export_credits_1: Governments provide officially supported export credits through Export Credit Agencies (ECAs) in support of national exporters competing for overseas sales. ECAs can be government institutions or private companies that operate on behalf of governments.
   key_officially_supported_export_credits_2: Such support can take the form either of “official financing support”, such as direct credits to foreign buyers, refinancing or interest-rate support, or of “pure cover support”, such as export credits insurance or guarantee to cover credits provided by private financial institutions.
   key_private_flows_market_terms: |-
-    Private flows are financed out of private sector resources (changes in holdings of private, long-term assets held by residents of the reporting country) and private grants (grants by non-government organizations, net of subsidies received from the official sector). Private capital flows can be divided into: foreign direct investment; portfolio equity (the buying and selling of stocks and shares); remittances sent home by migrants; and private sector borrowing.
+    Private flows at market terms come from private sector resources, such as changes in the long-term assets that residents of the donor country hold abroad. They include foreign direct investment, the buying and selling of stocks and bonds, and bank lending. Grants by private organizations are a separate category.
   key_net_private_grants: The private sector comprises private corporations, households and non-profit institutions serving households. Development funding from the private sector is becoming more significant. This includes civil society organizations, which play an increasing role in funding development and in finding innovative ways to promote it; non-government organizations; and the for-profit private sector.
 
   key_private_reporting: Not all countries report aid by civil society organizations, so the total does not reflect all giving by them.
@@ -107,7 +158,7 @@ definitions:
   key_oda_bilateral: Bilateral ODA also includes cases where a donor contracts a multilateral agency to deliver a program or project on its behalf. This is often referred to as “Bi/Multi” flows. Donor funds channeled through NGOs are also typically counted as bilateral flows.
 
   key_food_aid: |-
-    In terms of its use, food aid can be subdivided into three categories: program food aid (budgetary support), project food aid (targeted poverty alleviation and disaster prevention) and relief food aid (targeted to victims of disasters). It can also be classified by modes of supply in direct transfers, food aid purchases or local purchases.
+    In terms of its use, food aid can be subdivided into three categories: program food aid (budgetary support), project food aid (targeted poverty alleviation and disaster prevention) and relief food aid (targeted to victims of disasters). It can also be classified by modes of supply in direct transfers, food aid purchases or local purchases. This indicator doesn’t include emergency food aid, which the OECD counts as humanitarian aid.
 
   key_capital_subscriptions_deposits: |-
     Capital subscriptions are payments to multilateral agencies in the form of notes and similar instruments, unconditionally encashable at any time by the recipient institutions. They are assimilated to grants in DAC statistics.
@@ -118,7 +169,7 @@ definitions:
     <% elif sector == "Non-humanitarian aid" %>
     <<sector>> broadly is aid for longer-term development, such as social and economic infrastructure.
     <% elif sector == "Social infrastructure and services" %>
-    <<sector>> aid relates essentially to efforts to develop the human resource potential of developing countries. Includes education, health, population and reproductive health policies, water supply and sanitation, government and sanitation and other social services.
+    <<sector>> aid relates essentially to efforts to develop the human resource potential of developing countries. Includes education, health, population and reproductive health policies, water supply and sanitation, government and civil society, and other social services.
     <% elif sector == "Economic infrastructure and services" %>
     <<sector>> aid groups assistance for networks, utilities and services that facilitate economic activity. Includes transport and storage, communications, energy, banking and financial services, and business and other services.
     <% elif sector == "Production sectors" %>
@@ -131,14 +182,14 @@ definitions:
 
   key_constant_usd: The OECD adjusts this data for inflation and expresses it in constant {definitions.inflation_year} US$. It makes this adjustment using annual average market exchange rates and GDP deflators for each donor country. For more information on the methodology, visit [the OECD's documentation](https://www.oecd.org/content/oecd/en/data/insights/data-explainers/2024/10/resources-for-reporting-development-finance-statistics.html) on DAC deflators.
 
-  key_indonor: "In-donor aid considers these subcategories of ODA: scholarships and student costs in donor countries, administrative costs not included elsewhere, development awareness, and refugees in donor countries"
+  key_indonor: "In-donor aid considers these subcategories of ODA: scholarships and student costs in donor countries, administrative costs not included elsewhere, development awareness, and refugees in donor countries."
 
   key_overseas: "Overseas aid considers the total ODA given by the donor country to other countries and multilateral organizations, minus the in-donor ODA (scholarships and student costs in donor countries, administrative costs not included elsewhere, development awareness, and refugees in donor countries)."
 
   producer_oda: |-
     _[From OECD's indicator explainer](https://www.oecd.org/en/data/indicators/net-oda.html)_
 
-    Official development assistance (ODA) is defined as government aid designed to promote the economic development and welfare of developing countries. Loans and credits for military purposes are excluded. Aid may be provided bilaterally, from donor to recipient, or channeled through a multilateral development agency such as the United Nations or the World Bank. Aid includes grants, "soft" loans and the provision of technical assistance. The OECD maintains a list of developing countries and territories; only aid to these countries counts as ODA. The list is periodically updated and currently contains over 150 countries or territories (see DAC List of ODA Recipients: https://oe.cd/dac-list). A long-standing United Nations target is that developed countries should devote 0.7% of their gross national income to ODA. Prior to 2018, the ODA flows basis methodology covered loans expressed on a “cash basis”, meaning their full face value was included, then repayments were subtracted as they came in. From 2018, the ODA grant-equivalent methodology is used whereby only the “grant portion” of the loan, i.e. the amount “given” by lending below market rates, counts as ODA.
+    Official development assistance (ODA) is defined as government aid designed to promote the economic development and welfare of developing countries. Loans and credits for military purposes are excluded. Aid may be provided bilaterally, from donor to recipient, or channeled through a multilateral development agency such as the United Nations or the World Bank. Aid includes grants, "soft" loans and the provision of technical assistance. The OECD maintains a list of developing countries and territories; only aid to these countries counts as ODA. A long-standing United Nations target is that developed countries should devote 0.7% of their gross national income to ODA. Prior to 2018, the ODA flows basis methodology covered loans expressed on a “cash basis”, meaning their full face value was included, then repayments were subtracted as they came in. From 2018, the ODA grant-equivalent methodology is used whereby only the “grant portion” of the loan, i.e. the amount “given” by lending below market rates, counts as ODA.
 
   producer_oof: |-
     _[From OECD's indicator explainer](https://www.oecd.org/en/data/indicators/other-official-flows-oof.html)_
@@ -148,14 +199,16 @@ definitions:
     OOF include grants to developing countries for representational or essentially commercial purposes; official bilateral transactions intended to promote development, but having a grant element of less than 25%; and, official bilateral transactions, whatever their grant element, that are primarily export-facilitating in purpose. This category includes, by definition: export credits extended directly to an aid recipient by an official agency or institution (official direct export credits); the net acquisition by governments and central monetary institutions of securities issued by multilateral development banks at market terms; subsidies (grants) to the private sector to soften its credits to developing countries; and, funds in support of private investment.
 
   producer_officially_supported_export_credits: |-
+    _[From OECD's page on export credits](https://www.oecd.org/en/topics/export-credits.html)_
+
     Governments provide officially supported export credits through Export Credit Agencies (ECAs) in support of national exporters competing for overseas sales. ECAs can be government institutions or private companies that operate on behalf of governments.
 
     Such support can take the form either of “official financing support”, such as direct credits to foreign buyers, refinancing or interest-rate support, or of “pure cover support”, such as export credits insurance or guarantee to cover credits provided by private financial institutions.
 
   producer_private_flows_market_terms: |-
-    _[From OECD's indicator explainer](https://www.oecd.org/en/data/indicators/total-official-and-private-flows.html)_
+    _[From OECD's glossary of development finance](https://www.oecd.org/en/topics/sub-issues/oda-standards/glossary-of-statistical-terms-and-concepts-of-development-finance.html)_
 
-    Private flows are financial flows for development at market terms financed out of private sector resources (changes in holdings of private, long-term assets held by residents of the reporting country) and private grants (grants by non-government organizations, net of subsidies received from the official sector). Private capital flows can be divided into: foreign direct investment; portfolio equity (the buying and selling of stocks and shares); remittances sent home by migrants; and private sector borrowing.
+    Private flows consist of flows at market terms financed out of private sector resources (i.e. changes in holdings of private long-term assets held by residents of the reporting country) and private grants (i.e. grants by non-governmental organizations and other private bodies, net of subsidies received from the official sector).
 
   producer_net_private_grants: |-
     _[From OECD's indicator explainer](https://www.oecd.org/en/data/indicators/grants-by-private-agencies-and-ngos.html)_
@@ -167,7 +220,11 @@ definitions:
   producer_net_flows: |-
     _[From OECD's indicator explainer](https://www.oecd.org/en/data/indicators/total-official-and-private-flows.html)_
 
-    Total official and private flows are defined as the sum of official development assistance, other official flows and private flows. This represents the total (gross or net) disbursements by the official and private sector of the creditor country to the recipient country. Total official flows incorporate the sum of concessional and non-concessional flows to developing countries, including export credits, which have a primarily commercial motive. Private flows are defined as flows at market terms and financed out of private sector resources and private grants.
+    Total official and private flows is the total official development assistance by the official and private sectors of a creditor country to a recipient country.
+
+    Total official flows incorporate the sum of concessional and non-concessional flows to developing countries, including export credits, which have a primarily commercial motive. Private flows are defined as flows at market terms and financed out of private sector resources and private grants.
+
+    It is calculated as the sum of disbursements (gross or net), other official flows and private flows.
 
   producer_food_aid: |-
     _[From OECD's indicator explainer](https://www.oecd.org/en/data/indicators/food-aid.html)_
@@ -188,7 +245,7 @@ definitions:
     We calculated aggregates for the [World Bank income groups](https://ourworldindata.org/world-bank-income-groups-explained) by summing the indicator across all countries in each income group.
 
   processing_share_gni: |-
-    We calculated this indicator by dividing by the gross national income (GNI) of the donor country regional aggregation. The GNI estimate is available in the OECD dataset.
+    We calculated this indicator by dividing by the gross national income (GNI) of the donor country or group of countries. The GNI estimate is available in the OECD dataset.
 
     The OECD provides indicators as a share of GNI, but only until 2017 for net flows. We calculated this to have the entire series.
 
@@ -201,13 +258,40 @@ definitions:
   processing_overseas: |-
     We calculated this indicator by subtracting the subcomponents of ODA that are considered in-donor (scholarships and student costs in donor countries, administrative costs not included elsewhere, development awareness, and refugees in donor countries) from total ODA by donor. In the case of shares, we divided this difference by total ODA by donor, expressed as a percentage.
 
+  processing_group_totals: |-
+    We leave out the total of a group of donors in the latest year when members that gave more than 5% of the group’s aid the year before have not reported yet.
+
+  processing_indonor_latest_year: |-
+    We leave out the latest year for donors that have not reported all these categories yet.
+
+  processing_non_dac_per_capita: |-
+    We leave out non-DAC countries as a group before 2021, because the OECD’s data lacks the population of some of these donors.
+
+  processing_non_dac_share_gni: |-
+    We leave out non-DAC countries as a group before 2018, because the OECD’s data lacks the gross national income of some of these donors.
+
+  processing_official_estimate: |-
+    We calculated this indicator by dividing ODA by gross national income, using net disbursements until 2017 and grant equivalents from 2018. For groups of countries, the results can differ slightly from the OECD’s published figures, because we use inflation-adjusted data.
+
+  processing_turkey_2021: |-
+    We corrected the 2021 values for Turkey and for non-DAC countries as a group. The OECD’s data by donor counts most of Turkey’s aid projects that year as administrative costs, so we used the OECD’s data by project instead.
+
+  processing_liechtenstein_2023: |-
+    We removed the value for Liechtenstein in 2023, because the OECD’s data has the wrong population for that year.
+
+  processing_private_sector_instruments: |-
+    We end this series in 2022, because from 2023 the OECD reports most of this aid in a separate category.
+
   processing_oda_net_disbursements: |-
-    We have combined net disbursements aid data from the [DAC1: Flows by donor (ODA+OOF+Private) dataset](https://data-explorer.oecd.org/vis?fs[0]=Topic%2C1%7CDevelopment%23DEV%23%7COfficial%20Development%20Assistance%20%28ODA%29%23DEV_ODA%23&pg=0&fc=Topic&bp=true&snb=20&df[ds]=dsDisseminateFinalDMZ&df[id]=DSD_DAC1%40DF_DAC1&df[ag]=OECD.DCD.FSD&df[vs]=1.2&dq=DAC...1140%2B1160..Q.&lom=LASTNPERIODS&lo=10&to[TIME_PERIOD]=false) with the [DAC2A: Aid (ODA) disbursements to countries and regions dataset](https://data-explorer.oecd.org/vis?fs[0]=Topic%2C1%7CDevelopment%23DEV%23%7COfficial%20Development%20Assistance%20%28ODA%29%23DEV_ODA%23&pg=0&fc=Topic&bp=true&snb=20&df[ds]=dsDisseminateFinalDMZ&df[id]=DSD_DAC2%40DF_DAC2A&df[ag]=OECD.DCD.FSD&df[vs]=1.1&dq=.DPGC.206.USD.Q&lom=LASTNPERIODS&lo=5&to[TIME_PERIOD]=false) to add aid given by multilateral organizations and grants given by civil society organizations.
+    We have combined net disbursements aid data from the [DAC1: Flows by donor (ODA+OOF+Private) dataset](https://data-explorer.oecd.org/vis?fs[0]=Topic%2C1%7CDevelopment%23DEV%23%7COfficial%20Development%20Assistance%20%28ODA%29%23DEV_ODA%23&pg=0&fc=Topic&bp=true&snb=20&df[ds]=dsDisseminateFinalDMZ&df[id]=DSD_DAC1%40DF_DAC1&df[ag]=OECD.DCD.FSD&dq=DAC...1140%2B1160..Q.&lom=LASTNPERIODS&lo=10&to[TIME_PERIOD]=false) with the [DAC2A: Aid (ODA) disbursements to countries and regions dataset](https://data-explorer.oecd.org/vis?fs[0]=Topic%2C1%7CDevelopment%23DEV%23%7COfficial%20Development%20Assistance%20%28ODA%29%23DEV_ODA%23&pg=0&fc=Topic&bp=true&snb=20&df[ds]=dsDisseminateFinalDMZ&df[id]=DSD_DAC2%40DF_DAC2A&df[ag]=OECD.DCD.FSD&dq=.DPGC.206.USD.Q&lom=LASTNPERIODS&lo=5&to[TIME_PERIOD]=false) to add aid given by multilateral organizations and grants given by civil society organizations.
 
   processing_oda_by_sector: |-
     <% if sector == "Non-humanitarian aid" %>
-    We calculate non-humanitarian aid as the difference between total aid and humanitarian aid.
+    We calculate non-humanitarian aid as the difference between total bilateral aid and humanitarian aid.
     <%- endif -%>
+
+  processing_first_year_sectors: |-
+    We start this series in 1971, because the OECD’s data by sector only covers about half of bilateral aid before that year.
 
   processing_level_by_sector: &processing_level_by_sector |-
     <% if sector == "Non-humanitarian aid" %>
@@ -285,13 +369,17 @@ tables:
           - "{definitions.key_oda_coverage_limits}"
           - "{definitions.key_net_private_grants}"
           - "{definitions.key_net_disbursements}"
+          - "{definitions.key_net_without_private_sector_instruments}"
           - "{definitions.key_constant_usd}"
         description_from_producer: |-
           {definitions.producer_oda}
 
           {definitions.producer_net_private_grants}
         processing_level: major
-        description_processing: "{definitions.processing_oda_net_disbursements}"
+        description_processing: |-
+          {definitions.processing_oda_net_disbursements}
+
+          {definitions.processing_group_totals}
         presentation:
           title_variant: Net disbursements
         display:
@@ -305,11 +393,16 @@ tables:
         unit: "constant {definitions.inflation_year} US$"
         short_unit: "$"
         description_short: *description_short_oda_net_disbursements
-        description_key: *description_key_oda_net_disbursements
+        description_key:
+          - *description_key_oda_net_disbursements
+          - "{definitions.key_net_without_private_sector_instruments}"
         description_from_producer: |-
           {definitions.producer_oda}
         processing_level: major
-        description_processing: "{definitions.processing_oda_net_disbursements}"
+        description_processing: |-
+          {definitions.processing_oda_net_disbursements}
+
+          {definitions.processing_group_totals}
         presentation:
           title_variant: Net disbursements
         display:
@@ -327,13 +420,14 @@ tables:
           - "{definitions.key_net_disbursements}"
           - "{definitions.key_constant_usd}"
         description_from_producer: "{definitions.producer_oof}"
+        description_processing: "{definitions.processing_group_totals}"
         presentation:
           title_variant: Net disbursements
         display:
           name: Other official flows (OOF) by donor - Net disbursements
           numDecimalPlaces: 0
-          entityAnnotationsMap: *entity_annotations_alternative
           <<: *common_display
+        annotations: *annotations_eu_institutions
 
       iii_officially_supported_export_credits_net_disbursements:
         title: Officially supported export credits by donor - Net disbursements
@@ -346,13 +440,14 @@ tables:
           - "{definitions.key_net_disbursements}"
           - "{definitions.key_constant_usd}"
         description_from_producer: "{definitions.producer_officially_supported_export_credits}"
+        description_processing: "{definitions.processing_group_totals}"
         presentation:
           title_variant: Net disbursements
         display:
           name: Officially supported export credits by donor - Net disbursements
           numDecimalPlaces: 0
-          entityAnnotationsMap: *entity_annotations_alternative
           <<: *common_display
+        annotations: *annotations_eu_institutions
 
       iv_private_flows_market_terms_net_disbursements:
         title: Private flows at market terms by donor - Net disbursements
@@ -364,13 +459,14 @@ tables:
           - "{definitions.key_net_disbursements}"
           - "{definitions.key_constant_usd}"
         description_from_producer: "{definitions.producer_private_flows_market_terms}"
+        description_processing: "{definitions.processing_group_totals}"
         presentation:
           title_variant: Net disbursements
         display:
           name: Private flows at market terms by donor - Net disbursements
           numDecimalPlaces: 0
-          entityAnnotationsMap: *entity_annotations_alternative
           <<: *common_display
+        annotations: *annotations_eu_institutions
 
       v_net_private_grants_net_disbursements:
         title: Net private grants by donor - Net disbursements
@@ -379,13 +475,14 @@ tables:
         description_short: *description_short_private_grants
         description_key: *description_key_private_grants
         description_from_producer: "{definitions.producer_net_private_grants}"
+        description_processing: "{definitions.processing_group_totals}"
         presentation:
           title_variant: Net disbursements
         display:
           name: Net private grants by donor - Net disbursements
           numDecimalPlaces: 0
-          entityAnnotationsMap: *entity_annotations_alternative
           <<: *common_display
+        annotations: *annotations_eu_institutions
 
       i_oda_net_disbursements_share_gni:
         title: ODA by donor (% of GNI) - Net disbursements
@@ -398,18 +495,24 @@ tables:
           - "{definitions.key_oda_list_of_countries_donors}"
           - "{definitions.key_oda_coverage_limits}"
           - "{definitions.key_net_disbursements}"
+          - "{definitions.key_net_without_private_sector_instruments}"
           - "{definitions.key_gni}"
           - "{definitions.key_oda_target}"
         description_from_producer: "{definitions.producer_oda}"
         processing_level: major
-        description_processing: "{definitions.processing_share_gni}"
+        description_processing: |-
+          {definitions.processing_share_gni}
+
+          {definitions.processing_non_dac_share_gni}
+
+          {definitions.processing_group_totals}
         presentation:
           title_variant: Net disbursements
         display:
           name: ODA by donor (% of GNI) - Net disbursements
           numDecimalPlaces: 2
-          entityAnnotationsMap: *entity_annotations_alternative_2
           <<: *common_display
+        annotations: *annotations_countries
 
       oda_grant_equivalents_share_gni:
         title: ODA by donor (% of GNI) - Grant equivalents
@@ -426,14 +529,17 @@ tables:
           - "{definitions.key_oda_target}"
         description_from_producer: "{definitions.producer_oda}"
         processing_level: major
-        description_processing: "{definitions.processing_share_gni}"
+        description_processing: |-
+          {definitions.processing_share_gni}
+
+          {definitions.processing_group_totals}
         presentation:
           title_variant: Grant equivalents
         display:
           name: ODA by donor (% of GNI) - Grant equivalents
           numDecimalPlaces: 2
-          entityAnnotationsMap: *entity_annotations_alternative_2
           <<: *common_display
+        annotations: *annotations_countries
 
       oda_official_estimate_share_gni:
         title: ODA by donor (% of GNI) - Official estimate
@@ -450,13 +556,20 @@ tables:
           - "{definitions.key_gni}"
           - "{definitions.key_oda_target}"
         description_from_producer: "{definitions.producer_oda}"
+        processing_level: major
+        description_processing: |-
+          {definitions.processing_official_estimate}
+
+          {definitions.processing_non_dac_share_gni}
+
+          {definitions.processing_group_totals}
         presentation:
           title_variant: Official estimate
         display:
           name: ODA by donor (% of GNI) - Official estimate
           numDecimalPlaces: 2
-          entityAnnotationsMap: *entity_annotations_alternative_2
           <<: *common_display
+        annotations: *annotations_countries
 
       oda_bilateral_grant_equivalents:
         title: Bilateral ODA by donor - Grant equivalents
@@ -472,13 +585,14 @@ tables:
           - "{definitions.key_grant_equivalents}"
           - "{definitions.key_constant_usd}"
         description_from_producer: "{definitions.producer_oda}"
+        description_processing: "{definitions.processing_group_totals}"
         presentation:
           title_variant: Grant equivalents
         display:
           name: Bilateral ODA by donor - Grant equivalents
           numDecimalPlaces: 0
-          entityAnnotationsMap: *entity_annotations_alternative
           <<: *common_display
+        annotations: *annotations_eu_institutions
 
       oda_multilateral_grant_equivalents:
         title: Multilateral ODA by donor - Grant equivalents
@@ -493,13 +607,14 @@ tables:
           - "{definitions.key_grant_equivalents}"
           - "{definitions.key_constant_usd}"
         description_from_producer: "{definitions.producer_oda}"
+        description_processing: "{definitions.processing_group_totals}"
         presentation:
           title_variant: Grant equivalents
         display:
           name: Multilateral ODA by donor - Grant equivalents
           numDecimalPlaces: 0
-          entityAnnotationsMap: *entity_annotations_alternative
           <<: *common_display
+        annotations: *annotations_eu_institutions
 
       oda_bilateral_2_net_disbursements:
         title: Bilateral ODA by donor - Net disbursements
@@ -515,13 +630,14 @@ tables:
           - "{definitions.key_net_disbursements}"
           - "{definitions.key_constant_usd}"
         description_from_producer: "{definitions.producer_oda}"
+        description_processing: "{definitions.processing_group_totals}"
         presentation:
           title_variant: Net disbursements
         display:
           name: Bilateral ODA by donor - Net disbursements
           numDecimalPlaces: 0
-          entityAnnotationsMap: *entity_annotations_alternative
           <<: *common_display
+        annotations: *annotations_eu_institutions
 
       oda_multilateral_2_net_disbursements:
         title: Multilateral ODA by donor - Net disbursements
@@ -536,13 +652,14 @@ tables:
           - "{definitions.key_net_disbursements}"
           - "{definitions.key_constant_usd}"
         description_from_producer: "{definitions.producer_oda}"
+        description_processing: "{definitions.processing_group_totals}"
         presentation:
           title_variant: Net disbursements
         display:
           name: Multilateral ODA by donor - Net disbursements
           numDecimalPlaces: 0
-          entityAnnotationsMap: *entity_annotations_alternative
           <<: *common_display
+        annotations: *annotations_eu_institutions
 
       oda_grant_equivalents:
         title: Official development assistance (ODA) by donor - Grant equivalents
@@ -557,13 +674,14 @@ tables:
           - "{definitions.key_grant_equivalents}"
           - "{definitions.key_constant_usd}"
         description_from_producer: "{definitions.producer_oda}"
+        description_processing: "{definitions.processing_group_totals}"
         presentation:
           title_variant: Grant equivalents
         display:
           name: Official development assistance (ODA) by donor - Grant equivalents
           numDecimalPlaces: 0
-          entityAnnotationsMap: *entity_annotations_alternative
           <<: *common_display
+        annotations: *annotations_eu_institutions
 
       flows_share_gni_net_disbursements:
         title: Official and private flows by donor (% of GNI) - Net disbursements
@@ -575,13 +693,14 @@ tables:
           - "{definitions.key_gni}"
           - "{definitions.key_net_disbursements}"
         description_from_producer: "{definitions.producer_net_flows}"
+        description_processing: "{definitions.processing_group_totals}"
         presentation:
           title_variant: Net disbursements
         display:
           name: Official and private flows by donor (% of GNI) - Net disbursements
           numDecimalPlaces: 2
-          entityAnnotationsMap: *entity_annotations_alternative_2
           <<: *common_display
+        annotations: *annotations_countries
 
       flows_net_disbursements:
         title: Official and private flows by donor - Net disbursements
@@ -593,13 +712,14 @@ tables:
           - "{definitions.key_net_disbursements}"
           - "{definitions.key_constant_usd}"
         description_from_producer: "{definitions.producer_net_flows}"
+        description_processing: "{definitions.processing_group_totals}"
         presentation:
           title_variant: Net disbursements
         display:
           name: Official and private flows by donor - Net disbursements
           numDecimalPlaces: 0
-          entityAnnotationsMap: *entity_annotations_alternative
           <<: *common_display
+        annotations: *annotations_eu_institutions
 
       flows_share_gni_grant_equivalents:
         title: Official and private flows by donor (% of GNI) - Grant equivalents
@@ -611,13 +731,14 @@ tables:
           - "{definitions.key_gni}"
           - "{definitions.key_grant_equivalents}"
         description_from_producer: "{definitions.producer_net_flows}"
+        description_processing: "{definitions.processing_group_totals}"
         presentation:
           title_variant: Grant equivalents
         display:
           name: Official and private flows by donor (% of GNI) - Grant equivalents
           numDecimalPlaces: 2
-          entityAnnotationsMap: *entity_annotations_alternative_2
           <<: *common_display
+        annotations: *annotations_countries
 
       i_oda_net_disbursements_per_capita:
         title: ODA per capita by donor - Net disbursements
@@ -630,17 +751,25 @@ tables:
           - "{definitions.key_oda_list_of_countries_donors}"
           - "{definitions.key_oda_coverage_limits}"
           - "{definitions.key_net_disbursements}"
+          - "{definitions.key_net_without_private_sector_instruments}"
           - "{definitions.key_constant_usd}"
         description_from_producer: "{definitions.producer_oda}"
         processing_level: major
-        description_processing: "{definitions.processing_per_capita}"
+        description_processing: |-
+          {definitions.processing_per_capita}
+
+          {definitions.processing_non_dac_per_capita}
+
+          {definitions.processing_group_totals}
+
+          {definitions.processing_liechtenstein_2023}
         presentation:
           title_variant: Net disbursements
         display:
           name: ODA per capita by donor - Net disbursements
           numDecimalPlaces: 2
-          entityAnnotationsMap: *entity_annotations_alternative_2
           <<: *common_display
+        annotations: *annotations_countries
 
       oda_grant_equivalents_per_capita:
         title: ODA per capita by donor - Grant equivalents
@@ -656,14 +785,21 @@ tables:
           - "{definitions.key_constant_usd}"
         description_from_producer: "{definitions.producer_oda}"
         processing_level: major
-        description_processing: "{definitions.processing_per_capita}"
+        description_processing: |-
+          {definitions.processing_per_capita}
+
+          {definitions.processing_non_dac_per_capita}
+
+          {definitions.processing_group_totals}
+
+          {definitions.processing_liechtenstein_2023}
         presentation:
           title_variant: Grant equivalents
         display:
           name: ODA per capita by donor - Grant equivalents
           numDecimalPlaces: 2
-          entityAnnotationsMap: *entity_annotations_alternative_2
           <<: *common_display
+        annotations: *annotations_countries
 
       i_a_1_budget_support_grant_equivalents:
         title: ODA by donor - Budget support - Grant equivalents
@@ -675,12 +811,14 @@ tables:
           - "{definitions.key_oda_coverage_limits}"
           - "{definitions.key_grant_equivalents}"
           - "{definitions.key_constant_usd}"
+        description_processing: "{definitions.processing_group_totals}"
         presentation:
           title_variant: Grant equivalents
         display:
           name: ODA by donor - Budget support
           numDecimalPlaces: 0
           <<: *common_display
+        annotations: *annotations_eu_institutions
 
       i_a_2_bilateral_core_contributions_pooled_programmes_funds_grant_equivalents:
         title: ODA by donor - Bilateral core contributions & pooled programs & funds - Grant equivalents
@@ -692,12 +830,14 @@ tables:
           - "{definitions.key_oda_coverage_limits}"
           - "{definitions.key_grant_equivalents}"
           - "{definitions.key_constant_usd}"
+        description_processing: "{definitions.processing_group_totals}"
         presentation:
           title_variant: Grant equivalents
         display:
           name: ODA by donor - Bilateral core contributions & pooled programs & funds
           numDecimalPlaces: 0
           <<: *common_display
+        annotations: *annotations_eu_institutions
 
       i_a_3_project_type_interventions_grant_equivalents:
         title: ODA by donor - Project-type interventions - Grant equivalents
@@ -709,12 +849,17 @@ tables:
           - "{definitions.key_oda_coverage_limits}"
           - "{definitions.key_grant_equivalents}"
           - "{definitions.key_constant_usd}"
+        description_processing: |-
+          {definitions.processing_group_totals}
+
+          {definitions.processing_turkey_2021}
         presentation:
           title_variant: Grant equivalents
         display:
           name: ODA by donor - Project-type interventions
           numDecimalPlaces: 0
           <<: *common_display
+        annotations: *annotations_eu_institutions
 
       i_a_4_experts_other_technical_assistance_grant_equivalents:
         title: ODA by donor - Experts and other technical assistance - Grant equivalents
@@ -726,12 +871,14 @@ tables:
           - "{definitions.key_oda_coverage_limits}"
           - "{definitions.key_grant_equivalents}"
           - "{definitions.key_constant_usd}"
+        description_processing: "{definitions.processing_group_totals}"
         presentation:
           title_variant: Grant equivalents
         display:
           name: ODA by donor - Experts and other technical assistance
           numDecimalPlaces: 0
           <<: *common_display
+        annotations: *annotations_eu_institutions
 
       i_a_5_scholarships_student_costs_donor_countries_grant_equivalents:
         title: ODA by donor - Scholarships and student costs in donor countries - Grant equivalents
@@ -743,12 +890,14 @@ tables:
           - "{definitions.key_oda_coverage_limits}"
           - "{definitions.key_grant_equivalents}"
           - "{definitions.key_constant_usd}"
+        description_processing: "{definitions.processing_group_totals}"
         presentation:
           title_variant: Grant equivalents
         display:
           name: ODA by donor - Scholarships and student costs in donor countries
           numDecimalPlaces: 0
           <<: *common_display
+        annotations: *annotations_eu_institutions
 
       i_a_6_debt_relief_grant_equivalents:
         title: ODA by donor - Debt relief - Grant equivalents
@@ -760,12 +909,14 @@ tables:
           - "{definitions.key_oda_coverage_limits}"
           - "{definitions.key_grant_equivalents}"
           - "{definitions.key_constant_usd}"
+        description_processing: "{definitions.processing_group_totals}"
         presentation:
           title_variant: Grant equivalents
         display:
           name: ODA by donor - Debt relief
           numDecimalPlaces: 0
           <<: *common_display
+        annotations: *annotations_eu_institutions
 
       i_a_7_administrative_costs_not_included_elsewhere_grant_equivalents:
         title: ODA by donor - Administrative costs not included elsewhere - Grant equivalents
@@ -777,12 +928,17 @@ tables:
           - "{definitions.key_oda_coverage_limits}"
           - "{definitions.key_grant_equivalents}"
           - "{definitions.key_constant_usd}"
+        description_processing: |-
+          {definitions.processing_group_totals}
+
+          {definitions.processing_turkey_2021}
         presentation:
           title_variant: Grant equivalents
         display:
           name: ODA by donor - Administrative costs not included elsewhere
           numDecimalPlaces: 0
           <<: *common_display
+        annotations: *annotations_eu_institutions
 
       i_a_8_other_in_donor_expenditures_grant_equivalents:
         title: ODA by donor - Other in-donor expenditures - Grant equivalents
@@ -794,12 +950,14 @@ tables:
           - "{definitions.key_oda_coverage_limits}"
           - "{definitions.key_grant_equivalents}"
           - "{definitions.key_constant_usd}"
+        description_processing: "{definitions.processing_group_totals}"
         presentation:
           title_variant: Grant equivalents
         display:
           name: ODA by donor - Other in-donor expenditures
           numDecimalPlaces: 0
           <<: *common_display
+        annotations: *annotations_eu_institutions
 
       i_a_8_1_development_awareness_grant_equivalents:
         title: ODA by donor - Development awareness - Grant equivalents
@@ -811,12 +969,14 @@ tables:
           - "{definitions.key_oda_coverage_limits}"
           - "{definitions.key_grant_equivalents}"
           - "{definitions.key_constant_usd}"
+        description_processing: "{definitions.processing_group_totals}"
         presentation:
           title_variant: Grant equivalents
         display:
           name: ODA by donor - Development awareness
           numDecimalPlaces: 0
           <<: *common_display
+        annotations: *annotations_eu_institutions
 
       i_a_8_2_refugees_in_donor_countries_grant_equivalents:
         title: ODA by donor - Refugees in donor countries - Grant equivalents
@@ -828,12 +988,14 @@ tables:
           - "{definitions.key_oda_coverage_limits}"
           - "{definitions.key_grant_equivalents}"
           - "{definitions.key_constant_usd}"
+        description_processing: "{definitions.processing_group_totals}"
         presentation:
           title_variant: Grant equivalents
         display:
           name: ODA by donor - Refugees in donor countries
           numDecimalPlaces: 0
           <<: *common_display
+        annotations: *annotations_eu_institutions
 
       # i_a_8_2_refugees_other_provider_countries_grant_equivalents:
       #   title: ODA by donor - Support to refugees and asylum seekers in other provider countries - Grant equivalents
@@ -862,12 +1024,14 @@ tables:
           - "{definitions.key_oda_coverage_limits}"
           - "{definitions.key_grant_equivalents}"
           - "{definitions.key_constant_usd}"
+        description_processing: "{definitions.processing_group_totals}"
         presentation:
           title_variant: Grant equivalents
         display:
           name: "ODA by donor - Recoveries on bilateral ODA grants / negative commitments"
           numDecimalPlaces: 0
           <<: *common_display
+        annotations: *annotations_eu_institutions
 
       # i_a_10_other_loans_repayments_grant_equivalents:
       #   title: "ODA by donor - Other loans repayments - Grant equivalents"
@@ -896,12 +1060,14 @@ tables:
           - "{definitions.key_oda_coverage_limits}"
           - "{definitions.key_grant_equivalents}"
           - "{definitions.key_constant_usd}"
+        description_processing: "{definitions.processing_private_sector_instruments}"
         presentation:
           title_variant: Grant equivalents
         display:
           name: "ODA by donor - Private sector instruments"
           numDecimalPlaces: 0
           <<: *common_display
+        annotations: *annotations_eu_institutions
 
       # i_a_12_other_oda_not_assigned_to_the_above_categories_historical_series_grant_equivalents:
       #   title: "ODA by donor - Other ODA not assigned to the above categories (historical series) - Grant equivalents"
@@ -931,13 +1097,19 @@ tables:
           - "{definitions.key_indonor}"
           - "{definitions.key_grant_equivalents}"
           - "{definitions.key_constant_usd}"
-        description_processing: "{definitions.processing_indonor}"
+        description_processing: |-
+          {definitions.processing_indonor}
+
+          {definitions.processing_indonor_latest_year}
+
+          {definitions.processing_turkey_2021}
         presentation:
           title_variant: Grant equivalents
         display:
           name: ODA by donor - In-donor aid
           numDecimalPlaces: 0
           <<: *common_display
+        annotations: *annotations_eu_institutions
 
       oda_overseas_grant_equivalents:
         title: ODA by donor - Overseas aid - Grant equivalents
@@ -950,13 +1122,19 @@ tables:
           - "{definitions.key_overseas}"
           - "{definitions.key_grant_equivalents}"
           - "{definitions.key_constant_usd}"
-        description_processing: "{definitions.processing_overseas}"
+        description_processing: |-
+          {definitions.processing_overseas}
+
+          {definitions.processing_indonor_latest_year}
+
+          {definitions.processing_turkey_2021}
         presentation:
           title_variant: Grant equivalents
         display:
           name: ODA by donor - Overseas aid
           numDecimalPlaces: 0
           <<: *common_display
+        annotations: *annotations_eu_institutions
 
       i_a_1_budget_support_net_disbursements:
         title: ODA by donor - Budget support - Net disbursements
@@ -968,12 +1146,14 @@ tables:
           - "{definitions.key_oda_coverage_limits}"
           - "{definitions.key_net_disbursements}"
           - "{definitions.key_constant_usd}"
+        description_processing: "{definitions.processing_group_totals}"
         presentation:
           title_variant: Net disbursements
         display:
           name: ODA by donor - Budget support
           numDecimalPlaces: 0
           <<: *common_display
+        annotations: *annotations_eu_institutions
 
       i_a_2_bilateral_core_contributions_pooled_programmes_funds_net_disbursements:
         title: ODA by donor - Bilateral core contributions & pooled programs & funds - Net disbursements
@@ -985,12 +1165,14 @@ tables:
           - "{definitions.key_oda_coverage_limits}"
           - "{definitions.key_net_disbursements}"
           - "{definitions.key_constant_usd}"
+        description_processing: "{definitions.processing_group_totals}"
         presentation:
           title_variant: Net disbursements
         display:
           name: ODA by donor - Bilateral core contributions & pooled programs & funds
           numDecimalPlaces: 0
           <<: *common_display
+        annotations: *annotations_eu_institutions
 
       i_a_3_project_type_interventions_net_disbursements:
         title: ODA by donor - Project-type interventions - Net disbursements
@@ -1002,12 +1184,17 @@ tables:
           - "{definitions.key_oda_coverage_limits}"
           - "{definitions.key_net_disbursements}"
           - "{definitions.key_constant_usd}"
+        description_processing: |-
+          {definitions.processing_group_totals}
+
+          {definitions.processing_turkey_2021}
         presentation:
           title_variant: Net disbursements
         display:
           name: ODA by donor - Project-type interventions
           numDecimalPlaces: 0
           <<: *common_display
+        annotations: *annotations_eu_institutions
 
       i_a_4_experts_other_technical_assistance_net_disbursements:
         title: ODA by donor - Experts and other technical assistance - Net disbursements
@@ -1019,12 +1206,14 @@ tables:
           - "{definitions.key_oda_coverage_limits}"
           - "{definitions.key_net_disbursements}"
           - "{definitions.key_constant_usd}"
+        description_processing: "{definitions.processing_group_totals}"
         presentation:
           title_variant: Net disbursements
         display:
           name: ODA by donor - Experts and other technical assistance
           numDecimalPlaces: 0
           <<: *common_display
+        annotations: *annotations_eu_institutions
 
       i_a_5_scholarships_student_costs_donor_countries_net_disbursements:
         title: ODA by donor - Scholarships and student costs in donor countries - Net disbursements
@@ -1036,12 +1225,14 @@ tables:
           - "{definitions.key_oda_coverage_limits}"
           - "{definitions.key_net_disbursements}"
           - "{definitions.key_constant_usd}"
+        description_processing: "{definitions.processing_group_totals}"
         presentation:
           title_variant: Net disbursements
         display:
           name: ODA by donor - Scholarships and student costs in donor countries
           numDecimalPlaces: 0
           <<: *common_display
+        annotations: *annotations_eu_institutions
 
       i_a_6_debt_relief_net_disbursements:
         title: ODA by donor - Debt relief - Net disbursements
@@ -1053,12 +1244,14 @@ tables:
           - "{definitions.key_oda_coverage_limits}"
           - "{definitions.key_net_disbursements}"
           - "{definitions.key_constant_usd}"
+        description_processing: "{definitions.processing_group_totals}"
         presentation:
           title_variant: Net disbursements
         display:
           name: ODA by donor - Debt relief
           numDecimalPlaces: 0
           <<: *common_display
+        annotations: *annotations_eu_institutions
 
       i_a_7_administrative_costs_not_included_elsewhere_net_disbursements:
         title: ODA by donor - Administrative costs not included elsewhere - Net disbursements
@@ -1070,12 +1263,17 @@ tables:
           - "{definitions.key_oda_coverage_limits}"
           - "{definitions.key_net_disbursements}"
           - "{definitions.key_constant_usd}"
+        description_processing: |-
+          {definitions.processing_group_totals}
+
+          {definitions.processing_turkey_2021}
         presentation:
           title_variant: Net disbursements
         display:
           name: ODA by donor - Administrative costs not included elsewhere
           numDecimalPlaces: 0
           <<: *common_display
+        annotations: *annotations_eu_institutions
 
       i_a_8_other_in_donor_expenditures_net_disbursements:
         title: ODA by donor - Other in-donor expenditures - Net disbursements
@@ -1087,12 +1285,14 @@ tables:
           - "{definitions.key_oda_coverage_limits}"
           - "{definitions.key_net_disbursements}"
           - "{definitions.key_constant_usd}"
+        description_processing: "{definitions.processing_group_totals}"
         presentation:
           title_variant: Net disbursements
         display:
           name: ODA by donor - Other in-donor expenditures
           numDecimalPlaces: 0
           <<: *common_display
+        annotations: *annotations_eu_institutions
 
       i_a_8_1_development_awareness_net_disbursements:
         title: ODA by donor - Development awareness - Net disbursements
@@ -1104,12 +1304,14 @@ tables:
           - "{definitions.key_oda_coverage_limits}"
           - "{definitions.key_net_disbursements}"
           - "{definitions.key_constant_usd}"
+        description_processing: "{definitions.processing_group_totals}"
         presentation:
           title_variant: Net disbursements
         display:
           name: ODA by donor - Development awareness
           numDecimalPlaces: 0
           <<: *common_display
+        annotations: *annotations_eu_institutions
 
       i_a_8_2_refugees_in_donor_countries_net_disbursements:
         title: ODA by donor - Refugees in donor countries - Net disbursements
@@ -1121,12 +1323,14 @@ tables:
           - "{definitions.key_oda_coverage_limits}"
           - "{definitions.key_net_disbursements}"
           - "{definitions.key_constant_usd}"
+        description_processing: "{definitions.processing_group_totals}"
         presentation:
           title_variant: Net disbursements
         display:
           name: ODA by donor - Refugees in donor countries
           numDecimalPlaces: 0
           <<: *common_display
+        annotations: *annotations_eu_institutions
 
       i_a_8_2_refugees_other_provider_countries_net_disbursements:
         title: ODA by donor - Support to refugees and asylum seekers in other provider countries - Net disbursements
@@ -1138,12 +1342,14 @@ tables:
           - "{definitions.key_oda_coverage_limits}"
           - "{definitions.key_net_disbursements}"
           - "{definitions.key_constant_usd}"
+        description_processing: "{definitions.processing_group_totals}"
         presentation:
           title_variant: Net disbursements
         display:
           name: ODA by donor - Support to refugees and asylum seekers in other provider countries
           numDecimalPlaces: 0
           <<: *common_display
+        annotations: *annotations_eu_institutions
 
       i_a_9_recoveries_bilateral_oda_grants_negative_commitments_net_disbursements:
         title: "ODA by donor - Recoveries on bilateral ODA grants / negative commitments - Net disbursements"
@@ -1155,12 +1361,14 @@ tables:
           - "{definitions.key_oda_coverage_limits}"
           - "{definitions.key_net_disbursements}"
           - "{definitions.key_constant_usd}"
+        description_processing: "{definitions.processing_group_totals}"
         presentation:
           title_variant: Net disbursements
         display:
           name: "ODA by donor - Recoveries on bilateral ODA grants / negative commitments"
           numDecimalPlaces: 0
           <<: *common_display
+        annotations: *annotations_eu_institutions
 
       i_a_10_other_loans_repayments_net_disbursements:
         title: "ODA by donor - Other loans repayments - Net disbursements"
@@ -1172,29 +1380,33 @@ tables:
           - "{definitions.key_oda_coverage_limits}"
           - "{definitions.key_net_disbursements}"
           - "{definitions.key_constant_usd}"
+        description_processing: "{definitions.processing_group_totals}"
         presentation:
           title_variant: Net disbursements
         display:
           name: "ODA by donor - Other loans repayments"
           numDecimalPlaces: 0
           <<: *common_display
+        annotations: *annotations_eu_institutions
 
-      # i_a_11_private_sector_instruments_net_disbursements:
-      #   title: "ODA by donor - Private sector instruments - Net disbursements"
-      #   unit: "constant {definitions.inflation_year} US$"
-      #   short_unit: "$"
-      #   description_short: "[Official development assistance](#dod:oda) component that represents private sector instruments. {definitions.short_net_disbursements} {definitions.short_constant_usd}"
-      #   description_key:
-      #     - "{definitions.key_oda}"
-      #     - "{definitions.key_oda_coverage_limits}"
-      #     - "{definitions.key_net_disbursements}"
-      #     - "{definitions.key_constant_usd}"
-      #   presentation:
-      #     title_variant: Net disbursements
-      #   display:
-      #     name: "ODA by donor - Private sector instruments"
-      #     numDecimalPlaces: 0
-      #     <<: *common_display
+      i_a_11_private_sector_instruments_net_disbursements:
+        title: "ODA by donor - Private sector instruments - Net disbursements"
+        unit: "constant {definitions.inflation_year} US$"
+        short_unit: "$"
+        description_short: "[Official development assistance](#dod:oda) component that represents private sector instruments. {definitions.short_net_disbursements} {definitions.short_constant_usd}"
+        description_key:
+          - "{definitions.key_oda}"
+          - "{definitions.key_oda_coverage_limits}"
+          - "{definitions.key_net_disbursements}"
+          - "{definitions.key_constant_usd}"
+        description_processing: "{definitions.processing_private_sector_instruments}"
+        presentation:
+          title_variant: Net disbursements
+        display:
+          name: "ODA by donor - Private sector instruments"
+          numDecimalPlaces: 0
+          <<: *common_display
+        annotations: *annotations_eu_institutions
 
       i_a_12_other_oda_not_assigned_to_the_above_categories_historical_series_net_disbursements:
         title: "ODA by donor - Other ODA not assigned to the above categories (historical series) - Net disbursements"
@@ -1206,12 +1418,14 @@ tables:
           - "{definitions.key_oda_coverage_limits}"
           - "{definitions.key_net_disbursements}"
           - "{definitions.key_constant_usd}"
+        description_processing: "{definitions.processing_group_totals}"
         presentation:
           title_variant: Net disbursements
         display:
           name: "ODA by donor - Other ODA not assigned to the above categories (historical series)"
           numDecimalPlaces: 0
           <<: *common_display
+        annotations: *annotations_eu_institutions
 
       oda_indonor_net_disbursements:
         title: ODA by donor - In-donor aid - Net disbursements
@@ -1224,13 +1438,19 @@ tables:
           - "{definitions.key_indonor}"
           - "{definitions.key_net_disbursements}"
           - "{definitions.key_constant_usd}"
-        description_processing: "{definitions.processing_indonor}"
+        description_processing: |-
+          {definitions.processing_indonor}
+
+          {definitions.processing_indonor_latest_year}
+
+          {definitions.processing_turkey_2021}
         presentation:
           title_variant: Net disbursements
         display:
           name: ODA by donor - In-donor aid
           numDecimalPlaces: 0
           <<: *common_display
+        annotations: *annotations_eu_institutions
 
       oda_overseas_net_disbursements:
         title: ODA by donor - Overseas aid - Net disbursements
@@ -1243,13 +1463,19 @@ tables:
           - "{definitions.key_overseas}"
           - "{definitions.key_net_disbursements}"
           - "{definitions.key_constant_usd}"
-        description_processing: "{definitions.processing_overseas}"
+        description_processing: |-
+          {definitions.processing_overseas}
+
+          {definitions.processing_indonor_latest_year}
+
+          {definitions.processing_turkey_2021}
         presentation:
           title_variant: Net disbursements
         display:
           name: ODA by donor - Overseas aid
           numDecimalPlaces: 0
           <<: *common_display
+        annotations: *annotations_eu_institutions
 
       i_a_5_scholarships_student_costs_donor_countries_grant_equivalents_share_oda:
         title: ODA by donor - Scholarships and student costs in donor countries (% of ODA) - Grant equivalents
@@ -1260,13 +1486,17 @@ tables:
           - "{definitions.key_oda}"
           - "{definitions.key_oda_coverage_limits}"
           - "{definitions.key_grant_equivalents}"
-        description_processing: "{definitions.processing_share_oda}"
+        description_processing: |-
+          {definitions.processing_share_oda}
+
+          {definitions.processing_group_totals}
         presentation:
           title_variant: Grant equivalents
         display:
           name: ODA by donor - Scholarships and student costs in donor countries (% of ODA)
           numDecimalPlaces: 1
           <<: *common_display
+        annotations: *annotations_eu_institutions
 
       i_a_7_administrative_costs_not_included_elsewhere_grant_equivalents_share_oda:
         title: ODA by donor - Administrative costs not included elsewhere (% of ODA) - Grant equivalents
@@ -1277,13 +1507,19 @@ tables:
           - "{definitions.key_oda}"
           - "{definitions.key_oda_coverage_limits}"
           - "{definitions.key_grant_equivalents}"
-        description_processing: "{definitions.processing_share_oda}"
+        description_processing: |-
+          {definitions.processing_share_oda}
+
+          {definitions.processing_group_totals}
+
+          {definitions.processing_turkey_2021}
         presentation:
           title_variant: Grant equivalents
         display:
           name: ODA by donor - Administrative costs not included elsewhere (% of ODA)
           numDecimalPlaces: 1
           <<: *common_display
+        annotations: *annotations_eu_institutions
 
       i_a_8_1_development_awareness_grant_equivalents_share_oda:
         title: ODA by donor - Development awareness (% of ODA) - Grant equivalents
@@ -1294,13 +1530,17 @@ tables:
           - "{definitions.key_oda}"
           - "{definitions.key_oda_coverage_limits}"
           - "{definitions.key_grant_equivalents}"
-        description_processing: "{definitions.processing_share_oda}"
+        description_processing: |-
+          {definitions.processing_share_oda}
+
+          {definitions.processing_group_totals}
         presentation:
           title_variant: Grant equivalents
         display:
           name: ODA by donor - Development awareness (% of ODA)
           numDecimalPlaces: 1
           <<: *common_display
+        annotations: *annotations_eu_institutions
 
       i_a_8_2_refugees_in_donor_countries_grant_equivalents_share_oda:
         title: ODA by donor - Refugees in donor countries (% of ODA) - Grant equivalents
@@ -1311,13 +1551,17 @@ tables:
           - "{definitions.key_oda}"
           - "{definitions.key_oda_coverage_limits}"
           - "{definitions.key_grant_equivalents}"
-        description_processing: "{definitions.processing_share_oda}"
+        description_processing: |-
+          {definitions.processing_share_oda}
+
+          {definitions.processing_group_totals}
         presentation:
           title_variant: Grant equivalents
         display:
           name: ODA by donor - Refugees in donor countries (% of ODA)
           numDecimalPlaces: 1
           <<: *common_display
+        annotations: *annotations_eu_institutions
 
       oda_indonor_grant_equivalents_share_oda:
         title: ODA by donor - In-donor aid (% of ODA) - Grant equivalents
@@ -1329,13 +1573,19 @@ tables:
           - "{definitions.key_oda_coverage_limits}"
           - "{definitions.key_indonor}"
           - "{definitions.key_grant_equivalents}"
-        description_processing: "{definitions.processing_indonor}"
+        description_processing: |-
+          {definitions.processing_indonor}
+
+          {definitions.processing_indonor_latest_year}
+
+          {definitions.processing_turkey_2021}
         presentation:
           title_variant: Grant equivalents
         display:
           name: ODA by donor - In-donor aid (% of ODA)
           numDecimalPlaces: 1
           <<: *common_display
+        annotations: *annotations_eu_institutions
 
       oda_overseas_grant_equivalents_share_oda:
         title: ODA by donor - Overseas aid (% of ODA) - Grant equivalents
@@ -1347,13 +1597,19 @@ tables:
           - "{definitions.key_oda_coverage_limits}"
           - "{definitions.key_overseas}"
           - "{definitions.key_grant_equivalents}"
-        description_processing: "{definitions.processing_overseas}"
+        description_processing: |-
+          {definitions.processing_overseas}
+
+          {definitions.processing_indonor_latest_year}
+
+          {definitions.processing_turkey_2021}
         presentation:
           title_variant: Grant equivalents
         display:
           name: ODA by donor - Overseas aid (% of ODA)
           numDecimalPlaces: 1
           <<: *common_display
+        annotations: *annotations_eu_institutions
 
       i_a_5_scholarships_student_costs_donor_countries_net_disbursements_share_oda:
         title: ODA by donor - Scholarships and student costs in donor countries (% of ODA) - Net disbursements
@@ -1364,13 +1620,17 @@ tables:
           - "{definitions.key_oda}"
           - "{definitions.key_oda_coverage_limits}"
           - "{definitions.key_net_disbursements}"
-        description_processing: "{definitions.processing_share_oda}"
+        description_processing: |-
+          {definitions.processing_share_oda}
+
+          {definitions.processing_group_totals}
         presentation:
           title_variant: Net disbursements
         display:
           name: ODA by donor - Scholarships and student costs in donor countries (% of ODA)
           numDecimalPlaces: 1
           <<: *common_display
+        annotations: *annotations_eu_institutions
 
       i_a_7_administrative_costs_not_included_elsewhere_net_disbursements_share_oda:
         title: ODA by donor - Administrative costs not included elsewhere (% of ODA) - Net disbursements
@@ -1381,13 +1641,19 @@ tables:
           - "{definitions.key_oda}"
           - "{definitions.key_oda_coverage_limits}"
           - "{definitions.key_net_disbursements}"
-        description_processing: "{definitions.processing_share_oda}"
+        description_processing: |-
+          {definitions.processing_share_oda}
+
+          {definitions.processing_group_totals}
+
+          {definitions.processing_turkey_2021}
         presentation:
           title_variant: Net disbursements
         display:
           name: ODA by donor - Administrative costs not included elsewhere (% of ODA)
           numDecimalPlaces: 1
           <<: *common_display
+        annotations: *annotations_eu_institutions
 
       i_a_8_1_development_awareness_net_disbursements_share_oda:
         title: ODA by donor - Development awareness (% of ODA) - Net disbursements
@@ -1398,13 +1664,17 @@ tables:
           - "{definitions.key_oda}"
           - "{definitions.key_oda_coverage_limits}"
           - "{definitions.key_net_disbursements}"
-        description_processing: "{definitions.processing_share_oda}"
+        description_processing: |-
+          {definitions.processing_share_oda}
+
+          {definitions.processing_group_totals}
         presentation:
           title_variant: Net disbursements
         display:
           name: ODA by donor - Development awareness (% of ODA)
           numDecimalPlaces: 1
           <<: *common_display
+        annotations: *annotations_eu_institutions
 
       i_a_8_2_refugees_in_donor_countries_net_disbursements_share_oda:
         title: ODA by donor - Refugees in donor countries (% of ODA) - Net disbursements
@@ -1415,13 +1685,17 @@ tables:
           - "{definitions.key_oda}"
           - "{definitions.key_oda_coverage_limits}"
           - "{definitions.key_net_disbursements}"
-        description_processing: "{definitions.processing_share_oda}"
+        description_processing: |-
+          {definitions.processing_share_oda}
+
+          {definitions.processing_group_totals}
         presentation:
           title_variant: Net disbursements
         display:
           name: ODA by donor - Refugees in donor countries (% of ODA)
           numDecimalPlaces: 1
           <<: *common_display
+        annotations: *annotations_eu_institutions
 
       oda_indonor_net_disbursements_share_oda:
         title: ODA by donor - In-donor aid (% of ODA) - Net disbursements
@@ -1433,13 +1707,19 @@ tables:
           - "{definitions.key_oda_coverage_limits}"
           - "{definitions.key_indonor}"
           - "{definitions.key_net_disbursements}"
-        description_processing: "{definitions.processing_indonor}"
+        description_processing: |-
+          {definitions.processing_indonor}
+
+          {definitions.processing_indonor_latest_year}
+
+          {definitions.processing_turkey_2021}
         presentation:
           title_variant: Net disbursements
         display:
           name: ODA by donor - In-donor aid (% of ODA)
           numDecimalPlaces: 1
           <<: *common_display
+        annotations: *annotations_eu_institutions
 
       oda_overseas_net_disbursements_share_oda:
         title: ODA by donor - Overseas aid (% of ODA) - Net disbursements
@@ -1451,13 +1731,19 @@ tables:
           - "{definitions.key_oda_coverage_limits}"
           - "{definitions.key_overseas}"
           - "{definitions.key_net_disbursements}"
-        description_processing: "{definitions.processing_overseas}"
+        description_processing: |-
+          {definitions.processing_overseas}
+
+          {definitions.processing_indonor_latest_year}
+
+          {definitions.processing_turkey_2021}
         presentation:
           title_variant: Net disbursements
         display:
           name: ODA by donor - Overseas aid (% of ODA)
           numDecimalPlaces: 1
           <<: *common_display
+        annotations: *annotations_eu_institutions
 
       # From DAC2A dataset, but "inverted" to show data by donor
       grants:
@@ -1472,6 +1758,7 @@ tables:
           - "{definitions.key_oda_coverage_limits}"
           - "{definitions.key_net_disbursements}"
           - "{definitions.key_constant_usd}"
+        description_processing: "{definitions.processing_group_totals}"
         presentation:
           title_variant: Net disbursements
         display:
@@ -1491,6 +1778,7 @@ tables:
           - "{definitions.key_oda_coverage_limits}"
           - "{definitions.key_net_disbursements}"
           - "{definitions.key_constant_usd}"
+        description_processing: "{definitions.processing_group_totals}"
         presentation:
           title_variant: Net disbursements
         display:
@@ -1511,6 +1799,7 @@ tables:
           - "{definitions.key_capital_subscriptions_deposits}"
           - "{definitions.key_net_disbursements}"
           - "{definitions.key_constant_usd}"
+        description_processing: "{definitions.processing_group_totals}"
         presentation:
           title_variant: Net disbursements
         display:
@@ -1530,6 +1819,7 @@ tables:
           - "{definitions.key_oda_coverage_limits}"
           - "{definitions.key_net_disbursements}"
           - "{definitions.key_constant_usd}"
+        description_processing: "{definitions.processing_group_totals}"
         presentation:
           title_variant: Net disbursements
         display:
@@ -1552,8 +1842,8 @@ tables:
         display:
           name: Official development assistance (ODA) by recipient
           numDecimalPlaces: 0
-          entityAnnotationsMap: "{ENTITY_ANNOTATIONS_RECIPIENTS}"
           <<: *common_display
+        annotations: *annotations_recipients
 
       oda_share_gni_recipient:
         title: ODA by recipient (% of GNI) (<<donor>>)
@@ -1574,8 +1864,8 @@ tables:
         display:
           name: ODA by recipient (% of GNI)
           numDecimalPlaces: 1
-          entityAnnotationsMap: "{ENTITY_ANNOTATIONS_RECIPIENTS}"
           <<: *common_display
+        annotations: *annotations_recipients
 
       grants_recipient:
         title: Grants by recipient (<<donor>>)
@@ -1597,8 +1887,8 @@ tables:
         display:
           name: Grants by recipient
           numDecimalPlaces: 0
-          entityAnnotationsMap: "{ENTITY_ANNOTATIONS_RECIPIENTS}"
           <<: *common_display
+        annotations: *annotations_recipients
 
       loans_recipient:
         title: Loans by recipient (<<donor>>)
@@ -1620,8 +1910,8 @@ tables:
         display:
           name: Loans by recipient
           numDecimalPlaces: 0
-          entityAnnotationsMap: "{ENTITY_ANNOTATIONS_RECIPIENTS}"
           <<: *common_display
+        annotations: *annotations_recipients
 
       capital_subscriptions_deposits_recipient:
         title: Capital subscriptions (deposits) by recipient (<<donor>>)
@@ -1642,8 +1932,8 @@ tables:
         display:
           name: Capital subscriptions (deposits) by recipient
           numDecimalPlaces: 0
-          entityAnnotationsMap: "{ENTITY_ANNOTATIONS_RECIPIENTS}"
           <<: *common_display
+        annotations: *annotations_recipients
 
       recoveries_recipient:
         title: Recoveries on grants by recipient (<<donor>>)
@@ -1663,8 +1953,8 @@ tables:
         display:
           name: Recoveries on grants by recipient
           numDecimalPlaces: 0
-          entityAnnotationsMap: "{ENTITY_ANNOTATIONS_RECIPIENTS}"
           <<: *common_display
+        annotations: *annotations_recipients
 
       humanitarian_aid_recipient:
         title: Humanitarian aid by recipient (<<donor>>)
@@ -1686,8 +1976,8 @@ tables:
         display:
           name: Humanitarian aid by recipient
           numDecimalPlaces: 0
-          entityAnnotationsMap: "{ENTITY_ANNOTATIONS_RECIPIENTS}"
           <<: *common_display
+        annotations: *annotations_recipients
 
       development_food_aid_recipient:
         title: Development food aid by recipient (<<donor>>)
@@ -1712,8 +2002,8 @@ tables:
         display:
           name: Development food aid by recipient
           numDecimalPlaces: 0
-          entityAnnotationsMap: "{ENTITY_ANNOTATIONS_RECIPIENTS}"
           <<: *common_display
+        annotations: *annotations_recipients
 
       technical_cooperation_recipient:
         title: Technical cooperation by recipient (<<donor>>)
@@ -1735,8 +2025,8 @@ tables:
         display:
           name: Technical cooperation by recipient
           numDecimalPlaces: 0
-          entityAnnotationsMap: "{ENTITY_ANNOTATIONS_RECIPIENTS}"
           <<: *common_display
+        annotations: *annotations_recipients
 
       oda_recipient_per_capita:
         title: ODA per capita by recipient (<<donor>>)
@@ -1759,8 +2049,8 @@ tables:
         display:
           name: ODA per capita by recipient
           numDecimalPlaces: 2
-          entityAnnotationsMap: "{ENTITY_ANNOTATIONS_RECIPIENTS}"
           <<: *common_display
+        annotations: *annotations_recipients
 
       grants_recipient_per_capita:
         title: Grants per capita by recipient (<<donor>>)
@@ -1782,8 +2072,8 @@ tables:
         display:
           name: Grants per capita by recipient
           numDecimalPlaces: 2
-          entityAnnotationsMap: "{ENTITY_ANNOTATIONS_RECIPIENTS}"
           <<: *common_display
+        annotations: *annotations_recipients
 
       loans_recipient_per_capita:
         title: Loans per capita by recipient (<<donor>>)
@@ -1805,8 +2095,8 @@ tables:
         display:
           name: Loans per capita by recipient
           numDecimalPlaces: 2
-          entityAnnotationsMap: "{ENTITY_ANNOTATIONS_RECIPIENTS}"
           <<: *common_display
+        annotations: *annotations_recipients
 
       humanitarian_aid_recipient_per_capita:
         title: Humanitarian aid per capita by recipient (<<donor>>)
@@ -1828,14 +2118,14 @@ tables:
         display:
           name: Humanitarian aid per capita by recipient
           numDecimalPlaces: 2
-          entityAnnotationsMap: "{ENTITY_ANNOTATIONS_RECIPIENTS}"
           <<: *common_display
+        annotations: *annotations_recipients
 
       development_food_aid_recipient_per_capita:
         title: Development food aid per capita by recipient (<<donor>>)
         unit: "constant {definitions.inflation_year} US$"
         short_unit: "$"
-        description_short: "{definitions.short_food_aid} divided by population. {definitions.short_net_disbursements} {definitions.short_constant_usd}"
+        description_short: "Food aid, divided by population. {definitions.short_food_aid} {definitions.short_net_disbursements} {definitions.short_constant_usd}"
         description_key:
           - "{definitions.key_oda}"
           - "{definitions.key_oda_list_of_countries_recipients}"
@@ -1853,8 +2143,8 @@ tables:
         display:
           name: Development food aid per capita by recipient
           numDecimalPlaces: 2
-          entityAnnotationsMap: "{ENTITY_ANNOTATIONS_RECIPIENTS}"
           <<: *common_display
+        annotations: *annotations_recipients
 
       technical_cooperation_recipient_per_capita:
         title: Technical cooperation per capita by recipient (<<donor>>)
@@ -1876,8 +2166,8 @@ tables:
         display:
           name: Technical cooperation per capita by recipient
           numDecimalPlaces: 2
-          entityAnnotationsMap: "{ENTITY_ANNOTATIONS_RECIPIENTS}"
           <<: *common_display
+        annotations: *annotations_recipients
 
       # From DAC5 dataset
       oda_by_sector:
@@ -1897,7 +2187,11 @@ tables:
         description_processing: |-
           {definitions.processing_oda_by_sector}
 
+          {definitions.processing_first_year_sectors}
+
           {definitions.processing_income_aggregations}
+
+          {definitions.processing_group_totals}
         display:
           name: ODA by donor and sector (<<sector>>)
           numDecimalPlaces: 0
@@ -1921,6 +2215,8 @@ tables:
           {definitions.processing_per_capita_2}
 
           {definitions.processing_oda_by_sector}
+
+          {definitions.processing_first_year_sectors}
         display:
           name: ODA per capita by donor and sector (<<sector>>)
           numDecimalPlaces: 2

@@ -67,8 +67,3 @@
   - data://grapher/war/2026-05-13/nuclear_weapons_treaties_country_counts
   - data://grapher/war/2026-05-13/status_of_world_nuclear_forces
   - data://grapher/wb/2025-08-04/food_prices_for_nutrition
-
-# owid-catalog's `groupby(...)[columns].apply(...)` passed every column instead of the selected ones, which left the
-# in-donor and overseas aid totals blank in some years.
-2026-12-15-groupby-apply-column-selection:
-  - data://garden/oecd/2026-07-27/official_development_assistance
