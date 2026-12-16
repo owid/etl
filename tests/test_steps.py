@@ -32,6 +32,7 @@ from etl.steps import (
     SnapshotStep,
     Step,
     StepFailedError,
+    _unshare_hardlinked_files,
     filter_to_subgraph,
     get_etag,
     isolated_env,
@@ -639,3 +640,22 @@ def test_viz_and_export_steps_publish_only_with_their_flag(monkeypatch):
     assert not export.publishes
     monkeypatch.setattr(config, "EXPORT_ENABLED", True)
     assert export.publishes
+
+
+def test_unshare_hardlinked_files_leaves_the_other_link_untouched(tmp_path: Path) -> None:
+    """An in-place edit after unsharing must not reach a checkout whose data/ is hardlinked to this one."""
+    main, worktree = tmp_path / "main", tmp_path / "worktree"
+    main.mkdir()
+    worktree.mkdir()
+    (main / "index.json").write_text("original")
+    (main / "table.feather").write_text("data")
+    (worktree / "index.json").hardlink_to(main / "index.json")
+    (worktree / "table.feather").hardlink_to(main / "table.feather")
+
+    _unshare_hardlinked_files(worktree, "*.json")
+    (worktree / "index.json").write_text("edited")
+
+    assert (main / "index.json").read_text() == "original"
+    assert (worktree / "index.json").stat().st_nlink == 1
+    # Files outside the pattern keep sharing their inode.
+    assert (worktree / "table.feather").stat().st_ino == (main / "table.feather").stat().st_ino

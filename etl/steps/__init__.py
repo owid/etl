@@ -391,6 +391,19 @@ class Step(Protocol):
         raise NotImplementedError()
 
 
+def _unshare_hardlinked_files(directory: Path, pattern: str) -> None:
+    """Replace each file in `directory` matching `pattern` that has other hardlinks with a copy of its own.
+
+    Run it before editing files in place, so that the edit doesn't reach a checkout whose data/ shares the
+    same inodes (`DATA_CLONE=hardlink make setup.worktree`).
+    """
+    for path in directory.glob(pattern):
+        if path.is_file() and path.stat().st_nlink > 1:
+            tmp = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
+            shutil.copy2(path, tmp)
+            os.replace(tmp, path)
+
+
 def run_module_run(module, dest_dir: str) -> None:
     """Ensure module has run() and execute it with dest_dir if applicable."""
     if not hasattr(module, "run"):
@@ -666,6 +679,10 @@ class DataStep(Step):
         if not meta_path.exists():
             return
 
+        # This edits the dataset's JSON files in place, so give any that are hardlinked to another checkout
+        # (`DATA_CLONE=hardlink make setup.worktree`) a copy of their own first.
+        _unshare_hardlinked_files(self._dest_dir, "*.json")
+
         ds = catalog.Dataset(self._dest_dir.as_posix())
 
         # Read metadata before
@@ -915,7 +932,9 @@ class DataStep(Step):
                 )
         """
 
-        # save index.json file after successful download
+        # save index.json file after successful download (as a new file, so that an index.json hardlinked to
+        # another checkout by `DATA_CLONE=hardlink make setup.worktree` is left untouched)
+        (self._dest_dir / "index.json").unlink(missing_ok=True)
         with open(self._dest_dir / "index.json", "w") as ostream:
             json.dump(ds_meta, ostream)
 
