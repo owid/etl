@@ -1,13 +1,15 @@
 """Chart approval CLI.
 
 This CLI provides tools for automatically approving chart diffs where configs are identical
-between staging and production environments.
+between staging and production environments, and for reporting what changed in each chart.
 """
 
 import json
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from difflib import unified_diff
+from pathlib import Path
 
+import requests
 import rich_click as click
 from sqlalchemy.orm import Session
 from structlog import get_logger
@@ -16,12 +18,18 @@ from apps.chart_approval.config_utils import (
     blank_variable_ids,
     diff_chart_dimension_data,
     dimension_diff_within_tolerance,
+    get_chart_config,
     get_chart_config_with_hashes,
 )
-from apps.wizard.app_pages.chart_diff.chart_diff import ChartDiffsLoader
+from apps.chart_approval.report import UNCHANGED, ChartReport, compare_chart, to_json, to_markdown
+from apps.chart_approval.target import LiveCheck, Target, check_live_config, get_target
+from apps.wizard.app_pages.chart_diff.chart_diff import ChartDiff, ChartDiffsLoader, get_chart_diffs_from_grapher
 from etl.config import ENV_FILE_PROD, OWID_ENV, OWIDEnv
 
 log = get_logger()
+
+# The change types the Chart Diff page lists unless its filters are changed (`DEFAULT_CHANGE_TYPES` in its app.py)
+LISTED_CHANGE_TYPES = {"new", "config", "tags"}
 
 
 def approve_identical_chart_diffs(
@@ -64,8 +72,8 @@ def approve_identical_chart_diffs(
     log.info("Starting chart approval process")
 
     # Initialize environments
-    assert ENV_FILE_PROD is not None, "ENV_FILE_PROD must be set"
-    PROD_ENV = OWIDEnv.from_env_file(ENV_FILE_PROD)
+    target = get_target(ENV_FILE_PROD)
+    PROD_ENV = target.env
 
     # Initialize chart diff loader
     chart_diff_loader = ChartDiffsLoader(OWID_ENV.engine, PROD_ENV.engine)
@@ -104,11 +112,26 @@ def approve_identical_chart_diffs(
     configs_staging = {}
     configs_prod = {}
 
-    def fetch_config(chart_id: int, env: OWIDEnv) -> tuple[int, dict]:
-        """Fetch config for a single chart"""
-        return chart_id, get_chart_config_with_hashes(
-            chart_id, env, round_values=use_rounding, use_max_year_hash=use_max_year_hash
-        )
+    # The copy of production can be older than production itself: leave out the charts edited there since
+    production_problems = check_charts_on_production(chart_ids_to_check, target)
+    for chart_id, problem in production_problems.items():
+        log.warning(f"⚠️ {problem} - requires manual review", chart_id=chart_id)
+    checked_count = len(production_problems)
+    chart_ids_to_check = [chart_id for chart_id in chart_ids_to_check if chart_id not in production_problems]
+
+    def fetch_config(chart_id: int, env: OWIDEnv) -> tuple[int, dict | None]:
+        """Fetch config for a single chart, or None when it or its data can't be read"""
+        try:
+            return chart_id, get_chart_config_with_hashes(
+                chart_id,
+                env,
+                round_values=use_rounding,
+                use_max_year_hash=use_max_year_hash,
+                api=target.api if env is PROD_ENV else None,
+            )
+        except (requests.RequestException, ValueError) as e:
+            log.warning("Could not read the chart", chart_id=chart_id, error=str(e))
+            return chart_id, None
 
     log.info("Fetching configs from staging environment")
     with ThreadPoolExecutor(max_workers=20) as executor:
@@ -126,7 +149,6 @@ def approve_identical_chart_diffs(
 
     # Check each chart for identical configs and collect ones to approve
     approved_count = 0
-    checked_count = 0
     charts_to_approve = []
 
     # First pass (cheap, in-memory): classify charts and figure out which differing charts need their
@@ -187,7 +209,7 @@ def approve_identical_chart_diffs(
 
     def fetch_dimension_diffs(chart_id: int):
         return chart_id, diff_chart_dimension_data(
-            chart_id, OWID_ENV.engine, OWID_ENV, PROD_ENV.engine, PROD_ENV, round_values=use_rounding
+            chart_id, OWID_ENV.engine, OWID_ENV, PROD_ENV.engine, target.api, round_values=use_rounding
         )
 
     if chart_ids_needing_dimension_diffs:
@@ -253,7 +275,7 @@ def approve_identical_chart_diffs(
         if show_data_diff:
             if dimension_diffs is None:
                 dimension_diffs = diff_chart_dimension_data(
-                    chart_id, OWID_ENV.engine, OWID_ENV, PROD_ENV.engine, PROD_ENV, round_values=use_rounding
+                    chart_id, OWID_ENV.engine, OWID_ENV, PROD_ENV.engine, target.api, round_values=use_rounding
                 )
             if not dimension_diffs:
                 print(f"\nChart {chart_id}: config differs but no dimension's underlying data changed.\n")
@@ -291,6 +313,126 @@ def approve_identical_chart_diffs(
         log.info(f"Chart approval completed: {approved_count} charts approved out of {checked_count} checked")
 
     return approved_count, checked_count
+
+
+def check_charts_on_production(chart_ids: list[int], target: Target) -> dict[int, str]:
+    """Why each chart can't be approved against a copy of production. Empty when production itself was read."""
+    if not target.is_copy:
+        return {}
+
+    def check(chart_id: int) -> tuple[int, str | None]:
+        try:
+            config = get_chart_config(chart_id, target.env.engine)
+        except ValueError:
+            # Not in the copy: the comparison says so
+            return chart_id, None
+        published = is_published(chart_id, target.env)
+        return chart_id, check_live_config(config, config.get("slug"), published).problem
+
+    with ThreadPoolExecutor(max_workers=20) as executor:
+        return {chart_id: problem for chart_id, problem in executor.map(check, chart_ids) if problem}
+
+
+def is_published(chart_id: int, env: OWIDEnv) -> bool:
+    return bool(env.read_sql("SELECT published FROM charts WHERE id = %(id)s", params={"id": chart_id}).iloc[0, 0])
+
+
+def in_page_order(diffs: list[ChartDiff]) -> list[ChartDiff]:
+    """The order Chart Diff shows charts in: by relevance (zero for drafts), then those with an error, then the latest."""
+    diffs = sorted(diffs, key=lambda d: (d.error is not None, d.latest_update), reverse=True)
+    return sorted(diffs, key=lambda d: d.scores.relevance or 0, reverse=True)
+
+
+def is_listed(diff: ChartDiff) -> bool:
+    """Whether the page lists the chart with its default filters."""
+    return diff.is_new or bool(LISTED_CHANGE_TYPES & set(diff.change_types)) or bool(diff.masked_etl_edits)
+
+
+def report_changes(path: Path, chart_ids: list[int] | None = None, use_rounding: bool = True) -> list[ChartReport]:
+    """Write what changed in each chart to review, as Markdown and as JSON next to it. Reads only."""
+    target = get_target(ENV_FILE_PROD)
+    diffs = list(get_chart_diffs_from_grapher(OWID_ENV.engine, target.env.engine).values())
+    diffs = [d for d in diffs if not d.is_reviewed and (chart_ids is None or d.chart_id in chart_ids)]
+    # A chart with neither a target nor an edit was deleted on production: there is nothing to review
+    diffs = [d for d in diffs if d.target_chart is not None or d.is_new]
+    # The loader goes on without the scores when it can't read them, and every chart then has the same ones
+    published = [d for d in diffs if not d.is_draft]
+    order_is_exact = len(published) < 2 or any(d.scores.chart_views or d.scores.num_articles for d in published)
+    # The charts the page hides by default go last
+    diffs = sorted(in_page_order(diffs), key=lambda d: not is_listed(d))
+
+    with ThreadPoolExecutor(max_workers=20) as executor:
+        reports = list(executor.map(lambda d: _report_chart(d, target, use_rounding), diffs))
+
+    production = "production"
+    notes = []
+    if target.is_copy:
+        production = "`staging-site-master`, a copy of production"
+        notes.append(
+            f"Production's database couldn't be read ({target.fallback_reason}). The charts come from the copy, each "
+            "checked against the config the live site serves now, and the data from production's public API."
+        )
+    unlisted = [r.slug for r in reports if not r.listed]
+    if unlisted:
+        notes.append(
+            f"Chart Diff hides these by default, since only their data or metadata changed: {', '.join(unlisted)}."
+        )
+    args = (reports, OWID_ENV.name, production, order_is_exact, notes)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(to_markdown(*args))
+    path.with_suffix(".json").write_text(json.dumps(to_json(*args), indent=2, ensure_ascii=False) + "\n")
+    log.info(f"Report written to {path} and {path.with_suffix('.json')}")
+    return reports
+
+
+def _report_chart(diff: ChartDiff, target: Target, use_rounding: bool) -> ChartReport:
+    config = diff.source_chart.config
+    report = ChartReport(
+        chart_id=diff.chart_id,
+        slug=diff.slug,
+        title=config.get("title", ""),
+        draft=diff.is_draft,
+        listed=is_listed(diff),
+    )
+    if diff.target_chart is None:
+        report.undecided.append("it's a new chart, with nothing on production to compare")
+        return report
+    production = diff.target_chart.config
+    live = LiveCheck(None, None)
+    if target.is_copy:
+        live = check_live_config(production, diff.target_chart.slug, bool(diff.target_chart.published))
+        report.production_problem = live.problem
+    if diff.in_conflict and not live.problem:
+        report.production_problem = "edited on production after the staging server was created"
+    if live.config is not None:
+        # The same chart, or a newer version of it. Two flags aren't in the public config
+        flags = {k: production[k] for k in ("isInheritanceEnabled", "forceDatapage") if k in production}
+        production = live.config | flags
+    if diff.error:
+        report.notes.append(f"Chart Diff reports an error: {diff.error}")
+    if diff.publication_edited:
+        report.undecided.append("it's published on one side and a draft on the other")
+    if diff.tags_edited:
+        report.notes.append("its tags changed")
+    try:
+        report = compare_chart(report, config, production, OWID_ENV, target.api, round_values=use_rounding)
+    except (requests.RequestException, KeyError, ValueError) as e:
+        report.undecided.append(f"it couldn't be compared: {type(e).__name__}: {e}")
+        return report
+    # Staging holds the same chart as production does now, so approving it can't undo an edit made there
+    if report.status == UNCHANGED and (live.config is not None or not target.is_copy):
+        report.production_problem = None
+    return report
+
+
+def unchanged_in_report(path: Path) -> list[int]:
+    """The charts a report found unchanged, after checking it was made for this staging server."""
+    report = json.loads(path.read_text())
+    if report["staging"] != OWID_ENV.name:
+        raise click.UsageError(
+            f"{path} is about {report['staging']}, and this would approve charts on {OWID_ENV.name}."
+        )
+    return report["unchanged"]
 
 
 @click.command(name="approve")
@@ -370,6 +512,19 @@ def approve_identical_chart_diffs(
     "a new year of coverage) per dimension allowed before the chart is still sent to manual review — "
     "an unexpectedly large coverage jump can visibly change the chart even with no other value changes.",
 )
+@click.option(
+    "--report",
+    type=click.Path(dir_okay=False, path_type=Path),
+    help="Write what changed in each pending chart to this Markdown file, with a JSON file next to it, and approve "
+    "nothing. Charts come in the order of the Chart Diff page, and are either unchanged, changed only in what they "
+    "don't show when they open, or changed in the view they open on.",
+)
+@click.option(
+    "--from-report",
+    type=click.Path(exists=True, dir_okay=False, path_type=Path),
+    help="Only consider the charts this JSON file (written by --report) lists as unchanged. Each is compared again "
+    "before it is approved, so one that changed since the report stays pending.",
+)
 def cli(
     dry_run: bool,
     chart_id: tuple[int, ...],
@@ -382,6 +537,8 @@ def cli(
     tolerance_abs_floor: float,
     max_changed_points: int,
     max_new_points: int,
+    report: Path | None,
+    from_report: Path | None,
 ) -> None:
     """Automatically approve chart diffs with identical data. This is done by taking their configs and replacing variable IDs with hashes of their data.
 
@@ -389,11 +546,28 @@ def cli(
 
     The comparison process:
     1. Fetches all pending chart diffs (not yet approved/rejected)
-    2. For each chart, compares the normalized config between environments
+    2. For each chart, compares the normalized config between environments. Fields left out because they equal what
+       the indicator or Grapher provides count as set
     3. Approves charts where configs are identical
     4. Reports results
+
+    Production's database is only read. Without a connection to it, charts are compared against `staging-site-master`,
+    a copy of production, and a chart whose config on the live site differs from the copy's is left pending.
     """
+    if report and from_report:
+        raise click.UsageError("--report only writes a report, and --from-report approves: use one at a time.")
     chart_ids = list(chart_id) if chart_id else None
+    if report:
+        if report.suffix == ".json":
+            raise click.UsageError("--report takes the Markdown file: the JSON file goes next to it.")
+        report_changes(report, chart_ids=chart_ids, use_rounding=not no_rounding)
+        return
+    if from_report:
+        unchanged = unchanged_in_report(from_report)
+        chart_ids = [i for i in unchanged if chart_ids is None or i in chart_ids]
+        if not chart_ids:
+            log.info("The report has no unchanged chart to approve")
+            return
     approve_identical_chart_diffs(
         dry_run=dry_run,
         chart_ids=chart_ids,

@@ -1,12 +1,16 @@
+import copy
 import json
 import math
+from functools import cache
 from typing import Any
 
 import numpy as np
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session
 
+from apps.chart_approval.target import IndicatorAPI
 from etl.config import OWIDEnv
+from etl.files import get_schema_from_url
 from etl.grapher.model import Chart
 from etl.http import session as http_session
 
@@ -74,48 +78,22 @@ def _round_values_intelligently(values: list[float]) -> list[float]:
     return [round(v, decimals) if v is not None and isinstance(v, (int, float)) else v for v in values]
 
 
-def get_variable_max_year(variable_id: int, env: OWIDEnv) -> int | None:
-    """Get the maximum year from a variable's data.
+@cache
+def _schema(url: str) -> dict[str, Any]:
+    return get_schema_from_url(url)
 
-    Args:
-        variable_id: Variable ID to fetch data for
-        env: OWID environment configuration
 
-    Returns:
-        Maximum year in the data, or None if no data
-    """
-    url = env.indicator_data_url(variable_id)
+@cache
+def get_indicator_metadata(url: str) -> dict[str, Any]:
+    """An indicator's `metadata.json`. Shared between charts: don't modify it."""
     response = http_session.get(url)
     response.raise_for_status()
-    data = response.json()
-
-    if "years" in data and data["years"]:
-        return max(data["years"])
-    return None
+    return response.json()
 
 
-def get_chart_config_with_hashes(
-    chart_id: int, env: OWIDEnv, round_values: bool = True, use_max_year_hash: bool = False
-) -> dict[str, Any]:
-    """
-    Get chart config by ID and replace variableId values with hashes of their API data.
-
-    Args:
-        chart_id: Chart ID to fetch
-        env: OWID environment configuration
-        round_values: If True, round numeric values to meaningful precision before hashing
-        use_max_year_hash: If True, use only max year for hashing instead of full data
-
-    Returns:
-        Chart config dictionary with variableId values replaced by hashes
-    """
-    # Get config from database using ORM
-    with Session(env.engine) as session:
-        chart = session.get(Chart, chart_id)
-        if not chart:
-            raise ValueError(f"Chart with ID {chart_id} not found")
-
-        config = chart.config
+def clean_chart_config(config: dict[str, Any]) -> dict[str, Any]:
+    """Copy of a chart config without the fields that don't say anything about the chart."""
+    config = copy.deepcopy(config)
 
     # Remove version field
     if "version" in config:
@@ -137,6 +115,130 @@ def get_chart_config_with_hashes(
             if isinstance(dimension, dict) and "display" in dimension:
                 if isinstance(dimension["display"], dict) and "includeInTable" in dimension["display"]:
                     dimension["display"].pop("includeInTable")
+    return config
+
+
+def resolve_defaults(config: dict[str, Any], api: IndicatorAPI) -> dict[str, Any]:
+    """A chart config as the reader sees it, whichever fields were left for Grapher to fill in.
+
+    The indicator upgrader saves a chart without the fields that equal a default, and production still carries them,
+    so the same chart has two different configs. Two layers are resolved, in this order:
+
+    1. What the indicator provides: each dimension's `display` over the indicator's own (with its unit and short
+       unit), and the description a chart without a subtitle shows.
+    2. Grapher's schema defaults. A field equal to its default is dropped rather than added, which compares the same
+       and also covers the fields inside an object only one of the two configs has.
+
+    The order matters: with the schema first, a missing `tolerance` would read as 0 where the indicator sets 5.
+    """
+    config = copy.deepcopy(config)
+    dimensions = [d for d in config.get("dimensions") or [] if isinstance(d.get("variableId"), int)]
+    for dimension in dimensions:
+        metadata = get_indicator_metadata(api.indicator_metadata_url(dimension["variableId"]))
+        own = {"unit": metadata.get("unit"), "shortUnit": metadata.get("shortUnit"), **(metadata.get("display") or {})}
+        display = {k: v for k, v in own.items() if v is not None} | (dimension.get("display") or {})
+        display.pop("includeInTable", None)
+        notes = _entity_notes(display.pop("entityAnnotationsMap", None), metadata.get("annotations"))
+        if notes:
+            dimension["entityNotes"] = notes
+        dimension["display"] = display
+    y = [d for d in dimensions if d.get("property") == "y"]
+    # As `effectiveSubtitle` in Grapher: only with a single y indicator
+    if "subtitle" not in config and len(y) == 1:
+        description = get_indicator_metadata(api.indicator_metadata_url(y[0]["variableId"])).get("descriptionShort")
+        if description:
+            config["subtitle"] = description
+    # The schema only says this in words: the y-axis of line and slope charts starts at 0 (and bars always do)
+    starts_at_zero = set(config.get("chartTypes", [])) <= {"LineChart", "SlopeChart", "DiscreteBar"}
+    if starts_at_zero and (config.get("yAxis") or {}).get("min") == 0:
+        del config["yAxis"]["min"]
+    if "$schema" in config:
+        schema = _schema(config["$schema"])
+        # The schema version itself also has a default, but two versions are a difference worth keeping
+        config = {"$schema": config["$schema"]} | _drop_defaults(
+            {k: v for k, v in config.items() if k != "$schema"}, schema, schema
+        )
+    return config
+
+
+def _entity_notes(display_map: str | None, annotations: list[dict[str, Any]] | None) -> dict[str, str]:
+    """The note under each entity's name: {entity: text}, from the `annotations` field or the older display field.
+
+    The newer field requires a capital letter and a final period, so those two are ignored.
+    """
+    if display_map is not None:
+        pairs = [line.split(":", 1) for line in display_map.splitlines() if ":" in line]
+    else:
+        pairs = [(entity, a["text"]) for a in annotations or [] for entity in a["entities"]]
+    notes = {entity.strip(): text.strip().removesuffix(".") for entity, text in pairs}
+    return {entity: text[:1].upper() + text[1:] for entity, text in notes.items() if text}
+
+
+def _drop_defaults(value: Any, schema: dict[str, Any], root: dict[str, Any]) -> Any:
+    """`value` without the object fields equal to their schema default, and without the objects this empties."""
+    while "$ref" in schema:
+        target: Any = root
+        for part in schema["$ref"].removeprefix("#/").split("/"):
+            target = target[part]
+        schema = target
+    if isinstance(value, list):
+        return [_drop_defaults(item, schema.get("items") or {}, root) for item in value]
+    if not isinstance(value, dict):
+        return value
+    kept = {}
+    for key, item in value.items():
+        subschema = (schema.get("properties") or {}).get(key) or {}
+        dropped = _drop_defaults(item, subschema, root)
+        if "default" in subschema and dropped == subschema["default"]:
+            continue
+        if isinstance(item, dict) and not dropped:
+            continue
+        kept[key] = dropped
+    return kept
+
+
+def get_variable_max_year(variable_id: int, env: IndicatorAPI) -> int | None:
+    """Get the maximum year from a variable's data.
+
+    Args:
+        variable_id: Variable ID to fetch data for
+        env: OWID environment configuration
+
+    Returns:
+        Maximum year in the data, or None if no data
+    """
+    url = env.indicator_data_url(variable_id)
+    response = http_session.get(url)
+    response.raise_for_status()
+    data = response.json()
+
+    if "years" in data and data["years"]:
+        return max(data["years"])
+    return None
+
+
+def get_chart_config_with_hashes(
+    chart_id: int,
+    env: OWIDEnv,
+    round_values: bool = True,
+    use_max_year_hash: bool = False,
+    api: IndicatorAPI | None = None,
+) -> dict[str, Any]:
+    """
+    Get chart config by ID, resolve its defaults, and replace variableId values with hashes of their API data.
+
+    Args:
+        chart_id: Chart ID to fetch
+        env: OWID environment configuration
+        round_values: If True, round numeric values to meaningful precision before hashing
+        use_max_year_hash: If True, use only max year for hashing instead of full data
+        api: Where to read the indicators from, when it isn't `env` itself
+
+    Returns:
+        Chart config dictionary with variableId values replaced by hashes
+    """
+    api = api or env
+    config = resolve_defaults(clean_chart_config(get_chart_config(chart_id, env.engine)), api)
 
     # Find and replace all variableId values
     def replace_variable_ids(obj: Any) -> Any:
@@ -146,10 +248,10 @@ def get_chart_config_with_hashes(
                 if key == "variableId" and isinstance(value, int):
                     # Get hash for this variable ID
                     if use_max_year_hash:
-                        max_year = get_variable_max_year(value, env)
+                        max_year = get_variable_max_year(value, api)
                         new_obj[key] = str(max_year) if max_year is not None else "None"
                     else:
-                        new_obj[key] = get_variable_data_hash(value, env, round_values=round_values)
+                        new_obj[key] = get_variable_data_hash(value, api, round_values=round_values)
                 else:
                     new_obj[key] = replace_variable_ids(value)
             return new_obj
@@ -166,7 +268,7 @@ def get_chart_config_with_hashes(
         raise TypeError(f"Expected dict result, got {type(result)}")
 
 
-def get_variable_data_hash(variable_id: int, env: OWIDEnv, round_values: bool = True) -> str:
+def get_variable_data_hash(variable_id: int, env: IndicatorAPI, round_values: bool = True) -> str:
     """
     Get hash of variable data from OWID API.
 
@@ -192,7 +294,7 @@ def get_variable_data_hash(variable_id: int, env: OWIDEnv, round_values: bool = 
     return str(hash(json.dumps(data)))
 
 
-def get_variable_data_with_entities(variable_id: int, env: OWIDEnv) -> tuple[dict[str, Any], dict[int, str]]:
+def get_variable_data_with_entities(variable_id: int, env: IndicatorAPI) -> tuple[dict[str, Any], dict[int, str]]:
     """Fetch a variable's data points and its entity id -> name mapping.
 
     Args:
@@ -217,9 +319,9 @@ def get_variable_data_with_entities(variable_id: int, env: OWIDEnv) -> tuple[dic
 
 def summarize_variable_data_diff(
     variable_id_a: int,
-    env_a: OWIDEnv,
+    env_a: IndicatorAPI,
     variable_id_b: int,
-    env_b: OWIDEnv,
+    env_b: IndicatorAPI,
     round_values: bool = True,
     max_examples: int = 10,
 ) -> dict[str, Any]:
@@ -356,9 +458,9 @@ def dimension_diff_within_tolerance(
 def diff_chart_dimension_data(
     chart_id: int,
     engine_a: Engine,
-    env_a: OWIDEnv,
+    env_a: IndicatorAPI,
     engine_b: Engine,
-    env_b: OWIDEnv,
+    env_b: IndicatorAPI,
     round_values: bool = True,
     max_examples: int = 10,
 ) -> list[dict[str, Any]]:
