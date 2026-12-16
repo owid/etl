@@ -92,7 +92,7 @@ definitions:
 
   short_grant_equivalents: Monetary aid is estimated as [grant equivalents](#dod:grant-equivalents).
   short_net_disbursements: Monetary aid is estimated as net disbursements.
-  short_commitments_sectors: This only covers bilateral aid. It is measured as commitments, which is money that donors pledge and can pay out over several years.
+  short_commitments_sectors: This only covers bilateral aid. It is measured as commitments, which is money that donors pledge and can pay out over several years. For donors that don’t report commitments, it is the money they paid out.
 
   short_oof: Other official flows (OOF) are official sector transactions that do not meet [official development assistance (ODA)](#dod:oda) criteria.
   short_officially_supported_export_credits: Officially supported export credits are credits that governments provide to support national exporters competing for overseas sales.
@@ -140,7 +140,7 @@ definitions:
   key_oda_target: A long-standing United Nations target is that developed countries should devote 0.7% of their GNI to ODA.
 
   key_commitments_sectors: |-
-    Aid by sector is presented as commitments. Commitments refer to money pledged, and may be different from how much and how it is ultimately given or received. This data only covers bilateral aid, so it doesn’t include what donors give to the core budgets of multilateral organizations. Net disbursements are not used because there is no evidence that the source of financing to reimburse loans in a sector is actually the sector itself.
+    Aid by sector is presented as commitments, or as gross disbursements for donors that don’t report commitments. Commitments refer to money pledged, and may be different from how much and how it is ultimately given or received. Gross disbursements are the money paid out, before subtracting loan repayments. This data only covers bilateral aid, so it doesn’t include what donors give to the core budgets of multilateral organizations. Net disbursements are not used because there is no evidence that the source of financing to reimburse loans in a sector is actually the sector itself.
 
   key_gni: The indicator is here divided by the country’s gross national income (GNI). GNI is a measure of the total income earned by residents of a country or region each year. It is calculated as GDP plus net income received from abroad.
 
@@ -158,7 +158,7 @@ definitions:
   key_oda_bilateral: Bilateral ODA also includes cases where a donor contracts a multilateral agency to deliver a program or project on its behalf. This is often referred to as “Bi/Multi” flows. Donor funds channeled through NGOs are also typically counted as bilateral flows.
 
   key_food_aid: |-
-    In terms of its use, food aid can be subdivided into three categories: program food aid (budgetary support), project food aid (targeted poverty alleviation and disaster prevention) and relief food aid (targeted to victims of disasters). It can also be classified by modes of supply in direct transfers, food aid purchases or local purchases.
+    In terms of its use, food aid can be subdivided into three categories: program food aid (budgetary support), project food aid (targeted poverty alleviation and disaster prevention) and relief food aid (targeted to victims of disasters). It can also be classified by modes of supply in direct transfers, food aid purchases or local purchases. This indicator doesn’t include emergency food aid, which the OECD counts as humanitarian aid.
 
   key_capital_subscriptions_deposits: |-
     Capital subscriptions are payments to multilateral agencies in the form of notes and similar instruments, unconditionally encashable at any time by the recipient institutions. They are assimilated to grants in DAC statistics.
