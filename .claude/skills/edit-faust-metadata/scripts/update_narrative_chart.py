@@ -10,7 +10,8 @@ stale in three ways, and each has its option:
 - its patch names an indicator of an old version: `--remap <old id>=<new id>`, to the one the parent uses now.
 
 While it names an indicator the parent doesn't use, its data is old too, and the parent's text would describe other data:
-`--refresh` and `--reset` are refused until `--remap`, which brings the data and the text up to date together.
+`--refresh`, `--reset` and any save that would bring that text in are refused until `--remap`, which brings the data and
+the text up to date together.
 
 `--set` and `--set-json` write something of its own (a new title, a `maxTime` that keeps a dated claim true).
 
@@ -204,7 +205,8 @@ def update(api, chart_id: int, args: argparse.Namespace) -> list[str]:
     full, patch, parent = chart["configFull"], chart["configPatch"], chart["parentConfigFull"]
     new = edited(patch, parent, args)
     left = foreign_indicators(new, parent)
-    if left and (args.refresh or args.reset or args.remap):
+    # Any save takes the parent's current text, so an edit of something else would bring it in too.
+    if left and (args.refresh or args.reset or args.remap or outdated_fields(full, new, parent)):
         raise SystemExit(
             f"Narrative chart {chart_id} would draw {left}, which the parent doesn't use, under the parent's text about "
             f"other data: --remap each to one of the parent's, {sorted(collect_variable_ids_from_narrative_config(parent))}."

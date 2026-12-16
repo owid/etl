@@ -105,12 +105,16 @@ def test_the_parents_new_text_is_not_put_over_old_data():
     old_data = PATCH | {"dimensions": [{"variableId": 10}]}
     api = Api(old_data, full={**PARENT, **old_data, "subtitle": "Aid in constant 2023 US$."})
     assert "old subtitle: comes with the --remap" in run(api)
-    for option in ({"refresh": True}, {"reset": ["title"]}):
+    for option in ({"refresh": True}, {"reset": ["title"]}, {"set_jsons": ["maxTime=2022"]}):
         with pytest.raises(SystemExit, match="about other data"):
             run(api, **option)
     assert api.saves == 0
     run(api, remap=["10=20"])
     assert api.full["subtitle"] == PARENT["subtitle"] and api.full["dimensions"][0]["variableId"] == 20
+
+    own_text = Api(old_data)  # none of the parent's text is newer, so there is nothing to mismatch
+    run(own_text, set_jsons=["maxTime=2022"])
+    assert own_text.patch["maxTime"] == 2022
 
 
 def test_a_remap_points_at_the_unit_it_leaves_old_and_one_call_fixes_both():
