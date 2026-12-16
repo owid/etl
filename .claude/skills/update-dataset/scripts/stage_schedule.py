@@ -1,6 +1,7 @@
 """Stage `schedule` (item [6d]): the scheduled-issue workflow in owid-issues.
 
     update_step.py schedule <short_name>
+    update_step.py schedule <namespace>/<version>/<short_name>    # no update run needed, e.g. a new dataset
 
 It pulls the owid-issues checkout named by `OWID_ISSUES_DIR` in `.env`, finds the workflows that may cover the dataset
 (exact name, fuzzy filename, content: group workflows count), and checks each: the cron's period against
@@ -17,18 +18,18 @@ from __future__ import annotations
 import argparse
 import subprocess
 import sys
+from pathlib import Path
 
 import yaml
 from owid_issues import body_problems, find_workflows, issues_dir
-from run_state import ROOT, need, read_run
+from run_state import ROOT, RunError, need, read_run
 
 
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(prog="update_step.py schedule", description=__doc__)
-    parser.add_argument("short_name")
+    parser.add_argument("dataset", help="<short_name> of an update run, or <namespace>/<version>/<short_name>")
     args = parser.parse_args(argv)
-    run = read_run(args.short_name)
-    namespace, new, short_name = need(run, "namespace", "new_version", "short_name")
+    namespace, new, short_name = dataset_parts(args.dataset)
 
     checkout = issues_dir()
     if checkout is None or not checkout.exists():
@@ -43,7 +44,7 @@ def main(argv: list[str]) -> int:
     period = update_period(namespace, new, short_name)
     workflows = find_workflows(checkout, namespace, short_name)
     if not workflows:
-        print(f"No workflow covers {short_name}. With update_period_days {period}, propose one (ask first).")
+        print(f"No workflow covers {short_name}. {without_workflow(period)}")
         return 0
     for w in workflows:
         print(f"{w.path.name} ({w.matched_by})")
@@ -53,7 +54,7 @@ def main(argv: list[str]) -> int:
         for cron in w.cron:
             days = cron_period_days(cron)
             note = f"cron `{cron}`: about every {days} days" if days else f"cron `{cron}`"
-            if days and period and not (0.5 * period <= days <= 1.5 * period):
+            if days and period and not cron_fits(days, period):
                 note += f", which doesn't fit update_period_days {period}"
             print(f"  - {note}")
         print(f"  - assignees: {w.assignees or 'none'}")
@@ -63,8 +64,41 @@ def main(argv: list[str]) -> int:
     return 0
 
 
+def dataset_parts(dataset: str) -> tuple[str, str, str]:
+    """Namespace, version and short name: given in full, or from the update run of a short name."""
+    parts = dataset.strip("/").split("/")
+    if len(parts) == 3:
+        if not garden_meta(*parts).exists():
+            raise RunError(f"no {garden_meta(*parts)}: check the namespace, version and short name")
+        return parts[0], parts[1], parts[2]
+    if len(parts) != 1:
+        raise RunError(f"give <namespace>/<version>/<short_name> or a bare short name, not {dataset}")
+    namespace, version, short_name = need(read_run(dataset), "namespace", "new_version", "short_name")
+    return namespace, version, short_name
+
+
+def without_workflow(period: int | None) -> str:
+    """What to propose when no workflow covers the dataset."""
+    if period is None:
+        return "It has no update_period_days: set it first."
+    if period == 0:
+        return "None is needed: update_period_days is 0, so we don't plan to update it."
+    if period > 366:
+        return f"With update_period_days {period}, propose a yearly check (ask first)."
+    return f"With update_period_days {period}, propose one, unless an automatic job updates it (ask first)."
+
+
+def cron_fits(days: int, period: int) -> bool:
+    """Whether a cron firing every `days` days suits the period. A yearly check suits any longer period."""
+    return 0.5 * period <= days <= 1.5 * period or (period > 366 and days == 365)
+
+
+def garden_meta(namespace: str, version: str, short_name: str) -> Path:
+    return ROOT / f"etl/steps/data/garden/{namespace}/{version}/{short_name}.meta.yml"
+
+
 def update_period(namespace: str, version: str, short_name: str) -> int | None:
-    path = ROOT / f"etl/steps/data/garden/{namespace}/{version}/{short_name}.meta.yml"
+    path = garden_meta(namespace, version, short_name)
     if not path.exists():
         return None
     return ((yaml.safe_load(path.read_text()) or {}).get("dataset") or {}).get("update_period_days")
