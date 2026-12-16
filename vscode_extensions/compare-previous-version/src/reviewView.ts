@@ -2,11 +2,13 @@
  * "ETL PR Review" view (its own Activity Bar container): lists the files changed in the branch, grouped
  * by how they differ from their previous version, and opens each one as a diff against that version. The
  * "reviewed" checkboxes are synced with GitHub's "Viewed" state on the branch's pull request, when there is one.
+ * When the repository has git worktrees, the list has one entry per checkout, scanned when it is expanded.
  */
 import * as crypto from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as vscode from 'vscode';
+import { branchLabel, Checkout, listCheckouts } from './checkouts';
 import {
     fetchViewedStates,
     findPullRequest,
@@ -23,6 +25,7 @@ import {
     CATEGORY_LABELS,
     CATEGORY_ORDER,
     FileReport,
+    gitRoot,
     readGitFile,
     ReviewReport,
 } from './versionDiff';
@@ -37,7 +40,7 @@ const COLLAPSED: Category[] = ['noiseOnly', 'identical', 'dagArchive'];
 // Categories diffed against the branch's merge base instead of a previous version.
 const BASE_DIFF: Category[] = ['dag', 'dagArchive', 'other'];
 
-// What this workspace knows about the pull request's Viewed state, kept between sessions.
+// What this workspace knows about a pull request's Viewed state, kept between sessions.
 interface GitHubRecord {
     prId: string;
     // The last GitHub state read or set for each file.
@@ -50,6 +53,7 @@ interface GroupNode {
     kind: 'group';
     category: Category;
     children: FileNode[];
+    review: CheckoutReview;
 }
 
 interface FileNode {
@@ -58,7 +62,14 @@ interface FileNode {
     parent: GroupNode;
 }
 
-type Node = GroupNode | FileNode;
+// A line of text under a checkout that has no files to show.
+interface InfoNode {
+    kind: 'info';
+    text: string;
+    review: CheckoutReview;
+}
+
+type Node = CheckoutReview | GroupNode | FileNode | InfoNode;
 
 function config() {
     const settings = vscode.workspace.getConfiguration('owidVersionDiff');
@@ -82,12 +93,14 @@ function resolveGh(configured: string): string {
     return ['/opt/homebrew/bin/gh', '/usr/local/bin/gh'].find((candidate) => fs.existsSync(candidate)) ?? 'gh';
 }
 
-class ReviewTree implements vscode.TreeDataProvider<Node>, vscode.TextDocumentContentProvider {
+/** One checkout (the open folder's, or a worktree): its changed files and their reviewed state. */
+class CheckoutReview {
+    readonly kind = 'checkout';
     report: ReviewReport | null = null;
     groups: GroupNode[] = [];
-    view: vscode.TreeView<Node> | undefined;
     lastOpened: FileNode | undefined;
-    private scanned = false;
+    scanned = false;
+    private error: string | undefined;
     private fingerprints = new Map<string, string>();
     // Local "reviewed" records (file path -> fingerprint of its content when it was ticked).
     private local: Record<string, string>;
@@ -95,7 +108,6 @@ class ReviewTree implements vscode.TreeDataProvider<Node>, vscode.TextDocumentCo
     private generation = 0;
     private githubState: 'loading' | 'on' | 'off' = 'off';
     private githubReason = '';
-    private notifiedOff = false;
     private pullRequest: PullRequest | undefined;
     private sync: ViewedSync | undefined;
     private remote = new Map<string, ViewedState>();
@@ -103,72 +115,89 @@ class ReviewTree implements vscode.TreeDataProvider<Node>, vscode.TextDocumentCo
     private record: GitHubRecord | undefined;
     // Files ticked here before GitHub knew about them, until the user says whether to send those ticks to GitHub.
     private undecided = new Set<string>();
-    private readonly treeChanged = new vscode.EventEmitter<Node | undefined>();
-    readonly onDidChangeTreeData = this.treeChanged.event;
-    private readonly contentChanged = new vscode.EventEmitter<vscode.Uri>();
-    readonly onDidChange = this.contentChanged.event;
 
-    constructor(private readonly context: vscode.ExtensionContext) {
-        this.local = { ...context.workspaceState.get<Record<string, string>>(REVIEWED_KEY, {}) };
-        this.record = context.workspaceState.get<GitHubRecord>(GITHUB_KEY);
+    constructor(
+        private readonly context: vscode.ExtensionContext,
+        public checkout: Checkout,
+        // Suffix of the keys that store the reviewed state, so that each checkout keeps its own.
+        private readonly storageSuffix: string,
+        // Called when the files, their state or the summary change.
+        private readonly changed: (review: CheckoutReview) => void,
+        private readonly notifyGitHubOff: (reason: string) => void
+    ) {
+        this.local = { ...context.workspaceState.get<Record<string, string>>(REVIEWED_KEY + storageSuffix, {}) };
+        this.record = context.workspaceState.get<GitHubRecord>(GITHUB_KEY + storageSuffix);
     }
 
-    refresh(fire = true): void {
-        const folder = vscode.workspace.workspaceFolders?.[0];
-        const generation = ++this.generation;
-        this.scanned = true;
+    get name(): string {
+        return path.basename(this.checkout.root);
+    }
+
+    /** Forget the last scan, so that the checkout is scanned again when its files are needed. */
+    invalidate(): void {
+        this.generation++;
+        this.scanned = false;
         this.fingerprints.clear();
         this.report = null;
         this.groups = [];
+        this.error = undefined;
         this.lastOpened = undefined;
-        if (!folder) {
-            this.setMessage('Open the ETL repository to compare its changes with previous versions.');
-        } else {
-            const { baseRef, rules } = config();
-            try {
-                this.report = buildReport(folder.uri.fsPath, { baseRef, rules });
-                this.groups = CATEGORY_ORDER.map((category) => {
-                    const group: GroupNode = { kind: 'group', category, children: [] };
-                    group.children = this.report!.files
-                        .filter((file) => file.category === category)
-                        .map((file) => ({ kind: 'file', file, parent: group }));
-                    return group;
-                }).filter((group) => group.children.length > 0);
-                void this.loadGitHub(generation);
-                this.updateMessage();
-            } catch (error) {
-                this.setMessage(`Could not compare with ${baseRef}: ${error instanceof Error ? error.message : error}`);
-            }
-        }
-        if (fire) {
-            this.treeChanged.fire(undefined);
-        }
-        // Diffs already open against the merge base depend on the scan.
-        this.refreshOpenDocuments();
     }
 
-    fileSaved(): void {
-        this.fingerprints.clear();
-        this.treeChanged.fire(undefined);
-    }
-
-    refreshOpenDocuments(): void {
-        for (const document of vscode.workspace.textDocuments) {
-            if (document.uri.scheme === SCHEME) {
-                this.contentChanged.fire(document.uri);
-            }
-        }
-    }
-
-    private setMessage(message: string): void {
-        if (this.view) {
-            this.view.message = message;
-        }
-    }
-
-    updateMessage(): void {
-        if (!this.report) {
+    scan(): void {
+        this.invalidate();
+        this.scanned = true;
+        const { baseRef, rules } = config();
+        try {
+            this.report = buildReport(this.checkout.root, { baseRef, rules });
+        } catch (error) {
+            this.error = `Could not compare with ${baseRef}: ${errorMessage(error)}`;
             return;
+        }
+        this.groups = CATEGORY_ORDER.map((category) => {
+            const group: GroupNode = { kind: 'group', category, children: [], review: this };
+            group.children = this.report!.files
+                .filter((file) => file.category === category)
+                .map((file) => ({ kind: 'file', file, parent: group }));
+            return group;
+        }).filter((group) => group.children.length > 0);
+        if (this.groups.length > 0) {
+            void this.loadGitHub(this.generation);
+        } else {
+            this.githubState = 'off';
+        }
+    }
+
+    clearFingerprints(): void {
+        this.fingerprints.clear();
+    }
+
+    /** The files to review, in the order of "next" and "previous". */
+    filesToReview(): FileNode[] {
+        return this.groups.filter((group) => TO_REVIEW.includes(group.category)).flatMap((group) => group.children);
+    }
+
+    /** A short summary, shown next to the checkout's name. */
+    shortSummary(): string {
+        const parts = [branchLabel(this.checkout)];
+        if (this.report) {
+            const files = this.filesToReview();
+            const reviewed = files.filter(({ file }) => this.isReviewed(file)).length;
+            parts.push(files.length > 0 ? `${reviewed} of ${files.length} reviewed` : 'no changes to review');
+            if (this.githubState === 'on') {
+                parts.push(`PR #${this.pullRequest!.number}`);
+            }
+        }
+        return parts.join(' · ');
+    }
+
+    /** What the scan found, or undefined before it. */
+    summary(): string | undefined {
+        if (!this.report) {
+            return this.error;
+        }
+        if (this.report.files.length === 0) {
+            return `No changes since ${this.report.baseRef}.`;
         }
         const count = (category: Category) => this.report!.files.filter((file) => file.category === category).length;
         const compared = count('meaningful') + count('noiseOnly') + count('identical');
@@ -180,11 +209,11 @@ class ReviewTree implements vscode.TreeDataProvider<Node>, vscode.TextDocumentCo
                   ? `Checkboxes are synced with "Viewed" on PR #${this.pullRequest!.number}` +
                     (pending > 0 ? ` (${plural(pending, 'change')} not on GitHub yet).` : '.')
                   : `Checkboxes are kept only in VS Code: ${this.githubReason}.`;
-        this.setMessage(
+        return (
             `${compared} files compared with their previous version: ${count('meaningful')} with meaningful changes, ` +
-                `${count('noiseOnly')} with only date and hash changes, ${count('identical')} identical. ` +
-                `Base: ${this.report.baseRef}. ` +
-                github
+            `${count('noiseOnly')} with only date and hash changes, ${count('identical')} identical. ` +
+            `Base: ${this.report.baseRef}. ` +
+            github
         );
     }
 
@@ -281,8 +310,7 @@ class ReviewTree implements vscode.TreeDataProvider<Node>, vscode.TextDocumentCo
         }
         this.githubState = 'on';
         await this.persist();
-        this.updateMessage();
-        this.treeChanged.fire(undefined);
+        this.changed(this);
         if (this.undecided.size > 0) {
             void this.askAboutUndecided(generation, pr);
         }
@@ -291,11 +319,9 @@ class ReviewTree implements vscode.TreeDataProvider<Node>, vscode.TextDocumentCo
     private setGitHubOff(reason: string, notify: boolean): void {
         this.githubState = 'off';
         this.githubReason = reason;
-        this.updateMessage();
-        this.treeChanged.fire(undefined);
-        if (notify && !this.notifiedOff) {
-            this.notifiedOff = true;
-            vscode.window.showInformationMessage(`Reviewed checkboxes are kept only in VS Code: ${reason}.`);
+        this.changed(this);
+        if (notify) {
+            this.notifyGitHubOff(reason);
         }
     }
 
@@ -326,8 +352,7 @@ class ReviewTree implements vscode.TreeDataProvider<Node>, vscode.TextDocumentCo
         }
         this.undecided.clear();
         await this.persist();
-        this.updateMessage();
-        this.treeChanged.fire(undefined);
+        this.changed(this);
     }
 
     private onBatch(pr: PullRequest, result: SetViewedResult): void {
@@ -345,8 +370,7 @@ class ReviewTree implements vscode.TreeDataProvider<Node>, vscode.TextDocumentCo
             }
         }
         void this.persist();
-        this.updateMessage();
-        this.treeChanged.fire(undefined);
+        this.changed(this);
     }
 
     private onFlushEnd(pr: PullRequest, failed: SetViewedResult['failed']): void {
@@ -374,57 +398,8 @@ class ReviewTree implements vscode.TreeDataProvider<Node>, vscode.TextDocumentCo
     }
 
     private async persist(): Promise<void> {
-        await this.context.workspaceState.update(REVIEWED_KEY, this.local);
-        await this.context.workspaceState.update(GITHUB_KEY, this.record);
-    }
-
-    // Tree.
-
-    getChildren(node?: Node): Node[] {
-        if (!node) {
-            if (!this.scanned) {
-                this.refresh(false);
-            }
-            return this.groups;
-        }
-        return node.kind === 'group' ? node.children : [];
-    }
-
-    getParent(node: Node): Node | undefined {
-        return node.kind === 'file' ? node.parent : undefined;
-    }
-
-    getTreeItem(node: Node): vscode.TreeItem {
-        if (node.kind === 'group') {
-            const item = new vscode.TreeItem(
-                CATEGORY_LABELS[node.category],
-                COLLAPSED.includes(node.category)
-                    ? vscode.TreeItemCollapsibleState.Collapsed
-                    : vscode.TreeItemCollapsibleState.Expanded
-            );
-            const reviewed = node.children.filter((child) => this.isReviewed(child.file)).length;
-            const all = reviewed === node.children.length;
-            item.description = `${node.children.length} (${reviewed} reviewed)`;
-            item.contextValue = `group-${node.category}`;
-            item.checkboxState = {
-                state: all ? vscode.TreeItemCheckboxState.Checked : vscode.TreeItemCheckboxState.Unchecked,
-                tooltip: all ? 'Untick all files of this group' : 'Tick all files of this group as reviewed',
-            };
-            return item;
-        }
-
-        const file = node.file;
-        const absolutePath = path.join(this.report!.root, file.path);
-        const item = new vscode.TreeItem(path.basename(file.path));
-        item.resourceUri = vscode.Uri.file(absolutePath);
-        item.description = describe(file);
-        item.tooltip = tooltip(file);
-        item.contextValue = `file-${file.category}`;
-        item.command = { command: 'owidVersionDiff.openDiff', title: 'Open Diff', arguments: [node] };
-        item.checkboxState = this.isReviewed(file)
-            ? vscode.TreeItemCheckboxState.Checked
-            : vscode.TreeItemCheckboxState.Unchecked;
-        return item;
+        await this.context.workspaceState.update(REVIEWED_KEY + this.storageSuffix, this.local);
+        await this.context.workspaceState.update(GITHUB_KEY + this.storageSuffix, this.record);
     }
 
     // Reviewed state. Locally, a file stays reviewed until its content (or its previous version's) changes. For a file
@@ -492,21 +467,203 @@ class ReviewTree implements vscode.TreeDataProvider<Node>, vscode.TextDocumentCo
             }
         }
         await this.persist();
-        this.updateMessage();
+        this.changed(this);
+    }
+}
+
+/** The view: the files of the open folder, or one entry per checkout when the repository has worktrees. */
+class ReviewTree implements vscode.TreeDataProvider<Node>, vscode.TextDocumentContentProvider {
+    view: vscode.TreeView<Node> | undefined;
+    // The open folder's checkout first, then the other ones by name.
+    private reviews: CheckoutReview[] = [];
+    private listed = false;
+    private error: string | undefined;
+    private lastReview: CheckoutReview | undefined;
+    private notifiedOff = false;
+    private readonly treeChanged = new vscode.EventEmitter<Node | undefined>();
+    readonly onDidChangeTreeData = this.treeChanged.event;
+
+    constructor(private readonly context: vscode.ExtensionContext) {}
+
+    // With a single checkout, its files are listed directly.
+    private get flat(): boolean {
+        return this.reviews.length === 1;
+    }
+
+    refresh(): void {
+        this.listReviews();
         this.treeChanged.fire(undefined);
+    }
+
+    /** List the checkouts again, and forget their scans. Each one is scanned again when VS Code asks for its files. */
+    private listReviews(): void {
+        this.listed = true;
+        this.error = undefined;
+        const known = new Map(this.reviews.map((review) => [review.checkout.root, review]));
+        this.reviews = [];
+        const folder = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
+        if (!folder) {
+            this.error = 'Open the ETL repository to compare its changes with previous versions.';
+        } else {
+            try {
+                const openRoot = gitRoot(folder);
+                this.reviews = listCheckouts(folder)
+                    .sort(
+                        (a, b) =>
+                            Number(b.root === openRoot) - Number(a.root === openRoot) ||
+                            path.basename(a.root).localeCompare(path.basename(b.root))
+                    )
+                    .map((checkout) => {
+                        const review =
+                            known.get(checkout.root) ??
+                            new CheckoutReview(
+                                this.context,
+                                checkout,
+                                checkout.root === openRoot ? '' : `:${checkout.root}`,
+                                (changed) => this.reviewChanged(changed),
+                                (reason) => this.notifyGitHubOff(reason)
+                            );
+                        review.checkout = checkout;
+                        review.invalidate();
+                        return review;
+                    });
+            } catch (error) {
+                this.error = `Could not list the checkouts of ${folder}: ${errorMessage(error)}`;
+            }
+        }
+        this.updateMessage();
+    }
+
+    private reviewChanged(review: CheckoutReview): void {
+        if (!this.reviews.includes(review)) {
+            return;
+        }
+        this.updateMessage();
+        this.treeChanged.fire(this.flat ? undefined : review);
+    }
+
+    private updateMessage(): void {
+        if (this.view) {
+            this.view.message = this.error ?? (this.flat ? this.reviews[0].summary() : undefined);
+        }
+    }
+
+    private notifyGitHubOff(reason: string): void {
+        // With several checkouts, most have no pull request to sync with: the tooltip of each says so.
+        if (this.flat && !this.notifiedOff) {
+            this.notifiedOff = true;
+            vscode.window.showInformationMessage(`Reviewed checkboxes are kept only in VS Code: ${reason}.`);
+        }
+    }
+
+    fileSaved(): void {
+        this.reviews.forEach((review) => review.clearFingerprints());
+        this.treeChanged.fire(undefined);
+    }
+
+    // Tree.
+
+    getChildren(node?: Node): Node[] {
+        if (!node) {
+            if (!this.listed) {
+                this.listReviews();
+            }
+            return this.flat ? this.childrenOf(this.reviews[0]) : this.reviews;
+        }
+        switch (node.kind) {
+            case 'checkout':
+                return this.childrenOf(node);
+            case 'group':
+                return node.children;
+            default:
+                return [];
+        }
+    }
+
+    private childrenOf(review: CheckoutReview): Node[] {
+        if (!review.scanned) {
+            review.scan();
+            // The summary changes with the scan, and VS Code already asked for it.
+            setImmediate(() => this.reviewChanged(review));
+        }
+        if (review.groups.length > 0 || this.flat) {
+            return review.groups;
+        }
+        return [{ kind: 'info', text: review.summary() ?? '', review }];
+    }
+
+    getParent(node: Node): Node | undefined {
+        switch (node.kind) {
+            case 'checkout':
+                return undefined;
+            case 'file':
+                return node.parent;
+            default:
+                return this.flat ? undefined : node.review;
+        }
+    }
+
+    getTreeItem(node: Node): vscode.TreeItem {
+        if (node.kind === 'checkout') {
+            const isOpenFolder = node === this.reviews[0];
+            const item = new vscode.TreeItem(
+                node.name,
+                isOpenFolder ? vscode.TreeItemCollapsibleState.Expanded : vscode.TreeItemCollapsibleState.Collapsed
+            );
+            item.id = node.checkout.root;
+            item.iconPath = new vscode.ThemeIcon(isOpenFolder ? 'repo' : 'git-branch');
+            item.description = node.shortSummary();
+            item.tooltip = [node.checkout.root, `Branch: ${branchLabel(node.checkout)}`, node.summary()]
+                .filter((line) => line !== undefined)
+                .join('\n');
+            item.contextValue = 'checkout';
+            return item;
+        }
+        if (node.kind === 'info') {
+            const item = new vscode.TreeItem(node.text);
+            item.tooltip = node.text;
+            return item;
+        }
+        if (node.kind === 'group') {
+            const item = new vscode.TreeItem(
+                CATEGORY_LABELS[node.category],
+                COLLAPSED.includes(node.category)
+                    ? vscode.TreeItemCollapsibleState.Collapsed
+                    : vscode.TreeItemCollapsibleState.Expanded
+            );
+            const reviewed = node.children.filter((child) => node.review.isReviewed(child.file)).length;
+            const all = reviewed === node.children.length;
+            item.description = `${node.children.length} (${reviewed} reviewed)`;
+            item.contextValue = `group-${node.category}`;
+            item.checkboxState = {
+                state: all ? vscode.TreeItemCheckboxState.Checked : vscode.TreeItemCheckboxState.Unchecked,
+                tooltip: all ? 'Untick all files of this group' : 'Tick all files of this group as reviewed',
+            };
+            return item;
+        }
+
+        const { file } = node;
+        const { review } = node.parent;
+        const absolutePath = path.join(review.checkout.root, file.path);
+        const item = new vscode.TreeItem(path.basename(file.path));
+        item.resourceUri = vscode.Uri.file(absolutePath);
+        item.description = describe(file);
+        item.tooltip = tooltip(file);
+        item.contextValue = `file-${file.category}`;
+        item.command = { command: 'owidVersionDiff.openDiff', title: 'Open Diff', arguments: [node] };
+        item.checkboxState = review.isReviewed(file)
+            ? vscode.TreeItemCheckboxState.Checked
+            : vscode.TreeItemCheckboxState.Unchecked;
+        return item;
     }
 
     // Content of the left side of the diffs.
 
     provideTextDocumentContent(uri: vscode.Uri): string {
         const query = decodeQuery(uri.query);
-        const report = this.report;
-        if (!report) {
-            return '';
-        }
         switch (query.kind) {
             case 'git':
-                return readGitFile(report.root, query.ref, query.path);
+                return readGitFile(query.root, query.ref, query.path);
             default:
                 return '';
         }
@@ -515,11 +672,16 @@ class ReviewTree implements vscode.TreeDataProvider<Node>, vscode.TextDocumentCo
     // Opening files.
 
     async open(node: FileNode): Promise<void> {
-        const report = this.report!;
-        const file = node.file;
+        const { file } = node;
+        const { review } = node.parent;
+        const report = review.report;
+        if (!report) {
+            return;
+        }
         const absolutePath = path.join(report.root, file.path);
         const name = path.basename(file.path);
-        this.lastOpened = node;
+        review.lastOpened = node;
+        this.lastReview = review;
 
         if (file.category === 'noPrevious' || file.category === 'missingInNew') {
             await vscode.commands.executeCommand('vscode.open', vscode.Uri.file(absolutePath));
@@ -529,7 +691,7 @@ class ReviewTree implements vscode.TreeDataProvider<Node>, vscode.TextDocumentCo
             const left = vscode.Uri.from({
                 scheme: SCHEME,
                 path: absolutePath,
-                query: encodeQuery({ kind: 'git', ref: report.mergeBase, path: file.path }),
+                query: encodeQuery({ kind: 'git', root: report.root, ref: report.mergeBase, path: file.path }),
             });
             const right = fs.existsSync(absolutePath)
                 ? vscode.Uri.file(absolutePath)
@@ -546,18 +708,36 @@ class ReviewTree implements vscode.TreeDataProvider<Node>, vscode.TextDocumentCo
     }
 
     async step(direction: 1 | -1): Promise<void> {
-        if (!this.scanned) {
-            this.refresh();
-        }
-        const nodes = this.groups.filter((group) => TO_REVIEW.includes(group.category)).flatMap((group) => group.children);
-        if (nodes.length === 0) {
-            vscode.window.showInformationMessage('No changed files to review.');
+        const review = this.currentReview();
+        if (!review) {
+            vscode.window.showInformationMessage(this.error ?? 'No changed files to review.');
             return;
         }
-        const current = this.lastOpened ? nodes.indexOf(this.lastOpened) : -1;
+        if (!review.scanned) {
+            review.scan();
+            this.reviewChanged(review);
+        }
+        const nodes = review.filesToReview();
+        if (nodes.length === 0) {
+            const hint = this.flat ? '' : ' Select another checkout in the ETL PR Review view to step through its files.';
+            vscode.window.showInformationMessage(`No changed files to review in ${review.name}.${hint}`);
+            return;
+        }
+        const current = review.lastOpened ? nodes.indexOf(review.lastOpened) : -1;
         const next = current < 0 ? (direction === 1 ? 0 : nodes.length - 1) : (current + direction + nodes.length) % nodes.length;
         await this.view?.reveal(nodes[next], { select: true, focus: false });
         await this.open(nodes[next]);
+    }
+
+    /** The checkout that "next" and "previous" step through: the selected one, the last one used, or the open folder. */
+    private currentReview(): CheckoutReview | undefined {
+        if (!this.listed) {
+            this.listReviews();
+        }
+        const selected = this.view?.selection[0];
+        const ofSelection =
+            selected?.kind === 'checkout' ? selected : selected?.kind === 'file' ? selected.parent.review : selected?.review;
+        return [ofSelection, this.lastReview].find((review) => review && this.reviews.includes(review)) ?? this.reviews[0];
     }
 }
 
@@ -628,7 +808,11 @@ export function registerReviewView(context: vscode.ExtensionContext): void {
         view.onDidChangeCheckboxState(async (event) => {
             for (const [node, state] of event.items) {
                 const checked = state === vscode.TreeItemCheckboxState.Checked;
-                await tree.setReviewed(node.kind === 'group' ? node.children : [node], checked);
+                if (node.kind === 'group') {
+                    await node.review.setReviewed(node.children, checked);
+                } else if (node.kind === 'file') {
+                    await node.parent.review.setReviewed([node], checked);
+                }
             }
         }),
         vscode.commands.registerCommand('owidVersionDiff.refresh', () => tree.refresh()),
