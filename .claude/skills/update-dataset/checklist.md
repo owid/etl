@@ -16,7 +16,7 @@
 - [ ] [4] Meadow step: run + fix + diff + summarize
 - [ ] [5] Garden step: run + fix + diff + summarize
 - [ ] [5-new] Surface new indicators: check meadow + garden diffs (and snapshot columns when meadow hardcodes a column subset) for new-version columns absent from the old; warn user + PR body, flag new-but-dropped columns, route rename pairs to the step-7 mapping
-- [ ] [5b] Review `sanity_checks` output (enable log flag, re-run, scan log, revert flag) — if none found and the garden step does non-trivial logic, recommend adding them; if present but missing value bounds (positive / [0,1] / [0,100] per indicator type), suggest those too (see 5b-bis)
+- [ ] [5b] Review `sanity_checks` output (enable log flag, re-run, scan log, revert flag) — if none found and the garden step does non-trivial logic, recommend adding them; if present but missing value bounds (positive / [0,1] / [0,100] per indicator type), suggest those too (see 5b-bis); run `checks groups`, which compares the producer's group totals with their members
 - [ ] [5c] Country harmonization audit: validate `.countries.json` against canonical regions (flag provider regions not yet in the regions dataset → `/add-provider-regions`), audit `.excluded_countries.json`, scan garden log for missing/unused/unknown warnings
 - [ ] [5d] Region-provider drift: if this dataset's producer has sets in `regions.yml` (`defined_by: <provider>`, membership sets included), check whether the new version, or the reference page a set's `# NOTE:` names, changed the provider's region set or country membership; if so, update `regions.yml` and re-propagate via `/add-provider-regions`
 - [ ] [6] Grapher step: run + verify (skip diffs), or explicitly mark N/A

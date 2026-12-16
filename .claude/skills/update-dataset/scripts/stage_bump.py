@@ -7,7 +7,8 @@
 The command is the one `start` composed (`run.json` `etl_update_command`). After the real run it checks:
 - the DAG: new steps still pointing at an old-version step that has a new twin; dependencies on the same short name at
   another version (rolling accumulator or fixed vintage: read the step); lines of other datasets that `etl update`
-  rewrote (re-indentation: revert the file and add the nested block by hand); the new entries in flat form;
+  rewrote (re-indentation: revert the file and add the nested block by hand); the new entries in flat form, which
+  `--apply` converts to the nested one, checking that the DAG stays the same;
 - `dataset.owners` in the new garden `.meta.yml`: with `--apply`, appends the user's canonical name (1a-bis);
 - the `# NOTE:` / `# TODO:` comments of the new files, and those of the old `.dvc` twins, which `etl update` drops
   (copy them into the new `.dvc` by hand), into `notes_to_check.md` (1c);
@@ -36,6 +37,7 @@ import sys
 from pathlib import Path
 
 import dag_checks
+import dag_edit
 from run_state import ROOT, RunError, need, read_run, update_run, workbench
 
 NOTE = re.compile(r"#\s*(NOTE|TODO|FIXME|HACK|XXX):\s*(?P<text>.*)")
@@ -120,6 +122,9 @@ def check_group(members: list[str]) -> None:
 def checks(run: dict, args) -> None:
     namespace, old, new, short_name = need(run, "namespace", "old_version", "new_version", "short_name")
     folder = workbench(short_name)
+    if args.apply:
+        for line in nest_new_steps(namespace, new, run):
+            print(line)
     findings = check_dag(namespace, old, new, short_name, run)
     findings += check_owners(namespace, new, short_name, apply=args.apply)
     notes, sanity = catalog_notes(namespace, old, new, run)
@@ -218,9 +223,28 @@ def check_dag(namespace: str, old: str, new: str, short_name: str, run: dict) ->
         if flat:
             findings.append(
                 f"{path.relative_to(ROOT)} declares the new steps in flat form ({len(flat)} top-level keys): convert to "
-                "the nested form now (reference/archive-and-reorder.md, step 4)"
+                "the nested form by hand now (reference/archive-and-reorder.md, step 4)"
             )
     return findings
+
+
+def nest_new_steps(namespace: str, new: str, run: dict) -> list[str]:
+    """Convert the flat entries `etl update` wrote to the nested form (reference/archive-and-reorder.md, step 4)."""
+    own = dag_edit.own_steps(run, new)
+    done = []
+    for path in dag_checks.dag_files():
+        text = path.read_text()
+        if f"{namespace}/{new}/" not in text:
+            continue
+        try:
+            nested = dag_edit.nest(text, own)
+        except dag_edit.DagEditError as e:
+            done.append(f"{path.relative_to(ROOT)}: left in flat form, since {e}")
+            continue
+        if nested != text:
+            path.write_text(nested)
+            done.append(f"{path.relative_to(ROOT)}: nested the new steps; the DAG is the same")
+    return done
 
 
 def check_owners(namespace: str, new: str, short_name: str, apply: bool) -> list[str]:

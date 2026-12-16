@@ -462,6 +462,39 @@ def test_stale_narrative_pins_and_pinned_faust_are_found():
     ]
 
 
+def test_narrative_charts_showing_the_parents_old_text_are_found_under_charts_and_multidims():
+    def row(number, chart, view, full, patch="{}"):
+        return {"id": number, "name": f"n{number}", "parentChartId": chart, "parentMultiDimXChartConfigId": view,
+                "full": json.dumps({"dimensions": [{"variableId": 11}], **full}), "patch": patch}  # fmt: skip
+
+    new, old = {"title": "T", "subtitle": "In 2024 US$"}, {"title": "T", "subtitle": "In 2023 US$"}
+    narratives = pd.DataFrame(
+        [
+            row(1, 7, None, old),
+            row(2, 7, None, new),
+            row(3, 7, None, old, '{"subtitle": "In 2023 US$"}'),  # pinned: a stale copy, not an outdated merge
+            row(4, None, 9, old),
+            row(5, 8, None, old),  # its parent isn't on the new version
+        ]
+    )
+    narratives.loc[4, "full"] = json.dumps({"dimensions": [{"variableId": 1}], **old})
+
+    class Env:
+        def read_sql(self, query, params):
+            parents = {
+                "charts": {
+                    7: {"dimensions": [{"variableId": 11}], **new},
+                    8: {"dimensions": [{"variableId": 1}], **new},
+                },
+                "multi_dim": {9: {"dimensions": [{"variableId": 11}], **new}},
+            }["multi_dim" if "multi_dim" in query else "charts"]
+            return pd.DataFrame([{"id": i, "config": json.dumps(parents[i])} for i in params["ids"]])
+
+    found = stage_staging.outdated_narratives(Env(), narratives, {11})
+    assert [(f["id"], f["fields"]) for f in found] == [(1, ["subtitle"]), (4, ["subtitle"])]
+    assert [f["id"] for f in stage_staging.stale_faust(Env(), narratives, {11})] == [3]
+
+
 # stage_preflight
 
 
@@ -649,10 +682,10 @@ def test_the_allowed_tools_leave_out_the_stages_that_write_outside_the_workbench
 
     text = (_scripts_dir().parent / "SKILL.md").read_text()
     allowed = yaml.safe_load(text.split("---")[1])["allowed-tools"]
-    for stage in ("bump", "staging", "pr"):
+    for stage in ("bump", "staging", "pr", "archive"):
         assert not any(f"update_step.py {stage}:" in entry for entry in allowed), stage
     for stage, (module, _) in update_step.STAGES.items():
-        if stage not in ("bump", "staging", "pr"):
+        if stage not in ("bump", "staging", "pr", "archive"):
             assert any(f"update_step.py {stage}:" in entry for entry in allowed), stage
 
 

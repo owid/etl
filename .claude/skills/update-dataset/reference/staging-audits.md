@@ -69,7 +69,7 @@ Done when: checklist items `[7-years]`, `[7-entities]`, `[7-prose]`, `[7-images]
   PR, with sign-off since it's reader-facing: either retitle it to the new figure, or pin its `maxTime` to
   the period the claim describes so it stays a dated snapshot. Decide one or the other, never both. Route a
   retitle through `/edit-faust-metadata` (it owns narrative-chart text and its blast radius); a `maxTime`
-  pin goes straight to staging. When the parent is a chart, either edit reaches production with it once
+  pin goes straight to staging (`update_narrative_chart.py --id <id> --set-json maxTime=<period>`). When the parent is a chart, either edit reaches production with it once
   the parent's Chart Diff is approved. Chart-sync only carries narrative children of synced *charts*, so a
   narrative chart parented to an MDim view (`parentMultiDimXChartConfigId`) never syncs: make the same
   edit on production in the admin after merge, and keep it in the PR's open items until it's done. The
