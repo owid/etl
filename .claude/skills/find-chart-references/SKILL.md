@@ -30,13 +30,16 @@ Every finding carries a `kind` that decides what a fix costs:
 | kind | meaning | does a URL redirect fix it? |
 |---|---|---|
 | `render` | the surface resolves the object and draws it — a chart on an indicator, an MDIM view, an explorer view, a key-chart slot | n/a — the object *is* the content |
-| `embed` | the surface holds it by id/slug and renders its config directly — article chart blocks, data insights, static viz, explorers, narrative charts pinned to an MDIM view | **No.** Must be migrated by hand |
+| `embed` | the surface holds it by id/slug and renders its config directly — article chart blocks, data insights, static viz, explorers, narrative charts pinned to an MDIM view | **Not reliably**, so swap it by hand. With a redirect to an MDIM, an article block switches to the target by itself at the next deploy, unreviewed: for a chart, the matching view; for an explorer, the MDIM's default view. A surface that holds the object by id keeps the old one |
 | `link` | a hyperlink in prose or a raw URL | Yes — but the href is still worth updating |
 
 The discriminator for articles is `posts_gdocs_links.componentType`: a `span-*`
 value is a hyperlink inside body text; anything else is a block-level component
 that renders the chart. Skills that only count rows in `posts_gdocs_links` cannot
-tell these apart, and will report an embed as if a redirect covered it.
+tell these apart, and will report an embed as if it were a link.
+
+Swap article references as **suggestions in the Google Docs**, links included, even where a redirect
+covers them: see [the guide to redirecting explorers and charts](https://docs.owid.io/projects/etl/guides/data-work/redirect-to-mdims/#references-in-articles-suggest-the-new-links-in-the-google-docs).
 
 ## Usage
 
@@ -290,11 +293,12 @@ references it".
   MDIM dimension collisions are the same question — compare each reference's
   `query_string` against the target's dimension slugs — but the answer is stronger than
   "the reference overrides that one key": it discards the target's whole query.
-- **Swap a featured metric BEFORE the migration, and not to the redirect target.** The window
-  closes when the source is unpublished or the explorer retired, since adding a row requires a
-  *published* slug. And the admin strips every reader param on paste, so the URL is the bare
+- **Swap a featured metric BEFORE the migration, and not to the redirect target.** Unpublishing the
+  source empties the slot until someone swaps it. The old row stays in the admin with its ranking,
+  so a late swap still works, but add the new row before deleting the old one: a row for an
+  unpublished source can't be added back. And the admin strips every reader param on paste, so the URL is the bare
   view — not the redirect target a mapping skill computes, which carries the source's pins.
-  Procedure: `docs/guides/data-work/redirect-to-mdims.md`.
+  Procedure: [the guide](https://docs.owid.io/projects/etl/guides/data-work/redirect-to-mdims/#featured-metrics-swap-them-before-you-apply).
 - **Adding a surface invalidates every recorded reference digest.** `REFERENCE_DIGEST_FIELDS`
   in `reference_report.py` hashes the findings and `map-explorer-to-mdim`'s preflight gates on
   it, so an audit predating a surface reads as drifted and blocks until re-run. That is correct

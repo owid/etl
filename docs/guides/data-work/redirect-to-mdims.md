@@ -7,11 +7,13 @@ icon: lucide/signpost
 # Redirecting explorers and charts to MDIMs
 
 When an MDIM replaces an explorer or a set of charts, the old URLs must keep working. This
-is the order of operations.
+is the order of operations. Two skills do most of the work, and this page is the guide for both:
+`/map-explorer-to-mdim` for [explorers](#explorers) and `/map-charts-to-mdim` for
+[charts](#charts).
 
 !!! warning "Redirects are created in production, and there is no bulk undo"
-    Explorer redirects are removed one row at a time; the chart CLI unpublishes the source
-    charts in the same transaction. The irreversible step comes last, on purpose.
+    Redirects are removed one row at a time, and the chart CLI unpublishes the source
+    charts in the same transaction. The step that is hardest to undo comes last, on purpose.
 
 ## First: the MDIM has to be ready
 
@@ -29,14 +31,14 @@ names — so it turns up in no reference table and no reference count.
 
 **A redirect does not cover it.** The row is resolved only when Algolia indexes, matching
 pathname *and* exact query params against **published** records, following no redirect. So
-unpublishing the source empties the slot silently. The one signal is an *"Algolia Featured
-Metric Indexing Failures"* post in Slack after the next index.
+unpublishing the source (the chart or the explorer) empties the slot silently. The one signal is
+an *"Algolia Featured Metric Indexing Failures"* post in Slack after the next index.
 
-!!! danger "The window closes when you apply, and does not reopen"
-    Adding a featured metric validates that the slug resolves to something **published**. Once
-    the source is unpublished or the explorer is retired, you can no longer add a row for it —
-    and the record of what was featured, and where it ranked, is gone. Swap while the old rows
-    are still readable.
+!!! warning "Swap before the source is unpublished"
+    Until someone swaps the row, the topic page is missing that metric. If you find one late, you
+    can still fix it: the old row stays in the admin list with its ranking, and the MDIM view can
+    be added at any time. Don't delete the old row before adding the new one, because an
+    unpublished source can't be added back.
 
 The mapping skills list the affected rows in `references.md`.
 
@@ -52,7 +54,8 @@ scripted — these are editorial slots, so it is worth asking whoever owns the t
 3. Add it under the same tag and income group. It lands at the bottom of that group.
 4. Drag it to the old row's position.
 5. Delete the old row — the ranking gap closes on its own.
-6. Re-apply *boost in search* if it was on; it does not carry over.
+6. Re-apply *boost in search* if it was on; it does not carry over. Once is enough: it applies to
+   every row with the same URL.
 
 Repeat per row. The key is (URL, tag, income group), so one chart may hold several.
 
@@ -69,6 +72,32 @@ MDIM URL without one means the default view.
 is visible on the topic page — browsing the topic with an **empty query**, since a free-text
 search filters featured metrics out.
 
+## References in articles: suggest the new links in the Google Docs
+
+Update every article that links or embeds the old chart or explorer, **even where the redirect
+would cover it**. The redirect is a safety net for links we don't control, not a replacement for
+fixing our own.
+
+Make the changes as **suggestions in each Google Doc**, never as direct edits, so that the author
+accepts or rejects each one and republishes the article. The skills list the references and can add
+the suggestions for you: `/map-explorer-to-mdim` and `/map-charts-to-mdim` both use the Google
+Docs connector in suggestion mode. They never accept a suggestion or republish a page. Wait until
+the MDIM is live, so nobody publishes a link that doesn't work yet.
+
+What happens to a reference nobody updated, once the redirect is live:
+
+| Reference | What readers see |
+|---|---|
+| Text link | The redirect takes them to the MDIM view |
+| Embedded **chart** | With the next deploy, the MDIM view it redirects to, with the article's own `country`, `time` and `tab` settings |
+| Embedded **explorer** | With the next deploy, the MDIM's **default view**, whichever view the article had picked |
+| Narrative chart | No change: it keeps its own saved chart |
+| Featured metric | [It disappears](#featured-metrics-swap-them-before-you-apply) |
+
+So an embedded explorer loses the view the author chose, and an embedded chart changes without
+anyone having checked it. That is why embeds (the 🔴 sections of `references.md`) have to be swapped
+**and republished** before you apply.
+
 ## Explorers
 
 Steps 1–3b are reversible; step 4 is not.
@@ -82,7 +111,9 @@ part, and it is per explorer.
 **Review the matches before applying.** Step 4 of `/map-explorer-to-mdim` builds an HTML page
 showing each explorer view beside the MDIM view it would redirect to, with approve/flag
 controls; decisions persist in the browser and export to JSON. You can let Claude know about
-these corrections in the matches.
+these corrections in the matches. When one MDIM replaces a whole explorer and should show the
+same thing, the skill has a fuller review page, which also compares the data and settings of every
+view and lists every link to swap.
 
 It writes one **`mapping.json`** per explorer. That is the file you paste in step 4.
 
@@ -90,20 +121,20 @@ The skill also sweeps the site for everything pointing at the explorer, which is
 
 ### 2. Replace the references in articles
 
-Anything that **embeds** an explorer breaks the moment the redirect exists — the embed
-renders by fetching the explorer page and parsing it, so a redirect leaves it blank. Prose
-links survive on the redirect but should be updated anyway.
+Ask Claude to add the swaps
+[as suggestions in the Google Docs](#references-in-articles-suggest-the-new-links-in-the-google-docs),
+then accept them and republish each article.
 
-Work from **`references.md`** (and `references.csv`, the same rows for sorting and filtering).
+The list is in **`references.md`** (and `references.csv`, the same rows for sorting and filtering).
 Each row gives you:
 
 - the page holding the reference, and a link straight into its **Google Doc**;
 - the **text to search for** in that doc, so you land on the right block;
 - the **replacement URL**, and which MDIM view that link will actually resolve to;
-- a per-explorer summary: how many references break, how many are just links, and whether
+- a per-explorer summary: how many references are embeds, how many are just links, and whether
   anything blocks the redirect.
 
-Start with the 🔴 sections — those are the embeds. The report also flags links whose parameters
+Start with the 🔴 sections: those are the embeds, which lose their view. The report also flags links whose parameters
 no longer match any view: those land on the MDIM's default view, so they need a deliberate
 choice rather than a straight swap.
 
@@ -114,7 +145,7 @@ the bulk endpoint reject the redirect — and it caches per-source checks, so on
 *every* entry for that explorer. Fix at `/admin/site-redirects`:
 
 - **source** `/explorers/<slug>` → delete the row. The explorer URL is being redirected to
-  the MDIM instead, and a site redirect on the same path would win anyway.
+  the MDIM instead.
 - **target** `/explorers/<slug>` → **repoint it rather than deleting it.** Delete the row,
   then re-create it with the MDIM URL as the target.
 
@@ -131,14 +162,21 @@ Either action re-bakes automatically.
 ### 3b. Swap the featured metrics
 
 The featured-metric rows in `references.md`, using
-[the procedure above](#featured-metrics-swap-them-before-you-apply). Do it now: creating the
-redirect darkens the explorer, so after step 4 you can no longer add a row for any of its views.
+[the procedure above](#featured-metrics-swap-them-before-you-apply). Do it now, so the topic pages
+never lose the metric when the explorer is unpublished in step 5.
 
 ### 4. Apply
 
 At `/admin/multi-dim-redirects`, use **Bulk-create redirects from JSON**, once per explorer, and
 paste that explorer's `mapping.json`.
 Rehearse on staging if you like, but the real redirect is created **in production**.
+
+Before you paste:
+
+- Build `mapping.json` against production. The skill's preflight (step 6) has to pass: it runs the
+  same checks as the admin, and stops if embeds are still waiting to be swapped.
+- Open `https://ourworldindata.org/grapher/<mdim-slug>` and check that it loads. An MDIM published
+  a few minutes ago can still be a 404, and then every explorer URL would lead to it.
 
 If you want, you can verify in the terminal:
 
@@ -147,24 +185,27 @@ curl -sI "https://ourworldindata.org/explorers/<slug>?<one view's params>" \
   | grep -i "^HTTP/\|^location:"   # expect 302 + a /grapher/... Location
 ```
 
-Allow the bake plus a couple of minutes for the edge cache.
+Allow a few minutes for the deploy.
 
 !!! note "The redirect darkens the explorer with the next deploy"
     Once the deploy the paste queues goes out, it is checked on *every* `/explorers/*` request,
     before the explorer page is served. So
     creating it is what retires the explorer — you cannot stage the two separately.
 
+Other websites may embed the explorer too. Their iframes keep working through the redirect, but it
+is worth telling them the new link: the skill can list those sites and draft the message.
+
 ### 5. Retire the explorer and its ETL step
 
-**Unpublish or delete the explorer in the admin first — by hand.** Removing the ETL step does
-not unpublish anything: the explorer row stays in the DB, so it keeps appearing in listings
-and search. Flipping `isPublished` in the step's config and re-running is *not* the route.
+**Unpublish the explorer in the admin first, by hand.** Unpublish it rather than deleting it, so it
+can be brought back. Removing the ETL step does not unpublish anything: the explorer row stays in
+the DB, so it keeps appearing in listings and search. Flipping `isPublished` in the step's config and re-running is *not* the route.
 
 Then remove the ETL footprint. **Never delete a step without archiving it** (see `CLAUDE.md`):
 
 1. Delete the step's `.py` **and** its `.config.yml` — leaving an orphaned config has
    happened before.
-2. Remove the `dag/*.yml` entry, `make check`, **commit**.
+2. Remove the `dag/*.yml` entry and **commit**.
 3. Run `.venv/bin/etl archive-dag` and commit `dag/archive/*.yml` separately — it reads *committed*
    history. `git checkout` anything unrelated it sweeps in.
 4. Archive anything now orphaned upstream (a garden step that only fed this explorer) in a
@@ -186,9 +227,11 @@ work from before anything is applied (plus `references.csv` for sorting and filt
 shape as the explorer one: the page holding each reference, a link into its Google Doc, the
 text to search for, and the replacement URL.
 
-Work the 🔴 sections first: those are embeds, they break when the chart is unpublished, and no
-redirect repairs them. 🟡 rows keep working through the redirect but are worth updating. It
-also lists the topic-page *All charts* entries, which need nothing — they drop out on their
+Ask Claude to add the swaps
+[as suggestions in the Google Docs](#references-in-articles-suggest-the-new-links-in-the-google-docs),
+then accept them and republish each article. Start with the 🔴 sections: those are embeds, which
+switch to the MDIM by themselves once the redirect is live, so check them before that happens. 🟡
+rows are text links, which the redirect covers but which we update too. It also lists the topic-page *All charts* entries, which need nothing — they drop out on their
 own — and any narrative charts, which are step 2.
 
 **Review the matches before applying.** The skill also builds an HTML page showing each
@@ -203,9 +246,8 @@ title/subtitle/footnote do **not** carry over.
 
 ### 2b. Swap the featured metrics
 
-Same procedure, [above](#featured-metrics-swap-them-before-you-apply). Before the handoff: the CLI
-unpublishes the sources in the same transaction that creates the redirects, and an unpublished
-chart can no longer be added as a featured metric.
+Same procedure, [above](#featured-metrics-swap-them-before-you-apply). Do it before the handoff: the
+CLI unpublishes the sources in the same transaction that creates the redirects.
 
 ### 3. Hand the CSV to a Grapher developer
 
@@ -217,11 +259,17 @@ Martin first — he wrote the CLI; any Grapher developer can run it otherwise.
 `createMultiDimRedirectsFromCsv` creates the redirects, unpublishes the source charts, and
 migrates their old slugs in one transaction.
 
-!!! warning "This cannot be done from the admin UI"
-    *Multi-dim redirects* refuses any source that already has an old slug pointing at it,
-    and its bulk endpoint takes explorer sources only. Most charts have old slugs, so the
-    CLI is the only route — and it is what repoints them, so hand-unpublishing a chart first
-    turns its old URLs into 404s.
+!!! warning "Don't unpublish a chart before its redirect exists"
+    Most charts have old slugs that redirect to them, and unpublishing a chart deletes those, so
+    its old URLs become 404s. The CLI points the old slugs at the MDIM first, then unpublishes.
+
+!!! note "One or two charts can go through the admin instead"
+    The admin's bulk form takes explorers only, but the MDIM's own page in the admin has a
+    **Create a redirect** form for one source at a time. Pick the view, enter `/grapher/<slug>`,
+    and, when it lists the addresses that redirect to the chart, choose **Redirect them too**.
+    It does **not** unpublish the chart, and the redirect only works once you do: unpublish it by
+    hand right after. Everything else on this page still applies, including the review and the
+    reference swaps.
 
 !!! note "The CSV takes bare chart paths only — no query strings, no explorer sources"
     A source is `/grapher/<slug>` and stops there. A query string is everything from the `?`
@@ -237,7 +285,7 @@ migrates their old slugs in one transaction.
 |---|---|---|
 | Applied with | admin **Bulk-create redirects from JSON**, one `mapping.json` per explorer | `createMultiDimRedirectsFromCsv`, run by a Grapher developer |
 | Redirect fires | every request — the source goes dark at once | only on a 404, so the source must be unpublished |
-| Embeds break | when the redirect is created | when the chart is unpublished |
-| Featured metrics stop matching | when the redirect is created | when the chart is unpublished |
-| Old slugs | n/a | migrated by the CLI; the admin API refuses them |
-| Undo | one row at a time | none |
+| Embeds in articles | switch to the MDIM's default view with the next deploy | switch to the matching MDIM view with the next deploy |
+| Featured metrics stop matching | when the explorer is unpublished | when the chart is unpublished |
+| Old slugs | n/a | pointed at the MDIM by the CLI, or by the admin form one chart at a time |
+| Undo | delete the redirects, one row at a time | by hand: delete the redirect and republish the chart; its old slugs stay with the MDIM |

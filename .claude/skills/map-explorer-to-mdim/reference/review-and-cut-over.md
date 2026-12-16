@@ -5,6 +5,9 @@ covers what goes around them when one multidim takes over an explorer and has to
 thing: a review page that checks every view pair, the exhaustive list of links to swap, and the
 order of the production cut-over.
 
+The team's guide, with what people do by hand, is
+[Redirecting explorers and charts to MDIMs](https://docs.owid.io/projects/etl/guides/data-work/redirect-to-mdims/).
+
 All paths below are relative to this skill's `scripts/` folder.
 
 ## Never without the user's explicit approval
@@ -37,8 +40,8 @@ To preview the gdoc swaps on staging, edit the staging DB copy of each doc: `GET
 <admin_api>/gdocs/<id>` (no `contentSource`, so it reads the DB, not Google), replace the URLs in
 the JSON, `PUT` it back. Saving a published doc re-bakes its page on staging. Never edit the
 Google Doc for a staging preview: it is shared with production. To try a grapher branch there,
-`ssh owid@<staging host>`, check the branch out in `~/owid-grapher`, and `pm2 restart admin
-deploy-queue`; the server stays on that branch afterwards.
+`ssh owid@<staging host>`, check the branch out in `~/owid-grapher`, and `pm2 restart admin`;
+the server stays on that branch afterwards.
 
 ## Explorer features a multidim doesn't have
 
@@ -156,7 +159,7 @@ they queue goes out:
    with the topic owner. After the user has republished, re-run `scan_references.py`: no reference
    that breaks on redirect may remain, and check the live pages (they re-bake a few minutes after
    the DB changes).
-2. **Site redirects** that end on `/explorers/<slug>` (admin `/redirects`): repoint them to the
+2. **Site redirects** that end on `/explorers/<slug>` (admin `/site-redirects`): repoint them to the
    multidim, so they don't chain.
 3. **Redirect JSON.** Re-run `SKILL.md` steps 1–3 against production (the payload carries each
    view's config id, which differs from staging), then `audit_references.py` and `preflight.py`.
@@ -170,8 +173,8 @@ they queue goes out:
 
 ## After the explorer is retired
 
-The user unpublishes the explorer in the admin (unpublish, don't delete: a deleted explorer row
-breaks chart blocks that still name it); its ETL footprint goes as in `SKILL.md` step 8. Then:
+The user unpublishes the explorer in the admin (unpublish, don't delete, so it can be brought
+back); its ETL footprint goes as in `SKILL.md` step 8. Then:
 
 - Rebuild the review page with `--stage retire`.
 - Refresh the count of links the migrations corrected (old explorer links that showed the wrong

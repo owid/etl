@@ -407,10 +407,8 @@ def site_redirect_notes(redirects: list[dict]) -> dict[str, list[str]]:
 
     Two kinds, both re-read here rather than trusted from proposal time:
 
-    - a site redirect pointing AT a source chart. The CLI repoints it (`replaceSiteRedirects`),
-      so it is not a blocker — but the admin API rejects exactly this shape, which is why the
-      CLI is mandatory. Detecting it only at extraction meant one created afterwards silently
-      weakened that warning.
+    - a site redirect pointing AT a source chart. The CLI repoints it (`repointRedirectsToPath`),
+      so it is not a blocker. Detecting it only at extraction would miss one created afterwards.
     - a site redirect pointing at one of the chart's OLD slugs. The CLI repoints only the
       source, so this becomes a 2-hop chain after the run: X -> /grapher/<old> -> MDIM view.
       It still resolves, so it is a note, not a blocker — but it is invisible otherwise.
