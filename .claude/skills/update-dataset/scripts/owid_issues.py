@@ -98,11 +98,12 @@ def body_problems(body: str | None, short_names: list[str]) -> list[str]:
     if not body:
         return ["no issue body"]
     problems = []
-    command = re.search(r"/update-dataset((?:\s+[\w-]+)+)", body)
+    # A name shared by several namespaces is written `<namespace>/<version>/<short_name>`.
+    command = re.search(r"/update-dataset((?:[ \t]+[\w<>/-]+)+)", body)
     if not command and "/update-climate-data" not in body:
         problems.append("no `/update-dataset <short_name>` command")
     elif command:
-        named = command.group(1).split()
+        named = [name.rsplit("/", 1)[-1] for name in command.group(1).split()]
         missing = [s for s in short_names if s not in named]
         if missing:
             problems.append(f"the command doesn't name {', '.join(missing)}")

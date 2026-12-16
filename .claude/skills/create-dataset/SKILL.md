@@ -197,6 +197,19 @@ The command prints a dossier and writes two briefs. Start both as background age
 
 Review all indicators when there are few. This catches the two things the Step 7 review table can't: metadata you inferred that the source's own documentation contradicts (units, definitions, scope), and values the *source itself* got wrong (unit slips, wrong-year rows) — verified against independent sources online. Fold the findings into the handoff in plain language ("I double-checked the numbers against <independent source> — X and Y match; Z looks off, here's why"), and route confirmed source errors to `<short_name>.corrections.yml` per that skill's routing table rather than editing the data inline.
 
+### Step 6c — Settle how the next update will be remembered (mandatory)
+
+Without a scheduled issue in `owid/owid-issues`, nobody is reminded to update the dataset. Every new dataset leaves this skill with one of two outcomes, settled before the merge:
+
+- **We plan to update it:** a scheduled workflow covers it. Run the check below, then follow [`/update-dataset` §6d](../update-dataset/reference/scheduled-issue.md) for the filename, timing, issue body and commit. If a workflow already covers the source, add this dataset to its body instead of creating a second one.
+- **We don't plan to update it** (a one-off study, a source that has stopped): set `update_period_days: 0` in the garden `.meta.yml`. No issue is needed.
+
+```bash
+.venv/bin/python .claude/skills/update-dataset/scripts/update_step.py schedule <namespace>/<version>/<short_name>
+```
+
+A dataset that updates itself (daily or weekly, by an automatic job) needs no issue either. Prepare the proposal now (what opens, when, assigned to whom) and ask for the sign-off in the Step 7 review, so it isn't a separate question. Create the workflow only after they agree: the commit goes straight to owid-issues' `main`. If you can't create it from this session (no access to `owid-issues`), say so in the review and the PR description, with the proposed schedule, so someone else can.
+
 ### Step 7 — Commit, push, and hand off for review
 
 1. **Quality pass before handoff.** Run **all four checks** from `/update-dataset` §6b on the new garden + grapher `.meta.yml` files — `/check-metadata-typos`, `/check-metadata-style` (its first pass covers Jinja spacing), the general-audience clarity checklist, and the **dimension sweep**. Include the Step 4 `.dvc` in the `/check-metadata-typos` scope: its `description` / `title` / `citation_full` are user-facing too, and no other check spell-checks them (`/create-snapshot` step 5 makes the same pass for a standalone snapshot — keep the two consistent). Leave `citation_full` alone unless the producer's own page has the word right; it is verbatim producer text. Run the dimension sweep whenever a piece of user-facing text is shared across sibling variants — Jinja over a dimension (the long-format case Step 1 item 5 detects) *or* a `definitions:` key that several indicator blocks reuse, which a wide-format file with one column per subgroup produces without any extra-dimension column to detect. A sentence written for one variant renders on all its siblings, where what each view already restricts can make it false; render the text per variant and read each output as a reader of that chart. A brand-new dataset is exactly where such shared text gets written for the first time, so it needs the sweep as much as an update does. Then run the link-verification loop from `/update-dataset` §6c on every URL in the new `.dvc` and `.meta.yml` files, including its anchor-fragment pass for URLs with `#…` (a curl non-2xx is a *signal*, not proof — escalate WebFetch → Wayback availability API, and per §6c no automated signal is decisive: a link failing every automated check goes to the user for a browser confirmation, never auto-marked broken or replaced). After any `.meta.yml` edit, re-run the affected step (`--grapher` for grapher) so the built catalog and staging reflect it.
@@ -220,6 +233,7 @@ Review all indicators when there are few. This catches the two things the Step 7
    - **Things I guessed** (units, descriptions, license, topic tags) — "tell me if any are wrong."
    - **Things I couldn't determine** (any `TBD` placeholders).
    - **Countries that didn't match / were excluded**, if any.
+   - **The next update** (Step 6c): the reminder you propose and when it would open, or that the dataset won't be updated again. "OK to create it?"
 
    Always tell them **where the metadata file lives locally**, so they (or you) can edit it directly:
    - **Metadata YAML:** `etl/steps/data/garden/<namespace>/<version>/<short_name>.meta.yml` — this is the file to edit for titles, units, descriptions, and decimals.
@@ -252,13 +266,12 @@ The dataset and any charts they build live on the **staging server**, not on our
    ```
 
    - **Only merge on an explicit request** from the user ("merge it", "go live", "ship it") — never proactively, and never as the default end of the skill.
+   - **Settle Step 6c before merging.** If the scheduled issue is neither created nor ruled out, ask about it first.
    - **Only merge if checks are green.** If a check is red or still running, say so and don't merge — surface what's failing and let them decide. (Don't merge a red PR just because they asked; tell them what's red first.)
    - If they'd rather click it themselves, that's fine — point them at the PR.
    - The dataset (and any approved charts) land on ourworldindata.org a few minutes after the merge.
 
-3. **Offer a scheduled update issue if the data refreshes regularly.** If `update_period_days` is roughly in [2, 366] (updated at least yearly but less than daily), the dataset qualifies for a scheduled "Data update" issue in `owid/owid-issues`, so future refreshes don't depend on anyone's memory. Offer to create the workflow per `/update-dataset` §6d — cron timed shortly after the producer's expected release window, issue body pointing the next updater at `/update-dataset <short_name>` — and only create it with the user's sign-off (the commit goes straight to owid-issues `main`).
-
-4. Make this a short, plain-language checklist at the end of your handoff — e.g. *"When you're happy: (1) approve your charts here «chart-diff link», (2) then either merge the PR yourself «PR link» or just tell me to merge it and I'll do it once the checks are green — it's live a few minutes later."* Paste the real URLs, not placeholders.
+3. Make this a short, plain-language checklist at the end of your handoff — e.g. *"When you're happy: (1) approve your charts here «chart-diff link», (2) then either merge the PR yourself «PR link» or just tell me to merge it and I'll do it once the checks are green — it's live a few minutes later."* Paste the real URLs, not placeholders.
 
 ## Notes & gotchas
 

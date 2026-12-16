@@ -624,6 +624,38 @@ def test_cron_period_days(cron, days):
     assert stage_schedule.cron_period_days(cron) == days
 
 
+def test_schedule_takes_a_dataset_without_an_update_run(tmp_path, monkeypatch):
+    monkeypatch.setattr(stage_schedule, "ROOT", tmp_path)
+    meta = tmp_path / "etl/steps/data/garden/ns/2026-01-01/demo.meta.yml"
+    meta.parent.mkdir(parents=True)
+    meta.write_text("dataset:\n  update_period_days: 365\n")
+    assert stage_schedule.dataset_parts("ns/2026-01-01/demo") == ("ns", "2026-01-01", "demo")
+    assert stage_schedule.update_period("ns", "2026-01-01", "demo") == 365
+    for wrong in ("ns/2026-01-01/typo", "ns/demo"):
+        with pytest.raises(stage_schedule.RunError):
+            stage_schedule.dataset_parts(wrong)
+
+
+@pytest.mark.parametrize(
+    "period, words", [(None, "set it first"), (0, "None is needed"), (365, "propose one"), (1460, "a yearly check")]
+)
+def test_what_to_propose_without_a_workflow(period, words):
+    assert words in stage_schedule.without_workflow(period)
+
+
+@pytest.mark.parametrize(
+    "days, period, fits", [(365, 365, True), (365, 1460, True), (90, 365, False), (90, 1460, False)]
+)
+def test_a_yearly_check_fits_a_longer_period(days, period, fits):
+    assert stage_schedule.cron_fits(days, period) is fits
+
+
+def test_the_body_check_reads_a_dataset_named_in_full():
+    body = "/update-dataset un/<version>/demo other"
+    assert owid_issues.body_problems(body, ["demo", "other"]) == []
+    assert owid_issues.body_problems(body, ["missing"]) == ["the command doesn't name missing"]
+
+
 # resume_hint
 
 resume_hint = importlib.import_module("resume_hint")
