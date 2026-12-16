@@ -7,12 +7,22 @@ for every chart (or a single one) and writes them to the `related_charts`
 MySQL table with `reviewer='production'`, where they are consumed by the
 site baker for the "Related charts" section on data pages.
 
+With `--order shuffle` (the default), each chart's top `SHOWN_CARDS` related charts are shown in
+a random order, drawn again every day. The cards stay the co-view top picks; only their order changes.
+Sorted by co-views, a card's slot is its co-view rank on every page, so clicks can't tell position from
+relevance; shuffling breaks that link, so the order can later be learned from clicks. The order goes in
+`rankingScore` (the site sorts by it before `score`) and is tagged with `rankingVersion`
+(`shuffle-YYYYMMDD`), which data pages send with every click on a card. `--order coviews` writes the
+plain co-view order with both columns NULL, which is how the site ordered cards before.
+
 Use the wizard app `related_charts` to eyeball the quality of recommendations.
 """
 
 import datetime as dt
+import zlib
 
 import click
+import numpy as np
 import pandas as pd
 import structlog
 from rich_click.rich_command import RichCommand
@@ -25,6 +35,10 @@ from etl.db import get_engine
 
 config.enable_sentry()
 log = structlog.get_logger()
+
+# Related-chart cards a data page shows (owid-grapher: site/RelatedDataCharts). Only these are shuffled.
+SHOWN_CARDS = 5
+ORDERS = ("shuffle", "coviews")
 
 
 def load_data(chart_slug: str | None) -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -134,7 +148,69 @@ def compute_recommendations(
         log.warning("Chart ID not found for some related chart slugs.", n_missing=ix_missing.sum())
         recommended_df = recommended_df[~ix_missing]
 
+    # Rank by score within each chart (rows are already sorted), after dropping unmapped charts.
+    recommended_df = recommended_df.reset_index(drop=True)
+    recommended_df["coview_rank"] = recommended_df.groupby("chosen_chart").cumcount() + 1
+
     return recommended_df
+
+
+def shuffle_order(recommended_df: pd.DataFrame, rng: np.random.Generator, shown_cards: int = SHOWN_CARDS) -> pd.Series:
+    """Ranking score that shows each chart's co-view top `shown_cards` in a random order.
+
+    The shuffled cards get `shown_cards`..1 and the rest −coview_rank, so scores are distinct within a chart
+    and the site's order (`rankingScore DESC`) is exactly the stored one.
+    """
+    top = recommended_df["coview_rank"] <= shown_cards
+    # A random key per card, ranked within its chart: an independent permutation for every chart.
+    key = pd.Series(rng.random(len(recommended_df)), index=recommended_df.index)
+    position = key[top].groupby(recommended_df.loc[top, "chartId"]).rank(method="first")
+    ranking_score = (-recommended_df["coview_rank"]).astype(float)
+    ranking_score[top] = shown_cards + 1 - position
+    return ranking_score
+
+
+def ranking_version(day: dt.date, stored: set[str]) -> str:
+    """`shuffle-YYYYMMDD`, or `-2`, `-3`, … when a run already wrote that version.
+
+    A version is never reused for another order: pages baked with it keep sending it with their clicks.
+    """
+    base = f"shuffle-{day:%Y%m%d}"
+    if base not in stored:
+        return base
+    n = 2
+    while f"{base}-{n}" in stored:
+        n += 1
+    return f"{base}-{n}"
+
+
+def apply_order(recommended_df: pd.DataFrame, order: str, version: str | None) -> pd.DataFrame:
+    """Fill `rankingScore` and `rankingVersion`; NULL in the `coviews` order (the site then sorts by `score`)."""
+    out = recommended_df.copy()
+    if order == "coviews":
+        out["rankingScore"] = None
+        out["rankingVersion"] = None
+        return out
+    assert version is not None
+    # Seeded by the version, so a run can be reproduced from the same inputs.
+    rng = np.random.default_rng(zlib.crc32(version.encode()))
+    out["rankingScore"] = shuffle_order(out, rng)
+    out["rankingVersion"] = version
+    return out
+
+
+def stored_versions(engine) -> set[str]:
+    """Ranking versions in `related_charts`. Fails when the owid-grapher migration adding them hasn't run."""
+    with engine.connect() as conn:
+        columns = {r[0] for r in conn.execute(text("SHOW COLUMNS FROM related_charts"))}
+        missing = {"rankingScore", "rankingVersion"} - columns
+        if missing:
+            raise RuntimeError(
+                f"related_charts lacks {sorted(missing)}: deploy the owid-grapher migration first, "
+                "or run with --order coviews."
+            )
+        rows = conn.execute(text("SELECT DISTINCT rankingVersion FROM related_charts WHERE rankingVersion IS NOT NULL"))
+        return {r[0] for r in rows}
 
 
 def write_recommendations(engine, recommended_df: pd.DataFrame, charts: pd.DataFrame, chart_slug: str | None) -> None:
@@ -146,6 +222,11 @@ def write_recommendations(engine, recommended_df: pd.DataFrame, charts: pd.DataF
     if recommended_df.empty:
         log.info("No related charts found. Nothing to write.")
         return
+
+    columns = ["chartId", "relatedChartId", "label", "reviewer", "score"]
+    # Only written when set, so `--order coviews` still works before the owid-grapher migration.
+    if recommended_df["rankingVersion"].notnull().any():
+        columns += ["rankingScore", "rankingVersion"]
 
     with engine.begin() as conn:
         if chart_slug:
@@ -162,9 +243,7 @@ def write_recommendations(engine, recommended_df: pd.DataFrame, charts: pd.DataF
             conn.execute(text("DELETE FROM related_charts WHERE reviewer = 'production'"))
 
         log.info("Inserting new related chart records.", rows=len(recommended_df))
-        recommended_df[["chartId", "relatedChartId", "label", "reviewer", "score"]].to_sql(
-            "related_charts", con=conn, if_exists="append", index=False
-        )
+        recommended_df[columns].to_sql("related_charts", con=conn, if_exists="append", index=False)
 
 
 @click.command(name="related-charts", cls=RichCommand, help=__doc__)
@@ -189,11 +268,18 @@ def write_recommendations(engine, recommended_df: pd.DataFrame, charts: pd.DataF
     help="Scoring method to use for recommendations.",
 )
 @click.option(
+    "--order",
+    type=click.Choice(ORDERS),
+    default="shuffle",
+    show_default=True,
+    help="shuffle: the top 5 cards in a random order, drawn again every day. coviews: the plain co-view order.",
+)
+@click.option(
     "--dry-run/--no-dry-run",
     default=False,
     help="If set, no changes will be written to the database.",
 )
-def cli(chart_slug: str | None, top: int, regularization: float, score: str, dry_run: bool) -> None:
+def cli(chart_slug: str | None, top: int, regularization: float, score: str, order: str, dry_run: bool) -> None:
     """
     Generates a table of related charts (by coviews) and optionally writes them
     to the database. If a single chart slug is provided, only that chart's
@@ -211,13 +297,20 @@ def cli(chart_slug: str | None, top: int, regularization: float, score: str, dry
         log.info("No recommendations generated. Exiting.")
         return
 
-    # 3. Dry-run check
+    # 3. Order the cards (the shuffle needs the versions already stored, to never reuse one)
+    version = None
+    if order == "shuffle":
+        version = ranking_version(dt.date.today(), set() if dry_run else stored_versions(engine))
+    recommended_df = apply_order(recommended_df, order, version)
+    log.info("Card order chosen.", order=order, ranking_version=version)
+
+    # 4. Dry-run check
     if dry_run:
         log.info("Dry run mode enabled. No changes will be written to the database.")
         log.info("Recommended DataFrame preview:", data=recommended_df.head())
         return
 
-    # 4. Otherwise, write to DB
+    # 5. Otherwise, write to DB
     write_recommendations(engine, recommended_df, charts, chart_slug)
     log.info("Related charts updated successfully.")
 
