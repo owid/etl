@@ -273,6 +273,12 @@ definitions:
   processing_official_estimate: |-
     We calculated this indicator by dividing ODA by gross national income, using net disbursements until 2017 and grant equivalents from 2018. For groups of countries, the results can differ slightly from the OECD’s published figures, because we use inflation-adjusted data.
 
+  processing_turkey_2021: |-
+    We corrected the 2021 values for Turkey and for non-DAC countries as a group. The OECD’s data by donor counts most of Turkey’s aid projects that year as administrative costs, so we used the OECD’s data by project instead.
+
+  processing_liechtenstein_2023: |-
+    We removed the value for Liechtenstein in 2023, because the OECD’s data has the wrong population for that year.
+
   processing_private_sector_instruments: |-
     We end this series in 2022, because from 2023 the OECD reports most of this aid in a separate category.
 
@@ -755,6 +761,8 @@ tables:
           {definitions.processing_non_dac_per_capita}
 
           {definitions.processing_group_totals}
+
+          {definitions.processing_liechtenstein_2023}
         presentation:
           title_variant: Net disbursements
         display:
@@ -783,6 +791,8 @@ tables:
           {definitions.processing_non_dac_per_capita}
 
           {definitions.processing_group_totals}
+
+          {definitions.processing_liechtenstein_2023}
         presentation:
           title_variant: Grant equivalents
         display:
@@ -839,7 +849,10 @@ tables:
           - "{definitions.key_oda_coverage_limits}"
           - "{definitions.key_grant_equivalents}"
           - "{definitions.key_constant_usd}"
-        description_processing: "{definitions.processing_group_totals}"
+        description_processing: |-
+          {definitions.processing_group_totals}
+
+          {definitions.processing_turkey_2021}
         presentation:
           title_variant: Grant equivalents
         display:
@@ -915,7 +928,10 @@ tables:
           - "{definitions.key_oda_coverage_limits}"
           - "{definitions.key_grant_equivalents}"
           - "{definitions.key_constant_usd}"
-        description_processing: "{definitions.processing_group_totals}"
+        description_processing: |-
+          {definitions.processing_group_totals}
+
+          {definitions.processing_turkey_2021}
         presentation:
           title_variant: Grant equivalents
         display:
@@ -1085,6 +1101,8 @@ tables:
           {definitions.processing_indonor}
 
           {definitions.processing_indonor_latest_year}
+
+          {definitions.processing_turkey_2021}
         presentation:
           title_variant: Grant equivalents
         display:
@@ -1108,6 +1126,8 @@ tables:
           {definitions.processing_overseas}
 
           {definitions.processing_indonor_latest_year}
+
+          {definitions.processing_turkey_2021}
         presentation:
           title_variant: Grant equivalents
         display:
@@ -1164,7 +1184,10 @@ tables:
           - "{definitions.key_oda_coverage_limits}"
           - "{definitions.key_net_disbursements}"
           - "{definitions.key_constant_usd}"
-        description_processing: "{definitions.processing_group_totals}"
+        description_processing: |-
+          {definitions.processing_group_totals}
+
+          {definitions.processing_turkey_2021}
         presentation:
           title_variant: Net disbursements
         display:
@@ -1240,7 +1263,10 @@ tables:
           - "{definitions.key_oda_coverage_limits}"
           - "{definitions.key_net_disbursements}"
           - "{definitions.key_constant_usd}"
-        description_processing: "{definitions.processing_group_totals}"
+        description_processing: |-
+          {definitions.processing_group_totals}
+
+          {definitions.processing_turkey_2021}
         presentation:
           title_variant: Net disbursements
         display:
@@ -1416,6 +1442,8 @@ tables:
           {definitions.processing_indonor}
 
           {definitions.processing_indonor_latest_year}
+
+          {definitions.processing_turkey_2021}
         presentation:
           title_variant: Net disbursements
         display:
@@ -1439,6 +1467,8 @@ tables:
           {definitions.processing_overseas}
 
           {definitions.processing_indonor_latest_year}
+
+          {definitions.processing_turkey_2021}
         presentation:
           title_variant: Net disbursements
         display:
@@ -1481,6 +1511,8 @@ tables:
           {definitions.processing_share_oda}
 
           {definitions.processing_group_totals}
+
+          {definitions.processing_turkey_2021}
         presentation:
           title_variant: Grant equivalents
         display:
@@ -1545,6 +1577,8 @@ tables:
           {definitions.processing_indonor}
 
           {definitions.processing_indonor_latest_year}
+
+          {definitions.processing_turkey_2021}
         presentation:
           title_variant: Grant equivalents
         display:
@@ -1567,6 +1601,8 @@ tables:
           {definitions.processing_overseas}
 
           {definitions.processing_indonor_latest_year}
+
+          {definitions.processing_turkey_2021}
         presentation:
           title_variant: Grant equivalents
         display:
@@ -1609,6 +1645,8 @@ tables:
           {definitions.processing_share_oda}
 
           {definitions.processing_group_totals}
+
+          {definitions.processing_turkey_2021}
         presentation:
           title_variant: Net disbursements
         display:
@@ -1673,6 +1711,8 @@ tables:
           {definitions.processing_indonor}
 
           {definitions.processing_indonor_latest_year}
+
+          {definitions.processing_turkey_2021}
         presentation:
           title_variant: Net disbursements
         display:
@@ -1695,6 +1735,8 @@ tables:
           {definitions.processing_overseas}
 
           {definitions.processing_indonor_latest_year}
+
+          {definitions.processing_turkey_2021}
         presentation:
           title_variant: Net disbursements
         display:
