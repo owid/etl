@@ -6,7 +6,7 @@ or nearly all of it. So each group in the built garden tables is compared with i
 
 - an indicator is a sum of members when the total equals their sum (within `TOLERANCE`) in at least `MOSTLY` of the
   earlier periods. Shares, averages and per-person figures aren't, and are listed as not compared;
-- in the table's latest period, the members that had a value the period before and have none now, and the share of the
+- in the series' own latest period (another indicator can run longer), the members that had a value the period before and have none now, and the share of the
   members' earlier sum they gave. Irregular series lose a member most years, so it is a finding only when that share is
   above `LEAST_SHARE` and above what was missing in each of the `USUAL` periods before. A latest period with members but
   no group total (the step already removed it) is counted, not listed;
@@ -82,7 +82,6 @@ def compare(frame: pd.DataFrame, groups: dict[str, list[str]], dims: list[str]) 
     # A missing dimension isn't equal to itself, so it becomes an empty label before grouping.
     labels = {d: frame[d].astype(object).where(frame[d].notna(), "") for d in others}
     frame = frame.assign(**{entity: frame[entity].astype(str)}, **labels)
-    latest = frame[time].max()
     numeric = [c for c in frame.columns if c not in dims and pd.api.types.is_numeric_dtype(frame[c])]
     for group, members in groups.items():
         totals, parts = frame[frame[entity] == group], frame[frame[entity].isin(members)]
@@ -105,6 +104,7 @@ def compare(frame: pd.DataFrame, groups: dict[str, list[str]], dims: list[str]) 
                     result.not_sums.add(f"{column}, {group}")
                     continue
                 values = mine.pivot_table(index=time, columns=entity, values=column, aggfunc="sum", observed=True)
+                latest = max(series.index.max(), values.index.max())
                 compare_one(result, name, f"{column}, {group}", series, values.astype(float), latest)
     return result
 

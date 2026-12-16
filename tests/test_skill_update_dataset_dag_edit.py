@@ -180,6 +180,15 @@ def test_a_partial_year_is_weighed_by_value_not_by_count():
     assert "1 of 3 members have no value in 2024; they gave 80.0%" in line and "Ada 80.0%" in line
 
 
+def test_a_longer_running_indicator_does_not_hide_a_partial_year():
+    """Aid ends in 2024 with two donors; another indicator of the table already has 2025."""
+    frame = table(FULL | {2024: {"Bo": 15.0, "Cy": 5.0, "Donors": 20.0}}).merge(
+        table({2025: {"Ada": 1.0}}, "other"), on=["country", "year"], how="outer"
+    )
+    ((share, _),) = group_totals.compare(frame, MEMBERS, ["country", "year"]).latest
+    assert share == pytest.approx(0.8)
+
+
 def test_a_gap_the_series_has_every_year_is_not_a_finding():
     rows = {y: dict(v) for y, v in (FULL | {2024: dict(FULL[2023])}).items()}
     for year in (2019, 2021, 2023):  # Bo reports every other year
@@ -329,5 +338,7 @@ def test_the_live_page_must_have_the_new_text_and_not_the_old():
         {"link": "0.4%", "url": "https://e.org/a?x=1&y=2"},
     ]
     assert [ok for ok, _ in article_edits.on_page(page, edits)] == [True, False, True]
+    elsewhere = page.replace("a?x=1&amp;y=2", "old") + "<iframe src='https://e.org/a?x=1&amp;y=2'></iframe>"
+    assert not article_edits.on_page(elsewhere, edits[2:])[0][0]  # the address is there, but not on those words
     both = page + "<p>The donors' 31 countries</p>"
     assert not article_edits.on_page(both, edits[:1])[0][0]

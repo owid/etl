@@ -255,6 +255,7 @@ def on_page(page: str, edits: list[dict]) -> list[tuple[bool, str]]:
 
     soup = BeautifulSoup(page, "lxml")
     links = {html.unescape(a["href"]) for a in soup.find_all(href=True)} | {f["src"] for f in soup.find_all(src=True)}
+    anchors = [(plain(a.get_text()), a["href"]) for a in soup.find_all("a", href=True)]
     links |= {f["data-grapher-src"] for f in soup.find_all(attrs={"data-grapher-src": True})}
     for tag in soup(["script", "style"]):
         tag.decompose()
@@ -264,12 +265,14 @@ def on_page(page: str, edits: list[dict]) -> list[tuple[bool, str]]:
         if "context" in edit:
             before, after = edit["context"], edit["context"].replace(str(edit["old"]), str(edit["new"]))
             if before.startswith("http"):
-                ok = any(link.startswith(after) for link in links)
+                ok = any(link.startswith(after) for link in links) and before not in links
             else:
                 ok = plain(after) in text and (plain(before) not in text or plain(before) in plain(after))
             results.append((ok, after))
         else:
-            results.append((edit["url"] in links, f"{edit['link']}: {edit['url']}"))
+            # The link of those words, since the same address can be elsewhere on the page.
+            ok = any(url == edit["url"] for words, url in anchors if plain(edit["link"]) in words)
+            results.append((ok, f"{edit['link']}: {edit['url']}"))
     return results
 
 
