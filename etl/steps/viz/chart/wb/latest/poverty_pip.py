@@ -39,9 +39,6 @@ COMBINED_VIEWS = {
     "distribution": {"kind": "bands", "lines": POVERTY_LINES},
 }
 
-# Default selection of the stacked views: nine bands are hard to read in one small panel per country.
-DISTRIBUTION_SELECTION = ["World"]
-
 # Colors of the bands, by number of bands, from the poorest to the richest.
 BAND_COLORS = {
     9: ["#D73027", "#F46D43", "#FDAE61", "#FEE090", "#FFFFBF", "#E0F3F8", "#ABD9E9", "#74ADD1", "#4575B4"],
@@ -237,7 +234,6 @@ def _combined_view(indicator: str, choice: str, definitions: dict) -> dict:
         config.update(
             {
                 "chartTypes": ["StackedArea", "StackedDiscreteBar"],
-                "selectedEntityNames": DISTRIBUTION_SELECTION,
                 "baseColorScheme": "RdYlBu",
                 "stackMode": "absolute",
                 "hideRelativeToggle": is_share,
@@ -245,9 +241,11 @@ def _combined_view(indicator: str, choice: str, definitions: dict) -> dict:
                 "yAxis": {"facetDomain": "independent"},
             }
         )
-        # Sort the bars of shares by the poorest band, and those of numbers by the total population.
+        # Sort the bars of shares by the second poorest band, since the poorest one is close to zero in most countries,
+        # and those of numbers by the total population.
         if is_share:
-            config.update({"sortBy": "column", "sortColumnSlug": f"poverty#{_column_name(indicator, lines[0])}"})
+            sort_column = _column_name(f"{indicator}_between", f"{lines[0]}_and_{lines[1]}")
+            config.update({"sortBy": "column", "sortColumnSlug": f"poverty#{sort_column}"})
         else:
             config["sortBy"] = "total"
         band_names = [name[0].lower() + name[1:] if name.startswith(("Below", "Above")) else name for _, name in bands]
