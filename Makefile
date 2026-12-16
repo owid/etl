@@ -318,8 +318,11 @@ install-hooks:
 # ZFS with block cloning off): `cp -Rl` hardlinks every file, which is instant and
 # costs no disk. It is safe for data/ because steps never edit a dataset's files in
 # place: `Dataset.create_empty` moves the old directory aside and deletes it, so a
-# rebuild writes new files and leaves the main checkout's untouched. Anything that
-# *does* edit a file under data/ in place would change it in every checkout, which
+# rebuild writes new files and leaves the main checkout's untouched. The few writers
+# that edit a file in place (a snapshot copied from a local file, a metadata-only
+# `INSTANT`/`--watch` run, the index.json of a PREFER_DOWNLOAD download) unlink it or
+# copy it first. Anything else that edits a file under data/ in place (the local
+# catalog index `etl compare` rewrites, for one) changes it in every checkout, which
 # is why it isn't the default. Hardlinks can't cross filesystems, so the same-
 # filesystem check still applies.
 #
