@@ -21,9 +21,9 @@ metadata:
 
 Use this skill to run a complete dataset update: keep a live progress checklist, run the fact check and the step-7 audits as background agents while the update goes on, and pause for user approval only when something needs attention.
 
-This page is the spine: the rules for the whole run, when to pause, and a table that routes each step to its file in [`reference/`](reference/). Read a reference file when you reach its step, not up front: no step needs more than one or two. Before editing this skill, read [reference/maintaining.md](reference/maintaining.md).
+This page is the spine: the rules for the whole run, when to pause, and a table that routes each step to its file in [`reference/`](reference/). Read the section of a step when you reach it, not whole files or files up front: `status` names it with its lines. Before editing this skill, read [reference/maintaining.md](reference/maintaining.md).
 
-**Resuming, or after a compaction:** run `.venv/bin/python .claude/skills/update-dataset/scripts/update_step.py status <short_name>`. It prints what the run has settled, the first open checklist item and the reference file to read for it; re-read this page, then that file. Before starting a background agent (the fact-check lanes, the step-7 audits), check whether one is still running or already wrote its report, so it isn't started twice. Tick items with `scripts/progress.py tick <short_name> <id> --evidence "…"`.
+**Resuming, or after a compaction:** run `.venv/bin/python .claude/skills/update-dataset/scripts/update_step.py status <short_name>`. It prints what the run has settled, the first open checklist item and the section to read for it; re-read this page, then that section. Before starting a background agent (the fact-check lanes, the step-7 audits), check whether one is still running or already wrote its report, so it isn't started twice. Tick items with `scripts/progress.py tick <short_name> <id> --evidence "…"`.
 
 ## Inputs
 
@@ -40,9 +40,9 @@ The items are in [checklist.md](checklist.md), in the order the work is done; `p
 
 **Every checklist item is mandatory.** When an item names a skill, run that skill; a partial hand check doesn't count. An item done only in part is ticked with `--partial "<what wasn't done>"`, which keeps it listed until it is finished. Skip an item only on the user's explicit request, and list the skip in the PR's open items.
 
-**Track it with the script, not from memory.** `.venv/bin/python .claude/skills/update-dataset/scripts/progress.py init <short_name>` copies these items into `workbench/<short_name>/progress.md`. Close each one with ` | evidence: <artifact, link or reason>` (an `N/A` needs its reason). Every check you tell the user you'll run goes in that file's "Added during this update" section the moment you say it. `.venv/bin/python .claude/skills/update-dataset/scripts/progress.py check <short_name> --before handoff` lists what is still open among the items above the `handoff` checkpoint, plus every added item, and exits with 1 until nothing is: run it before the QA hand-off, with `--before merge` before saying the update is ready to merge, and with no flag after the merge. It also fails when `progress.md` lacks an item this checklist has (an update resumed on a file from an older version of this skill): copy those items in.
+**Track it with the script, not from memory.** `.venv/bin/python .claude/skills/update-dataset/scripts/progress.py init <short_name>` copies these items into `workbench/<short_name>/progress.md`. Close each one with ` | evidence: <artifact, link or reason>` (an `N/A` needs its reason). Every check you tell the user you'll run goes in that file's "Added during this update" section the moment you say it. `progress.py check <short_name> --before handoff` lists what is still open among the items above the `handoff` checkpoint, plus every added item, and exits with 1 until nothing is: run it before the QA hand-off, with `--before merge` before saying the update is ready to merge, and with no flag after the merge. It also fails when `progress.md` lacks an item this checklist has (an update resumed on a file from an older version of this skill): copy those items in.
 
-**A later change reopens the checks that read it.** When you change chart configs (type, selection, FAUST, links), metadata text or the data after an audit ran, run that audit again on the changed surfaces: the style check, the contrast with the producer's documentation, the fact check, and the hardcoded-years, empty-entity and referencing-prose audits. `progress.py check` lists the closed audits whose files changed since, until each is run and ticked again. It can't see a chart config edited on staging: after such an edit, `progress.py reopen <short_name> 6b-docs 7-years 7-entities 7-prose`. Reopened audits are due before the merge, not the hand-off (see "The order of the work").
+**A later change reopens the checks that read it.** When you change chart configs (type, selection, FAUST, links), metadata text or the data after an audit ran, run that audit again on the changed surfaces: the style check, the contrast with the producer's documentation, the fact check, and the hardcoded-years, empty-entity and referencing-prose audits. `progress.py check` lists the closed audits whose files changed since, until each is run and ticked again. It can't see a chart config edited on staging: after such an edit, `progress.py reopen <short_name> 6b-docs 7-years 7-entities 7-prose`. Reopened audits are due before the merge: `--before handoff` lists them without failing.
 
 Persistence:
 - Keep `workbench/<short_name>/progress.md` current through `scripts/progress.py` (see above): tick each item with its evidence as you finish it. Write the user's decisions and sign-offs down the moment they give them (`tick`, or `update-context.yml`): a compaction keeps only what is on disk.
@@ -50,9 +50,9 @@ Persistence:
 
 ## Checkpoints — when to pause
 
-**Default: keep going.** Run through the full workflow without stopping unless one of the conditions below is met.
+**Default: keep going.** Stop only at the two yeses and the sign-off ("The order of the work"), or when a condition below is met.
 
-**Stop and ask the user when:**
+**Stop and ask at once only when the work can't go on without the answer.** A decision that can wait goes in the hand-off message. These can't:
 - The `etl update` dry run (`bump`, step 1) bumps more than the dataset's own chain (another dataset's steps, companions, or `--direct-only`): `bump` says so; approve the set before `bump --apply`
 - A step fails and the fix is ambiguous (multiple reasonable approaches, or you're unsure of the correct one)
 - Data structure changed significantly (columns removed/renamed, large row count drops, schema changes that may affect charts)
@@ -62,6 +62,7 @@ Persistence:
 - Indicator upgrade had imperfect matches (< 100% similarity) that need human review
 - The producer's documentation for the new release is missing, insufficient or inaccessible (`.claude/rules/producer-documentation.md`)
 - Anything that could silently break charts or lose data
+- The PR is ready to merge: merge only on the user's explicit word
 
 **Don't stop for:**
 - Routine assertion count updates (just update them and note in the summary)
@@ -71,21 +72,21 @@ Persistence:
 
 ## The order of the work
 
-**The first message of every update is the brief (0b):** how the dataset is structured, the documentation with links and what each covers, a suggestion to read it, and which documents couldn't be opened. It goes out before any question, so the user and you work from the same sources.
+**The first message of every update is the brief (0b):** how the dataset is structured, the documentation with links and what each covers, a suggestion to read it, and which documents couldn't be opened. It goes out before any question, so you both work from the same sources; it may ask for a file only the user can get.
 
 1. **Every check that can lead to a decision comes before the question.** The data steps, the fact check, the audits and the Anomalist pass all finish, then one message asks everything. A check run after the answers brings a second round.
-2. **Edits stay uncommitted until the user says yes; then commit and push together.** They see uncommitted edits in their editor, and a commit that isn't pushed shows nowhere. `pr commit` without `--apply` lists what is ready. `pr open` is the exception: it commits what `etl update` copied. A run usually needs two yeses: when the data steps are done (staging needs the push), and after the user's review.
-3. **While the user reviews, only rebuild and compare** (`compare garden --rebuild-new`), and do the lookups for the announcement and the producer message.
-4. **After the second yes, the slow checks run once, on the final version:** the push, the reopened audits, and Codex through `/babysit-pr` in a background agent. Write the drafts meanwhile. A finding that changes the data or a text goes back to the user.
+2. **Edits stay uncommitted until the user says yes; then commit and push together.** They see uncommitted edits in their editor, and a commit that isn't pushed shows nowhere. `pr commit` without `--apply` lists what is ready. `pr open` is the exception: it commits what `etl update` copied. A run usually needs two yeses: when the data steps are done (staging needs the push), and after the user's review. The second covers the archive's commits too.
+3. **While the user reviews, only rebuild and compare** (`compare garden --rebuild-new`), refresh staging when an edit changes a chart, and do the lookups for the announcement and the producer message.
+4. **After the second yes, the slow checks run once, on the final version:** the push, the reopened audits, and one Codex round (marking the PR ready starts it), followed by `/babysit-pr` in a background agent. Write the drafts meanwhile. A finding that changes the data or a text goes back to the user.
 
 ## Messages to the user
 
-The user follows an update between other work. A message carries what they need to decide, or to trust the data, and fits on one screen. Write one for the 0b brief, at a checkpoint, at a hand-off, or when something unexpected turns up; not after each step.
+The user follows an update between other work. A message carries what they need to decide, or to trust the data, and fits on one screen. Write one for the 0b brief, at a checkpoint, at a hand-off, or when something unexpected turns up (an outdated article, a page that can't be read); not after each step.
 
 - **Open with the result,** in a sentence.
 - **The data, the first time you report it:** the new period, two or three headline values, how many earlier values changed and the largest change, and what was added, dropped or flagged, by name.
 - **Decisions, as a numbered list after the facts:** only what the user alone can settle. Each is one or two lines: the question in words that need no background, and your recommendation with its reason in a clause (none on the QA sign-off, which is the user's own look). A question inside a paragraph gets missed.
-- **Decisions that can wait go in one message, the hand-off:** the reader-facing fixes (6b-docs, the fact check), the charts to approve, and whether to remove the old version (`[archive]`).
+- **Decisions that can wait go in one message, the hand-off:** the reader-facing fixes (6b-docs, the fact check), the charts to approve, whether to remove the old version (`[archive]`), and what to do with other datasets that still read it (`[downstream]`).
 - **Before long work, say what you'll do and one time for all of it,** and whether the user must wait: 30 to 40 minutes from the source files to the hand-off, about 10 from the sign-off to ready to merge. No times per activity, none for short work.
 - **Say at once when a producer's page can't be read live** or came from an archive, with its link (`.claude/rules/producer-documentation.md`).
 - **Look before saying what readers see:** open the chart, live and on staging, in its default view. Quote a comparison with the same measure on both sides.
@@ -129,9 +130,9 @@ The stage column names `.venv/bin/python .claude/skills/update-dataset/scripts/u
 
 Where a group of steps has "Guardrails and tips", they close its reference file.
 
-**Fewer turns.** A run is a few hundred model turns, and each one re-reads the whole conversation: the turns make it slow, not the commands. So send calls that don't depend on each other in one message (reads, searches, status checks), and run anything that takes more than about a minute in the background while you go on with the next step: `etl archive-dag`, `make unittest`, the waits on CI and on Codex.
+**Fewer turns.** Each turn re-reads the whole conversation, and a run has hundreds. Send calls that don't depend on each other in one message (reads, searches, status checks), and run anything that takes more than about a minute in the background while you go on with the next step: `etl archive-dag`, `make unittest`, the waits on CI and on Codex.
 
-**Delegating.** The `snapshot-runner` and `step-fixer` subagents named in steps 3 to 6 are optional: hand them a step when its output (a long file comparison, a repair that takes many runs) would crowd this conversation. The fact-check lanes and the step 7 audits run as background agents while you go on.
+**Delegating.** The `snapshot-runner` and `step-fixer` subagents named in steps 3 to 6 are optional: hand them a step when its output (a long file comparison, a repair that takes many runs) would crowd this conversation.
 
 ## Producer issues
 

@@ -107,6 +107,9 @@ def main(argv: list[str]) -> int:
         ]
     lines += [
         "",
+        "Before sending it: write to the workbench what isn't there yet (decisions, what background agents found), and say",
+        "in the message that this is a good moment to run `/compact`, since every later turn re-reads the conversation.",
+        "",
         "Wait for the user's sign-off, and for them to have read every page. Suggest a non-expert colleague read the",
         "WYSK of these pages when the dataset matters and the update isn't urgent. Then write the open items into the",
         "PR body (reference/qa-handoff.md).",

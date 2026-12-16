@@ -2143,3 +2143,17 @@ def test_a_failed_image_search_is_not_reported_as_no_image(workbench, monkeypatc
     failed = lambda *a, **k: type("R", (), {"returncode": 1, "stderr": "No topic tags found", "stdout": ""})()  # noqa: E731
     monkeypatch.setattr(stage_staging.subprocess, "run", failed)
     assert stage_staging.static_images(run) == ["- Static images NOT searched: No topic tags found"]
+
+
+def test_every_item_points_at_a_section_that_exists():
+    for key in update_step.ITEM_FILES:
+        where = update_step.where_to_read(key)
+        assert ", lines " in where, f"{key}: no section of {update_step.ITEM_FILES[key]} starts with its step or title"
+    assert '"5c) Country harmonization audit"' in update_step.where_to_read("5c")
+    assert '"6b) Metadata quality checks' in update_step.where_to_read("6b-docs")
+    assert '"1a-bis) ' in update_step.where_to_read("1a-bis") and '"1) ' not in update_step.where_to_read("1a-bis")
+
+
+def test_a_section_ends_where_the_next_begins():
+    text = "# File\n\n## 1) One\na\n### Inside\nb\n## 2) Two\nc\n"
+    assert update_step.sections(text) == [("1) One", 3, 6), ("2) Two", 7, 8)]

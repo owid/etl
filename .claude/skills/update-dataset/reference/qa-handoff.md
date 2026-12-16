@@ -6,12 +6,12 @@ Done when: checklist items `[approve]`, `[qa]`, `[producer-message]`, `[release-
 
 **Run `.venv/bin/python .claude/skills/update-dataset/scripts/update_step.py handoff <short_name>`.** It runs the `--before handoff` check, and writes the four links below, owidbot's data-diff summary and the 5 most-viewed pages to `workbench/<short_name>/handoff.md`.
 
-This is the **last step** of the pre-review work, and it comes **before the announcements** (steps 8, 9 and 9b): wait for the user's sign-off here before drafting either one. Every check that can lead to a decision is finished by now (the fact check, the audits, the Anomalist pass), so this one message carries all the decisions, numbered, each with your recommendation; then what changed in each chart; then the links.
+This is the **last step** of the pre-review work, and it comes **before the announcements** (steps 8, 9 and 9b): wait for the user's sign-off here before drafting either one. Every check that can lead to a decision is finished by now (the fact check, the audits, the Anomalist pass, the consumers of the old version), so this one message carries all the decisions, numbered, each with your recommendation; then what changed in each chart; then the links.
 
 **While the user reviews:**
 - Apply each answer uncommitted, rebuild, and report what the edit changed (`compare <short_name> garden --rebuild-new`). Don't push, re-run audits or start Codex: those run once, on the final version.
 - Do the lookups that don't depend on the review: the /latest cooldown (step 9b), earlier reports and the contact for the producer message, and `producer_issues.py check`, which reads the figures in its entries again from the raw files.
-- A long session is compacted without warning. Write decisions down as they come, and suggest a compaction at this natural pause when the conversation has grown long. The old step files are still on disk at this point (deleting them is the final commit after review sign-off; see "Removing the old version & reordering the DAG"). These pages are for the user's own judgment: hand off the four links so the user can review and click through, together with the 5 most-viewed data pages (see "The 5 most-viewed data pages" below). The Anomalist pass of step 7 has already fact-checked Anomalist's top candidates; the Wizard page is still worth the user's look, because it shows every flagged series on a chart.
+- **Make this the place to compact.** Every later turn re-reads the whole conversation, and by now it is long. Before sending the hand-off, write to the workbench what isn't there yet (decisions, what background agents found), and say in the message that this is a good moment to run `/compact`. Afterwards, write decisions down as they come: a long session is also compacted without warning. The old step files are still on disk at this point (deleting them is the final commit after review sign-off; see "Removing the old version & reordering the DAG"). These pages are for the user's own judgment: hand off the four links so the user can review and click through, together with the 5 most-viewed data pages (see "The 5 most-viewed data pages" below). The Anomalist pass of step 7 has already fact-checked Anomalist's top candidates; the Wizard page is still worth the user's look, because it shows every flagged series on a chart.
 
 - **Anomalist** — flags variables whose new values diverge from the old version beyond statistical thresholds. Catches accidental scale changes, base-year rebases that propagated the wrong way, and silent drops. Its coverage (missing or partial upgrade detectors) is settled in the Anomalist pass of step 7.
   ```
@@ -38,7 +38,7 @@ This is the **last step** of the pre-review work, and it comes **before the anno
 2. **Changed only in what the chart doesn't show when it opens** (another country, year or tab): say so, with the entities and years.
 3. **Changed in the opening view:** list them with the largest change of each, and say for maps whether a country changes color.
 
-Give the user the table, whole, in the message or as a link, and name in the message the charts whose opening view changes. Before describing what a reader sees in one, open it live and on staging. Approve after the last upload to staging, since an upload can put charts back to pending. When the report can't run, say why, and that every chart is still pending.
+Give the user the table, whole, in the message or as a link, and name in the message the charts whose opening view changes. Before describing what a reader sees in one, open it live and on staging. Approve after the final push, once its staging build is green: an upload can put approved charts back to pending. When the report can't run, say why, and that every chart is still pending.
 
 What the report can't settle goes in the third group with its reason: a map with automatic color bins, a table view, a chart with no selected entity, a new chart. It doesn't compare the source line or the "about this data" text, which Metadata Diff shows. A draft, and an unchanged chart whose map is fixed to a year, stay pending after the approval: say so.
 
@@ -99,7 +99,9 @@ In the same message, remind the user in one sentence that when the dataset is im
 
 **Right before merging, check that the producer hasn't published a newer release since the snapshot.** Updates take days, and some producers release monthly. Read the current release date where the snapshot got `date_published` (the API's publication-date attribute, the dataset page's stamp) and on the producer's newest channel, which may not be the URL the snapshot downloads (step 3, "An identical file isn't no new data"), and spot-check a few values against the snapshot. A newer release goes back to the user before the merge.
 
-**A draft PR is merged only after its Codex round on being marked ready.** `gh pr ready` starts an automatic Codex review of the head, so mark the PR ready, wait for that verdict (it can arrive as only a 👍 on the PR, see step 10), and merge only when it is clean on the head you merge.
+**Merging needs the user's explicit word.** Tell them when the PR is ready: the sign-off given, the checks green, no thread open, no newer release. An earlier yes to a commit, a push or the hand-off isn't a yes to the merge.
+
+**A draft PR is merged only after its Codex round on being marked ready,** which is the one round of step 10. `gh pr ready` starts an automatic Codex review of the head, so wait for that verdict (it can arrive as only a 👍 on the PR, see step 10), and merge only when it is clean on the head you merge.
 
 When the update is review-heavy and you need iterative back-and-forth with a topic owner over staging, see the [`report-indicator-changes`](../../report-indicator-changes/SKILL.md) skill for drafting the message.
 

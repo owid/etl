@@ -55,6 +55,7 @@ STAGE_OUTPUTS = {
     "production.md",
 }  # fmt: skip
 
+REFERENCE = Path(__file__).resolve().parents[1] / "reference"
 # The reference file for each checklist item, so `status` can say what to read next. The spine's stage table is the
 # map for humans; this is the same map for the script, and a test keeps the two in step.
 ITEM_FILES = {
@@ -78,8 +79,46 @@ ITEM_FILES = {
 }
 
 
+# The sections of each item whose id doesn't name its step: how their headings start.
+ITEM_SECTIONS = {
+    "0-inputs": ("Inputs",),
+    "5b": ("5b) ", "5b-bis) "),
+    **dict.fromkeys(["commit", "commit-final"], ("Committing and pushing",)),
+    "downstream": ("Downstream dependency check",),
+    "silent-breakage": ("Silent-breakage check",),
+    "archive": ("Removing the old version",),
+    **dict.fromkeys(["approve", "qa", "release-check"], ("Final QA hand-off",)),
+    "production": ("After the merge: production",),
+    "articles": ("After the merge: the articles",),
+    "producer-log": ("The log", "Attribution first", "The documentation check", "Earlier reports"),
+    "producer-message": ("Finding the contact", "The draft", "After it is sent"),
+}
+# A section that closes a file and holds for every step in it.
+TIPS = "Guardrails and tips"
+
+
+def sections(text: str) -> list[tuple[str, int, int]]:
+    """(heading, first line, last line) of each `## ` section of a reference file."""
+    lines = text.splitlines()
+    starts = [n for n, line in enumerate(lines, start=1) if line.startswith("## ")]
+    ends = [n - 1 for n in starts[1:]] + [len(lines)]
+    return [(lines[a - 1][3:].strip(), a, b) for a, b in zip(starts, ends)]
+
+
+def where_to_read(key: str) -> str:
+    """The reference file of an item with the lines of its section, so a run reads those and not the whole file."""
+    path = REFERENCE / ITEM_FILES[key]
+    # "6b-docs" is part of step 6b; "1a-bis" and "6c-bis" are steps of their own.
+    step = key if key.endswith("-bis") else key.split("-")[0]
+    start = ITEM_SECTIONS.get(key, (f"{step}) ",))
+    found = [s for s in sections(path.read_text()) if s[0].startswith(start)]
+    found += [s for s in sections(path.read_text()) if s[0] == TIPS] if found else []
+    parts = [f'lines {a}-{b} "{heading}"' for heading, a, b in found]
+    return f".claude/skills/update-dataset/reference/{path.name}" + (f", {'; '.join(parts)}" if parts else "")
+
+
 def status(short_name: str) -> int:
-    """Print the run's settled facts, the first open checklist item and the reference file for it."""
+    """Print the run's settled facts, the first open checklist item and the section to read for it."""
     try:
         run = read_run(short_name)
     except RunError as e:
@@ -115,7 +154,7 @@ def status(short_name: str) -> int:
     key, text = open_items[0]
     print(f"Next: {text[:200]}")
     if key in ITEM_FILES:
-        print(f"Read: .claude/skills/update-dataset/reference/{ITEM_FILES[key]}")
+        print(f"Read: {where_to_read(key)}")
     return 0
 
 
