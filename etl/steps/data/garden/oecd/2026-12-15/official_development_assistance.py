@@ -1,5 +1,3 @@
-# NOTE: On each update, re-check `remove_jumps_in_the_data_and_unneeded_cols` — it patches around a
-# source-side GNI coverage gap that the OECD may eventually fill in.
 """Load a meadow dataset and create a garden dataset."""
 
 import owid.catalog.processing as pr
@@ -148,6 +146,9 @@ DONORS_TOTALS = {
     "Multilateral organizations": "Multilateral organizations",
     "Private donors": "Private donors",
 }
+
+# Name of the sum of the donors above.
+TOTAL_AID = "Total aid"
 
 # Define official donors aggregation
 OFFICIAL_DONORS = {"Official donors": "Official donors"}
@@ -313,7 +314,10 @@ def run() -> None:
         tb=tb_dac1, indicator_list=["i_oda_net_disbursements", "oda_grant_equivalents"]
     )
 
-    tb_dac1 = remove_jumps_in_the_data_and_unneeded_cols(tb=tb_dac1)
+    # Remove redundant columns.
+    tb_dac1 = tb_dac1.drop(
+        columns=["oda_bilateral_2_grant_equivalents", "oda_multilateral_2_grant_equivalents", "i_oda_grant_equivalents"]
+    )
 
     tb_dac1 = limit_grant_equivalents_from_2018_only(tb=tb_dac1)
 
@@ -496,9 +500,32 @@ def create_indicators_per_capita(tb: Table, indicator_list: list[str]) -> Table:
 
     for indicator in indicator_list:
         tb[f"{indicator}_per_capita"] = tb[indicator] / tb["population_net_disbursements"]
+        tb = remove_ratios_with_incomplete_denominator(
+            tb=tb, ratio=f"{indicator}_per_capita", numerator=indicator, denominator="population_net_disbursements"
+        )
 
     # Drop population column
     tb = tb.drop(columns="population_net_disbursements")
+
+    return tb
+
+
+def remove_ratios_with_incomplete_denominator(tb: Table, ratio: str, numerator: str, denominator: str) -> Table:
+    """
+    Remove the ratio of a group of donors in the years when its population or GNI leaves out important members.
+
+    The OECD adds up the aid of all members of a group, but only the population and GNI it has.
+    NOTE: This affects non-DAC countries only: before 2021 for population, and before 2018 for GNI. At every update, check
+    whether the OECD has filled these gaps.
+    """
+    for group in [group for group in DONOR_GROUPS if _get_group_members(group)]:
+        tb_members = tb[tb["country"].isin(_get_group_members(group))]
+        # Use absolute values, since net aid can be negative.
+        amounts = tb_members[numerator].abs()
+        total = amounts.groupby(tb_members["year"]).sum()
+        covered = amounts.where(tb_members[denominator].notna()).groupby(tb_members["year"]).sum()
+        years_incomplete = total.index[covered < MIN_SHARE_OF_AID_REPORTED * total]
+        tb.loc[(tb["country"] == group) & tb["year"].isin(years_incomplete), ratio] = None
 
     return tb
 
@@ -512,6 +539,9 @@ def create_indicators_as_share_of_gni(tb: Table, indicator_list: list[str]) -> T
 
     for indicator in indicator_list:
         tb[f"{indicator}_share_gni"] = tb[indicator] / tb["gni_net_disbursements"] * 100
+        tb = remove_ratios_with_incomplete_denominator(
+            tb=tb, ratio=f"{indicator}_share_gni", numerator=indicator, denominator="gni_net_disbursements"
+        )
 
     # Drop GNI column
     tb = tb.drop(columns="gni_net_disbursements")
@@ -606,7 +636,13 @@ def add_recipient_dataset(tb: Table, tb_recipient: Table) -> Table:
     tb_donor_categories_grouped = tb_donor_categories_grouped[
         [col for col in tb_donor_categories_grouped.columns if col not in ["oda_share_gni"]]
     ]
-    tb_donor_categories_grouped["donor"] = "Total aid"
+    tb_donor_categories_grouped["donor"] = TOTAL_AID
+
+    # Leave out the total to all recipients. It would count twice the money that DAC and non-DAC countries give to
+    # multilateral organizations, and these then give to countries.
+    tb_donor_categories_grouped = tb_donor_categories_grouped[
+        tb_donor_categories_grouped["country"] != ALL_RECIPIENTS
+    ].reset_index(drop=True)
 
     # From tb_official_donor extract GNI data, by dividing oda by oda_share_gni
     tb_official_donor["gni"] = tb_official_donor["oda"] / (tb_official_donor["oda_share_gni"] / 100)
@@ -664,6 +700,20 @@ def create_indicators_per_capita_owid_population(tb: Table, indicator_list: list
         frac_allowed_nans_per_year=0.2,
         check_for_region_overlaps=False,
     )
+
+    # Many recipients get no aid from one of the types of donors, and have no total aid. So for income groups, add up the
+    # types of donors instead of the recipients.
+    cols_recipient = [col for col in indicator_list if col.endswith("_recipient")]
+    tb_total = tb[tb["country"].isin(REGIONS) & tb["donor"].isin(DONORS_TOTALS.values())]
+    tb_total = tb_total.groupby(["country", "year"], as_index=False, observed=True)[cols_recipient].sum(
+        min_count=len(DONORS_TOTALS)
+    )
+    tb_total["donor"] = TOTAL_AID
+    is_total = tb["country"].isin(REGIONS) & (tb["donor"] == TOTAL_AID)
+    tb = pr.merge(tb, tb_total, on=["country", "year", "donor"], how="left", suffixes=("", "_total"))
+    for col in cols_recipient:
+        tb.loc[is_total, col] = tb.loc[is_total, f"{col}_total"]
+    tb = tb.drop(columns=[f"{col}_total" for col in cols_recipient])
 
     # Aid by sector comes from donors, so the totals of income groups can be incomplete too.
     tb = remove_incomplete_group_totals(
@@ -732,34 +782,6 @@ def add_aid_by_sector_donor_dataset(tb: Table, tb_sector: Table) -> Table:
 
     # Merge tables
     tb = pr.merge(tb, tb_sector, on=["country", "year", "sector"], how="outer")
-
-    return tb
-
-
-def remove_jumps_in_the_data_and_unneeded_cols(tb: Table) -> Table:
-    """
-    Remove jumps in the data generated by own calculation.
-    This is most likely because of aggregations of population and GNI not properly done by the source.
-    This is a temporary solution until the source fixes the data. It is already reported.
-
-    Also, remove redundant columns.
-    """
-
-    # For i_oda_net_disbursements_share_gni.
-    # NOTE: In 1990 and 1991 Kuwait, Saudi Arabia, the United Arab Emirates and Qatar report their
-    # (Gulf War-era, and therefore very large) ODA but report no GNI, so they enter the numerator of
-    # this aggregate while being absent from the denominator. The result is an implausible 5.6% and
-    # 2.7% of GNI, against a UN target of 0.7%. The mismatch persists in later years too, but only
-    # distorts these two visibly. Re-check whether the source has filled in the missing GNI figures.
-    tb.loc[
-        (tb["country"] == NON_DAC_COUNTRIES) & (tb["year"] <= 1991),
-        "i_oda_net_disbursements_share_gni",
-    ] = None
-
-    # Remove columns
-    tb = tb.drop(
-        columns=["oda_bilateral_2_grant_equivalents", "oda_multilateral_2_grant_equivalents", "i_oda_grant_equivalents"]
-    )
 
     return tb
 
@@ -968,6 +990,16 @@ def sanity_check_outputs(tb: Table, subcomponent_list: list[str]) -> None:
             f"oda_indonor_{suffix} has a value in the latest year for {sorted(offending['country'].astype(str))}, which "
             f"lack a component they reported the year before."
         )
+
+    # Total aid includes the aid of official donors, so it can't be lower than that (unless private donors get money back).
+    tb_total = tb[tb["donor"].isin([TOTAL_AID, "Official donors", PRIVATE_DONORS])].pivot_table(
+        index=["country", "year"], columns="donor", values="oda_recipient", observed=True
+    )
+    tb_total = tb_total.dropna()
+    difference = (tb_total[TOTAL_AID] - tb_total["Official donors"] - tb_total[PRIVATE_DONORS]).abs()
+    assert len(tb_total) > 0 and (difference <= 1e-3 * tb_total[TOTAL_AID].abs() + 1e5).all(), (
+        f"Total aid is not the sum of official and private donors: {tb_total[difference > 1e5].head()}"
+    )
 
     # Every release publishes at least the total ODA of DAC countries for its latest year.
     latest = tb[(tb["country"] == "DAC countries") & (tb["year"] == tb["year"].max())]
