@@ -1,0 +1,107 @@
+grapher_schema: "013"
+
+title:
+  title: Road accidents
+  title_variant: by metric and measure
+
+topic_tags:
+  - Transport
+  - Causes of Death
+
+default_selection:
+  - United States
+  - United Kingdom
+  - France
+  - Germany
+  - Japan
+
+default_dimensions:
+  metric: deaths
+  measure: per_million
+
+definitions:
+  common_views:
+    - config:
+        originUrl: ourworldindata.org/transport
+        hasMapTab: true
+        tab: line
+        chartTypes:
+          - LineChart
+        yAxis:
+          min: 0
+        map:
+          colorScale:
+            baseColorScheme: OrRd
+
+dimensions:
+  - slug: metric
+    name: Metric
+    choices:
+      - slug: deaths
+        name: Deaths
+      - slug: injuries
+        name: Injuries
+      - slug: accidents_with_injuries
+        name: Accidents with injuries
+  - slug: measure
+    name: Measure
+    choices:
+      - slug: total
+        name: Total
+      - slug: per_million
+        name: Per million people
+      - slug: per_billion_km
+        name: Per billion passenger-kilometers
+
+# Only combinations present in the grapher dataset are listed:
+# the dataset has per-million and per-passenger-km rates for deaths only.
+views:
+  - dimensions:
+      metric: deaths
+      measure: total
+    indicators:
+      y:
+        - catalogPath: road_accidents#accident_deaths
+    config:
+      title: "Reported road accident deaths"
+      subtitle: "Number of reported deaths due to road accidents."
+
+  - dimensions:
+      metric: deaths
+      measure: per_million
+    indicators:
+      y:
+        - catalogPath: road_accidents#deaths_per_million_population
+    config:
+      title: "Reported road accident deaths per million inhabitants"
+      subtitle: "Number of reported deaths due to road accidents per million inhabitants."
+
+  - dimensions:
+      metric: deaths
+      measure: per_billion_km
+    indicators:
+      y:
+        - catalogPath: road_accidents#deaths_per_billion_kms
+    config:
+      title: "Reported road accident deaths per billion passenger-kilometers"
+      subtitle: "Number of reported deaths due to road accidents per billion passenger-kilometers traveled on the road."
+
+  - dimensions:
+      metric: injuries
+      measure: total
+    indicators:
+      y:
+        - catalogPath: road_accidents#accident_injuries
+    config:
+      title: "Reported road accident injuries"
+      subtitle: "Number of reported injuries due to road accidents."
+
+  - dimensions:
+      metric: accidents_with_injuries
+      measure: total
+    indicators:
+      y:
+        - catalogPath: road_accidents#accidents_with_injuries
+    config:
+      title: "Reported road accidents with injuries"
+      subtitle: "Number of road accidents where one or more people were injured."
