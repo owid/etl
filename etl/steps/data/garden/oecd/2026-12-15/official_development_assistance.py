@@ -701,19 +701,10 @@ def create_indicators_per_capita_owid_population(tb: Table, indicator_list: list
         check_for_region_overlaps=False,
     )
 
-    # Many recipients get no aid from one of the types of donors, and have no total aid. So for income groups, add up the
-    # types of donors instead of the recipients.
-    cols_recipient = [col for col in indicator_list if col.endswith("_recipient")]
-    tb_total = tb[tb["country"].isin(REGIONS) & tb["donor"].isin(DONORS_TOTALS.values())]
-    tb_total = tb_total.groupby(["country", "year"], as_index=False, observed=True)[cols_recipient].sum(
-        min_count=len(DONORS_TOTALS)
+    # Calculate the total aid of income groups from their types of donors.
+    tb = add_total_aid_of_income_groups(
+        tb=tb, indicators=[indicator for indicator in indicator_list if indicator.endswith("_recipient")]
     )
-    tb_total["donor"] = TOTAL_AID
-    is_total = tb["country"].isin(REGIONS) & (tb["donor"] == TOTAL_AID)
-    tb = pr.merge(tb, tb_total, on=["country", "year", "donor"], how="left", suffixes=("", "_total"))
-    for col in cols_recipient:
-        tb.loc[is_total, col] = tb.loc[is_total, f"{col}_total"]
-    tb = tb.drop(columns=[f"{col}_total" for col in cols_recipient])
 
     # Aid by sector comes from donors, so the totals of income groups can be incomplete too.
     tb = remove_incomplete_group_totals(
@@ -730,6 +721,30 @@ def create_indicators_per_capita_owid_population(tb: Table, indicator_list: list
     )
 
     return tb
+
+
+def add_total_aid_of_income_groups(tb: Table, indicators: list[str]) -> Table:
+    """
+    Calculate the total aid of each income group as the sum of its aid from each type of donor.
+
+    Adding up the total aid of its countries gives too little, because a country only has a total when all types of donors
+    have a value. For example, Uzbekistan has no value for private donors in 2024, so it has no total aid, and the total
+    of lower-middle-income countries would leave out the 2.6 billion US$ it got from official donors.
+    """
+    # Add up the types of donors. The total stays empty if any of them is missing.
+    tb_by_donor = tb[tb["country"].isin(REGIONS) & tb["donor"].isin(DONORS_TOTALS.values())]
+    tb_total = tb_by_donor.groupby(["country", "year"], as_index=False, observed=True)[indicators].sum(
+        min_count=len(DONORS_TOTALS)
+    )
+    tb_total["donor"] = TOTAL_AID
+
+    # Replace the total aid of income groups with these sums.
+    tb = pr.merge(tb, tb_total, on=["country", "year", "donor"], how="left", suffixes=("", "_new"))
+    is_total = tb["country"].isin(REGIONS) & (tb["donor"] == TOTAL_AID)
+    for indicator in indicators:
+        tb.loc[is_total, indicator] = tb.loc[is_total, f"{indicator}_new"]
+
+    return tb.drop(columns=[f"{indicator}_new" for indicator in indicators])
 
 
 def add_aid_by_sector_donor_dataset(tb: Table, tb_sector: Table) -> Table:
