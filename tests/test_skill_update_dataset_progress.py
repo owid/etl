@@ -272,6 +272,27 @@ def test_new_data_in_a_snapshot_reopens_the_data_audits_not_the_style_check(audi
     assert list(progress.changed_since_closed("demo")) == ["7-entities"]
 
 
+def test_a_repointed_dependency_reopens_the_audits_that_read_the_data_or_the_chart(audited):
+    dag = audited / "dag/main.yml"
+    dag.parent.mkdir()
+    steps = (
+        "steps:\n  data://garden/ns/2026/demo:\n    - snapshot://ns/2026/demo.csv\n"
+        "    - data://garden/people/2024/population\n"
+        "  viz://chart/ns/latest/demo:\n    - data://grapher/ns/2026/demo\n"
+        "  data://garden/ns/2026/another_dataset:\n    - data://garden/people/2024/population\n"
+    )
+    dag.write_text(steps)
+    progress.record_audit("demo", "6b", "style report")
+    progress.record_audit("demo", "7-entities", "entities.md")
+    # A comment, the order, or another dataset's inputs change nothing this one reads.
+    dag.write_text("# A comment\n" + steps.replace("another_dataset:\n    - data://garden/people/2024", "x:\n    - x"))
+    assert progress.changed_since_closed("demo") == {}
+    dag.write_text(steps.replace("2024/population", "2026/population"))
+    assert progress.changed_since_closed("demo") == {"7-entities": ["dependencies of data://garden/ns/2026/demo"]}
+    dag.write_text(steps.replace("- data://grapher/ns/2026/demo", "- data://grapher/ns/2027/demo"))
+    assert progress.changed_since_closed("demo") == {"7-entities": ["dependencies of viz://chart/ns/latest/demo"]}
+
+
 def test_an_audit_that_did_not_run_is_not_followed(audited):
     progress.tick("demo", "6b", "N/A, no text changed")
     (audited / "etl/steps/data/garden/ns/2026/demo.meta.yml").write_text("title: Rewritten\n")

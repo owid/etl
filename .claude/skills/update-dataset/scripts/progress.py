@@ -30,8 +30,8 @@ PR body list it with what is left, until it is ticked again without `--partial`.
 message until then. `tick` reminds of this when the item names a skill.
 
 An audit ([6b], [6b-docs], [6c-bis], [7-years], [7-entities], [7-prose]) is only as good as the files it read. `tick`
-fingerprints them in workbench/<short_name>/audits.json, and `check` lists each closed audit whose files changed since,
-committed or not, with the files: run it again on what changed and tick it again. These reopened audits block the
+fingerprints them in workbench/<short_name>/audits.json, with the dependencies the DAG gives the dataset's steps, and
+`check` lists each closed audit whose files or dependencies changed since, committed or not, with what changed: run it again on what changed and tick it again. These reopened audits block the
 "merge" checkpoint, not "handoff": during the user's review the edits keep coming, so run them once, at the end. An audit closed as N/A or skipped is
 not followed. Chart configs edited on staging aren't files, so after such an edit `reopen` the audits that read them.
 
@@ -78,8 +78,8 @@ PARTIAL = re.compile(r" \| partial: (?P<left>\S.*)$")
 SKILLS = Path(__file__).resolve().parents[2]
 # A skill an item names: `/check-metadata-style`, `check-empty-entities`, `/owid-staff:draft-data-update-post`.
 SKILL_NAME = re.compile(r"`/?(?P<plugin>[a-z-]+:)?(?P<name>[a-z][a-z0-9-]+)`")
-# What each audit reads: the metadata text, the time bounds set in it, the data (step code, snapshots) and the charts
-# authored in ETL.
+# What each audit reads: the metadata text, the time bounds set in it, the data (step code, snapshots, dependencies) and
+# the charts authored in ETL.
 AUDITS = {
     "6b": {"metadata"},
     "6b-docs": {"metadata", "charts"},
@@ -253,7 +253,8 @@ def skills_named(text: str) -> list[str]:
 
 
 def fingerprint(short_name: str, reads: set[str]) -> dict[str, str] | None:
-    """A hash per file an audit reads, for this dataset's new version; None without a run.json to say which that is.
+    """A hash per file an audit reads, and per step whose dependencies it relies on, for this dataset's new version; None
+    without a run.json to say which that is.
     Hashes rather than a commit: they don't change when the same content is committed or rebased."""
     run_file = WORKBENCH / short_name / "run.json"
     if not run_file.exists():
@@ -297,7 +298,29 @@ def fingerprint(short_name: str, reads: set[str]) -> dict[str, str] | None:
         for folder in sorted((root / "etl/steps/viz").glob(f"*/{namespace}")):
             for path in sorted(p for p in folder.rglob("*") if p.is_file() and "__pycache__" not in p.parts):
                 add(path, path.read_bytes())
+    for step, deps in dag_steps(root, namespace).items():
+        kind, _, uri = step.partition("://")
+        parts = uri.split("/")
+        if kind == "viz":
+            read = "charts" in reads and parts[1] == namespace
+        else:
+            own = parts[-3:-1] == [namespace, version] and parts[-1].split(".")[0] in names
+            read = "data" in reads and own
+        if read and deps:
+            found[f"dependencies of {step}"] = hashlib.sha1("\n".join(sorted(deps)).encode()).hexdigest()
     return found
+
+
+def dag_steps(root: Path, namespace: str) -> dict[str, set[str]]:
+    """The dependencies of each active step, from the DAG files that name the namespace. Repointing one of them to
+    another version changes the data and no file of the dataset."""
+    from etl.dag_helpers import load_single_dag_file
+
+    steps = {}
+    for path in sorted((root / "dag").glob("*.yml")):
+        if f"/{namespace}/" in path.read_text():
+            steps |= load_single_dag_file(path)
+    return steps
 
 
 def read_audits(short_name: str) -> dict[str, dict[str, str]]:
