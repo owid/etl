@@ -389,3 +389,6 @@ steps:
   viz://explorer/un/latest/un_wpp:
     - data://grapher/un/2024-07-12/un_wpp_full
     - data://grapher/un/2024-07-12/un_wpp
+  # archived; last active in b6b4f22ce58f on 2026-12-09
+  data://grapher/demography/2023-03-31/population:
+    - data://garden/demography/2023-03-31/population

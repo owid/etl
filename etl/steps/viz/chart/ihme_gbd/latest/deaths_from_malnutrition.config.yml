@@ -1,0 +1,44 @@
+chart_config_id: 0191b6c7-50f9-70ab-b6a6-5913b13d941b
+grapher_schema: "012"
+slug: deaths-from-malnutrition
+topic_tags:
+  - "Causes of Death"
+  - "Hunger & Undernourishment"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "YlOrBr"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 100
+            - 300
+            - 1000
+            - 3000
+            - 10000
+            - 30000
+            - 100000
+            - 300000
+      tab: "map"
+      title: "Deaths from malnutrition"
+      yAxis:
+        min: 0
+      subtitle: "Annual number of deaths from protein-energy malnutrition."
+      hasMapTab: true
+      originUrl: "/hunger-and-undernourishment"
+      variantName: "IHME"
+      selectedEntityNames:
+        - "Africa"
+        - "Asia"
+        - "Europe"
+        - "Oceania"
+        - "North America"
+        - "South America"
+      hideAnnotationFieldsInTitle:
+        time: true
+    indicators:
+      y:
+        - catalogPath: "gbd_cause_deaths#value__metric_number__age_all_ages__cause_protein_energy_malnutrition"

@@ -1,0 +1,37 @@
+chart_config_id: 0191b6c7-5125-7ea2-ae96-9958d1690edb
+grapher_schema: "012"
+slug: death-rate-from-parkinsons-disease-ghe
+topic_tags:
+  - "Burden of Disease"
+  - "Causes of Death"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: OrRd
+          binningStrategy: manual
+          customNumericValues:
+            - 0
+            - 1
+            - 2.5
+            - 5
+            - 10
+            - 25
+            - 50
+      tab: "map"
+      title: "Death rate from Parkinson's disease"
+      yAxis:
+        min: 0
+      subtitle: "Annual number of deaths from [Parkinson's disease](#dod:parkinsons) per 100,000 people."
+      hasMapTab: true
+      originUrl: "/causes-of-death"
+      variantName: "WHO"
+      selectedEntityNames:
+        - "Canada"
+        - "United Kingdom"
+        - "Russia"
+    indicators:
+      y:
+        - catalogPath: "ghe#death_rate100k__age_group_allages__sex_both_sexes__cause_parkinson_disease"

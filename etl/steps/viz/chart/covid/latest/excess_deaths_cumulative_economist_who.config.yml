@@ -1,0 +1,64 @@
+chart_config_id: 0191b6c7-4e76-74a9-8c5a-3dddc3aeffb4
+grapher_schema: "012"
+slug: excess-deaths-cumulative-economist-who
+topic_tags:
+  - "Causes of Death"
+  - "COVID-19"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale: {}
+      title: "Estimated cumulative excess deaths, from The Economist and the WHO"
+      yAxis:
+        max: 0
+        min: 0
+      subtitle: "Cumulative difference between the number of reported or estimated deaths in 2020–2021 and the projected number of deaths for the same period based on previous years. Estimates differ because the models differ in the data and methods used."
+      originUrl: "/coronavirus"
+      addCountryMode: "change-country"
+      timelineMaxTime: 713
+      selectedEntityNames:
+        - "World"
+      selectedFacetStrategy: "entity"
+      hideAnnotationFieldsInTitle:
+        time: true
+        entity: true
+        changeInPrefix: true
+    indicators:
+      y:
+        - catalogPath: "xm_who/xm_who#cumul_excess_mean"
+          display:
+            name: "WHO (mean)"
+            color: "#4c6a9c"
+            includeInTable: true
+            numDecimalPlaces: 0
+        - catalogPath: "xm_who/xm_who#cumul_excess_high"
+          display:
+            name: "WHO (upper)"
+            color: "#aabbda"
+            includeInTable: true
+            numDecimalPlaces: 0
+        - catalogPath: "xm_who/xm_who#cumul_excess_low"
+          display:
+            name: "WHO (lower)"
+            color: "#aabbda"
+            includeInTable: true
+            numDecimalPlaces: 0
+        - catalogPath: "excess_mortality_economist/excess_mortality_economist#cumulative_estimated_daily_excess_deaths"
+          display:
+            name: "Economist (central)"
+            color: "#b13507"
+        - catalogPath: "excess_mortality_economist/excess_mortality_economist#cumulative_estimated_daily_excess_deaths_ci_95_bot"
+          display:
+            name: "Economist (lower)"
+            color: "#daae9e"
+        - catalogPath: "excess_mortality_economist/excess_mortality_economist#cumulative_estimated_daily_excess_deaths_ci_95_top"
+          display:
+            name: "Economist (upper)"
+            color: "#daae9e"
+        - catalogPath: "cases_deaths/cases_deaths#total_deaths"
+          display:
+            name: "Confirmed COVID-19 deaths"
+            color: "#000000"
+            includeInTable: true

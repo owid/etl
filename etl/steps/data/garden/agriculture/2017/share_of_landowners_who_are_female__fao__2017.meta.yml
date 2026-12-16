@@ -8,7 +8,7 @@ tables:
       share_of_landowners_which_are_female__pct__fao__2017:
         title: Share of landowners which are female (%) (FAO (2017))
         unit: '% of total landowners'
-        description: Share of agricultural landowners who are female (%).
+        description_short: Share of agricultural landowners who are female (%).
     dimensions:
       - name: year
         slug: year

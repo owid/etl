@@ -566,8 +566,8 @@ them:
   mirror of a source chart's `configMd5`. Both md5s are in the review
   fingerprint and in `preflight.py`'s staleness checks.
 - **`charts.publishedAt` is not the live publication flag.** It records the first
-  publish and stays set after an unpublish, so chart selection and reference grading both read `isPublished` from
-  the config instead.
+  publish and stays set after an unpublish, so chart selection and reference grading both read
+  `charts.published` instead.
 - Stored MDIM configs mostly carry `{id, catalogPath}` per indicator, but older
   ones may have catalogPath-only or bare entries — the extractor normalizes all
   shapes and batch-resolves against `variables`.

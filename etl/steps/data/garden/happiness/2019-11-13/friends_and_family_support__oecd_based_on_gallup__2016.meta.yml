@@ -1,7 +1,7 @@
 dataset:
   title: Friends and family support – OECD based on Gallup (2016)
   owners:
-    - Esteban Ortiz-Ospina  # backport
+    - Pablo Arriagada
 tables:
   friends_and_family_support__oecd_based_on_gallup__2016:
     variables:
@@ -12,7 +12,7 @@ tables:
         display:
           name: People who report having friends or relatives they can count on
           numDecimalPlaces: 1
-        description: |-
+        description_short: |-
           Percentage of people who report that they have friends or relatives whom they can count on in times of trouble, 2014-16 average or latest available period.
     dimensions:
       - name: year

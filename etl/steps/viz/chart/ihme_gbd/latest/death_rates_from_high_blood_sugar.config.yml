@@ -1,0 +1,41 @@
+chart_config_id: 0191b6c7-50db-7221-9d83-45440020aa40
+grapher_schema: "012"
+slug: death-rates-from-high-blood-sugar
+topic_tags:
+  - "Burden of Disease"
+  - "Causes of Death"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          minValue: 0
+          baseColorScheme: "OrRd"
+          customNumericValues:
+            - 0
+            - 50
+            - 100
+            - 150
+            - 200
+            - 250
+            - 300
+      tab: "map"
+      note: "To allow for comparisons between countries and over time, this metric is [age-standardized](#dod:age_standardized)."
+      title: "Death rate from high blood sugar"
+      yAxis:
+        min: 0
+      subtitle: "Estimated annual number of deaths attributed to [high blood sugar](#dod:hyperglycaemia) per 100,000 people."
+      hasMapTab: true
+      originUrl: "/causes-of-death"
+      variantName: "IHME, age-standardized"
+      selectedEntityNames:
+        - "Western Pacific (WHO)"
+        - "Americas (WHO)"
+        - "African Region (WHO)"
+        - "European Region (WHO)"
+        - "South-East Asia (WHO)"
+        - "Eastern Mediterranean (WHO)"
+    indicators:
+      y:
+        - "gbd_risk_deaths#value__metric_rate__measure_deaths__rei_high_fasting_plasma_glucose__age_age_standardized__cause_all_causes"

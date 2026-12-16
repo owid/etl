@@ -1,0 +1,45 @@
+chart_config_id: 0191b6c7-5064-739e-a552-1711f0b0bbcc
+grapher_schema: "012"
+slug: number-of-deaths-from-malaria-who
+topic_tags:
+  - "Malaria"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "OrRd"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 1000
+            - 2500
+            - 5000
+            - 10000
+            - 25000
+            - 50000
+            - 100000
+            - 250000
+          customCategoryColors:
+            No malaria: "#6e7581"
+          customHiddenCategories:
+            No malaria: true
+      tab: "map"
+      title: "Number of deaths from malaria"
+      yAxis:
+        min: 0
+      subtitle: "Estimated annual number of deaths from [malaria](#dod:malaria)."
+      hasMapTab: true
+      originUrl: "/malaria"
+      variantName: "WHO GHO"
+      selectedEntityNames:
+        - "Democratic Republic of Congo"
+        - "Tanzania"
+        - "Nigeria"
+    indicators:
+      y:
+        - catalogPath: "estimated_number_of_malaria_deaths#estimated_number_of_malaria_deaths"
+          display:
+            unit: "deaths"
+            numDecimalPlaces: 0

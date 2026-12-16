@@ -49,6 +49,7 @@ class DatasetMeta:
     tags: list[str] = field(default_factory=list)
     columns: dict[str, ColumnMeta] = field(default_factory=dict)
     default_entities: list[str] = field(default_factory=list)
+    owners: list[str] = field(default_factory=list)
 
 
 def _validate_meta(meta: DatasetMeta, df: pd.DataFrame | None = None) -> None:
@@ -101,6 +102,8 @@ def _datasetmeta_to_dict(meta: DatasetMeta) -> dict[str, Any]:
         ds["tags"] = meta.tags
     if meta.default_entities:
         ds["default_entities"] = meta.default_entities
+    if meta.owners:
+        ds["owners"] = meta.owners
     if ds:
         d["dataset"] = ds
     if meta.columns:
@@ -130,6 +133,7 @@ def _dataset_meta_from_dict(meta: dict[str, Any]) -> CatalogDatasetMeta:
     return CatalogDatasetMeta(
         title=dataset.get("title"),
         description=dataset.get("description"),
+        owners=dataset.get("owners") or [],
         additional_info=additional_info or None,
     )
 

@@ -1,7 +1,7 @@
 dataset:
   title: Randomized controlled trials published in high-impact medical journals
   owners:
-    - Saloni Dattani  # backport
+    - Tuna Acisu
 tables:
   randomized_controlled_trials_published_in_high_impact_medical_journals:
     variables:
@@ -11,7 +11,7 @@ tables:
         display:
           name: Total number of RCTs published in high ranked medical journals
           numDecimalPlaces: 0
-        description: |-
+        description_short: |-
           This shows all randomized controlled trials (RCTs) published in high-impact medical journals (with an impact factor above 10 in 2017; this totaled 40 journals). This includes primary analyses, secondary analyses and methods papers of RCTs.
     dimensions:
       - name: year

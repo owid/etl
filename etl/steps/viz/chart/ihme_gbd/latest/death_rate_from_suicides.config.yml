@@ -1,0 +1,36 @@
+chart_config_id: 0191b6c7-50a3-7063-8857-0b505aa05bef
+grapher_schema: "012"
+slug: death-rate-from-suicides
+topic_tags:
+  - "Suicides"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "PuBu"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 5
+            - 10
+            - 15
+            - 20
+            - 25
+            - 30
+            - 35
+            - 1
+      tab: "map"
+      title: "Suicide death rate"
+      yAxis:
+        min: 0
+      subtitle: "Estimated annual number of suicides per 100,000 people. This data is based on modeling of global suicide\npatterns, and includes adjustments and extrapolations that aim to account for missing data and underreporting."
+      hasMapTab: true
+      originUrl: "/suicide"
+      variantName: "IHME data"
+      selectedEntityNames:
+        - "World"
+    indicators:
+      y:
+        - "gbd_cause_deaths#value__metric_rate__age_all_ages__cause_self_harm"

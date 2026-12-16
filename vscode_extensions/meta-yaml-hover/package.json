@@ -59,7 +59,8 @@
     "brace-expansion@5": "^5.0.12",
     "@humanfs/node": "^0.16.8",
     "shell-quote": "^1.12.0",
-    "minimatch@9": "^11.0.1",
-    "minimatch@10": "^11.0.1"
+    "minimatch@9": "^11.0.13",
+    "minimatch@10": "^11.0.13",
+    "cross-spawn": "^7.1.2"
   }
 }

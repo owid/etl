@@ -1,19 +1,25 @@
 meta:
   origin:
-    producer: |-
-      Riahi et al. (2017). The Shared Socioeconomic Pathways and their energy, land use, and greenhouse gas emissions implications: An overview, Global Environmental Change
+    producer: Riahi et al.
     # NOTE: there's a newer version 3.0 available at https://data.ece.iiasa.ac.at/ssp/#/login?redirect=%2Fdownloads
     version_producer: 2.0
-    title: |-
-      IPCC Scenarios
+    title: SSP Database
+    attribution: Riahi et al. – SSP Database (2018)
+    description: |-
+      The data presented is sourced from the work of Keywan Riahi et al. (2017), which brings together the results of independent researchers that have mapped out a range of socioeconomic scenarios for how the world could change in the coming decades.
+
+      The underlying data from these scenarios is accessible from the SSP Database, published and maintained by the International Institute for Applied Systems Analysis (IIASA).
     citation_full: |-
       Keywan Riahi, Detlef P. van Vuuren, Elmar Kriegler, Jae Edmonds, Brian C. O’Neill, Shinichiro Fujimori, Nico Bauer, Katherine Calvin, Rob Dellink, Oliver Fricko, Wolfgang Lutz, Alexander Popp, Jesus Crespo Cuaresma, Samir KC, Marian Leimbach, Leiwen Jiang, Tom Kram, Shilpa Rao, Johannes Emmerling, Kristie Ebi, Tomoko Hasegawa, Petr Havlík, Florian Humpenöder, Lara Aleluia Da Silva, Steve Smith, Elke Stehfest, Valentina Bosetti, Jiyong Eom, David Gernaat, Toshihiko Masui, Joeri Rogelj, Jessica Strefler, Laurent Drouet, Volker Krey, Gunnar Luderer, Mathijs Harmsen, Kiyoshi Takahashi, Lavinia Baumstark, Jonathan C. Doelman, Mikiko Kainuma, Zbigniew Klimont, Giacomo Marangoni, Hermann Lotze-Campen, Michael Obersteiner, Andrzej Tabeau, Massimo Tavoni.
-      The Shared Socioeconomic Pathways and their energy, land use, and greenhouse gas emissions implications: An overview, Global Environmental Change, Volume 42, Pages 153-168, 2017, ISSN 0959-3780, DOI:110.1016/j.gloenvcha.2016.05.009
+      The Shared Socioeconomic Pathways and their energy, land use, and greenhouse gas emissions implications: An overview, Global Environmental Change, Volume 42, Pages 153-168, 2017, ISSN 0959-3780, DOI:10.1016/j.gloenvcha.2016.05.009
+
+      Rogelj, J., Popp, A., Calvin, K.V., Luderer, G., Emmerling, J., Gernaat, D., Fujimori, S., Strefler, J., Hasegawa, T., Marangoni, G., Krey, V., Kriegler, E., Riahi, K., van Vuuren, D.P., Doelman, J., Drouet, L., Edmonds, J., Fricko, O., Harmsen, M., Havlik, P., Humpenöder, F., Stehfest, E., Tavoni, M., Scenarios towards limiting global mean temperature increase below 1.5 °C. Nature Climate Change 8, 2018, 325-332. DOI: 10.1038/s41558-018-0091-3.
     url_main: https://tntcat.iiasa.ac.at/SspDb/dsd
     date_accessed: '2022-08-30'
-    date_published: '2022-08-30'
+    date_published: '2018'
     license:
-      name: CC BY 4.0
+      name: © 2018-2026 IIASA and contributing modeling teams
+      url: https://ssp.apps.ece.iiasa.ac.at/license
 outs:
   - md5: 8f1b73ea72c4693e9bc38a3c6d67f0f5
     size: 16976150

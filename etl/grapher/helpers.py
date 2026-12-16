@@ -124,7 +124,7 @@ def _yield_wide_table(
             tab.metadata.short_name = short_name
             tab.rename(columns={column: short_name}, inplace=True)
 
-            tab[short_name].metadata = _metadata_for_dimensions(  # ty: ignore[unresolved-attribute]
+            tab[short_name].metadata = _metadata_for_dimensions(  # ty: ignore[missing-attribute]
                 tab[short_name].metadata, dim_dict, column, dim_names
             )
 
@@ -339,7 +339,7 @@ def long_to_wide(long_tb: catalog.Table) -> catalog.Table:
     # Set column names to new short names and use proper metadata
     wide_tb.columns = short_names
     for col, meta in zip(wide_tb.columns, metadatas):
-        wide_tb[col].metadata = meta  # ty: ignore[unresolved-attribute]
+        wide_tb[col].metadata = meta  # ty: ignore[missing-attribute]
 
     return wide_tb
 
@@ -527,11 +527,11 @@ def country_to_entity_id(
         assert by == "name", "create_entities works only with `by='name'`"
         ix = entity_id.isnull()
         # cast to float to fix issues with categories
-        entity_id[ix] = (  # ty: ignore[call-non-callable]
-            country[ix].map(_get_and_create_entities_in_db(set(country[ix].unique()), engine=engine)).astype(float)  # ty: ignore[call-non-callable]
+        entity_id[ix] = (  # ty: ignore[not-callable]
+            country[ix].map(_get_and_create_entities_in_db(set(country[ix].unique()), engine=engine)).astype(float)  # ty: ignore[not-callable]
         )
 
-    assert not entity_id.isnull().any(), f"Some countries have not been mapped: {set(country[entity_id.isnull()])}"  # ty: ignore[call-non-callable]
+    assert not entity_id.isnull().any(), f"Some countries have not been mapped: {set(country[entity_id.isnull()])}"  # ty: ignore[not-callable]
 
     return cast(pd.Series, entity_id.astype(int))
 
@@ -604,7 +604,7 @@ def _adapt_table_for_grapher(table: catalog.Table, engine: Engine) -> catalog.Ta
 
     # Add entity code and name
     with Session(engine) as session:
-        table = add_entity_code_and_name(session, table).copy_metadata(table)  # ty: ignore[call-non-callable]
+        table = add_entity_code_and_name(session, table).copy_metadata(table)  # ty: ignore[not-callable]
 
     table = table.set_index(["entityId", "entityCode", "entityName", "year"] + dim_names)
 

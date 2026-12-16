@@ -1,0 +1,287 @@
+definitions:
+  common:
+    processing_level: major
+    presentation:
+      topic_tags:
+        - Plastic Pollution
+      attribution_short: UN Comtrade
+    display:
+      tolerance: 5
+      numDecimalPlaces: 0
+
+  # Text shared by several indicators.
+  what_is_counted: &what_is_counted |-
+    This data covers trade in plastic waste and scrap: plastic left over from manufacturing, and used plastic collected to be recycled. Plastic waste mixed with other household waste isn’t included.
+  who_reports: &who_reports |-
+    Each country reports its own imports and exports to the UN. The figures a country reports for its exports often don’t match what its partners report as imports, because countries record trade at different times, value it differently, and sometimes classify the same goods differently.
+  air_share_context: &air_share_context |-
+    Very little plastic waste travels by air. Almost all of it is shipped by sea, road, or rail.
+
+  processing_weights: &processing_weights |-
+    Countries report their trade partner by partner. We add up the weights a country reports for each partner to get its total. Some countries report the weight of only part of their trade, and the UN estimates some of the missing weights from typical prices. We count these estimates as known weights. We show a country’s figure only when the weight is known for at least half of its trade (measured by value), and add a note on the chart when it’s known for less than 90%.
+  processing_totals: &processing_totals |-
+    We calculate totals for the World, continents, and income groups by adding up all the known weights, including those of countries whose own figure we don’t show because it’s incomplete. Because some countries don’t report the weight of all their trade, these totals are a few percent too low. We also count the trade the UN lists as “Other Asia, not elsewhere specified”, which is mostly Taiwan, in the totals for Asia and the World. We leave out a year’s total when countries that haven’t reported for that year yet made up more than 10% of the region’s trade, judging each country by its trade value in the last year it reported.
+  processing_per_capita: &processing_per_capita |-
+    We divide each country’s trade by its population, using our [long-term population estimates](https://ourworldindata.org/population-sources).
+  processing_shares: &processing_shares |-
+    We divide each country’s trade by the World total for that year.
+  processing_air: &processing_air |-
+    We divide each country’s trade by air by its total trade. We show this share only when the weight is known for at least 90% of the country’s trade.
+
+dataset:
+  title: Plastic waste trade
+  update_period_days: 365
+  owners:
+    - Tuna Acisu
+    - Edouard Mathieu
+
+tables:
+  plastic_waste_trade:
+    variables:
+      exports:
+        title: Plastic waste exports
+        unit: tonnes
+        short_unit: t
+        description_short: Plastic waste and scrap sent to other countries, measured in tonnes per year.
+        description_key:
+          - *what_is_counted
+          - Exports include plastic waste that a country first imported and then sent on to another country.
+          - *who_reports
+        description_processing: |-
+          {definitions.processing_weights}
+
+          {definitions.processing_totals}
+        display:
+          name: Plastic waste exports
+          tolerance: 5
+          numDecimalPlaces: 0
+        presentation:
+          grapher_config:
+            map:
+              colorScale:
+                baseColorScheme: Oranges
+
+      imports:
+        title: Plastic waste imports
+        unit: tonnes
+        short_unit: t
+        description_short: Plastic waste and scrap received from other countries, measured in tonnes per year.
+        description_key:
+          - *what_is_counted
+          - *who_reports
+        description_processing: |-
+          {definitions.processing_weights}
+
+          {definitions.processing_totals}
+        display:
+          name: Plastic waste imports
+          tolerance: 5
+          numDecimalPlaces: 0
+        presentation:
+          grapher_config:
+            map:
+              colorScale:
+                baseColorScheme: Reds
+
+      net_exports:
+        title: Net plastic waste exports
+        unit: tonnes
+        short_unit: t
+        description_short: Plastic waste exports minus imports, measured in tonnes per year. A positive number means a country sends more plastic waste abroad than it receives; a negative number means it receives more than it sends.
+        description_key:
+          - *what_is_counted
+          - *who_reports
+        description_processing: |-
+          {definitions.processing_weights}
+
+          {definitions.processing_totals}
+
+          We subtract each country’s imports from its exports.
+        display:
+          name: Net plastic waste exports
+          tolerance: 5
+          numDecimalPlaces: 0
+        presentation:
+          grapher_config:
+            map:
+              colorScale:
+                baseColorScheme: RdYlBu
+                colorSchemeInvert: true
+
+      exports_per_capita:
+        title: Plastic waste exports per capita
+        unit: kilograms
+        short_unit: kg
+        description_short: Plastic waste and scrap sent to other countries, measured in kilograms per person per year.
+        description_key:
+          - *what_is_counted
+          - Exports include plastic waste that a country first imported and then sent on to another country.
+          - *who_reports
+        description_processing: |-
+          {definitions.processing_weights}
+
+          {definitions.processing_totals}
+
+          {definitions.processing_per_capita}
+        display:
+          name: Plastic waste exports per capita
+          tolerance: 5
+          numDecimalPlaces: 1
+        presentation:
+          grapher_config:
+            map:
+              colorScale:
+                baseColorScheme: Oranges
+
+      imports_per_capita:
+        title: Plastic waste imports per capita
+        unit: kilograms
+        short_unit: kg
+        description_short: Plastic waste and scrap received from other countries, measured in kilograms per person per year.
+        description_key:
+          - *what_is_counted
+          - *who_reports
+        description_processing: |-
+          {definitions.processing_weights}
+
+          {definitions.processing_totals}
+
+          {definitions.processing_per_capita}
+        display:
+          name: Plastic waste imports per capita
+          tolerance: 5
+          numDecimalPlaces: 1
+        presentation:
+          grapher_config:
+            map:
+              colorScale:
+                baseColorScheme: Reds
+
+      net_exports_per_capita:
+        title: Net plastic waste exports per capita
+        unit: kilograms
+        short_unit: kg
+        description_short: Plastic waste exports minus imports, measured in kilograms per person per year. A positive number means a country sends more plastic waste abroad than it receives; a negative number means it receives more than it sends.
+        description_key:
+          - *what_is_counted
+          - *who_reports
+        description_processing: |-
+          {definitions.processing_weights}
+
+          {definitions.processing_totals}
+
+          We subtract each country’s imports from its exports. {definitions.processing_per_capita}
+        display:
+          name: Net plastic waste exports per capita
+          tolerance: 5
+          numDecimalPlaces: 1
+        presentation:
+          grapher_config:
+            map:
+              colorScale:
+                baseColorScheme: RdYlBu
+                colorSchemeInvert: true
+
+      share_of_global_exports:
+        title: Share of global plastic waste exports
+        unit: "%"
+        short_unit: "%"
+        description_short: Each country’s plastic waste exports, as a share of the exports of all countries.
+        description_key:
+          - *what_is_counted
+          - *who_reports
+        description_processing: |-
+          {definitions.processing_weights}
+
+          {definitions.processing_totals}
+
+          {definitions.processing_shares}
+        display:
+          name: Share of global plastic waste exports
+          tolerance: 5
+          numDecimalPlaces: 1
+
+      share_of_global_imports:
+        title: Share of global plastic waste imports
+        unit: "%"
+        short_unit: "%"
+        description_short: Each country’s plastic waste imports, as a share of the imports of all countries.
+        description_key:
+          - *what_is_counted
+          - *who_reports
+        description_processing: |-
+          {definitions.processing_weights}
+
+          {definitions.processing_totals}
+
+          {definitions.processing_shares}
+        display:
+          name: Share of global plastic waste imports
+          tolerance: 5
+          numDecimalPlaces: 1
+
+      exports_by_air:
+        title: Plastic waste exports by air
+        unit: tonnes
+        short_unit: t
+        processing_level: minor
+        description_short: Plastic waste and scrap sent to other countries by air, measured in tonnes per year.
+        description_key:
+          - *what_is_counted
+          - *air_share_context
+          - *who_reports
+        description_processing: |-
+          We show a country’s trade by air only when the weight is known for at least 90% of its total trade. We show trade by air only for countries, not for regions or the World, because only about half of world trade (by value) comes with a breakdown by mode of transport.
+        display:
+          name: Plastic waste exports by air
+          tolerance: 5
+          numDecimalPlaces: 0
+
+      imports_by_air:
+        title: Plastic waste imports by air
+        unit: tonnes
+        short_unit: t
+        processing_level: minor
+        description_short: Plastic waste and scrap received from other countries by air, measured in tonnes per year.
+        description_key:
+          - *what_is_counted
+          - *air_share_context
+          - *who_reports
+        description_processing: |-
+          We show a country’s trade by air only when the weight is known for at least 90% of its total trade. We show trade by air only for countries, not for regions or the World, because only about half of world trade (by value) comes with a breakdown by mode of transport.
+        display:
+          name: Plastic waste imports by air
+          tolerance: 5
+          numDecimalPlaces: 0
+
+      share_of_exports_by_air:
+        title: Share of plastic waste exports sent by air
+        unit: "%"
+        short_unit: "%"
+        description_short: Share of each country’s plastic waste exports that are sent by air.
+        description_key:
+          - *what_is_counted
+          - *air_share_context
+          - *who_reports
+        description_processing: |-
+          {definitions.processing_air} We show trade by air only for countries, not for regions or the World, because only about half of world trade (by value) comes with a breakdown by mode of transport.
+        display:
+          name: Share of plastic waste exports sent by air
+          tolerance: 5
+          numDecimalPlaces: 1
+
+      share_of_imports_by_air:
+        title: Share of plastic waste imports received by air
+        unit: "%"
+        short_unit: "%"
+        description_short: Share of each country’s plastic waste imports that arrive by air.
+        description_key:
+          - *what_is_counted
+          - *air_share_context
+          - *who_reports
+        description_processing: |-
+          {definitions.processing_air} We show trade by air only for countries, not for regions or the World, because only about half of world trade (by value) comes with a breakdown by mode of transport.
+        display:
+          name: Share of plastic waste imports received by air
+          tolerance: 5
+          numDecimalPlaces: 1

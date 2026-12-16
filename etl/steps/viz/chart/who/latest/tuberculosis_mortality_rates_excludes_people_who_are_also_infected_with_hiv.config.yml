@@ -1,0 +1,41 @@
+chart_config_id: 0191b6c7-4577-7364-9152-d0c7330f60cb
+grapher_schema: "012"
+slug: tuberculosis-mortality-rates-excludes-people-who-are-also-infected-with-hiv
+topic_tags:
+  - "Tuberculosis"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "YlOrRd"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 1
+            - 3
+            - 10
+            - 30
+            - 100
+            - 300
+      title: "Tuberculosis death rate in people without HIV"
+      yAxis:
+        max: 0
+        min: 0
+      subtitle: "Estimated number of people dying from [tuberculosis](#dod:tuberculosis) per 100,000 individuals. Excluding people who also have been infected with HIV."
+      hasMapTab: true
+      originUrl: "/tuberculosis"
+      variantName: "WHO, crude rate"
+      selectedEntityNames:
+        - "World"
+      hideAnnotationFieldsInTitle:
+        time: true
+    indicators:
+      y:
+        - catalogPath: "deaths_due_to_tuberculosis_among_hiv_negative_people__per_100_000_population#deaths_due_to_tuberculosis_among_hiv_negative_people__per_100_000_population"
+          display:
+            name: ""
+            unit: "deaths per 100,000 people "
+            shortUnit: ""
+            numDecimalPlaces: 1

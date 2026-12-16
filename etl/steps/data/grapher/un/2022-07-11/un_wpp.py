@@ -3,6 +3,7 @@ import yaml
 from owid import catalog
 
 from etl.grapher import helpers as gh
+from etl.helpers import PathFinder
 from etl.paths import DATA_DIR, STEP_DIR
 
 NAMESPACE = "un"
@@ -11,6 +12,8 @@ FNAME = "un_wpp"
 TNAME = "un_wpp"
 
 log = structlog.get_logger()
+
+paths = PathFinder(__file__)
 
 
 def run(dest_dir: str) -> None:
@@ -31,6 +34,7 @@ def run(dest_dir: str) -> None:
         # table is generated for every column, use it as a table name
         wide_table.metadata.short_name = wide_table.columns[0]
         dataset.add(wide_table)
+    dataset.update_metadata(paths.metadata_path)
     dataset.save()
 
 

@@ -1,0 +1,37 @@
+chart_config_id: 0191b6c7-50d1-7069-b9d2-51af723929f7
+grapher_schema: "012"
+slug: death-rates-from-drug-use-gbd
+topic_tags:
+  - "Illicit Drug Use"
+  - "Substance Use"
+  - "Causes of Death"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "OrRd"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 1
+            - 2
+            - 5
+            - 10
+            - 20
+            - 50
+      tab: "map"
+      title: "Rate of deaths attributed to drug use"
+      yAxis:
+        min: 0
+      subtitle: "Estimated annual number of deaths attributed to [drug use](#dod:drug_use) per 100,000 people."
+      hasMapTab: true
+      originUrl: "/illicit-drug-use"
+      variantName: "IHME"
+      selectedEntityNames:
+        - "United States"
+        - "Australia"
+    indicators:
+      y:
+        - "gbd_risk_deaths#value__metric_rate__measure_deaths__rei_drug_use__age_all_ages__cause_all_causes"

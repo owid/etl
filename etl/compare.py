@@ -302,7 +302,17 @@ def read_dataset_from_db(env_path: str, namespace: str, version: str, dataset: s
     df = read_sql(q, engine, params={"version": version, "namespace": namespace, "dataset": dataset})
 
     # drop uninteresting columns
-    df = df.drop(["createdByUserId", "dataEditedAt", "metadataEditedAt", "updatedAt"], axis=1)
+    df = df.drop(
+        [
+            "createdByUserId",
+            "dataEditedByUserId",
+            "metadataEditedByUserId",
+            "dataEditedAt",
+            "metadataEditedAt",
+            "updatedAt",
+        ],
+        axis=1,
+    )
 
     return cast(pd.DataFrame, df)
 

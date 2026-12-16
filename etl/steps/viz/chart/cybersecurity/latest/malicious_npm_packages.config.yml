@@ -1,0 +1,11 @@
+chart_config_id: "01a25610-f925-7c89-a1ad-67b6fb29e657"
+grapher_schema: "012"
+slug: malicious-npm-packages
+topic_tags:
+  - "Technological Change"
+dimensions: []
+views:
+  - dimensions: {}
+    indicators:
+      y:
+        - catalogPath: "malicious_npm_packages#malicious_packages_reported"

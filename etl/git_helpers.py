@@ -51,9 +51,9 @@ class GithubRepo:
         if not dest_dir.is_dir():
             dest_dir.parent.mkdir(parents=True, exist_ok=True)
             if shallow:
-                sh.git("clone", "--depth=1", self.github_url, dest_dir.as_posix(), _fg=True)  # ty: ignore[call-non-callable]
+                sh.git("clone", "--depth=1", self.github_url, dest_dir.as_posix(), _fg=True)  # ty: ignore[not-callable]
             else:
-                sh.git("clone", self.github_url, dest_dir.as_posix(), _fg=True)  # ty: ignore[call-non-callable]
+                sh.git("clone", self.github_url, dest_dir.as_posix(), _fg=True)  # ty: ignore[not-callable]
         else:
             self.update_and_reset()
 
@@ -90,7 +90,7 @@ class GithubRepo:
         # _return_cmd=True to get the old RunningCommand object back).
         return cast(
             str,
-            sh.git("--no-pager", *args, _cwd=self.cache_dir.as_posix(), **kwargs).strip(),  # ty: ignore[call-non-callable]
+            sh.git("--no-pager", *args, _cwd=self.cache_dir.as_posix(), **kwargs).strip(),  # ty: ignore[not-callable]
         )
 
     def is_up_to_date(self) -> bool:

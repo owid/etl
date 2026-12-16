@@ -1,6 +1,16 @@
 ---
 name: add-provider-regions
-description: Add an external provider's regional aggregation (e.g. World Bank, WHO, Maddison, WID, ILO) to OWID's regions dataset — definitions in regions.yml, per-provider grapher map indicators, and metadata — then register it in owid-grapher, including proposing each region's chart color (ContinentColors) and map color (MapContinentColors) for design sign-off and recording the agreed palette on the design team's Figma board. First checks whether the provider's dataset already encodes the regions and their country composition; if not, asks the user for a reference (link/doc) to derive it from. Trigger when the user wants to add/define a provider's world regions, expose "{Provider} regions" on a map, pick or fix the colors of a provider's regions, or migrate an in-dataset region variable to the shared regions dataset.
+description: >-
+  Add an external provider's regional aggregation (e.g. World Bank, WHO, Maddison, WID, ILO) or a membership
+  group (e.g. OECD members, EU members, DAC donors, ODA recipients) to OWID's regions dataset — definitions in
+  regions.yml, per-set grapher map indicators, and metadata — then register it in owid-grapher with its region
+  hover, propose each region's chart color (ContinentColors) and map color (MapContinentColors) for design
+  sign-off, record the agreed palette on the design team's Figma board, and add the matching section to the
+  world-region-map-definitions article. First checks whether the provider's dataset already encodes the regions
+  and their country composition; if not, asks the user for a reference (link/doc) to derive it from. Trigger
+  when the user wants to add/define a provider's world regions or a membership group, expose "{Provider}
+  regions" on a map, add a region hover, pick or fix the colors of a provider's regions, or migrate an
+  in-dataset region variable to the shared regions dataset.
 metadata:
   internal: true
   owner: paarriagadap
@@ -10,9 +20,30 @@ metadata:
 
 Add an external data provider's regional grouping (World Bank, WHO, UN, IEA, Pew, Maddison, WID, ILO, …) to OWID's shared regions dataset. The regions are defined once in `regions.yml`; the grapher step then turns each provider into a categorical country→region map indicator (`{defined_by}_region`) that powers the [world-region-map-definitions](https://ourworldindata.org/world-region-map-definitions) page.
 
-There are two repos involved: the **`etl`** repo (Steps 1–8 — definitions, indicators, metadata, optional chart migration) and the **`owid-grapher`** repo (Step 9 — registering the provider in the frontend so its regions show up in entity selectors, tooltips, and admin presets). The owid-grapher work is a separate PR done *after* the ETL regions are merged and published to the catalog.
+There are two repos involved: the **`etl`** repo (Steps 1–8 — definitions, indicators, metadata, optional chart migration) and the **`owid-grapher`** repo (Step 9 — registering the provider in the frontend so its regions show up in entity selectors, tooltips, and admin presets). The owid-grapher work is a separate PR, previewed from the ETL branch's staging catalog and merged only *after* the ETL regions are merged and published to the catalog. Step 10 adds the provider to the public article.
 
 **The defining principle of this skill:** the country composition of each region must come from the *source* — either the provider's own dataset or a reference document the provider publishes — and be verified by set-equality. Never hand-type or guess which countries belong to a region.
+
+**Two kinds of region set.** Most providers publish a *partition of the world into regions*, named `<Region> (<Provider>)`; the steps below describe that case. A *membership group* — OECD members, EU members, the donors that report aid to the OECD, the countries eligible for aid — is a set of countries plus the countries outside it, and its names usually already appear **without** a suffix in our data ("OECD countries", "European Union (27)"). Membership groups follow the same steps with the differences in [`reference/membership-groups.md`](reference/membership-groups.md); read it before Step 3 whenever the request is about a group rather than regions.
+
+## Order of work
+
+The two PRs, the article and the design review run in parallel, but they finish in a fixed order. Work through them in this sequence:
+
+1. **Read the sources and the data** (Step 1): the provider's documentation, the composition in its dataset, and which of our datasets already carry these regions or their aggregates under other names. Read the provider's pages with WebFetch, and in Chrome when the site refuses it.
+2. **Settle the structure and the names with the user** before editing anything: how many sets (Step 3, and for groups whether they overlap), the names of each region and of the countries outside a group, and which existing aggregates to rename to match.
+3. **Build the ETL side** (Steps 2–6): generate the `regions.yml` section with a script, add the metadata, build, and verify every set against the source.
+4. **Rename matching aggregates in other datasets in the same PR**, and fix every chart, MDim, explorer and narrative chart that names an old entity, on the ETL branch's staging server.
+5. **Open the ETL PR** (Step 8) and start its review loop.
+6. **Create one map chart per set** on the ETL staging server (Step 7 when an old chart exists). The article and the Figma board both show these maps, and chart-diff carries them to production.
+7. **Open the owid-grapher branch** from the ETL staging catalog (`ETL_REGIONS_URL`, Step 9): registries, hover text, colors. Check `/admin/test-region-maps` and the hover on real staging charts.
+8. **Get the colors signed off** on the Figma board, then apply the changes.
+9. **Propose the article sections** as suggestions (Step 10), and fix any Details on Demand (DoD) that the hover or indicator text links to.
+10. **Close both review loops**, then merge the ETL PR late in the UK day (Step 8). Request the owid-grapher code review with snapshots of the hovers in the PR body.
+11. **After the ETL merge and the production rebuild:** regenerate `regions.data.ts` from production and push it, have the article suggestions accepted, then merge the owid-grapher PR. The hover links depend on the article's headings, so they merge in that order.
+12. **After the owid-grapher deploy:** check the hovers on production, then announce the addition in #tech-updates (Step 11).
+
+A rename made during review (an entity, a region, a hover text) loops back: re-check the charts that name it (item 4), regenerate the preview `regions.data.ts` (item 7), and re-check the hover on staging.
 
 ## Inputs
 
@@ -54,7 +85,7 @@ print(sorted(c for c in tb["country"].unique() if "(" in str(c)))
 
 **If the composition is in the data:** derive each region's member set directly from it. This is the source of truth.
 
-**If it is NOT in the data:** ask the user for a **reference** — a link, PDF, or doc where the provider publishes the classification (e.g. a "regional groupings" page or methodology annex). Fetch it with WebFetch and derive membership from there. Keep the reference URL; it becomes the origin `url_main` in Step 6.
+**If it is NOT in the data:** ask the user for a **reference** — a link, PDF, or doc where the provider publishes the classification (e.g. a "regional groupings" page or methodology annex). Fetch it with WebFetch (in Chrome when the site refuses it) and derive membership from there. Keep the reference URL; it becomes the origin `url_main` in Step 6.
 
 ---
 
@@ -320,7 +351,7 @@ git commit -m "📊🤖 Add <Provider> regions to regions dataset"
 
 Push. In the PR body, open with the disclosure blockquote (`> _Written by Claude <model name> — @<handle> at the wheel._`, model name = the model actually generating the content) and keep any reviewer attribution out of committed code/YAML.
 
-> **Heads-up:** once this merges, the post-merge deploy is **slow** (often hours; see Step 9 → *Sequencing*), so don't expect to chain straight into Step 9.
+> **Merge late in the day.** A change to `regions.yml` invalidates most of the DAG, so the post-merge deploy rebuilds for hours (see Step 9 → *Sequencing*). Merge the ETL PR in the evening, UK time, by scheduling it: a `/schedule <ISO time>` line as the last line of the PR body, in Europe/London time, merges it once all checks pass. Don't expect to chain straight into Step 9.
 
 ---
 
@@ -328,7 +359,7 @@ Push. In the PR body, open with the disclosure blockquote (`> _Written by Claude
 
 The grapher frontend keeps its own copy of the regions and a few hand-maintained registries. The provider must be added there too, or its `(Provider)` entities won't be grouped/labelled correctly in entity selectors, map tooltips, and admin presets.
 
-**Sequencing — and expect a long wait:** the frontend's `regions.data.ts` is regenerated from the **production** catalog (`https://catalog.ourworldindata.org/external/owid_grapher/latest/regions/regions.csv`). So do Step 9 **after** the ETL PR (Step 8) is merged *and* the `data://external/owid_grapher/latest/regions` step has rebuilt on prod. **That rebuild is slow — often hours, not minutes** — because editing the regions dataset invalidates a huge swath of the DAG (almost everything that aggregates by region or merges population/regions depends on it), so the post-merge deploy has a lot to rebuild before the new regions reach the catalog. Don't run `yarn runRegionsUpdater` until the regions are actually live there, or it'll regenerate from stale data. Verify first:
+**Sequencing — and expect a long wait:** the frontend's `regions.data.ts` is regenerated from the **production** catalog (`https://catalog.ourworldindata.org/external/owid_grapher/latest/regions/regions.csv`). So the committed `regions.data.ts`, and the merge of the Step 9 PR, come **after** the ETL PR (Step 8) is merged *and* the `data://external/owid_grapher/latest/regions` step has rebuilt on prod; the work itself starts earlier, from the staging catalog (below). **That rebuild is slow — often hours, not minutes** — because editing the regions dataset invalidates a huge swath of the DAG (almost everything that aggregates by region or merges population/regions depends on it), so the post-merge deploy has a lot to rebuild before the new regions reach the catalog. Don't run `yarn runRegionsUpdater` until the regions are actually live there, or it'll regenerate from stale data. Verify first:
 
 ```bash
 curl -s "https://catalog.ourworldindata.org/external/owid_grapher/latest/regions/regions.csv?nocache" | grep -c "PROVIDER_"
@@ -353,37 +384,37 @@ A non-zero count means it's ready. If you're waiting, poll this every few minute
 >
 > Use this for previews and for the color review only — never merge the grapher PR on a staging-derived `regions.data.ts`. Once the regions are live on prod, re-run `yarn runRegionsUpdater` with no env var so the committed file is prod-derived, and push that regeneration as the last commit (see *Renaming existing regions* for why a stale/hand-edited `regions.data.ts` is a trap). The colors don't change in that regeneration — only the region data does.
 
-Work in the `owid-grapher` repo on a new branch. There are two ways to register a provider — `regionGroupLabels` in `RegionGroups.ts` documents the split in its own comments: *"…where we have region definition about what constitutes these regions in regions.ts"* vs *"…we don't have region definitions … (we recognize them by their suffix)"*. They correspond to the `RegionDataProvider` and `AdditionalRegionDataProvider` types.
+Work in the `owid-grapher` repo on a new branch. Each aggregate in `regions.data.ts` carries two keys: its **region set** (`definedBy`, from `defined_by` in ETL, e.g. `ilo_2`) and its **publisher** (e.g. `ilo`), which the regions updater derives from the `(Publisher)` suffix of the name. Sets drive the hover and the admin presets; publishers drive the grouping in the entity selector. There are two ways to register a provider — `regionGroupLabels` in `RegionGroups.ts` splits them in its comments, *"Publishers whose regions are defined in regions.ts"* vs *"Publishers with no region definitions in regions.ts"*.
 
-### Full-definition provider — a `RegionDataProvider`
+### Provider in the regions file — a region set
 
-The provider's regions (with member countries) live in `regions.data.ts`, so it's a `RegionDataProvider`. This is the natural outcome once you've added the provider to the ETL regions dataset (Steps 4–8), and it's what gives both entity-selector grouping **and** hover tooltips. Use it whenever the regions are formally defined.
+The provider's regions (with member countries) live in `regions.data.ts`. This is the natural outcome once you've added the provider to the ETL regions dataset (Steps 4–8), and it's what gives both entity-selector grouping **and** hover tooltips. Use it whenever the regions are formally defined.
 
 1. **Regenerate `regions.data.ts`:**
    ```bash
    yarn runRegionsUpdater
    ```
-   This fetches the catalog CSV and rewrites `packages/@ourworldindata/utils/src/regions/regions.data.ts` (auto-generated — never hand-edit). The new `PROVIDER_XXX` aggregates appear with `definedBy: "<provider>"`. The `RegionDataProvider` / `RegionGroupKey` / `TooltipKey` union types are *derived* from this file, so the provider key becomes known to the type system automatically.
+   This fetches the catalog CSV and rewrites `packages/@ourworldindata/utils/src/regions/regions.data.ts` (auto-generated — never hand-edit). The new `PROVIDER_XXX` aggregates appear with `definedBy: "<provider>"` and `publisher: "<suffix slug>"`. The `RegionSet` / `RegionPublisher` / `TooltipKey` union types are *derived* from this file, so the new keys become known to the type system automatically. The updater prints a warning for each aggregate whose name has no `(Publisher)` suffix and leaves it out of its set: that is expected only for membership groups, whose publisher goes in the updater's `UNSUFFIXED_REGION_SET_PUBLISHERS` (`reference/membership-groups.md`).
 
-2. **Add the hand-maintained labels** (TypeScript will fail to compile until each `Record<RegionDataProvider, …>` has an entry — that's your checklist):
-   - `adminSiteClient/EntityPresets.ts` → `REGION_DATA_PROVIDER_LABELS`: `<provider>: "<Short> regions"` (short, for the admin dropdown).
-   - `packages/@ourworldindata/grapher/src/core/RegionGroups.ts` → `regionGroupLabels`: `<provider>: "<Provider full name> regions"` (in the *"we have region definitions"* group).
-   - `packages/@ourworldindata/grapher/src/seriesLabel/RegionTooltipData.ts` → `descriptions`: `<provider>: "The **<Provider>** defines [N world regions](https://ourworldindata.org/world-region-map-definitions#<anchor>):"` — **embed the article link in the count phrase**, matching the WB/WHO/UN entries. `<anchor>` is the slug of the provider's article-section heading (e.g. `maddison-project-database-maddison`); you must add that section to the article — see **Step 10**. Optionally add a left-to-right map order to `customRegionDisplayOrder` (omit → alphabetical). See *"The region hover"* below for what these edits drive.
+2. **Add the hand-maintained labels** (TypeScript will fail to compile until each exhaustive `Record<…>` has an entry — that's your checklist):
+   - `adminSiteClient/EntityPresets.ts` → `regionSetLabels`: `<defined_by>: "<Short> regions"`, one per set (short, for the admin dropdown).
+   - `packages/@ourworldindata/grapher/src/core/RegionGroups.ts` → `regionGroupLabels`: `<publisher>: "<Provider full name> regions"`, once per publisher, in the *"defined in regions.ts"* group.
+   - `packages/@ourworldindata/grapher/src/seriesLabel/RegionTooltipData.ts` → `descriptions`: `<defined_by>: "The **<Provider>** defines [N world regions](https://ourworldindata.org/world-region-map-definitions#<anchor>):"` — **embed the article link in the count phrase**, matching the WB/WHO/UN entries. `<anchor>` is the slug of the article-section heading for that set's map (e.g. `maddison-project-database-maddison`); you must add that section to the article — see **Step 10**. Optionally add a left-to-right map order to `customRegionDisplayOrder` (omit → alphabetical). See *"The region hover"* below for what these edits drive.
+   - **If the publisher was registered suffix-only before**, remove it from `ADDITIONAL_REGION_PUBLISHERS` (`GrapherConstants.ts`) and move its `regionGroupLabels` entry to the *"defined in regions.ts"* group: the list is only for publishers the regions file doesn't define. Its other suffixed entities, which aren't in any set, keep grouping under its label.
 
-### Suffix-only provider — an `AdditionalRegionDataProvider` (e.g. FAO, OECD)
+### Suffix-only provider — an `ADDITIONAL_REGION_PUBLISHERS` entry (e.g. PIP, GCP)
 
 The frontend recognizes the provider's entities purely by the `(Provider)` name suffix; no member definitions in `regions.data.ts`. Use this only when the regions are **not** in the ETL regions dataset — it's lighter, but there's no hover tooltip and no member validation.
 
-- `packages/@ourworldindata/grapher/src/core/GrapherConstants.ts` → add the slug to `ADDITIONAL_REGION_DATA_PROVIDERS` (this defines the `AdditionalRegionDataProvider` type).
-- `adminSiteClient/EntityPresets.ts` → `ADDITIONAL_REGION_DATA_PROVIDER_LABELS`: `<provider>: "<Short> regions"`.
-- `packages/@ourworldindata/grapher/src/core/RegionGroups.ts` → `regionGroupLabels`: `<provider>: "<Provider full name> regions"` (in the *"recognize by suffix"* group).
-- No `RegionTooltipData` entry (its `TooltipKey` only covers full-definition providers).
+- `packages/@ourworldindata/grapher/src/core/GrapherConstants.ts` → add the slug to `ADDITIONAL_REGION_PUBLISHERS` (this defines the `AdditionalRegionPublisher` type).
+- `packages/@ourworldindata/grapher/src/core/RegionGroups.ts` → `regionGroupLabels`: `<provider>: "<Provider full name> regions"` (in the *"no region definitions"* group).
+- No `RegionTooltipData` entry (its `TooltipKey` only covers region sets).
 
-**Multi-level full-definition providers** define one `RegionDataProvider` *per level* (e.g. `un_m49_1/2/3`; ILO uses `ilo_1`/`ilo_2`) — each level gets its own label, sort order, and tooltip. Mirror the `un_m49_1/2/3` entries in `RegionGroups.ts`.
+**Multi-level providers** define one region set *per level* (e.g. `un_m49_1/2/3`; ILO uses `ilo_1`/`ilo_2`) — each level gets its own `regionSetLabels` entry, sort order, and tooltip, while all levels share one publisher (`un_m49`, `ilo`) and so one `regionGroupLabels` entry.
 
-> **Don't drop the bare suffix slug.** `parseLabel` resolves an entity to a provider by its `(Provider)` name suffix — lowercased, spaces stripped — **not** by `definedBy`. So when the suffix doesn't match the per-level keys (e.g. `"Northern Africa (ILO)"` → `ilo`, not `ilo_1`), the bare slug (`ilo`) must *also* stay registered in `ADDITIONAL_REGION_DATA_PROVIDERS` + its `ADDITIONAL_REGION_DATA_PROVIDER_LABELS` and `regionGroupLabels` entries — it's the recognition handle. Drop it and `providerKey` comes back undefined, which **silently breaks both entity-selector grouping and the hover** even though the per-level definitions exist. Keep it alongside the per-level providers, exactly as `unm49` sits beside `un_m49_1/2/3`. Single-tier providers whose suffix already equals their key (Maddison → `maddison`, WID → `wid`) need no extra entry.
+> **An entity is matched to its publisher by its name suffix**, lowercased with spaces and underscores dropped (`parseLabel`, `toPublisherLookupKey`) — never by `definedBy`. So the suffix must be spelled the way the updater derives the publisher, or `publisherKey` comes back undefined, which **silently drops the entity from its group in the entity selector** even though the set exists (the hover still works: it follows the region's set). Check one region of each new set in a staging chart before calling the registration done.
 
-### The region hover (tooltip) — full-definition providers only, fully data-driven
+### The region hover (tooltip) — region sets only, fully data-driven
 
 When a Grapher chart plots a region entity (e.g. `"Sub-Saharan Africa (ILO)"`) as a series, hovering its label shows a tooltip with a description, a mini world map, and a legend (`RegionTooltip.tsx` → `RegionMap.tsx`). Worth understanding because it surprises people:
 
@@ -392,12 +423,14 @@ When a Grapher chart plots a region entity (e.g. `"Sub-Saharan Africa (ILO)"`) a
   - *Membership* (which country → which region) comes from `regions.data.ts` (`getCountriesByRegion`); no-data countries fall back to gray.
   - *Geometry* is owid-grapher's bundled world geojson (`getGeoFeaturesForMap`).
   - *Colors* come from `getRegionsForKey`, which looks up **`MapContinentColors[regionName]` first** and only falls back to `CategoricalMapPalette17[index]` for regions that aren't pinned (where `index` is the region's position in **`customRegionDisplayOrder[<provider>]`** in `RegionTooltipData.ts` — or alphabetical if you omit it). Pin the provider's regions (next section) and the hover follows automatically.
-- **So for a full-definition provider the hover is two required hand-edits in `RegionTooltipData.ts`** — `descriptions[<provider>]` (text + article link) and optionally `customRegionDisplayOrder[<provider>]` (left-to-right map order, which fixes the legend order and the fallback palette assignment) — **plus the color step below.**
-- **Which map a region shows is its own `defined_by` tier**, because `regionIconInfo` returns `tooltipKey: region.definedBy` (in `SeriesLabelState.ts`) — *not* the name suffix. So for a multi-tier provider each tier needs its own `descriptions[<provider>_1]` / `descriptions[<provider>_2]` entry, and a region tagged `<provider>_1` always hovers to the level-1 map, one tagged `<provider>_2` to the level-2 map.
+- **So for a region set the hover is two required hand-edits in `RegionTooltipData.ts`** — `descriptions[<provider>]` (text + article link) and optionally `customRegionDisplayOrder[<provider>]` (left-to-right map order, which fixes the legend order and the fallback palette assignment) — **plus the color step below.**
+- **Which map a region shows is its own `defined_by` tier**, because `regionTooltipTarget` returns `tooltipKey: region.definedBy` (in `SeriesLabelState.ts`) — *not* the name suffix. So for a multi-tier provider each tier needs its own `descriptions[<provider>_1]` / `descriptions[<provider>_2]` entry, and a region tagged `<provider>_1` always hovers to the level-1 map, one tagged `<provider>_2` to the level-2 map.
+- **Keep the description to what the reader needs on top of the map**: who defines the set, linked to its own article section, and, in one clause, anything the map can't show (a total that also includes institutions, aid not assigned to a country). Write it, then cut it: a hover read over a chart takes a sentence or two.
+- **Check the hover on staging, on real charts.** Open a staging chart that plots one region of each new set and hover its label: the label at the end of a line, or a facet title in a chart split by entity. The entity name under a chart's title and the entity selector have no hover, so a chart that shows the region only there tests nothing. Confirm the text, the link anchor, the highlighted region, the legend order and, where set, the map's zoom. Repeat after any change to the text or to the region names.
 
 > **Shared-region caveat (multi-tier providers).** A region that exists in two tiers carries a *single* `defined_by`, so its hover only ever shows that one tier's map — the indicator-level back-fill (Step 3 / Step 6c) populates the *other* tier's map indicator but does **not** give the entity a second `defined_by` in `regions.data.ts`. Concrete consequence: in a chart built on the level-2 indicator, the shared region hovers to the level-1 map while its level-2 siblings hover to the level-2 map. It's not wrong (the level-1 map still highlights it), but the "belongs to a set of N regions" framing differs for that one entity. There's no way to make it show *both* — tagging it the other tier just flips which map it shows. (e.g. ILO's Arab States, tagged `ilo_1`, always hovers to the 5-region broad map.)
 
-> **And it leaves a gray hole in the *other* tier's hover map — fix with a frontend back-fill.** Because the shared region is absent from the other tier's provider set in `regions.data.ts` (`getAggregatesByProvider` filters by exact `definedBy`), its member countries are unmapped there and render gray (no-data) whenever you hover *another* region of that tier. Concretely: hovering any `ilo_2` subregion grays out the 12 Arab States countries, and the legend shows 10 regions instead of 11 — even though the ETL `ilo_2_region` *indicator* (and its published map) shows Arab States colored, because the ETL back-fill never reaches `regions.data.ts`. Mirror that back-fill **centrally**, in `getAggregatesByProvider` (`regionsUtils.ts`), via a data-driven map — `PROVIDER_REGION_BACKFILLS = { ilo_2: ["Arab States (ILO)"] }`, appended to the direct `definedBy` matches. Do it *there*, not in `getRegionsForKey` — `getAggregatesByProvider` feeds *every* consumer of the sub-tier (the hover **and** the admin entity presets, …), so a fix in `getRegionsForKey` alone leaves the presets still dropping the region. Add the shared region to `customRegionDisplayOrder[<tier>]` for a stable legend slot. Then that tier's hover is a complete partition matching the published map. (The shared region itself still hovers to its home tier — this only fills the hole the *other* regions' map would otherwise have.)
+> **And it leaves a gray hole in the *other* tier's hover map — fix with a frontend back-fill.** Because the shared region is absent from the other tier's region set in `regions.data.ts` (`getAggregatesInRegionSet` filters by exact `definedBy`), its member countries are unmapped there and render gray (no-data) whenever you hover *another* region of that tier. Concretely: hovering any `ilo_2` subregion grays out the 12 Arab States countries, and the legend shows 10 regions instead of 11 — even though the ETL `ilo_2_region` *indicator* (and its published map) shows Arab States colored, because the ETL back-fill never reaches `regions.data.ts`. Mirror that back-fill **centrally**, in `getAggregatesInRegionSet` (`regionsUtils.ts`), via its data-driven map — `REGION_SET_BACKFILLS = { ilo_2: ["Arab States (ILO)"] }`, appended to the direct `definedBy` matches. Do it *there*, not in `getRegionsForKey` — `getAggregatesInRegionSet` feeds *every* consumer of the sub-tier (the hover **and** the admin entity presets, …), so a fix in `getRegionsForKey` alone leaves the presets still dropping the region. Add the shared region to `customRegionDisplayOrder[<tier>]` for a stable legend slot. Then that tier's hover is a complete partition matching the published map. (The shared region itself still hovers to its home tier — this only fills the hole the *other* regions' map would otherwise have.)
 
 ### Region colors — two dictionaries, two jobs
 
@@ -465,7 +498,9 @@ The page splits into *Providers with hard-coded region colors* and *Providers wi
 yarn typecheck          # surfaces any missing label-record entries (the Record<…> types are exhaustive)
 yarn fixLintChanged     # lint the changed files; yarn fixFormatChanged to format
 ```
-Confirm the provider appears in `regionGroupLabels` and the relevant label record(s), and that typecheck is clean (a missing entry in a `Record<RegionDataProvider, …>` / `Record<TooltipKey, …>` registry is a compile error — that's your safety net). Open a PR in `owid-grapher` (title like `🔨 update regions file`), with the disclosure blockquote in the body.
+Confirm the provider appears in `regionGroupLabels` and the relevant label record(s), and that typecheck is clean (a missing entry in a `Record<RegionSet, …>` / `Record<RegionGroupKey, …>` / `Record<TooltipKey, …>` registry is a compile error — that's your safety net). Open a PR in `owid-grapher` (title like `🔨 update regions file`), with the disclosure blockquote in the body.
+
+**Show the hovers in the PR body**, in a table of snapshots under the links to the staging charts, so the reviewer sees the result before opening anything. Snapshot the hover box only, not the page: hover the label in Chrome, read the box's position from `.tippy-box` with JavaScript, and capture exactly that region with the `zoom` action. GitHub hosts images only through its own upload: attach the files through the file input of the PR's comment box, copy the `user-attachments` URLs it writes into the box, clear the box without posting, and put the URLs in the body with `gh pr edit`. Check on the PR page that every image loads.
 
 ### Get the colors signed off
 
@@ -573,7 +608,7 @@ Turning a returned hex into code is its own small step, and it is where a change
 
 Occasionally you're not adding a provider but **renaming** its already-published regions (e.g. WID's `MENA (WID)` → `Middle East and North Africa (WID)`, or `&` → `and`). The Step 9 flow is the same, with two wrinkles:
 
-- **Finish with `runRegionsUpdater` from prod — never merge on a hand-edit.** Renaming a region's `name` shifts the derived name / `RegionDataProvider` union types, so it's tempting to hand-edit the `name`s directly in `regions.data.ts` to keep `yarn typecheck` green before the prod catalog has rebuilt. That stopgap is **always incomplete**: the updater also regenerates each region's `shortName` and `slug` *from* the name, which a hand-edit silently misses (it keeps the stale slug and can drop the `shortName`). Once the rename is live on prod, run `runRegionsUpdater` and let it overwrite the file — the diff exposes any derived field the stopgap got wrong. Treat the regenerated file as the source of truth, not the hand-edit.
+- **Finish with `runRegionsUpdater` from prod — never merge on a hand-edit.** Renaming a region's `name` shifts the derived `SuffixedRegionName` union type, so it's tempting to hand-edit the `name`s directly in `regions.data.ts` to keep `yarn typecheck` green before the prod catalog has rebuilt. That stopgap is **always incomplete**: the updater also regenerates each region's `shortName` and `slug` *from* the name, which a hand-edit silently misses (it keeps the stale slug and can drop the `shortName`). Once the rename is live on prod, run `runRegionsUpdater` and let it overwrite the file — the diff exposes any derived field the stopgap got wrong. Treat the regenerated file as the source of truth, not the hand-edit.
 - **Ignore the "set up redirects" message for provider regions.** The updater unconditionally prints *"Be sure to set up redirects for any slugs that have changed"* on **any** change to `regions.data.ts`. But a `slug` only drives a URL for a **country** profile page (`/country/<slug>`, baked only for `regionType: "country"` — see `countries` in `regionsUtils.ts`). Provider regions are `regionType: "aggregate"` and have no country page, so their slug changes need **no** redirect. Only act on that warning if a real *country's* slug changed.
 
 ---
@@ -582,14 +617,32 @@ Occasionally you're not adding a provider but **renaming** its already-published
 
 The [world-region-map-definitions](https://ourworldindata.org/world-region-map-definitions) article is the public, human-readable home for every provider's regions — and the target of the hover `descriptions` links (Step 9) and indicator text. Add a section for the new provider there.
 
-- It's an OWID **gdoc/article**, not in this repo — edit it in the OWID admin/gdocs (a manual editorial step), not via ETL.
-- Add a section headed `<Provider full name> (<PROVIDER>)` — e.g. *"Maddison Project Database (Maddison)"* — usually with the provider's region map and a short description of the grouping.
-- **The section anchor must match the link** used in `descriptions` (and any indicator text). The anchor is the heading slugged: lowercase, spaces → hyphens, parentheses dropped:
+- It's an OWID **gdoc** (find its Google Doc ID in `posts_gdocs` by slug), not in this repo. **Propose the sections as suggestions** in the Google Doc, through the Google Docs connector in suggestion mode (load the `google-workspace` skill first), so the article's owner accepts or rejects them. Never edit the published text directly.
+- **Copy the structure of the sections already there.** Each is an ArchieML `{.sticky-right}` block: `[.+left]` with a level-1 heading, a sentence or two on what the grouping is, a line on how the regions are named in our charts, and `Source\: <linked site>`; then `[.+right]` with a `{.chart}` whose `url:` is the map chart's production URL. Add the new sections after the last one, and a line on the change to the change log in the `:skip` block at the top.
+- **Match the page's text format, not the markup's.** Text inserted through the API takes the style of the text at the insertion point, and the ArchieML lines there are green Courier New, so a new section comes out all green and monospaced. The page's prose (headings, descriptions, the `Source` line) is in its normal style (Arial), and only the markup lines are Courier New, each kind in its own color. In the same batch, after the insert, clear the font and color over every prose paragraph you added (`updateTextStyle` with an empty `textStyle` and `fields: "weightedFontFamily,foregroundColor"`), and leave the markup lines as they came. Check the result with `read_doc`: the new prose runs should carry no `weightedFontFamily` or `foregroundColor`, like the existing ones.
+- **One section per map.** Head it `<Provider full name> (<PROVIDER>)` — e.g. *"Maddison Project Database (Maddison)"*. A provider with several maps that don't share a level (a donor map and a recipient map, say) gets one section each, headed in the article's `<Provider> (<ACR>), <what>` form (as *"World Bank (WB), income groups"*), so each hover can link to its own map.
+- **The section anchor must match the link** used in `descriptions` (and any indicator text). The anchor is the heading slugged (`slugify`): lowercase, spaces → hyphens, every other punctuation mark dropped:
   - `Maddison Project Database (Maddison)` → `#maddison-project-database-maddison`
   - `World Inequality Database (WID)` → `#world-inequality-database-wid`
-  - `International Labour Organization (ILO)` → `#international-labour-organization-ilo`
-- For a multi-tier provider, both tiers' hovers can point at the **same** section (e.g. `ilo_1` and `ilo_2` both → `#international-labour-organization-ilo`).
-- Open the link once the section is published to confirm the anchor resolves.
+  - `World Bank (WB), continents` → `#world-bank-wb-continents`
+- For a multi-tier provider whose tiers share one map section, both tiers' hovers can point at the **same** section (e.g. `ilo_1` and `ilo_2` both → `#international-labour-organization-ilo`).
+- **Accept the suggestions only once the maps are on production** (after the ETL merge, which carries the new charts there), and before the owid-grapher PR merges, so the hover links land on real sections. Then open each link to confirm the anchor resolves.
+- **Check the Details on Demand (DoD) that the new text links to** — in the hover, the indicator metadata and the article. A DoD that defines the same group can carry an older member list or count. Fix one in the admin's DoD editor on the ETL branch's staging server, as `.claude/rules/producer-documentation.md` says.
+
+---
+
+## Step 11 — Announce it in #tech-updates
+
+Once the owid-grapher PR is deployed, tell the team in **#tech-updates** (`C014SGT6W9X`), the channel for new features and tweaks that get deployed. Not #data-updates-comms: that channel is for dataset updates and their announcement form, and new regions are a site feature, not a data update.
+
+1. **Check the result on production first**: hover a region of each new set on a live chart, and open the article sections.
+2. **Draft a short message**, a few lines in the user's voice under the attribution line (`CLAUDE.md` → Team):
+   - what's new: which regions or groups now have a hover and a map, in one sentence;
+   - two to four links to live charts where the hover shows, each with the regions selected (`?country=…&tab=line`), so a reader can hover straight away;
+   - the link to the new section of the world-region-map-definitions article;
+   - optionally, one line on what it took or what to reuse, such as `/add-provider-regions`.
+3. **Pictures:** one to four snapshots of the hovers, taken on production as in Step 9 (*Show the hovers in the PR body*), named after the region set.
+4. **Show the draft and the pictures to the user**, and post only once they approve it. Save it as a draft in the channel with `slack_send_message_draft`: the Slack connector can't attach files, and Slack can't add images to a message once it's sent, so the user opens the draft, drags in the snapshots (give their absolute paths) and sends it. If the call fails with `attached_draft_exists`, the user already has a draft there: ask them to send or clear it, and never write over it.
 
 ---
 
@@ -601,8 +654,8 @@ The [world-region-map-definitions](https://ourworldindata.org/world-region-map-d
 - **`chart_configs.slug`**, not `charts.slug`.
 - **Provider aggregates never go in `regions.codes.csv`.**
 - If you write any helper that touches Tables, preserve metadata/origins: use `pr.*` (no `pd.concat`/`np.where`), and verify member lists with set-equality rather than eyeballing.
-- **owid-grapher is a separate repo and a separate PR**, done *after* the ETL regions are merged & on the prod catalog. `regions.data.ts` is auto-generated (`yarn runRegionsUpdater`) — never hand-edit it; the hand-maintained parts are the label/description registries and the two color dictionaries.
+- **owid-grapher is a separate repo and a separate PR**, previewed from the ETL staging catalog and merged *after* the ETL regions are merged & on the prod catalog. `regions.data.ts` is auto-generated (`yarn runRegionsUpdater`) — never hand-edit it; the hand-maintained parts are the label/description registries and the two color dictionaries.
 - **Region colors are keyed by name, not by legend position.** A map without `baseColorScheme: OwidCategoricalMap` falls back to `BuGn`, and any `customCategoryColors` block overrides the name lookup entirely — both silently, with a chart that still renders.
 - **`MapContinentColors` spreads `ContinentColors`**, so a region added to only one dictionary looks right on the test page's line chart and wrong on its map (strong chart color where a muted one belongs). Add both.
 - **Colors always go to a human** (`@mrwbkrm` for the design call, `@sophiamersmann` for the code review) — the skill's proposal is a first stab, never the final word. The agreed result then goes on **Frame 99** of the Color Explorations Figma file, one row per tier — and that write to a shared design file needs the user's explicit go-ahead.
-- The grapher `RegionDataProvider` / `RegionGroupKey` / `TooltipKey` types are exhaustive `Record<…>` unions, so a forgotten label is a **typecheck error**, not a silent gap — run `yarn typecheck` to find them.
+- The grapher `RegionSet` / `RegionGroupKey` / `TooltipKey` types are exhaustive `Record<…>` unions, so a forgotten label is a **typecheck error**, not a silent gap — run `yarn typecheck` to find them.

@@ -7,7 +7,6 @@ meta:
     date_accessed: '2025-02-05'
   name: Foreign aid by governments and private donors
   description: ''
-  license: {}
 outs:
   - md5: 1973e716bf34b2d8c58ce83b045a5335
     size: 3315

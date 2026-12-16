@@ -1,0 +1,43 @@
+chart_config_id: 0191b6c7-5550-7255-9895-9076546ef476
+grapher_schema: "012"
+slug: cancer-death-rate-who-mdb
+topic_tags:
+  - "Cancer"
+  - "Causes of Death"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "PuRd"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 40
+            - 60
+            - 80
+            - 100
+            - 120
+            - 140
+            - 160
+        timeTolerance: 5
+      note: "To allow for comparisons between countries and over time, this metric is [age-standardized](#dod:age_standardized). All deaths in a country may not have been registered with a [cause of death](#dod:underlying-cause-of-death)."
+      title: "Death rate from cancer"
+      yAxis:
+        min: 0
+      subtitle: "The reported annual death rate from [cancer](#dod:cancer) per 100,000 people, based on the [underlying cause](#dod:underlying-cause-of-death) listed on death certificates. Comparisons may be affected by differences in measurement."
+      hasMapTab: true
+      originUrl: "/causes-of-death"
+      variantName: "WHO Mortality Database, age-standardized, reported"
+      selectedEntityNames:
+        - "United States"
+        - "Russia"
+        - "South Africa"
+        - "Hungary"
+        - "Brazil"
+        - "Australia"
+    indicators:
+      y:
+        - catalogPath: "mortality_database#death_rate_age_standardized__sex_both_sexes__age_group_all_ages__cause_malignant_neoplasms"
+          display:
+            name: "Age-standardized deaths that are from malignant neoplasms per 100,000 people, in both sexes aged all ages"

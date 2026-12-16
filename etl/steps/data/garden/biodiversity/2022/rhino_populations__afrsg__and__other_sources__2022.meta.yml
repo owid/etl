@@ -11,42 +11,42 @@ tables:
         display:
           name: Black Rhino
           numDecimalPlaces: 0
-        description: Number of Black Rhinos.
+        description_short: Number of Black Rhinos.
       indian_rhino_population__afrsg__and__other_sources__2022:
         title: Indian Rhino population (AfRSG & other sources, 2022)
         unit: ''
         display:
           name: Indian Rhino
           numDecimalPlaces: 0
-        description: Number of Indian (Greater One-Horned) Rhinos.
+        description_short: Number of Indian (Greater One-Horned) Rhinos.
       javan_rhino_population__afrsg__and__other_sources__2022:
         title: Javan Rhino population (AfRSG & other sources, 2022)
         unit: ''
         display:
           name: Javan Rhino
           numDecimalPlaces: 0
-        description: Number of Javan Rhinos.
+        description_short: Number of Javan Rhinos.
       northern_white_rhino_population__afrsg__and__other_sources__2019:
         title: Northern White Rhino population (AfRSG & other sources, 2019)
         unit: ''
         display:
           name: Northern White Rhino
           numDecimalPlaces: 0
-        description: Number of Northern White Rhinos.
+        description_short: Number of Northern White Rhinos.
       southern_white_rhino_population__afrsg__and__other_sources__2019:
         title: Southern White Rhino population (AfRSG & other sources, 2019)
         unit: ''
         display:
           name: Southern White Rhino
           numDecimalPlaces: 0
-        description: Number of Southern White Rhinos.
+        description_short: Number of Southern White Rhinos.
       sumatran_rhino_population__afrsg__and__other_sources__2019:
         title: Sumatran Rhino population (AfRSG & other sources, 2019)
         unit: ''
         display:
           name: Sumatran Rhino
           numDecimalPlaces: 0
-        description: Number of Sumatran Rhinos.
+        description_short: Number of Sumatran Rhinos.
       white_rhino_population__afrsg__and__other_sources__2019:
         title: White Rhino population (AfRSG & other sources, 2019)
         unit: ''

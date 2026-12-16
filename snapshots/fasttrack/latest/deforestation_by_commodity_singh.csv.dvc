@@ -10,7 +10,6 @@ meta:
     date_accessed: '2026-05-21'
   name: Deforestation by commodity (Singh et al, 2026)
   description: ''
-  license: {}
 outs:
   - md5: 0e244682745364305316975ebc09ac46
     size: 225501

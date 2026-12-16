@@ -89,10 +89,6 @@ dataset:
     - date: 2020-08-07
       changes:
         - The first version of this dataset was made available.
-  # License of the compiled OWID dataset (matching the owid/co2-data repo). Takes precedence
-  # over per-source origin licenses on the catalog landing page / JSON-LD.
-  licenses:
-    - name: CC BY 4.0
   update_period_days: 365
   owners:
     - Pablo Rosado

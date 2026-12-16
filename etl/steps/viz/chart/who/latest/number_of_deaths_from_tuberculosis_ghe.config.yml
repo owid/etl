@@ -1,0 +1,42 @@
+chart_config_id: 0191b6c7-5114-7b80-841a-efda4b9d9b22
+grapher_schema: "012"
+slug: number-of-deaths-from-tuberculosis-ghe
+topic_tags:
+  - "Tuberculosis"
+  - "Causes of Death"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: YlOrBr
+          binningStrategy: manual
+          customNumericValues:
+            - 0
+            - 300
+            - 1000
+            - 3000
+            - 10000
+            - 30000
+            - 100000
+            - 300000
+      tab: "map"
+      note: "Data includes tuberculosis deaths in HIV-negative people. Tuberculosis deaths among people with HIV are classified under HIV/AIDS related deaths."
+      title: "Tuberculosis deaths"
+      yAxis:
+        min: 0
+      subtitle: "The estimated annual number of deaths from [tuberculosis](#dod:tuberculosis)."
+      hasMapTab: true
+      originUrl: "/tuberculosis"
+      variantName: "WHO GHE"
+      internalNotes: "WHO, Global Health Estimates"
+      selectedEntityNames:
+        - "India"
+        - "Nigeria"
+        - "China"
+        - "South Africa"
+        - "Brazil"
+    indicators:
+      y:
+        - catalogPath: "ghe#death_count__age_group_allages__sex_both_sexes__cause_tuberculosis"

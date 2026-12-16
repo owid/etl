@@ -1,0 +1,33 @@
+chart_config_id: 0191b6c7-55aa-7df5-8229-034e65dda31f
+grapher_schema: "012"
+slug: inequality-adjusted-hdi-vs-human-development-index
+topic_tags:
+  - "Human Development Index (HDI)"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      title: "Inequality-adjusted Human Development Index vs. Human Development Index"
+      xAxis:
+        max: 1
+        min: 0.2
+      yAxis:
+        max: 1
+        min: 0.2
+      minTime: "latest"
+      subtitle: "The Human Development Index (HDI) is a summary measure of key dimensions of human development: a long and healthy life, a good education, and a decent standard of living. The Inequality-adjusted Human Development Index (IHDI) is adjusted for inequalities in these dimensions."
+      originUrl: "/human-development-index"
+      chartTypes:
+        - "ScatterPlot"
+      comparisonLines:
+        - yEquals: "x"
+      hideRelativeToggle: false
+      matchingEntitiesOnly: true
+    indicators:
+      y:
+        - catalogPath: "undp_hdr/undp_hdr#ihdi"
+          display:
+            name: "Inequality-adjusted HDI"
+      x: "undp_hdr/undp_hdr_sex#hdi__sex_total"
+      size: "population/population#population"
+      color: "regions/regions#owid_region"

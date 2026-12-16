@@ -49,6 +49,7 @@ say-so — same rule as `/owid-staff:create-figma-chart`.
 > | The sketch marker — page `… [sketch]`, frame `<slug>--sketch`; no sketch carries the bare website slug | that skill | this skill reports it |
 > | Finalize mode as the re-entry point once a sketch has its `viz://static` step | that skill | this skill's Sketch mode, §8 (its own finalize hands off to it) |
 > | The finalize split for a sketch with no step: both halves, the ETL steps only, or the Figma checks only, asked by whichever skill the finalize starts in | the Figma-checks-only rules: that skill (`SKETCH-AND-FINALIZE.md` F1); the ETL half: this skill ([reference/SKETCHING.md](reference/SKETCHING.md) §7) | both |
+> | The desktop + mobile pair as the default, offered once more when desktop-only, and the outcome reported | that skill (`reference/MOBILE-VERSION.md`) | both; this skill draws the mobile layout |
 >
 > The asymmetry worth remembering: **this skill owns the data, the geometry and the proportions; that
 > one owns the type and the palette.** A change that crosses that line belongs in both files. In
@@ -77,6 +78,7 @@ The step-by-step detail lives in [`reference/`](reference/) and is read *at* tha
 |---|---|---|
 | [reference/WRITING-THE-STEP.md](reference/WRITING-THE-STEP.md) | Step 4 | The handoff contract, grapher's axis and tick treatment, encoding diagrams, desktop/mobile pairing, text slots, labelling many categories, Figma-surviving anchors, the assertions to write. |
 | [reference/GOTCHAS.md](reference/GOTCHAS.md) | Its **Data** section at Step 1, before any column is used; the rest on an error, or grep by symptom | Data, layout and workflow pitfalls. |
+| [reference/FINALIZING.md](reference/FINALIZING.md) | Step 8b, and before any review request | The fact, style and Figma checks on the final texts of every frame. |
 | [reference/SKETCHING.md](reference/SKETCHING.md) | Sketch mode, instead of Steps 1–4 | Data pull, scaffold, render, verify, the Figma sketch handoff, iterating, finalizing into a step. |
 
 **Size budget, enforced by `--structure`: this spine under 40 KB, TEMPLATES.md under 25 KB.** Both are read on every
@@ -145,8 +147,10 @@ rather than letting it pass as polish.
 >   version as readable as possible on mobile.
 
 The second line is why this skill exists: an `viz://static` step *is* the reproducibility
-requirement, met. The third is not optional — @mrwbkrm signs off on every one. The fourth means a
-mobile version is a question to ask, not a default to assume.
+requirement, met. The third is not optional — @mrwbkrm signs off on every one. The fourth means
+every viz is proposed as a **desktop + mobile pair**, unless the chart would not survive at 540 wide,
+which you then say, with why; the rule, the shape read and the one late offer are
+`/owid-staff:create-figma-chart` → `reference/MOBILE-VERSION.md`.
 
 **Pace.** Work in progress stays at roughly one or two open child issues. Don't start a new
 refresh to avoid finishing one.
@@ -320,7 +324,8 @@ Put the whole proposal in front of the user at once, and get an explicit go-ahea
 
 - the dataset and its vintage, plus what Step 2 found upstream
 - what the viz shows, and how it differs from the image it replaces
-- which template(s), and **desktop and/or mobile**
+- which template(s): **desktop + mobile, recommended**, each with its shape (wide or tall) and why,
+  or desktop only with the reason the chart would not survive at 540 wide
 - **the author credit and the license line** — the templates leave
   `Licensed under CC-BY by the author [Name of author]`. Propose the name(s) per the Author credit
   rules above, resolving the refresher from `git config user.name`, and say which of the two cases
@@ -390,6 +395,7 @@ Then, in this order:
 
 Show the render. When a design choice is genuinely open, **measure the options and offer the
 numbers**, not adjectives — see the [panel-aspect gotcha](reference/GOTCHAS.md) under Layout for why.
+An edit that changes a text undoes its Step 5 check: say so in the reply. Step 8b checks it again.
 
 **Feedback from anyone other than the user** — a Figma comment, a Slack thread, a colleague's PR
 review, a note the user relays — goes through the feedback ledger (`/owid-staff:create-figma-chart` →
@@ -403,10 +409,13 @@ fixes those without a confirmation step.
 
 ## Step 7 — Hand off to `/owid-staff:create-figma-chart`
 
-Give it the local SVG path and say **full build**: this flow has already chosen it, so that skill skips
-its sketch-or-full-build question. That skill's Step 1/3 cover the local-file route: there is nothing to
+**A desktop-only step: offer the mobile layout once before handing off**, with its shape, since here it is
+another `LAYOUTS` key and after the handoff a second import (WRITING-THE-STEP.md → *Keep the desktop
+and mobile versions paired*). Give it the local SVG path and say **full build**: this flow has already chosen it, so that skill skips
+its sketch-or-full-build question. Its `figma_step.py local-svg --mode build` takes each frame's SVG in
+one call, then its gate runs; a change goes into the step and in again with `reimport`. There is nothing to
 export, and none of the `.metadata.json` text sourcing applies because the text is already in the
-file. Its `upload_assets` import is already file-based.
+file.
 
 The one adaptation: its Steps 7–8 look up grapher's node names (`connectors`,
 `horizontal-grid-lines`, `datapoints__<Entity>`). Ours are the `gid`s from Step 4 — hand over the
@@ -435,7 +444,7 @@ To make it exact rather than explained, reserve each block that opens or closes 
 (WRITING-THE-STEP.md → Anchor and baseline). The crop takes a text node's top and bottom from its ink
 too, so the frame's box then is the ink.
 
-**On a refresh whose geometry changed, re-import with the job's `inheritStyles: true`.** The script then
+**On a refresh whose geometry changed, `reimport` sets the job's `inheritStyles: true`.** The script then
 binds every colour to the style the existing frame bound it to, renamed and new nodes included, and
 refuses any colour the old frame never used. No hand-kept table of style ids is needed in the step's
 docstring. A step whose docstring gives its own repaint recipe follows that recipe instead.
@@ -498,6 +507,13 @@ rewrite it as "set X to Y, because Z": the reader wants to reproduce the state, 
 re-import undoes it: [reference/WRITING-THE-STEP.md](reference/WRITING-THE-STEP.md) → *Porting a
 designer's rework* has the round trip.
 
+## Step 8b — Finalize: check the final texts again
+
+> **Read [reference/FINALIZING.md](reference/FINALIZING.md) for this step.**
+
+When the user says the chart is done, and before every review request. `scripts/chart_texts.py <step>.py`
+lists the texts no check has seen since they changed, on every frame. Ask for no review while it lists one.
+
 ## Step 9 — PR and the review chain
 
 The branch, worktree and draft PR already exist from Step 4. **Let the pre-commit hook run `make check`
@@ -540,7 +556,8 @@ not checks — from `#2459`'s workflow, with the parts this skill touches in bol
    changed, a short before-and-after message when it did not
    ([reference/PUBLISHING.md](reference/PUBLISHING.md) → *Announce it*).
 
-Report which of these are done and which are outstanding — the surrounding prose in particular
+Report which of these are done and which are outstanding, and whether the viz has its mobile frame
+(built, declined, or not worth it and why) — the surrounding prose in particular
 tends to be forgotten, and a corrected chart under an uncorrected caption is worse than neither.
 
 Finally, **remind the user to set the viz's status in the tracker themselves.** Give them the

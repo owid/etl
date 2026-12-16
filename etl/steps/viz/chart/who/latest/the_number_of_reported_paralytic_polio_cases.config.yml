@@ -1,0 +1,57 @@
+chart_config_id: 0191b6c7-3a51-7fc0-8140-66001946fa00
+grapher_schema: "012"
+slug: the-number-of-reported-paralytic-polio-cases
+topic_tags:
+  - "Polio"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: Spectral
+          binningStrategy: manual
+          colorSchemeInvert: true
+          customNumericColors:
+            - '#eeeeee'
+            - '#ffffcc'
+            - '#ffeda0'
+            - '#fed976'
+            - '#feb24c'
+            - '#fd8d3c'
+            - '#fc4e2a'
+            - '#e31a1c'
+            - '#b10026'
+          customNumericLabels:
+            - No cases recorded
+          customNumericValues:
+            - 0
+            - 0.99
+            - 30
+            - 100
+            - 300
+            - 1000
+            - 3000
+            - 10000
+            - 30000
+            - 100000
+          customNumericColorsActive: true
+      title: "Reported cases of paralytic polio"
+      yAxis:
+        max: 0
+        min: 0
+        canChangeScaleType: true
+      subtitle: "Annual reported cases of [polio](#dod:polio) that led to paralysis of the infected person. It includes both [wild-](#dod:wild-poliovirus) and [vaccine-derived polioviruses](#dod:vaccine-derived-poliovirus)."
+      hasMapTab: true
+      originUrl: "/polio"
+      colorScale: {}
+      sourceDesc: "World Health Organization (2019; 2024)"
+      selectedEntityNames:
+        - "World"
+      hideAnnotationFieldsInTitle:
+        time: true
+        entity: true
+        changeInPrefix: true
+    indicators:
+      y:
+        - "polio#total_cases"

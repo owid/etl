@@ -133,8 +133,8 @@ def test_PathFinder_viz_step_names():
     assert pf._create_current_step_name() == "export://github/co2_data/latest/owid_co2"
     assert pf.dest_dir == paths.EXPORT_DIR / "github/co2_data/latest/owid_co2"
 
-    assert PathFinder._get_attributes_from_step_name("viz://explorer/who/latest/influenza") == {
-        "channel": "explorer",
+    assert PathFinder._get_attributes_from_step_name("viz://chart/who/latest/influenza") == {
+        "channel": "chart",
         "namespace": "who",
         "version": "latest",
         "short_name": "influenza",
@@ -143,9 +143,9 @@ def test_PathFinder_viz_step_names():
     # A dependency step name for a chart is built as a `viz://` step.
     assert (
         PathFinder.create_step_name(
-            short_name="conflict_data_source", channel="explorer", namespace="war", version="latest", step_type="viz"
+            short_name="conflict_data_source", channel="chart", namespace="war", version="latest", step_type="viz"
         )
-        == "viz://explorer/war/latest/conflict_data_source"
+        == "viz://chart/war/latest/conflict_data_source"
     )
 
 
@@ -189,7 +189,7 @@ def _long_table(short_name: str, causes: list[str], annotation: catalog.Annotati
         {"country": ["Spain"] * len(causes), "year": [2020] * len(causes), "cause": causes, "deaths": 1.0},
         short_name=short_name,
     ).format(["country", "year", "cause"])
-    tb["deaths"].metadata = catalog.VariableMeta(title="Deaths", unit="deaths", annotations=[annotation])  # ty: ignore[unresolved-attribute]
+    tb["deaths"].metadata = catalog.VariableMeta(title="Deaths", unit="deaths", annotations=[annotation])  # ty: ignore[missing-attribute]
     return tb
 
 
@@ -219,3 +219,43 @@ def test_create_dataset_does_not_inherit_another_datasets_page_opt_in(tmp_path):
         tmp_path / "grapher/example/2026-09-10/owid_energy", [tb], default_metadata=parent, run_grapher_checks=False
     )
     assert ds.metadata.dataset_page is False
+
+
+def test_create_dataset_rejects_a_dataset_page_with_several_tables(tmp_path, monkeypatch):
+    def table(short_name: str) -> catalog.Table:
+        return catalog.Table({"country": ["Spain"], "year": [2020], "a": [1.0]}, short_name=short_name).format(
+            ["country", "year"]
+        )
+
+    # The opt-in comes from the step's own metadata file.
+    meta_path = tmp_path / "example.meta.yml"
+    meta_path.write_text("dataset:\n  dataset_page: true\n")
+    monkeypatch.setattr("etl.helpers.get_metadata_path", lambda dest_dir: meta_path)
+    dest_dir = tmp_path / "garden/example/2026-12-10/example"
+    with pytest.raises(ValueError, match="more than one table"):
+        create_dataset(dest_dir, [table("example"), table("other")])
+    # One table is fine.
+    ds = create_dataset(dest_dir, [table("example")])
+    assert ds.metadata.dataset_page is True
+
+
+def test_create_dataset_keeps_owners_of_the_tables_datasets_when_they_agree(tmp_path):
+    def table_from(short_name: str, owners: list[str]) -> catalog.Table:
+        tb = catalog.Table({"country": ["Spain"], "year": [2020], short_name: [1.0]}, short_name=short_name)
+        tb[short_name].metadata.origins = [catalog.Origin(producer="Producer", title="Data")]
+        tb.metadata.dataset = catalog.DatasetMeta(short_name=short_name, owners=owners)
+        return tb.format(["country", "year"])
+
+    # A step that passes no default metadata keeps the owners of the datasets its tables come from, in any channel.
+    tables = [table_from("a", ["Ana", "Bo"]), table_from("b", ["Ana", "Bo"])]
+    for channel in ["garden", "grapher"]:
+        ds = create_dataset(tmp_path / f"{channel}/example/2026-12-04/combined", tables, run_grapher_checks=False)
+        assert ds.metadata.owners == ["Ana", "Bo"]
+    # If those datasets have different owners, it gets none.
+    tables = [table_from("a", ["Ana", "Bo"]), table_from("b", ["Bo", "Cy"])]
+    ds = create_dataset(tmp_path / "grapher/example/2026-12-04/combined", tables, run_grapher_checks=False)
+    assert ds.metadata.owners == []
+    # Given default metadata, its owners are the ones that count.
+    meta = catalog.DatasetMeta(owners=["Di"])
+    ds = create_dataset(tmp_path / "grapher/example/2026-12-04/combined", tables, meta, run_grapher_checks=False)
+    assert ds.metadata.owners == ["Di"]

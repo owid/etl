@@ -272,7 +272,7 @@ def are_equal(
         # Optionally print the summary of the comparison.
         print(summary)
 
-    return equal, compared  # ty: ignore[invalid-return-type]
+    return equal, compared  # ty: ignore[invalid-explicit-return]
 
 
 def _calculate_weighted_mean(
@@ -646,7 +646,7 @@ def map_series(
             if pd.api.types.is_string_dtype(series_mapped.dtype) and not pd.api.types.is_string_dtype(series.dtype):
                 series_mapped = series_mapped.astype(object)
             # Replace those nans by their original values.
-            series_mapped.loc[missing] = series[missing]  # ty: ignore[call-non-callable]
+            series_mapped.loc[missing] = series[missing]  # ty: ignore[not-callable]
 
     if warn_on_missing_mappings:
         unmapped = set(series) - set(mapping)

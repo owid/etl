@@ -15,18 +15,8 @@ views:
           binningStrategy: "manual"
           customNumericColors:
             - "#e7e8e8"
-            - 
-            - 
-            - 
-            - 
-            - 
           customNumericLabels:
             - "No infections"
-            - 
-            - 
-            - 
-            - 
-            - 
           customNumericValues:
             - 0
             - 0.9999999

@@ -1,0 +1,29 @@
+chart_config_id: 0191b6c7-4441-70ff-ac81-1711f01418bf
+grapher_schema: "012"
+slug: human-development-index-vs-mean-male-height
+topic_tags:
+  - "Human Height"
+  - "Human Development Index (HDI)"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      title: "Human Development Index vs. mean male height"
+      xAxis:
+        label: "Mean male height by year of birth"
+      yAxis:
+        label: "Human Development Index"
+      minTime: "latest"
+      subtitle: "The Human Development Index (HDI) is a summary measure of key dimensions of human development: a long and healthy life, being knowledgeable, and a decent standard of living. It is shown against mean male height in adults by year of birth."
+      originUrl: "/human-height"
+      chartTypes:
+        - "ScatterPlot"
+      comparisonLines:
+        - yEquals: "x"
+      matchingEntitiesOnly: true
+    indicators:
+      y:
+        - "undp_hdr/undp_hdr_sex#hdi__sex_total"
+      x: "human_height__ncd_risc__2017/human_height__ncd_risc__2017#mean_male_height__cm"
+      size: "population/historical#population_historical"
+      color: "regions/regions#owid_region"

@@ -68,6 +68,9 @@ matplotlib.rcParams["svg.hashsalt"] = "owid-static-viz"  # deterministic ids, cl
   passed to `ax.bar` lands on every bar, so name each bar from the returned container). Pass the
   data layers as well (`--expect-gid boys__median --expect-gid girls__median`): the naming check proves every mark
   has *a* name, the expected gids prove the data layers have the *right* one.
+  Don't end a mark's gid and a label's with the same role (`dot__first_day` and
+  `annotation__first_day`): the restyle's color families match on the ending, so the label takes the
+  mark's color.
 - **Do not pass `bbox_inches="tight"`** when the frame must match a template — cropping to content
   changes the proportions, which is the whole thing the template fixes. `export_fig` already
   injects `metadata={"Date": None}` on the SVG pass for reproducible diffs.
@@ -76,7 +79,8 @@ matplotlib.rcParams["svg.hashsalt"] = "owid-static-viz"  # deterministic ids, cl
   gaps. Keep the template's width, change the height by tens of pixels rather than hundreds, and say why
   in the layout's comment. Declare the height in both checks: `export_frame(..., template=<name>,
   height_px=<H>)`, which holds the figure to the template's width and scale at that height, and
-  `--size <stem>=<W>x<H>` for the verifier (SKILL.md Step 5).
+  `--size <stem>=<W>x<H>` for the verifier (SKILL.md Step 5). The Figma import cuts the frame to that
+  height by itself.
 - Emit both formats; `paths.export_fig` writes into the step's own directory, so **the PNG and SVG
   are committed next to the `.py`** — for every frame the step emits.
 
@@ -225,6 +229,9 @@ Then check which font `findfont` actually returned before trusting the per-face 
   0.8, but a name set in its category's colour has far less surface area than its bar, so the same
   reduction costs it legibility. Give `alpha` to the fills only, and measure a label's contrast against
   its own, unreduced colour.
+- **Size dots by their spacing, and give them about 80% opacity where they overlap.** A series of
+  hundreds of dots reads well at about 5px on an 850-wide frame and 4px on a 540-wide one, with the same
+  opacity on both. For a question of taste, render two or three sizes side by side in one image.
 
 ### Borrow grapher's design language, read from its source
 
@@ -349,6 +356,18 @@ ax.set_yticks(ticks)
 ax.yaxis.get_gridlines()[0].set_visible(False)   # the baseline already draws this one, solid
 ```
 
+**A log axis starts at the lowest value, and its bottom edge is not a zero line.** Grapher's log domain
+opens on the data's minimum, with no solid line there: only zero gets one, and a log axis has no zero. A
+solid line at the bottom of a log panel reads as zero, above all beside a linear panel that has one. Use
+the dashed gridline or nothing. Label powers of 10 when the range covers several, and leave the bottom one
+unlabeled if it only marks the edge. Figma's restyle keeps that line dashed when the panel has three or
+more gridlines named `<panel>__y-grid-<value>`, as `export_frame` names them. With fewer it makes the line
+solid, so check it after each import.
+
+**An axis that counts days, ages or weeks closes on its natural end** (day 365, not the last round tick at
+360), with the end labels inset as on a year axis. Inset the plot by half a dot, so the edge of the last
+dot, not its center, meets the margin.
+
 **A grapher-style axis costs vertical space in two places, and both reserves have to grow.** Tick marks
 with a length push the tick labels and the axis label down — enough to overrun a reserve that fitted
 when the ticks were zero-length, which can put the axis label's descenders into the note. And facet titles
@@ -432,6 +451,17 @@ The versions get published together, so they should differ only where the templa
 frame, tick count, which footer rows exist. Two different explanatory devices reads as two
 different charts.
 
+**Write the mobile annotations as texts of their own, from the start.** The desktop wording rarely fits
+beside the marks at 540 wide. Keep the number and the claim, cut the rest ("Over 0.5% (1 in 200)"), and
+check them as separate texts.
+
+**Adding the mobile frame to a step planned desktop-only** is a second `LAYOUTS` entry, not a
+resize: `mobile-square` for one compact panel, `mobile` (540×824) for stacked panels, rankings and
+long lists. Take the entry's slot numbers from a throwaway scaffold of the pair
+(`new_sketch.py --template horizontal --template mobile --out-root <scratch dir>`), never `--force`
+on the real sketch, which overwrites `sketch.py`. Then make `build()` handle the narrower host,
+per the traps below, and render `<short>_mobile`.
+
 When a device does not fit inside a narrow mobile panel, **move it rather than substitute it**: the
 header row spans the full content width, which is more than twice a side-by-side panel's width, and
 a wide-and-short block fits there comfortably. Give it its own frameless axes
@@ -468,6 +498,9 @@ with its labels (`Note:`, `Data source:` — singular — the exact tagline and 
   above `Data source:`, and the band ending at its top, with as much air below the last mark as above
   the first. In Figma it then moves into the footer's auto-layout (`/owid-staff:create-figma-chart`'s
   GOTCHAS.md).
+
+**A Note is optional on every template.** Drop it when the chart reads correctly without it, and keep the
+caveat in the garden metadata. Then take its row off the frame's height, rather than stretching the chart.
 
 **Write a caveat in the chart's own categories, and check it against the producer's mapping.** A
 country note copied from the source's terms ("counts as unpaid work") can turn false once the chart
@@ -531,6 +564,10 @@ all computed, none typed. That is what makes the step survive a data update with
 
 The corollary: **a wording change reflows the layout**, so re-read the rendered PNG after any text
 change, not just after a geometry change.
+
+**Round the numbers in annotations, with "over", "about" or "just over".** "1 in 500" is read and
+remembered, "1 in 460" is only precise. Compute the rounded number, assert that the qualifier is true
+("over 0.5%" needs a value above 0.5%), and check that the two forms of one number agree (0.2% and 1 in 500).
 
 **Labels that sit side by side belong in one register, and a count has to survive arithmetic.** Naming
 one band `8 in 10 children` and its neighbor `Almost all children` mixes a count with a qualitative
@@ -651,6 +688,12 @@ step's own render:
   again after rewording the line. Write the label and aim its arrow by
   `/owid-staff:create-figma-chart`'s `reference/ANNOTATIONS-AND-ARROWS.md`: no closing period, and a
   chord that crosses the line it ends on at 45° or more.
+- **Aim a curved arrow at the mark's center along its own curve.** Put the tip on the line from the last
+  control point to the mark, not on the straight line from the tail, or the head points past the mark.
+  Draw it from an explicit path (`FancyArrowPatch(path=...)`), and measure the gap from the tip to the
+  mark and from the curve to the neighboring marks. Make the path one quadratic curve (`M … Q …`) and give
+  it the gid `annotation__arrow-<key>`: the Figma import draws a house arrow along it, every time. So move
+  an arrow in the step, not in Figma.
 
 ### Porting a designer's rework
 

@@ -38,7 +38,6 @@ views:
         - "DiscreteBar"
         - "ScatterPlot"
       variantName: "WHO"
-      internalNotes: ""
       relatedQuestions:
         - url: "https://ourworldindata.org/grapher/share-of-children-younger-than-5-who-suffer-from-stunting#faqs"
           text: "FAQs on this data"

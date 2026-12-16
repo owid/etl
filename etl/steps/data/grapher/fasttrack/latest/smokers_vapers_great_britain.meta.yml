@@ -1,8 +1,6 @@
 dataset:
   title: Share and number of smokers and vapers in Great Britain (ONS and ASH)
   description: ''
-  licenses:
-    - {}
   owners:
     - Hannah Ritchie  # fasttrack
 tables:

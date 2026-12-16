@@ -1,7 +1,7 @@
 dataset:
   title: TE-13.19a_2_consumption
   owners:
-    - Gyorgy Attila Ruzicska  # backport
+    - Pablo Arriagada
 tables:
   te_13_19a_2_consumption:
     variables:

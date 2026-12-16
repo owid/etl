@@ -318,7 +318,7 @@ tb = {_snippet_dataset(ds_b, table_name)}
                         changed.append("changed [u]metadata[/u]")
                     if new_index.any():
                         changed.append("new [u]data[/u]")
-                    if (~eq_data[~new_index]).any():  # ty: ignore[call-non-callable]
+                    if (~eq_data[~new_index]).any():  # ty: ignore[not-callable]
                         changed.append("changed [u]data[/u]")
 
                     if changed:
@@ -1242,7 +1242,7 @@ def _sort_index(df: Table) -> Table:
     for level_name in df.index.names:
         level = df.index.get_level_values(level_name)
         if level.dtype == "category":
-            level = level.reorder_categories(sorted(level.categories))  # ty: ignore[unresolved-attribute]
+            level = level.reorder_categories(sorted(level.categories))  # ty: ignore[missing-attribute]
         new_levels.append(level)
 
     df.index = pd.MultiIndex.from_arrays(new_levels)
@@ -1412,11 +1412,10 @@ def _local_catalog_datasets(
 def _fetch_remote_dataset(path: str, frame: pd.DataFrame) -> RemoteDataset:
     uri = f"{DEFAULT_CATALOG_URL}{path}/index.json"
     js = http_session.get(uri, timeout=30).json()
-    # Drop deprecated provenance fields for backward compatibility with remote catalog entries
-    # that were built before the Source -> Origin migration was fully rolled out.
-    js.pop("origins", None)
-    js.pop("sources", None)
-    ds_meta = DatasetMeta(**js)
+    # Datasets published before a field was renamed or removed still carry the old field (such as `jsonld`, now
+    # `dataset_page`, or `sources`). `from_dict` skips the fields `DatasetMeta` no longer has, so their values are
+    # dropped, not carried over: a `jsonld: true` reads as `dataset_page: false`.
+    ds_meta = DatasetMeta.from_dict(js)
     # TODO: channel should be in DatasetMeta by default
     ds_meta.channel = path.split("/")[0]  # ty: ignore
     table_names = frame.loc[frame["ds_paths"] == path, "table"].tolist()

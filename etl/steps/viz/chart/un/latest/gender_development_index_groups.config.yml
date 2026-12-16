@@ -1,0 +1,44 @@
+chart_config_id: 0191b6c7-561e-766a-8c17-cad0bf2019c3
+grapher_schema: "012"
+slug: gender-development-index-groups
+topic_tags:
+  - "Human Development Index (HDI)"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "RdYlBu"
+          binningStrategy: "manual"
+          colorSchemeInvert: true
+          customNumericLabels:
+            - "High"
+            - "Medium-high"
+            - "Medium"
+            - "Medium-low"
+            - "Low"
+          customNumericValues:
+            - 0
+            - 1
+            - 2
+            - 3
+            - 4
+            - 5
+        tooltipUseCustomLabels: true
+      tab: "map"
+      title: "Gender Development Index groups"
+      yAxis:
+        min: "auto"
+      subtitle: "The Gender Development Index (GDI) measures gender inequalities in the achievement of key dimensions of human development: a long and healthy life, a good education, and a decent standard of living. The groups below define the level of equality in these achievements as the absolute deviation of GDI from gender parity."
+      hasMapTab: true
+      originUrl: "/human-development-index"
+      chartTypes: []
+      selectedEntityNames:
+        - "Venezuela"
+        - "Norway"
+        - "Guinea-Bissau"
+        - "Botswana"
+    indicators:
+      y:
+        - "undp_hdr#gdi_group"

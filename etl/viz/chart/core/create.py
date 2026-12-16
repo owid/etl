@@ -13,7 +13,6 @@ from etl.viz.chart.core.expand import expand_config
 from etl.viz.chart.core.utils import create_chart_from_config
 from etl.viz.chart.model.core import Chart
 from etl.viz.chart.utils import has_duplicate_table_names
-from etl.viz.explorer import Explorer
 
 # Initialize logger.
 log = get_logger()
@@ -36,7 +35,6 @@ def create_chart(
     indicator_as_dimension: bool = False,
     choice_renames: Listable[Mapping[str, dict[str, str] | Callable] | None] = None,
     catalog_path_full: bool = False,
-    explorer: bool = False,
 ) -> Chart:
     """
     Create a chart that supports multiple tables and corresponding list parameters.
@@ -48,7 +46,7 @@ def create_chart(
 
     Args:
         config_yaml: Configuration dictionary (YAML-based). Provides the base
-            structure including dimensions, views, and explorer settings. In the
+            structure including dimensions and views. In the
             multi-table path this config is applied twice — once per sub-chart
             and once after combining — so it acts as the authoritative source for
             dimension/choice metadata (names, descriptions, ordering).
@@ -75,10 +73,9 @@ def create_chart(
             combining). Always takes precedence over names from ``config_yaml``.
         catalog_path_full: Whether to use the full catalog path for indicators
             (applies to all tables).
-        explorer: Whether to create an Explorer (True) or a Chart (False).
 
     Returns:
-        Chart (or Explorer) object.
+        Chart object.
 
     Raises:
         ValueError: If list parameters don't match the number of tables.
@@ -138,7 +135,6 @@ def create_chart(
                 indicator_as_dimension=indicator_as_dimension or indicator_as_dimension_,
                 choice_renames=choice_renames_[i],
                 catalog_path_full=catalog_path_full,
-                explorer=explorer,
             )
             charts.append(c)
 
@@ -159,7 +155,6 @@ def create_chart(
             catalog_path=catalog_path,
             config=config_yaml,
             dependencies=dependencies,
-            is_explorer=explorer,
             _slug_changes_out=slug_changes,
         )
 
@@ -186,7 +181,6 @@ def create_chart(
             indicator_as_dimension=indicator_as_dimension,
             choice_renames=cast("dict[str, dict[str, str] | Callable] | None", choice_renames),
             catalog_path_full=catalog_path_full,
-            explorer=explorer,
         )
 
     return c
@@ -333,7 +327,6 @@ def create_chart_single_table(
     indicator_as_dimension: bool = False,
     choice_renames: dict[str, dict[str, str] | Callable] | None = None,
     catalog_path_full: bool = False,
-    explorer: bool = False,
 ) -> Chart:
     config = deepcopy(config_yaml)
 
@@ -364,28 +357,15 @@ def create_chart_single_table(
         # Add views
         config["views"] += config_auto["views"]
 
-    # Create actual explorer
-    if explorer:
-        coll = create_chart_from_config(
-            config=config,
-            dependencies=dependencies,
-            catalog_path=catalog_path,
-            validate_schema=False,
-            explorer=True,
-        )
-    else:
-        coll = create_chart_from_config(
-            config=config,
-            dependencies=dependencies,
-            catalog_path=catalog_path,
-        )
+    # Create the chart
+    coll = create_chart_from_config(
+        config=config,
+        dependencies=dependencies,
+        catalog_path=catalog_path,
+    )
 
     # Rename choice names if given
     _rename_choices(coll, choice_renames)
-
-    # Cast if required
-    if explorer:
-        return cast(Explorer, coll)
 
     return coll
 

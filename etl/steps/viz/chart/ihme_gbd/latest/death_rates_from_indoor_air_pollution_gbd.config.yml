@@ -1,0 +1,38 @@
+chart_config_id: 0191b6c7-50d2-7f5b-84b0-b75f2e002d32
+grapher_schema: "012"
+slug: death-rates-from-indoor-air-pollution-gbd
+topic_tags:
+  - "Causes of Death"
+  - "Indoor Air Pollution"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "YlOrRd"
+          customNumericValues:
+            - 0
+            - 3
+            - 10
+            - 30
+            - 100
+            - 300
+      tab: "map"
+      title: "Death rate from indoor air pollution"
+      yAxis:
+        min: 0
+      subtitle: "Estimated annual number of deaths attributed to [indoor air pollution](#dod:indoor_air_pollution) per 100,000 people."
+      hasMapTab: true
+      originUrl: "/indoor-air-pollution/"
+      variantName: "Crude"
+      selectedEntityNames:
+        - "Low-income countries"
+        - "High-income countries"
+        - "Upper-middle-income countries"
+        - "Lower-middle-income countries"
+      hideAnnotationFieldsInTitle:
+        time: true
+    indicators:
+      y:
+        - "gbd_risk_deaths#value__metric_rate__measure_deaths__rei_household_air_pollution_from_solid_fuels__age_all_ages__cause_all_causes"

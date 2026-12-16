@@ -1,8 +1,6 @@
 dataset:
   title: Pain hours of hen systems (Welfare Footprint)
   description: ''
-  licenses:
-    - {}
   owners:
     - Hannah Ritchie  # fasttrack
 tables:

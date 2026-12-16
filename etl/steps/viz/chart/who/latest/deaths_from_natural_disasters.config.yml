@@ -1,0 +1,38 @@
+chart_config_id: 0191b6c7-5071-72df-a748-c9659df7930e
+grapher_schema: "012"
+slug: deaths-from-natural-disasters
+topic_tags:
+  - "Natural Disasters"
+  - "Causes of Death"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: YlOrBr
+          binningStrategy: manual
+          customNumericValues:
+            - 0
+            - 1
+            - 10
+            - 100
+            - 1000
+            - 10000
+            - 100000
+            - 1000000
+      tab: "map"
+      title: "Deaths from natural disasters"
+      yAxis:
+        min: 0
+        canChangeScaleType: true
+      subtitle: "Annual number of deaths from all forms of natural disasters."
+      hasMapTab: true
+      originUrl: "/natural-disasters"
+      chartTypes:
+        - "StackedBar"
+      selectedEntityNames:
+        - "India"
+    indicators:
+      y:
+        - catalogPath: "ghe#death_count__age_group_allages__sex_both_sexes__cause_natural_disasters"

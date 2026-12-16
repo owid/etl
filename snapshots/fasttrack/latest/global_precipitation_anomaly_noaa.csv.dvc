@@ -11,7 +11,6 @@ meta:
     date_published: "2024"
   name: Global precipitation anomaly (NOAA via EPA, 2024)
   description: ''
-  license: {}
 outs:
   - md5: 30773a1025c2f4ab2c5cc89ace5d774d
     size: 2675

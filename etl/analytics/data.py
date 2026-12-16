@@ -94,7 +94,7 @@ def get_number_of_days(
     if isinstance(date_start, pd.Series) or isinstance(date_end, pd.Series):
         # Add a column with the number of days that the views are referring to.
         # Add 1 to include the end date in the count.
-        n_days = (date_end - date_start).dt.days + 1  # ty: ignore[unresolved-attribute]
+        n_days = (date_end - date_start).dt.days + 1  # ty: ignore[missing-union-attribute]
         # Set to 0 for cases where date_start > date_end.
         n_days = n_days.where(date_end >= date_start, 0)
     else:
@@ -1339,7 +1339,7 @@ def get_visualizations_using_data_by_producer(
 		JSON_UNQUOTE(JSON_EXTRACT(cc.config, '$.title')) chart_title,
 		cc.slug chart_slug,
 		CONCAT('{GRAPHERS_BASE_URL}', cc.slug) chart_url,
-		JSON_EXTRACT(cc.config, '$.isPublished') is_published,
+		c.published is_published,
 		cd.variableId variable_id,
 		v.name variable_name,
 		d.id dataset_id,

@@ -15,13 +15,6 @@ views:
           binningStrategy: "manual"
           customNumericLabels:
             - "No cases"
-            - 
-            - 
-            - 
-            - 
-            - 
-            - 
-            - 
           customNumericValues:
             - 0
             - 0

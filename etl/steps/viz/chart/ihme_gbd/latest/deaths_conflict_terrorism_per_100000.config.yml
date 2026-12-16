@@ -1,0 +1,64 @@
+chart_config_id: 0191b6c7-3bef-725d-9eed-fc26088133d1
+grapher_schema: "012"
+slug: deaths-conflict-terrorism-per-100000
+topic_tags:
+  - "Terrorism"
+  - "War & Peace"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "YlOrRd"
+          binningStrategy: "manual"
+          legendDescription: "Deaths from conflict and terrorism (per 100,000 people)"
+          customNumericValues:
+            - 0
+            - 0.1
+            - 1
+            - 10
+            - 100
+            - 1000
+            - 10000
+        timeTolerance: 5
+      tab: "map"
+      title: "Death rate from conflict and terrorism"
+      yAxis:
+        max: 0
+        min: 0
+        facetDomain: "independent"
+        canChangeScaleType: true
+      dumbbell:
+        trendColorMap:
+          decrease: "#00875e"
+          increase: "#d73c50"
+      subtitle: "Deaths per 100,000 people. Both deaths from conflicts within and between countries included."
+      hasMapTab: true
+      originUrl: "/war-and-peace"
+      chartTypes:
+        - "LineChart"
+        - "DiscreteBar"
+        - "Marimekko"
+        - "SlopeChart"
+        - "Dumbbell"
+      variantName: "IHME, crude"
+      hideFacetControl: false
+      relatedQuestions:
+        - url: "https://ourworldindata.org/counting-conflict-deaths"
+          text: "Counting world conflict deaths: why do sources differ?"
+      hideRelativeToggle: false
+      selectedEntityNames:
+        - "China"
+        - "India"
+        - "Kenya"
+        - "Niger"
+      matchingEntitiesOnly: true
+      hideAnnotationFieldsInTitle:
+        time: true
+    indicators:
+      y:
+        - catalogPath: "gbd_cause_deaths/gbd_cause_deaths#value__metric_rate__age_all_ages__cause_conflict_and_terrorism"
+          display:
+            unit: "deaths per 100,000"
+      color: "regions/regions#owid_region"

@@ -2,7 +2,7 @@
 #
 #  update-flunet.sh
 #
-#  Update flunet dataset data://explorers/who/latest/flu
+#  Update the FluNet and FluID snapshots, which the influenza multidim uses.
 #
 
 set -e

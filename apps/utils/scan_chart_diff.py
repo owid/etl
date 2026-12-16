@@ -1,4 +1,5 @@
 import click
+import pandas as pd
 import streamlit as st
 from rich_click.rich_command import RichCommand
 from sqlalchemy.exc import OperationalError, ProgrammingError
@@ -11,6 +12,22 @@ from etl.git_api_helpers import GithubApiRepo
 config.enable_sentry()
 
 log = get_logger()
+
+# Errors from a PR's staging server that skip that PR: (text in the error, log event suffix).
+SKIPPABLE_ERRORS = [
+    # PRs without a staging server
+    ("Unknown MySQL server host", "unknown-host"),
+    # Server is likely not ready yet
+    ("Can't connect to MySQL server", "cant-connect"),
+    # Server reset the connection mid-query (being refreshed/restarted)
+    ("Lost connection to MySQL server", "lost-connection"),
+    # MySQL is being refreshed: the database or its tables aren't there yet
+    ("Unknown database", "unknown-database"),
+    ("doesn't exist", "missing-table"),
+    # The server's schema is behind this code's: an owid-grapher migration it hasn't run yet,
+    # e.g. a PR whose owid-grapher branch hasn't merged master
+    ("Unknown column", "unknown-column"),
+]
 
 
 @click.command(name="scan-chart-diff", cls=RichCommand, help=__doc__)
@@ -40,33 +57,11 @@ def cli(dry_run: bool) -> None:
             # branch.
             st.session_state.clear()
             owidbot_cli(args, standalone_mode=False)
-        except ProgrammingError as e:
-            # MySQL is being refreshed and tables are not ready
-            # We're getting `Table ... doesn't exist`
-            if "doesn't exist" in str(e):
-                log.warning("scan-chart-diff.missing-table", pr=pr)
-                continue
-            else:
-                raise e
-        except OperationalError as e:
-            # PRs without a staging server
-            if "Unknown MySQL server host" in str(e):
-                log.warning("scan-chart-diff.unknown-host", pr=pr)
-                continue
-            # PRs with schema migrations
-            if "Unknown database" in str(e):
-                log.warning("scan-chart-diff.unknown-database", pr=pr)
-                continue
-            if "Unknown column" in str(e):
-                log.warning("scan-chart-diff.unknown-column", pr=pr)
-                continue
-            # Server is likely not ready yet
-            if "Can't connect to MySQL server" in str(e):
-                log.warning("scan-chart-diff.cant-connect", pr=pr)
-                continue
-            # Server reset the connection mid-query (being refreshed/restarted)
-            if "Lost connection to MySQL server" in str(e):
-                log.warning("scan-chart-diff.lost-connection", pr=pr)
-                continue
-            else:
-                raise e
+        except (OperationalError, ProgrammingError, pd.errors.DatabaseError) as e:
+            # A server that isn't there or isn't ready shouldn't stop the scan of the PRs after
+            # it. pd.read_sql wraps the driver's error in pd.errors.DatabaseError, keeping its
+            # text, so match on the text whatever the class.
+            reason = next((reason for marker, reason in SKIPPABLE_ERRORS if marker in str(e)), None)
+            if reason is None:
+                raise
+            log.warning(f"scan-chart-diff.{reason}", pr=pr)

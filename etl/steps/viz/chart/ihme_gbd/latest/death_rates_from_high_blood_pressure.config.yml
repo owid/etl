@@ -1,0 +1,42 @@
+chart_config_id: 0191b6c7-50d8-70ca-8285-d6b554fa8e2d
+grapher_schema: "012"
+slug: death-rates-from-high-blood-pressure
+topic_tags:
+  - "Cardiovascular Diseases"
+  - "Causes of Death"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "OrRd"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 50
+            - 100
+            - 150
+            - 200
+            - 250
+            - 300
+            - 350
+      tab: "map"
+      note: "To allow for comparisons between countries and over time, this metric is [age-standardized](#dod:age_standardized)."
+      title: "Death rate from hypertension"
+      yAxis:
+        min: 0
+      subtitle: "Estimated annual death rate attributed to [hypertension](#dod:hypertension), also known as high blood pressure, per 100,000 people."
+      hasMapTab: true
+      originUrl: "/cardiovascular-diseases"
+      variantName: "IHME, age-standardized"
+      selectedEntityNames:
+        - "Low-income countries"
+        - "High-income countries"
+        - "Upper-middle-income countries"
+        - "Lower-middle-income countries"
+      hideAnnotationFieldsInTitle:
+        time: true
+    indicators:
+      y:
+        - "gbd_risk_deaths#value__metric_rate__measure_deaths__rei_high_systolic_blood_pressure__age_age_standardized__cause_all_causes"

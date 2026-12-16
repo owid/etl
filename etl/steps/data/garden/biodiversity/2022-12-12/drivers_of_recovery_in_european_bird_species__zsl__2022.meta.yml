@@ -11,8 +11,8 @@ tables:
         display:
           name: Number of recovered European bird species by driver
           numDecimalPlaces: 0
-        description: |-
-          The number of European bird species that have seen a significant recovery in their populations in recent decades, categorized by the main driver of their recovery.
+        description_short: |-
+          Number of European bird species that have seen a significant recovery in their populations in recent decades, categorized by the main driver of their recovery.
     dimensions:
       - name: year
         slug: year

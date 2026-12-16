@@ -1,0 +1,50 @@
+chart_config_id: 0191b6c7-5552-7c5d-b12c-ddac142e698f
+grapher_schema: "012"
+slug: cardiovascular-disease-death-rate-who-mdb
+topic_tags:
+  - "Cardiovascular Diseases"
+  - "Causes of Death"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "OrRd"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 100
+            - 200
+            - 300
+            - 400
+            - 500
+            - 600
+        timeTolerance: 5
+      note: "To allow for comparisons between countries and over time, this metric is [age-standardized](#dod:age_standardized). All deaths in a country may not have been registered with a [cause of death](#dod:underlying-cause-of-death)."
+      title: "Death rate from cardiovascular diseases"
+      yAxis:
+        min: 0
+      subtitle: "Reported annual death rate from [cardiovascular diseases](#dod:cvd) per 100,000 people, based on the [underlying cause](#dod:underlying-cause-of-death) listed on death certificates."
+      hasMapTab: true
+      originUrl: "/cardiovascular-diseases"
+      variantName: "WHO Mortality Database, age-standardized, reported"
+      hideRelativeToggle: false
+      selectedEntityNames:
+        - "Canada"
+        - "United States"
+        - "Russia"
+        - "South Africa"
+        - "Hungary"
+        - "Thailand"
+        - "Brazil"
+        - "Australia"
+        - "Germany"
+        - "France"
+    indicators:
+      y:
+        - catalogPath: "mortality_database#death_rate_age_standardized__sex_both_sexes__age_group_all_ages__cause_cardiovascular_diseases"
+          display:
+            name: "Age-standardized deaths that are from cardiovascular diseases per 100,000 people, in both sexes aged all ages"
+            tolerance: 5
+            numDecimalPlaces: 0

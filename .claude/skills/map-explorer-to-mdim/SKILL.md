@@ -8,9 +8,12 @@ description: >-
   on) plus the featured metrics pointing at it, preflights every validation the endpoint
   performs — including site redirects that would block it — and covers retiring the
   explorer's ETL step afterwards.
+  Also covers the review page that checks every explorer view against the MDIM view replacing
+  it, the exhaustive list of links to swap (with Google Docs suggestions), and the order of the
+  production cut-over.
   Use when an explorer is being retired in favor of MDIMs that already exist and its views need
   mapping or redirecting to theirs, or when someone needs to review or sign off such a mapping.
-  To build the replacement MDIM from an ETL explorer, use migrate-explorer-to-chart.
+  To build the replacement MDIM itself, use create-chart.
 metadata:
   internal: true
   owner: paarriagadap
@@ -214,6 +217,11 @@ didn't resolve to a real MDIM view (fix the rules and re-run until there are no 
 
 ### 4. Review
 
+When one multidim takes over the whole explorer and should show the same thing, use the review page
+in [reference/review-and-cut-over.md](reference/review-and-cut-over.md) instead: it checks every
+view pair (indicators, data, config, rendered page), lists every link to swap and carries the
+redirect JSON. The page below is for a topic owner approving a mapping pair by pair.
+
 Sanity-check the flagged rows and the judgment calls (approximate type matches, aggregate
 collapses, MDIM choices with no explorer source). For a topic owner's sign-off, build the
 side-by-side review page: each explorer view on the left, the MDIM view it will redirect to on
@@ -280,6 +288,11 @@ each referencing URL through the rules the payload would create, so every row sa
 the reader lands on — and separates *the link had no params* from *the link names a choice the
 explorer has since dropped*, which lands on the MDIM's default view and needs authoring
 attention rather than a URL swap.
+
+`scripts/scan_references.py` is the wider sweep, for the links to swap by hand: every text/JSON
+column of the production DB plus the ETL and owid-grapher repos, which finds what the gdoc link
+index misses (unpublished drafts, chart notes, site code). See
+[reference/review-and-cut-over.md](reference/review-and-cut-over.md).
 
 **The timeline differs from the chart skill's, and this is the thing to say out loud:** an
 embedded explorer breaks the moment the redirect is **created**, not later at unpublish,
@@ -382,6 +395,9 @@ Non-zero exit means **do not post anything**.
 
 ### 7. Apply — the admin bulk endpoint (GATED, production)
 
+The order of the whole cut-over (link swaps as Google Docs suggestions, site redirects, this paste,
+external embeds) is in [reference/review-and-cut-over.md](reference/review-and-cut-over.md).
+
 > [!WARNING]
 > **Creating the redirect darkens the explorer as soon as the deploy it queues goes out.** The
 > paste queues a deploy (admin *Deploys*) that bakes the redirect map; from then on the redirect is
@@ -447,6 +463,7 @@ handoff, since the same operator pastes the payload.
 | `references.csv` / `references.md` | audit | combined across explorers, in `--out` |
 | `bulk_redirects.json` | preflight `--record` | combined record; **not postable** |
 | `ai/<slug>_view_review.html` | review | self-contained side-by-side HTML with approve/flag controls, for the topic owner |
+| `ai/<slug>-review/` | `compare_views.py`, `scan_references.py`, `build_review_page.py` | the review page of [reference/review-and-cut-over.md](reference/review-and-cut-over.md): view checks, screenshots, `references_full.json`, `index.html` |
 
 ## Notes & gotchas
 

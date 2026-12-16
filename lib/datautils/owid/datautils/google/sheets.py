@@ -50,8 +50,8 @@ class GSheetsApi:
         """
         ssheet = self.sheets.get(spreadsheet_id)
         if worksheet_id:
-            return ssheet.get(worksheet_id)  # ty: ignore[invalid-return-type]
-        return ssheet  # ty: ignore[invalid-return-type]
+            return ssheet.get(worksheet_id)  # ty: ignore[invalid-explicit-return]
+        return ssheet  # ty: ignore[invalid-explicit-return]
 
     def download_worksheet(
         self,
@@ -77,7 +77,7 @@ class GSheetsApi:
             sheet.to_csv(
                 output_path,
                 encoding=encoding,
-                **kwargs,  # ty: ignore[call-non-callable]
+                **kwargs,  # ty: ignore[not-callable]
             )
         else:
             make_filename = "%(title)s.csv"
@@ -113,5 +113,5 @@ class GSheetsApi:
             Dataframe with the data from the worksheet.
         """
         ws = self.get(spreadsheet_id, worksheet_id)
-        df: pd.DataFrame = ws.to_frame()  # ty: ignore[unresolved-attribute]
+        df: pd.DataFrame = ws.to_frame()  # ty: ignore[missing-union-attribute]
         return df

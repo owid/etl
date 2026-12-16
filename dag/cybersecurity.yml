@@ -1,0 +1,50 @@
+steps:
+  # CVE Program - CVE List
+  data://grapher/cybersecurity/2026-12-08/cve_records:
+    - data://garden/cybersecurity/2026-12-08/cve_records:
+      - data://meadow/cybersecurity/2026-12-08/cve_records:
+        - snapshot://cybersecurity/2026-12-08/cve_records.csv
+
+  # Microsoft Security Response Center - Security Update Guide
+  data://grapher/cybersecurity/2026-12-08/microsoft_security_vulnerabilities:
+    - data://garden/cybersecurity/2026-12-08/microsoft_security_vulnerabilities:
+      - data://meadow/cybersecurity/2026-12-08/microsoft_security_vulnerabilities:
+        - snapshot://cybersecurity/2026-12-08/microsoft_security_vulnerabilities.csv
+
+  # CISA - Known Exploited Vulnerabilities Catalog
+  data://grapher/cybersecurity/2026-12-08/known_exploited_vulnerabilities:
+    - data://garden/cybersecurity/2026-12-08/known_exploited_vulnerabilities:
+      - data://meadow/cybersecurity/2026-12-08/known_exploited_vulnerabilities:
+        - snapshot://cybersecurity/2026-12-08/known_exploited_vulnerabilities.json
+
+  # OpenSSF Malicious Packages (via OSV) - malicious npm packages
+  data://grapher/cybersecurity/2026-12-08/malicious_npm_packages:
+    - data://garden/cybersecurity/2026-12-08/malicious_npm_packages:
+      - data://meadow/cybersecurity/2026-12-08/malicious_npm_packages:
+        - snapshot://cybersecurity/2026-12-08/malicious_npm_packages.csv
+
+  # Information Commissioner's Office - Data security incident trends (UK)
+  data://grapher/cybersecurity/2026-12-08/uk_data_security_incidents:
+    - data://garden/cybersecurity/2026-12-08/uk_data_security_incidents:
+      - data://meadow/cybersecurity/2026-12-08/uk_data_security_incidents:
+        - snapshot://cybersecurity/2026-12-08/uk_data_security_incidents.csv
+
+  # HHS Office for Civil Rights - Breaches of health information affecting 500 or more people (US)
+  data://grapher/cybersecurity/2026-12-08/us_health_data_breaches:
+    - data://garden/cybersecurity/2026-12-08/us_health_data_breaches:
+      - data://meadow/cybersecurity/2026-12-08/us_health_data_breaches:
+        - snapshot://cybersecurity/2026-12-08/us_health_data_breaches.csv
+
+  # Charts
+  viz://chart/cybersecurity/latest/vulnerabilities_published_cve_list:
+    - data://grapher/cybersecurity/2026-12-08/cve_records
+  viz://chart/cybersecurity/latest/vulnerabilities_fixed_by_microsoft:
+    - data://grapher/cybersecurity/2026-12-08/microsoft_security_vulnerabilities
+  viz://chart/cybersecurity/latest/vulnerabilities_added_to_us_list_used_in_attacks:
+    - data://grapher/cybersecurity/2026-12-08/known_exploited_vulnerabilities
+  viz://chart/cybersecurity/latest/malicious_npm_packages:
+    - data://grapher/cybersecurity/2026-12-08/malicious_npm_packages
+  viz://chart/cybersecurity/latest/cyber_incidents_reported_uk:
+    - data://grapher/cybersecurity/2026-12-08/uk_data_security_incidents
+  viz://chart/cybersecurity/latest/health_data_hacking_incidents_us:
+    - data://grapher/cybersecurity/2026-12-08/us_health_data_breaches

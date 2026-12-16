@@ -1,0 +1,43 @@
+chart_config_id: 0191b6c7-3c6b-7a37-8b04-583711c6668d
+grapher_schema: "012"
+slug: cardiovascular-disease-death-rates
+topic_tags:
+  - "Causes of Death"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "RdPu"
+          binningStrategy: "manual"
+          legendDescription: "Age-standardized death rates from cardiovascular disease (per 100,000)"
+          customNumericValues:
+            - 0
+            - 100
+            - 200
+            - 300
+            - 400
+            - 500
+            - 600
+      tab: "map"
+      note: "To allow for comparisons between countries and over time, this metric is [age-standardized](#dod:age_standardized)."
+      title: "Death rate from cardiovascular diseases"
+      yAxis:
+        max: 0
+        min: 0
+      subtitle: "Estimated annual death rate from [cardiovascular disease](#dod:cvd) per 100,000 people."
+      hasMapTab: true
+      originUrl: "/causes-of-death"
+      variantName: "IHME, age-standardized"
+      selectedEntityNames:
+        - "World"
+        - "Sweden"
+        - "China"
+        - "India"
+        - "Pakistan"
+        - "Kenya"
+        - "United States"
+    indicators:
+      y:
+        - catalogPath: "gbd_cause_deaths#value__metric_rate__age_age_standardized__cause_cardiovascular_diseases"

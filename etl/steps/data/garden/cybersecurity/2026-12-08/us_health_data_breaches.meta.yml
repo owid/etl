@@ -1,0 +1,55 @@
+definitions:
+  common:
+    processing_level: major
+    presentation:
+      topic_tags:
+        - Technological Change
+      attribution_short: HHS
+
+dataset:
+  update_period_days: 30
+  owners:
+    - Edouard Mathieu
+
+tables:
+  us_health_data_breaches:
+    variables:
+      hacking_breaches_reported:
+        title: Number of hacking-related breaches of health data reported in the United States
+        unit: breach reports
+        short_unit: ""
+        description_short: Number of reports of breaches of health information that affected 500 or more people, caused by hacking or IT incidents, by the month they were submitted to the US Department of Health and Human Services.
+        description_key: |-
+          US healthcare providers and health insurers must report breaches of people’s health information to the US Department of Health and Human Services, including breaches at the companies that handle health data for them (which can also file the report on their behalf). The department publishes every breach that affected 500 or more people.
+
+          We count breaches that the reporting organization classified as a “hacking or IT incident”, meaning someone broke into computer systems or email accounts holding the data, for example with [ransomware](#dod:ransomware), [malware](#dod:malware), or [phishing](#dod:phishing). Until 2014, a report could list several types of breach; we count it if hacking is one of them. Other types, such as stolen or lost devices or papers, or staff looking at records they shouldn’t, are not counted.
+
+          Each count is one report. When hackers break into a company that handles health data for many organizations, each organization may report the breach separately, so one attack can be counted several times. In other cases, the company files a single report for all of them.
+
+          Breaches that affected fewer than 500 people are not published, and breaches of data that was encrypted don’t have to be reported, so neither is included.
+
+          A breach is counted in the month it was reported, which can be weeks or months after it happened. The most recent months may still rise a little as the department publishes more reports.
+        description_processing: |-
+          We combined the breaches still under investigation with the closed cases, and removed reports listed more than once. We kept the reports that list hacking or an IT incident as a type of breach, and counted them by the month they were submitted. Because the department publishes reports weeks after they are submitted, we leave out the last month for which it had published any report, since that month is usually incomplete.
+        presentation:
+          title_public: Number of hacking-related breaches of health data reported in the United States
+          grapher_config:
+            title: Hacking-related breaches of health data reported in the United States
+            subtitle: Number of reports of breaches of health information that affected 500 or more people, caused by hacking or IT incidents, by the month they were submitted to the US Department of Health and Human Services.
+            chartTypes:
+              - StackedBar
+            hasMapTab: false
+            hideAnnotationFieldsInTitle:
+              entity: true
+              time: true
+            addCountryMode: disabled
+            selectedEntityNames:
+              - United States
+            selectedEntityColors:
+              United States: "#578145"
+        display:
+          name: Hacking breaches reported
+          numDecimalPlaces: 0
+          tolerance: 0
+          timeInterval: month
+          color: "#578145"

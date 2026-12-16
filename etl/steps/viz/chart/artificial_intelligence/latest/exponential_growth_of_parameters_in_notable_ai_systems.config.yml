@@ -1,0 +1,54 @@
+chart_config_id: 01925921-75a6-7847-81e4-28649b4ca676
+grapher_schema: "012"
+slug: exponential-growth-of-parameters-in-notable-ai-systems
+topic_tags:
+  - Artificial Intelligence
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      note: "Developers usually report how many parameters their models have; where they don’t, Epoch AI estimates it from details of the model’s design. Following Epoch AI’s method, the line shows how fast notable models grew on average since 2010, when deep learning took off. Before 2010, model sizes vary too much for a line to describe them well."
+      title: "Exponential growth of parameters in notable AI systems"
+      xAxis:
+        label: "Publication date"
+      yAxis:
+        scaleType: "log"
+        canChangeScaleType: true
+      subtitle: "Parameters are the values, also called weights, that an AI model adjusts during training to learn from its data."
+      originUrl: "/artificial-intelligence"
+      chartTypes:
+        - "ScatterPlot"
+      colorScale:
+        baseColorScheme: "owid-distinct"
+        binningStrategy: "manual"
+        legendDescription: ""
+        customCategoryColors:
+          Other: "#6e7581"
+          Maximum compute: "#d73c50"
+          Maximum parameters: "#d73c50"
+        customCategoryLabels:
+          games: "Games"
+          speech: "Speech"
+          vision: "Vision"
+          No data: "Other"
+          driving: "Driving"
+          general: "General"
+          language: "Language"
+        customNumericColorsActive: true
+      entityType: "system"
+      internalNotes: "This chart is authored in ETL. Its step selects the trend lines found in the data, and colors them."
+      entityTypePlural: "systems"
+      excludedEntityNames:
+        - "Americas (UNWTO)"
+        - "East Asia and the Pacific (UNWTO)"
+        - "Maximum data"
+        - "Maximum compute"
+      selectedEntityNames: []
+      selectedEntityColors: {}
+      hideAnnotationFieldsInTitle:
+        time: true
+        entity: true
+        changeInPrefix: true
+    indicators:
+      y:
+        - "epoch_regressions#parameters"

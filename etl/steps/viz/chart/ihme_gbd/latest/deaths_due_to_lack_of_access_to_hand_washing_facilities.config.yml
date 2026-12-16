@@ -1,0 +1,44 @@
+chart_config_id: 0191b6c7-5040-7612-86e3-ccb4ee15b962
+grapher_schema: "012"
+slug: deaths-due-to-lack-of-access-to-hand-washing-facilities
+topic_tags:
+  - "Clean Water & Sanitation"
+  - "Hygiene"
+  - "Diarrheal Diseases"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "RdPu"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 100
+            - 300
+            - 1000
+            - 3000
+            - 10000
+            - 30000
+            - 100000
+      tab: "map"
+      title: "Deaths attributed to lack of access to handwashing facilities"
+      yAxis:
+        min: 0
+      subtitle: "Estimated annual number of deaths attributed to [lack of access to handwashing](#dod:no_handwashing) facilities. Here the attributable burden is the number of deaths that would no longer occur if the entire population had access to a handwashing station with available soap and water."
+      hasMapTab: true
+      originUrl: "/hygiene"
+      selectedEntityNames:
+        - "World"
+        - "Africa"
+        - "Asia"
+        - "Europe"
+        - "Oceania"
+        - "North America"
+        - "South America"
+      hideAnnotationFieldsInTitle:
+        time: true
+    indicators:
+      y:
+        - "gbd_risk_deaths#value__metric_number__measure_deaths__rei_no_access_to_handwashing_facility__age_all_ages__cause_all_causes"

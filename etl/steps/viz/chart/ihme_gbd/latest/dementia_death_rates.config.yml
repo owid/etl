@@ -1,0 +1,43 @@
+chart_config_id: 0191b6c7-3c3d-71f1-91a2-afae37241d4f
+grapher_schema: "012"
+slug: dementia-death-rates
+topic_tags:
+  - "Alzheimer's & Dementia"
+  - "Causes of Death"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "OrRd"
+          binningStrategy: "manual"
+          legendDescription: "Age-standardized death rate from dementias (per 100,000)"
+          customNumericValues:
+            - 10
+            - 15
+            - 20
+            - 25
+            - 30
+            - 35
+            - 40
+      tab: "map"
+      note: "To allow for comparisons between countries and over time, this metric is [age-standardized](#dod:age_standardized)."
+      title: "Death rate from Alzheimer's"
+      yAxis:
+        max: 0
+        min: 0
+      subtitle: "Estimated annual number of deaths from [Alzheimer's](#dod:alzheimers) disease and other forms of dementia per 100,000 people."
+      hasMapTab: true
+      originUrl: "/causes-of-death"
+      variantName: "IHME, age-standardized"
+      selectedEntityNames:
+        - "African Region (WHO)"
+        - "European Region (WHO)"
+        - "Americas (WHO)"
+        - "South-East Asia (WHO)"
+        - "Eastern Mediterranean (WHO)"
+        - "Western Pacific (WHO)"
+    indicators:
+      y:
+        - catalogPath: "gbd_cause_deaths#value__metric_rate__age_age_standardized__cause_alzheimers_disease_and_other_dementias"

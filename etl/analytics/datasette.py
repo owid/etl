@@ -5,7 +5,13 @@ import urllib.parse
 import pandas as pd
 import requests
 
-from etl.analytics.config import ANALYTICS_CSV_URL, ANALYTICS_URL, MAX_DATASETTE_N_ROWS
+from etl.analytics.config import (
+    ANALYTICS_CSV_URL,
+    ANALYTICS_URL,
+    MAX_DATASETTE_N_ROWS,
+    OWID_DATASETTE_JSON_URL,
+    OWID_DATASETTE_PAGE_SIZE,
+)
 from etl.analytics.utils import _safe_concat, clean_sql_query
 from etl.http import session as http_session
 
@@ -129,6 +135,61 @@ def read_datasette(
         df = _safe_concat(dfs)
 
     return df
+
+
+def query_owid_datasette(sql: str) -> list[dict]:
+    """Run a read-only query against the internal Datasette's copy of the production grapher DB.
+
+    Needs no DB credentials, only Tailscale. The copy holds production's public tables (published charts only) and can
+    lag production by a few days. The SQL runs in DuckDB, so MySQL-only functions fail.
+
+    Rows come back as JSON, so NULLs stay `None` (a CSV read would turn them into NaN, which is truthy).
+    """
+    return _owid_datasette(sql)[1]
+
+
+def read_owid_datasette(sql: str) -> pd.DataFrame:
+    """`query_owid_datasette` as a DataFrame, which keeps its columns when no row matches, as a MySQL read does."""
+    columns, rows = _owid_datasette(sql)
+    return pd.DataFrame(rows, columns=columns)
+
+
+def _owid_datasette(sql: str) -> tuple[list[str], list[dict]]:
+    """Columns and rows of a query on the internal Datasette's grapher DB.
+
+    Datasette returns at most 1,000 rows per query and flags the result as truncated; only then is the query paged,
+    ordered by every column so that no row falls between two pages. Each page must finish within Datasette's 1 s time
+    limit.
+    """
+
+    def fetch(query: str) -> dict:
+        response = http_session.get(OWID_DATASETTE_JSON_URL, params={"sql": query, "_shape": "objects"}, timeout=120)
+        try:
+            data = response.json()
+        except ValueError:
+            response.raise_for_status()
+            raise
+        # A failed query (an SQL error, or "SQL Interrupted" at the time limit) comes back as JSON with `rows: []`
+        # and HTTP 400, so check the error flag, not just the key, and keep Datasette's message.
+        if not response.ok or data.get("ok") is False or data.get("error") or "rows" not in data:
+            raise DatasetteSQLError(
+                f"Datasette query failed ({data.get('title', response.status_code)}): {data.get('error', data)}"
+            )
+        return data
+
+    first = fetch(sql)
+    columns = first["columns"]
+    if not first.get("truncated"):
+        return columns, first["rows"]
+    order = ", ".join(str(i) for i in range(1, len(columns) + 1))
+    rows: list[dict] = []
+    while True:
+        page = fetch(
+            f"SELECT * FROM ({sql}) AS q ORDER BY {order} LIMIT {OWID_DATASETTE_PAGE_SIZE} OFFSET {len(rows)}"
+        )["rows"]
+        rows.extend(page)
+        if len(page) < OWID_DATASETTE_PAGE_SIZE:
+            return columns, rows
 
 
 def _generate_url_to_datasette(query: str) -> str:

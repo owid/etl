@@ -1,0 +1,42 @@
+chart_config_id: 0191b6c7-50c3-706b-b4ed-a06774f152a0
+grapher_schema: "012"
+slug: death-rate-from-secondhand-smoke
+topic_tags:
+  - "Causes of Death"
+  - "Smoking"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "OrRd"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 10
+            - 20
+            - 30
+            - 40
+            - 50
+            - 60
+            - 70
+      tab: "map"
+      note: "To allow for comparisons between countries and over time, this metric is [age-standardized](#dod:age_standardized)."
+      title: "Death rate from secondhand smoke"
+      yAxis:
+        min: 0
+      subtitle: "Estimated annual number of deaths attributed to [secondhand smoke](#dod:secondhand_smoke) per 100,000 people. Secondhand smoke is also termed \"passive smoking\", which is the inhalation of smoke by someone other than the \"active\" smoker."
+      hasMapTab: true
+      originUrl: "/smoking"
+      variantName: "IHME, age-standardized"
+      selectedEntityNames:
+        - "Low-income countries"
+        - "High-income countries"
+        - "Upper-middle-income countries"
+        - "Lower-middle-income countries"
+      hideAnnotationFieldsInTitle:
+        time: true
+    indicators:
+      y:
+        - "gbd_risk_deaths#value__metric_rate__measure_deaths__rei_secondhand_smoke__age_age_standardized__cause_all_causes"

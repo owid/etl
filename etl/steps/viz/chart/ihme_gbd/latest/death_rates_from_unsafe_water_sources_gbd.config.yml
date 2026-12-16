@@ -1,0 +1,39 @@
+chart_config_id: 0191b6c7-50c8-7030-9e03-bdb36781f6e3
+grapher_schema: "012"
+slug: death-rates-from-unsafe-water-sources-gbd
+topic_tags:
+  - "Clean Water & Sanitation"
+  - "Diarrheal Diseases"
+  - "Clean Water"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "OrRd"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 1
+            - 3
+            - 10
+            - 30
+            - 100
+            - -1
+      tab: "map"
+      title: "Rate of deaths attributed to unsafe water sources"
+      yAxis:
+        min: 0
+      subtitle: "Estimated annual number of deaths attributed to [unsafe water](#dod:unsafe_water) sources per 100,000 people. Here the attributable burden is the number of deaths per 100,000 people that would no longer occur if the entire population had access to high-quality piped water."
+      hasMapTab: true
+      originUrl: "/clean-water"
+      variantName: "IHME, crude"
+      selectedEntityNames:
+        - "Low-income countries"
+        - "High-income countries"
+        - "Upper-middle-income countries"
+        - "Lower-middle-income countries"
+    indicators:
+      y:
+        - "gbd_risk_deaths#value__metric_rate__measure_deaths__rei_unsafe_water_source__age_all_ages__cause_all_causes"

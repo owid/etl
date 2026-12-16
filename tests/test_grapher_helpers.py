@@ -280,7 +280,7 @@ def _long_table_with_annotations(annotations: list[Annotation]) -> Table:
         }
     )
     tb = Table(df.set_index(["country", "year", "cause"]))
-    tb.deaths.metadata = VariableMeta(title="Deaths", unit="deaths", annotations=annotations)  # ty: ignore[unresolved-attribute]
+    tb.deaths.metadata = VariableMeta(title="Deaths", unit="deaths", annotations=annotations)  # ty: ignore[missing-attribute]
     return tb
 
 
@@ -358,7 +358,7 @@ def _annotated_table(annotation: Annotation, display: dict | None = None) -> Tab
         }
     )
     tb = Table(df.set_index(["country", "year"]), short_name="tb")
-    tb["value"].metadata = VariableMeta(  # ty: ignore[unresolved-attribute]
+    tb["value"].metadata = VariableMeta(  # ty: ignore[missing-attribute]
         title="Value", unit="", origins=[Origin(producer="P", title="T")], annotations=[annotation], display=display
     )
     return tb
@@ -406,7 +406,7 @@ def test_yield_wide_table_fills_in_latest_time_end():
         }
     )
     tb = Table(df.set_index(["entityId", "entityName", "year"]))
-    tb["value"].metadata = VariableMeta(  # ty: ignore[unresolved-attribute]
+    tb["value"].metadata = VariableMeta(  # ty: ignore[missing-attribute]
         title="Value",
         unit="",
         annotations=[
@@ -428,7 +428,7 @@ def test_yield_wide_table_skips_latest_time_end_of_entities_without_data():
         {"entityId": [1, 2], "entityName": ["France", "Spain"], "year": [2010, 2010], "value": [1.0, None]}
     )
     tb = Table(df.set_index(["entityId", "entityName", "year"]))
-    tb["value"].metadata = VariableMeta(  # ty: ignore[unresolved-attribute]
+    tb["value"].metadata = VariableMeta(  # ty: ignore[missing-attribute]
         title="Value",
         unit="",
         annotations=[
@@ -472,7 +472,7 @@ def test_grapher_checks_rejects_invalid_annotations(annotation, display, error):
 def _daily_table(annotation: Annotation, days_since_zero_day: bool) -> Table:
     df = pd.DataFrame({"country": ["France", "France"], "date": ["2020-03-01", "2020-03-31"], "value": [1.0, 2.0]})
     tb = Table(df)
-    tb["value"].metadata = VariableMeta(  # ty: ignore[unresolved-attribute]
+    tb["value"].metadata = VariableMeta(  # ty: ignore[missing-attribute]
         title="Value", unit="", origins=[Origin(producer="P", title="T")], annotations=[annotation]
     )
     if days_since_zero_day:

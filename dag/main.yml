@@ -49,13 +49,12 @@ steps:
       - snapshot://un/2023-08-16/un_sdg_dimension.json
 
   # UNDP
-  data://garden/un/2025-05-07/undp_hdr:
-    - data://garden/regions/2023-01-01/regions
-    - data://garden/wb/2026-07-01/income_groups
-    - data://meadow/un/2025-05-07/undp_hdr:
-      - snapshot://un/2025-05-07/undp_hdr.csv
-  data://grapher/un/2025-05-07/undp_hdr:
-    - data://garden/un/2025-05-07/undp_hdr
+  data://grapher/un/2026-12-07/undp_hdr:
+    - data://garden/un/2026-12-07/undp_hdr:
+      - data://garden/regions/2023-01-01/regions
+      - data://garden/wb/2026-07-01/income_groups
+      - data://meadow/un/2026-12-07/undp_hdr:
+        - snapshot://un/2026-12-07/undp_hdr.csv
 
   # Microprocessor trend data
   data://grapher/technology/2023-03-09/microprocessor_trend:
@@ -70,10 +69,11 @@ steps:
         - snapshot://technology/2023-03-16/hcctad.txt
 
   # U.S. patent activity since 1790 (USPTO)
-  data://grapher/research_development/2023-05-25/us_patents:
-    - data://garden/research_development/2023-05-25/us_patents:
-      - data://meadow/research_development/2023-05-24/us_patents:
-        - snapshot://research_development/2023-05-24/us_patents.htm
+  data://grapher/research_development/2026-12-10/us_patents:
+    - data://garden/research_development/2026-12-10/us_patents:
+      - data://meadow/research_development/2026-12-10/us_patents:
+        - snapshot://research_development/2026-12-10/us_patents.htm
+        - snapshot://research_development/2026-12-10/patentsview_granted_patents.zip
 
   # Real commodity prices
   data://grapher/papers/2023-06-07/commodity_prices:
@@ -348,11 +348,10 @@ steps:
     - data://garden/un/2025-05-15/un_members
 
   # UNODC Homicide Data
-  data://grapher/unodc/2026-06-12/homicide:
-    - data://garden/unodc/2026-06-12/homicide:
+  data://grapher/unodc/2026-12-04/homicide:
+    - data://garden/unodc/2026-12-04/homicide:
       - data://meadow/unodc/2026-06-12/homicide:
         - snapshot://unodc/2026-06-12/homicide.xlsx
-      - data://garden/demography/2024-07-15/population
       - data://garden/un/2024-07-12/un_wpp
 
   # Housing prices 1870-2012 (Knoll paper)
@@ -474,12 +473,12 @@ steps:
         - snapshot://fbi/2025-11-21/summary_reporting_system_estimates.csv
 
   # OECD Official Development Assistance (ODA)
-  data://grapher/oecd/2026-07-27/official_development_assistance:
-    - data://garden/oecd/2026-07-27/official_development_assistance:
-      - data://meadow/oecd/2026-07-27/official_development_assistance:
-        - snapshot://oecd/2026-07-27/official_development_assistance_dac5.zip
-        - snapshot://oecd/2026-07-27/official_development_assistance_dac2a.zip
-        - snapshot://oecd/2026-07-27/official_development_assistance_dac1.zip
+  data://grapher/oecd/2026-12-15/official_development_assistance:
+    - data://garden/oecd/2026-12-15/official_development_assistance:
+      - data://meadow/oecd/2026-12-15/official_development_assistance:
+        - snapshot://oecd/2026-12-15/official_development_assistance_dac5.zip
+        - snapshot://oecd/2026-12-15/official_development_assistance_dac2a.zip
+        - snapshot://oecd/2026-12-15/official_development_assistance_dac1.zip
       - data://garden/demography/2024-07-15/population
       - data://garden/regions/2023-01-01/regions
       - data://garden/wb/2026-07-01/income_groups
@@ -629,7 +628,9 @@ steps:
         - snapshot://un/2026-07-31/un_sdg.feather
       - snapshot://un/2026-07-31/un_sdg_dimension.json
       - snapshot://un/2026-07-31/un_sdg_unit.csv
+
 include:
+  - dag/cybersecurity.yml
   - dag/open_numbers.yml
   - dag/faostat.yml
   - dag/energy.yml
@@ -675,3 +676,4 @@ include:
   - dag/labor.yml
   - dag/economics.yml
   - dag/static_viz.yml
+  - dag/human_development.yml

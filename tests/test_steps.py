@@ -21,15 +21,18 @@ from unittest.mock import patch
 import pandas as pd
 import pytest
 import requests
+import yaml
 from owid.catalog import Dataset
 
 from etl import paths
+from etl.dag_helpers import load_dag
 from etl.steps import (
     DataStep,
     DataStepPrivate,
     SnapshotStep,
     Step,
     StepFailedError,
+    _unshare_hardlinked_files,
     filter_to_subgraph,
     get_etag,
     isolated_env,
@@ -227,6 +230,43 @@ def test_data_step_becomes_dirty_when_pandas_version_changes():
         pd.__version__ = pandas_version
 
 
+def test_data_step_rebuilds_once_when_a_rebuild_entry_lists_it(monkeypatch):
+    with temporary_step() as step_name:
+        _create_mock_py_file(step_name)
+        d = DataStep(step_name, [])
+        d.run()
+        assert not d.is_dirty()
+
+        # An entry that lists another step leaves this one as it is.
+        monkeypatch.setattr("etl.steps.rebuilds_by_step", lambda: {"data://garden/other/2026-01-01/other": ["entry"]})
+        assert not d.is_dirty()
+
+        # An entry that lists it makes it rebuild, and only once.
+        monkeypatch.setattr("etl.steps.rebuilds_by_step", lambda: {str(d): ["entry"]})
+        assert d.is_dirty()
+        d.run()
+        assert not d.is_dirty()
+
+
+def test_rebuilds_file_entries_are_valid():
+    text = paths.REBUILDS_FILE.read_text()
+    # YAML keeps only the last of two entries with the same name, so the first one's steps would rebuild again.
+    names = [key.value for key, _ in yaml.compose(text).value]
+    assert len(names) == len(set(names)), "Two rebuild entries have the same name."
+    # The complete DAG, with archived steps, since an entry stays in the file after its steps are archived.
+    dag = load_dag(paths.DAG_ARCHIVE_FILE)
+    for name, steps in yaml.safe_load(text).items():
+        # YAML reads a name that is only a date or a number as a non-string, which breaks the checksum of its steps.
+        assert isinstance(name, str), f"Rebuild entry {name} needs a name that is more than a date or a number."
+        assert isinstance(steps, list) and steps, f"Rebuild entry {name} lists no steps."
+        for step in steps:
+            # A grapher:// upsert or a snapshot has no checksum of its own that an entry could change.
+            assert step.startswith(("data://", "data-private://", "viz://", "export://")), (
+                f"Rebuild entry {name} lists {step}, which it can't rebuild."
+            )
+            assert step in dag, f"Rebuild entry {name} lists {step}, which is not in the DAG."
+
+
 @contextmanager
 def temporary_step() -> Generator[str, None, None]:
     "Make a step in the etl/ directory, but clean up afterwards."
@@ -385,6 +425,37 @@ def test_select_dirty_steps():
         else:
             s.is_dirty = lambda: True  # ty: ignore
     assert all([s.is_dirty() for s in select_dirty_steps(steps, 10)])
+
+
+def test_select_dirty_steps_checksums_a_shared_upstream_once():
+    """A step that many steps depend on is checksummed once per selection, and freshly again afterwards."""
+    calls = []
+
+    class Upstream(DummyStep):
+        def checksum_output(self) -> str:
+            calls.append(self.path)
+            return "upstream"
+
+    class Downstream(DummyStep):
+        def __init__(self, name: str, dependencies: list[Step]):
+            super().__init__(name)
+            self.dependencies = dependencies
+
+        def is_dirty(self) -> bool:
+            return any(d.checksum_output() != "upstream" for d in self.dependencies)
+
+    # Each dependant gets its own object for the same upstream step, as `parse_step` builds them.
+    upstreams = [Upstream("population") for _ in range(5)]
+    steps = [Downstream(f"chart_{i}", [upstream]) for i, upstream in enumerate(upstreams)]
+
+    # One worker, so two threads can't both miss the cache and compute the checksum at the same time.
+    assert select_dirty_steps(steps, 1) == []  # ty: ignore[invalid-argument-type]
+    assert calls == ["population"]
+
+    # Outside the selection, checksums are computed again: a step that ran may have changed its inputs.
+    upstreams[0].checksum_output()
+    assert calls == ["population", "population"]
+    assert all("_checksum_output" not in vars(upstream) for upstream in upstreams)
 
 
 @pytest.mark.integration
@@ -569,3 +640,22 @@ def test_viz_and_export_steps_publish_only_with_their_flag(monkeypatch):
     assert not export.publishes
     monkeypatch.setattr(config, "EXPORT_ENABLED", True)
     assert export.publishes
+
+
+def test_unshare_hardlinked_files_leaves_the_other_link_untouched(tmp_path: Path) -> None:
+    """An in-place edit after unsharing must not reach a checkout whose data/ is hardlinked to this one."""
+    main, worktree = tmp_path / "main", tmp_path / "worktree"
+    main.mkdir()
+    worktree.mkdir()
+    (main / "index.json").write_text("original")
+    (main / "table.feather").write_text("data")
+    (worktree / "index.json").hardlink_to(main / "index.json")
+    (worktree / "table.feather").hardlink_to(main / "table.feather")
+
+    _unshare_hardlinked_files(worktree, "*.json")
+    (worktree / "index.json").write_text("edited")
+
+    assert (main / "index.json").read_text() == "original"
+    assert (worktree / "index.json").stat().st_nlink == 1
+    # Files outside the pattern keep sharing their inode.
+    assert (worktree / "table.feather").stat().st_ino == (main / "table.feather").stat().st_ino

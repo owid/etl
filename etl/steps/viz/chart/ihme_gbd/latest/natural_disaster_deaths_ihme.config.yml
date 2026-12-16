@@ -1,0 +1,49 @@
+chart_config_id: 0191b6c7-3d3d-7044-bdbc-2f56936abb62
+grapher_schema: "012"
+slug: natural-disaster-deaths-ihme
+topic_tags:
+  - "Natural Disasters"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "YlOrRd"
+          binningStrategy: "manual"
+          customNumericColors:
+            - "#eeeeee"
+          customNumericLabels:
+            - "No deaths"
+          customNumericValues:
+            - 0
+            - 0.9
+            - 100
+            - 300
+            - 1000
+            - 3000
+            - 10000
+            - 30000
+            - 100000
+            - 300000
+          customNumericColorsActive: true
+        tooltipUseCustomLabels: true
+      tab: "map"
+      title: "Number of deaths from natural disasters"
+      yAxis:
+        max: 0
+        min: 0
+      subtitle: "Annual number of deaths from all forms of natural disasters."
+      hasMapTab: true
+      originUrl: "/natural-disasters"
+      chartTypes:
+        - "StackedBar"
+      variantName: "IHME"
+      addCountryMode: "change-country"
+      selectedEntityNames:
+        - "World"
+      hideAnnotationFieldsInTitle:
+        time: true
+    indicators:
+      y:
+        - catalogPath: "gbd_cause_deaths#value__metric_number__age_all_ages__cause_exposure_to_forces_of_nature"

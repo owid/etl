@@ -1,7 +1,7 @@
 dataset:
   title: Long term productivity - Bergeaud, Cette, and Lecat (2016)
   owners:
-    - Diana Beltekian  # backport
+    - Pablo Arriagada
 tables:
   long_term_productivity__bergeaud_cette_and_lecat__2016:
     variables:
@@ -12,7 +12,7 @@ tables:
       capital_intensity__bergeaud__cette__and_lecat__2016:
         title: Capital Intensity (Bergeaud, Cette, and Lecat (2016))
         unit: ''
-        description: |-
+        description_short: |-
           Capital intensity is defined as the ratio of total capital stock over total hours worked. Unit of measurement in $US 2010 ppp per hour.
       gdp_per_capita__bergeaud__cette__and_lecat__2016:
         title: GDP per capita (Bergeaud, Cette, and Lecat (2016))

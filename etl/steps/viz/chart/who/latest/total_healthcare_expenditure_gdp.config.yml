@@ -12,7 +12,6 @@ views:
         colorScale:
           baseColorScheme: "GnBu"
           binningStrategy: "manual"
-          legendDescription: ""
           customNumericValues:
             - 0
             - 2.5

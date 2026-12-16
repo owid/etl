@@ -1,0 +1,57 @@
+chart_config_id: 0191b6c7-560d-76ae-862f-419746939c11
+grapher_schema: "012"
+slug: income-inequality-atkinson-index-undp
+topic_tags:
+  - "Human Development Index (HDI)"
+  - "Economic Inequality"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "RdPu"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 1
+            - 0.15
+            - 0.2
+            - 0.25
+            - 0.3
+            - 0.35
+            - 0.4
+            - 0.45
+            - 0.5
+            - 0.55
+            - -1
+          customHiddenCategories:
+            ..: true
+      tab: "map"
+      title: "Income inequality: Atkinson index"
+      yAxis:
+        min: 0
+      subtitle: "The [Atkinson index](#dod:atkinson) measures inequality on a scale from 0 to 1. Higher values indicate higher inequality. Depending on the country and year, the data relates to income (measured after taxes and benefits) or to consumption, [per capita](#dod:per-capita)."
+      hasMapTab: true
+      originUrl: "/human-development-index"
+      chartTypes:
+        - "DiscreteBar"
+        - "LineChart"
+        - "SlopeChart"
+        - "Marimekko"
+      hideTimeline: true
+      baseColorScheme: "OwidDistinctLines"
+      selectedEntityNames:
+        - "United States"
+        - "United Kingdom"
+        - "South Korea"
+        - "China"
+        - "Chile"
+        - "Brazil"
+        - "India"
+        - "Niger"
+        - "Nigeria"
+        - "Democratic Republic of Congo"
+    indicators:
+      y:
+        - "undp_hdr/undp_hdr#ineq_inc"
+      color: "regions/regions#owid_region"

@@ -15,7 +15,7 @@ from structlog import get_logger
 from apps.utils.files import generate_step_to_channel
 from apps.wizard import utils as wizard_utils
 from apps.wizard.app_pages.fasttrack.fast_import import FasttrackImport
-from apps.wizard.app_pages.fasttrack.load import load_existing_sheets_from_snapshots
+from apps.wizard.app_pages.fasttrack.load import load_existing_owners, load_existing_sheets_from_snapshots
 from apps.wizard.app_pages.fasttrack.process import processing_part_1, processing_part_2
 from apps.wizard.app_pages.fasttrack.utils import (
     FERNET_KEY,
@@ -27,6 +27,7 @@ from apps.wizard.app_pages.fasttrack.utils import (
 from apps.wizard.utils.components import preview_file
 from etl import config
 from etl.command import main as etl_main
+from etl.owners import ALL_OWNERS
 from etl.paths import DAG_DIR
 
 # Page config
@@ -207,6 +208,8 @@ else:
 
         placeholder_for_private = st.empty()
 
+        placeholder_for_owners = st.empty()
+
         submitted = st.button(
             "Submit",
             type="primary",
@@ -246,6 +249,30 @@ else:
             label="Make dataset private (your metadata will be still public!)",
             value=not default_is_public,
             key="fasttrack_is_private",
+            on_change=reset_states,
+        )
+
+    with placeholder_for_owners:
+        # On a re-import, start from the owners the dataset already has. The field is set through its key, since
+        # Streamlit keeps a keyed widget's selection when only its default changes (i.e. when another sheet is chosen).
+        default_owners = existing_google_sheet["owners"] if existing_google_sheet else []
+        # Labels alone are not unique (e.g. "None / latest"), so identify the sheet by its label and URL.
+        selected_sheet = (
+            (existing_google_sheet["label"], existing_google_sheet["value"]) if existing_google_sheet else None
+        )
+        if ("fasttrack_owners" not in st.session_state) or (
+            st.session_state.get("fasttrack_owners_sheet") != selected_sheet
+        ):
+            st.session_state["fasttrack_owners"] = default_owners
+            st.session_state["fasttrack_owners_sheet"] = selected_sheet
+        st.multiselect(
+            label="Owners",
+            options=ALL_OWNERS + [owner for owner in default_owners if owner not in ALL_OWNERS],
+            help=(
+                "The first owner is the accountable owner and the contact person for the dataset, "
+                "normally whoever created it."
+            ),
+            key="fasttrack_owners",
             on_change=reset_states,
         )
 
@@ -289,6 +316,15 @@ else:
                 _status=status_main,
             )
             status_main.update(expanded=False)
+
+        # Set the owners, keeping the dataset's current ones if none were chosen.
+        owners = st.session_state["fasttrack_owners"] or load_existing_owners(
+            str(dataset_meta.namespace), str(dataset_meta.version), str(dataset_meta.short_name)
+        )
+        if not owners:
+            st.error("Choose at least one owner. The first one is the dataset's accountable owner and contact person.")
+            st.stop()
+        dataset_meta.owners = owners
 
         # If all countries are known, proceed without alterations
         if unknown_countries in ([], None):

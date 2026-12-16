@@ -1,8 +1,6 @@
 dataset:
   title: Road miles in the UK (Department for Transport)
   description: ''
-  licenses:
-    - {}
   owners:
     - Hannah Ritchie  # fasttrack
 tables:

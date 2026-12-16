@@ -27,7 +27,7 @@ steps:
     - data://garden/un/2024-07-12/un_wpp
     # Econ
     - data://garden/wb/2026-09-22/world_bank_pip
-    - data://garden/un/2025-05-07/undp_hdr
+    - data://garden/un/2026-12-07/undp_hdr
     # Health
     - data://garden/wash/2025-12-08/household
     - data://garden/who/2024-07-30/ghe

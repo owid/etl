@@ -16,12 +16,11 @@ def run() -> None:
     tb = ds_meadow.read("harmonized_scores")
     # Harmonize country names.
     tb = geo.harmonize_countries(df=tb, countries_file=paths.country_mapping_path)
-    # Find the maximum value in the 'harmonized_test_scores' column
-    max_value = tb["harmonized_test_scores"].max()
-
     tb["sex"] = tb["sex"].replace({"Total": "all students", "Male": "male students", "Female": "female students"})
-    # Normalize every value in the 'harmonized_test_scores' column by the maximum value (How many years of effective learning do you get for every year of education)
-    tb["normalized_hci"] = tb["harmonized_test_scores"] / max_value
+
+    # Normalize every score by the highest score in the data, across all countries, years, and sexes (how many years of
+    # effective learning you get for every year of education).
+    tb["normalized_hci"] = tb["harmonized_test_scores"] / tb["harmonized_test_scores"].max()
 
     tb = tb.format(["country", "year", "sex"])
     #

@@ -1,0 +1,43 @@
+chart_config_id: 0191b6c7-45f1-7057-8585-0000eca431dc
+grapher_schema: "012"
+slug: number-suicide-deaths
+topic_tags:
+  - "Suicides"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "PuBu"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 1000
+            - 3000
+            - 10000
+            - 30000
+            - 100000
+            - 1
+      tab: "map"
+      title: "Number of suicides"
+      yAxis:
+        max: 0
+        min: 0
+      subtitle: "Estimated annual number of deaths from suicide. Suicide deaths are underreported in many countries due to social\nstigma and cultural or legal concerns. This data is based on modeling of global suicide patterns, and includes\nadjustments  that aim to account for missing data and underreporting."
+      hasMapTab: true
+      originUrl: "/suicide"
+      variantName: "IHME data"
+      internalNotes: "Used in explorer."
+      selectedEntityNames:
+        - "Australia"
+        - "Argentina"
+        - "Bangladesh"
+        - "Canada"
+        - "Ethiopia"
+        - "Greece"
+      hideAnnotationFieldsInTitle:
+        time: true
+    indicators:
+      y:
+        - catalogPath: "gbd_cause_deaths#value__metric_number__age_all_ages__cause_self_harm"

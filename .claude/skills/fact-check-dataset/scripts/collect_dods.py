@@ -32,8 +32,7 @@ from collections import defaultdict
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-from etl.analytics.config import OWID_DATASETTE_JSON_URL
-from etl.http import session
+from etl.analytics.datasette import query_owid_datasette
 
 REPO = Path(__file__).resolve().parents[4]
 # A DoD link is `[text](#dod:<name>)`; names can contain colons, so match up to the closing parenthesis.
@@ -353,28 +352,8 @@ def _sql_list(values) -> str:
 
 
 def _query(sql: str) -> list[dict]:
-    """Run a read-only query against the internal Datasette's copy of production.
-
-    Datasette returns at most 1,000 rows per query (and flags the result as truncated), so page through it. Each page
-    re-runs the query, and each run must finish within Datasette's 1 s time limit.
-    """
-    rows: list[dict] = []
-    page_size = 1000
-    while True:
-        paged = f"SELECT * FROM ({sql}) AS q ORDER BY 1 LIMIT {page_size} OFFSET {len(rows)}"
-        response = session.get(OWID_DATASETTE_JSON_URL, params={"sql": paged, "_shape": "objects"}, timeout=120)
-        try:
-            data = response.json()
-        except ValueError:
-            response.raise_for_status()
-            raise
-        # A failed query (an SQL error, or "SQL Interrupted" at the time limit) comes back as JSON with `rows: []`
-        # and HTTP 400, so check the error flag, not just the key, and keep Datasette's message.
-        if not response.ok or data.get("ok") is False or data.get("error") or "rows" not in data:
-            raise RuntimeError(f"Datasette query failed ({data.get('title', response.status_code)}): {data.get('error', data)}")
-        rows.extend(data["rows"])
-        if len(data["rows"]) < page_size:
-            return rows
+    """Run a read-only query against the internal Datasette's copy of production."""
+    return query_owid_datasette(sql)
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 """Core functions and classes.
 
-It can import from any other submodule (`etl.viz.chart.model`, `etl.viz.explorer`, etc.).
+It can import from any other submodule (`etl.viz.chart.model`, etc.).
 """
 
 from etl.viz.chart.core.chart_set import ChartSet

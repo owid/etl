@@ -33,7 +33,7 @@ from pandas.core.series import Series
 
 from owid.catalog.api.utils import session, storage_options_for_http
 from owid.catalog.core import docs, indicators, utils, warnings
-from owid.catalog.core.meta import SOURCE_EXISTS_OPTIONS, DatasetMeta, License, Origin, TableMeta, VariableMeta
+from owid.catalog.core.meta import SOURCE_EXISTS_OPTIONS, DatasetMeta, Origin, TableMeta, VariableMeta
 
 # Columns of Table.codebook, in order.
 CODEBOOK_COLUMNS = [
@@ -194,7 +194,7 @@ class Table(pd.DataFrame):
             print(table.primary_key)  # ["country", "year"]
             ```
         """
-        return [n for n in self.index.names if n]  # ty: ignore[invalid-return-type]
+        return [n for n in self.index.names if n]  # ty: ignore[invalid-explicit-return]
 
     def to(self, path: str | Path, repack: bool = True) -> None:
         """Save this table to disk in a supported format.
@@ -1678,7 +1678,7 @@ class Table(pd.DataFrame):
         """
         return cast(Table, super().drop(*args, **kwargs))
 
-    def replace(  # ty: ignore[invalid-method-override]
+    def replace(  # ty: ignore[incompatible-method-override]
         self,
         to_replace: Any = None,
         value: Any = no_default,
@@ -1876,10 +1876,18 @@ class TableGroupBy:
     # fixes type hints
     __annotations__ = {}
 
-    def __init__(self, groupby: pd.core.groupby.DataFrameGroupBy, metadata: TableMeta, fields: dict[str, Any]):
+    def __init__(
+        self,
+        groupby: pd.core.groupby.DataFrameGroupBy,
+        metadata: TableMeta,
+        fields: dict[str, Any],
+        has_selection: bool = False,
+    ):
         self.groupby = groupby
         self.metadata = metadata
         self._fields = fields
+        # Whether columns were selected after grouping, as in `tb.groupby("country")[["a", "b"]]`.
+        self._has_selection = has_selection
 
     @overload
     def __getattr__(self, name: Literal["count", "size", "sum", "mean", "median"]) -> Callable[[], Table]: ...
@@ -1914,7 +1922,7 @@ class TableGroupBy:
 
     def __getitem__(self, key: str | list) -> VariableGroupBy | TableGroupBy:
         if isinstance(key, list):
-            return TableGroupBy(self.groupby[key], self.metadata, self._fields)
+            return TableGroupBy(self.groupby[key], self.metadata, self._fields, has_selection=True)
         else:
             self.__annotations__[key] = VariableGroupBy
             return VariableGroupBy(self.groupby[key], key, self._fields[key], self.metadata)
@@ -1940,6 +1948,8 @@ class TableGroupBy:
 
         # pandas 3 removed `include_groups=True`, so groups always arrive without the grouping columns.
         # Emulate it: hand `func` the full group from the original object (all columns, same order).
+        # With a column selection, pandas already passes exactly the selected columns, so leave the group as it is.
+        include_groups = include_groups and not self._has_selection
         obj = self.groupby.obj
         keys = self.groupby.keys
         keys = keys if isinstance(keys, list) else [keys]
@@ -2455,7 +2465,6 @@ def _add_table_and_variables_metadata_to_table(
                 table._fields[column].origins = [origin]
             else:
                 table._fields[column].sources = metadata.dataset.sources  # ty: ignore
-            table._fields[column].licenses = metadata.dataset.licenses  # ty: ignore
     return table
 
 
@@ -2826,16 +2835,6 @@ def copy_metadata(from_table: Table, to_table: Table, deep: bool = False) -> Tab
 
     tab._fields = new_fields
     return tab
-
-
-def get_unique_licenses_from_tables(tables: Iterable[Table]) -> list[License]:
-    # Make a list of all licenses of all variables in all tables.
-    licenses = []
-    for table in tables:
-        for column in list(table.all_columns):
-            # Get unique array of tuples of source fields (respecting the order).
-            licenses += [license for license in table._fields[column].licenses if license not in licenses]
-    return licenses
 
 
 def _get_metadata_value_from_tables_if_all_identical(tables: Iterable[Table], field: str) -> Any | None:

@@ -222,141 +222,6 @@ FOSSIL_FUELS_COLUMNS = {
     "total_production_twh": None,
 }
 
-# Names in the release before 2026-09-10 (owid-energy-data.csv), mapped to the new names.
-# Remove this dictionary and create_column_mapping_table in the next update: they document a one-off renaming.
-PREVIOUS_COLUMNS = {
-    "country": "country",
-    "year": "year",
-    "iso_code": "iso_code",
-    "population": "population",
-    "gdp": "gdp",
-    "biofuel_cons_change_pct": "biofuels_energy_annual_change_pct",
-    "biofuel_cons_change_twh": "biofuels_energy_annual_change_twh",
-    "biofuel_cons_per_capita": "biofuels_energy_per_capita_kwh",
-    "biofuel_consumption": "biofuels_energy_twh",
-    "biofuel_elec_per_capita": "bioenergy_electricity_per_capita_kwh",
-    "biofuel_electricity": "bioenergy_electricity_twh",
-    "biofuel_share_elec": "bioenergy_electricity_share_pct",
-    "biofuel_share_energy": "biofuels_energy_share_pct",
-    "carbon_intensity_elec": "electricity_carbon_intensity_gco2eq_per_kwh",
-    "coal_cons_change_pct": "coal_energy_annual_change_pct",
-    "coal_cons_change_twh": "coal_energy_annual_change_twh",
-    "coal_cons_per_capita": "coal_energy_per_capita_kwh",
-    "coal_consumption": "coal_energy_twh",
-    "coal_elec_per_capita": "coal_electricity_per_capita_kwh",
-    "coal_electricity": "coal_electricity_twh",
-    "coal_prod_change_pct": "coal_production_annual_change_pct",
-    "coal_prod_change_twh": "coal_production_annual_change_twh",
-    "coal_prod_per_capita": "coal_production_per_capita_kwh",
-    "coal_production": "coal_production_twh",
-    "coal_share_elec": "coal_electricity_share_pct",
-    "coal_share_energy": "coal_energy_share_pct",
-    "electricity_demand": "electricity_demand_twh",
-    "electricity_demand_per_capita": "electricity_demand_per_capita_kwh",
-    "electricity_generation": "electricity_generation_twh",
-    "electricity_share_energy": "electricity_share_of_total_energy_pct",
-    "energy_cons_change_pct": "total_energy_annual_change_pct",
-    "energy_cons_change_twh": "total_energy_annual_change_twh",
-    "energy_per_capita": "total_energy_per_capita_kwh",
-    "energy_per_gdp": "total_energy_per_gdp_kwh_per_dollar",
-    "fossil_cons_change_pct": "fossil_fuels_energy_annual_change_pct",
-    "fossil_cons_change_twh": "fossil_fuels_energy_annual_change_twh",
-    "fossil_elec_per_capita": "fossil_fuels_electricity_per_capita_kwh",
-    "fossil_electricity": "fossil_fuels_electricity_twh",
-    "fossil_energy_per_capita": "fossil_fuels_energy_per_capita_kwh",
-    "fossil_fuel_consumption": "fossil_fuels_energy_twh",
-    "fossil_share_elec": "fossil_fuels_electricity_share_pct",
-    "fossil_share_energy": "fossil_fuels_energy_share_pct",
-    "gas_cons_change_pct": "gas_energy_annual_change_pct",
-    "gas_cons_change_twh": "gas_energy_annual_change_twh",
-    "gas_consumption": "gas_energy_twh",
-    "gas_elec_per_capita": "gas_electricity_per_capita_kwh",
-    "gas_electricity": "gas_electricity_twh",
-    "gas_energy_per_capita": "gas_energy_per_capita_kwh",
-    "gas_prod_change_pct": "gas_production_annual_change_pct",
-    "gas_prod_change_twh": "gas_production_annual_change_twh",
-    "gas_prod_per_capita": "gas_production_per_capita_kwh",
-    "gas_production": "gas_production_twh",
-    "gas_share_elec": "gas_electricity_share_pct",
-    "gas_share_energy": "gas_energy_share_pct",
-    "greenhouse_gas_emissions": "electricity_emissions_mtco2eq",
-    "hydro_cons_change_pct": "hydro_energy_annual_change_pct",
-    "hydro_cons_change_twh": "hydro_energy_annual_change_twh",
-    "hydro_consumption": "hydro_energy_twh",
-    "hydro_elec_per_capita": "hydro_electricity_per_capita_kwh",
-    "hydro_electricity": "hydro_electricity_twh",
-    "hydro_energy_per_capita": "hydro_energy_per_capita_kwh",
-    "hydro_share_elec": "hydro_electricity_share_pct",
-    "hydro_share_energy": "hydro_energy_share_pct",
-    "low_carbon_cons_change_pct": "low_carbon_energy_annual_change_pct",
-    "low_carbon_cons_change_twh": "low_carbon_energy_annual_change_twh",
-    "low_carbon_consumption": "low_carbon_energy_twh",
-    "low_carbon_elec_per_capita": "low_carbon_electricity_per_capita_kwh",
-    "low_carbon_electricity": "low_carbon_electricity_twh",
-    "low_carbon_energy_per_capita": "low_carbon_energy_per_capita_kwh",
-    "low_carbon_share_elec": "low_carbon_electricity_share_pct",
-    "low_carbon_share_energy": "low_carbon_energy_share_pct",
-    "net_elec_imports": "electricity_net_imports_twh",
-    "net_elec_imports_share_demand": "electricity_net_imports_share_of_demand_pct",
-    "nuclear_cons_change_pct": "nuclear_energy_annual_change_pct",
-    "nuclear_cons_change_twh": "nuclear_energy_annual_change_twh",
-    "nuclear_consumption": "nuclear_energy_twh",
-    "nuclear_elec_per_capita": "nuclear_electricity_per_capita_kwh",
-    "nuclear_electricity": "nuclear_electricity_twh",
-    "nuclear_energy_per_capita": "nuclear_energy_per_capita_kwh",
-    "nuclear_share_elec": "nuclear_electricity_share_pct",
-    "nuclear_share_energy": "nuclear_energy_share_pct",
-    "oil_cons_change_pct": "oil_energy_annual_change_pct",
-    "oil_cons_change_twh": "oil_energy_annual_change_twh",
-    "oil_consumption": "oil_energy_twh",
-    "oil_elec_per_capita": "oil_electricity_per_capita_kwh",
-    "oil_electricity": "oil_electricity_twh",
-    "oil_energy_per_capita": "oil_energy_per_capita_kwh",
-    "oil_prod_change_pct": "oil_production_annual_change_pct",
-    "oil_prod_change_twh": "oil_production_annual_change_twh",
-    "oil_prod_per_capita": "oil_production_per_capita_kwh",
-    "oil_production": "oil_production_twh",
-    "oil_share_elec": "oil_electricity_share_pct",
-    "oil_share_energy": "oil_energy_share_pct",
-    "other_renewable_consumption": "other_renewables_including_bioenergy_energy_twh",
-    "other_renewable_electricity": "other_renewables_including_bioenergy_electricity_twh",
-    "other_renewable_exc_biofuel_electricity": "other_renewables_excluding_bioenergy_electricity_twh",
-    "other_renewables_cons_change_pct": "other_renewables_including_bioenergy_energy_annual_change_pct",
-    "other_renewables_cons_change_twh": "other_renewables_including_bioenergy_energy_annual_change_twh",
-    "other_renewables_elec_per_capita": "other_renewables_including_bioenergy_electricity_per_capita_kwh",
-    "other_renewables_elec_per_capita_exc_biofuel": "other_renewables_excluding_bioenergy_electricity_per_capita_kwh",
-    "other_renewables_energy_per_capita": "other_renewables_including_bioenergy_energy_per_capita_kwh",
-    "other_renewables_share_elec": "other_renewables_including_bioenergy_electricity_share_pct",
-    "other_renewables_share_elec_exc_biofuel": "other_renewables_excluding_bioenergy_electricity_share_pct",
-    "other_renewables_share_energy": "other_renewables_including_bioenergy_energy_share_pct",
-    "per_capita_electricity": "electricity_generation_per_capita_kwh",
-    "primary_energy_consumption": "total_energy_twh",
-    "renewables_cons_change_pct": "renewables_energy_annual_change_pct",
-    "renewables_cons_change_twh": "renewables_energy_annual_change_twh",
-    "renewables_consumption": "renewables_energy_twh",
-    "renewables_elec_per_capita": "renewables_electricity_per_capita_kwh",
-    "renewables_electricity": "renewables_electricity_twh",
-    "renewables_energy_per_capita": "renewables_energy_per_capita_kwh",
-    "renewables_share_elec": "renewables_electricity_share_pct",
-    "renewables_share_energy": "renewables_energy_share_pct",
-    "solar_cons_change_pct": "solar_energy_annual_change_pct",
-    "solar_cons_change_twh": "solar_energy_annual_change_twh",
-    "solar_consumption": "solar_energy_twh",
-    "solar_elec_per_capita": "solar_electricity_per_capita_kwh",
-    "solar_electricity": "solar_electricity_twh",
-    "solar_energy_per_capita": "solar_energy_per_capita_kwh",
-    "solar_share_elec": "solar_electricity_share_pct",
-    "solar_share_energy": "solar_energy_share_pct",
-    "wind_cons_change_pct": "wind_energy_annual_change_pct",
-    "wind_cons_change_twh": "wind_energy_annual_change_twh",
-    "wind_consumption": "wind_energy_twh",
-    "wind_elec_per_capita": "wind_electricity_per_capita_kwh",
-    "wind_electricity": "wind_electricity_twh",
-    "wind_energy_per_capita": "wind_energy_per_capita_kwh",
-    "wind_share_elec": "wind_electricity_share_pct",
-    "wind_share_energy": "wind_energy_share_pct",
-}
-
 
 def rename_columns(tb: Table, columns: dict[str, str | None]) -> Table:
     """Keep and rename the columns listed in the dictionary; fail if the table has a column not listed."""
@@ -400,24 +265,6 @@ def improve_index_columns_metadata(tb: Table, regions_version: str) -> Table:
     return tb
 
 
-def create_column_mapping_table(tb: Table) -> Table:
-    """Table with the name each column had in the release before 2026-09-10.
-
-    Every column had a previous name (nothing was added). Remove this function, its call and PREVIOUS_COLUMNS in
-    the next update: they document a one-off renaming.
-    """
-    columns = list(tb.reset_index().columns)
-    previous_names = {new: old for old, new in PREVIOUS_COLUMNS.items()}
-    assert set(columns) == set(previous_names), "Every column must have a name in the release before 2026-09-10."
-    tb_mapping = Table(
-        {"column": columns, "previous_column": [previous_names[column] for column in columns]},
-        short_name="column_mapping",
-    )
-    tb_mapping["column"].metadata.title = "Column"
-    tb_mapping["column"].metadata.description_short = "Name of the column in the current release."
-    return tb_mapping.format(["column"], short_name="column_mapping", sort_columns=False)
-
-
 def sanity_check(tb: Table) -> None:
     columns = tb.columns
     assert list(columns[: len(CONTEXT_COLUMNS)]) == CONTEXT_COLUMNS, "Context columns should come first."
@@ -426,8 +273,6 @@ def sanity_check(tb: Table) -> None:
     assert (columns == columns.str.lower()).all(), "Column names should be lowercase."
     for abbreviation in ["_cons_", "_elec_", "_prod_", "_exc_"]:
         assert not columns.str.contains(abbreviation).any(), f"Abbreviation {abbreviation} in column names."
-    missing = set(PREVIOUS_COLUMNS.values()) - set(columns)
-    assert not missing, f"Previous columns mapped to columns that do not exist: {sorted(missing)}"
 
     numeric_columns = tb.select_dtypes("number").columns
     columns_with_inf = [column for column in numeric_columns if np.isinf(tb[column].astype(float)).any()]
@@ -490,13 +335,9 @@ def run() -> None:
     # Improve table format.
     tb = tb.format(["country", "year"], short_name=paths.short_name, sort_columns=False)
 
-    # Create auxiliary table with the mapping of indicator names.
-    # NOTE: This table should be deleted on the next major update. It is relevant only after the current refactor.
-    tb_mapping = create_column_mapping_table(tb)
-
     #
     # Save outputs.
     #
-    # Create new dataset, saving the tables as CSV too, so that each version keeps a CSV link on the catalog page.
-    ds_garden = paths.create_dataset(tables=[tb, tb_mapping], formats=["feather", "parquet", "csv"])
+    # Create new dataset, saving the table as CSV too, so that each version keeps a CSV link on the catalog page.
+    ds_garden = paths.create_dataset(tables=[tb], formats=["feather", "parquet", "csv"])
     ds_garden.save()

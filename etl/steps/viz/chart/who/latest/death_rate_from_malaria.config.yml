@@ -1,0 +1,40 @@
+chart_config_id: 0191b6c7-504c-73da-b5d8-8058d7cee620
+grapher_schema: "012"
+slug: death-rate-from-malaria
+topic_tags:
+  - "Malaria"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "OrRd"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 10
+            - 25
+            - 50
+            - 100
+            - 250
+            - 500
+          customCategoryColors:
+            No malaria: "#6e7581"
+          customHiddenCategories:
+            No malaria: true
+      tab: "map"
+      title: "Death rate from malaria"
+      yAxis:
+        min: 0
+      subtitle: "The number of deaths from [malaria](#dod:malaria) per 100,000 people."
+      hasMapTab: true
+      originUrl: "/malaria"
+      variantName: "WHO, GHO data"
+      selectedEntityNames:
+        - "Nigeria"
+    indicators:
+      y:
+        - catalogPath: "estimated_malaria_mortality_rate__per_100_000_population#estimated_malaria_mortality_rate__per_100_000_population"
+          display:
+            unit: "deaths per 100,000 people"

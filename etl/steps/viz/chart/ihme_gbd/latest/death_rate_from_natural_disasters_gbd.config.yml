@@ -1,0 +1,48 @@
+chart_config_id: 0191b6c7-50b4-74f0-8bf4-4ff401168eb6
+grapher_schema: "012"
+slug: death-rate-from-natural-disasters-gbd
+topic_tags:
+  - "Natural Disasters"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "YlOrRd"
+          binningStrategy: "manual"
+          customNumericColors:
+            - "#eeeeee"
+          customNumericLabels:
+            - "No deaths"
+          customNumericValues:
+            - 0
+            - 0.001
+            - 0.1
+            - 1
+            - 10
+            - 100
+            - 1000
+            - 10000
+            - 100000
+          customNumericColorsActive: true
+        tooltipUseCustomLabels: true
+      tab: "map"
+      note: "To allow for comparisons between countries and over time, this metric is [age-standardized](#dod:age_standardized)."
+      title: "Death rate from natural disasters"
+      yAxis:
+        min: 0
+      subtitle: "The annual number of deaths from all forms of natural disaster per 100,000 people."
+      hasMapTab: true
+      originUrl: "/natural-disasters"
+      chartTypes:
+        - "StackedBar"
+      variantName: "IHME, age-standardized"
+      addCountryMode: "change-country"
+      selectedEntityNames:
+        - "World"
+      hideAnnotationFieldsInTitle:
+        time: true
+    indicators:
+      y:
+        - "gbd_cause_deaths#value__metric_rate__age_age_standardized__cause_exposure_to_forces_of_nature"

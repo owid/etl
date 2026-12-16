@@ -7,7 +7,6 @@ meta:
     date_accessed: '2024-04-25'
   name: DRAFT Joe PhD matching_wid_pip_estimates_1993_2018
   description: ''
-  license: {}
   is_public: false
 outs:
   - md5: 3892459cd5d23d00234c677d680338be

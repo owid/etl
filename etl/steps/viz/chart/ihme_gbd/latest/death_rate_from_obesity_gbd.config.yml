@@ -1,0 +1,42 @@
+chart_config_id: 0191b6c7-50c7-7963-97d0-9a665724ff07
+grapher_schema: "012"
+slug: death-rate-from-obesity-gbd
+topic_tags:
+  - "Causes of Death"
+  - "Obesity"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "GnBu"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 25
+            - 50
+            - 75
+            - 100
+            - 125
+            - 150
+            - 175
+      tab: "map"
+      note: "Obesity is defined as having a body-mass index (BMI) ≥ 30. BMI is a person's weight (in kilograms) divided by their height (in meters) squared."
+      title: "Death rate from obesity"
+      yAxis:
+        min: 0
+      subtitle: "Estimated annual number of deaths attributed to [obesity](#dod:obesity) per 100,000 people."
+      hasMapTab: true
+      originUrl: "/obesity"
+      variantName: "IHME, crude"
+      selectedEntityNames:
+        - "Low-income countries"
+        - "High-income countries"
+        - "Lower-middle-income countries"
+        - "Upper-middle-income countries"
+      hideAnnotationFieldsInTitle:
+        time: true
+    indicators:
+      y:
+        - "gbd_risk_deaths#value__metric_rate__measure_deaths__rei_high_body_mass_index__age_all_ages__cause_all_causes"
