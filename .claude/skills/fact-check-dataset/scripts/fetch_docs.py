@@ -399,12 +399,15 @@ def fetch_all(
     ]
     run(second)
 
-    entries = [{k: v for k, v in asdict(d).items() if k != "links"} for d in docs]
     # Documents added by hand (`save_live(add=True)`) aren't linked from anywhere, so no link brings them back.
     fetched = {doc.url for doc in docs}
     kept = json.loads(index_path.read_text()) if index_path.exists() else []
-    entries += [entry for entry in kept if entry.get("role") == ADDED and entry["url"] not in fetched]
-    index_path.write_text(json.dumps(entries, indent=1))
+    docs += [
+        Doc(**{k: v for k, v in entry.items() if k in Doc.__dataclass_fields__})
+        for entry in kept
+        if entry.get("role") == ADDED and entry["url"] not in fetched
+    ]
+    index_path.write_text(json.dumps([{k: v for k, v in asdict(d).items() if k != "links"} for d in docs], indent=1))
     return docs
 
 

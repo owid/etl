@@ -1492,7 +1492,8 @@ def test_a_downloaded_codebook_joins_the_dossier_and_stays(tmp_path, monkeypatch
     with pytest.raises(SystemExit, match="--add"):
         fetch_docs.save_live(tmp_path, url, text)
     fetch_docs.save_live(tmp_path, url, text, add=True)
-    fetch_docs.fetch_all([], tmp_path)
+    (doc,) = fetch_docs.fetch_all([], tmp_path)  # `prepare.py` writes its report from what this returns
+    assert doc.url == url and doc.status == "thin"
     (entry,) = json.loads((tmp_path / "docs/index.json").read_text())
     assert entry["url"] == url and "206 | Aid, net" in (tmp_path / "docs" / entry["file"]).read_text()
 
