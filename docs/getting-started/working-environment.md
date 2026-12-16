@@ -281,6 +281,8 @@ df -k /System/Volumes/Data | tail -1 | awk '{print $4}'   # after — expect no 
 
 **On Linux** it depends on the filesystem: XFS (`reflink=1`, the default since 2018), btrfs and ZFS support it; **ext4 does not** and never has, so `cp --reflink=always` fails there. `setup.worktree` reports that and leaves `data/` absent.
 
+Where cloning isn't available, `DATA_CLONE=hardlink make setup.worktree` hardlinks `data/` instead (`cp -Rl`): just as instant and free, and safe because steps never edit a dataset's files in place — a rebuild moves the old directory aside and writes new files, so the main checkout's copy is untouched. It is opt-in because anything that *did* edit a file under `data/` in place would change it in every checkout at once. ZFS also needs block cloning turned on for `--reflink` (`zfs_bclone_enabled`, off by default in OpenZFS 2.2), so a ZFS machine without it is a place for the hardlink mode too.
+
 The trick isn't specific to `data/`. It applies to any large directory you'd otherwise duplicate or symlink: `node_modules`, a dataset, or the checkout itself on a very large repo.
 
 ### Provisioning worktrees automatically

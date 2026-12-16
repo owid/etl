@@ -412,9 +412,10 @@ fixes those without a confirmation step.
 **A desktop-only step: offer the mobile layout once before handing off**, with its shape, since here it is
 another `LAYOUTS` key and after the handoff a second import (WRITING-THE-STEP.md → *Keep the desktop
 and mobile versions paired*). Give it the local SVG path and say **full build**: this flow has already chosen it, so that skill skips
-its sketch-or-full-build question. That skill's Step 1/3 cover the local-file route: there is nothing to
+its sketch-or-full-build question. Its `figma_step.py local-svg --mode build` takes each frame's SVG in
+one call, then its gate runs; a change goes into the step and in again with `reimport`. There is nothing to
 export, and none of the `.metadata.json` text sourcing applies because the text is already in the
-file. Its `upload_assets` import is already file-based.
+file.
 
 The one adaptation: its Steps 7–8 look up grapher's node names (`connectors`,
 `horizontal-grid-lines`, `datapoints__<Entity>`). Ours are the `gid`s from Step 4 — hand over the
@@ -443,7 +444,7 @@ To make it exact rather than explained, reserve each block that opens or closes 
 (WRITING-THE-STEP.md → Anchor and baseline). The crop takes a text node's top and bottom from its ink
 too, so the frame's box then is the ink.
 
-**On a refresh whose geometry changed, re-import with the job's `inheritStyles: true`.** The script then
+**On a refresh whose geometry changed, `reimport` sets the job's `inheritStyles: true`.** The script then
 binds every colour to the style the existing frame bound it to, renamed and new nodes included, and
 refuses any colour the old frame never used. No hand-kept table of style ids is needed in the step's
 docstring. A step whose docstring gives its own repaint recipe follows that recipe instead.

@@ -6,16 +6,18 @@ meta:
       This dataset provides main aggregates of DAC members' and other provider countries' official development assistance (ODA) flows and grant equivalents, as well as other resource flows to developing countries.
     citation_full: 'OECD (2026). OECD Official Development Assistance (ODA) – DAC1: Flows by provider (ODA+OOF+Private). OECD Data Explorer.'
     url_main: https://www.oecd.org/en/topics/policy-issues/official-development-assistance-oda.html
-    # NOTE: These stats.oecd.org `IDFile` links are stable permalinks — the OECD refreshes the file in
-    # place at each release, so the same URL serves the latest data. Do not re-hunt them each cycle
-    # (verified unchanged across the 2024-08-21, 2025-02-19, 2025-12-23 and 2026-07-27 snapshots).
-    url_download: https://stats.oecd.org/wbos/fileview2.aspx?IDFile=570b240e-df9c-4586-b53d-99946fac437d
-    date_accessed: '2026-07-27'
-    date_published: '2026-04-09'
+    # NOTE: The OECD refreshes this file in place at each release, but it sits behind a browser check that blocks
+    # scripts. Download it in a browser and run `etls <snapshot> --path-to-file <file>`. The stats.oecd.org links used
+    # until 2026-07-27 still work, but they only serve the April 2026 files.
+    # NOTE: For the release date, use the `validFrom` of the latest version of the DSD_DAC1@DF_DAC1 dataflow in the OECD's API:
+    # https://sdmx.oecd.org/public/rest/dataflow/OECD.DCD.FSD/DSD_DAC1@DF_DAC1/latest?references=contentconstraint
+    url_download: https://webfs-dcd.oecd.org/files/dotStat/DSD_DAC1/Table1_Data.zip
+    date_accessed: '2026-12-15'
+    date_published: '2026-10-08'
     license:
       name: OECD Terms & conditions
       url: https://www.oecd.org/en/about/terms-conditions.html
 outs:
-  - md5: 6037c9dc56e2714da9eddc19f6ebf993
-    size: 18724026
+  - md5: 1ce780067f9b2dd0017e5ee93e39b36e
+    size: 9577029
     path: official_development_assistance_dac1.zip

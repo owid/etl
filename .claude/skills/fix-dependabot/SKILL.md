@@ -49,8 +49,9 @@ For each open PR:
    - For npm lockfiles, parse `package-lock.json` and check all installed versions of the package in that extension.
 3. If the PR is obsolete, close it with a clear comment, for example:
    ```bash
-   gh pr close <number> --repo owid/etl --comment \
-     "Closing as obsolete: the current default branch already has this dependency at the requested version or newer, so this stale Dependabot PR is no longer relevant."
+   gh pr close <number> --repo owid/etl --comment "> _Written by Claude <model name> — @<handle> at the wheel._
+
+   Closing as obsolete: the current default branch already has this dependency at the requested version or newer, so this stale Dependabot PR is no longer relevant."
    ```
 4. If you create a replacement PR that batches or supersedes Dependabot PRs, close the superseded PRs and re-run this list in Step 6.
 
@@ -163,8 +164,9 @@ cd vscode_extensions/<ext> && npm run compile   # or `npm run lint` if there's n
 Then close each superseded Dependabot PR referencing the batch PR (do this in Step 6, after the batch PR exists):
 
 ```bash
-gh pr close <number> --repo owid/etl --comment \
-  "Superseded by #<batch-PR>, which applies this bump as part of a single batched Dependabot sweep. Closing as obsolete."
+gh pr close <number> --repo owid/etl --comment "> _Written by Claude <model name> — @<handle> at the wheel._
+
+Superseded by #<batch-PR>, which applies this bump as part of a single batched Dependabot sweep. Closing as obsolete."
 ```
 
 If a bump is risky or a major version jump with breaking changes, don't force it into the batch — leave that PR open and flag it for the user instead.
