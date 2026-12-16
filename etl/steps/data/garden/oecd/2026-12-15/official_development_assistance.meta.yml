@@ -113,7 +113,7 @@ definitions:
 
   key_regional: |-
     Entities named "regional (OECD)", such as "Africa, regional (OECD)", show aid to a region as a whole, for example programs that cover several countries, which donors do not assign to a single country. Entities named "unspecified (OECD)", such as "Developing countries, unspecified (OECD)", show aid not assigned to any country within a broader group. This aid is already included in the totals of the corresponding regions, for example in Africa (OECD).
-  key_oda_list_of_countries_recipients: Countries that can receive ODA are the low- and middle-income countries as defined by the World Bank, except former G8 members, EU members, and countries with a date set to join the EU. The list also includes all least-developed countries as defined by the United Nations. All recipients are listed on [the OECD website](https://www.oecd.org/en/topics/sub-issues/oda-eligibility-and-conditions/dac-list-of-oda-recipients.html).
+  key_oda_list_of_countries_recipients: Countries that can receive ODA are the low- and middle-income countries as defined by the World Bank, except former G8 members and EU members. The list also includes all least-developed countries as defined by the United Nations. All recipients are listed on [the OECD website](https://www.oecd.org/en/topics/sub-issues/oda-eligibility-and-conditions/dac-list-of-oda-recipients.html).
 
   key_oda_list_of_countries_donors: Most ODA is provided by [DAC members](https://www.oecd.org/en/about/committees/development-assistance-committee.html), which are major aid donors in the OECD plus the European Union. However, some non-DAC countries, such as Turkey or Saudi Arabia, also give aid that follows ODA guidelines.
 
