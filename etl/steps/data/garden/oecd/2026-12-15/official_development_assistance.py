@@ -132,6 +132,9 @@ PRIVATE_SECTOR_INSTRUMENTS = [
 ]
 LAST_YEAR_PRIVATE_SECTOR_INSTRUMENTS = 2022
 
+# First year of the data by sector. Before 1971, it only covers about half of the bilateral commitments in DAC1.
+FIRST_YEAR_SECTORS = 1971
+
 # Define indices for pivot tables.
 INDICES = {
     "dac1": ["country", "year"],
@@ -146,9 +149,6 @@ DONORS_TOTALS = {
     "Multilateral organizations": "Multilateral organizations",
     "Private donors": "Private donors",
 }
-
-# Name of the sum of the donors above.
-TOTAL_AID = "Total aid"
 
 # Define official donors aggregation
 OFFICIAL_DONORS = {"Official donors": "Official donors"}
@@ -297,6 +297,9 @@ def run() -> None:
 
     # End the series on private sector instruments before the OECD moved most of them to another category.
     tb_dac1.loc[tb_dac1["year"] > LAST_YEAR_PRIVATE_SECTOR_INSTRUMENTS, PRIVATE_SECTOR_INSTRUMENTS] = None
+
+    # Start the data by sector when it covers all bilateral aid.
+    tb_dac5 = tb_dac5[tb_dac5["year"] >= FIRST_YEAR_SECTORS].reset_index(drop=True)
 
     # Remove the totals of donor groups in the latest year when important members have not reported yet.
     # In DAC1, multilateral organizations are only EU institutions, so their total is never incomplete.
@@ -621,51 +624,17 @@ def add_recipient_dataset(tb: Table, tb_recipient: Table) -> Table:
     tb_recipient["donor"] = tb_recipient["donor"].cat.rename_categories(DONORS_TOTALS)
     tb_recipient["donor"] = tb_recipient["donor"].cat.rename_categories(OFFICIAL_DONORS)
 
-    # Create two tables, one with the donor categories and another with the official donors aggregation
-    tb_donor_categories = tb_recipient[tb_recipient["donor"].isin(DONORS_TOTALS.values())].reset_index(drop=True).copy()
-    tb_official_donor = tb_recipient[tb_recipient["donor"].isin(OFFICIAL_DONORS.values())].reset_index(drop=True).copy()
-
-    # Define columns to sum
-    cols = [col for col in tb_donor_categories.columns if col not in ["country", "year", "donor", "oda_share_gni"]]
-
-    # Create a new table with the sum of all the columns not in country year donor and oda_share_gni in tb_donor_categories and name the column donor as 'Total aid'
-    # I set min_count to ensure that the sum is only calculated if all donors have data
-    tb_donor_categories_grouped = tb_donor_categories.groupby(["country", "year"], as_index=False, observed=True)[
-        cols
-    ].sum(min_count=len(DONORS_TOTALS), numeric_only=True)
-    tb_donor_categories_grouped = tb_donor_categories_grouped[
-        [col for col in tb_donor_categories_grouped.columns if col not in ["oda_share_gni"]]
-    ]
-    tb_donor_categories_grouped["donor"] = TOTAL_AID
-
-    # Leave out the total to all recipients. It would count twice the money that DAC and non-DAC countries give to
-    # multilateral organizations, and these then give to countries.
-    tb_donor_categories_grouped = tb_donor_categories_grouped[
-        tb_donor_categories_grouped["country"] != ALL_RECIPIENTS
+    # Keep the donor categories and the official donors aggregation.
+    # NOTE: Don't add up official and private donors. ODA is official aid by definition, and many recipients have no data on
+    # private donors.
+    tb_recipient = tb_recipient[
+        tb_recipient["donor"].isin(list(DONORS_TOTALS.values()) + list(OFFICIAL_DONORS.values()))
     ].reset_index(drop=True)
 
-    # From tb_official_donor extract GNI data, by dividing oda by oda_share_gni
-    tb_official_donor["gni"] = tb_official_donor["oda"] / (tb_official_donor["oda_share_gni"] / 100)
-
-    # Use this data in tb_donors_categories_grouped
-    tb_donor_categories_grouped = pr.merge(
-        tb_donor_categories_grouped, tb_official_donor[["country", "year", "gni"]], on=["country", "year"], how="left"
+    # Add the suffix _recipient to the indicators.
+    tb_recipient = tb_recipient.rename(
+        columns={col: f"{col}_recipient" for col in tb_recipient.columns if col not in ["country", "year", "donor"]}
     )
-
-    # Calculate oda_share_gni
-    tb_donor_categories_grouped["oda_share_gni"] = (
-        tb_donor_categories_grouped["oda"] / tb_donor_categories_grouped["gni"] * 100
-    )
-
-    # Remove gni in tb_official_donor and tb_donor_categories_grouped
-    tb_official_donor = tb_official_donor.drop(columns="gni")
-    tb_donor_categories_grouped = tb_donor_categories_grouped.drop(columns="gni")
-
-    # Concatenate all the tables
-    tb_recipient = pr.concat([tb_donor_categories, tb_official_donor, tb_donor_categories_grouped], ignore_index=True)
-
-    # Add the suffix _recipient to the columns in cols
-    tb_recipient = tb_recipient.rename(columns={col: f"{col}_recipient" for col in cols + ["oda_share_gni"]})
 
     # Create donor column for tb
     tb["donor"] = None
@@ -701,11 +670,6 @@ def create_indicators_per_capita_owid_population(tb: Table, indicator_list: list
         check_for_region_overlaps=False,
     )
 
-    # Calculate the total aid of income groups from their types of donors.
-    tb = add_total_aid_of_income_groups(
-        tb=tb, indicators=[indicator for indicator in indicator_list if indicator.endswith("_recipient")]
-    )
-
     # Aid by sector comes from donors, so the totals of income groups can be incomplete too.
     tb = remove_incomplete_group_totals(
         tb=tb, donor_col="country", groups=DONOR_GROUPS + REGIONS, indicators=["oda_by_sector"]
@@ -721,30 +685,6 @@ def create_indicators_per_capita_owid_population(tb: Table, indicator_list: list
     )
 
     return tb
-
-
-def add_total_aid_of_income_groups(tb: Table, indicators: list[str]) -> Table:
-    """
-    Calculate the total aid of each income group as the sum of its aid from each type of donor.
-
-    Adding up the total aid of its countries gives too little, because a country only has a total when all types of donors
-    have a value. For example, Uzbekistan has no value for private donors in 2024, so it has no total aid, and the total
-    of lower-middle-income countries would leave out the 2.6 billion US$ it got from official donors.
-    """
-    # Add up the types of donors. The total stays empty if any of them is missing.
-    tb_by_donor = tb[tb["country"].isin(REGIONS) & tb["donor"].isin(DONORS_TOTALS.values())]
-    tb_total = tb_by_donor.groupby(["country", "year"], as_index=False, observed=True)[indicators].sum(
-        min_count=len(DONORS_TOTALS)
-    )
-    tb_total["donor"] = TOTAL_AID
-
-    # Replace the total aid of income groups with these sums.
-    tb = pr.merge(tb, tb_total, on=["country", "year", "donor"], how="left", suffixes=("", "_new"))
-    is_total = tb["country"].isin(REGIONS) & (tb["donor"] == TOTAL_AID)
-    for indicator in indicators:
-        tb.loc[is_total, indicator] = tb.loc[is_total, f"{indicator}_new"]
-
-    return tb.drop(columns=[f"{indicator}_new" for indicator in indicators])
 
 
 def add_aid_by_sector_donor_dataset(tb: Table, tb_sector: Table) -> Table:
@@ -1005,16 +945,6 @@ def sanity_check_outputs(tb: Table, subcomponent_list: list[str]) -> None:
             f"oda_indonor_{suffix} has a value in the latest year for {sorted(offending['country'].astype(str))}, which "
             f"lack a component they reported the year before."
         )
-
-    # Total aid includes the aid of official donors, so it can't be lower than that (unless private donors get money back).
-    tb_total = tb[tb["donor"].isin([TOTAL_AID, "Official donors", PRIVATE_DONORS])].pivot_table(
-        index=["country", "year"], columns="donor", values="oda_recipient", observed=True
-    )
-    tb_total = tb_total.dropna()
-    difference = (tb_total[TOTAL_AID] - tb_total["Official donors"] - tb_total[PRIVATE_DONORS]).abs()
-    assert len(tb_total) > 0 and (difference <= 1e-3 * tb_total[TOTAL_AID].abs() + 1e5).all(), (
-        f"Total aid is not the sum of official and private donors: {tb_total[difference > 1e5].head()}"
-    )
 
     # Every release publishes at least the total ODA of DAC countries for its latest year.
     latest = tb[(tb["country"] == "DAC countries") & (tb["year"] == tb["year"].max())]
