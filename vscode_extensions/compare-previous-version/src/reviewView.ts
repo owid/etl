@@ -2,7 +2,8 @@
  * "ETL PR Review" view (its own Activity Bar container): lists the files changed in the branch, grouped
  * by how they differ from their previous version, and opens each one as a diff against that version. The
  * "reviewed" checkboxes are synced with GitHub's "Viewed" state on the branch's pull request, when there is one.
- * When the repository has git worktrees, the list has one entry per checkout, scanned when it is expanded.
+ * When the main checkout is open and the repository has git worktrees, the list has one entry per checkout, scanned
+ * when it is expanded. When a worktree is open, the list has only its files.
  */
 import * as crypto from 'crypto';
 import * as fs from 'fs';
@@ -471,7 +472,7 @@ class CheckoutReview {
     }
 }
 
-/** The view: the files of the open folder, or one entry per checkout when the repository has worktrees. */
+/** The view: the files of the open folder, or one entry per checkout when it is the main one and there are worktrees. */
 class ReviewTree implements vscode.TreeDataProvider<Node>, vscode.TextDocumentContentProvider {
     view: vscode.TreeView<Node> | undefined;
     // The open folder's checkout first, then the other ones by name.
@@ -507,7 +508,10 @@ class ReviewTree implements vscode.TreeDataProvider<Node>, vscode.TextDocumentCo
         } else {
             try {
                 const openRoot = gitRoot(folder);
-                this.reviews = listCheckouts(folder)
+                const checkouts = listCheckouts(folder);
+                // A window opened on a worktree is for the work in that worktree.
+                const openWorktree = checkouts.find((checkout) => checkout.root === openRoot && !checkout.isMain);
+                this.reviews = (openWorktree ? [openWorktree] : checkouts)
                     .sort(
                         (a, b) =>
                             Number(b.root === openRoot) - Number(a.root === openRoot) ||

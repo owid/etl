@@ -10,12 +10,15 @@ export interface Checkout {
     // Branch name, or undefined when HEAD is detached.
     branch?: string;
     head: string;
+    // The repository's main checkout, rather than one of its worktrees.
+    isMain: boolean;
 }
 
 /** Parse the output of "git worktree list --porcelain", leaving out bare repositories. */
 export function parseWorktrees(output: string): Checkout[] {
     const checkouts: Checkout[] = [];
-    for (const block of output.split('\n\n')) {
+    // Git lists the main checkout first (or the bare repository, when there is no main checkout).
+    for (const [index, block] of output.split('\n\n').entries()) {
         const fields = new Map<string, string>();
         for (const line of block.split('\n')) {
             const space = line.indexOf(' ');
@@ -29,6 +32,7 @@ export function parseWorktrees(output: string): Checkout[] {
             root,
             branch: fields.get('branch')?.replace(/^refs\/heads\//, ''),
             head: fields.get('HEAD') ?? '',
+            isMain: index === 0,
         });
     }
     return checkouts;
