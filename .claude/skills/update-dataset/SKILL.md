@@ -40,7 +40,7 @@ Assumptions:
 - [ ] Parse inputs and resolve: channel, namespace, version, short_name, old_version, branch
 - [ ] Clean workbench directory: delete `workbench/<short_name>` unless continuing existing update
 - [ ] Pipeline refresher: run `scripts/pipeline_overview.py`, brief the user on the chain (what each step does, external inputs, consumers, who last updated it), link the producer's main documentation (methodology, indicator definitions, codebook, main report), and give a provisional structure verdict — re-confirm it after the snapshot + meadow diffs (see 0b)
-- [ ] Run ETL update workflow via `etl-update` subagent (help → dry run → approval → real run)
+- [ ] Run the ETL update yourself (help → dry run → user approval → real run)
 - [ ] Add yourself to `dataset.owners` in the new garden `.meta.yml` (don't reorder; preserve existing names and markers)
 - [ ] Catalog `# NOTE:` / `# TODO:` comments carried over from the old step files into `notes_to_check.md`
 - [ ] Detect any `sanity_checks` functions and their log-control flags; append to `notes_to_check.md`
@@ -165,7 +165,7 @@ For the **long-format with dimensions** sub-case specifically (e.g. one row per 
 
    Don't pause for approval here. Keep going unless a restructure is already visible, which is an existing stop condition. The verdict is provisional, because the real evidence (column sets, shape, row counts) only appears at steps 3–4. Re-confirm it there. Record the final verdict as `update_summary.pipeline_structure` in `update-context.yml`, and put one line in the PR Summary: `Pipeline structure: unchanged` or `Pipeline structure: changed — <what and why>`.
 
-1) Run ETL update command (etl-update subagent)
+1) Run ETL update command (yourself, not through a subagent: it takes a few commands, and the user's approval of the dry run has to happen in this session)
    - Inputs: `<namespace>/<old_version>/<short_name>` plus any required flags
    - **Pick the URI that matches what's actually changing:**
      - If the source data is changing — new source files, modified extractor, anything that affects the snapshot output — run from the **snapshot URI** with `--include-usages`. This bumps the whole chain (snapshot → meadow → garden → grapher) to the new version together:
