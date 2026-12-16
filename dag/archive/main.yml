@@ -1420,6 +1420,16 @@ steps:
       - data://garden/demography/2024-07-15/population
       - data://meadow/unodc/2026-06-12/homicide
       - data://garden/un/2024-07-12/un_wpp
+  # archived; last active in 10ac217a7249 on 2026-12-16
+  data://grapher/oecd/2026-07-27/official_development_assistance:
+    - data://garden/oecd/2026-07-27/official_development_assistance:
+      - data://garden/demography/2024-07-15/population
+      - data://garden/wb/2026-07-01/income_groups
+      - data://meadow/oecd/2026-07-27/official_development_assistance:
+        - snapshot://oecd/2026-07-27/official_development_assistance_dac2a.zip
+        - snapshot://oecd/2026-07-27/official_development_assistance_dac1.zip
+        - snapshot://oecd/2026-07-27/official_development_assistance_dac5.zip
+      - data://garden/regions/2023-01-01/regions
 include:
   # Include all active steps plus all archive steps.
   - dag/main.yml
