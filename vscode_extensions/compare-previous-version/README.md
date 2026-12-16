@@ -34,22 +34,36 @@ This view lists the files changed in the current branch (committed or not) since
 
 The buttons at the top of the view step to the previous or next file to review (the first five groups), and rescan.
 
+### Worktrees
+
+What the view lists depends on the folder open in the window (the first one, if there are several):
+
+- **The main checkout of a repository with git worktrees:** every checkout, with the main one first. Each one expands to its own groups.
+- **A worktree:** only the files of that worktree.
+- **A repository without worktrees:** only its files.
+
+In the list of checkouts, next to each name are its branch and, once it has been expanded, how many of the files to review (the first five groups) are reviewed, and its pull request. The tooltip has the details.
+
+- A checkout is scanned when you expand it. Refresh also picks up new and deleted worktrees.
+- The previous and next buttons stay within one checkout: the one selected in the view, or else the last one you opened a file from.
+- Each checkout keeps its own reviewed checkboxes, synced with its own pull request.
+
 ### Reviewed checkboxes
 
 Each file has a "reviewed" checkbox, and each group has one that ticks or unticks all its files (it shows as ticked when all of them are).
 
-Without a pull request, the checkboxes are kept per workspace in VS Code, and a file unticks itself when its content (or its previous version's) changes.
+Without a pull request, the checkboxes are kept per workspace and checkout in VS Code, and a file unticks itself when its content (or its previous version's) changes.
 
 When the branch has an open pull request, and the GitHub CLI (`gh`) is installed and logged in, the checkboxes are synced with GitHub's "Viewed" state on that pull request, for your own GitHub user:
 
 - Ticking a file marks it as viewed on GitHub, and unticking it unmarks it. Changes are sent in batches (at most 20 files every 4 seconds), so ticking a large group takes a few seconds; the status bar shows the progress.
 - Every refresh reads the "Viewed" state of all the pull request's files, and GitHub's state wins: a file viewed or unviewed in the browser shows up here, and so does GitHub's own reset after a new push changes a file ("Viewed" becomes dismissed, which counts as not reviewed).
-- If GitHub rejects a change, the file keeps the state you gave it here, a warning offers to retry, and the change is sent again at the next refresh. The message at the top of the view counts the changes that have not reached GitHub yet.
+- If GitHub rejects a change, the file keeps the state you gave it here, a warning offers to retry, and the change is sent again at the next refresh. The message at the top of the view (in the list of checkouts, the tooltip of each one) counts the changes that have not reached GitHub yet.
 - A file that was ticked here but never reached GitHub (ticked before the pull request existed, or while `gh` was not working) is not unticked silently: the next refresh asks whether to mark those files as viewed on GitHub or to untick them here. Unticks made while GitHub was unreachable are not kept: GitHub's state wins for those.
 - Files that are not in the pull request (not pushed yet, or the old files of "In previous version, missing in new version") keep the local state only.
 - GitHub only knows the pushed content, so editing a file locally does not untick it while it is viewed on GitHub.
 
-If there is no open pull request, or `gh` is missing or not logged in, the view says so at the top (and once in a notification), and the checkboxes stay local.
+If there is no open pull request, or `gh` is missing or not logged in, the view says so at the top, and once in a notification (in the list of checkouts, in the tooltip of each one), and the checkboxes stay local.
 `owidVersionDiff.githubSync` turns the sync off, and `owidVersionDiff.ghPath` sets where `gh` is (by default it is looked up on the PATH, then in `/opt/homebrew/bin` and `/usr/local/bin`).
 
 ### What counts as a date and hash change
