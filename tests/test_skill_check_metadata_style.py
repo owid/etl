@@ -99,3 +99,20 @@ def test_a_chart_text_with_a_base_year_its_indicator_no_longer_has():
 def test_base_years_need_a_price_word():
     years = chart_price_base.base_years
     assert years("in 2021 international-$, or 2017 prices; in 2023 it grew") == {"2021", "2017"}
+
+
+def test_sentences_that_name_a_country_a_year_or_a_figure_are_listed():
+    texts = [
+        ("description_key[]", "Some donors, such as Norway before 2018, don't report it. Others do."),
+        ("description_short", "Share of children under 5 who are stunted."),
+        ("description_key[]", "The target is 0.7% of income. See [the rules](https://agency.example/2019/rules)."),
+        ("origins[].description", "The agency published it in 2020."),
+    ]
+    found = rendered_texts.sentences_that_can_go_stale(texts, ["Norway", "Niger"])
+    assert [named for _, _, named in found] == [["Norway", "2018"], ["0.7%"]]
+    assert found[0][1] == "Some donors, such as Norway before 2018, don't report it."
+
+
+def test_the_report_says_when_countries_could_not_be_checked():
+    assert "Countries not checked" in rendered_texts.report([], [])
+    assert "Countries not checked" not in rendered_texts.report([], ["Norway"])

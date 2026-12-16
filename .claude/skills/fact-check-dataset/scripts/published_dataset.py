@@ -10,7 +10,9 @@ the dataset and succeeds without saying so. This works for an old version that a
 from __future__ import annotations
 
 import argparse
+import json
 import sys
+import tempfile
 from pathlib import Path
 
 # The data in the format the catalog reads by default, its metadata, and the index.
@@ -38,6 +40,37 @@ def fetch(path: str, data_dir: Path | None = None) -> Path:
             s3_utils.download_s3_folder(public, target, client=client, include=[".meta.json", "index.json"])
         return target
     sys.exit(f"{path} isn't in the published catalog.")
+
+
+def structure(path: str) -> list[dict]:
+    """How a published dataset is organized, from its metadata files alone (no data is downloaded): per table its title,
+    its dimensions, and its indicators as (short name, title, unit). A SystemExit when the catalog doesn't have it."""
+    from owid.catalog import s3_utils
+
+    from etl import config
+
+    path = path.strip("/")
+    client = s3_utils.connect_r2_cached()
+    for bucket in (config.R2_BUCKET, config.R2_BUCKET_PRIVATE):
+        root = f"s3://{bucket}/{path}/"
+        if not any(f.endswith(".meta.json") for f in s3_utils.list_s3_objects(root, client=client)):
+            continue
+        with tempfile.TemporaryDirectory() as folder:
+            s3_utils.download_s3_folder(root, Path(folder), client=client, include=[".meta.json"])
+            return [table_structure(json.loads(f.read_text())) for f in sorted(Path(folder).glob("*.meta.json"))]
+    sys.exit(f"{path} isn't in the published catalog.")
+
+
+def table_structure(meta: dict) -> dict:
+    """One table of `structure`, from its `.meta.json`."""
+    keys = meta.get("primary_key") or []
+    fields = {name: f or {} for name, f in (meta.get("fields") or {}).items() if name not in keys}
+    return {
+        "table": meta.get("short_name"),
+        "title": meta.get("title") or "",
+        "dimensions": keys,
+        "indicators": [(name, f.get("title") or "", f.get("unit") or "") for name, f in fields.items()],
+    }
 
 
 def main() -> None:

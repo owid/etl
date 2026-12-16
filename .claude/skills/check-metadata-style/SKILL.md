@@ -204,6 +204,10 @@ Each mismatch is a finding on that chart's config, fixed on staging through `/ed
 
 Also flag any indicator whose unit is a share of GDP but is written as `%` alone: the long unit must be `% of GDP`.
 
+### 5c. Examples that can go stale
+
+Read the `CAN GO STALE` block: the sentences of our own prose that name a country, a year or a figure. Keep one when the text would be wrong or unclear without it (a correction to one country's value, a date that is part of the definition, a base year in a footnote). Otherwise propose the general case, since the next release can make the example false without anyone noticing (`.claude/rules/plain-writing.md`, "No examples that can go stale"). Same report format, with `Rule: No examples that can go stale`.
+
 If no violations are found, say so and list the fields that were inspected — the user should know what was checked, not just that nothing came up.
 
 ### 6. Offer to fix

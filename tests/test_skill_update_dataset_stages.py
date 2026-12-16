@@ -1087,7 +1087,7 @@ def test_start_reads_every_dataset_a_group_issue_names():
 
 @pytest.fixture
 def start(workbench, monkeypatch):
-    """Run the `start` stage on a DAG of three datasets, without git, GitHub or the pipeline overview."""
+    """Run the `start` stage on a DAG of three datasets, without git, GitHub, the pipeline overview or the network."""
     import types
 
     import etl.dag_helpers
@@ -1099,6 +1099,7 @@ def start(workbench, monkeypatch):
     monkeypatch.setattr(stage_start, "git", lambda *args: "master")
     monkeypatch.setattr(stage_start, "print_schedule", lambda *args: None)
     monkeypatch.setattr(stage_start, "print_tracking_issues", lambda *args: None)
+    monkeypatch.setattr(stage_start.first_message, "write", lambda *args: "First message")
     done = types.SimpleNamespace(returncode=0, stdout="", stderr="")
     monkeypatch.setattr(stage_start, "subprocess", types.SimpleNamespace(run=lambda *args, **kwargs: done))
     return stage_start.main
@@ -1940,3 +1941,177 @@ def test_the_handoff_of_a_group_checks_every_dataset(monkeypatch):
     # The hand-off covers the whole group, so one dataset's open audits hold it back whichever member is named.
     assert stage_handoff.open_before_handoff(["a", "b"]) == {"b": "Open (1):\n  - [6b]"}
     assert stage_handoff.open_before_handoff(["a"]) == {}
+
+
+def test_start_keeps_the_lessons_log_and_lists_what_it_deletes(tmp_path, capsys):
+    folder = tmp_path / "aid"
+    (folder / "docs").mkdir(parents=True)
+    (folder / "lessons.md").write_text("Start: 18:56")
+    (folder / "changes.md").write_text("old")
+    stage_start.clear_workbench(folder)
+    assert [p.name for p in folder.iterdir()] == ["lessons.md"]
+    out = capsys.readouterr().out
+    assert "changes.md, docs" in out and "Kept: lessons.md" in out
+    stage_start.clear_workbench(tmp_path / "missing")
+
+
+def test_only_a_harmonization_call_can_silence_a_harmonization_warning():
+    arguments = stage_checks.SILENCERS["missing"]
+    per_capita = "tb = paths.regions.harmonize_names(tb)\ntb = add_per_capita(tb, warn_on_missing_countries=False)\n"
+    assert stage_checks.silenced_by(per_capita, arguments) is None
+    one_of_two = "a = harmonize_names(a)\nb = geo.harmonize_countries(df=b, warn_on_missing_countries=False)\n"
+    assert stage_checks.silenced_by(one_of_two, arguments) == (
+        "`warn_on_missing_countries=False` in 1 of its 2 harmonization calls"
+    )
+
+
+def test_raw_files_are_compared_by_label_and_by_value():
+    old = pd.DataFrame({
+        "code": ["A1", "A2", "A1", "A2"], "type": ["I. Grants", "II. Loans"] * 2,
+        "year": [2022, 2022, 2023, 2023], "amount": [1.0, 2.0, 3.0, None],
+    })  # fmt: skip
+    new = old.assign(type=["I. Grants", "III. Loans"] * 2, amount=[1.0, 2.5, 3.0, 4.0])
+    result = stage_compare.describe_pair(old, new)
+    assert result["labels"] == {"type": {"added": ["III. Loans"], "removed": ["II. Loans"]}}
+    # Matched on the code, which didn't change, so a relabeled category isn't a lost row.
+    assert result["values"]["key"] == ["code", "year"] and result["values"]["rows_only_old"] == 0
+    assert result["values"]["by_time"] == {"2022": [1, 2], "2023": [1, 2]}
+    text = stage_compare.render_snapshots(
+        [{"file": "aid.csv", "old_version": "1", "new_version": "2", "sheets": {"": result}}]
+    )
+    assert "Labels added in `type` (1): `III. Loans`" in text and "2022: 1 of 2, 2023: 1 of 2" in text
+
+
+def test_a_wide_raw_file_counts_changes_per_year_column():
+    old = pd.DataFrame({"country": ["A", "B"], "2022": [1.0, 2.0], "2023": [3.0, 4.0]})
+    values = stage_compare.raw_value_changes(old, old.assign(**{"2023": [3.0, 5.0]}))
+    assert values["by_time"] == {"2023": [1, 2]}
+
+
+def test_raw_rows_that_nothing_identifies_are_said_to_be_uncompared():
+    frame = pd.DataFrame({"country": ["A", "A"], "year": [2022, 2022], "amount": [1.0, 2.0]})
+    text = "\n".join(stage_compare.render_raw_values(stage_compare.raw_value_changes(frame, frame)))
+    assert "Values not compared" in text
+
+
+def test_an_edit_is_reported_by_indicator_and_entity_year(tmp_path):
+    _save_dataset(tmp_path / "before", [1.0, 2.0, None])
+    _save_dataset(tmp_path / "after", [1.0, None, 3.0])
+    edit = stage_compare.edit_changes(tmp_path / "before", tmp_path / "after")
+    assert edit["tables"]["aid"]["indicators"] == {"aid": {"lost": [("A", "2023")], "gained": [("B", "2023")]}}
+    text = stage_compare.render_edit("garden", edit)
+    assert "Values lost in `aid` (1 entity-years each): A 2023" in text
+    _save_dataset(tmp_path / "same", [1.0, 2.0, None])
+    same = stage_compare.edit_changes(tmp_path / "before", tmp_path / "same")
+    assert "No value, column or table changed." in stage_compare.render_edit("garden", same)
+
+
+@pytest.mark.parametrize("built_from, stale", [("current code", False), ("old code", True)])
+def test_a_build_older_than_its_code_is_not_compared(tmp_path, monkeypatch, built_from, stale):
+    from owid.catalog import Dataset
+
+    import etl.dag_helpers
+    import etl.steps
+
+    built = tmp_path / "data/garden/agency/2026/aid"
+    _save_dataset(built, [1.0, 2.0, 3.0])
+    ds = Dataset(built)
+    ds.metadata.source_checksum = built_from
+    ds.save()
+    monkeypatch.setattr(stage_compare, "ROOT", tmp_path)
+    monkeypatch.setattr(etl.dag_helpers, "load_dag", lambda: {"data://garden/agency/2026/aid": set()})
+    step = type("Step", (), {"checksum_input": lambda self: "current code"})()
+    monkeypatch.setattr(etl.steps, "parse_step", lambda uri, dag: step)
+    problem = stage_compare.stale_build({"namespace": "agency", "new_version": "2026", "short_name": "aid"}, "garden")
+    assert ("--rebuild-new" in problem) if stale else (problem is None)
+
+
+def test_a_rebuild_entry_goes_only_when_all_its_steps_are_archived():
+    stage_archive = importlib.import_module("stage_archive")
+    entries = {
+        "2026-01-01-finished": ["data://garden/agency/2025/aid"],
+        "2026-01-02-shared": ["data://garden/agency/2025/aid", "data://garden/agency/2025/trade"],
+        "2026-01-03-other": ["data://garden/agency/2024/debt"],
+    }
+    found = stage_archive.finished_rebuilds(entries, {"data://garden/agency/2025/trade"}, "agency/2025/aid")
+    assert len(found) == 1 and "2026-01-01-finished" in found[0]
+
+
+def test_a_commit_without_apply_lists_what_is_ready_and_what_was_never_pushed(monkeypatch):
+    answers = {
+        "ls-files": "etl/steps/new.py", "diff": "3\t1\tetl/steps/aid.py", "log": "abc123 Fix aid",
+    }  # fmt: skip
+    calls = []
+
+    def git(*args, check=True):
+        calls.append(args[0])
+        return answers[args[0]]
+
+    monkeypatch.setattr(stage_pr, "git", git)
+    monkeypatch.setattr(stage_pr, "remote_head", lambda branch: "fff")
+    text = stage_pr.ready_to_commit("update-aid", [])
+    assert "nothing committed yet (2 file(s))" in text and "etl/steps/aid.py (+3 -1)" in text
+    assert "etl/steps/new.py (new)" in text and "Committed but not pushed (1)" in text
+    assert not {"add", "commit", "push"} & set(calls)
+
+
+def test_codex_and_the_final_commit_come_after_the_sign_off():
+    items, checkpoints = progress.checklist()
+    ids = [progress.item_id(text) for text in items]
+    handoff, merge = checkpoints["handoff"], checkpoints["merge"]
+    assert max(ids.index(i) for i in ("7-anomalist", "7-prose", "6c-bis", "approve")) < handoff
+    assert handoff <= ids.index("qa") < ids.index("commit-final") < ids.index("archive") < ids.index("10") < merge
+    assert ids.index("articles") >= merge
+
+
+def test_the_hand_off_counts_what_changed_in_each_chart_and_approves_nothing(tmp_path):
+    path = tmp_path / "chart_changes.md"
+    commands = []
+
+    def report(command, **kwargs):
+        commands.append((command, kwargs["env"]["STAGING"]))
+        charts = [{"status": s} for s in ("visible", "hidden", "unchanged", "unchanged")]
+        path.with_suffix(".json").write_text(json.dumps({"charts": charts, "unchanged": [7], "order_is_exact": False}))
+        return type("R", (), {"returncode": 0})()
+
+    lines = stage_handoff.chart_changes("update-aid", path, run=report)
+    assert "4 to review: 1 changed in the view they open on, 1 only in what they don't show" in lines[0]
+    assert "approximate order" in lines[0] and "approve the 1 unchanged" in lines[1]
+    assert [(c[1:3], s) for c, s in commands] == [(["approve", "--report"], "update-aid")]
+
+    failed = lambda *a, **k: type("R", (), {"returncode": 1, "stderr": "no staging server", "stdout": ""})()  # noqa: E731
+    (line,) = stage_handoff.chart_changes("update-aid", path, run=failed)
+    assert line.startswith("NOT COMPARED") and "no staging server" in line and "still pending" in line
+
+
+def test_the_first_message_says_what_to_read_and_what_could_not_be_opened(tmp_path, monkeypatch):
+    first_message = importlib.import_module("first_message")
+    table = {
+        "table": "aid", "title": "", "dimensions": ["donor", "year"],
+        "indicators": [("net", "Value", "US$"), ("gross", "Value", "US$"), ("share", "Share of income", "%")],
+    }  # fmt: skip
+    docs = [
+        {"url": "https://agency.example/rules", "role": "metadata", "status": "unreachable", "title": ""},
+        {"url": "https://agency.example/license", "role": "license", "status": "ok", "title": "Terms"},
+        {"url": "https://agency.example/aid", "role": "url_main", "status": "ok", "title": "Aid\n statistics"},
+    ]
+    monkeypatch.setattr(first_message, "organization", lambda path: ([table], None))
+    monkeypatch.setattr(first_message, "documents", lambda step: (docs, None))
+    said = first_message.write("agency", "2025", "aid", tmp_path)
+    assert "2 document(s) read, 1 that COULDN'T BE OPENED" in said
+    text = (tmp_path / "first_message.md").read_text()
+    assert "One row per donor, year; 3 indicator(s)" in text
+    # Two indicators share a title, so their short names tell them apart.
+    assert "`net` (US$)" in text and "Share of income (%)" in text
+    read, unread = text.split("### Couldn't be opened")
+    assert read.index("[Aid statistics](https://agency.example/aid)") < read.index("[Terms]")
+    assert "https://agency.example/rules" in unread and "https://agency.example/rules" not in read
+
+
+def test_the_first_message_says_when_it_could_not_look(tmp_path, monkeypatch):
+    first_message = importlib.import_module("first_message")
+    monkeypatch.setattr(first_message, "organization", lambda path: ([], "no credentials"))
+    monkeypatch.setattr(first_message, "documents", lambda step: ([], "`prepare.py` failed"))
+    first_message.write("agency", "2025", "aid", tmp_path)
+    text = (tmp_path / "first_message.md").read_text()
+    assert "NOT READ: no credentials" in text and "NOT FETCHED: `prepare.py` failed" in text

@@ -10,12 +10,14 @@ fact check and its Anomalist pass, data-diff, the user's QA) adds an entry to
     producer_issues.py history <namespace>/<version>/<short_name>    earlier reports: corrections, owid-issues, PRs
     producer_issues.py draft <short_name> [--ids 1,3]      the message skeleton, from ready entries only
 
-An entry is ready only when the problem is in the raw snapshot (so it is the producer's, not ours), earlier reports
+An entry is ready only when the problem is in the raw snapshot (so it is the producer's, not ours), the figures it
+quotes are found again in the raw file (`raw_values`, read on each `check` and `draft`), earlier reports
 were searched for (`previously_reported`: where and when, or `none`), and every kind of producer documentation was
 searched for an explanation and none fully explains it. The script never sends anything.
 """
 
 import argparse
+import functools
 import json
 import re
 import subprocess
@@ -31,6 +33,14 @@ from run_state import gh as run_gh  # noqa: E402
 
 LOG = "producer-issues.yml"
 MESSAGE = "producer-message.md"
+HISTORY = "producer-history.md"
+# How far a quoted figure may be from the raw one and still be the same, rounded.
+ROUNDING = 0.005
+# A line of a step, usually in a comment or a docstring, that says a problem was already raised with the producer.
+REPORTED_COMMENT = re.compile(
+    r"\b(reported\s+(?:it|this|to)|already\s+reported|contacted|e-?mailed|wrote to|notified)\b", re.I
+)
+NONE_FOUND = ["- none found"]
 KINDS = ("error", "suspected", "question", "documentation")
 # A problem in what the producer wrote (two pages that contradict each other, a page that describes the data wrongly)
 # has no value in the snapshot to attribute.
@@ -118,6 +128,11 @@ def verdict(issue: dict) -> tuple[str, list[str]]:
         return "ours", ["not in the raw snapshot: our processing introduced it, so fix the step; never sent"]
     if in_raw is not True and issue.get("kind") != DOCUMENTATION:
         reasons.append("`in_raw_snapshot` not established: read the raw snapshot first (source-errors.md)")
+    if issue.get("kind") != DOCUMENTATION and not issue.get("raw_values") and not issue.get("read_by_hand"):
+        reasons.append(
+            "no `raw_values`: say where each figure quoted is in the raw file, so it can be read again (`read_by_hand: "
+            "<how>` for a file pandas can't read)"
+        )
     checked = {entry.get("kind"): entry for entry in issue.get("docs_checked") or [] if isinstance(entry, dict)}
     missing = [kind for kind in DOC_KINDS if kind not in checked]
     if missing:
@@ -164,11 +179,81 @@ def duplicate_ids(issues: list[dict]) -> list[str]:
     return [f"#{key}" for key, count in counts.items() if count > 1]
 
 
-def check(log: dict) -> tuple[str, list[dict]]:
+def wrong_figures(issue: dict, read) -> list[str]:
+    """What is wrong with the figures an entry quotes, read again from the raw file. `read` takes a snapshot and gives
+    its tables by name."""
+    problems = []
+    for item in issue.get("raw_values") or []:
+        if not isinstance(item, dict) or not {"snapshot", "where", "column", "value"} <= item.keys():
+            problems.append(f"`raw_values` entry {item}: needs snapshot, where, column and value")
+            continue
+        where = ", ".join(f"{k}={v}" for k, v in item["where"].items())
+        place = f"{item['column']} at {where}"
+        try:
+            tables = read(item["snapshot"])
+        except Exception as error:  # a missing file, or one with no reader: the figure stays unconfirmed
+            problems.append(f"{place}: couldn't read {item['snapshot']} ({error})")
+            continue
+        columns = {item["column"], *item["where"]}
+        table = next((t for n, t in tables.items() if columns <= set(t.columns) and item.get("sheet", n) == n), None)
+        if table is None:
+            problems.append(f"{place}: no table of {item['snapshot']} has the columns {', '.join(sorted(columns))}")
+            continue
+        rows = table
+        for column, value in item["where"].items():
+            rows = rows[rows[column].astype(str) == str(value)]
+        if len(rows) != 1:
+            problems.append(f"{place}: {len(rows)} rows in the raw file, not one: make `where` name one row")
+        elif not same_figure(rows.iloc[0][item["column"]], item["value"]):
+            problems.append(f"{place}: the raw file says {rows.iloc[0][item['column']]}, the entry {item['value']}")
+    return problems
+
+
+def same_figure(raw, quoted) -> bool:
+    """Whether a quoted figure is the raw one, rounding aside."""
+    try:
+        a, b = float(raw), float(quoted)
+    except (TypeError, ValueError):
+        return str(raw).strip() == str(quoted).strip()
+    return abs(a - b) <= ROUNDING * max(abs(a), abs(b))
+
+
+def read_snapshot(uri: str) -> dict:
+    """The tables of a snapshot's raw file, by sheet or member name, pulling it when it isn't on disk."""
+    from stage_compare import UNREAD, read_frames
+
+    from etl.snapshot import Snapshot
+
+    snap = Snapshot(uri)
+    if not Path(snap.path).exists():
+        snap.pull(force=False)
+    frames = read_frames(snap)
+    if frames is None:
+        raise ValueError("not a table pandas reads: check it by hand and fill `read_by_hand`")
+    return {name: frame for name, frame in frames.items() if name != UNREAD}
+
+
+def figures_of(log: dict) -> dict[str, list[str]]:
+    """The wrong or unreadable figures of every open entry, by entry id; each raw file is read once."""
+    read = functools.cache(read_snapshot)
+    issues = enumerate(log.get("issues") or [], start=1)
+    return {entry_id(i, n): wrong_figures(i, read) for n, i in issues if str(i.get("status") or "open") == "open"}
+
+
+def judged(issue: dict, key: str, figures: dict[str, list[str]] | None) -> tuple[str, list[str]]:
+    """`verdict`, with an otherwise ready entry held back when a figure it quotes isn't the raw file's."""
+    state, reasons = verdict(issue)
+    wrong = (figures or {}).get(key) or []
+    if wrong and state in ("ready", "held"):
+        return "held", [*(reasons if state == "held" else []), *wrong]
+    return state, reasons
+
+
+def check(log: dict, figures: dict[str, list[str]] | None = None) -> tuple[str, list[dict]]:
     issues = log.get("issues") or []
     rows = []
     for number, issue in enumerate(issues, start=1):
-        state, reasons = verdict(issue)
+        state, reasons = judged(issue, entry_id(issue, number), figures)
         rows.append(
             {"id": entry_id(issue, number), "state": state, "summary": issue.get("summary", ""), "why": reasons}
         )
@@ -199,17 +284,16 @@ def check(log: dict) -> tuple[str, list[dict]]:
 # ----------------------------------------------------------------------------------------------------------------
 
 
-def draft(log: dict, ids: list[str] | None) -> str:
+def draft(log: dict, ids: list[str] | None, figures: dict[str, list[str]] | None = None) -> str:
     """The message skeleton for the chosen ready entries; refuses any entry that is not ready."""
     issues = log.get("issues") or []
     repeated = duplicate_ids(issues)
     if repeated:
         sys.exit("Not drafted. Give each entry its own `id`; these are used more than once: " + ", ".join(repeated))
     by_id = {entry_id(issue, number): issue for number, issue in enumerate(issues, start=1)}
-    chosen = ids or [key for key, issue in by_id.items() if verdict(issue)[0] == "ready"]
-    refused = [
-        f"#{key}: {verdict(by_id[key])[0]}" for key in chosen if key in by_id and verdict(by_id[key])[0] != "ready"
-    ]
+    states = {key: judged(issue, key, figures)[0] for key, issue in by_id.items()}
+    chosen = ids or [key for key, state in states.items() if state == "ready"]
+    refused = [f"#{key}: {states[key]}" for key in chosen if key in states and states[key] != "ready"]
     unknown = [f"#{key}" for key in chosen if key not in by_id]
     if refused or unknown:
         sys.exit("Not drafted. Only ready entries go in a message: " + ", ".join(refused + unknown))
@@ -432,24 +516,16 @@ def history(step: str) -> str:
     for path in sorted((paths.STEPS_DATA_DIR / "garden" / namespace).glob(f"*/{short_name}.corrections.yml")):
         reported += [f"- `{path.relative_to(paths.BASE_DIR)}`: {line}" for line in reported_lines(path.read_text())]
     out += reported or ["- none in any version's `corrections.yml`"]
-    terms = [short_name, *producers]
+    out += ["", "## Comments in the step code that say it was reported", ""]
+    out += reported_comments(sorted((paths.STEPS_DATA_DIR).glob(f"*/{namespace}/*/{short_name}*.py"))) or ["- none"]
     out += ["", "## owid-issues (open and closed)", ""]
-    out += gh(
-        [
-            "issue",
-            "list",
-            "-R",
-            "owid/owid-issues",
-            "--state",
-            "all",
-            "--limit",
-            "30",
-            "--search",
-            " OR ".join(f'"{t}"' for t in terms),
-            "--json",
-            "number,title,state,url",
-        ]
-    )
+    # The dataset's own title in the issue titles first: the producer's name matches every dataset of theirs.
+    titles = {short_name.replace("_", " "), *(str(o["title"]) for o in origins if o.get("title"))}
+    found = issues_search(" OR ".join(f'"{t}"' for t in sorted(titles)) + " in:title")
+    if found == NONE_FOUND:
+        out.append("- none with the dataset's title; a wider search, by the producer's name and the short name:")
+        found = issues_search(" OR ".join(f'"{t}"' for t in [short_name, *producers]))
+    out += found
     out += ["", "## Earlier PRs of this dataset", ""]
     out += gh(
         [
@@ -462,7 +538,7 @@ def history(step: str) -> str:
             "--limit",
             "10",
             "--search",
-            f"{short_name} in:title",
+            f'"{short_name}" OR "{short_name.replace("_", " ")}" in:title',
             "--json",
             "number,title,state,url",
         ]
@@ -475,6 +551,21 @@ def history(step: str) -> str:
         "",
     ]
     return "\n".join(out)
+
+
+def issues_search(query: str) -> list[str]:
+    command = ["issue", "list", "-R", "owid/owid-issues", "--state", "all", "--limit", "30"]
+    return gh([*command, "--search", query, "--json", "number,title,state,url"])
+
+
+def reported_comments(files: list[Path]) -> list[str]:
+    """The comments and docstrings in a dataset's steps, every version's, that say a problem was already raised with the producer."""
+    return [
+        f"- `{'/'.join(path.parts[-4:])}:{number}`: {line.strip()}"
+        for path in files
+        for number, line in enumerate(path.read_text().splitlines(), start=1)
+        if REPORTED_COMMENT.search(line)
+    ]
 
 
 def reported_lines(text: str) -> list[str]:
@@ -492,7 +583,7 @@ def gh(arguments: list[str]) -> list[str]:
     if result.returncode != 0:
         return [f"- FAILED ({result.stderr.strip()[:200]}): run `gh {' '.join(arguments)}` by hand"]
     rows = json.loads(result.stdout or "[]")
-    return [f"- #{r['number']} [{r['state'].lower()}] {r['title']}: {r['url']}" for r in rows] or ["- none found"]
+    return [f"- #{r['number']} [{r['state'].lower()}] {r['title']}: {r['url']}" for r in rows] or NONE_FOUND
 
 
 # ----------------------------------------------------------------------------------------------------------------
@@ -513,6 +604,8 @@ issues: []
 #   values: {{ours: <value>, expected: <value>, independent: <value and source>}}
 #   evidence:
 #     - <link>: <what it shows>
+#   raw_values:                 # where each figure quoted is in the raw file; `check` reads it again
+#     - {{snapshot: <namespace>/<version>/<file>, where: {{<column>: <value>, <column>: <value>}}, column: <column>, value: <figure>}}
 #   in_raw_snapshot: true       # true (theirs) | false (ours: fix the step) | unknown; leave out for `documentation`
 #   docs_checked:               # every kind, or `document: not published`
 #     - {{kind: methodology, document: <url>, looked_for: <terms or section>, result: nothing on it}}
@@ -569,13 +662,20 @@ def main() -> None:
                 "No entries: [producer-log] is closed with no problem found in the producer's data, so nothing to send."
             )
             return
-        print(check(load_log(path))[0])
+        log = load_log(path)
+        print(check(log, figures_of(log))[0])
     elif args.command == "contacts":
         print(contacts(args.step))
     elif args.command == "history":
-        print(history(args.step))
+        report = history(args.step)
+        folder = workbench(args.step.split("/")[-1])
+        if folder.exists():
+            (folder / HISTORY).write_text(report + "\n")
+            report += f"Saved to {folder / HISTORY}, for the message and the announcement to reuse."
+        print(report)
     else:
-        text = draft(load_log(workbench(args.short_name) / LOG), args.ids.split(",") if args.ids else None)
+        log = load_log(workbench(args.short_name) / LOG)
+        text = draft(log, args.ids.split(",") if args.ids else None, figures_of(log))
         path = workbench(args.short_name) / MESSAGE
         path.write_text(text)
         print(text + f"\nSaved to {path}.")

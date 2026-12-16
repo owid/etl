@@ -239,12 +239,17 @@ def test_check_passes_while_nothing_an_audit_read_has_changed(audited):
 
 def test_a_metadata_edit_reopens_only_the_audits_that_read_metadata(audited, capsys):
     (audited / "etl/steps/data/garden/ns/2026/demo.meta.yml").write_text("title: Rewritten\n")
+    # Due before the merge: during the user's review the edits keep coming, so the hand-off only lists it.
+    progress.check("demo", "handoff")
+    assert (
+        "not due yet" in (out := capsys.readouterr().out) and "[6b] etl/steps/data/garden/ns/2026/demo.meta.yml" in out
+    )
     with pytest.raises(SystemExit):
-        progress.check("demo", "handoff")
+        progress.check("demo", "merge")
     out = capsys.readouterr().out
     assert "[6b] etl/steps/data/garden/ns/2026/demo.meta.yml" in out and "[7-entities]" not in out
     progress.tick("demo", "6b", "style report, run again on the new text")
-    progress.check("demo", "handoff")
+    progress.check("demo", "merge")
 
 
 def test_only_a_time_bound_in_the_metadata_reopens_the_time_pin_audit(audited):

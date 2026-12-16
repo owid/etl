@@ -31,7 +31,8 @@ message until then. `tick` reminds of this when the item names a skill.
 
 An audit ([6b], [6b-docs], [6c-bis], [7-years], [7-entities], [7-prose]) is only as good as the files it read. `tick`
 fingerprints them in workbench/<short_name>/audits.json, and `check` lists each closed audit whose files changed since,
-committed or not, with the files: run it again on what changed and tick it again. An audit closed as N/A or skipped is
+committed or not, with the files: run it again on what changed and tick it again. These reopened audits block the
+"merge" checkpoint, not "handoff": during the user's review the edits keep coming, so run them once, at the end. An audit closed as N/A or skipped is
 not followed. Chart configs edited on staging aren't files, so after such an edit `reopen` the audits that read them.
 
 Checks you tell the user you'll run go in the "Added during this update" section, as new `- [ ]` items.
@@ -171,11 +172,22 @@ def check(short_name: str, before: str | None) -> None:
         if key in closed
     ]
     in_part = [f"[{key}] not done: {left}" for key, left in partials(short_name)]
+    # While the user reviews, edits keep coming: the audits they reopen run once, on the final version.
+    later = before == "handoff"
     for title, found in [
         ("Missing from progress.md (copy them in from the skill's checklist)", missing),
         ("Open", open_items),
         ("Ticked without evidence (add ' | evidence: <artifact, link or reason>')", no_evidence),
-        ("Closed before a later edit to what they read (run again on these files, then tick again)", reopened),
+        (
+            "Closed before a later edit to what they read ("
+            + (
+                "not due yet: run each once, on the final version, before the merge"
+                if later
+                else "run again on these files, then tick again"
+            )
+            + ")",
+            reopened,
+        ),
         ("Done in part (not blocking; list each under 'Still open' until it is finished)", in_part),
     ]:
         if found:
@@ -186,7 +198,7 @@ def check(short_name: str, before: str | None) -> None:
     issue_problem = tracking_issue_problem(short_name) if before is None else None
     if issue_problem:
         print(f"Tracking issue: {issue_problem}")
-    if missing or open_items or no_evidence or reopened or issue_problem:
+    if missing or open_items or no_evidence or (reopened and not later) or issue_problem:
         sys.exit(1)
     pending = sum(1 for key, (_, ticked, _) in rows.items() if not ticked and key in not_due)
     scope = f"due before '{before}' " if before is not None else ""

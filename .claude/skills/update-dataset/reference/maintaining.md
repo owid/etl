@@ -25,6 +25,7 @@ Read before editing any file of this skill. Nothing here is needed to run an upd
 
 - Start the session in the worktree that holds the unmerged version: `/update-dataset` loads the skill from the checkout Claude Code was launched in, so a session launched from a checkout on master runs master's skill.
 - Run its scripts by absolute path from that worktree. When the data PR is rebased onto master to merge before the skill, its checkout gets master's scripts back.
+- A data PR started from the skill's branch carries the skill's files. To merge it first, merge master into it, put every file outside the update back to master's version (`git checkout origin/master -- <paths>`), and check that `git diff --stat origin/master` lists only the update's files.
 
 After editing any doc of this skill:
 

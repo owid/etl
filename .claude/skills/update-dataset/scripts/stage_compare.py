@@ -2,24 +2,32 @@
 
     update_step.py compare <short_name> snapshot                 # each snapshot file, old against new
     update_step.py compare <short_name> meadow [--rebuild-old | --old-published]   # the built tables
-    update_step.py compare <short_name> garden [--rebuild-old | --old-published]
+    update_step.py compare <short_name> garden [--rebuild-old | --old-published] [--rebuild-new]
     update_step.py compare <short_name> grapher [--rebuild-old | --old-published]
 
 The snapshot comparison first compares the md5 of the two `.dvc` files: identical bytes are reported as such, and
 nothing is read (an identical file isn't "no new data": see reference/snapshot.md). Otherwise it reads both files
 (pulling the old one from R2 when it isn't on disk), the tables inside a `.zip` included, and reports size, sheets,
-columns, rows, and the year and entity range. The table comparison reads both built datasets from `data/` and
+columns, rows, the year and entity range, the labels added to or removed from each text column, and, when the text and
+time columns identify a row, how many values changed per year; when nothing identifies a row it says the values weren't
+compared. The table comparison reads both built datasets from `data/` and
 reports, per table: columns and tables added or removed, rows, new and dropped combinations of the dimensions (a new
 series in a long table adds rows, not columns), and per indicator the values that changed, counting a value present
 on one side only as a change, with the year range, the entities and the latest values. A table in one version only is
 described on its own, so its columns count as added or removed.
 
+The stage stops when the new version's build is older than its code, metadata or inputs: the comparison would describe the
+step before the last edit. `--rebuild-new` (meadow, garden, grapher) rebuilds it, and first reports what the edit itself
+changed: per indicator, the values lost, gained and changed against the build that was on disk, with entities and years
+(`edit_<what>.md`). Use it after each edit, to see whether the edit did only what it should.
+
 `--rebuild-old` first rebuilds the old version on the current catalog (`etlr --force --only` with `PREFER_DOWNLOAD=0`,
 so it is built and not downloaded; meadow then garden), so the comparison isn't polluted by drift in shared upstream
 datasets (population, regions, income groups) since the old feather was built. Use it for garden; say in the PR when
 the drift itself is large. Before the rebuild overwrites it, the old build on disk is set aside and compared with the
-rebuild: an indicator that lost or gained non-null values there is drift upstream or a regression in shared code, and
-a regression affects both rebuilt versions alike, so the main comparison can't show it.
+rebuild: an indicator that lost or gained non-null values there is drift upstream, an edit to the old step since that
+build, or a regression in shared code, and a regression affects both rebuilt versions alike, so the main comparison
+can't show it.
 
 `--old-published` compares with the published old version instead, downloaded from the catalog: what readers see today,
 drift included.
@@ -55,7 +63,7 @@ import pandas as pd
 # The published build is fetched by the skill that compares with it most, `/fact-check-dataset`.
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "fact-check-dataset/scripts"))
 import published_dataset  # noqa: E402
-from run_state import ROOT, RunError, need, read_run, step_uri, workbench
+from run_state import ROOT, RunError, need, read_run, shorten, step_uri, workbench
 
 CHANGES = "changes.md"
 # Columns that name the entity and the time of a row, in the order they are tried.
@@ -65,6 +73,11 @@ TIME_COLUMNS = ("year", "date", "period", "time")
 TOLERANCE = 1e-9
 # How many items a list shows before it's cut (the JSON keeps everything).
 SHOWN = 15
+# A text column with more distinct values than this holds free text or ids, not labels.
+MAX_LABELS = 20_000
+YEAR = re.compile(r"(?:19|20)\d\d")
+# The row number, while two raw files are matched; a name no file uses.
+ROW = "\0row"
 
 
 def main(argv: list[str]) -> int:
@@ -74,6 +87,9 @@ def main(argv: list[str]) -> int:
     old = parser.add_mutually_exclusive_group()
     old.add_argument("--rebuild-old", action="store_true", help="rebuild the old version on the current catalog")
     old.add_argument("--old-published", action="store_true", help="compare with the published old version")
+    parser.add_argument(
+        "--rebuild-new", action="store_true", help="rebuild the new version first, and report what that changed in it"
+    )
     args = parser.parse_args(argv)
 
     run = read_run(args.short_name)
@@ -83,6 +99,11 @@ def main(argv: list[str]) -> int:
         section = render_snapshots(result)
     else:
         drift = None
+        if args.rebuild_new:
+            report = rebuild_new(run, args.what, folder)
+            print(shorten(report, folder / f"edit_{args.what}.md") + "\n")
+        elif problem := stale_build(run, args.what):
+            sys.exit(problem)
         if args.old_published:
             published_dataset.fetch("/".join([args.what, *need(run, "namespace", "old_version", "short_name")]))
         elif args.rebuild_old:
@@ -256,10 +277,113 @@ def describe_pair(old: pd.DataFrame, new: pd.DataFrame) -> dict:
     if len(pairs) == 2:
         result["entity_times_added"] = sorted(pairs["new"] - pairs["old"])
         result["entity_times_removed"] = sorted(pairs["old"] - pairs["new"])
+    if len(old) and len(new):
+        result["labels"] = label_changes(old, new)
+        result["values"] = raw_value_changes(old, new)
     return result
 
 
-def by_entity(pairs: list) -> str:
+def label_changes(old: pd.DataFrame, new: pd.DataFrame) -> dict:
+    """The labels each text column gained and lost: {column: {"added": [...], "removed": [...]}}. A relabeled category
+    breaks a garden step that names it, and shows in neither the row count nor the columns."""
+    changes = {}
+    for column in text_columns(old, new):
+        before, after = (set(f[column].dropna().astype(str).unique()) for f in (old, new))
+        if len(before | after) > MAX_LABELS:
+            continue
+        if before != after:
+            changes[str(column)] = {"added": sorted(after - before), "removed": sorted(before - after)}
+    return changes
+
+
+def text_columns(old: pd.DataFrame, new: pd.DataFrame) -> list:
+    """The columns of both files that hold text, time columns left out."""
+    is_text = lambda s: not pd.api.types.is_numeric_dtype(s) and not pd.api.types.is_datetime64_any_dtype(s)  # noqa: E731
+    return [
+        c
+        for c in new.columns
+        if c in old.columns and str(c).lower() not in TIME_COLUMNS and is_text(old[c]) and is_text(new[c])
+    ]
+
+
+def raw_value_changes(old: pd.DataFrame, new: pd.DataFrame) -> dict:
+    """How many values changed between two raw files, per time and per column, on the rows both have. Rows are matched
+    on the fewest text and time columns that identify one; {"note": why} when none do."""
+    time = next((c for c in new.columns if str(c).lower() in TIME_COLUMNS and c in old.columns), None)
+    texts = text_columns(old, new)
+    candidates = [*texts, *([time] if time is not None else [])]
+    before, after, labels = coded(old, new, candidates)
+    key = row_key(before, after, candidates)
+    if key is None:
+        return {"note": "values not compared: no set of text and time columns identifies a row in both files"}
+    numeric = [
+        c
+        for c in new.columns
+        if c in old.columns
+        and c not in candidates
+        and pd.api.types.is_numeric_dtype(old[c])
+        and pd.api.types.is_numeric_dtype(new[c])
+    ]
+    before[ROW], after[ROW] = range(len(old)), range(len(new))
+    matched = before[[*key, ROW]].merge(after[[*key, ROW]], on=key, suffixes=("_old", "_new"))
+    result = {
+        "key": [str(k) for k in key],
+        "rows_matched": len(matched),
+        "rows_only_old": len(old) - len(matched),
+        "rows_only_new": len(new) - len(matched),
+        "by_column": {},
+        "by_time": {},
+    }
+    rows_old, rows_new = matched[f"{ROW}_old"], matched[f"{ROW}_new"]
+    by_time: dict[str, list[int]] = {}
+    for column in numeric:
+        x = old[column].iloc[rows_old].astype(float).reset_index(drop=True)
+        y = new[column].iloc[rows_new].astype(float).reset_index(drop=True)
+        scale = np.maximum(x.abs(), y.abs()).replace(0, 1)
+        changed = ((x - y).abs() > TOLERANCE * scale) | (x.isna() != y.isna())
+        # A column that didn't change (a numeric code) stays out of the totals per time, which are about values.
+        if not changed.any():
+            continue
+        result["by_column"][str(column)] = int(changed.sum())
+        filled = x.notna() | y.notna()
+        if YEAR.fullmatch(str(column)):  # a wide file: one column per year
+            by_time[str(column)] = [int(changed.sum()), int(filled.sum())]
+        elif time is not None and time in key:
+            counts = pd.DataFrame({"changed": changed, "filled": filled}).groupby(matched[time]).sum()
+            for code, n in counts.iterrows():
+                total = by_time.setdefault(str(labels[time][code]), [0, 0])
+                total[0] += int(n["changed"])
+                total[1] += int(n["filled"])
+    result["by_time"] = {t: n for t, n in sorted(by_time.items()) if n[0]}
+    return result
+
+
+def coded(old: pd.DataFrame, new: pd.DataFrame, columns: list) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
+    """The columns of both files as integers, the same for the same label, with the labels of each column: matching rows
+    of a file with millions of them on text takes minutes."""
+    before, after, labels = {}, {}, {}
+    for column in columns:
+        codes, labels[column] = pd.factorize(pd.concat([old[column], new[column]], ignore_index=True).astype(str))
+        before[column], after[column] = codes[: len(old)], codes[len(old) :]
+    return pd.DataFrame(before), pd.DataFrame(after), labels
+
+
+def row_key(old: pd.DataFrame, new: pd.DataFrame, columns: list) -> list | None:
+    """The fewest of `columns` that identify a row in both files, or None. Columns whose labels changed are dropped
+    first, so that a relabeled category with an unchanged code still matches."""
+    unique = lambda c: not old.duplicated(c).any() and not new.duplicated(c).any()  # noqa: E731
+    if not columns or not unique(columns):
+        return None
+    differs = lambda c: len(set(old[c].unique()) ^ set(new[c].unique()))  # noqa: E731
+    key = list(columns)
+    for column in sorted(columns, key=differs, reverse=True):
+        rest = [c for c in key if c != column]
+        if rest and unique(rest):
+            key = rest
+    return key
+
+
+def by_entity(pairs: list, where: str = "the workbench's changes_*.json") -> str:
     """Entity-years grouped by entity, as `Finland 1989-2024 (28)`: readable where a flat list of pairs isn't."""
     groups: dict[str, list[str]] = {}
     for entity, time in pairs:
@@ -268,9 +392,7 @@ def by_entity(pairs: list) -> str:
         f"{entity} {min(times)}" + (f"-{max(times)} ({len(times)})" if len(times) > 1 else "")
         for entity, times in sorted(groups.items())
     ]
-    return "; ".join(parts[:40]) + (
-        f"; ... ({len(parts) - 40} more entities in the workbench's changes_*.json)" if len(parts) > 40 else ""
-    )
+    return "; ".join(parts[:40]) + (f"; ... ({len(parts) - 40} more entities in {where})" if len(parts) > 40 else "")
 
 
 def render_snapshots(pairs: list[dict]) -> str:
@@ -315,11 +437,181 @@ def render_snapshots(pairs: list[dict]) -> str:
             ):
                 if sheet.get(key):
                     lines.append(f"  - {label} ({len(sheet[key])}): {by_entity(sheet[key])}")
+            for column, labels in sheet.get("labels", {}).items():
+                for key in ("added", "removed"):
+                    if labels[key]:
+                        lines.append(f"  - Labels {key} in `{column}` ({len(labels[key])}): {cut(labels[key])}")
+            lines += render_raw_values(sheet.get("values") or {})
         lines.append("")
     return "\n".join(lines).rstrip()
 
 
+def render_raw_values(values: dict) -> list[str]:
+    if not values:
+        return []
+    if "note" in values:
+        return [f"  - {values['note'].capitalize()}."]
+    head = (
+        f"  - Rows matched on {', '.join(f'`{k}`' for k in values['key'])}: {values['rows_matched']:,} "
+        f"({values['rows_only_old']:,} only in old, {values['rows_only_new']:,} only in new)"
+    )
+    if not values["by_column"]:
+        return [f"{head}. No value changed in them."]
+    ranked = sorted(values["by_column"].items(), key=lambda kv: -kv[1])
+    lines = [head, "  - Values changed in them, by column: " + ", ".join(f"`{c}` {n:,}" for c, n in ranked[:SHOWN])
+             + (f", and {len(ranked) - SHOWN} more in changes_snapshot.json" if len(ranked) > SHOWN else "")]  # fmt: skip
+    if values["by_time"]:
+        times = list(values["by_time"].items())
+        shown = ", ".join(f"{t}: {n:,} of {total:,}" for t, (n, total) in times[-SHOWN:])
+        earlier = times[:-SHOWN]
+        lines.append(
+            f"  - Values changed by time: {shown}"
+            + (
+                f"; and {sum(n for _, (n, _) in earlier):,} in {len(earlier)} earlier ones, from {earlier[0][0]} "
+                "(changes_snapshot.json)"
+                if earlier
+                else ""
+            )
+        )
+    return lines
+
+
 # Built datasets.
+
+
+def stale_build(run: dict, channel: str) -> str | None:
+    """Why the new version's build on disk can't be compared: the ETL's own checksum says its code, metadata or inputs
+    changed since it was built. None when it is up to date, or isn't built (`compare_datasets` says so)."""
+    from owid.catalog import Dataset
+
+    from etl.dag_helpers import load_dag
+    from etl.steps import parse_step
+
+    namespace, new, short_name = need(run, "namespace", "new_version", "short_name")
+    built = ROOT / f"data/{channel}/{namespace}/{new}/{short_name}"
+    if not (built / "index.json").exists():
+        return None
+    dag = load_dag()
+    uri = step_uri(run, channel, dag=dag)
+    found = (Dataset(built).metadata.source_checksum or "").replace("_instant", "")
+    if found == parse_step(uri, dag).checksum_input():
+        return None
+    return (
+        f"The build of {uri} on disk is older than its code, metadata or inputs, so the comparison would describe the "
+        f"step as it was before. Run this again with --rebuild-new, or `PREFER_DOWNLOAD=1 .venv/bin/etlr {uri}` first."
+    )
+
+
+def rebuild_new(run: dict, channel: str, folder: Path) -> str:
+    """Rebuild the new version and report what that changed in it, against the build that was on disk: what the last
+    edit did, value by value. Written to `edit_<channel>.md` and `.json`."""
+    namespace, new, short_name = need(run, "namespace", "new_version", "short_name")
+    uri = step_uri(run, channel)
+    built = ROOT / f"data/{channel}/{namespace}/{new}/{short_name}"
+    with tempfile.TemporaryDirectory() as scratch:
+        kept = None
+        if (built / "index.json").exists():
+            kept = Path(shutil.copytree(built, Path(scratch) / "before"))
+        print(f"Rebuilding {uri}...")
+        result = subprocess.run(
+            [str(ROOT / ".venv/bin/etlr"), uri],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            env={**os.environ, "PREFER_DOWNLOAD": "1"},
+        )
+        if result.returncode != 0:
+            sys.exit(f"Rebuilding {uri} failed:\n{(result.stdout + result.stderr)[-3000:]}")
+        edit = None if kept is None else edit_changes(kept, built)
+    report = render_edit(channel, edit)
+    (folder / f"edit_{channel}.md").write_text(report + "\n")
+    (folder / f"edit_{channel}.json").write_text(json.dumps(edit, indent=1, default=str) + "\n")
+    return report
+
+
+def edit_changes(before: Path, after: Path) -> dict:
+    """Per table, what differs between two builds of the same version: columns, and per indicator the entity-years whose
+    value was lost, gained or changed."""
+    from owid.catalog import Dataset
+
+    ds_before, ds_after = Dataset(before), Dataset(after)
+    names = set(ds_before.table_names), set(ds_after.table_names)
+    tables = {}
+    for name in sorted(names[0] & names[1]):
+        read = lambda ds: pd.DataFrame(ds.read(name, reset_index=False, safe_types=False))  # noqa: E731
+        tables[name] = edited_values(read(ds_before), read(ds_after))
+    return {
+        "tables_added": sorted(names[1] - names[0]),
+        "tables_removed": sorted(names[0] - names[1]),
+        "tables": tables,
+    }
+
+
+def edited_values(old: pd.DataFrame, new: pd.DataFrame) -> dict:
+    result = {
+        "columns_added": [c for c in new.columns if c not in old.columns],
+        "columns_removed": [c for c in old.columns if c not in new.columns],
+        "indicators": {},
+    }
+    if list(old.index.names) != list(new.index.names) or old.index.has_duplicates or new.index.has_duplicates:
+        result["note"] = "the index changed or has duplicates: values weren't compared row by row"
+        return result
+    index = [n for n in new.index.names if n is not None]
+    time = next((n for n in index if n in TIME_COLUMNS), None)
+    entity = entity_level(index, time)
+    common = [c for c in new.columns if c in old.columns]
+    a, b = old[common].align(new[common], join="outer")
+    level = lambda i, n: i.get_level_values(n).astype(str) if n else [""] * len(i)  # noqa: E731
+    for column in common:
+        x, y = a[column], b[column]
+        if pd.api.types.is_numeric_dtype(x) and pd.api.types.is_numeric_dtype(y):
+            p, q = x.astype(float), y.astype(float)
+            differs = (p - q).abs() > TOLERANCE * np.maximum(p.abs(), q.abs()).replace(0, 1)
+        else:
+            differs = x.astype(str) != y.astype(str)
+        masks = {
+            "lost": x.notna() & y.isna(),
+            "gained": x.isna() & y.notna(),
+            "changed": x.notna() & y.notna() & differs,
+        }
+        found = {
+            kind: sorted(set(zip(level(rows, entity), level(rows, time))))
+            for kind, mask in masks.items()
+            if len(rows := a.index[mask.to_numpy(dtype=bool, na_value=False)])
+        }
+        if found:
+            result["indicators"][column] = found
+    return result
+
+
+def render_edit(channel: str, edit: dict | None) -> str:
+    """What an edit changed, with the indicators that changed in the same entity-years on one line."""
+    lines = [f"## What the last edit changed in {channel}", ""]
+    if edit is None:
+        return "\n".join([*lines, "- Nothing to compare: the new version wasn't built before."])
+    for key, label in (("tables_added", "Tables added"), ("tables_removed", "Tables removed")):
+        if edit[key]:
+            lines.append(f"- {label}: {', '.join(edit[key])}")
+    for name, t in edit["tables"].items():
+        found = []
+        for key, label in (("columns_added", "Columns added"), ("columns_removed", "Columns removed")):
+            if t[key]:
+                found.append(f"- {label} ({len(t[key])}): {cut(t[key])}")
+        if t.get("note"):
+            found.append(f"- {t['note']}")
+        for kind in ("lost", "gained", "changed"):
+            same: dict[tuple, list[str]] = {}
+            for column, kinds in t["indicators"].items():
+                if kind in kinds:
+                    same.setdefault(tuple(kinds[kind]), []).append(column)
+            for pairs, columns in same.items():
+                where = by_entity(list(pairs), f"edit_{channel}.json")
+                found.append(f"- Values {kind} in {cut(columns)} ({len(pairs)} entity-years each): {where}")
+        if found:
+            lines += [f"### Table `{name}`", *found]
+    if len(lines) == 2:
+        lines.append("- No value, column or table changed.")
+    return "\n".join(lines)
 
 
 def rebuild_old(run: dict, channel: str) -> dict | None:
@@ -707,8 +999,9 @@ def render_old_build(channel: str, drift: dict) -> list[str]:
         return [f"{head} no difference."]
     flagged = any(t["lost"] or t["gained"] or t["columns_removed"] for t in drift["tables"].values())
     tail = (
-        ["  - Values lost or gained by rebuilding the same code are drift upstream or a regression in shared code: find "
-         "which before trusting the comparison below, where a regression shows nothing (it affects both versions)."]
+        ["  - Values lost or gained in the rebuild come from drift upstream, from an edit to the old step since that "
+         "build (`git log` on its files), or from a regression in shared code: find which before trusting the "
+         "comparison below, where a regression shows nothing (it affects both versions)."]
         if flagged
         else []
     )  # fmt: skip

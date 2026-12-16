@@ -10,7 +10,9 @@ Quirks of one producer (OECD SDMX and the like) are in [source-quirks.md](source
 - Before the first upload, check whether the data must stay private: the producer's terms restrict redistribution, or it isn't meant for public sharing (a draft, a file supplied privately); ask the user when unclear. If so, apply every control in "Make your dataset completely private" (`docs/guides/private-import.md`), including the dag's `snapshot-private://` dependencies, which `etl update` carries forward as `snapshot://`. A public upload can't be undone from our side (see `/create-snapshot`, `is_private`).
 - `etl update` copies the license from the old `.dvc`, so a public previous version is no evidence that the terms still allow redistribution.
 
-Then run the snapshot, `.venv/bin/etls <namespace>/<new_version>/<short_name>` (`--skip-upload` to look at the file first), and compare: `.venv/bin/python .claude/skills/update-dataset/scripts/update_step.py compare <short_name> snapshot` compares each new snapshot file with its old one into `workbench/<short_name>/changes.md`: first the md5 of the two `.dvc` files, then, when the bytes differ, size, sheets, columns, rows, time and entity range, for the tables inside a `.zip` too.
+Then run the snapshot, `.venv/bin/etls <namespace>/<new_version>/<short_name>` (`--skip-upload` to look at the file first), and compare: `.venv/bin/python .claude/skills/update-dataset/scripts/update_step.py compare <short_name> snapshot` compares each new snapshot file with its old one into `workbench/<short_name>/changes.md`: first the md5 of the two `.dvc` files, then, when the bytes differ, size, sheets, columns, rows, time and entity range, the labels each text column gained or lost, and how many values changed per year, for the tables inside a `.zip` too. A relabeled or renumbered category breaks a garden step that names it, so read the label lists before running garden.
+
+**A file that a script can't download** (a browser check, a button with no link): open the page in the user's Chrome and download it there, then run `etls ... --path-to-file <file>`. Ask the user only when Chrome can't do it either, with the link and the exact file.
 
 **An identical file isn't "no new data".** The same URL can keep serving an earlier release while the producer publishes newer figures elsewhere: an API, a data explorer, a file under a new name. When a file comes back byte-identical, look at the producer's newest channel (its release calendar, the explorer's "last updated" stamp, a few values from the API) before concluding anything, and say which channel you checked. When every file is identical and nothing newer exists, stop and ask the user whether the update is still worth doing: it would mint new indicator ids for the same data.
 
@@ -29,6 +31,8 @@ usually added or removed columns. Diff the old and new column sets on the snapsh
 column that disappeared, grep every consumer of the dataset — downstream steps (it may be an index key
 there, not just a value), exports, and repos outside ETL that read those exports — before deciding how to
 handle it.
+
+**A partly reported latest year.** A release can include a year that only some entities have reported. The producer's own group totals for it can then be missing, or sum only the few that did, and would be published as real totals. Count the entities per year in the raw file, and weigh each group's missing members by what they gave the year before (see "A producer's own group totals" in step 5b-bis). Then decide with the user: keep the year for the entities that have it and drop the incomplete totals, or leave the year out until the full release.
 
 ## Guardrails and tips
 

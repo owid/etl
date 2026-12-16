@@ -16,6 +16,7 @@ Options:
     --data <csv> / --strings <file>        a chart's displayed data and the strings to check (chart targets)
     --staging <branch>                     read a draft chart, or DoD text, from that branch's staging server
     --refresh                              fetch the producer's documentation again, ignoring saved copies
+    --archive                              read archived copies of the pages nobody could open, if the user agrees
 
 What it writes, under `ai/fact-check/<namespace>/<version>/<short_name>/` (a chart also gets
 `ai/fact-check/charts/<slug>/`):
@@ -130,6 +131,11 @@ def main() -> None:
     parser.add_argument("--staging", metavar="BRANCH", help="a branch's staging server (draft charts, DoD text)")
     parser.add_argument("--refresh", action="store_true", help="fetch the documentation again")
     parser.add_argument(
+        "--archive",
+        action="store_true",
+        help="read the Wayback Machine's copy of a page that can't be read live: only once the user agrees to it",
+    )
+    parser.add_argument(
         "--known",
         type=Path,
         help="what an earlier review or update already settled about this dataset (a file); both lanes read it first",
@@ -172,7 +178,7 @@ def prepare_dataset(args: argparse.Namespace) -> str:
     # Everything that waits on the network or on a large table runs at once.
     with ThreadPoolExecutor(max_workers=8) as pool:
         jobs: dict[str, Future] = {
-            "docs": pool.submit(fetch_docs.fetch_all, links, dossier, args.refresh),
+            "docs": pool.submit(fetch_docs.fetch_all, links, dossier, args.refresh, archive=args.archive),
             "freshness": pool.submit(check_sources, origins),
         }
         if context != "snapshot":
@@ -357,8 +363,10 @@ def check_sources(origins: list[dict]) -> list[dict]:
     results += [
         {
             "file": o["file"],
-            "status": "by-hand",
-            "detail": "no `url_download`: the snapshot is fetched by a script or by hand",
+            "status": "by-hand" if not o.get("url_download") else "not-fetched-yet",
+            "detail": "no `url_download`: the snapshot is fetched by a script or by hand"
+            if not o.get("url_download")
+            else "the `.dvc` has a `url_download` but no file yet: run `etls` on it",
             "date_accessed": str(o.get("date_accessed", "")),
         }
         for o in skipped
@@ -739,7 +747,8 @@ def prepare_chart(args: argparse.Namespace) -> str:
         }
         carried = {key: [o for i in main if i.get("dataset") == key for o in i.get("origins", [])] for key in datasets}
         futures = {
-            key: pool.submit(dataset_sources, dag, key, args.refresh, texts[key], carried[key]) for key in datasets
+            key: pool.submit(dataset_sources, dag, key, args.refresh, texts[key], carried[key], args.archive)
+            for key in datasets
         }
         per_dataset = {key: outcome(job) for key, job in futures.items()}
 
@@ -938,7 +947,12 @@ def download_chart_data(slug: str, params: str, folder: Path) -> Path | None:
 
 
 def dataset_sources(
-    dag: dict, key: tuple[str, str, str], refresh: bool, first_texts: list[str], indicator_origins: list[dict]
+    dag: dict,
+    key: tuple[str, str, str],
+    refresh: bool,
+    first_texts: list[str],
+    indicator_origins: list[dict],
+    archive: bool = False,
 ) -> dict:
     """Pipeline, origins, documentation and source freshness of one dataset behind a chart."""
     namespace, version, short_name = key
@@ -971,7 +985,7 @@ def dataset_sources(
     dossier = dossier_dir(namespace, version, short_name)
     with ThreadPoolExecutor(max_workers=2) as pool:
         links = collect_links(origins, files["text"], first_texts)
-        docs = pool.submit(fetch_docs.fetch_all, links, dossier, refresh)
+        docs = pool.submit(fetch_docs.fetch_all, links, dossier, refresh, archive=archive)
         freshness = pool.submit(check_sources, origins)
         return {
             "chain": chain,
@@ -1201,9 +1215,17 @@ def section_docs(docs, dossier: Path) -> list[str]:
         out += [
             f"| {name} | {doc.role} | {doc.status} | {doc.via or '—'} | {doc.fetched_at or '—'} | {doc.chars:,} | {doc.url} |"
         ]
-    problems = [doc for doc in docs if doc.status in ("unreachable", "thin") or doc.via == "wayback"]
+    problems = [doc for doc in docs if doc.status in ("unreachable", "thin", fetch_docs.ARCHIVED)]
     if problems:
-        out += ["", "To handle:"]
+        out += [
+            "",
+            f"**NOT READ LIVE ({len(problems)}): tell the user now, with these links.** Open each in their Chrome, in one "
+            "batch, save each page's text to a file and run `.venv/bin/python "
+            ".claude/skills/fact-check-dataset/scripts/fetch_docs.py "
+            f"{rel(dossier)} <link> <text file>`, which says what differs from the archived copy. Give the user the "
+            "link of any that Chrome can't open, so they can download it. Until then, text that rests on one of them is "
+            "unconfirmed.",
+        ]
         out += [f"- {doc.url}: {doc.note}" for doc in problems]
     if capped:
         out += [

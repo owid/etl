@@ -31,6 +31,7 @@ and whether a provider's regions drifted (reference/sanity-checks.md, reference/
 from __future__ import annotations
 
 import argparse
+import ast
 import json
 import os
 import re
@@ -54,11 +55,13 @@ FINDING = re.compile(
     r"set(?:ting)? to (?:nan|missing|null|none)|missing values|not equal|differ",
     re.I,
 )
-# Arguments that turn a harmonization warning off, or its entity list: the log then can't report that section.
+# The functions that harmonize names, and the arguments of theirs that turn a warning off, or its entity list: the log
+# then can't report that section.
+HARMONIZERS = {"harmonize_names", "harmonize_countries"}
 SILENCERS = {
-    "missing": re.compile(r"warn_on_missing_countries\s*=\s*False|show_full_warning\s*=\s*False"),
-    "unused": re.compile(r"warn_on_unused_countries\s*=\s*False|show_full_warning\s*=\s*False"),
-    "unknown_excluded": re.compile(r"warn_on_unknown_excluded_countries\s*=\s*False|show_full_warning\s*=\s*False"),
+    "missing": ("warn_on_missing_countries", "show_full_warning"),
+    "unused": ("warn_on_unused_countries", "show_full_warning"),
+    "unknown_excluded": ("warn_on_unknown_excluded_countries", "show_full_warning"),
 }
 # The heading under which the audit lists what the old version already had; the terminal and the PR body stop there.
 CARRIED = "## Carried over from"
@@ -225,11 +228,11 @@ def silenced_sections(audit: dict, code: str, mapping: dict, excluded: list, nam
     """For each warning the step turns off, fill its section from the source names instead, or say why it isn't
     checked: {section: reason}. A warning that is off never reaches the log, so an empty section there proves nothing."""
     not_checked = {}
-    for key, pattern in SILENCERS.items():
-        match = pattern.search(code)
+    for key, arguments in SILENCERS.items():
+        match = silenced_by(code, arguments)
         if not match:
             continue
-        off = f"the step passes `{match.group(0)}`, so the log can't list them"
+        off = f"the step passes {match}, so the log can't list them"
         if key == "missing":
             not_checked[key] = off
         elif names is None:
@@ -241,6 +244,27 @@ def silenced_sections(audit: dict, code: str, mapping: dict, excluded: list, nam
                 f"{COMPUTED}, since {off}: the entries that appear in no text column of the meadow tables"
             )
     return not_checked
+
+
+def silenced_by(code: str, arguments: tuple[str, ...]) -> str | None:
+    """How the step turns a harmonization warning off, or None when every harmonization call leaves it on. Only the
+    harmonization calls are read: other helpers (`add_per_capita`) take arguments of the same name."""
+    calls = [
+        node
+        for node in ast.walk(ast.parse(code))
+        if isinstance(node, ast.Call)
+        and (node.func.attr if isinstance(node.func, ast.Attribute) else getattr(node.func, "id", "")) in HARMONIZERS
+    ]
+    off = [
+        keyword.arg
+        for call in calls
+        for keyword in call.keywords
+        if keyword.arg in arguments and isinstance(keyword.value, ast.Constant) and keyword.value.value is False
+    ]
+    if not off:
+        return None
+    some = f" in {len(off)} of its {len(calls)} harmonization calls" if len(off) < len(calls) else ""
+    return f"`{off[0]}=False`{some}"
 
 
 def source_names(run: dict) -> set[str] | None:

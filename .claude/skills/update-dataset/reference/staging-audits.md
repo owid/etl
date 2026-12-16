@@ -4,8 +4,8 @@ Done when: checklist items `[7-years]`, `[7-entities]`, `[7-prose]`, `[7-images]
 
 ## 7) Audits after the indicator upgrade
 
-- **All three step-7 audits below share one surface sweep.** `find-chart-references` enumerates every surface carrying the dataset's indicators (charts, MDim views, explorer views, narrative charts, article links/embeds, data insights, static viz, key-chart slots) and classifies each reference as `embed` / `render` / `link`. The `.venv/bin/python .claude/skills/update-dataset/scripts/update_step.py staging <short_name> verify` stage runs it once (`--dataset-id <new grapher dataset id> --transitive --json <out> --gaps-json <gaps>`, into `references.json` and `reference_gaps.json` in the workbench, and prints the commands of the two audits' scripts, `check-hardcoded-years/scripts/audit_pins.py` and `check-empty-entities/scripts/audit_entities.py`, which read that file) and let all three audits read that list, instead of each re-deriving its own joins. The second file is the sweep's own list of what it could not see (also printed as `COVERAGE GAP:` lines); an empty result on any of those surfaces means *unknown*, not *nothing references it*, so every audit's outcome names them. It is also the tool to reach for outside these audits, whenever the question is "what would this change touch".
-- **Hardcoded-time-bounds audit (run the skill after all remaps).** Run **`check-hardcoded-years`** in dataset mode, with the `audit_pins.py` command `verify` prints. That skill says what counts as a pin, how each is graded (a guard on a partly reported year included) and where each fix goes. Propose its 🔴 and 🟡 fixes before merge, with user sign-off, since they change the view a reader opens on: charts are fixed on staging so the edit rides Chart Diff, MDims and explorers in their ETL YAMLs, article pins go to content follow-up.
+- **All three step-7 audits below share one surface sweep.** `find-chart-references` enumerates every surface carrying the dataset's indicators (charts, MDim views, explorer views, narrative charts, article links/embeds, data insights, static viz, key-chart slots) and classifies each reference as `embed` / `render` / `link`. The `.venv/bin/python .claude/skills/update-dataset/scripts/update_step.py staging <short_name> verify` stage runs it once (`--dataset-id <new grapher dataset id> --transitive --text-mentions --json <out> --gaps-json <gaps>`, into `references.json` and `reference_gaps.json` in the workbench, and prints the commands of the two audits' scripts, `check-hardcoded-years/scripts/audit_pins.py` and `check-empty-entities/scripts/audit_entities.py`, which read that file) and let all three audits read that list, instead of each re-deriving its own joins. The second file is the sweep's own list of what it could not see (also printed as `COVERAGE GAP:` lines); an empty result on any of those surfaces means *unknown*, not *nothing references it*, so every audit's outcome names them. It is also the tool to reach for outside these audits, whenever the question is "what would this change touch".
+- **Hardcoded-time-bounds audit (run the skill after all remaps).** Run **`check-hardcoded-years`** in dataset mode, with the `audit_pins.py` command `verify` prints. That skill says what counts as a pin, how each is graded (a guard on a partly reported year included) and where each fix goes. Propose its 🔴 and 🟡 fixes before merge, with user sign-off, since they change the view a reader opens on: charts are fixed on staging so the edit rides Chart Diff, MDims and explorers in their ETL YAMLs, article pins go with the articles' other findings.
 - **Referencing-prose audit (run after all remaps).** The other two audits check whether a
   surface still *renders* correctly. This one checks whether the words around it are still *true*. Our own
   metadata prose is covered separately (see the "Grep metadata prose for numbers carried from the old
@@ -31,6 +31,9 @@ Done when: checklist items `[7-years]`, `[7-entities]`, `[7-prose]`, `[7-images]
   cards. `markdown` also leaves out the text of callouts, chart stories and prominent links to other
   documents: read those blocks in `content`. Read each document **in full**: a scan for sentences with
   numbers misses claims without digits.
+  **Read also the documents in `text_mentions.json`** that may use this data: they write about the topic with figures and
+  link none of its charts (a number in a sentence, a static image), so no reference leads to them. Add the words articles
+  use for the data with `verify --terms "<words>"` when the charts' topic names don't cover them.
   Then check every claim against the new data and the new chart configs:
   - **numbers**, re-derived from the new data;
   - **claims without numbers**: trends ("has doubled", "declined, then increased"), comparisons ("more women
@@ -79,7 +82,9 @@ Done when: checklist items `[7-years]`, `[7-entities]`, `[7-prose]`, `[7-images]
   separate static-viz job) or "leave it, and record why". Say which you are recommending. Featured metrics
   and key-chart slots carry no prose, so they can't go stale this way; list them only so the surface count
   is honest.
-  Route findings to content follow-up with the recomputed number attached, and **never edit published prose
+  **Tell the user as soon as the audit ends which published articles are outdated, and what is wrong in each,** with the
+  recomputed number. Articles and topic pages come first, data insights last. The fixes wait for the merge, when they go
+  into the Google Docs as suggestions ("After the merge: the articles"), and **never edit published prose
   yourself** — it is reader-facing copy owned by whoever wrote it. Record the outcome (fixed / deliberately
   left, with the reason) in the PR's open items, so the next updater doesn't re-flag it — and say whether the
   update was append-only or revised named periods, since that decides whether bounded claims were in scope.

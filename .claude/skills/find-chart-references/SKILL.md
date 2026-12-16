@@ -230,6 +230,12 @@ leaving them in stdout. **Read that block before reporting a result** — those 
 were not swept, so an empty answer for one of them means UNKNOWN, not "nothing
 references it".
 
+- **A document that states the data's figures without linking a chart** (a number typed in a sentence, a static image)
+  holds no reference to follow, so no sweep of links finds it. For indicator and dataset subjects, `--text-mentions`
+  lists the documents that write about the topic with figures and link nothing found, searching the topic names of the
+  charts and any words you add (`--text-mentions "<the data's usual name, its abbreviation>"`), into
+  `--mentions-json` and a section of the report. They are candidates to read, not references. The run always records
+  this as a gap: without the flag nothing was searched, and with it a document that uses none of the words is missed.
 - Non-ETL explorers whose config lives in the `explorers` TSV are not parsed.
 - **Legacy CSV-backed explorers** (`data://explorers/...` wide tables — e.g. the
   poverty explorer) appear in no DB table: their data and selections live in the

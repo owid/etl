@@ -10,7 +10,9 @@ dependencies sharing the old version's date), composes the `etl update` command,
 checklist (a workbench with a progress.md is a resumed update and is kept as it is), writes the pipeline overview and
 shows the scheduled-issue workflow and open tracking issues. It also saves what the previous update's PR left open,
 deferred or decided to `previous_update.md`, for the 0b brief and the fact-check lanes: a later update otherwise
-reports as new what the last one had settled. It writes `run.json`.
+reports as new what the last one had settled. `first_message.md` holds the material for the first message: how the
+published dataset is organized, and the producer's documents, with the ones that couldn't be opened listed apart. It
+writes `run.json`.
 
 A grouped update (several datasets, as a group workflow's issue names them) keeps one workbench per dataset, so every
 per-dataset stage runs as for one dataset, and links them: each `run.json` lists the `group`, and all carry the same
@@ -30,7 +32,9 @@ import re
 import shutil
 import subprocess
 import sys
+from pathlib import Path
 
+import first_message
 import progress
 from owid_issues import body_problems, find_workflows, issues_dir
 from pipeline_overview import CHAIN_SCHEMES, SNAPSHOT_SCHEMES, find_upstream_members, step_key
@@ -39,6 +43,8 @@ from run_state import ROOT, RUN, gh, workbench, write_run
 # A dataset with more direct consumers than this outside its own chain is foundational (income groups, regions,
 # population): plain `--include-usages` would try to bump every consumer, so the command gets `--direct-only`.
 FOUNDATIONAL_CONSUMERS = 10
+# Files a fresh start keeps: the log of lessons can be started before the update is.
+KEPT = {"lessons.md"}
 # What every run of a group must agree on, or what the combined command was composed from: a saved run that joins or
 # changes group takes the new values, and keeps the rest.
 GROUP_FIELDS = (
@@ -88,7 +94,8 @@ def main(argv: list[str]) -> int:
             f"\nGrouped update of {', '.join(group)}: one workbench each, one combined etl update (`bump` runs it once)."
         )
     print(
-        "\nLeft to judgment (reference/etl-update.md, 0b): brief the user from pipeline_overview.md and the step code;"
+        "\nLeft to judgment (reference/etl-update.md, 0b): the first message to the user, from first_message.md, "
+        "pipeline_overview.md and the step code, before anything else;"
     )
     print("link the producer's documentation; give the provisional structure verdict.")
     return 0
@@ -98,8 +105,8 @@ def plan(dataset: str, dag: dict, reverse: dict, new_version: str, fresh: bool) 
     """What one dataset's update is: its versions, chain, snapshots, companions and consumers."""
     namespace, old_version, short_name = resolve(dataset, dag)
     folder = workbench(short_name)
-    if fresh and folder.exists():
-        shutil.rmtree(folder)
+    if fresh:
+        clear_workbench(folder)
     saved = saved_run(folder)
     if saved is not None:
         problem = resume_mismatch(saved, namespace, old_version, short_name)
@@ -121,6 +128,21 @@ def plan(dataset: str, dag: dict, reverse: dict, new_version: str, fresh: bool) 
         "companions": companion_steps(dag, chain, namespace, old_version, short_name),
         "consumers": consumers_outside(reverse, chain + siblings),
     }
+
+
+def clear_workbench(folder: Path) -> None:
+    """Empty a workbench folder for a fresh start, keeping `KEPT`, and say what was deleted and kept."""
+    if not folder.exists():
+        return
+    deleted, kept = [], []
+    for path in sorted(folder.iterdir()):
+        if path.name in KEPT:
+            kept.append(path.name)
+        else:
+            shutil.rmtree(path) if path.is_dir() else path.unlink()
+            deleted.append(path.name)
+    if deleted:
+        print(f"Deleted from {folder}: {', '.join(deleted)}." + (f" Kept: {', '.join(kept)}." if kept else ""))
 
 
 def needs_relinking(plans: list[dict]) -> bool:
@@ -156,9 +178,8 @@ def start_one(p: dict, args, branch: str, command: str, group: list[str] | None,
     # Workbench and checklist: a progress.md means the update is being resumed, so nothing is deleted.
     resumed = (folder / "progress.md").exists()
     if not resumed:
-        if folder.exists():
-            shutil.rmtree(folder)
-        folder.mkdir(parents=True)
+        clear_workbench(folder)
+        folder.mkdir(parents=True, exist_ok=True)
         progress.init(short_name)
 
     overview = folder / "pipeline_overview.md"
@@ -197,6 +218,8 @@ def start_one(p: dict, args, branch: str, command: str, group: list[str] | None,
     print(f"Branch: {run['branch']}")
     print(f"Workbench: {folder} (run.json, progress.md, {overview.name})")
     print(save_previous_update(overview.read_text(), folder))
+    if not (folder / first_message.NAME).exists():
+        print(first_message.write(namespace, old_version, short_name, folder))
     print(f"Snapshots: {', '.join(p['snapshots']) or 'none in the chain'}")
     if p["companions"]:
         print("Companions on the old version's date (check whether they bump together):")

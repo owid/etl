@@ -48,7 +48,8 @@ STAGES = {
 
 # What the stages write, so `status` can show what a resumed run already has.
 STAGE_OUTPUTS = {
-    "pipeline_overview.md", "previous_update.md", "producer_docs.md", "notes_to_check.md", "changes.md", "sanity_checks.md", "harmonization_audit.md",
+    "pipeline_overview.md", "first_message.md", "previous_update.md", "producer_docs.md", "notes_to_check.md", "changes.md", "sanity_checks.md", "harmonization_audit.md",
+    "edit_meadow.md", "edit_garden.md", "edit_grapher.md", "producer-history.md", "chart_changes.md", "text_mentions.json",
     "preflight.md", "indicator_mapping.json", "staging_upsert.md", "staging_map.md", "staging_upgrade.md",
     "staging_verify.md", "references.json", "downstream.md", "handoff.md", "pr_body.md",
     "production.md",
@@ -67,12 +68,12 @@ ITEM_FILES = {
     "producer-log": "producer-issues.md",
     "producer-message": "producer-issues.md",
     "6d": "scheduled-issue.md",
-    **dict.fromkeys(["commit", "10"], "pr-and-review.md"),
+    **dict.fromkeys(["commit", "commit-final", "10"], "pr-and-review.md"),
     **dict.fromkeys(["7-pull", "7"], "indicator-upgrade.md"),
     **dict.fromkeys(["7-years", "7-entities", "7-prose", "7-images"], "staging-audits.md"),
     **dict.fromkeys(["downstream", "silent-breakage"], "downstream.md"),
     "archive": "archive-and-reorder.md",
-    **dict.fromkeys(["approve", "qa", "release-check", "production"], "qa-handoff.md"),
+    **dict.fromkeys(["approve", "qa", "release-check", "production", "articles"], "qa-handoff.md"),
     **dict.fromkeys(["8", "9", "9b", "9-post", "8-close"], "announcements.md"),
 }
 

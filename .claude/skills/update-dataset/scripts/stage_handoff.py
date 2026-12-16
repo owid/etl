@@ -8,7 +8,8 @@ The hand-off runs `progress.py check --before handoff` for every dataset of the 
 first), and gathers into
 `workbench/<short_name>/handoff.md`: the four QA links (Anomalist, Chart Diff and Metadata Diff on the branch's staging
 container, and the data-diff report, whose URL keeps the branch's dots and underscores), owidbot's data-diff summary
-from the PR, and the 5 published charts and MDims on the new indicators with the most views in the past year, as
+from the PR, what changed in each chart, live against staging (`etl approve --report`, into `chart_changes.md` and
+`.json`, in the order Chart Diff shows them; it approves nothing), and the 5 published charts and MDims on the new indicators with the most views in the past year, as
 staging links, for the user to read themselves.
 
 `context` counts the published charts, explorers and MDims on the new indicators in the staging DB (drafts listed apart),
@@ -19,8 +20,8 @@ from the snapshot `.dvc`, and shows them; `--apply` writes them into `update-con
 last period of the live chart's default view with the dataset's. It reads the view's data (`.csv?csvType=filtered`),
 not the drawing: a bar chart can draw a period without labeling it. It exits with 1 until the merge has deployed.
 
-Left to judgment: the user's sign-off (wait for it, and for them to have read all 5 pages), `etl approve` (see
-reference/qa-handoff.md for the environment it needs), production edits made after the staging server was built,
+Left to judgment: the user's sign-off (wait for it, and for them to have read all 5 pages), approving charts
+(only on the user's yes), production edits made after the staging server was built,
 the open-items list in the PR body, the selected views and every editorial snippet.
 """
 
@@ -28,9 +29,12 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import subprocess
 import sys
+from collections import Counter
+from pathlib import Path
 
 import pandas as pd
 import progress
@@ -81,6 +85,8 @@ def main(argv: list[str]) -> int:
     caveat = data_diff_caveat(run, summary)
     if caveat:
         lines.append(f"  - {caveat}")
+    lines += ["", "## What changed in each chart (give the user the table, next to the Chart Diff link)", ""]
+    lines += [f"- {line}" for line in chart_changes(branch, folder / "chart_changes.md")]
     lines += ["", "## The 5 most-viewed pages on the new indicators (staging links, for the user to read)", ""]
     pages = group_top_pages(OWID_ENV, run)
     # `production` reads them once staging is gone; each with its dataset, since a group's end at different periods.
@@ -278,6 +284,32 @@ def qa_links(container: str, branch: str) -> list[str]:
         f"Metadata Diff: {wizard}/metadata-diff",
         f"data-diff report: https://catalog.ourworldindata.org/diffs/{sanitized}/data-diff.html",
     ]
+
+
+def chart_changes(branch: str, path: Path, run=subprocess.run) -> list[str]:
+    """Compare every chart to review, live against staging, into `path` (`etl approve --report`, which only reads), and
+    give the lines for the hand-off: the counts, and how to approve the unchanged ones once the user says yes."""
+    command = [str(ROOT / ".venv/bin/etl"), "approve", "--report", str(path)]
+    result = run(command, capture_output=True, text=True, cwd=ROOT, env=os.environ | {"STAGING": branch})
+    if result.returncode:
+        tail = (result.stderr or result.stdout).strip()[-400:]
+        return [
+            f"NOT COMPARED: `etl approve --report` failed ({tail}). Say so to the user: every chart is still pending."
+        ]
+    found = json.loads(path.with_suffix(".json").read_text())
+    charts, unchanged = found["charts"], found["unchanged"]
+    groups = Counter(c["status"] for c in charts)
+    lines = [
+        f"{len(charts)} to review: {groups['visible']} changed in the view they open on, {groups['hidden']} only in what "
+        f"they don't show when they open, {groups['unchanged']} unchanged. The table is in {path}"
+        + ("." if found["order_is_exact"] else ", in an approximate order.")
+    ]
+    if unchanged:
+        lines.append(
+            f"On the user's yes, approve the {len(unchanged)} unchanged: `STAGING={branch} .venv/bin/etl approve "
+            f"--from-report {path.with_suffix('.json')}`"
+        )
+    return lines
 
 
 def data_diff_summary(pr: int | None) -> str:

@@ -8,7 +8,7 @@ The procedure behind the dataset contexts of [SKILL.md](../SKILL.md). `prepare.p
 |---|---|---|
 | Pipeline, Origins | the chain from the DAG, every `.dvc` origin field | read the garden step code where a claim depends on what OWID does |
 | Producer documentation | every link in the `.dvc`, the metadata and the step code, plus documents linked from the dataset page, saved as text in `docs/` | decide whether the set is complete and current; find and fetch what is missing |
-| Source files, checked live | the bytes at `url_download` against the snapshot's md5 and size | the source's file inventory; snapshots marked `by-hand` or `too-large` |
+| Source files, checked live | the bytes at `url_download` against the snapshot's md5 and size | the source's file inventory; snapshots marked `by-hand`, `not-fetched-yet` or `too-large` |
 | Corrections already in place | the entries of `<short_name>.corrections.yml` | acknowledge them in Part 0; never re-flag them |
 | Metadata as readers see it | `metadata.md` (rendered, Jinja resolved) and `metadata_changes.diff` | the claims review |
 | Indicators for the deep review | `ranking.csv`: views, rank, anomaly flags, selected or SKIPPED with a reason | override with `--indicators`, `--top`, `--full` when the selection misses the point of the review |

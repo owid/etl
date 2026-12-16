@@ -2,7 +2,8 @@
 parts. It replaces the `etl-pr` subagent.
 
     update_step.py pr <short_name> open [--base <branch>] [--apply]  # draft PR and work branch for the update
-    update_step.py pr <short_name> commit -m "<message>" <paths>... [--apply]
+    update_step.py pr <short_name> commit [<paths>...]               # what is ready, for the user's yes
+    update_step.py pr <short_name> commit -m "<message>" <paths>... --apply   # after it: commit and push together
     update_step.py pr <short_name> body [--apply]                  # mechanical sections into pr_body.md
 
 `open` on master composes `etl pr "Update <namespace>/<old_version>/<short_name>" data --work-branch <branch>` (the
@@ -17,7 +18,8 @@ Every push names its destination (`<branch>:refs/heads/<branch>`): with `push.de
 <branch>` updates the branch it tracks, which for a branch cut from another one is that other branch. After it, the
 remote ref itself (`git ls-remote`) must equal HEAD; `origin/<branch>` doesn't move when the push lands elsewhere.
 
-`commit` checks the current branch against the run's before committing (the checkout is shared with the IDE, and a
+`commit` without `--apply` commits nothing: it lists the uncommitted files, so the user can say yes to them while they
+still show in the editor. With it, it checks the current branch against the run's before committing (the checkout is shared with the IDE, and a
 branch switch there moves the shell too), stages only the given paths, commits, pushes, and confirms the remote moved.
 It also says how the staging server's build of the previous push went, so a failed build is seen at the next commit
 and not at step 7: a failed build means the server doesn't hold the branch's data. The build of `open`'s own push
@@ -243,15 +245,15 @@ def snapshot_script(namespace: str, name: str, new: str) -> str | None:
 
 def commit(run: dict, args) -> int:
     branch = need(run, "branch")[0]
-    if not args.message or not args.paths:
-        sys.exit("commit needs -m <message> and the paths to stage.")
+    if args.apply and not (args.message and args.paths):
+        sys.exit("commit --apply needs -m <message> and the paths to stage.")
     current = git("branch", "--show-current")
     if current != branch:
         sys.exit(
             f"The checkout is on {current}, not the update's {branch}: switch back (or cherry-pick) before committing."
         )
-    print(f"On {branch}; would commit {len(args.paths)} path(s): {args.message}")
     if not args.apply:
+        print(ready_to_commit(branch, args.paths))
         return 0
     staged = set(git("diff", "--cached", "--name-only").splitlines())
     outside = sorted(p for p in staged if not any(p == q or p.startswith(q.rstrip("/") + "/") for q in args.paths))
@@ -275,6 +277,24 @@ def commit(run: dict, args) -> int:
     if previous:
         print(build_report(previous, *staging_build(previous), first_push=previous == run.get("init_commit")))
     return 0
+
+
+def ready_to_commit(branch: str, paths: list[str]) -> str:
+    """What a commit would hold, for the user's yes: the uncommitted files (of `paths`, or all) with their line counts,
+    and any commit that was made and not pushed, which the user can't see."""
+    untracked = git("ls-files", "--others", "--exclude-standard", "--", *paths).splitlines()
+    changed = [line.split("\t") for line in git("diff", "HEAD", "--numstat", "--", *paths).splitlines()]
+    lines = [f"Ready to commit on {branch}, nothing committed yet ({len(changed) + len(untracked)} file(s)):"]
+    lines += [f"  - {name} (+{added} -{removed})" for added, removed, name in changed]
+    lines += [f"  - {name} (new)" for name in untracked]
+    if not changed and not untracked:
+        lines = [f"Nothing to commit on {branch}."]
+    remote = remote_head(branch)
+    unpushed = git("log", "--oneline", f"{remote}..HEAD", check=False).splitlines() if remote else []
+    if unpushed:
+        lines.append(f"Committed but not pushed ({len(unpushed)}), so not on the PR: push or undo them.")
+        lines += [f"  - {line}" for line in unpushed]
+    return "\n".join([*lines, "Ask for the user's yes, then run this again with -m, the paths and --apply."])
 
 
 def build_report(sha: str, state: str, url: str, first_push: bool = False) -> str:

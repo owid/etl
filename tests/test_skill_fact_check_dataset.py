@@ -960,7 +960,7 @@ def test_refetched_dataset_page_drops_documents_it_no_longer_links(tmp_path, mon
         (docs_dir / entry["file"]).write_text("text")
     (docs_dir / "index.json").write_text(json.dumps(saved))
 
-    def fake_fetch(doc, docs_dir, number, now):
+    def fake_fetch(doc, docs_dir, number, now, archive=False):
         doc.status, doc.via, doc.links = "ok", "direct", [("Methodology", "https://x.org/new-method.pdf")]
         return doc
 
@@ -1064,7 +1064,7 @@ def test_linked_documents_are_reused_per_cached_page(tmp_path, monkeypatch):
         (docs_dir / entry["file"]).write_text("text")
     (docs_dir / "index.json").write_text(json.dumps(saved))
 
-    def fake_fetch(doc, docs_dir, number, now):
+    def fake_fetch(doc, docs_dir, number, now, archive=False):
         doc.status, doc.via, doc.links = "ok", "direct", []
         return doc
 
@@ -1437,3 +1437,43 @@ def test_a_missing_mapping_table_falls_back_to_the_latest_older_version(monkeypa
     monkeypatch.setattr(etl.db, "read_sql", read_sql)
     dataset = {"id": 1, "namespace": "agency", "shortName": "aid", "version": "2026"}
     assert anomalist_candidates.old_dataset(None, dataset) == ("agency/2025/aid", {}, "")
+
+
+def test_an_archived_copy_is_to_confirm_and_a_browser_copy_replaces_it(tmp_path, monkeypatch):
+    long = "The group gives aid to every member. " * 30
+    monkeypatch.setattr(fetch_docs, "_get", lambda url: None)
+    monkeypatch.setattr(fetch_docs, "_wayback", lambda url: (long.encode(), "text/plain", "20261209"))
+    url = "https://agency.example/rules"
+    # The archive is read only when asked for: otherwise the page is reported as unread.
+    (doc,) = fetch_docs.fetch_all([(url, "url_main")], tmp_path)
+    assert doc.status == "unreachable" and "NOT READ LIVE (1)" in "\n".join(prepare.section_docs([doc], tmp_path))
+    (doc,) = fetch_docs.fetch_all([(url, "url_main")], tmp_path, archive=True)
+    assert doc.status == "archived" and "20261209" in doc.note
+    assert "NOT READ LIVE (1)" in "\n".join(prepare.section_docs([doc], tmp_path))
+
+    said = fetch_docs.save_live(tmp_path, url, long + "Countries about to join are now included.")
+    assert "1 sentence(s) new, 0 gone" in said and "+ Countries about to join are now included." in said
+    (again,) = fetch_docs.fetch_all([(url, "url_main")], tmp_path)
+    assert again.status == "ok" and again.via == "cache"
+
+
+def test_a_snapshot_not_fetched_yet_is_not_called_by_hand():
+    rows = prepare.check_sources([
+        {"file": "a.dvc", "url_download": "https://agency.example/a.csv", "md5": ""},
+        {"file": "b.dvc", "md5": "x"},
+    ])  # fmt: skip
+    assert {r["file"]: r["status"] for r in rows} == {"a.dvc": "not-fetched-yet", "b.dvc": "by-hand"}
+
+
+def test_the_structure_of_a_published_table_is_read_from_its_metadata():
+    published = _load("published_dataset")
+    meta = {
+        "short_name": "aid", "title": "Aid", "primary_key": ["country", "year"],
+        "fields": {"country": {}, "year": None, "total": {"title": "Total aid", "unit": "US$"}, "share": {}},
+    }  # fmt: skip
+    assert published.table_structure(meta) == {
+        "table": "aid",
+        "title": "Aid",
+        "dimensions": ["country", "year"],
+        "indicators": [("total", "Total aid", "US$"), ("share", "", "")],
+    }

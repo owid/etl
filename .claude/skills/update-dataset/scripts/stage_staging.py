@@ -24,7 +24,9 @@ remap (`cli_upgrade_indicators(dry_run=True)`) and lists the charts it will touc
 lists MDims still reading an old version (their `viz://chart` steps must be re-run), narrative charts pinning an old
 variable in their own config (the upgrader can't reach those), narrative charts whose pinned FAUST looks like a
 stale copy of the parent's, and charts whose own config pins FAUST over the indicator metadata. It then runs the
-`find-chart-references` sweep once (`references.json`, `reference_gaps.json`) for the step-7 audits to share.
+`find-chart-references` sweep once (`references.json`, `reference_gaps.json`) for the step-7 audits to share, with the
+documents that write about the topic without linking a chart (`text_mentions.json`; `--terms "<word>,<word>"` adds the
+words articles use for the data to the topic names it searches).
 
 Everything is written to `workbench/<short_name>/staging_<subcommand>.md`, whole; the terminal shows the first lines of
 a long list and says how many more are in the file. The upgrader's own log goes to `staging_<subcommand>.log`, and its
@@ -60,9 +62,14 @@ def main(argv: list[str]) -> int:
         action="store_true",
         help="upsert: run it when nothing landed; map: store the mapping; upgrade: remap the charts",
     )
+    parser.add_argument(
+        "--terms", help="verify: comma-separated words articles use for this data, besides its charts' topic names"
+    )
     args = parser.parse_args(argv)
 
     run = read_run(args.short_name)
+    if args.terms:
+        run = update_run(args.short_name, text_terms=args.terms)
     OWID_ENV = staging_env(need(run, "branch")[0])
     report = globals()[ACTIONS[args.action]](OWID_ENV, run, args.apply)
     path = workbench(args.short_name) / f"staging_{args.action}.md"
@@ -560,6 +567,7 @@ def sweep(run: dict) -> list[str]:
         sys.executable, str(script), "--dataset-id", str(dataset_id), "--transitive",
         "--json", str(folder / "references.json"), "--gaps-json", str(folder / "reference_gaps.json"),
         "--markdown", str(folder / "references.md"),
+        "--text-mentions", run.get("text_terms") or "", "--mentions-json", str(folder / "text_mentions.json"),
     ]  # fmt: skip
     result = subprocess.run(command, capture_output=True, text=True, cwd=ROOT, env={**os.environ})
     if result.returncode != 0:
@@ -569,6 +577,11 @@ def sweep(run: dict) -> list[str]:
     counts = Counter(f"{r['surface']} {r['kind']}" for r in refs)
     lines = [f"- Surface sweep ({len(refs)} references; the step-7 audits read references.json):"]
     lines += [f"  - {name}: {n}" for name, n in counts.most_common()]
+    mentions = json.loads((folder / "text_mentions.json").read_text())
+    lines.append(
+        f"  - {len(mentions)} more document(s) write about the topic with figures and link none of its charts: read the "
+        "ones that may use this data in the referencing-prose audit (text_mentions.json)"
+    )
     if gaps:
         lines.append(f"  - Coverage gaps ({len(gaps)}, an empty result there means unknown): reference_gaps.json")
     refs_path = folder / "references.json"

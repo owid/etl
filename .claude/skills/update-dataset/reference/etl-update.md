@@ -13,6 +13,7 @@ Contents:
 - 1c) Catalog `# NOTE:` / `# TODO:` comments in the copied step files (don't resolve yet)
 - 1d) Detect sanity-check logic in the copied step files
 - 2) Create PR and work branch (`pr` stage)
+- Artifacts (expected)
 
 ## Inputs
 
@@ -30,26 +31,31 @@ Optional trailing args:
 ## 0) Initial setup
 
 - Check if `workbench/<short_name>/progress.md` exists to determine if continuing existing update
-- If starting fresh: delete `workbench/<short_name>` directory if it exists
+- If starting fresh: `start` empties `workbench/<short_name>` if it exists, keeps a `lessons.md` already there, and lists what it deleted
 - Create fresh `workbench/<short_name>` directory for artifacts, and the checklist in it: `.venv/bin/python .claude/skills/update-dataset/scripts/progress.py init <short_name>`
 
 ## 0b) Pipeline refresher — brief the user before changing anything
 
-The user may not have seen this dataset in a while, or someone else ran the last update. Before `etl update`, explain what the pipeline looks like now and whether this update is expected to change it.
+The user may not have seen this dataset in a while, or someone else ran the last update. **This brief is the first message of the update**, sent before any question: it says how the dataset is structured and what to read about it, so the user can read up while you go on, and sees which documentation you are working from. `start` writes its material to `workbench/<short_name>/first_message.md` (the tables of the published dataset, what a row is in each, the indicators; the producer's documents, with the ones that couldn't be opened).
 
 1. Map the chain mechanically:
    The `start` stage writes it to `workbench/<short_name>/pipeline_overview.md`.
    It lists every step of the chain (including older-version upstream steps and same-version siblings such as extra snapshots or helper gardens), each step's files, the inputs from outside the chain, the direct consumers (other data steps, `viz://` charts/MDims/explorers, `export://`; readers of a shared sibling such as a common snapshot are listed apart, as they don't consume this dataset), the garden `owners`, the commit that created the garden step (= the last update), and the previous version (archived, or still active mid-update). It also warns when a newer version is already active, which means you have the wrong `old_version`.
 2. Skim the step scripts: the docstrings, `run()`, and the helper names are usually enough. Don't read every line of a 1,000-line garden.
 3. Tell the user, in a line each:
+   - how the data is organized, in plain words: the tables, what one row is (per country and year, per donor and sector), how many indicators and which are the main ones, with their units;
    - the chain in one line (`snapshot (xlsx) → meadow → garden (+ income_groups_aggregations) → grapher`), plus the number of snapshots if there's more than one;
    - what each non-trivial step does, in plain words ("meadow reshapes wide → long; garden harmonizes countries, adds population-weighted regional aggregates and per-capita columns");
    - key external inputs (population, regions, income groups, other datasets) and who consumes the output (counted by type; name the `viz://` ones). The script only sees DAG steps, so when it lists none, say that admin-built charts still read the grapher dataset directly — don't let "no consumers" read as "unused";
    - who did the last update and when (the creating commit, with its PR number). When the script says the step was *first built* (no earlier version, active or archived), say this is the dataset's first update and name who built it, not who "last updated" it;
    - what that update left for this one: read `workbench/<short_name>/previous_update.md`, where `start` saves the sections of its PR that record open items, reminders, deferred work and decisions (when it couldn't, read the PR). Name each item that bears on this update, and treat what it settled as settled: a known limitation left for the topic owner, a pin kept on purpose or an aggregate accepted as it is isn't a new finding. The fact check reads the same file (6c-bis).
 
-   After those lines, give the producer's main documentation as links on one line (dataset page, methodology, indicator definitions, codebook, main report, what's new), so the user knows where to read up; where each indicator is explained goes in `producer_docs.md`. Take them from the old `.dvc` and `.meta.yml`, plus anything a quick search turns up, and mark carried-over links as the previous edition until step 3 finds the current one. Say so when a source wasn't found.
+   After those lines, **give the producer's main documentation as a short reading list**: dataset page, methodology, indicator definitions, codebook, main report, what's new. One line each, with the link and what it explains; say which one or two to read first, and suggest that the user read them before the decisions come. Take them from `first_message.md`, plus anything a quick search turns up, and mark carried-over links as the previous edition until step 3 finds the current one; when it does, give the new links in your next message. Where each indicator is explained goes in `producer_docs.md`. Say so when a source wasn't found.
+
+   **Name every document that couldn't be opened, with its link, in this same message,** and say that you are opening it in the user's Chrome. Don't read an archived copy instead: it hides that the page was never read, and the page may have changed since. When Chrome can't open one either, ask the user to open or download it.
 4. Close with a **provisional structure verdict**: usually *"Expected: no structural change — drop-in version bump."* If there's already evidence of a restructure (the triggers in "When the update isn't a drop-in version bump": a renamed `short_name`, a new file format or schema, a changed indicator set, changed score semantics), name it. Sources: the scheduled-issue body, the producer's release notes, or the new file's column list if it's cheap to fetch.
+
+5. **Look at the release before bumping the version.** Read what the producer has out now on its newest channel (an API call per table, the release calendar, the explorer's stamp): the release date, the years, and how many entities report the latest one. It shows in seconds whether the links in the `.dvc` still lead to the latest files, and whether the latest year is only partly reported (see "A partly reported latest year" in step 3). When a file has to be downloaded by hand, ask for it now, in the same message as the decisions this look already raises.
 
 Don't pause for approval here. Keep going unless a restructure is already visible, which is an existing stop condition. The verdict is provisional, because the real evidence (column sets, shape, row counts) only appears at steps 3–4. Re-confirm it there. Record the final verdict as `update_summary.pipeline_structure` in `update-context.yml`, and put one line in the PR Summary: `Pipeline structure: unchanged` or `Pipeline structure: changed — <what and why>`.
 
@@ -119,3 +125,21 @@ Don't act yet — the review happens in step 5b once the garden step has been ru
 - Create or reuse draft PR, set up work branch, and incorporate the ETL update outputs
 - Run it right after `bump --apply`, before the fixes of 1a-bis to 1d (see step 1).
 - `.venv/bin/python .claude/skills/update-dataset/scripts/update_step.py pr <short_name> open` on master shows the `etl pr` command and `--apply` runs it, with the work branch `update-<short_name>` cut to 28 characters (the staging container's limit); on any other branch (a worktree made for the update) it adopts that branch and its open PR (`etl pr --worktree` opens one), or else opens the draft PR with `gh pr create` against master, or `--base <branch>`. Then the update is committed as `📊🤖 Update <namespace>/<short_name> to <new_version>`, then an empty "Finish init" commit whose hash marks where the update's own changes start (the PR body links `files/<that hash>..HEAD`, so reviewers see what changed after the generated copy), the push, and the PR number in `run.json`. If `etl pr` fails, read its error; if a branch of that name exists, reuse it. `--trailer "<line>"` ends the two commits' messages with a line of yours (the co-author line). The PR opens with an empty description: write a one-line summary with `pr body` and set it with `pr body --apply`, so it carries the attribution line from the start. When the chain has a snapshot, the staging build of this first push fails, because the new `.dvc` has no data until step 3: that one is expected.
+
+## Artifacts (expected)
+
+- `workbench/<short_name>/run.json` (what the stages settled), `progress.md`, and `audits.json` (what each closed audit read)
+- `workbench/<short_name>/pipeline_overview.md` and `previous_update.md` (step 0b), and `producer_docs.md` (step 3)
+- `workbench/<short_name>/notes_to_check.md` (one entry per carried-over `# NOTE:` / `# TODO:`, plus detected `sanity_checks` functions and their log-control flags)
+- `workbench/<short_name>/changes.md` and `changes_<channel>.json` (the snapshot, meadow and garden comparisons), and `edit_<channel>.md` (what the last edit changed in the new version)
+- `workbench/<short_name>/sanity_checks.log` and `sanity_checks.md` (only if step 5b ran)
+- `workbench/<short_name>/harmonization.log` and `harmonization_audit.md` (from step 5c)
+- `workbench/<short_name>/preflight.md` (steps 6b and 6c)
+- `ai/adversarial-review-<short_name>-<date>.md` (from step 6c-bis, rewritten by the Anomalist pass of step 7)
+- `workbench/<short_name>/indicator_mapping.json`, `staging_<upsert|map|upgrade|verify>.md`, `references.json` and `text_mentions.json` (step 7), and `chart_changes.md` (what changed in each chart)
+- `workbench/<short_name>/downstream.md`, `handoff.md`, `pr_body.md` and, after the merge, `production.md`
+- `workbench/<short_name>/snapshot-runner.md` (when the snapshot-runner subagent ran)
+- `workbench/<short_name>/producer-issues.yml` `producer-history.md` (earlier reports) and, when a message is drafted, `producer-message.md` (see "Producer issues")
+- `workbench/<short_name>/update-context.yml` (canonical facts gathered during the update; consumed by `draft-data-update-slack-post`)
+- `workbench/<short_name>/slack-announcement.md` and its chart PNGs (`slack-chart-<n>.png`)
+- `workbench/<short_name>/data-update.md` (public-facing post draft for OWID /latest, from the optional step 9b)

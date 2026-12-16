@@ -1,10 +1,17 @@
 # Commits, the PR description and step 10: Codex review
 
-Done when: checklist items `[commit]`, `[10]` are closed with evidence (`scripts/progress.py check <short_name>`).
+Done when: checklist items `[commit]`, `[commit-final]`, `[10]` are closed with evidence (`scripts/progress.py check <short_name>`).
 
 ## Committing and pushing
 
-Commit and push incrementally as you go — after each step that produces code changes. Don't wait until the end. Use descriptive commit messages with appropriate emojis (the one auto-prepended by `etl pr` for the chosen category + 🤖 for AI-written code).
+**Keep edits uncommitted until the user says yes, then commit and push together.** Uncommitted edits show in their editor's Source Control view; a commit that waits for its push shows neither there nor on the PR. Two moments usually need a yes:
+
+- **`[commit]`, when the data steps and their metadata checks are done.** The staging server is built from what is pushed, so the indicator upgrade, the audits and the Anomalist pass need it. Ask for it on its own, so the checks run while the user does something else.
+- **`[commit-final]`, after the user's review of the hand-off.** Everything edited since goes in one push. Then run each audit that `progress.py check <short_name> --before merge` lists as reopened, once, and read owidbot's data-diff again.
+
+`pr <short_name> commit` without `--apply` lists what is ready and commits nothing: show the user that. The one commit made without asking is `pr open`'s, of the files `etl update` copied, so that every later edit shows as a change. When an answer during the review changes what a chart shows, refresh staging from the working tree (`STAGING=<branch> .venv/bin/etlr grapher://grapher/<namespace>/<new_version>/<short_name> --grapher`), so the user reviews the result; when that upload is refused (`AccessDenied`), ask for a yes to push.
+
+Split the changes into commits by what they do, and use descriptive commit messages with appropriate emojis (the one auto-prepended by `etl pr` for the chosen category + 🤖 for AI-written code).
 
 **`.venv/bin/python .claude/skills/update-dataset/scripts/update_step.py pr <short_name> commit -m "<message>" <paths>... --apply`** does the check below, stages only the given paths, commits, flags what the pre-commit hook left unstaged, pushes and confirms the remote moved. It also says how the staging server's build of the previous push went.
 
@@ -21,6 +28,7 @@ At the end of the workflow, update the PR description with:
 
 ## 10) Codex review: trigger, address comments and resolve threads
 
-- **Post `@codex review` as a separate PR comment** (not in the PR description) once the last data or metadata change is pushed, before the final QA hand-off, so its findings are handled before the user reviews. Request it again after every later push that changes the PR's own content — step code, metadata, snapshots, DAG entries, fixes from the QA review included: the review must cover the content that gets merged and announced. Merging master into the branch or deleting the old version's files doesn't change that content, so it doesn't need a new review. Before pushing again or posting another request, wait for the current round to complete and handle its findings: a later request doesn't clear them, they stay as open threads.
-- **`/babysit-pr` does the rest:** posting the request, telling Codex's answer apart on each channel it uses, judging and fixing findings, replying and resolving threads, and the checks meanwhile. Run it in the background. For a single look, its `pr_status.py` prints the verdict and the commit it covers.
+- **One round, at the end, through [`/babysit-pr`](../../babysit-pr/SKILL.md) in a background agent.** Start it when every step before `[10]` is done: the user has signed off, the last data or metadata change is pushed and the reopened audits are closed. A round started while edits still come is superseded before it is read. The review must cover the content that gets merged and announced, so run it again only after a later push that changes the PR's own content (step code, metadata, snapshots, DAG entries). Merging master into the branch or deleting the old version's files doesn't change that content. Before pushing again, wait for the current round to complete and handle its findings: a later request doesn't clear them, they stay as open threads.
+- **Work on the drafts while it runs** (steps 8, 9 and the producer message). Change them only if a finding changes the data. A finding whose fix changes the data or a reader-facing text goes back to the user, since they signed off on something else.
+- **`/babysit-pr` does the rest:** posting the request, telling Codex's answer apart on each channel it uses, judging and fixing findings, replying and resolving threads, and the checks meanwhile. For a single look, its `pr_status.py` prints the verdict and the commit it covers.
 - Tell the babysitter what is deliberate in an update, so it rebuts instead of reverting: the archive entries written by `etl archive-dag`, the old step files kept until sign-off, and their deletion at the end ("Removing the old version & reordering the DAG").

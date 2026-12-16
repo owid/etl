@@ -5,7 +5,8 @@
 
 The check, after the edit: no active DAG line names the old version; the new block sits where the old one was in
 `origin/master` (not at the bottom of the file), in the nested form; the DAG loads; and no data step reachable from the
-new version is left undeclared (an input the old block declared inline). It also lists the tests and apps that name
+new version is left undeclared (an input the old block declared inline). An entry of `etl/steps/rebuilds.yml` whose
+steps are all archived now is to be deleted; one with a step still active stays. It also lists the tests and apps that name
 the old version's paths, which break when the old files are deleted (the last commit before merge).
 
 `--scope` lists the changed lines in `dag/archive/` that don't name this dataset: `etl archive-dag` reconciles the
@@ -22,6 +23,7 @@ import subprocess
 import sys
 
 import dag_checks
+import yaml
 from run_state import ROOT, need, read_run
 
 
@@ -71,6 +73,8 @@ def main(argv: list[str]) -> int:
         if flat:
             findings.append(f"{path.relative_to(ROOT)}: the new steps are in flat form ({len(flat)} top-level keys)")
         findings += slot_findings(path, namespace, old, new, short_name)
+    entries = yaml.safe_load((ROOT / "etl/steps/rebuilds.yml").read_text()) or {}
+    findings += finished_rebuilds(entries, set(dag), f"{namespace}/{old}/{short_name}")
     tests = subprocess.run(
         ["git", "grep", "-n", f"{namespace}/{old}", "--", "tests/", "apps/"], capture_output=True, text=True, cwd=ROOT
     ).stdout
@@ -86,6 +90,20 @@ def main(argv: list[str]) -> int:
         for line in tests.splitlines()[:20]:
             print(f"  {line[:160]}")
     return 1 if findings else 0
+
+
+def finished_rebuilds(entries: dict[str, list[str]], active: set[str], old: str) -> list[str]:
+    """What to do with the entries of `etl/steps/rebuilds.yml` that name the old version (`<namespace>/<version>/
+    <short_name>`): an entry whose steps are all out of the active DAG is finished and goes; one with a step still
+    active stays whole, since editing it rebuilds that step."""
+    found = []
+    for name, steps in entries.items():
+        if not any(f"/{old}" in step for step in steps):
+            continue
+        left = [step for step in steps if step in active]
+        if not left:
+            found.append(f"etl/steps/rebuilds.yml: delete the entry `{name}`, since all its steps are archived")
+    return found
 
 
 def slot_findings(path, namespace: str, old: str, new: str, short_name: str) -> list[str]:
