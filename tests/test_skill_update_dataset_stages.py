@@ -1087,7 +1087,7 @@ def test_start_reads_every_dataset_a_group_issue_names():
 
 @pytest.fixture
 def start(workbench, monkeypatch):
-    """Run the `start` stage on a DAG of three datasets, without git, GitHub, the pipeline overview or the network."""
+    """Run the `start` stage on a small DAG, without git, GitHub, the pipeline overview or the network."""
     import types
 
     import etl.dag_helpers
@@ -1095,6 +1095,8 @@ def start(workbench, monkeypatch):
     dag = {}
     for name in ("robots", "automation", "jobs"):
         dag[f"data://garden/ai/2025-01-01/{name}"] = {f"snapshot://ai/2025-01-01/{name}.csv"}
+    # A derived dataset: no snapshot of its own, and an input outside the group.
+    dag["data://garden/ai/2025-01-01/doubling_times"] = {"data://garden/ai/2024-01-01/computers"}
     monkeypatch.setattr(etl.dag_helpers, "load_dag", lambda *args, **kwargs: dag)
     monkeypatch.setattr(stage_start, "git", lambda *args: "master")
     monkeypatch.setattr(stage_start, "print_schedule", lambda *args: None)
@@ -1115,6 +1117,16 @@ def test_start_relinks_a_saved_run_that_joins_a_group(start):
         assert robots[field] == automation[field], field
     assert robots["branch"] == "data-x" and robots["branch_requested"]
     assert robots["pr"] == 7 and robots["old_version"] == "2025-01-01"
+
+
+def test_a_groups_command_also_starts_from_a_derived_dataset(start):
+    start(["robots", "doubling_times"])
+    for name in ("robots", "doubling_times"):
+        command = run_state.read_run(name)["etl_update_command"].split()
+        assert [word for word in command if "://" in word] == [
+            "snapshot://ai/2025-01-01/robots.csv",
+            "data://garden/ai/2025-01-01/doubling_times",
+        ]
 
 
 def test_start_keeps_the_group_of_a_resumed_run(start):

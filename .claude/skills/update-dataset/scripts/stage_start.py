@@ -78,11 +78,11 @@ def main(argv: list[str]) -> int:
     group = [p["short_name"] for p in plans]
     if len(set(group)) < len(group):
         sys.exit(f"The same dataset is named twice: {', '.join(group)}.")
-    snapshots = [s for p in plans for s in p["snapshots"]]
+    seeds = list(dict.fromkeys(s for p in plans for s in update_seeds(p["snapshots"], p["chain"])))
     chain = [s for p in plans for s in p["chain"]]
     siblings = [s for p in plans for s in p["siblings"]]
     consumers = sorted({c for p in plans for c in p["consumers"]} - set(chain + siblings))
-    command = update_command(snapshots, chain, siblings, consumers, new_version)
+    command = update_command(seeds, chain, siblings, consumers, new_version)
     relinked = needs_relinking(plans)
     if relinked and not args.branch:
         args.branch = requested_branch(plans)
@@ -353,12 +353,18 @@ def datasets_named(body: str) -> list[str]:
     return list(dict.fromkeys(names))
 
 
-def update_command(snapshots: list[str], chain: list[str], siblings: list[str], consumers: list[str], new: str) -> str:
-    """The single `etl update` run for the whole chain: from the snapshots (the source data changes), with the
+def update_seeds(snapshots: list[str], chain: list[str]) -> list[str]:
+    """The steps one dataset's update starts from: its snapshots or, for a derived dataset without any, its garden steps
+    (its whole chain when it has none). Chosen per dataset: in a group, another member's snapshots don't reach it."""
+    return list(snapshots) or [s for s in chain if "://garden/" in s] or list(chain)
+
+
+def update_command(seeds: list[str], chain: list[str], siblings: list[str], consumers: list[str], new: str) -> str:
+    """The single `etl update` run for the whole chain: from each dataset's `update_seeds`, with the
     usages; for a foundational dataset, `--direct-only` plus the chain's data steps and the same-version siblings as
     seeds, since `--direct-only` drops every step whose namespace, version and short name no seed has (a snapshot can
     have another name than its dataset)."""
-    seeds = list(snapshots) or [s for s in chain if "://garden/" in s]
+    seeds = list(seeds)
     flags = ["--include-usages"]
     if len(consumers) > FOUNDATIONAL_CONSUMERS:
         seeds += [s for s in chain + siblings if s not in seeds and s.partition("://")[0] not in SNAPSHOT_SCHEMES]
