@@ -5,7 +5,7 @@ redirect-specific consumer: it runs that sweep for N explorers, then resolves ea
 referencing URL through the redirect rules the mapping would create, so the report says not
 just *what* points at the explorer but *which view the reader ends up on*.
 
-Severity is derived from what actually breaks, not from the sweep's `kind`, because the
+Severity is derived from what readers see change, not from the sweep's `kind`, because the
 explorer timeline differs from the chart one in a way that matters:
 
   RED   an embedded explorer. Articles resolve a redirected explorer by slug alone, so once the
@@ -65,7 +65,7 @@ REFERENCE_COLUMNS = [
 
 GDOC_SURFACES = ("gdoc", "gdoc (url link)", "data insight")
 
-# What each ArchieML component does with the explorer decides whether the redirect breaks it.
+# What each ArchieML component does with the explorer decides whether the redirect changes what it shows.
 # `chart`, `key-insights` and `front-matter` all resolve the explorer by slug, so they show the
 # MDIM's default view once the URL redirects. `explorer-tiles` is the one
 # EMBED-kind component that only builds an <a href>, so it survives — hence a component-level
@@ -321,7 +321,7 @@ def gdoc_table(group: list[dict]) -> list[str]:
 def rollup(runs: dict[str, dict], rows: list[dict]) -> list[str]:
     """Per-explorer go/no-go: is this one safe to redirect yet?"""
     lines = [
-        "| Explorer | refs | 🔴 breaks | 🟡 links | ⭐ FMs | → view | → catch-all | ⚠️ wrong view "
+        "| Explorer | refs | 🔴 embeds | 🟡 links | ⭐ FMs | → view | → catch-all | ⚠️ wrong view "
         "| inbound redirects | verdict |",
         "|---|---|---|---|---|---|---|---|---|---|",
     ]
@@ -619,7 +619,7 @@ def main() -> int:
     n_featured = sum(1 for r in rows if r["surface"] == "featured metric")
     print(
         f"\nreferences: {len(rows)}  (blockers: {blockers} | "
-        f"break on redirect: {counts[RED] - blockers - n_featured} | "
+        f"embeds to swap: {counts[RED] - blockers - n_featured} | "
         f"featured metrics to swap: {n_featured} | "
         f"links: {counts[YELLOW]} | drafts: {counts[INFO]})"
     )

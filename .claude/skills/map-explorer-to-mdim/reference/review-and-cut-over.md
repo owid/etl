@@ -157,7 +157,7 @@ they queue goes out:
    them and republishes each doc. References that aren't Google Docs (site redirects, legacy
    WordPress, repo files) are not touched this way. Featured metrics go through `SKILL.md` step 5b
    with the topic owner. After the user has republished, re-run `scan_references.py`: no reference
-   that breaks on redirect may remain, and check the live pages (they re-bake a few minutes after
+   that loses its view on redirect may remain, and check the live pages (they re-bake a few minutes after
    the DB changes).
 2. **Site redirects** that end on `/explorers/<slug>` (admin `/site-redirects`): repoint them to the
    multidim, so they don't chain.

@@ -37,7 +37,7 @@ def reviews(root: Path) -> dict[str, Path]:
 # What each review stage means for the explorer, in the order a migration goes through them.
 STATUS = {
     "review": ("In review", "Multidim on staging; checking it against the explorer."),
-    "links": ("Cut-over: links", "Merged; swapping the links that break on redirect."),
+    "links": ("Cut-over: links", "Merged; swapping the links that lose their view on redirect."),
     "redirects": ("Cut-over: redirects", "Links swapped; redirect JSON ready to paste."),
     "retire": ("Migrated", "Redirects live, explorer unpublished and retired."),
 }
