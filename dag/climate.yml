@@ -69,6 +69,13 @@ steps:
     - data://meadow/climate/2024-01-28/global_sea_level:
       - snapshot://climate/2024-01-28/global_sea_level.csv
 
+  # Twenty Questions and Answers About the Ozone Layer - Ozone-depleting substance emissions.
+  # Updated with each new edition of the report (every four years), not in the monthly climate update.
+  data://grapher/climate/2026-12-16/ozone_depleting_substance_emissions:
+    - data://garden/climate/2026-12-16/ozone_depleting_substance_emissions:
+      - data://meadow/climate/2026-12-16/ozone_depleting_substance_emissions:
+        - snapshot://climate/2026-12-16/ozone_depleting_substance_emissions.pdf
+
   ##########
   # UPDATEABLE
   ##########
