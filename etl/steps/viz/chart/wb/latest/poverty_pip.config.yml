@@ -52,18 +52,19 @@ dimensions:
     choices:
       - slug: "100"
         name: $1 a day
+        description: Around $30 per month
         group: Individual poverty lines
       - slug: "300"
         name: $3 a day
-        description: The International Poverty Line set by the World Bank to measure extreme poverty
+        description: The International Poverty Line set by the World Bank to measure extreme poverty (around $90 per month)
         group: Individual poverty lines
       - slug: "420"
         name: $4.20 a day
-        description: Set by the World Bank to reflect national definitions in lower-middle-income countries
+        description: Set by the World Bank to reflect national definitions in lower-middle-income countries (around $130 per month)
         group: Individual poverty lines
       - slug: "830"
         name: $8.30 a day
-        description: Set by the World Bank to reflect national definitions in upper-middle-income countries
+        description: Set by the World Bank to reflect national definitions in upper-middle-income countries (around $250 per month)
         group: Individual poverty lines
       - slug: "1000"
         name: $10 a day
@@ -83,13 +84,13 @@ dimensions:
         group: Individual poverty lines
 
       - slug: multiple_lines
-        name: Multiple poverty lines
-        description: See how poverty has changed over time at $3, $4.20, $8.30, and $30 a day
-        group: Compare poverty lines
+        name: Below each poverty line
+        description: See how poverty has changed over time at eight poverty lines, from $1 to $40 a day
+        group: Multiple poverty lines
       - slug: distribution
         name: Distribution between poverty lines
-        description: See how people are spread between these same lines, over time or across countries
-        group: Compare poverty lines
+        description: See how the distribution of incomes has changed over time, or compare it across countries
+        group: Multiple poverty lines
   - name: Breaks in data
     slug: survey_comparability
     description: The data provider reports where trends in countries are affected by changes in survey methods or by a switch between income and consumption data. These breaks can be shown in the chart.
@@ -102,4 +103,4 @@ dimensions:
         description: One line per comparable period, better for understanding trends within individual countries
 
 # All views are built in the .py: those of the individual poverty lines from the table, and those that combine
-# several poverty lines (the "Compare poverty lines" choices) in `_combined_view`.
+# several poverty lines (the "Multiple poverty lines" choices) in `_combined_view`.

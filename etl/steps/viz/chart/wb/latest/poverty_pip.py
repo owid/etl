@@ -17,9 +17,12 @@ INDICATORS = [
     "headcount",
 ]
 
+# Poverty lines, in cents per day
 # NOTE: Update lines when prices change
+POVERTY_LINES = ["100", "300", "420", "830", "1000", "2000", "3000", "4000"]
+
 DIMENSIONS_CONFIG = {
-    "poverty_line": ["100", "300", "420", "830", "1000", "2000", "3000", "4000"],
+    "poverty_line": POVERTY_LINES,
     "table": ["Income or consumption consolidated", "Income with spells", "Consumption with spells"],
     "survey_comparability": "*",
 }
@@ -31,16 +34,17 @@ ALL_VIEWS_CONFIG = {
 
 # Views that combine several poverty lines, by choice of the "Poverty line" dropdown: a line chart of the share or
 # number below each line ("lines"), or a stacked chart of the bands between them ("bands").
-# NOTE: Update lines when prices change
 COMBINED_VIEWS = {
-    "multiple_lines": {"kind": "lines", "lines": ["300", "420", "830", "3000"]},
-    # The same lines as "multiple_lines", so that both views use the same poverty lines.
-    "distribution": {"kind": "bands", "lines": ["300", "420", "830", "3000"]},
+    "multiple_lines": {"kind": "lines", "lines": POVERTY_LINES},
+    "distribution": {"kind": "bands", "lines": POVERTY_LINES},
 }
+
+# Default selection of the stacked views: nine bands are hard to read in one small panel per country.
+DISTRIBUTION_SELECTION = ["World"]
 
 # Colors of the bands, by number of bands, from the poorest to the richest.
 BAND_COLORS = {
-    5: ["#D7191C", "#FDAE61", "#FFFFBF", "#ABD9E9", "#2C7BB6"],
+    9: ["#D73027", "#F46D43", "#FDAE61", "#FEE090", "#FFFFBF", "#E0F3F8", "#ABD9E9", "#74ADD1", "#4575B4"],
 }
 
 # Chart titles of the combined views, by indicator and kind of view.
@@ -51,7 +55,7 @@ COMBINED_TITLES = {
     ("headcount", "bands"): "Number of people between different poverty lines",
 }
 COMBINED_SUBJECTS = {"headcount_ratio": "Percentage of population", "headcount": "Number of people"}
-NUMBER_WORDS = {4: "four", 5: "five"}
+NUMBER_WORDS = {8: "eight", 9: "nine"}
 
 # Combined views exist only in the "No spells" variant, with no "show breaks in the data" toggle. So two of the
 # garden bullets are edited: the show-breaks bullet is dropped, and the income/consumption bullet loses its "you can
@@ -183,9 +187,9 @@ def _column_name(indicator: str, poverty_line: str) -> str:
 def _combined_view(indicator: str, choice: str, definitions: dict) -> dict:
     """Return the view of a choice that combines several poverty lines, for one indicator.
 
-    A "lines" view shows the share or number below each line, e.g. below $3, $4.20, $8.30 and $30 a day. A "bands"
-    view stacks the share or number between consecutive lines, from the richest band to the poorest, e.g. above $10,
-    $8.30–$10, $4.20–$8.30, $3–$4.20, and below $3 a day.
+    A "lines" view shows the share or number below each line, e.g. below $1, $3, and $4.20 a day. A "bands" view stacks
+    the share or number between consecutive lines, from the richest band to the poorest, e.g. above $4.20, $3–$4.20,
+    $1–$3, and below $1 a day.
     """
     kind = COMBINED_VIEWS[choice]["kind"]
     lines = COMBINED_VIEWS[choice]["lines"]
@@ -233,6 +237,7 @@ def _combined_view(indicator: str, choice: str, definitions: dict) -> dict:
         config.update(
             {
                 "chartTypes": ["StackedArea", "StackedDiscreteBar"],
+                "selectedEntityNames": DISTRIBUTION_SELECTION,
                 "baseColorScheme": "RdYlBu",
                 "stackMode": "absolute",
                 "hideRelativeToggle": is_share,

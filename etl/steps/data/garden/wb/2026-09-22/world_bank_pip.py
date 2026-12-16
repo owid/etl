@@ -613,8 +613,8 @@ def create_stacked_variables(tb: Table) -> tuple[Table, list, list]:
             tb_pivot[("headcount_ratio", ppp_year, povlines[6])] - tb_pivot[("headcount_ratio", ppp_year, povlines[4])]
         )
 
-        # Between the upper-middle-income and the high-income poverty lines ($8.30 and $30 at 2021 prices), so that the
-        # bands of the poverty MDim's distribution view match the lines of its multiple-lines view.
+        # Between the upper-middle-income and the high-income poverty lines ($8.30 and $30 at 2021 prices), for charts of
+        # the bands between the poverty lines of income groups.
         tb_pivot[("headcount_between", ppp_year, f"{povlines[3]} and {povlines[6]}")] = (
             tb_pivot[("headcount", ppp_year, povlines[6])] - tb_pivot[("headcount", ppp_year, povlines[3])]
         )
