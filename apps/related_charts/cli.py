@@ -30,7 +30,6 @@ from rich_click.rich_command import RichCommand
 from sqlalchemy import text
 from tqdm.auto import tqdm
 
-from apps.wizard.app_pages.related_charts import data
 from etl import config
 from etl.db import get_engine
 
@@ -51,6 +50,9 @@ def load_data(chart_slug: str | None) -> tuple[pd.DataFrame, pd.DataFrame]:
         coviews_df: DataFrame with MultiIndex (slug1, slug2)
                     and columns ['coviews', 'pageviews'].
     """
+    # Imported here: it pulls in sentence-transformers (torch, transformers), which only loading needs.
+    from apps.wizard.app_pages.related_charts import data
+
     log.info("Loading chart data...")
     charts = data.get_raw_charts().set_index("slug", drop=False)
 
