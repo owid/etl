@@ -2,6 +2,7 @@
 
 import datetime as dt
 import json
+import time
 from types import SimpleNamespace
 
 import pytest
@@ -133,6 +134,16 @@ def test_a_stacked_area_fills_gaps_inside_a_series(compare):
             {1: (whole, {}), 2: (part, {})},
         )
         assert r.status == status, chart_type
+
+
+def test_a_stack_of_long_daily_series_is_quick():
+    days = range(5000)
+    drawn = {i: {("Atlantis", t): 1.0 for t in days if t >= i} for i in range(3)}
+    start = time.monotonic()
+    complete = report._complete_stacks(drawn, interpolated=True)
+    # Scanning a series again for each of its points takes many seconds
+    assert time.monotonic() - start < 1
+    assert all(min(t for _, t in points) == 2 for points in complete.values())
 
 
 def test_bars_show_only_the_latest_year_within_the_tolerance(compare):

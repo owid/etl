@@ -270,10 +270,13 @@ def _complete_stacks(drawn: dict[int, dict], interpolated: bool) -> dict[int, di
     for i, points in drawn.items():
         for entity, t in points:
             times.setdefault((i, entity), set()).add(t)
+    bounds = {key: (min(own), max(own)) for key, own in times.items()}
 
     def has(i: int, entity: str, t: int) -> bool:
-        own = times.get((i, entity), set())
-        return bool(own) and min(own) <= t <= max(own) if interpolated else t in own
+        if (i, entity) not in times:
+            return False
+        start, end = bounds[(i, entity)]
+        return start <= t <= end if interpolated else t in times[(i, entity)]
 
     return {
         i: {(e, t): v for (e, t), v in points.items() if all(has(j, e, t) for j in drawn)}
@@ -497,13 +500,14 @@ def value_changes(
             groups.setdefault((i, entity, kind, False), {})[t] = (b, a)
 
     changes = []
+    available = {i: sorted({t for _, t in [*new[i].points, *old[i].points]}) for i in {key[0] for key in groups}}
     for (i, entity, kind, in_view), points in groups.items():
         source = new[i]
         change = ValueChange(
             indicator=source.name,
             entity=entity,
             kind=kind,
-            years=_time_ranges(sorted(points), sorted({t for _, t in [*new[i].points, *old[i].points]}), source.label),
+            years=_time_ranges(sorted(points), available[i], source.label),
             n=len(points),
             in_view=in_view,
         )
@@ -535,10 +539,9 @@ def _pct(old: Any, new: Any) -> float | None:
 
 def _time_ranges(times: list[int], available: list[int], label) -> str:
     """Join times that are next to each other in the data: `1992-2017, 2020`."""
-    position = {t: i for i, t in enumerate(available)}
     ranges: list[list[int]] = []
     for t in times:
-        if ranges and position[t] == position[ranges[-1][1]] + 1:
+        if ranges and bisect_left(available, t) == bisect_left(available, ranges[-1][1]) + 1:
             ranges[-1][1] = t
         else:
             ranges.append([t, t])
