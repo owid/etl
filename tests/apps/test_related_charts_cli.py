@@ -63,7 +63,10 @@ def test_a_version_is_never_reused():
     assert ranking_version(day, set()) == "shuffle-20261216"
     assert ranking_version(day, {"shuffle-20261215"}) == "shuffle-20261216"
     assert ranking_version(day, {"shuffle-20261216"}) == "shuffle-20261216-2"
-    assert ranking_version(day, {"shuffle-20261216-2"}) == "shuffle-20261216"
+    # A full run leaves only its own version stored: count up from it, never back to the base.
+    assert ranking_version(day, {"shuffle-20261216-2"}) == "shuffle-20261216-3"
+    assert ranking_version(day, {"shuffle-20261216-10"}) == "shuffle-20261216-11"
+    assert ranking_version(day, {"shuffle-20261215-4"}) == "shuffle-20261216"
     assert ranking_version(day, {"shuffle-20261216", "shuffle-20261216-2"}) == "shuffle-20261216-3"
 
 

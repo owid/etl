@@ -19,6 +19,7 @@ Use the wizard app `related_charts` to eyeball the quality of recommendations.
 """
 
 import datetime as dt
+import re
 import zlib
 
 import click
@@ -171,17 +172,19 @@ def shuffle_order(recommended_df: pd.DataFrame, rng: np.random.Generator, shown_
 
 
 def ranking_version(day: dt.date, stored: set[str]) -> str:
-    """`shuffle-YYYYMMDD`, or `-2`, `-3`, … when a run already wrote that version.
+    """`shuffle-YYYYMMDD`, or the next `-2`, `-3`, … after the highest one stored for that day.
 
     A version is never reused for another order: pages baked with it keep sending it with their clicks.
+    A full run deletes the earlier rows, so only the latest version of the day is still stored; counting
+    up from it (not filling gaps) keeps a third run from going back to `shuffle-YYYYMMDD`.
     """
     base = f"shuffle-{day:%Y%m%d}"
-    if base not in stored:
+    runs = [1 for v in stored if v == base] + [
+        int(v.rsplit("-", 1)[1]) for v in stored if re.fullmatch(rf"{base}-\d+", v)
+    ]
+    if not runs:
         return base
-    n = 2
-    while f"{base}-{n}" in stored:
-        n += 1
-    return f"{base}-{n}"
+    return f"{base}-{max(runs) + 1}"
 
 
 def apply_order(recommended_df: pd.DataFrame, order: str, version: str | None) -> pd.DataFrame:
