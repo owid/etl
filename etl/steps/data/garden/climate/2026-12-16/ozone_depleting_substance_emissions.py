@@ -34,7 +34,7 @@ def run() -> None:
     sanity_check_outputs(tb)
 
     # Improve table format.
-    tb = tb.format(["country", "year"])
+    tb = tb.format(["country", "year"], short_name=paths.short_name)
 
     #
     # Save outputs.
