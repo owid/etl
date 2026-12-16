@@ -5,7 +5,9 @@ Two modes, both read-only:
 
   --structure            every relative link resolves; every reference/ file is reachable from
                          SKILL.md; nothing is orphaned; the eagerly-read docs are inside their
-                         size budgets. Run this after any edit.
+                         size budgets; and every step or section of this skill that a sibling
+                         skill points at (`/<skill>` §5c, `/<skill>` step 7, `/<skill>` "A section
+                         title") still exists. Run this after any edit.
 
   --against <git-ref>    every substantive line of the docs at <git-ref> still exists somewhere in
                          the working tree. Run this after moving text between files: splitting a
@@ -46,11 +48,26 @@ MIN_LINE = 12  # shorter lines are punctuation/table rules and carry no instruct
 BUDGETS: dict[str, dict[str, int]] = {
     "create-figma-chart": {"SKILL.md": 70_000, "GUIDELINES.md": 80_000, "*": 145_000},
     "create-static-viz": {"SKILL.md": 40_000, "TEMPLATES.md": 25_000},
+    # About what Claude Code keeps of a skill after a compaction (its first 5,000 tokens): an update
+    # runs for days and compacts several times, so the spine has to fit in what is re-attached.
+    "update-dataset": {"SKILL.md": 20_000},
 }
+
+# A step of a workflow, as its heading names it ("## 5c) Country harmonization audit") and as a
+# sibling skill points at it ("`/update-dataset` §5c", "`/update-dataset` step 7").
+STEP_ID = r"\d+[a-z]?(?:-bis)?"
+STEP_HEADING = re.compile(rf"^#+\s*({STEP_ID})\) ", re.M)
+FENCE = re.compile(r"^ *```.*?^ *```", re.M | re.S)
+CODE_SPAN = re.compile(r"`[^`\n]+`")
 
 
 def docs(skill_dir: Path) -> list[Path]:
     return sorted(p for p in skill_dir.rglob("*.md") if "__pycache__" not in p.parts)
+
+
+def prose(text: str) -> str:
+    """The text without its code: a link inside a code block or a code span is an example, not a link."""
+    return CODE_SPAN.sub("x", FENCE.sub("", text))
 
 
 def normalize(s: str) -> str:
@@ -58,6 +75,8 @@ def normalize(s: str) -> str:
     s = re.sub(r"\s+", " ", s).strip()
     s = re.sub(r"^#+\s*", "", s)  # heading level: ## X and # X are the same instruction
     s = re.sub(r"\((?:\.\./)+", "(", s)  # link depth: ](../../x) == ](x)
+    s = re.sub(r"\]\(reference/", "](", s)  # ditto, for a line that moved into reference/
+    s = re.sub(r"^(- \[[ xX]\]) \[[\w.-]+\] ", r"\1 ", s)  # a checklist item's id is a name, not content
     s = re.sub(r"`(?:\.\./)+", "`", s)  # ditto for backticked path mentions
     # Inline formatting is not content: promoting a lesson tends to bold its lead or backtick a
     # value, and every such character breaks the verbatim run the wrapped-rewording fallback needs.
@@ -96,7 +115,7 @@ def check_structure(skill_dir: Path) -> list[str]:
     all_md = docs(skill_dir)
 
     for f in all_md:
-        for label, target in LINK.findall(f.read_text()):
+        for label, target in LINK.findall(prose(f.read_text())):
             clean = target.split("#")[0]
             if not clean:
                 continue
@@ -111,7 +130,7 @@ def check_structure(skill_dir: Path) -> list[str]:
     graph: dict[Path, set[Path]] = {}
     for f in all_md:
         targets: set[Path] = set()
-        for _, target in LINK.findall(f.read_text()):
+        for _, target in LINK.findall(prose(f.read_text())):
             clean = target.split("#")[0]
             if clean.endswith(".md"):
                 p = (f.parent / clean).resolve()
@@ -131,7 +150,70 @@ def check_structure(skill_dir: Path) -> list[str]:
     return findings
 
 
-def check_against(ref: str, skill_dir: Path, repo_root: Path) -> list[str]:
+def check_pointers(skill_dir: Path) -> list[str]:
+    """Report a sibling skill that points at a step or a section this skill no longer has.
+
+    Other skills name this skill's steps by id and its sections by title instead of repeating them, so
+    a step renumbered or a section retitled here leaves a pointer there that leads nowhere.
+    """
+    own = "\n".join(f.read_text() for f in docs(skill_dir))
+    steps = set(STEP_HEADING.findall(own))
+    corpus = normalize(own)
+    # A skill that doesn't head its steps "## <id>) Title" numbers them some other way, so only its titles are checked.
+    kinds = {"step", "title"} if steps else {"title"}
+
+    findings = []
+    for f in sorted(p for p in skill_dir.parent.rglob("*") if p.suffix in {".md", ".py"}):
+        if skill_dir in f.parents or "__pycache__" in f.parts:
+            continue
+        where = f.relative_to(skill_dir.parent)
+        for number, line in enumerate(f.read_text().split("\n"), 1):
+            for kind, pointer in pointers(line, skill_dir.name):
+                if kind not in kinds:
+                    continue
+                if kind == "step" and pointer not in steps:
+                    findings.append(
+                        f"pointer: {where}:{number} names step {pointer}, which {skill_dir.name} doesn't have"
+                    )
+                if kind == "title" and normalize(pointer) not in corpus:
+                    findings.append(
+                        f'pointer: {where}:{number} names "{pointer}", which {skill_dir.name} doesn\'t have'
+                    )
+    return findings
+
+
+def pointers(line: str, skill: str) -> list[tuple[str, str]]:
+    """The steps and section titles of `skill` that a line of another skill points at.
+
+    A pointer follows a mention of the skill in the same sentence: `/skill` §5c, `/skill` step 7,
+    [`/skill`](../skill/SKILL.md)'s sections (§5b, §6c), `/skill` § "A section title". The sentence
+    is cut at the next skill it names, since a § after that belongs to that one.
+    """
+    found = []
+    mention = re.compile(rf"/?{re.escape(skill)}(?:/SKILL\.md)?[`)]*")
+    skip_to = 0
+    for m in mention.finditer(line):
+        if m.start() < skip_to:
+            continue  # the target of a link already read from its label
+        rest = line[m.end() :]
+        if rest.startswith("](") and ")" in rest:
+            skip_to = m.end() + rest.index(")") + 1
+            rest = line[skip_to:]
+        sentence = re.split(r"\.\s|[\s`(\[]/[a-z]", rest, maxsplit=1)[0][:300]
+        found += [("step", s) for s in re.findall(rf"(?:§\s*|[Ss]tep\s+)({STEP_ID})(?!\w|\.\w)", sentence)]
+        found += [("title", s) for s in re.findall(r'^\s*(?:§\s*)?"([^"]{8,})"', sentence)]
+    return found
+
+
+def accounted_lines(ledger: Path | None) -> set[str]:
+    """Old lines a ledger says went into a script: its `> ` lines, normalized. A ledger entry names the passage, the
+    function that now runs it and the test that asserts it, so a line it lists isn't lost."""
+    if ledger is None:
+        return set()
+    return {normalize(line[2:]) for line in ledger.read_text().split("\n") if line.startswith("> ")}
+
+
+def check_against(ref: str, skill_dir: Path, repo_root: Path, ledger: Path | None = None) -> list[str]:
     listing = subprocess.run(
         ["git", "ls-tree", "-r", "--name-only", ref, "--", str(skill_dir.relative_to(repo_root))],
         cwd=repo_root,
@@ -161,6 +243,8 @@ def check_against(ref: str, skill_dir: Path, repo_root: Path) -> list[str]:
     findings = []
     keys = list(haystack)
     total = 0
+    accounted = accounted_lines(ledger)
+    n_accounted = 0
     for path in old_md:
         old = subprocess.run(
             ["git", "show", f"{ref}:{path}"], cwd=repo_root, capture_output=True, text=True, check=True
@@ -174,6 +258,9 @@ def check_against(ref: str, skill_dir: Path, repo_root: Path) -> list[str]:
                 continue
             if any(n in corpus for _, corpus in corpora):
                 continue  # reflowed, not lost — the exact content survives across line boundaries
+            if n in accounted:
+                n_accounted += 1
+                continue  # replaced by a script, as the ledger records
             close = difflib.get_close_matches(n, keys, n=1, cutoff=0.60)
             if close:
                 # Present but reworded — show what changed so a human can accept or reject it.
@@ -210,6 +297,8 @@ def check_against(ref: str, skill_dir: Path, repo_root: Path) -> list[str]:
             else:
                 findings.append(f"LOST      {path}\n    {line.strip()[:200]}")
     print(f"compared {total} substantive lines from {len(old_md)} file(s) at {ref}")
+    if ledger is not None:
+        print(f"{n_accounted} line(s) accounted for by the ledger {ledger}")
     return findings
 
 
@@ -222,6 +311,12 @@ def main() -> int:
         default=DEFAULT_SKILL_DIR.name,
         help="which skill directory to check (default: this script's own). Accepts a sibling name "
         "like create-static-viz, or a path.",
+    )
+    ap.add_argument(
+        "--accounted",
+        metavar="LEDGER",
+        type=Path,
+        help="with --against: a ledger whose `> ` lines are old passages a script now runs; those aren't LOST",
     )
     args = ap.parse_args()
 
@@ -240,8 +335,9 @@ def main() -> int:
     if args.structure:
         findings += check_structure(skill_dir)
         findings += check_budgets(skill_dir)
+        findings += check_pointers(skill_dir)
     if args.against:
-        findings += check_against(args.against, skill_dir, repo_root)
+        findings += check_against(args.against, skill_dir, repo_root, args.accounted)
 
     if findings:
         print(f"\n{len(findings)} finding(s):\n")

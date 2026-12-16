@@ -254,6 +254,10 @@ Two things leave the fast path for the full workflow below: indicator text (a `m
 
 **The check suite** is also defined there (see "Metadata quality checks" in that SKILL — the canonical list, mirroring `/update-dataset` §6b/§6c): typos (`/check-metadata-typos`), Jinja spacing and style guide (`/check-metadata-style`), the manual clarity checklist, link + `#dod:` verification, the dimension sweep, and adversarial claims verification (`/fact-check-dataset`).
 
+**Before rewording a repeated term.** A term used across many indicators or charts is often a decision, not an oversight:
+- Look for that decision first: `git log -S"<term>" -- "*.meta.yml"` on the dataset's files, every version, and the topic's issue in owid-issues (`gh issue list -R owid/owid-issues --state all --search "<topic>"`, comments included). When there is one, quote it in the proposal instead of undoing it silently.
+- Check which indicator each chart uses before applying one fix to "every chart with this wording": the same words can be right on a chart that shows something else.
+
 Scoping rules specific to this skill:
 
 - **Adversarial claims verification is MANDATORY here, but only on the metadata being added or edited — never on the data.** Run `/fact-check-dataset` scoped to the new/changed text (start with `.venv/bin/python .claude/skills/fact-check-dataset/scripts/prepare.py <ns>/<version>/<short_name> --context claims`, which saves the producer's documentation as text and lists the DoDs): treat every added or edited sentence as a claim and verify it against the producer's documentation (fetch what's behind the links in the edited text and the dataset's snapshot `.dvc` — the link check only proves URLs resolve; this reads what they say). Skip the skill's data-value cross-checks, anomaly scans, and indicator prioritization entirely — no data changed. Unedited metadata is out of scope too. This keeps the pass cheap (a handful of web calls) while catching the failure mode nothing else covers: text that is well-formed, well-styled, and factually wrong (stale methodology attributions, scope overclaims, misread units in prose).

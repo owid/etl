@@ -30,11 +30,19 @@ One entry per problem, written in the producer's terms: their file or sheet, the
 country name, their period. Record our value and the expected one with the evidence, and say what we did about it
 (`corrections.yml` entry, kept as shipped, caveat in the metadata).
 
+**Say where every figure is in the raw file** (`raw_values`: the snapshot, the column, and the filters that leave one
+row). `check` and `draft` read them again and hold an entry back when the file says something else: a figure taken from
+our charts or from another flow type, unit or price base reads as right until the producer looks it up. For a file pandas
+can't read, look the figures up by hand and say how in `read_by_hand`.
+
 ## Attribution first
 
 An entry is the producer's only when the raw snapshot carries it (`in_raw_snapshot: true`; how to read it:
 `fact-check-dataset/reference/source-errors.md`, "Attribution before routing"). A problem our processing introduced
-is fixed in the step and never sent (`false`). Until it is established, the entry is held.
+is fixed in the step and never sent (`false`). Until it is established, the entry is held. A problem in the
+producer's documentation itself (two pages that contradict each other, a page that describes the data wrongly) has no
+value to find in the snapshot: give it `kind: documentation`, quote both passages in `evidence`, and leave
+`in_raw_snapshot` out.
 
 ## The documentation check
 
@@ -64,14 +72,19 @@ fetch what it lacks the way `.claude/rules/producer-documentation.md` says, incl
 
 ## Earlier reports
 
-So that a known problem goes out as a follow-up rather than as news, look before drafting:
+So that a known problem goes out as a follow-up rather than as news, look before drafting. **Make these lookups in one
+batch when the first issue is logged,** together with the contacts table below, whose rows link earlier exchanges with
+the producer; nothing here depends on the user's review. `history` saves what it finds to
+`workbench/<short_name>/producer-history.md`, for the announcement to reuse.
 
-- **The repo and GitHub** (`history`): `reported:` dates and statuses in every version's `corrections.yml`; owid-issues
-  issues, open and closed, on the dataset and the producer; earlier PRs of the dataset. Search owid-issues also for
+- **The repo and GitHub** (`history`): `reported:` dates and statuses in every version's `corrections.yml`; comments in
+  the step code that say a problem was reported; owid-issues issues, open and closed, with the dataset's title, or by
+  the producer when none has it; earlier PRs of the dataset. Search owid-issues also for
   the topic page the dataset feeds (`gh issue list -R owid/owid-issues --state all --search "<topic>"`), and read
   the previous update PR's body for producer questions left open.
 - **Slack**, with the Slack connector, read-only: the producer's name and the dataset's name, for a colleague
-  already in touch with them or an earlier report of the same problem.
+  already in touch with them or an earlier report of the same problem. Search #data-updates-comms first: elsewhere
+  GitHub notifications crowd the results.
 - **Gmail**, with the Gmail connector, read-only: only the contact addresses found below
   (`from:<address> OR to:<address>`), never the producer's name or domain, which return unrelated mail.
 
@@ -82,7 +95,8 @@ available is a check not run: say so. `check` holds back an entry until the fiel
 
 In this order, and say in the hand-off which route the contact came from:
 
-1. **OWID's producer contacts table** in Notion, read with the Notion connector. Change it only as the last paragraph
+1. **OWID's producer contacts table** in Notion, read with the Notion connector (a search by the producer's name finds
+   the row). Open the row and the exchanges it links. Change it only as the last paragraph
    of this section says: a row added on the user's yes, nothing else. Its link is
    `NOTION_DATA_PRODUCERS_CONTACTS_TABLE_URL` in the repo's `.env`; when it is not set, ask the user for the link
    once and append that line to `.env`. Those contacts receive OWID's analytics reports, so ask the user whether the
@@ -102,7 +116,8 @@ the row through the Notion connector only when the user says yes; otherwise leav
 ## The draft
 
 Offer it once, after the user's QA sign-off and before the pre-merge release check, when `check` lists ready
-entries. An empty log, or one with no ready entry, completes the item: say so. The user chooses which entries go in;
+entries. When a fuller release is expected soon, ask whether the message should wait for it: keep the log and the draft,
+and read every figure again on the new files before sending, since some problems may be fixed and others new. An empty log, or one with no ready entry, completes the item: say so. The user chooses which entries go in;
 `draft --ids` builds the skeleton from those only and refuses any entry that isn't ready.
 
 Rewrite every `[FILL]` for the producer, who reads it cold:

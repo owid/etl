@@ -31,6 +31,13 @@ default — it multiplies the sweep on widely-charted datasets. It does nothing 
 `--mdim` or `--explorer` subject: an MDIM's own references are all direct, and the
 indirect hop from its views' indicators is `--variable-ids`/`--dataset-id` work.
 
+`--text-mentions [TERMS]`, for indicator subjects too, lists the documents that write about the topic
+and link none of the objects found: a figure typed in a sentence, or a static image, leaves no
+reference to follow. It searches the topic names of the charts found, plus any comma-separated TERMS
+(the dataset's usual name in prose, an abbreviation), and ranks documents by the sentences that hold
+a term and a digit. They are candidates to read, not references: they go in their own file
+(`--mentions-json`) and section of the report, never among the findings.
+
 Usage:
     ENV_FILE=<creds> DATA_API_ENV=production .venv/bin/python \
         .claude/skills/find-chart-references/scripts/find_references.py \
@@ -167,6 +174,9 @@ class DatasetteEnv:
             return pd.concat([self.read_sql(sql, {**params, key: tuple(c)}) for c in chunks], ignore_index=True)
         return read_owid_datasette(sql % {k: self._literal(v) for k, v in params.items()})
 
+
+# Tags that name no topic, so their words would match any article.
+GENERIC_TAGS = {"Unlisted", "Uncategorized", "Other"}
 
 COLUMNS = [
     "subject_type", "subject", "subject_label", "subject_id", "surface", "kind",
@@ -1533,6 +1543,100 @@ def sweep_containers_for_articles(mdim_rows: list[dict], explorer_rows: list[dic
 # ----- Reporting -------------------------------------------------------------------
 
 
+def topic_names(findings: list[dict]) -> list[str]:
+    """The names of the topic tags on the charts found, the words an article on the subject is likely to use."""
+    ids = sorted({int(f["surface_id"]) for f in findings if f["surface"] == "chart" and f["surface_id"]})
+    if not ids:
+        return []
+    df = OWID_ENV.read_sql(
+        "SELECT DISTINCT t.name FROM chart_tags ct JOIN tags t ON t.id = ct.tagId WHERE ct.chartId IN %(c)s ORDER BY t.name",
+        params={"c": tuple(ids)},
+    )
+    return [n for n in df["name"] if n not in GENERIC_TAGS]
+
+
+def sweep_text_mentions(terms: list[str], linked: set[str]) -> list[dict]:
+    """Documents whose text holds one of the terms next to a figure and that no finding already names, most such
+    sentences first. The text comes from `content`, since `markdown` leaves out callouts and chart stories."""
+    if not terms:
+        return []
+    rows: dict[str, dict] = {}
+    for term in dict.fromkeys(t.lower() for t in terms):
+        pattern = "%" + term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+        df = OWID_ENV.read_sql(
+            "SELECT pg.id AS gdoc_id, pg.slug, pg.type, pg.published, pg.content FROM posts_gdocs pg "
+            "WHERE LOWER(pg.content) LIKE %(p)s AND pg.type <> 'fragment'",
+            params={"p": pattern},
+        )
+        rows |= {str(r["gdoc_id"]): r for r in df.to_dict("records")}
+    out = []
+    for gdoc_id, r in rows.items():
+        if gdoc_id in linked:
+            continue
+        sentences = sentences_with_figures(gdoc_text(parse_json_obj(r["content"])), terms)
+        if sentences:
+            out.append({
+                "surface_id": gdoc_id, "slug": r["slug"], "type": r["type"], "published": bool(r["published"]),
+                "doc": f"https://docs.google.com/document/d/{gdoc_id}/edit", "sentences": sentences,
+            })  # fmt: skip
+    out.sort(key=lambda m: (not m["published"], -len(m["sentences"]), m["slug"] or ""))
+    print(f"  text mentions: {len(out)} document(s) write about {', '.join(terms)} with figures and link none of the above")
+    return out
+
+
+def gdoc_text(content) -> str:
+    """A document's prose: its title and every paragraph, whatever block holds it, with the spans of a paragraph joined."""
+    parts: list[str] = []
+
+    def spans(node) -> str:
+        if isinstance(node, list):
+            return "".join(spans(n) for n in node)
+        if isinstance(node, dict):
+            return str(node.get("text") or "") + spans(node.get("children") or [])
+        return ""
+
+    def walk(node) -> None:
+        if isinstance(node, list):
+            if node and all(isinstance(n, dict) and "spanType" in n for n in node):
+                parts.append(spans(node))
+                return
+            for n in node:
+                walk(n)
+        elif isinstance(node, dict):
+            for key, value in node.items():
+                if key in ("title", "subtitle", "excerpt") and isinstance(value, str):
+                    parts.append(value)
+                else:
+                    walk(value)
+
+    walk(content)
+    return "\n".join(parts)
+
+
+def sentences_with_figures(text: str, terms: list[str]) -> list[str]:
+    """The distinct sentences that hold one of the terms and a digit, or that follow one with the term and hold a
+    figure themselves ("It gave $62 billion")."""
+    term = re.compile(r"\b(?:" + "|".join(re.escape(t) for t in terms) + r")", re.IGNORECASE)
+    found = []
+    for paragraph in text.splitlines():
+        about = False
+        for sentence in re.split(r"(?<=[.!?])\s+", paragraph):
+            about = about or bool(term.search(sentence))
+            if about and re.search(r"\d", sentence):
+                found.append(" ".join(sentence.split()))
+    return list(dict.fromkeys(found))
+
+
+def mentions_markdown(mentions: list[dict]) -> str:
+    lines = ["", "## Documents that write about the topic without linking it", "",
+             "Candidates to read, not references: figures typed in a sentence or drawn in a static image.", ""]  # fmt: skip
+    for m in mentions:
+        state = "" if m["published"] else ", not published"
+        lines.append(f"- [{m['slug'] or m['surface_id']}]({m['doc']}) ({m['type']}{state}): {len(m['sentences'])} sentence(s) "
+                     f"with a figure, e.g. \"{m['sentences'][0][:200]}\"")  # fmt: skip
+    return "\n".join(lines) + "\n"
+
+
 def summarize(findings: list[dict]) -> None:
     by_kind: dict[str, int] = defaultdict(int)
     by_surface: dict[str, int] = defaultdict(int)
@@ -1859,6 +1963,9 @@ def main() -> int:
                     help="keep topic pages' auto-generated 'All charts' entries (excluded by default)")  # fmt: skip
     ap.add_argument("--transitive", action="store_true",
                     help="indicator subjects only: also sweep the articles referencing the charts found")  # fmt: skip
+    ap.add_argument("--text-mentions", nargs="?", const="", metavar="TERMS",
+                    help="indicator subjects only: also list documents that write about the topic without linking it")  # fmt: skip
+    ap.add_argument("--mentions-json", dest="mentions_out", help="write the text mentions as JSON to this path")
     ap.add_argument("--json", dest="json_out", help="write findings as JSON to this path")
     ap.add_argument("--csv", dest="csv_out", help="write findings as CSV to this path")
     ap.add_argument("--markdown", dest="md_out",
@@ -1994,6 +2101,17 @@ def main() -> int:
     # same admin/preview links as every other row.
     findings += sweep_articles_placing_narrative_charts(findings)
 
+    mentions: list[dict] = []
+    if variable_ids:
+        if args.text_mentions is None:
+            gap("documents that state this data's figures without linking a chart (a number in a sentence, a static "
+                "image) were NOT searched: pass --text-mentions")  # fmt: skip
+        else:
+            terms = topic_names(findings) + strs(args.text_mentions)
+            mentions = sweep_text_mentions(terms, {str(f["surface_id"]) for f in findings})
+            gap("documents that state this data's figures without linking a chart are found by their words only, so one "
+                f"that uses none of these is missed: {', '.join(terms) or 'no term to search'}")  # fmt: skip
+
     label_indicator_subjects(findings)
     add_admin_urls(findings)
     add_preview_urls(findings, (args.host or OWID_ENV.site or "https://ourworldindata.org").rstrip("/"))
@@ -2022,7 +2140,13 @@ def main() -> int:
             admin_base(),
             caveats,
         )
+        if mentions:
+            with open(args.md_out, "a") as f:
+                f.write(mentions_markdown(mentions))
         print(f"-> {args.md_out}")
+    if args.mentions_out:
+        Path(args.mentions_out).write_text(json.dumps(mentions, indent=2, ensure_ascii=False) + "\n")
+        print(f"-> {args.mentions_out}")
     if args.gaps_out:
         Path(args.gaps_out).write_text(json.dumps(COVERAGE_GAPS, indent=2) + "\n")
         print(f"-> {args.gaps_out}")
