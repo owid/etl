@@ -467,10 +467,15 @@ class Snapshot:
             # Ensure destination folder exists.
             self.path.parent.mkdir(exist_ok=True, parents=True)
 
-            # Copy local data file to snapshots data folder.
-            self.path.write_bytes(Path(filename).read_bytes())
+            # Copy local data file to snapshots data folder. Unlink first, so that the copy is a new file rather than
+            # an in-place overwrite: in a worktree whose data/ is hardlinked to the main checkout's
+            # (`DATA_CLONE=hardlink make setup.worktree`), an overwrite would change the main checkout's file too.
+            content = Path(filename).read_bytes()
+            self.path.unlink(missing_ok=True)
+            self.path.write_bytes(content)
         elif data is not None:
-            # Copy dataframe to snapshots data folder.
+            # Copy dataframe to snapshots data folder (as a new file, see above).
+            self.path.unlink(missing_ok=True)
             df_to_file(data, file_path=self.path)
         elif self.metadata.origin and self.metadata.origin.url_download:
             # Create snapshot by downloading data from a URL with retry logic.
