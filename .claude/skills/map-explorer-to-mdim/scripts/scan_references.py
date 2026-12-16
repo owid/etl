@@ -133,7 +133,8 @@ def unwrap(url: str) -> str:
 
 
 def breaks_on_redirect(how: str) -> bool:
-    # Embeds and cards render by fetching the explorer page itself; a redirect breaks them at once.
+    # Pages resolve embeds and cards by the explorer's slug alone, so once the redirect is live they
+    # show the MDIM's default view instead of the one the author picked.
     return how in {"chart", "prominent-link", "all-charts", "key-indicator", "explorer-tiles"}
 
 
@@ -546,7 +547,7 @@ def main(mapping_dir: Path, prod_env_file: str, out: Path, grapher_repo: Path | 
     }
     (out / "references_full.json").write_text(json.dumps(result, indent=1, default=str))
     n_break = sum(r["breaks_on_redirect"] for r in refs)
-    print(f"{len(refs)} reference(s), {n_break} break on redirect -> {out / 'references_full.json'}")
+    print(f"{len(refs)} reference(s), {n_break} lose their view on redirect -> {out / 'references_full.json'}")
     for r in refs:
         print(f"  [{r['surface']}] {r['where']} · {r['how']} · {r['match']}")
 

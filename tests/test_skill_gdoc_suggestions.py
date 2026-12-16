@@ -110,3 +110,29 @@ def test_text_edits_run_from_the_end_of_the_doc(gs):
     requests, _ = gs.build_requests(d, {BARE_OLD: BARE_NEW})
     inserts = [r["insertText"]["location"]["index"] for r in requests if "insertText" in r]
     assert inserts == sorted(inserts, reverse=True)
+
+
+CHART_OLD = "https://ourworldindata.org/grapher/education-spending-gdp?tab=chart"
+CHART_NEW = "https://ourworldindata.org/grapher/education-spending?level=all&tab=chart"
+
+
+def test_chart_links_are_swapped_and_other_charts_are_left_alone(gs):
+    other = "https://ourworldindata.org/grapher/education-spending-gdp-per-capita"
+    requests, log = gs.build_requests(doc(run(f"{CHART_OLD}\n{other}\n")), {CHART_OLD: CHART_NEW})
+    assert [e["new"] for e in kinds(log, "text")] == [CHART_NEW]
+    assert not kinds(log, "unmatched")
+
+
+def test_chart_link_with_colliding_params_is_reported_not_swapped(gs, tmp_path):
+    csv_path = tmp_path / "references.csv"
+    csv_path.write_text(
+        "doc_edit_url,old_url,replacement_url,param_collisions\n"
+        f"https://docs.google.com/document/d/abc/edit,{CHART_OLD},{CHART_NEW},level\n"
+        f",{CHART_OLD},{CHART_NEW},\n"
+    )
+    refs = gs.load_references(csv_path)
+    assert [r["new_url"] for r in refs] == [None]
+    sources = gs.source_paths(r["old_url"] for r in refs)
+    requests, log = gs.build_requests(doc(run(f"{CHART_OLD}\n")), {}, sources)
+    assert not requests
+    assert [e["old"] for e in kinds(log, "unmatched")] == ["grapher/education-spending-gdp"]

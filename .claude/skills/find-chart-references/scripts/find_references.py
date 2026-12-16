@@ -9,8 +9,9 @@ how the surface holds the object, which is what decides whether a fix is needed:
   render  the surface resolves the object and draws it (a chart on an indicator, an
           MDIM view, an explorer view). Changing the object changes what readers see.
   embed   the surface embeds it by id/slug and renders its config directly (article
-          chart blocks, data insights, static viz, explorers). A URL redirect does
-          NOT fix these. A narrative chart counts only when its parent is an MDIM
+          chart blocks, data insights, static viz, explorers). Swap these by hand: with
+          a redirect to an MDIM, an article block switches to the target unreviewed, and
+          a surface that holds the object by id keeps the old one. A narrative chart counts only when its parent is an MDIM
           view — one parented to a chart carries a copy of the config and so is a
           `link`.
   link    a hyperlink. A redirect covers it; the href is still worth updating.
@@ -894,9 +895,9 @@ def sweep_featured_metrics(subject_type: str, by_pathname: dict[str, tuple]) -> 
     An editorial slot on a topic page, so `render` like a key chart — but held by URL rather
     than an id, and **a redirect does not rescue it**. The row is resolved only when Algolia
     indexes, by exact pathname AND exact query-param map, against published records. Retiring
-    what it names therefore empties the slot silently, and re-adding the old URL is then
-    refused (creating a row validates that the slug resolves to something *published*), so it
-    must be swapped by hand before the migration.
+    what it names therefore empties the slot silently until someone swaps the row, so swap it by
+    hand before the migration. The old row keeps its ranking, but once deleted it can't be added
+    back (creating a row validates that the slug resolves to something *published*).
 
     Matching is on pathname alone for the same reason: for an MDIM or explorer the row's query
     string IS the view, so a params-equal test would drop the rows a migration most needs to
@@ -1855,7 +1856,7 @@ def write_markdown(findings: list[dict], path: str, host: str, admin: str, cavea
         "",
     ]
     for kind, blurb in [
-        (EMBED, "Renders the object's own config — a redirect or rename does **not** fix these."),
+        (EMBED, "Shows the object inside another page. Swap these by hand: a redirect changes them unreviewed, or not at all."),
         (RENDER, "Resolves and draws the object; changing it changes what readers see."),
         (LINK, "Hyperlinks. A redirect covers them, but the href is worth updating."),
     ]:

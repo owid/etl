@@ -1,7 +1,8 @@
-"""Build the Google Docs suggestions that swap a doc's explorer links for their multidim links.
+"""Build the Google Docs suggestions that swap a doc's explorer or chart links for their multidim links.
 
 Reads a doc as `documents.get` JSON (what the Google Docs connector's `read_doc` returns) and the
-review's `references_full.json`, and writes the `documents.batchUpdate` requests to send with
+references to swap (the explorer review's `references_full.json`, or the `references.csv` that
+`map-charts-to-mdim` writes), and writes the `documents.batchUpdate` requests to send with
 `writeControl.writeMode: "SUGGEST"`, so every change lands as a suggestion the doc's owner accepts
 or rejects. Nothing here writes to the doc.
 
@@ -21,14 +22,16 @@ backwards, so no request shifts the indices of the ones after it.
 What it can't swap it reports, so nothing is left behind silently:
 - NOT FOUND: a scanned URL that isn't in the doc (already swapped, or the doc changed);
 - SKIPPED: an occurrence inside an open suggestion, left to the doc's owner;
-- UNMATCHED: an explorer link in the doc with no swap in the references (e.g. a tab the site's copy
-  doesn't have, or a URL split across differently formatted runs). Swap these by hand.
+- UNMATCHED: an explorer or chart link in the doc with no swap in the references (e.g. a tab the site's copy
+  doesn't have, a URL split across differently formatted runs, or a chart link whose params collide
+  with the multidim's dimensions). Swap these by hand.
 
 Usage:
-    gdoc_suggestions.py --doc <read_doc output> --references <review>/references_full.json --out <requests.json>
+    gdoc_suggestions.py --doc <read_doc output> --references <references_full.json or references.csv> --out <requests.json>
 """
 
 import argparse
+import csv
 import json
 import re
 from pathlib import Path
@@ -155,16 +158,40 @@ def _location(run: dict, index: int) -> dict:
     return loc
 
 
-def explorer_slugs(urls) -> set[str]:
-    """The explorer slugs the swaps are for, from their old URLs."""
-    return {m.group(1) for u in urls for m in [re.search(r"/explorers/([\w-]+)", u)] if m}
+def source_paths(urls) -> set[str]:
+    """The pages the links point at, from their URLs: `explorers/<slug>` or `grapher/<slug>`."""
+    return {m.group(1) for u in urls for m in [re.search(r"/((?:explorers|grapher)/[\w-]+)", u)] if m}
 
 
-def build_requests(doc: dict, swaps: dict[str, str]) -> tuple[list[dict], list[dict]]:
-    """The batchUpdate requests for `swaps` ({old URL: new URL}), and a log of what each one does or can't do."""
+def load_references(path: Path) -> list[dict]:
+    """The Google Doc references as {edit_url, old_url, new_url}, from either skill's file.
+
+    `new_url` is None for a chart link whose params collide with the multidim's dimensions: they
+    would pick another view, so it is left for a hand swap.
+    """
+    if path.suffix == ".csv":
+        with path.open(newline="", encoding="utf-8") as f:
+            return [
+                {
+                    "edit_url": r["doc_edit_url"],
+                    "old_url": r["old_url"],
+                    "new_url": None if r["param_collisions"] else r["replacement_url"],
+                }
+                for r in csv.DictReader(f)
+                if r["doc_edit_url"]
+            ]
+    refs = json.loads(path.read_text())["references"]
+    return [r for r in refs if r["surface"].startswith("Google Doc") and r.get("edit_url")]
+
+
+def build_requests(doc: dict, swaps: dict[str, str], sources: set[str] | None = None) -> tuple[list[dict], list[dict]]:
+    """The batchUpdate requests for `swaps` ({old URL: new URL}), and a log of what each one does or can't do.
+
+    `sources` are the pages whose links must not be left behind (default: the ones in `swaps`).
+    """
     by_link = {normalize_url(old): (old, new) for old, new in swaps.items()}
-    slugs = explorer_slugs(swaps)
-    slug_pattern = re.compile(r"explorers/(" + "|".join(map(re.escape, slugs)) + r")(?![\w-])") if slugs else None
+    paths = source_paths(swaps) if sources is None else sources
+    slug_pattern = re.compile(r"(" + "|".join(map(re.escape, sorted(paths))) + r")(?![\w-])") if paths else None
     restyles, edits, log = [], [], []
     for run in text_runs(doc):
         prefix, link_url = split_link(run["link"])
@@ -200,7 +227,7 @@ def build_requests(doc: dict, swaps: dict[str, str]) -> tuple[list[dict], list[d
             edits.append((run["segment"] or "", start, reqs))
             log.append({"kind": "text", "old": old_text, "new": new_text, "swap": old})
 
-        # Explorer links nothing above swaps: report them for a hand swap.
+        # Links to the source pages that nothing above swaps: report them for a hand swap.
         if slug_pattern is None:
             continue
         if link_url and not link_swap and slug_pattern.search(link_url):
@@ -217,19 +244,15 @@ def build_requests(doc: dict, swaps: dict[str, str]) -> tuple[list[dict], list[d
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--doc", required=True, type=Path, help="read_doc output (JSON)")
-    ap.add_argument("--references", required=True, type=Path, help="references_full.json from scan_references.py")
+    ap.add_argument("--references", required=True, type=Path, help="references_full.json, or references.csv from map-charts-to-mdim")
     ap.add_argument("--out", required=True, type=Path, help="where to write the requests")
     args = ap.parse_args()
 
     raw = json.loads(args.doc.read_text())
     doc = raw.get("content", raw)
-    refs = json.loads(args.references.read_text())["references"]
-    swaps = {
-        r["old_url"]: r["new_url"]
-        for r in refs
-        if r["surface"].startswith("Google Doc") and r.get("edit_url") and doc["documentId"] in r["edit_url"]
-    }
-    requests, log = build_requests(doc, swaps)
+    refs = load_references(args.references)
+    swaps = {r["old_url"]: r["new_url"] for r in refs if r["new_url"] and doc["documentId"] in r["edit_url"]}
+    requests, log = build_requests(doc, swaps, source_paths(r["old_url"] for r in refs))
     args.out.write_text(json.dumps({"documentId": doc["documentId"], "requiredRevisionId": doc["revisionId"], "requests": requests}, indent=1))
 
     done = [e for e in log if e["kind"] in ("link", "text")]
@@ -241,7 +264,7 @@ def main() -> None:
         if entry["kind"] == "skipped":
             print(f"  SKIPPED (inside an open suggestion, left to the owner): {entry['old']}\n      in: {entry['text']!r}")
         elif entry["kind"] == "unmatched":
-            print(f"  UNMATCHED (explorer link with no swap in the references, swap by hand): {entry['old']}\n      in: {entry['text']!r}")
+            print(f"  UNMATCHED (link with no swap in the references, swap by hand): {entry['old']}\n      in: {entry['text']!r}")
     seen = {e["swap"] for e in done} | {e["old"] for e in log if e["kind"] == "skipped"}
     for old in sorted(set(swaps) - seen):
         print(f"  NOT FOUND (already swapped, or the doc changed since the scan): {old}")
