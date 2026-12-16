@@ -2127,3 +2127,19 @@ def test_the_first_message_says_when_it_could_not_look(tmp_path, monkeypatch):
     first_message.write("agency", "2025", "aid", tmp_path)
     text = (tmp_path / "first_message.md").read_text()
     assert "NOT READ: no credentials" in text and "NOT FETCHED: `prepare.py` failed" in text
+
+
+def test_pages_with_an_image_of_the_data_and_no_link_to_a_chart_are_read_too():
+    found = [
+        {"filename": "a.png", "places": [{"surface_id": "doc-1", "slug": "linked"}]},
+        {"filename": "b.png", "places": [{"surface_id": "doc-2", "slug": "image-only"}, {"surface_id": "doc-1", "slug": "linked"}]},
+    ]  # fmt: skip
+    assert stage_staging.unlinked_pages(found, {"doc-1"}) == {"doc-2": "image-only"}
+
+
+def test_a_failed_image_search_is_not_reported_as_no_image(workbench, monkeypatch):
+    run = {"namespace": "agency", "new_version": "2026", "short_name": "aid"}
+    (workbench / "aid").mkdir(parents=True, exist_ok=True)
+    failed = lambda *a, **k: type("R", (), {"returncode": 1, "stderr": "No topic tags found", "stdout": ""})()  # noqa: E731
+    monkeypatch.setattr(stage_staging.subprocess, "run", failed)
+    assert stage_staging.static_images(run) == ["- Static images NOT searched: No topic tags found"]

@@ -34,6 +34,8 @@ Done when: checklist items `[7-years]`, `[7-entities]`, `[7-prose]`, `[7-images]
   **Read also the documents in `text_mentions.json`** that may use this data: they write about the topic with figures and
   link none of its charts (a number in a sentence, a static image), so no reference leads to them. Add the words articles
   use for the data with `verify --terms "<words>"` when the charts' topic names don't cover them.
+  **And read the pages that place a static image of this data** and link none of its charts: `staging verify` lists them
+  from the image search (`static_images.json`).
   Then check every claim against the new data and the new chart configs:
   - **numbers**, re-derived from the new data;
   - **claims without numbers**: trends ("has doubled", "declined, then increased"), comparisons ("more women
@@ -97,7 +99,7 @@ Done when: checklist items `[7-years]`, `[7-entities]`, `[7-prose]`, `[7-images]
   sweep's `--markdown` report already builds the doc and scroll-to-text links; carry them into your own table
   rather than dropping them. The same applies to every other reference list you hand to a person — empty
   entities, hardcoded years, Codex follow-ups: name the surface *and* link it.
-- **Static images built from the dataset.** A static image placed in a post keeps showing the old data. Run `scripts/find_static_images.py` on the new grapher dataset to list the ones on posts carrying the dataset's topic tags (data insights and /latest posts excluded; it searches by the dataset's own source names, and names the shared inputs such as population that it left out), offer to refresh each, and propose a pipeline for the ones the user wants refreshed: [reference/static-images.md](static-images.md).
+- **Static images built from the dataset.** A static image placed in a post keeps showing the old data. `staging verify` runs `scripts/find_static_images.py` on the new grapher dataset to list the ones on posts carrying the dataset's topic tags (data insights and /latest posts excluded; it searches by the dataset's own source names, and names the shared inputs such as population that it left out), offer to refresh each, and propose a pipeline for the ones the user wants refreshed: [reference/static-images.md](static-images.md).
 - **Empty-entity audit (run it in the background after the indicator upgrade).** Run **`check-empty-entities`**, with the `audit_entities.py` command `verify` prints. Its automated pass always covers every surface; on widely charted datasets, scale only the follow-up (start with changed data, most-viewed charts, and views most likely to break) and report unchecked surfaces as coverage gaps. A **regression from this update is fixed before merge** (remap the view or restore the entities). A gap identical on production still needs fixing, not necessarily in this PR, so list it in the PR body with a planned fix.
 
 ## Guardrails and tips

@@ -136,7 +136,7 @@ Don't act yet — the review happens in step 5b once the garden step has been ru
 - `workbench/<short_name>/harmonization.log` and `harmonization_audit.md` (from step 5c)
 - `workbench/<short_name>/preflight.md` (steps 6b and 6c)
 - `ai/adversarial-review-<short_name>-<date>.md` (from step 6c-bis, rewritten by the Anomalist pass of step 7)
-- `workbench/<short_name>/indicator_mapping.json`, `staging_<upsert|map|upgrade|verify>.md`, `references.json` and `text_mentions.json` (step 7), and `chart_changes.md` (what changed in each chart)
+- `workbench/<short_name>/indicator_mapping.json`, `staging_<upsert|map|upgrade|verify>.md`, `references.json`, `text_mentions.json` and `static_images.md` (step 7), and `chart_changes.md` (what changed in each chart)
 - `workbench/<short_name>/downstream.md`, `handoff.md`, `pr_body.md` and, after the merge, `production.md`
 - `workbench/<short_name>/snapshot-runner.md` (when the snapshot-runner subagent ran)
 - `workbench/<short_name>/producer-issues.yml` `producer-history.md` (earlier reports) and, when a message is drafted, `producer-message.md` (see "Producer issues")

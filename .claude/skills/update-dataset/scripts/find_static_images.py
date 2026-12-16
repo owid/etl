@@ -21,10 +21,16 @@ For each image it says whether a pipeline already rebuilds it: a registered stat
 
     STAGING=<branch> .venv/bin/python .claude/skills/update-dataset/scripts/find_static_images.py <namespace>/<version>/<short_name>
 
+    ... --json <path>    # also the pages and images as JSON, for the referencing-prose audit to read those pages
+
+The report says how many pages and images it looked at, and lists the images with no readable text apart: nothing in
+them could be matched, so they were not checked.
+
 A match is evidence, not proof: open each image before offering to refresh it.
 """
 
 import argparse
+import json
 import re
 import sys
 from pathlib import Path
@@ -52,6 +58,7 @@ def main() -> None:
     parser.add_argument("dataset", help="<namespace>/<version>/<short_name>, as in the grapher dataset's catalogPath")
     parser.add_argument("--term", action="append", default=[], help="Extra source name to match (repeatable).")
     parser.add_argument("--tag", action="append", default=[], help="Extra topic tag name to include (repeatable).")
+    parser.add_argument("--json", type=Path, help="Also write the matches, with their pages, to this file.")
     args = parser.parse_args()
 
     catalog_path = args.dataset.strip("/")
@@ -90,7 +97,7 @@ def main() -> None:
     # Find the current images placed in the tagged posts, by image block or by `{.static-viz}` block.
     images = OWID_ENV.read_sql(
         """SELECT DISTINCT i.id, i.filename, i.originalWidth AS width, i.originalHeight AS height,
-            i.extractedText, i.defaultAlt, g.slug, g.type, 'image' AS block
+            i.extractedText, i.defaultAlt, g.id AS gdocId, g.slug, g.type, 'image' AS block
         FROM posts_gdocs g
         JOIN posts_gdocs_x_tags xt ON xt.gdocId = g.id
         JOIN posts_gdocs_x_images xi ON xi.gdocId = g.id
@@ -98,7 +105,7 @@ def main() -> None:
         WHERE g.published = 1 AND g.type NOT IN %(excluded)s AND xt.tagId IN %(tags)s AND i.replacedBy IS NULL
         UNION
         SELECT DISTINCT i.id, i.filename, i.originalWidth AS width, i.originalHeight AS height,
-            i.extractedText, i.defaultAlt, g.slug, g.type, 'static-viz' AS block
+            i.extractedText, i.defaultAlt, g.id AS gdocId, g.slug, g.type, 'static-viz' AS block
         FROM posts_gdocs g
         JOIN posts_gdocs_x_tags xt ON xt.gdocId = g.id
         JOIN posts_gdocs_links pgl ON pgl.sourceId = g.id AND pgl.linkType = 'static-viz'
@@ -115,8 +122,24 @@ def main() -> None:
         )["filename"]
     )
 
-    # Keep the images that name a source, and report them.
-    found = []
+    pages = OWID_ENV.read_sql(
+        """SELECT COUNT(DISTINCT g.id) AS n FROM posts_gdocs g JOIN posts_gdocs_x_tags xt ON xt.gdocId = g.id
+        WHERE g.published = 1 AND g.type NOT IN %(excluded)s AND xt.tagId IN %(tags)s""",
+        params={"excluded": EXCLUDED_POST_TYPES, "tags": tuple(tags["id"].tolist())},
+    )
+    found, unreadable = match_images(images, names, acronyms, registered)
+    searched = {"pages": int(pages["n"].iloc[0]), "images": int(images["id"].nunique())}
+    print(render_report(catalog_path, names, acronyms, tags["name"].tolist(), found, shared, searched, unreadable))
+    if args.json:
+        result = {"searched": searched, "found": found, "unreadable": unreadable}
+        args.json.write_text(json.dumps(result, indent=1, ensure_ascii=False) + "\n")
+
+
+def match_images(
+    images: pd.DataFrame, names: list[str], acronyms: list[str], registered: set[str]
+) -> tuple[list[dict], list[dict]]:
+    """(The images that name a source, the images that couldn't be checked because no text could be read in them)."""
+    found, unreadable = [], []
     for _, rows in images.groupby("id"):
         first = rows.iloc[0]
         evidence = match_evidence(
@@ -124,11 +147,15 @@ def main() -> None:
             names,
             acronyms,
         )
+        places = [{"surface_id": r.gdocId, "slug": r.slug, "type": r.type} for r in rows.itertuples()]
         if not evidence:
+            if not str(first["extractedText"] or "").strip() or pd.isna(first["extractedText"]):
+                unreadable.append({"filename": first["filename"], "places": places})
             continue
         found.append(
             {
                 "filename": first["filename"],
+                "places": places,
                 "size": f"{first['width']}×{first['height']}",
                 "posts": ", ".join(
                     f"{r.slug} ({r.type}{', static-viz block' if r.block == 'static-viz' else ''})"
@@ -138,7 +165,7 @@ def main() -> None:
                 "pipeline": pipeline_for(first["filename"], first["filename"] in registered),
             }
         )
-    print(render_report(catalog_path, names, acronyms, tags["name"].tolist(), found, shared))
+    return found, unreadable
 
 
 def own_origins(origins: pd.DataFrame) -> tuple[pd.DataFrame, list[str]]:
@@ -208,7 +235,14 @@ def pipeline_for(filename: str, is_registered: bool, steps_dir: Path = STATIC_ST
 
 
 def render_report(
-    catalog_path: str, names: list, acronyms: list, tags: list, found: list[dict], shared: list[str] | None = None
+    catalog_path: str,
+    names: list,
+    acronyms: list,
+    tags: list,
+    found: list[dict],
+    shared: list[str] | None = None,
+    searched: dict[str, int] | None = None,
+    unreadable: list[dict] | None = None,
 ) -> str:
     lines = [
         f"# Static images built from `{catalog_path}`",
@@ -220,15 +254,29 @@ def render_report(
             else ""
         ),
         f"Posts searched: published, tagged {', '.join(sorted(tags))}, excluding {', '.join(EXCLUDED_POST_TYPES)}.",
-        "",
     ]
+    if searched:
+        lines.append(f"Looked at {searched['images']} image(s) on {searched['pages']} page(s).")
+    lines.append("")
+    not_checked = []
+    if unreadable:
+        not_checked = [
+            "",
+            f"## Not checked: no text could be read in them ({len(unreadable)})",
+            "",
+            "None of their text, alt text or filename names the source, and nothing was read from the picture: open the "
+            "ones that look like charts.",
+            "",
+            *[f"- `{u['filename']}`: {', '.join(dict.fromkeys(p['slug'] for p in u['places']))}" for u in unreadable],
+        ]
     if not found:
-        return "\n".join(lines + ["No static image in those posts names the dataset's source."])
+        none = "No static image in those posts names the dataset's source."
+        return "\n".join([*lines, none, *not_checked])
     lines += ["| Image | Size | Placed in | Evidence | Pipeline |", "|---|---|---|---|---|"]
     for f in found:
         evidence = f["evidence"].replace("|", "\\|")
         lines.append(f"| `{f['filename']}` | {f['size']} | {f['posts']} | {evidence} | {f['pipeline']} |")
-    return "\n".join(lines)
+    return "\n".join([*lines, *not_checked])
 
 
 if __name__ == "__main__":

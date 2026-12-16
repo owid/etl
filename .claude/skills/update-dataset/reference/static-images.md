@@ -7,7 +7,8 @@ refreshes it too.
 
 ## Find them
 
-Run it once the new grapher dataset is on staging, beside the step-7 audits:
+The `staging verify` stage runs it, into `static_images.md` and `static_images.json`. To run it again, with another
+`--tag` or `--term`, once the new grapher dataset is on staging:
 
 ```bash
 STAGING=<branch> .venv/bin/python .claude/skills/update-dataset/scripts/find_static_images.py <namespace>/<new_version>/<short_name>
@@ -20,6 +21,13 @@ data insights and /latest announcements: they are dated pieces, and their images
 `--tag <name>` adds a topic the charts don't carry; `--term <name>` adds a source name the origins don't spell out.
 
 A match is evidence, not proof. Open each image and confirm it plots this dataset before offering anything.
+
+The report says how many pages and images it looked at; "none found" holds only for those. **Images with no readable
+text are listed apart, because nothing in them could be matched:** open the ones that look like charts.
+
+**A page that places one of these images may state the same figures in its text,** often without linking any chart, so
+the reference sweep can't lead to it. `staging verify` lists those pages: they are read in full in the
+referencing-prose audit, and the image and its text are refreshed together.
 
 ## Offer, don't refresh
 

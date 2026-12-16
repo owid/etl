@@ -298,7 +298,7 @@ fix with no such item is a 🟡.
 
 `/update-dataset` step 7 asks the author to list the static images built from the dataset on posts with its topic
 tags (`find_static_images.py`) and to offer to refresh them. Check that the PR body records the outcome: no image
-found, or each image with what was decided (refreshed, with its pipeline, or left, with the reason). Nothing
+found (with how many images and pages were searched), or each image with what was decided (refreshed, with its pipeline, or left, with the reason). Nothing
 recorded is a 🟡. An image refreshed by hand with no pipeline behind it (no `viz://static` step, and no `# NOTE:`
 in the garden step plus a line in the scheduled-issue body) is a 🟡 too: the next update will miss it again.
 

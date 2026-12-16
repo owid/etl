@@ -49,7 +49,7 @@ STAGES = {
 # What the stages write, so `status` can show what a resumed run already has.
 STAGE_OUTPUTS = {
     "pipeline_overview.md", "first_message.md", "previous_update.md", "producer_docs.md", "notes_to_check.md", "changes.md", "sanity_checks.md", "harmonization_audit.md",
-    "edit_meadow.md", "edit_garden.md", "edit_grapher.md", "producer-history.md", "chart_changes.md", "text_mentions.json",
+    "edit_meadow.md", "edit_garden.md", "edit_grapher.md", "producer-history.md", "chart_changes.md", "text_mentions.json", "static_images.md",
     "preflight.md", "indicator_mapping.json", "staging_upsert.md", "staging_map.md", "staging_upgrade.md",
     "staging_verify.md", "references.json", "downstream.md", "handoff.md", "pr_body.md",
     "production.md",

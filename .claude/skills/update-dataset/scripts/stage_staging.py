@@ -26,7 +26,8 @@ variable in their own config (the upgrader can't reach those), narrative charts 
 stale copy of the parent's, and charts whose own config pins FAUST over the indicator metadata. It then runs the
 `find-chart-references` sweep once (`references.json`, `reference_gaps.json`) for the step-7 audits to share, with the
 documents that write about the topic without linking a chart (`text_mentions.json`; `--terms "<word>,<word>"` adds the
-words articles use for the data to the topic names it searches).
+words articles use for the data to the topic names it searches). It also looks for the static images built from the
+dataset (`static_images.md` and `.json`): the pages that place one join the pages the referencing-prose audit reads.
 
 Everything is written to `workbench/<short_name>/staging_<subcommand>.md`, whole; the terminal shows the first lines of
 a long list and says how many more are in the file. The upgrader's own log goes to `staging_<subcommand>.log`, and its
@@ -485,6 +486,7 @@ def verify(env, run: dict, apply: bool) -> str:
             )
 
     lines += sweep(run)
+    lines += static_images(run)
     return "\n".join(lines)
 
 
@@ -554,6 +556,44 @@ def to_dict(value) -> dict:
     if isinstance(value, (str, bytes)) and value:
         return json.loads(value)
     return {}
+
+
+def static_images(run: dict) -> list[str]:
+    """The static images built from the dataset, and the pages that place one without any reference the sweep found."""
+    folder = workbench(run["short_name"])
+    dataset = f"{run['namespace']}/{run['new_version']}/{run['short_name']}"
+    script = ROOT / ".claude/skills/update-dataset/scripts/find_static_images.py"
+    found_path = folder / "static_images.json"
+    result = subprocess.run(
+        [sys.executable, str(script), dataset, "--json", str(found_path)],
+        capture_output=True,
+        text=True,
+        cwd=ROOT,
+        env={**os.environ},
+    )
+    if result.returncode != 0:
+        return [f"- Static images NOT searched: {(result.stderr or result.stdout).strip()[-400:]}"]
+    (folder / "static_images.md").write_text(result.stdout)
+    images = json.loads(found_path.read_text())
+    searched = images["searched"]
+    lines = [
+        f"- Static images: {len(images['found'])} name the dataset's source, of {searched['images']} on "
+        f"{searched['pages']} page(s); {len(images['unreadable'])} had no readable text, so they weren't checked "
+        "(static_images.md)"
+    ]
+    refs_path = folder / "references.json"
+    refs = json.loads(refs_path.read_text()) if refs_path.exists() else []
+    pages = unlinked_pages(images["found"], {str(r["surface_id"]) for r in refs})
+    if pages:
+        lines.append("- Pages that place such an image and link none of the charts (read them in the prose audit too):")
+        lines += [f"  - {slug}: https://docs.google.com/document/d/{id_}/edit" for id_, slug in pages.items()]
+    return lines
+
+
+def unlinked_pages(found: list[dict], linked: set[str]) -> dict[str, str]:
+    """{Google Doc id: slug} of the pages placing one of the images that no reference already leads to."""
+    places = {str(p["surface_id"]): p["slug"] for image in found for p in image["places"]}
+    return {id_: slug for id_, slug in sorted(places.items(), key=lambda kv: kv[1]) if id_ not in linked}
 
 
 def sweep(run: dict) -> list[str]:
