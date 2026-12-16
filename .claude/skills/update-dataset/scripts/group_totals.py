@@ -47,10 +47,20 @@ class Result:
 
 
 def groups_of(regions: list[dict], is_producer, names: list[str] | None = None) -> dict[str, list[str]]:
-    """Members by group name: the sets of `regions.yml` the producer defines, plus the groups in `names`."""
-    by_code = {r["code"]: r["name"] for r in regions if "name" in r}
+    """Countries by group name: the sets of `regions.yml` the producer defines, plus the groups in `names`. A group made
+    of other groups (`Sub-Saharan Africa (FAO)`) gets their countries, as the regions dataset does."""
+    by_code = {r["code"]: r for r in regions}
+
+    def countries(code: str, path: tuple[str, ...] = ()) -> list[str]:
+        region = by_code.get(code)
+        if region is None or code in path:
+            return []
+        if not region.get("members"):
+            return [region["name"]] if "name" in region else []
+        return [name for member in region["members"] for name in countries(member, (*path, code))]
+
     groups = {
-        r["name"]: [by_code[m] for m in r["members"] if m in by_code]
+        r["name"]: list(dict.fromkeys(countries(r["code"])))
         for r in regions
         if r.get("members") and (is_producer(str(r.get("defined_by", ""))) or r["name"] in (names or []))
     }

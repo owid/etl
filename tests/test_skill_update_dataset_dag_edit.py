@@ -240,6 +240,15 @@ def test_groups_come_from_the_producers_sets_or_by_name():
         group_totals.groups_of(regions, mine, ["Atlantis"])
 
 
+def test_a_group_made_of_groups_is_compared_with_their_countries_once():
+    regions = [{"code": c, "name": n} for c, n in (("ADA", "Ada"), ("BO", "Bo"), ("CY", "Cy"))] + [
+        {"code": "EAST", "name": "East", "defined_by": "agency", "members": ["ADA", "BO"]},
+        {"code": "WEST", "name": "West", "defined_by": "agency", "members": ["BO", "CY"]},
+        {"code": "ALL", "name": "All", "defined_by": "agency", "members": ["EAST", "WEST"]},
+    ]
+    assert group_totals.groups_of(regions, lambda name: name == "agency")["All"] == ["Ada", "Bo", "Cy"]
+
+
 # article_edits
 
 
