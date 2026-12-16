@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import shutil
 import sys
 import tempfile
 from pathlib import Path
@@ -21,7 +22,8 @@ WANTED = [".feather", ".meta.json", "index.json"]
 
 def fetch(path: str, data_dir: Path | None = None) -> Path:
     """Download `<channel>/<ns>/<version>/<short_name>` as published and return its folder; a SystemExit when the
-    catalog doesn't have it, so a comparison never runs against something else."""
+    catalog doesn't have it or a file can't be downloaded, so a comparison never runs against something else. The build
+    on disk is replaced only by a complete download."""
     from owid.catalog import s3_utils
 
     from etl import config, paths
@@ -34,12 +36,31 @@ def fetch(path: str, data_dir: Path | None = None) -> Path:
         files = s3_utils.list_s3_objects(f"s3://{bucket}/{path}/", client=client)
         if not any(f.endswith(".feather") for f in files):
             continue
-        s3_utils.download_s3_folder(f"s3://{bucket}/{path}/", target, client=client, include=WANTED, delete=True)
-        if not (target / "index.json").exists():
-            public = f"s3://{config.R2_BUCKET}/{path}/"
-            s3_utils.download_s3_folder(public, target, client=client, include=[".meta.json", "index.json"])
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=target.parent, prefix=".published-") as folder:
+            fresh = Path(folder) / target.name
+            download(f"s3://{bucket}/{path}/", fresh, client, WANTED)
+            if not (fresh / "index.json").exists():
+                download(f"s3://{config.R2_BUCKET}/{path}/", fresh, client, [".meta.json", "index.json"])
+            needed = [fresh / "index.json", *(f.with_suffix(".meta.json") for f in fresh.glob("*.feather"))]
+            if absent := sorted(f.name for f in needed if not f.exists()):
+                sys.exit(f"The published {path} has no {', '.join(absent)}; the build on disk wasn't touched.")
+            if target.exists():
+                shutil.rmtree(target)
+            fresh.rename(target)
         return target
     sys.exit(f"{path} isn't in the published catalog.")
+
+
+def download(root: str, folder: Path, client, include: list[str]) -> None:
+    """Download the files of a bucket's folder, with a SystemExit when one is missing afterwards:
+    `download_s3_folder` doesn't raise when a file fails."""
+    from owid.catalog import s3_utils
+
+    wanted = {Path(f).name for f in s3_utils.list_s3_objects(root, client=client) if any(p in f for p in include)}
+    s3_utils.download_s3_folder(root, folder, client=client, include=include)
+    if failed := sorted(name for name in wanted if not (folder / name).exists()):
+        sys.exit(f"Couldn't download {', '.join(failed)} from {root}; try again.")
 
 
 def structure(path: str) -> list[dict]:
@@ -56,7 +77,7 @@ def structure(path: str) -> list[dict]:
         if not any(f.endswith(".meta.json") for f in s3_utils.list_s3_objects(root, client=client)):
             continue
         with tempfile.TemporaryDirectory() as folder:
-            s3_utils.download_s3_folder(root, Path(folder), client=client, include=[".meta.json"])
+            download(root, Path(folder), client, [".meta.json"])
             return [table_structure(json.loads(f.read_text())) for f in sorted(Path(folder).glob("*.meta.json"))]
     sys.exit(f"{path} isn't in the published catalog.")
 

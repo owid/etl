@@ -30,6 +30,7 @@ log = get_logger()
 
 # The change types the Chart Diff page lists unless its filters are changed (`DEFAULT_CHANGE_TYPES` in its app.py)
 LISTED_CHANGE_TYPES = {"new", "config", "tags"}
+PUBLICATION_DIFFERS = "it's published on one side and a draft on the other"
 
 
 def approve_identical_chart_diffs(
@@ -114,6 +115,8 @@ def approve_identical_chart_diffs(
 
     # The copy of production can be older than production itself: leave out the charts edited there since
     production_problems = check_charts_on_production(chart_ids_to_check, target)
+    # Publication isn't part of the config, and approving the chart would publish or unpublish it on production
+    production_problems |= check_publication(chart_ids_to_check, target)
     for chart_id, problem in production_problems.items():
         log.warning(f"⚠️ {problem} - requires manual review", chart_id=chart_id)
     checked_count = len(production_problems)
@@ -333,6 +336,17 @@ def check_charts_on_production(chart_ids: list[int], target: Target) -> dict[int
         return {chart_id: problem for chart_id, problem in executor.map(check, chart_ids) if problem}
 
 
+def check_publication(chart_ids: list[int], target: Target) -> dict[int, str]:
+    """The charts published on one side and a draft on the other."""
+    staging, production = (published_by_chart(chart_ids, env) for env in (OWID_ENV, target.env))
+    return {i: PUBLICATION_DIFFERS for i in chart_ids if i in production and staging.get(i) != production[i]}
+
+
+def published_by_chart(chart_ids: list[int], env: OWIDEnv) -> dict[int, bool]:
+    charts = env.read_sql("SELECT id, published FROM charts WHERE id IN %(ids)s", params={"ids": tuple(chart_ids)})
+    return {int(i): bool(published) for i, published in zip(charts["id"], charts["published"])}
+
+
 def is_published(chart_id: int, env: OWIDEnv) -> bool:
     return bool(env.read_sql("SELECT published FROM charts WHERE id = %(id)s", params={"id": chart_id}).iloc[0, 0])
 
@@ -411,7 +425,7 @@ def _report_chart(diff: ChartDiff, target: Target, use_rounding: bool) -> ChartR
     if diff.error:
         report.notes.append(f"Chart Diff reports an error: {diff.error}")
     if diff.publication_edited:
-        report.undecided.append("it's published on one side and a draft on the other")
+        report.undecided.append(PUBLICATION_DIFFERS)
     if diff.tags_edited:
         report.notes.append("its tags changed")
     try:

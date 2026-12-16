@@ -40,7 +40,7 @@ class FakeAPI:
 def compare(monkeypatch):
     """Compare a chart between a fictional staging and production."""
 
-    def run(staging, production, new, old):
+    def run(staging, production, new, old, undecided=()):
         apis = {"staging": FakeAPI("staging", new), "production": FakeAPI("production", old)}
 
         def get(url, **_):
@@ -64,7 +64,7 @@ def compare(monkeypatch):
         monkeypatch.setattr(config_utils, "_schema", lambda url: SCHEMA)
         config_utils.get_indicator_metadata.cache_clear()
         report.load_indicator.cache_clear()
-        empty = ChartReport(chart_id=1, slug="output", title="Output", draft=False)
+        empty = ChartReport(chart_id=1, slug="output", title="Output", draft=False, undecided=list(undecided))
         return compare_chart(empty, staging, production, apis["staging"], apis["production"])  # ty: ignore
 
     return run
@@ -241,6 +241,13 @@ def test_an_undecided_opening_view_counts_as_visible_only_when_something_changed
     assert describe(r)[0].startswith("Can't tell what it shows: no entity is selected")
     r = compare(chart([2], **config), chart([1], **config), {2: (old, {})}, {1: (old, {})})
     assert r.status == UNCHANGED
+
+
+def test_a_chart_published_on_one_side_only_is_not_called_unchanged(compare):
+    rows = ([("Atlantis", 2020, 10.0)], {})
+    r = compare(chart([2]), chart([1]), {2: rows}, {1: rows}, undecided=[cli.PUBLICATION_DIFFERS])
+    assert r.status == VISIBLE and r.undecided == [cli.PUBLICATION_DIFFERS]
+    assert report.to_json([r], "staging", "production", True, [])["unchanged"] == []
 
 
 def test_a_different_set_of_indicators_is_not_called_unchanged(compare):

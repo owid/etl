@@ -1400,20 +1400,40 @@ def test_the_published_build_comes_from_the_bucket_that_holds_the_data(tmp_path,
     monkeypatch.setattr(config, "R2_BUCKET", "public")
     monkeypatch.setattr(config, "R2_BUCKET_PRIVATE", "private")
     holder = "private" if private else "public"
-    asked = []
+    asked, failing = [], []
+    files = {"public": ["aid.meta.json", "index.json"], "private": []}
+    files[holder] = [*files[holder], "aid.feather"]
+
+    def listed(folder, client=None):
+        return [f"x/{name}" for name in files[folder.split("/")[2]]]
 
     def download(folder, target, client=None, include=(), delete=False):
         asked.append(folder)
         target.mkdir(parents=True, exist_ok=True)
-        (target / "aid.feather").write_text("")
-        if folder.startswith("s3://public"):
-            (target / "index.json").write_text("{}")
+        for name in listed(folder):
+            if any(p in name for p in include) and Path(name).name not in failing:
+                (target / Path(name).name).write_text("published")
 
     monkeypatch.setattr(s3_utils, "connect_r2_cached", lambda: None)
-    monkeypatch.setattr(s3_utils, "list_s3_objects", lambda f, client=None: ["x/aid.feather"] if holder in f else [])
+    monkeypatch.setattr(s3_utils, "list_s3_objects", listed)
     monkeypatch.setattr(s3_utils, "download_s3_folder", download)
+    build = tmp_path / "grapher/agency/2025/aid"
+    build.mkdir(parents=True)
+    for name in ("aid.feather", "index.json", "left_over.feather"):
+        (build / name).write_text("local")
+    # `download_s3_folder` says nothing when a file fails: the local build must not pass for the published one.
+    failing.append("aid.feather")
+    with pytest.raises(SystemExit, match="Couldn't download aid.feather"):
+        published_dataset.fetch("grapher/agency/2025/aid", data_dir=tmp_path)
+    assert (build / "left_over.feather").read_text() == "local"
+
+    failing.clear()
     target = published_dataset.fetch("grapher/agency/2025/aid", data_dir=tmp_path)
-    assert asked[0] == f"s3://{holder}/grapher/agency/2025/aid/" and (target / "index.json").exists()
+    assert asked[0] == f"s3://{holder}/grapher/agency/2025/aid/" and target == build
+    assert {f.name: f.read_text() for f in build.iterdir()} == dict.fromkeys(
+        ["aid.feather", "aid.meta.json", "index.json"], "published"
+    )
+    assert [f.name for f in build.parent.iterdir()] == ["aid"]
     # Never a silent fallback: a comparison must not run against another build.
     monkeypatch.setattr(s3_utils, "list_s3_objects", lambda f, client=None: [])
     with pytest.raises(SystemExit, match="isn't in the published catalog"):

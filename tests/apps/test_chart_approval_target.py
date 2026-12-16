@@ -99,9 +99,9 @@ def test_live_check(monkeypatch, live, published, problem):
     assert found is None if problem is None else problem in (found or "")
 
 
-@pytest.mark.parametrize("is_copy", [True, False])
-def test_a_chart_edited_since_the_copy_is_not_approved(monkeypatch, is_copy):
-    """Both charts equal the copy's, but one has been edited on production since."""
+@pytest.mark.parametrize("is_copy, unpublished, expected", [(True, None, [1]), (False, None, [1, 2]), (False, 1, [2])])
+def test_a_chart_edited_or_unpublished_on_production_is_not_approved(monkeypatch, is_copy, unpublished, expected):
+    """Both charts' configs are equal. Against a copy of production, the second has been edited on production since."""
     approved = []
     pd = pytest.importorskip("pandas")
     summary = pd.DataFrame({"chart_id": [1, 2], "is_approved": [False] * 2, "is_rejected": [False] * 2})
@@ -116,7 +116,12 @@ def test_a_chart_edited_since_the_copy_is_not_approved(monkeypatch, is_copy):
         def get_diffs(self, chart_ids, **_):
             return [SimpleNamespace(chart_id=i, approve=lambda _, i=i: approved.append(i)) for i in chart_ids]
 
-    env = SimpleNamespace(engine=None)
+    def environment(unpublished=None):
+        published = pd.DataFrame({"id": [1, 2], "published": [i != unpublished for i in (1, 2)]})
+        return SimpleNamespace(engine=None, read_sql=lambda *_, **__: published)
+
+    env = environment(unpublished)
+    monkeypatch.setattr(cli, "OWID_ENV", environment())
     fake = Target(env=env, api=env, fallback_reason="locked" if is_copy else None)  # ty: ignore
     monkeypatch.setattr(cli, "get_target", lambda _: fake)
     monkeypatch.setattr(cli, "ChartDiffsLoader", Loader)
@@ -127,7 +132,7 @@ def test_a_chart_edited_since_the_copy_is_not_approved(monkeypatch, is_copy):
         cli, "check_live_config", lambda _, slug, __: cli.LiveCheck(None, "edited" if slug == "chart-2" else None)
     )
     result = cli.approve_identical_chart_diffs(dry_run=False)
-    assert approved == ([1] if is_copy else [1, 2])
+    assert approved == expected
     assert result == (len(approved), 2)
 
 

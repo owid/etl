@@ -369,7 +369,9 @@ def compare_chart(
     api_production: IndicatorAPI,
     round_values: bool = True,
 ) -> ChartReport:
-    """Fill in what differs between a chart's two configs and the data behind them."""
+    """Fill in what differs between a chart's two configs and the data behind them. A reason `report.undecided` already
+    has (the chart is published on one side only) isn't in the configs, so it is kept even when those are the same."""
+    given = list(report.undecided)
     new, old = (
         resolve_defaults(clean_chart_config(c), a) for c, a in ((staging, api_staging), (production, api_production))
     )
@@ -407,7 +409,7 @@ def compare_chart(
             change.in_view = None
 
     in_view = any(x.in_view for x in [*report.settings, *report.values])
-    if report.undecided and (report.settings or report.values or slots_new != slots_old):
+    if given or (report.undecided and (report.settings or report.values or slots_new != slots_old)):
         report.status = VISIBLE
     elif in_view or report.map_color_changes:
         report.status = VISIBLE
