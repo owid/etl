@@ -25,6 +25,7 @@ from apps.chart_approval.config_utils import (
     blank_variable_ids,
     clean_chart_config,
     get_indicator_metadata,
+    map_dimension,
     resolve_defaults,
 )
 from apps.chart_approval.target import IndicatorAPI
@@ -227,12 +228,6 @@ def _map_view(config: dict[str, Any], indicators: list[Indicator]) -> Opening:
     tolerance = settings.get("timeTolerance", (dimensions[position].get("display") or {}).get("tolerance", 0))
     strategy = settings.get("toleranceStrategy", "closest")
     return Opening("map", {(position, e, None): p for e, p in _at(drawn, time, tolerance, strategy).items()}, time=time)
-
-
-def map_dimension(config: dict[str, Any]) -> int | None:
-    """Position of the indicator the map draws: a dedicated one, or the first y."""
-    properties = [d.get("property") for d in config.get("dimensions") or []]
-    return next((properties.index(p) for p in ("map", "y") if p in properties), None)
 
 
 def is_mapped(code: str | None) -> bool:

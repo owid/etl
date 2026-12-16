@@ -203,6 +203,25 @@ def test_a_map_shows_every_country_at_one_time_and_no_aggregate(compare):
     assert "No country changes color" in describe(r)
 
 
+def test_a_map_draws_the_indicator_its_settings_name(compare):
+    """`map.columnSlug` names it by its id, which an update changes."""
+
+    def mapped(ids, position):
+        return chart(ids, **MAP | {"map": {**MAP["map"], "columnSlug": str(ids[position])}})  # ty: ignore
+
+    first, second = [("Syldavia", 2021, 9.0)], [("Borduria", 2021, 5.0)]
+    old = {1: (first, {}), 2: (second, {})}
+    r = compare(mapped([3, 4], 1), mapped([1, 2], 1), {3: (first, {}), 4: (second, {})}, old)
+    assert r.status == UNCHANGED
+    r = compare(mapped([3, 4], 1), mapped([1, 2], 1), {3: (first, {}), 4: ([("Borduria", 2021, 15.0)], {})}, old)
+    assert r.status == VISIBLE and r.map_color_changes == ["Borduria"]
+    r = compare(mapped([3, 4], 1), mapped([1, 2], 1), {3: ([("Syldavia", 2021, 15.0)], {}), 4: (second, {})}, old)
+    assert r.status == HIDDEN and r.map_color_changes == []
+    # The map moved to the other indicator, which `etl approve` compares too, with the same cleaned config
+    r = compare(mapped([3, 4], 0), mapped([1, 2], 1), {3: (first, {}), 4: (second, {})}, old)
+    assert r.status == VISIBLE and [s.field for s in r.settings] == ["map.indicatorPosition"]
+
+
 @pytest.mark.parametrize("edges", [[0, 10, 20, 30], [0, 10, 20, 1]])
 def test_the_outer_color_bins_take_the_values_beyond_their_edges(edges):
     """The last edge can be a placeholder, below the others."""

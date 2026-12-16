@@ -91,9 +91,26 @@ def get_indicator_metadata(url: str) -> dict[str, Any]:
     return response.json()
 
 
+def map_dimension(config: dict[str, Any]) -> int | None:
+    """Position of the indicator the map draws, as Grapher picks it: a dedicated one, the one `map.columnSlug` names
+    (by its id, as a string), or the first y. In a cleaned config, `map.indicatorPosition` stands for `columnSlug`."""
+    dimensions = config.get("dimensions") or []
+    settings = config.get("map") or {}
+    properties = [d.get("property") for d in dimensions]
+    if "map" in properties:
+        return properties.index("map")
+    if "indicatorPosition" in settings:
+        return settings["indicatorPosition"]
+    ids = [str(d.get("variableId")) for d in dimensions]
+    if str(settings.get("columnSlug")) in ids:
+        return ids.index(str(settings["columnSlug"]))
+    return properties.index("y") if "y" in properties else None
+
+
 def clean_chart_config(config: dict[str, Any]) -> dict[str, Any]:
     """Copy of a chart config without the fields that don't say anything about the chart."""
     config = copy.deepcopy(config)
+    mapped = map_dimension(config)
 
     # Remove version field
     if "version" in config:
@@ -105,9 +122,12 @@ def clean_chart_config(config: dict[str, Any]) -> dict[str, Any]:
     if "map" in config and config["map"] == {"colorScale": {}}:
         del config["map"]
 
-    # Remove map.columnSlug field if it exists
+    # Replace map.columnSlug, an indicator id that every update changes, with the indicator's position. Only when there
+    # is a map and it isn't the indicator Grapher would pick anyway
     if "map" in config and isinstance(config["map"], dict) and "columnSlug" in config["map"]:
         del config["map"]["columnSlug"]
+        if (config.get("hasMapTab") or config.get("tab") == "map") and mapped != map_dimension(config):
+            config["map"]["indicatorPosition"] = mapped
 
     # Remove includeInTable field from all dimensions' display
     if "dimensions" in config and isinstance(config["dimensions"], list):
