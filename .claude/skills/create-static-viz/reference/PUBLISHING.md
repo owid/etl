@@ -59,11 +59,8 @@ then the table of corrections below the Figma link.>
 - **The images stay HTML tags** at those widths, so they render at a set size; GitHub's drag-and-drop
   inserts full-width Markdown images instead. Until the images are uploaded, each `src` is a
   placeholder naming its file (the old image from `scripts/fetch_original_image.py`, the new PNGs from
-  section 1). `gh` cannot upload them. With the user's go-ahead to post and the Chrome extension, do it in
-  the issue's comment box: add a temporary file input to the page, `file_upload` the PNGs to it, and
-  dispatch `dragenter`, `dragover` and `drop` on the box with those files. GitHub writes one
-  `user-attachments` URL per file into the box: move each into its tag, empty the box, post with `gh`, and
-  check that every image loads. Without the extension, the user drags each file in and moves its URL.
+  section 1). `gh` cannot upload them: once the user has said to post, follow
+  `.claude/docs/github-images.md`.
 - **Each row of the table links to its own sentence**, highlighted, so the reviewer reads it in place.
   Get the link from the script, which checks that the live page has the sentence:
 

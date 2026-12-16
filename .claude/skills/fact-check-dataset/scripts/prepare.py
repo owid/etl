@@ -81,7 +81,7 @@ FILE_TYPES = {
 MAX_SERIES_SHOWN = 30
 MAX_FLAGGED = 20
 MAX_TEXT_LINKS = 25
-ANOMALY_ORDER = ("UNIT", "SIGN", "WORLD_SUM", "COVERAGE", "EMPTY", "TRUNCATED", "BREAK", "OUTLIER", "CONSTANT")
+ANOMALY_ORDER = ("UNIT", "SIGN", "WORLD_SUM", "COVERAGE", "EMPTY", "BREAK", "OUTLIER", "CONSTANT")
 # Where each kind of text lives in a rendered indicator, in the order a reader meets it.
 META_FIELDS = (
     "title",
@@ -129,11 +129,6 @@ def main() -> None:
     parser.add_argument("--strings", type=Path, help="the strings to check, one per line")
     parser.add_argument("--staging", metavar="BRANCH", help="a branch's staging server (draft charts, DoD text)")
     parser.add_argument("--refresh", action="store_true", help="fetch the documentation again")
-    parser.add_argument(
-        "--known",
-        type=Path,
-        help="what an earlier review or update already settled about this dataset (a file); both lanes read it first",
-    )
     args = parser.parse_args()
 
     if sum(bool(x) for x in (args.step, args.chart, args.brief)) != 1:
@@ -216,8 +211,8 @@ def prepare_dataset(args: argparse.Namespace) -> str:
         out += section_anomalies(findings, notes, dossier, {row["identity"] for row in selected})
     if context != "snapshot":
         out += section_dods(done["dods"], dossier)
-    out += section_earlier(short_name, dossier, args.known)
-    out += section_next(context, dossier, namespace, version, short_name, selected, origins, args.known)
+    out += section_earlier(short_name, dossier)
+    out += section_next(context, dossier, namespace, version, short_name, selected, origins)
 
     text = "\n".join(out)
     (dossier / "dossier.md").write_text(text)
@@ -1420,13 +1415,11 @@ def section_dods(result, dossier: Path) -> list[str]:
     ]
 
 
-def section_earlier(short_name: str, dossier: Path, known: Path | None = None) -> list[str]:
+def section_earlier(short_name: str, dossier: Path) -> list[str]:
     reports = sorted((paths.BASE_DIR / "ai").glob(f"adversarial-review-*{short_name}*.md"))
     out = ["## Earlier reviews", ""]
-    if known:
-        out += [f"- Already settled, from the caller: `{rel(known)}`. A finding it records is known, not new.", ""]
     if not reports:
-        return out + ["None on disk." if not known else "No earlier report on disk.", ""]
+        return out + ["None on disk.", ""]
     out += [f"- `{rel(report)}`" for report in reports[-5:]]
     out += [
         "",
@@ -1444,13 +1437,12 @@ def section_next(
     short_name: str,
     selected: list[dict],
     origins: list[dict],
-    known: Path | None = None,
 ) -> list[str]:
     reference = ".claude/skills/fact-check-dataset/reference/dataset-review.md"
     out = ["## Next", ""]
     if context not in FULL_CONTEXTS:
         return out + [f"One agent, no lanes. Follow `{reference}` → *Claims lane*, limited to: {SCOPE[context]}.", ""]
-    write_lane_briefs(context, dossier, namespace, version, short_name, selected, origins, known)
+    write_lane_briefs(context, dossier, namespace, version, short_name, selected, origins)
     report = f"ai/adversarial-review-{short_name}-{dt.date.today().isoformat()}.md"
     out += [
         "Launch both lanes as background agents **in one message**, each with only this prompt: "
@@ -1479,19 +1471,9 @@ def write_lane_briefs(
     short_name: str,
     selected: list[dict],
     origins: list[dict],
-    known: Path | None = None,
 ) -> None:
     reference = ".claude/skills/fact-check-dataset/reference/dataset-review.md"
     step = f"{namespace}/{version}/{short_name}"
-    settled = (
-        f"""
-Already settled before this review: `{rel(known)}`. Read it first. A problem it records as known, accepted or left
-for someone else is not a new finding: say whether it still holds, and keep the severity it had unless the data or the
-text changed.
-"""
-        if known
-        else ""
-    )
     producers = ", ".join(sorted({str(o.get("producer")) for o in origins if o.get("producer")})) or "the producer"
     indicators = (
         "\n".join(f"- `{row['identity']}` ({row['why']})" for row in selected) or "- none selected: see the dossier"
@@ -1505,7 +1487,7 @@ Producer: {producers}.
 
 Indicators for the deep review:
 {indicators}
-{settled}
+
 Read-only: do not edit repo files, commit or post anywhere. Write scratch files in the dossier directory.
 """
     claims = f"""# Claims lane: `{step}`

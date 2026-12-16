@@ -4,8 +4,7 @@
  *   node vscode_extensions/detect-outdated-practices/src/cli.mts <file-or-dir> [...] [--json]
  *
  * Paths may be files or directories (searched recursively for .py, .yml and .yaml files), relative to
- * the current directory. With --json each finding names its problem in a sentence, and the full fix guidance of each
- * rule is given once under `guidance`, with how many findings it covers: one rule can match dozens of lines. Rule scopes are matched against each file's path relative to the repo root. Runs with
+ * the current directory. Rule scopes are matched against each file's path relative to the repo root. Runs with
  * Node's built-in TypeScript support (Node >= 22.18), so it needs no build step and no npm install.
  */
 import fs from 'node:fs';
@@ -47,24 +46,12 @@ const results = files.flatMap(file => {
     }));
 });
 
-// The first sentence of a rule's message names the problem; the rest is how to fix it.
-const problemOf = (message: string) => `${message.split('. ')[0].replace(/\.$/, '')}.`;
-
 if (asJson) {
-    const guidance = new Map<string, { problem: string; findings: number; message: string }>();
-    for (const r of results) {
-        const rule = guidance.get(r.message) ?? { problem: problemOf(r.message), findings: 0, message: r.message };
-        rule.findings += 1;
-        guidance.set(r.message, rule);
-    }
-    console.log(JSON.stringify({
-        files_checked: files.length,
-        findings: results.map(r => ({ file: r.file, line: r.line, column: r.column, problem: problemOf(r.message) })),
-        guidance: [...guidance.values()],
-    }, null, 2));
+    console.log(JSON.stringify({ files_checked: files.length, findings: results }, null, 2));
 } else {
     for (const r of results) {
-        console.log(`${r.file}:${r.line}:${r.column}: ${problemOf(r.message)}`);
+        // The first sentence names the problem; --json prints the full fix guidance.
+        console.log(`${r.file}:${r.line}:${r.column}: ${r.message.split('. ')[0]}.`);
     }
     console.log(`${results.length} finding(s) in ${files.length} file(s) checked.`);
 }

@@ -5,9 +5,7 @@ chart does. This finds the ones an update leaves stale, so the updater can offer
 
   1. the dataset's source names, from its origins in the grapher DB: producer, attribution_short and title, plus
      any acronym in parentheses in those ("Luxembourg Income Study (LIS)" -> "LIS") or standing alone ("WHO"),
-     matched as a whole word however short. Origins shared with many other datasets are left out and named in the
-     report: they are inputs every dataset carries (population, regions), and their names ("Population") match
-     unrelated images;
+     matched as a whole word however short;
   2. the dataset's topic tags: the tags of every chart that plots one of its variables;
   3. the published posts with any of those tags, leaving out data insights and /latest announcements (dated pieces,
      not refreshed in place);
@@ -40,9 +38,6 @@ EXCLUDED_POST_TYPES = ("data-insight", "announcement")
 MIN_NAME_LENGTH = 4
 # Characters of OCR text shown around a match.
 SNIPPET_RADIUS = 60
-# An origin on the variables of more datasets than this is a shared input (population, regions), not the dataset's
-# own source. A dataset's own origin recurs across a few of its versions and siblings, not across dozens.
-SHARED_ORIGIN_DATASETS = 20
 # Where viz://static steps live.
 STATIC_STEPS_DIR = paths.STEP_DIR / "viz" / "static"
 
@@ -63,18 +58,12 @@ def main() -> None:
 
     # Collect the dataset's source names and topic tags.
     origins = OWID_ENV.read_sql(
-        """SELECT o.producer, o.attributionShort, o.title,
-            (SELECT COUNT(DISTINCT v2.datasetId) FROM origins_variables ov2 JOIN variables v2 ON v2.id = ov2.variableId
-             WHERE ov2.originId = o.id) AS datasets
-        FROM origins o WHERE o.id IN (
-            SELECT ov.originId FROM origins_variables ov JOIN variables v ON v.id = ov.variableId
-            WHERE v.datasetId IN %(ids)s)""",
+        """SELECT DISTINCT o.producer, o.attributionShort, o.title FROM origins o
+        JOIN origins_variables ov ON ov.originId = o.id JOIN variables v ON v.id = ov.variableId
+        WHERE v.datasetId IN %(ids)s""",
         params={"ids": tuple(dataset_ids)},
     )
-    own, shared = own_origins(origins)
-    names, acronyms = source_terms(
-        own[["producer", "attributionShort", "title"]].to_numpy().ravel().tolist() + args.term
-    )
+    names, acronyms = source_terms(origins.to_numpy().ravel().tolist() + args.term)
     tags = OWID_ENV.read_sql(
         """SELECT DISTINCT t.id, t.name FROM chart_tags ct JOIN tags t ON t.id = ct.tagId
         JOIN chart_dimensions cd ON cd.chartId = ct.chartId JOIN variables v ON v.id = cd.variableId
@@ -138,15 +127,7 @@ def main() -> None:
                 "pipeline": pipeline_for(first["filename"], first["filename"] in registered),
             }
         )
-    print(render_report(catalog_path, names, acronyms, tags["name"].tolist(), found, shared))
-
-
-def own_origins(origins: pd.DataFrame) -> tuple[pd.DataFrame, list[str]]:
-    """The dataset's own origins, and the titles of the shared inputs left out (see `SHARED_ORIGIN_DATASETS`).
-    `origins` has one row per origin, with the number of datasets whose variables carry it."""
-    shared = origins["datasets"] > SHARED_ORIGIN_DATASETS
-    left_out = [f"{row.title} ({row.producer})" for row in origins[shared].itertuples()]
-    return origins[~shared], sorted(set(left_out))
+    print(render_report(catalog_path, names, acronyms, tags["name"].tolist(), found))
 
 
 def source_terms(values: list) -> tuple[list[str], list[str]]:
@@ -207,18 +188,11 @@ def pipeline_for(filename: str, is_registered: bool, steps_dir: Path = STATIC_ST
     return "; ".join(parts) or "none"
 
 
-def render_report(
-    catalog_path: str, names: list, acronyms: list, tags: list, found: list[dict], shared: list[str] | None = None
-) -> str:
+def render_report(catalog_path: str, names: list, acronyms: list, tags: list, found: list[dict]) -> str:
     lines = [
         f"# Static images built from `{catalog_path}`",
         "",
-        f"Source names: {', '.join(names) or '—'}. Acronyms: {', '.join(acronyms) or '—'}."
-        + (
-            f" Left out as inputs shared with many datasets: {', '.join(shared)} (`--term` adds one back)."
-            if shared
-            else ""
-        ),
+        f"Source names: {', '.join(names) or '—'}. Acronyms: {', '.join(acronyms) or '—'}.",
         f"Posts searched: published, tagged {', '.join(sorted(tags))}, excluding {', '.join(EXCLUDED_POST_TYPES)}.",
         "",
     ]

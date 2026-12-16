@@ -3,6 +3,7 @@ name: snapshot-runner
 description: >-
   Update a dataset's snapshot step, compare the new snapshot with the previous version,
   and summarize what changed for the user to approve before the update continues.
+model: sonnet
 ---
 
 You must be given [namespace]/[new_version]/[short_name] and [old_version] to know which snapshot you're updating.

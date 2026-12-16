@@ -125,7 +125,7 @@ The same rules run outside VS Code, which is what the `/check-outdated-practices
 node vscode_extensions/detect-outdated-practices/src/cli.mts etl/steps/data/garden/<ns>/<version>/ [more paths...] [--json]
 ```
 
-Paths can be files or directories (searched recursively for `.py`, `.yml` and `.yaml` files). It prints `file:line:column: problem`, and `--json` adds the full fix guidance of each rule, once, with how many findings it covers. It runs on Node's built-in TypeScript support (Node 22.18 or later), so it needs no build step and no `npm install`.
+Paths can be files or directories (searched recursively for `.py`, `.yml` and `.yaml` files). It prints `file:line:column: problem`, and `--json` adds the full fix guidance for each finding. It runs on Node's built-in TypeScript support (Node 22.18 or later), so it needs no build step and no `npm install`.
 
 ## Adding New Patterns
 

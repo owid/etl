@@ -16,14 +16,14 @@ The rules live in `vscode_extensions/detect-outdated-practices/src/detector.mts`
 
 ```bash
 node vscode_extensions/detect-outdated-practices/src/cli.mts <file-or-dir> [...]          # file:line:column: problem
-node vscode_extensions/detect-outdated-practices/src/cli.mts <file-or-dir> [...] --json   # adds each rule's full fix guidance, once per rule
+node vscode_extensions/detect-outdated-practices/src/cli.mts <file-or-dir> [...] --json   # adds each rule's full fix guidance
 ```
 
 It takes files or directories (recursing into `.py`, `.yml` and `.yaml` files), applies each rule's path scope against the repo-relative path, and needs only Node 22.18 or later — no build step, no `npm install`. If it can't run (older Node), say so and stop rather than falling back to grep.
 
 ## Scope
 
-By default, check the files involved in the **current task** (e.g., the steps being updated). If the user provides explicit paths or asks for a broader scan, use those instead. Some rules read YAML metadata, so for each step pass its `.meta.yml` (and any `.meta.override.yml`) along with its `.py`, or the step's directory: a run on the `.py` files alone reports nothing for those rules, which is not a clean result.
+By default, check the files involved in the **current task** (e.g., the steps being updated). If the user provides explicit paths or asks for a broader scan, use those instead. Some rules read YAML metadata, so for each step pass its `.meta.yml` (and any `.meta.override.yml`) along with its `.py`, or the step's directory.
 
 Accept any of:
 - A step path: `etl/steps/data/garden/wb/2026-03-25/poverty_projections.py`
@@ -44,12 +44,11 @@ When applying fixes, keep these notes in mind:
 
 1. Identify the files to scan based on the user's scope
 2. Run `node vscode_extensions/detect-outdated-practices/src/cli.mts <paths> --json` on them
-3. Report findings as a summary table, using each finding's `problem` for the issue, and grouping the lines of one rule in one file:
+3. Report findings as a summary table, using each finding's `message` for the issue:
    ```
    | File | Issue | Line |
    |------|-------|------|
-   | snapshots/wb/.../file.py | <problem from the detector> | 29 |
+   | snapshots/wb/.../file.py | <message from extension> | 29 |
    ```
 4. Ask the user: "Found N outdated patterns. Fix them?"
-5. If yes, apply the modern replacements described in `guidance` (each rule's `message`, given once with the number of findings it covers) and show a summary of changes. Re-run the detector on the edited files to confirm they come back clean.
-6. A fix that changes text a reader sees (a chart annotation, a note, a title) is a reader-facing change: list the old and the new text for the user, as any other edit to such text.
+5. If yes, apply the modern replacements described in each finding's `message` and show a summary of changes. Re-run the detector on the edited files to confirm they come back clean.

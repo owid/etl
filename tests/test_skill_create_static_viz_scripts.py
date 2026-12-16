@@ -106,6 +106,9 @@ def test_scaffold_is_ruff_clean(sketch):
 
 def test_scaffold_names_every_mark(sketch):
     # A finalized sketch is a new step, and the skill asks new steps to pass the strict naming check.
+    if not (sketch / "demo.svg").is_file():
+        result = run(sketch / "sketch.py")
+        assert result.returncode == 0, result.stderr
     verify = run(VERIFY, sketch, "--template", "horizontal", "--require-named-marks")
     assert verify.returncode == 0, verify.stdout + verify.stderr
 

@@ -367,11 +367,7 @@ def check_freshness(url: str, md5: str, size: int | None, max_mb: int = 150) -> 
         result["detail"] = type(error).__name__
         return result
     if digest.hexdigest() == md5:
-        result["status"] = "same"
-        result["detail"] = (
-            "bytes identical to the snapshot; that URL hasn't changed, which doesn't rule out a newer release on "
-            "another channel of the producer (an API, a data explorer)"
-        )
+        result["status"], result["detail"] = "same", "bytes identical to the snapshot"
     else:
         result["status"] = "changed"
         result["detail"] = (

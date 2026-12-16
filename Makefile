@@ -104,9 +104,11 @@ format-all:
 watch: .venv
 	.venv/bin/watchmedo shell-command -c 'clear; make check-formatting lint check-typing coverage' --recursive --drop .
 
+# Cap at 4 workers: beyond 4, per-worker import/collection overhead outweighs wall-clock
+# gains and risks oversubscribing shared CI runners running multi-Python matrices.
 unittest: .venv
 	@echo '==> Running unit tests'
-	.venv/bin/pytest -m "not integration" tests
+	.venv/bin/pytest -n auto --maxprocesses=4 --dist=worksteal -m "not integration" tests
 
 test: check-formatting check-linting check-typing unittest version-tracker
 

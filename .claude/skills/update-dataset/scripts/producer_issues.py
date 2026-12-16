@@ -26,15 +26,9 @@ from urllib.parse import urljoin, urlsplit
 import yaml
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE))
-from run_state import gh as run_gh  # noqa: E402
-
 LOG = "producer-issues.yml"
 MESSAGE = "producer-message.md"
-KINDS = ("error", "suspected", "question", "documentation")
-# A problem in what the producer wrote (two pages that contradict each other, a page that describes the data wrongly)
-# has no value in the snapshot to attribute.
-DOCUMENTATION = "documentation"
+KINDS = ("error", "suspected", "question")
 STATUSES = ("open", "sent", "answered", "dropped")
 # The producer documentation every entry must have been checked against. A kind the producer does not publish is
 # recorded with `document: not published`, so "not searched" and "does not exist" stay apart.
@@ -93,16 +87,6 @@ def load_log(path: Path) -> dict:
     return yaml.safe_load(path.read_text()) or {}
 
 
-def closed_without_log(progress: Path) -> bool:
-    """Whether progress.md closed [producer-log] with its evidence: an update that found no problem in the producer's
-    data has no log, and that's the item done, not a step skipped."""
-    if not progress.exists():
-        return False
-    return any(
-        line.startswith("- [x] [producer-log]") and "| evidence:" in line for line in progress.read_text().splitlines()
-    )
-
-
 def verdict(issue: dict) -> tuple[str, list[str]]:
     """(`ready` | `held` | `ours` | `explained` | <status>, the reasons), for one entry of the log."""
     status = str(issue.get("status") or "open")
@@ -116,7 +100,7 @@ def verdict(issue: dict) -> tuple[str, list[str]]:
     in_raw = issue.get("in_raw_snapshot")
     if in_raw is False:
         return "ours", ["not in the raw snapshot: our processing introduced it, so fix the step; never sent"]
-    if in_raw is not True and issue.get("kind") != DOCUMENTATION:
+    if in_raw is not True:
         reasons.append("`in_raw_snapshot` not established: read the raw snapshot first (source-errors.md)")
     checked = {entry.get("kind"): entry for entry in issue.get("docs_checked") or [] if isinstance(entry, dict)}
     missing = [kind for kind in DOC_KINDS if kind not in checked]
@@ -486,7 +470,7 @@ def reported_lines(text: str) -> list[str]:
 
 def gh(arguments: list[str]) -> list[str]:
     try:
-        result = run_gh(*arguments, timeout=60)
+        result = subprocess.run(["gh", *arguments], capture_output=True, text=True, timeout=60)
     except (OSError, subprocess.TimeoutExpired) as error:
         return [f"- FAILED ({error}): run `gh {' '.join(arguments)}` by hand"]
     if result.returncode != 0:
@@ -506,14 +490,14 @@ title: {title}
 release: {release}
 issues: []
 # - id: 1
-#   kind: error                 # error | suspected | question | documentation (their pages, not a value)
+#   kind: error                 # error | suspected | question
 #   found_by: fact check, values lane
 #   summary: One sentence, in the producer's terms.
 #   where: {{file: <file or sheet>, indicator: <producer's code or name>, entity: <country>, period: <year>}}
 #   values: {{ours: <value>, expected: <value>, independent: <value and source>}}
 #   evidence:
 #     - <link>: <what it shows>
-#   in_raw_snapshot: true       # true (theirs) | false (ours: fix the step) | unknown; leave out for `documentation`
+#   in_raw_snapshot: true       # true (theirs) | false (ours: fix the step) | unknown
 #   docs_checked:               # every kind, or `document: not published`
 #     - {{kind: methodology, document: <url>, looked_for: <terms or section>, result: nothing on it}}
 #     - {{kind: codebook, document: <url>, looked_for: ..., result: ...}}
@@ -563,13 +547,7 @@ def main() -> None:
     if args.command == "template":
         print(template(args.short_name, args.step))
     elif args.command == "check":
-        path = workbench(args.short_name) / LOG
-        if not path.exists() and closed_without_log(workbench(args.short_name) / "progress.md"):
-            print(
-                "No entries: [producer-log] is closed with no problem found in the producer's data, so nothing to send."
-            )
-            return
-        print(check(load_log(path))[0])
+        print(check(load_log(workbench(args.short_name) / LOG))[0])
     elif args.command == "contacts":
         print(contacts(args.step))
     elif args.command == "history":

@@ -97,21 +97,3 @@ def test_source_terms_keeps_standalone_acronyms():
     assert acronyms == ["EX", "UN"]
     assert fsi.match_evidence({"OCR text": "Source: EX (2026)"}, names, acronyms).startswith("OCR text:")
     assert fsi.match_evidence({"OCR text": "an example text"}, [], ["EX"]) == ""
-
-
-def test_origins_shared_with_many_datasets_are_not_the_datasets_own_source():
-    import pandas as pd
-
-    origins = pd.DataFrame(
-        {
-            "producer": ["Example Aid Agency", "Various sources"],
-            "attributionShort": ["EAA", None],
-            "title": ["Aid statistics", "Population"],
-            "datasets": [3, 480],
-        }
-    )
-    own, shared = fsi.own_origins(origins)
-    # "Population" would match images that have nothing to do with the dataset.
-    assert own["title"].tolist() == ["Aid statistics"] and shared == ["Population (Various sources)"]
-    report = fsi.render_report("ns/2026/aid", ["Aid statistics"], ["EAA"], ["Aid"], [], shared)
-    assert "Left out as inputs shared with many datasets: Population (Various sources)" in report

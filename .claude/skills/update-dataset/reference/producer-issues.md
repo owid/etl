@@ -34,10 +34,7 @@ country name, their period. Record our value and the expected one with the evide
 
 An entry is the producer's only when the raw snapshot carries it (`in_raw_snapshot: true`; how to read it:
 `fact-check-dataset/reference/source-errors.md`, "Attribution before routing"). A problem our processing introduced
-is fixed in the step and never sent (`false`). Until it is established, the entry is held. A problem in the
-producer's documentation itself (two pages that contradict each other, a page that describes the data wrongly) has no
-value to find in the snapshot: give it `kind: documentation`, quote both passages in `evidence`, and leave
-`in_raw_snapshot` out.
+is fixed in the step and never sent (`false`). Until it is established, the entry is held.
 
 ## The documentation check
 

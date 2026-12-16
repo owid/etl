@@ -16,7 +16,6 @@ It reports structure only — Claude still reads the step code to explain what e
 """
 
 import argparse
-import re
 import subprocess
 import sys
 from pathlib import Path
@@ -130,26 +129,10 @@ def step_files(step: str) -> list[Path]:
     elif scheme in ("data", "data-private"):
         base = paths.STEPS_DATA_DIR / path
         candidates = [base.with_suffix(".py"), base] + [base.with_name(base.name + s) for s in COMPANION_SUFFIXES]
-        script = base.with_suffix(".py")
-        if script.exists():  # sibling helpers the step imports (`import shared`), where the shared logic often lives
-            for name in sorted(sibling_imports(script.read_text(errors="replace"))):
-                candidates += [base.with_name(f"{name}.py"), base.with_name(name)]
     else:
         base = paths.STEP_DIR / scheme / path
         candidates = [base.with_suffix(".py"), base, base.with_suffix(".yml")]
     return [p for p in candidates if p.exists()]
-
-
-def sibling_imports(source: str) -> set[str]:
-    """Module names a step may import from its own folder: `from .shared import`, `from . import shared`, and the
-    absolute `import shared` / `from shared import` (a step's folder is on the path when it runs). Callers keep only
-    the names that exist there."""
-    names = set()
-    for relative, from_dot, absolute, from_absolute in re.findall(
-        r"^\s*from \.(\w+) import|^\s*from \. import (\w+)|^\s*import (\w+)|^\s*from (\w+) import", source, re.M
-    ):
-        names.add(relative or from_dot or absolute or from_absolute)
-    return names
 
 
 def describe_file(file: Path) -> str:
