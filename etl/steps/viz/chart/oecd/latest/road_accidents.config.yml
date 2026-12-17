@@ -33,6 +33,8 @@ definitions:
           min: 0
         map:
           timeTolerance: 5
+          colorScale:
+            baseColorScheme: OrRd
       metadata:
         description_key:
           - Road accidents are measured by the number of people killed or injured on roads. Deaths include those that occur immediately or within 30 days of the accident, and exclude suicides involving road motor vehicles.
@@ -44,24 +46,6 @@ definitions:
         map:
           colorScale:
             binningStrategy: log-1-3
-    - dimensions:
-        measure: deaths
-      config:
-        map:
-          colorScale:
-            baseColorScheme: OrRd
-    - dimensions:
-        measure: injuries
-      config:
-        map:
-          colorScale:
-            baseColorScheme: Oranges
-    - dimensions:
-        measure: accidents
-      config:
-        map:
-          colorScale:
-            baseColorScheme: YlOrBr
 
 dimensions:
   - slug: measure
