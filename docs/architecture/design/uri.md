@@ -61,7 +61,6 @@ where
     - **Meadow**: `data://meadow/nasa/2023-03-06/ozone_hole_area`
     - **Garden**: `data://garden/nasa/2023-03-06/ozone_hole_area`
     - **Grapher**: `data://grapher/nasa/2023-03-06/ozone_hole_area`
-    - **Explorers**: `data://explorers/wb/latest/world_bank_pip`
 
 ### Path for `viz://`
 Viz steps produce visualizations. They are defined in the `etl/steps/viz` directory and have a similar structure to regular steps. Their URI begins with the prefix `viz://` and uses the following format:
