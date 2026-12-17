@@ -52,7 +52,6 @@ COMBINED_TITLES = {
     ("headcount", "bands"): "Number of people between different poverty lines",
 }
 COMBINED_SUBJECTS = {"headcount_ratio": "Percentage of population", "headcount": "Number of people"}
-NUMBER_WORDS = {8: "eight", 9: "nine"}
 
 # Countries selected by default at the highest poverty lines, where the poorest countries are all close to 100%: the
 # default selection, with two high-income countries instead of Mozambique and Bangladesh. From the poorest to the richest.
@@ -226,7 +225,7 @@ def _combined_view(indicator: str, choice: str, definitions: dict) -> dict:
         config["chartTypes"] = ["LineChart"]
         # Shares share the 0–100% axis; numbers get one axis per country, since populations differ by orders of magnitude.
         config["yAxis"] = {"max": 100} if is_share else {"facetDomain": "independent"}
-        description_short = f"{COMBINED_SUBJECTS[indicator]} living in households with an income or consumption below each of {NUMBER_WORDS[len(lines)]} poverty lines: {_list_text(labels)} per day."
+        description_short = f"{COMBINED_SUBJECTS[indicator]} with an income or consumption below different poverty lines, from {labels[0]} to {labels[-1]} a day."
     else:
         # Bands from the poorest to the richest: below the first line, between consecutive lines, above the last one.
         bands = (
@@ -265,8 +264,7 @@ def _combined_view(indicator: str, choice: str, definitions: dict) -> dict:
             config.update({"sortBy": "column", "sortColumnSlug": f"poverty#{sort_column}"})
         else:
             config["sortBy"] = "total"
-        band_names = [name[0].lower() + name[1:] if name.startswith(("Below", "Above")) else name for _, name in bands]
-        description_short = f"{COMBINED_SUBJECTS[indicator]} living in households with an income or consumption in each of {NUMBER_WORDS[len(bands)]} bands: {_list_text(band_names)} per day."
+        description_short = f"{COMBINED_SUBJECTS[indicator]} in each income or consumption band, from below {labels[0]} to above {labels[-1]} a day."
 
     return {
         "dimensions": {
@@ -284,11 +282,6 @@ def _combined_view(indicator: str, choice: str, definitions: dict) -> dict:
 def _dollars(poverty_line: str) -> str:
     """Return a poverty line in cents per day ("420") as dollars ("$4.20"), dropping zero cents ("1000" -> "$10")."""
     return f"${int(poverty_line) / 100:.2f}".removesuffix(".00")
-
-
-def _list_text(items: list[str]) -> str:
-    """Join items as in a sentence, with an Oxford comma: "a, b, and c"."""
-    return ", ".join(items[:-1]) + ", and " + items[-1]
 
 
 def _combined_description_key(tb, columns: list[str], first_bullet: str) -> list[str]:
