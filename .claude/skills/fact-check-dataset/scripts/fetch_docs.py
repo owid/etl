@@ -1,7 +1,8 @@
 """Fetch a dataset's producer documentation in parallel and keep it as plain text.
 
-Used by `prepare.py`; importable on its own. Run on its own, it puts the text of a page read in a browser in place of
-an archived or missing copy, and says what differs (`fetch_docs.py <dossier> <link> <text file>`). Every link found in the snapshot `.dvc` files, the metadata and the
+Used by `prepare.py`; importable on its own. Run on its own, it puts a page read in a browser, or a file downloaded with
+one (PDF, Word, Excel, HTML or text), in place of an archived or missing copy, and says what differs
+(`fetch_docs.py <dossier> <link> <file>`; `--add` for a document the dossier doesn't list). Every link found in the snapshot `.dvc` files, the metadata and the
 step code is fetched at once (20 s timeout each), converted to text (HTML and PDF), and written under
 `<dossier>/docs/` with an `index.json` that records, per link: its status, the route it came by (direct, Wayback
 Machine or the cache), the fetch date and a hash. The reviewer then reads and quotes the saved text instead of
@@ -64,12 +65,14 @@ MAX_LINKED = 10
 
 # The status of a document read from an archived copy.
 ARCHIVED = "archived"
+# The role of a document added by hand.
+ADDED = "added"
 
 
 @dataclass
 class Doc:
     url: str
-    role: str  # url_main | url_download | license | metadata | code | linked-from-main
+    role: str  # url_main | url_download | license | metadata | code | linked-from-main | added
     kind: str = "doc"  # doc | data
     status: str = "pending"  # ok | archived | thin | unreachable | data (not fetched as a document)
     via: str = ""  # direct | wayback | cache
@@ -125,6 +128,8 @@ def to_text(content: bytes, content_type: str, url: str) -> tuple[str, str, list
 
         document = docx.Document(io.BytesIO(content))
         return "\n".join(p.text for p in document.paragraphs), "", []
+    if urlsplit(url).path.lower().endswith((".xlsx", ".xls")):
+        return _workbook_text(content), "", []
     decoded = content.decode("utf-8", errors="replace")
     if "html" in content_type or decoded.lstrip()[:200].lower().startswith(("<!doctype html", "<html")):
         return _html_text(decoded, url)
@@ -151,6 +156,21 @@ def _pdf_text(content: bytes) -> str:
         except Exception:
             pass
     return "\n\n".join(f"[page {i}]\n{text}" for i, text in enumerate(pages, start=1))
+
+
+def _workbook_text(content: bytes) -> str:
+    """Text of a workbook (a codebook, a table mapping): a `[sheet <name>]` marker, then a line per row with its
+    non-empty cells."""
+    import pandas as pd
+
+    sheets = pd.read_excel(io.BytesIO(content), sheet_name=None, header=None, dtype=str)
+    blocks = []
+    for name, frame in sheets.items():
+        rows = (
+            " | ".join(" ".join(str(v).split()) for v in row if pd.notna(v)) for row in frame.itertuples(index=False)
+        )
+        blocks.append("\n".join([f"[sheet {name}]", *(row for row in rows if row)]))
+    return "\n\n".join(blocks)
 
 
 def _html_text(html: str, url: str) -> tuple[str, str, list[tuple[str, str]]]:
@@ -250,16 +270,22 @@ def fetch_one(doc: Doc, docs_dir: Path, number: int, now: dt.datetime, archive: 
     return doc
 
 
-def save_live(dossier: Path, url: str, text: str, title: str = "", now: dt.datetime | None = None) -> str:
+def save_live(
+    dossier: Path, url: str, text: str, title: str = "", now: dt.datetime | None = None, add: bool = False
+) -> str:
     """Keep the text of a page read in a browser as the dossier's document for that link, and say how it differs from
-    the copy it replaces. Later runs of `prepare.py` reuse it."""
+    the copy it replaces. Later runs of `prepare.py` reuse it. `add` accepts a link the dossier doesn't list."""
     now = now or dt.datetime.now()
     docs_dir = dossier / "docs"
     index_path = docs_dir / "index.json"
     entries = json.loads(index_path.read_text())
     entry = next((e for e in entries if e["url"] == url), None)
+    if entry is None and not add:
+        raise SystemExit(f"{url} isn't in {index_path}: give the link as it is written there, or --add it.")
     if entry is None:
-        raise SystemExit(f"{url} isn't in {index_path}: give the link as it is written there.")
+        entry = asdict(Doc(url=url, role=ADDED, file=file_name(url, len(entries) + 1)))
+        entry.pop("links", None)
+        entries.append(entry)
     path = docs_dir / entry["file"]
     before = path.read_text().split("-" * 80 + "\n", 1)[-1] if path.exists() else None
     stamp = now.strftime("%Y-%m-%d %H:%M")
@@ -373,6 +399,14 @@ def fetch_all(
     ]
     run(second)
 
+    # Documents added by hand (`save_live(add=True)`) aren't linked from anywhere, so no link brings them back.
+    fetched = {doc.url for doc in docs}
+    kept = json.loads(index_path.read_text()) if index_path.exists() else []
+    docs += [
+        Doc(**{k: v for k, v in entry.items() if k in Doc.__dataclass_fields__})
+        for entry in kept
+        if entry.get("role") == ADDED and entry["url"] not in fetched
+    ]
     index_path.write_text(json.dumps([{k: v for k, v in asdict(d).items() if k != "links"} for d in docs], indent=1))
     return docs
 
@@ -431,14 +465,16 @@ def check_freshness(url: str, md5: str, size: int | None, max_mb: int = 150) -> 
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Save the text of a page read in a browser into a fact-check dossier, and compare it with the copy there."
+        description="Save a page read in a browser, or a file downloaded with it, into a fact-check dossier, and compare it with the copy there."
     )
     parser.add_argument("dossier", type=Path, help="ai/fact-check/<namespace>/<version>/<short_name>")
     parser.add_argument("url", help="the link, as the dossier lists it")
-    parser.add_argument("text", type=Path, help="a file with the page's text")
+    parser.add_argument("text", type=Path, help="the page's text, or the document: .pdf, .docx, .xlsx, .xls, .html")
     parser.add_argument("--title", default="")
+    parser.add_argument("--add", action="store_true", help="add a document the dossier doesn't list")
     args = parser.parse_args()
-    print(save_live(args.dossier, args.url, args.text.read_text(), args.title))
+    text, title, _ = to_text(args.text.read_bytes(), "", args.text.name)
+    print(save_live(args.dossier, args.url, text, args.title or title, add=args.add))
 
 
 if __name__ == "__main__":

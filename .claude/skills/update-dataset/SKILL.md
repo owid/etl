@@ -10,7 +10,6 @@ allowed-tools:
   - "Bash(.venv/bin/python .claude/skills/update-dataset/scripts/update_step.py preflight:*)"
   - "Bash(.venv/bin/python .claude/skills/update-dataset/scripts/update_step.py schedule:*)"
   - "Bash(.venv/bin/python .claude/skills/update-dataset/scripts/update_step.py downstream:*)"
-  - "Bash(.venv/bin/python .claude/skills/update-dataset/scripts/update_step.py archive:*)"
   - "Bash(.venv/bin/python .claude/skills/update-dataset/scripts/update_step.py handoff:*)"
 metadata:
   internal: true
@@ -110,7 +109,7 @@ The stage column names `.venv/bin/python .claude/skills/update-dataset/scripts/u
 | 1a-bis, 1b, 1c, 1d | `dataset.owners`; outdated practices; the catalog of carried-over notes and sanity checks | (`bump --apply` ran their checks) | [etl-update.md](reference/etl-update.md) |
 | 3 | Snapshot run and comparison; the producer's documentation for the new release | `etls` (see the file), then `compare snapshot` | [snapshot.md](reference/snapshot.md), and [source-quirks.md](reference/source-quirks.md) by producer |
 | 4, 5 | Meadow and garden: run, fix, diff, summarize; new indicators | `compare meadow`, `compare garden --rebuild-old`; `--rebuild-new` after each edit | [data-steps.md](reference/data-steps.md) |
-| 5b, 5b-bis | What the sanity checks say on the new data; checks the step lacks | `checks sanity` | [sanity-checks.md](reference/sanity-checks.md) |
+| 5b, 5b-bis | What the sanity checks say on the new data; checks the step lacks | `checks sanity`, `checks groups` | [sanity-checks.md](reference/sanity-checks.md) |
 | 5c, 5d | Country harmonization audit; region-provider drift | `checks harmonization`, `checks regions` | [harmonization.md](reference/harmonization.md) |
 | 6, 6a | Grapher step; each carried-over note re-evaluated against the new data |  | [data-steps.md](reference/data-steps.md) |
 | 6b, 6c | Typos, style and clarity; the contrast with the producer's documentation; changelog; mandatory fields, `.dvc` freshness and links | `preflight` | [metadata.md](reference/metadata.md) |
@@ -122,7 +121,7 @@ The stage column names `.venv/bin/python .claude/skills/update-dataset/scripts/u
 | 7, Anomalist pass | Anomalist's candidates added to the fact check |  | [fact-check.md](reference/fact-check.md) |
 | 10 | Codex review, once, after the sign-off | `/babysit-pr` | [pr-and-review.md](reference/pr-and-review.md) |
 | Downstream dependency check, Silent-breakage check | Consumers still on the old version; what a repoint changed in them; a long-lived branch | `downstream` | [downstream.md](reference/downstream.md) |
-| Removing the old version & reordering the DAG | Archive the old DAG entries, move the new ones into their slot; the old files go last | `archive`, `archive --scope` | [archive-and-reorder.md](reference/archive-and-reorder.md) |
+| Removing the old version & reordering the DAG | Archive the old DAG entries, move the new ones into their slot; the old files go last | `archive --apply`, `archive --scope` | [archive-and-reorder.md](reference/archive-and-reorder.md) |
 | Final QA hand-off | What changed in each chart; the decisions; the QA links and the 5 most-viewed pages; the gates before merging; after the merge, production and the articles | `handoff`, then `handoff production` | [qa-handoff.md](reference/qa-handoff.md) |
 | 8, 9, 9b | `update-context.yml`; the Slack announcement; the optional /latest post; closing the tracking issue | `handoff context --apply` | [announcements.md](reference/announcements.md) |
 | Producer issues | The log, kept all through the update, and the message to the producer |  | below, and [producer-issues.md](reference/producer-issues.md) |

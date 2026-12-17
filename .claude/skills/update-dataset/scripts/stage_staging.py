@@ -23,7 +23,8 @@ remap (`cli_upgrade_indicators(dry_run=True)`) and lists the charts it will touc
 `verify` sweeps every version for charts still on old variables (drafts count), counts the charts on the new ones,
 lists MDims still reading an old version (their `viz://chart` steps must be re-run), narrative charts pinning an old
 variable in their own config (the upgrader can't reach those), narrative charts whose pinned FAUST looks like a
-stale copy of the parent's, and charts whose own config pins FAUST over the indicator metadata. It then runs the
+stale copy of the parent's, or that still show the parent's old text (each with the command that fixes it), and charts
+whose own config pins FAUST over the indicator metadata. It then runs the
 `find-chart-references` sweep once (`references.json`, `reference_gaps.json`) for the step-7 audits to share, with the
 documents that write about the topic without linking a chart (`text_mentions.json`; `--terms "<word>,<word>"` adds the
 words articles use for the data to the topic names it searches). It also looks for the static images built from the
@@ -52,6 +53,13 @@ from run_state import ROOT, need, read_run, shorten, staging_build, staging_env,
 from stage_compare import changed_columns
 
 FAUST_FIELDS = ("title", "subtitle", "note", "sourceDesc")
+NARRATIVE_EDITOR = ".venv/bin/python .claude/skills/edit-faust-metadata/scripts/update_narrative_chart.py"
+# The config of a narrative chart's parent, by the column that names it.
+PARENT_CONFIGS = {
+    "parentChartId": "SELECT c.id, cc.config FROM charts c JOIN chart_configs cc ON cc.id = c.configId WHERE c.id IN %(ids)s",
+    "parentMultiDimXChartConfigId": "SELECT mx.id, cc.config FROM multi_dim_x_chart_configs mx "
+    "JOIN chart_configs cc ON cc.id = mx.chartConfigId WHERE mx.id IN %(ids)s",
+}
 
 
 def main(argv: list[str]) -> int:
@@ -452,7 +460,10 @@ def verify(env, run: dict, apply: bool) -> str:
     if pins:
         lines.append("- Narrative charts pinning an old variable (remap to the parent's current indicator):")
         for pin in pins:
-            lines.append(f"  - {pin['id']} {pin['name']} (parent {pin['parent']}): variable {pin['variable']}")
+            lines.append(
+                f"  - {pin['id']} {pin['name']} (parent {pin['parent']}): variable {pin['variable']}; "
+                f"`{NARRATIVE_EDITOR} --id {pin['id']}` shows the parent's, then `--remap {pin['variable']}=<id>`"
+            )
 
     new_ids = set(
         env.read_sql(
@@ -466,7 +477,25 @@ def verify(env, run: dict, apply: bool) -> str:
             "- Narrative charts whose pinned text looks like a stale copy of the parent's (ask before resetting):"
         )
         for item in stale:
-            lines.append(f"  - {item['id']} {item['name']}: {item['field']}")
+            lines.append(
+                f"  - {item['id']} {item['name']}: {item['field']}; "
+                f'`{NARRATIVE_EDITOR} --id {item["id"]} --reset "{item["field"]}"`'
+            )
+    outdated = outdated_narratives(env, narratives, new_ids)
+    if outdated:
+        ids = " ".join(f"--id {item['id']}" for item in outdated if not item["foreign"])
+        command = f"; `{NARRATIVE_EDITOR} --refresh {ids}`" if ids else ""
+        lines.append(
+            "- Narrative charts that still show the parent's old text (ask, since the new one may not fit their framing"
+            f"{command}):"
+        )
+        for item in outdated:
+            data = (
+                f"; its data is old too (variables {item['foreign']}), so `--remap` those instead"
+                if item["foreign"]
+                else ""
+            )
+            lines.append(f"  - {item['id']} {item['name']}: {', '.join(item['fields'])}{data}")
 
     pinned = env.read_sql(
         "SELECT DISTINCT c.id, cc.slug, c.published, pc.config patch FROM charts c "
@@ -507,7 +536,7 @@ def stale_narrative_pins(narratives: pd.DataFrame, old_ids: set[int]) -> list[di
         for dim in to_dict(row.full).get("dimensions") or []:
             if dim.get("variableId") in old_ids:
                 parent = (
-                    row.parentChartId
+                    int(row.parentChartId)
                     if pd.notna(row.parentChartId)
                     else f"MDim view {row.parentMultiDimXChartConfigId}"
                 )
@@ -520,24 +549,44 @@ def stale_faust(env, narratives: pd.DataFrame, new_ids: set[int]) -> list[dict]:
     upgrader only checks those it visited)."""
     from apps.indicator_upgrade.upgrade import _find_stale_faust_overrides
 
-    carrying = narratives[
-        [bool({d.get("variableId") for d in to_dict(f).get("dimensions") or []} & new_ids) for f in narratives["full"]]
+    return [
+        {"id": int(row.id), "name": row.name, "field": field}
+        for row, parent in with_parents(env, narratives, new_ids)
+        for field, _, _ in _find_stale_faust_overrides(to_dict(row.patch), parent)
     ]
-    parents = carrying["parentChartId"].dropna().astype(int).tolist()
-    if not parents:
-        return []
-    configs = env.read_sql(
-        "SELECT c.id, cc.config FROM charts c JOIN chart_configs cc ON cc.id = c.configId WHERE c.id IN %(ids)s",
-        params={"ids": tuple(parents)},
-    )
-    parent_configs = {int(r.id): to_dict(r.config) for r in configs.itertuples()}
+
+
+def outdated_narratives(env, narratives: pd.DataFrame, new_ids: set[int]) -> list[dict]:
+    """Narrative charts carrying the new variables that take a text from the parent but still show an older one: the
+    parent changed after they were last saved, which is the only time they take its text."""
+    from apps.indicator_upgrade.upgrade import FAUST_FIELDS as INHERITED
+
     found = []
-    for row in carrying.itertuples():
-        parent = parent_configs.get(int(row.parentChartId)) if pd.notna(row.parentChartId) else None
-        if parent is None:
-            continue
-        for field, _, _ in _find_stale_faust_overrides(to_dict(row.patch), parent):
-            found.append({"id": int(row.id), "name": row.name, "field": field})
+    for row, parent in with_parents(env, narratives, new_ids):
+        full, patch = to_dict(row.full), to_dict(row.patch)
+        fields = [f for f in INHERITED if f not in patch and (full.get(f) or "") != (parent.get(f) or "")]
+        if fields:
+            mine, parents = ({d.get("variableId") for d in c.get("dimensions") or []} for c in (full, parent))
+            found.append({"id": int(row.id), "name": row.name, "fields": fields, "foreign": sorted(mine - parents)})
+    return found
+
+
+def with_parents(env, narratives: pd.DataFrame, new_ids: set[int]) -> list[tuple]:
+    """(row, the parent's config) for each narrative chart that carries a new variable, itself or through its parent. A
+    parent is a chart or a multidim view."""
+    configs: dict[tuple[str, int], dict] = {}
+    for column, query in PARENT_CONFIGS.items():
+        ids = tuple(narratives[column].dropna().astype(int).unique().tolist())
+        if ids:
+            rows = env.read_sql(query, params={"ids": ids})
+            configs |= {(column, int(r.id)): to_dict(r.config) for r in rows.itertuples()}
+    found = []
+    for row in narratives.itertuples():
+        column = next((c for c in PARENT_CONFIGS if pd.notna(getattr(row, c))), None)
+        parent = configs.get((column, int(getattr(row, column)))) if column else None
+        variables = {d.get("variableId") for c in (to_dict(row.full), parent or {}) for d in c.get("dimensions") or []}
+        if parent is not None and variables & new_ids:
+            found.append((row, parent))
     return found
 
 

@@ -32,7 +32,7 @@ column that disappeared, grep every consumer of the dataset — downstream steps
 there, not just a value), exports, and repos outside ETL that read those exports — before deciding how to
 handle it.
 
-**A partly reported latest year.** A release can include a year that only some entities have reported. The producer's own group totals for it can then be missing, or sum only the few that did, and would be published as real totals. Count the entities per year in the raw file, and weigh each group's missing members by what they gave the year before (see "A producer's own group totals" in step 5b-bis). Then decide with the user: keep the year for the entities that have it and drop the incomplete totals, or leave the year out until the full release.
+**A partly reported latest year.** A release can include a year that only some entities have reported. The producer's own group totals for it can then be missing, or sum only the few that did, and would be published as real totals. Count the entities per year in the raw file, and weigh each group's missing members by what they gave the year before (see "A producer's own group totals" in step 5b-bis; once garden is built, `checks groups` does it). Then decide with the user: keep the year for the entities that have it and drop the incomplete totals, or leave the year out until the full release.
 
 ## Guardrails and tips
 

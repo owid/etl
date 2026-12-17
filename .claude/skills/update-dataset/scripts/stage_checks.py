@@ -3,6 +3,7 @@
     update_step.py checks <short_name> sanity          # 5b: logs of the sanity checks 1d catalogued
     update_step.py checks <short_name> harmonization   # 5c: the six-section audit, with its verdict
     update_step.py checks <short_name> regions         # 5d: the producer's sets in regions.yml
+    update_step.py checks <short_name> groups          # 5b-bis: the producer's group totals against their members
 
 `sanity` turns on each log-control flag the 1d catalog found in the new garden step, re-runs the step (`etlr --force
 --only`), turns the flags off again (always, even when the run fails) and lists the log lines that report findings:
@@ -23,6 +24,11 @@ and decide with the user.
 
 `regions` lists the sets in `regions.yml` that this dataset's producer defines (membership sets included), with the
 reference page and `# NOTE:` of each, for the drift check.
+
+`groups` compares, in the built garden tables, each group of those sets with the sum of its members: which members are
+missing from the latest period and what share of the earlier total they gave, and the earlier periods that don't add
+up. `--group "<name>"` adds any other group of `regions.yml`. Output: `group_totals.md` (`group_totals.py` has the
+rules).
 
 Left to judgment: what each sanity finding means, the triage of each flagged entity (typo, alias, custom aggregate),
 and whether a provider's regions drifted (reference/sanity-checks.md, reference/harmonization.md).
@@ -84,11 +90,14 @@ STOP = {"missing", "targets_not_canonical", "output_not_canonical", "excluded_ca
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(prog="update_step.py checks", description=__doc__)
     parser.add_argument("short_name")
-    parser.add_argument("what", choices=["sanity", "harmonization", "regions"])
+    parser.add_argument("what", choices=["sanity", "harmonization", "regions", "groups"])
     parser.add_argument("--no-rerun", action="store_true", help="harmonization: read the existing harmonization.log")
+    parser.add_argument("--group", action="append", default=[], help="groups: also compare this group of regions.yml")
     args = parser.parse_args(argv)
     run = read_run(args.short_name)
-    return {"sanity": sanity, "harmonization": harmonization, "regions": regions}[args.what](run, args)
+    return {"sanity": sanity, "harmonization": harmonization, "regions": regions, "groups": groups}[args.what](
+        run, args
+    )
 
 
 def garden_step(run: dict) -> Path:
@@ -482,6 +491,10 @@ def regions(run: dict, args) -> int:
     return 0
 
 
+def defined_by_producer(name: str, namespace: str) -> bool:
+    return name == namespace or name.split("_")[0] == namespace or name.startswith(f"{namespace}_")
+
+
 def provider_sets(text: str, namespace: str) -> dict[str, dict]:
     """`defined_by` values that name the producer (`oecd` -> `oecd_members`, `oecd_dac`), with the comments above
     their first region, which name the reference page and what to re-check."""
@@ -492,7 +505,7 @@ def provider_sets(text: str, namespace: str) -> dict[str, dict]:
         if not m:
             continue
         name = m.group(1).strip("'\"")
-        if not (name == namespace or name.startswith(f"{namespace}_") or name.split("_")[0] == namespace):
+        if not defined_by_producer(name, namespace):
             continue
         info = sets.setdefault(name, {"regions": 0, "notes": []})
         info["regions"] += 1
@@ -507,6 +520,60 @@ def provider_sets(text: str, namespace: str) -> dict[str, dict]:
                 j -= 1
             info["notes"] = [c for c in comments if c]
     return sets
+
+
+# 5b-bis
+
+
+def no_group_defined(namespace: str, regions_list: list[dict], entities: set[str]) -> str:
+    """What to say when regions.yml has no group under the producer's name: the groups of it that the data has may still
+    be the producer's own, under another name (`fao_2` for the `faostat` namespace)."""
+    found = sorted(r["name"] for r in regions_list if r.get("members") and r.get("name") in entities)
+    if not found:
+        return f"N/A: `{namespace}` defines no group in regions.yml, and none of regions.yml's groups is in the data."
+    return (
+        f"NOT CHECKED: `{namespace}` defines no group in regions.yml under its own name, but the data has these groups: "
+        + ", ".join(found)
+        + '. Compare those the producer calculated, not the ones this step adds, with `--group "<name>"` (repeatable).'
+    )
+
+
+def groups(run: dict, args) -> int:
+    import group_totals
+    import yaml
+    from owid.catalog import Dataset
+
+    namespace, new, short_name = need(run, "namespace", "new_version", "short_name")
+    regions_list = yaml.safe_load(REGIONS_YML.read_text())
+    try:
+        wanted = group_totals.groups_of(regions_list, lambda name: defined_by_producer(name, namespace), args.group)
+    except ValueError as e:
+        sys.exit(f"{e}. Give the name as regions.yml writes it.")
+    path = ROOT / f"data/garden/{namespace}/{new}/{short_name}"
+    if not (path / "index.json").exists():
+        sys.exit(f"No built garden dataset at {path.relative_to(ROOT)}: run the step first.")
+    ds = Dataset(path)
+    if not wanted:
+        print(no_group_defined(namespace, regions_list, garden_entities(run)))
+        return 0
+    results, unread = {}, []
+    for name in ds.table_names:
+        tb = ds.read(name, reset_index=False, safe_types=False)
+        dims = [str(n) for n in tb.index.names if n]
+        result = group_totals.compare(pd.DataFrame(tb).reset_index(), wanted, dims)
+        if result is None:
+            unread.append(name)
+        else:
+            results[name] = result
+    found = {g for r in results.values() for g in r.groups}
+    text = group_totals.render(results, [g for g in wanted if g not in found])
+    if unread:
+        text += f"\nTables without an entity and a time column, not compared: {', '.join(unread)}.\n"
+    out = workbench(short_name) / "group_totals.md"
+    out.write_text(text)
+    print(shorten(text.split("\n## Not compared")[0], out))
+    print(f"Full list: {out}")
+    return 0
 
 
 if __name__ == "__main__":

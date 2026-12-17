@@ -1477,6 +1477,27 @@ def test_an_archived_copy_is_to_confirm_and_a_browser_copy_replaces_it(tmp_path,
     assert again.status == "ok" and again.via == "cache"
 
 
+def test_a_downloaded_codebook_joins_the_dossier_and_stays(tmp_path, monkeypatch):
+    """A workbook read with the browser is saved as text, and a later fetch of the links doesn't drop it."""
+    fetch_docs = _load("fetch_docs")
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs/index.json").write_text("[]")
+    book, url = tmp_path / "codebook.xlsx", "https://agency.example/codebook.xlsx"
+    pd.DataFrame([["Code", "Meaning"], ["1010", None], ["206", "Aid,\n net"]]).to_excel(
+        book, sheet_name="Types", header=False, index=False
+    )
+    text, _, _ = fetch_docs.to_text(book.read_bytes(), "", book.name)
+    assert text == "[sheet Types]\nCode | Meaning\n1010\n206 | Aid, net"
+
+    with pytest.raises(SystemExit, match="--add"):
+        fetch_docs.save_live(tmp_path, url, text)
+    fetch_docs.save_live(tmp_path, url, text, add=True)
+    (doc,) = fetch_docs.fetch_all([], tmp_path)  # `prepare.py` writes its report from what this returns
+    assert doc.url == url and doc.status == "thin"
+    (entry,) = json.loads((tmp_path / "docs/index.json").read_text())
+    assert entry["url"] == url and "206 | Aid, net" in (tmp_path / "docs" / entry["file"]).read_text()
+
+
 def test_a_snapshot_not_fetched_yet_is_not_called_by_hand():
     rows = prepare.check_sources([
         {"file": "a.dvc", "url_download": "https://agency.example/a.csv", "md5": ""},
