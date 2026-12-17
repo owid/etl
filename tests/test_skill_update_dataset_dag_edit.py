@@ -258,6 +258,47 @@ def test_a_group_made_of_groups_is_compared_with_their_countries_once():
     assert group_totals.groups_of(regions, lambda name: name == "agency")["All"] == ["Ada", "Bo", "Cy"]
 
 
+def test_groups_in_the_data_under_another_producer_name_are_not_called_na():
+    stage_checks = importlib.import_module("stage_checks")
+    regions = [
+        {"code": "A", "name": "Africa (FAO)", "defined_by": "fao_2", "members": ["X"]},
+        {"code": "X", "name": "Xa"},
+    ]
+    said = stage_checks.no_group_defined("faostat", regions, {"Africa (FAO)", "Xa"})
+    assert said.startswith("NOT CHECKED") and "Africa (FAO)" in said
+    assert stage_checks.no_group_defined("faostat", regions, {"Xa"}).startswith("N/A")
+
+
+def test_the_groups_stage_runs_on_a_built_dataset(tmp_path, monkeypatch, capsys):
+    from owid.catalog import Dataset, DatasetMeta, Table
+
+    stage_checks = importlib.import_module("stage_checks")
+    path = tmp_path / "data/garden/agency/2026-01-01/aid"
+    path.parent.mkdir(parents=True)
+    ds = Dataset.create_empty(path, DatasetMeta(short_name="aid", namespace="agency", version="2026-01-01"))
+    tb = Table(table(FULL | {2024: {"Bo": 15.0, "Cy": 5.0, "Donors": 20.0}}), short_name="aid")
+    ds.add(tb.set_index(["country", "year"]))
+    ds.save()
+    regions = tmp_path / "regions.yml"
+    regions.write_text(
+        "- {code: A, name: Ada}\n- {code: B, name: Bo}\n- {code: C, name: Cy}\n"
+        "- {code: D, name: Donors, defined_by: agency_donors, members: [A, B, C]}\n"
+    )
+    run = {"namespace": "agency", "new_version": "2026-01-01", "short_name": "aid", "old_version": OLD}
+    monkeypatch.setattr(stage_checks, "ROOT", tmp_path)
+    monkeypatch.setattr(stage_checks, "REGIONS_YML", regions)
+    monkeypatch.setattr(stage_checks, "workbench", lambda _: tmp_path)
+    monkeypatch.setattr(stage_checks, "read_run", lambda _: run)
+
+    assert stage_checks.main(["aid", "groups"]) == 0
+    assert "Ada 80.0%" in capsys.readouterr().out and "Ada 80.0%" in (tmp_path / "group_totals.md").read_text()
+    regions.write_text(regions.read_text().replace("agency_donors", "someone_else"))
+    stage_checks.main(["aid", "groups"])
+    assert "NOT CHECKED" in capsys.readouterr().out
+    with pytest.raises(SystemExit, match="Atlantis"):
+        stage_checks.main(["aid", "groups", "--group", "Atlantis"])
+
+
 # article_edits
 
 

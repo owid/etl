@@ -154,7 +154,7 @@ def test_a_save_that_did_not_take_is_an_error():
 
 def test_an_edit_under_a_multidim_is_left_as_an_open_item():
     assert "production admin" in run(Api(PATCH, parent_type="multiDim"), refresh=True)
-    assert "Chart Diff" in run(Api(PATCH), refresh=True)
+    assert "needs a change of its own in this PR" in run(Api(PATCH), refresh=True)
 
 
 def test_resetting_what_is_not_pinned_says_so():

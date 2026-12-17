@@ -236,7 +236,9 @@ def update(api, chart_id: int, args: argparse.Namespace) -> list[str]:
     lines.append("Saved on staging, and read back as expected.")
     if chart["parentType"] == "chart":
         lines.append(
-            "It reaches production with its parent, once the parent's Chart Diff is approved and the PR merges."
+            "It reaches production only along with its parent: the parent chart needs a change of its own in this PR, with "
+            "its Chart Diff approved. Otherwise make the same edit in the production admin after the merge, and keep it in "
+            "the PR's open items until then."
         )
     else:
         lines.append(

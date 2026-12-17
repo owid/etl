@@ -484,9 +484,10 @@ def verify(env, run: dict, apply: bool) -> str:
     outdated = outdated_narratives(env, narratives, new_ids)
     if outdated:
         ids = " ".join(f"--id {item['id']}" for item in outdated if not item["foreign"])
+        command = f"; `{NARRATIVE_EDITOR} --refresh {ids}`" if ids else ""
         lines.append(
-            "- Narrative charts that still show the parent's old text (ask, since the new one may not fit their framing; "
-            f"`{NARRATIVE_EDITOR} --refresh {ids}`):"
+            "- Narrative charts that still show the parent's old text (ask, since the new one may not fit their framing"
+            f"{command}):"
         )
         for item in outdated:
             data = (
@@ -535,7 +536,7 @@ def stale_narrative_pins(narratives: pd.DataFrame, old_ids: set[int]) -> list[di
         for dim in to_dict(row.full).get("dimensions") or []:
             if dim.get("variableId") in old_ids:
                 parent = (
-                    row.parentChartId
+                    int(row.parentChartId)
                     if pd.notna(row.parentChartId)
                     else f"MDim view {row.parentMultiDimXChartConfigId}"
                 )

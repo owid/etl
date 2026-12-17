@@ -525,25 +525,37 @@ def provider_sets(text: str, namespace: str) -> dict[str, dict]:
 # 5b-bis
 
 
+def no_group_defined(namespace: str, regions_list: list[dict], entities: set[str]) -> str:
+    """What to say when regions.yml has no group under the producer's name: the groups of it that the data has may still
+    be the producer's own, under another name (`fao_2` for the `faostat` namespace)."""
+    found = sorted(r["name"] for r in regions_list if r.get("members") and r.get("name") in entities)
+    if not found:
+        return f"N/A: `{namespace}` defines no group in regions.yml, and none of regions.yml's groups is in the data."
+    return (
+        f"NOT CHECKED: `{namespace}` defines no group in regions.yml under its own name, but the data has these groups: "
+        + ", ".join(found)
+        + '. Compare those the producer calculated, not the ones this step adds, with `--group "<name>"` (repeatable).'
+    )
+
+
 def groups(run: dict, args) -> int:
     import group_totals
     import yaml
     from owid.catalog import Dataset
 
     namespace, new, short_name = need(run, "namespace", "new_version", "short_name")
-    wanted = group_totals.groups_of(
-        yaml.safe_load(REGIONS_YML.read_text()), lambda name: defined_by_producer(name, namespace), args.group
-    )
-    if not wanted:
-        print(
-            f"N/A: `{namespace}` defines no group in regions.yml. When the data has groups of its own, compare one with "
-            '`--group "<name in regions.yml>"`, or check it by hand (reference/sanity-checks.md).'
-        )
-        return 0
+    regions_list = yaml.safe_load(REGIONS_YML.read_text())
+    try:
+        wanted = group_totals.groups_of(regions_list, lambda name: defined_by_producer(name, namespace), args.group)
+    except ValueError as e:
+        sys.exit(f"{e}. Give the name as regions.yml writes it.")
     path = ROOT / f"data/garden/{namespace}/{new}/{short_name}"
     if not (path / "index.json").exists():
         sys.exit(f"No built garden dataset at {path.relative_to(ROOT)}: run the step first.")
     ds = Dataset(path)
+    if not wanted:
+        print(no_group_defined(namespace, regions_list, garden_entities(run)))
+        return 0
     results, unread = {}, []
     for name in ds.table_names:
         tb = ds.read(name, reset_index=False, safe_types=False)
