@@ -1,4 +1,4 @@
-"""Mpox data explorer, as a multidim. It replaces the `viz://explorer/who/latest/monkeypox` explorer."""
+"""Mpox data explorer, as a multidim."""
 
 from etl.helpers import PathFinder
 from etl.viz.chart.explorer_text import add_explorer_text

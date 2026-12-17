@@ -1,4 +1,4 @@
-# Air pollution data explorer, ported from the explorer step (viz://explorer/emissions/latest/air_pollution).
+# Air pollution data explorer, ported from the explorer step.
 grapher_schema: "012"
 slug: air-pollution
 title:
