@@ -91,6 +91,8 @@ views:
     indicators:
       y:
         - catalogPath: road_accidents#deaths_per_million_population
+          display:
+            shortUnit: ""
     config:
       title: Reported road accident death rate
       subtitle: >-
