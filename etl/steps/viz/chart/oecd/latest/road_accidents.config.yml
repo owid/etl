@@ -1,0 +1,117 @@
+grapher_schema: "013"
+
+title:
+  title: Road accidents
+  title_variant: OECD
+
+topic_tags:
+  - Transport
+  - Causes of Death
+
+default_selection:
+  - United States
+  - United Kingdom
+  - Germany
+  - France
+  - Japan
+  - Australia
+
+default_dimensions:
+  measure: deaths
+  metric: total
+
+definitions:
+  common_views:
+    - config:
+        originUrl: ourworldindata.org/transport
+        hasMapTab: true
+        tab: chart
+        chartTypes:
+          - LineChart
+        yAxis:
+          min: 0
+        note: >-
+          Road deaths are counted if they occur immediately or within 30 days of the accident, and suicides involving road motor vehicles are excluded. Definitions of injuries and reporting practices differ across countries, so figures are not always directly comparable.
+    - dimensions:
+        measure: deaths
+      config:
+        map:
+          colorScale:
+            baseColorScheme: OrRd
+    - dimensions:
+        measure: injuries
+      config:
+        map:
+          colorScale:
+            baseColorScheme: YlOrBr
+    - dimensions:
+        measure: accidents
+      config:
+        map:
+          colorScale:
+            baseColorScheme: Purples
+
+dimensions:
+  - slug: measure
+    name: Type of casualty
+    choices:
+      - slug: deaths
+        name: Deaths
+        description: People who died as a result of a road accident.
+      - slug: injuries
+        name: Injuries
+        description: People injured in road accidents.
+      - slug: accidents
+        name: Accidents with injuries
+        description: Road accidents in which at least one person was injured.
+  - slug: metric
+    name: Metric
+    choices:
+      - slug: total
+        name: Total number
+      - slug: per_million
+        name: Per million inhabitants
+        description: Only available for deaths.
+
+views:
+  - dimensions:
+      measure: deaths
+      metric: total
+    indicators:
+      y:
+        - catalogPath: road_accidents#accident_deaths
+    config:
+      title: Reported road accident deaths
+      subtitle: >-
+        The total number of people who died in road accidents each year, either immediately or within 30 days of the accident.
+
+  - dimensions:
+      measure: deaths
+      metric: per_million
+    indicators:
+      y:
+        - catalogPath: road_accidents#deaths_per_million_population
+    config:
+      title: Reported road accident death rate
+      subtitle: >-
+        The number of people who died in road accidents each year, either immediately or within 30 days of the accident, per million inhabitants.
+
+  - dimensions:
+      measure: injuries
+      metric: total
+    indicators:
+      y:
+        - catalogPath: road_accidents#accident_injuries
+    config:
+      title: Reported road accident injuries
+      subtitle: The total number of people injured in road accidents each year.
+
+  - dimensions:
+      measure: accidents
+      metric: total
+    indicators:
+      y:
+        - catalogPath: road_accidents#accidents_with_injuries
+    config:
+      title: Reported road accidents with injuries
+      subtitle: The total number of road accidents each year in which at least one person was injured.

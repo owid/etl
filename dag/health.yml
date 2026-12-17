@@ -133,6 +133,10 @@ steps:
         - snapshot://oecd/2024-07-01/passenger_travel.csv
       - data://garden/demography/2023-03-31/population
 
+  # OECD Road accidents - multi-dim
+  viz://chart/oecd/latest/road_accidents:
+    - data://grapher/oecd/2024-07-01/road_accidents
+
   # Global Mental Health Countdown
   data://grapher/health/2024-03-21/gmh_countdown:
     - data://garden/health/2024-03-21/gmh_countdown:
