@@ -88,7 +88,7 @@ with st.spinner("Loading steps details from ETL and DB...", show_time=True):
 # Display STEPS TABLE
 ########################################
 # Streamlit UI to let users toggle the filter
-show_all_channels = not st.toggle("Select only grapher and explorer steps", True)
+show_all_channels = not st.toggle("Select only grapher steps", True)
 
 # Get only columns to be shown
 steps_df_display = load_steps_df_to_display(show_all_channels, reload_key=st.session_state["reload_key"])
