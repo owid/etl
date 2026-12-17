@@ -117,7 +117,7 @@ views:
         - catalogPath: wdi#sl_uem_1524_zs
     config:
       title: Youth unemployment rate
-      subtitle: Share of the labor force ages 15 to 24 that is without work but actively looking for a job.
+      subtitle: Share of the youth labor force, ages 15 to 24, that is without work but actively looking for a job.
 
   - dimensions:
       age_group: "15_24"
