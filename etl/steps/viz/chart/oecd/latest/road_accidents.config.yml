@@ -1,0 +1,135 @@
+grapher_schema: "013"
+
+title:
+  title: Road accidents
+  title_variant: OECD
+
+topic_tags:
+  - Transport
+  - Causes of Death
+
+default_selection:
+  - United States
+  - United Kingdom
+  - France
+  - Germany
+  - Japan
+  - South Korea
+
+default_dimensions:
+  measure: deaths
+  metric: total
+
+definitions:
+  common_views:
+    - config:
+        originUrl: ourworldindata.org/transport
+        hasMapTab: true
+        tab: chart
+        chartTypes:
+          - LineChart
+          - DiscreteBar
+        yAxis:
+          min: 0
+      metadata:
+        description_key:
+          - Road accidents are measured by the number of people killed or injured on roads. Deaths include those that occur immediately or within 30 days of the accident, and exclude suicides involving road motor vehicles.
+          - Road motor vehicles are road vehicles fitted with an engine as the sole means of propulsion that are normally used to carry people or goods, or to tow on the road. They include buses, coaches and trolleybuses.
+          - Vehicles are attributed to the countries where they are registered, while deaths are attributed to the countries in which they occur.
+    - dimensions:
+        measure: deaths
+      config:
+        map:
+          colorScale:
+            baseColorScheme: OrRd
+    - dimensions:
+        measure: injuries
+      config:
+        map:
+          colorScale:
+            baseColorScheme: Oranges
+    - dimensions:
+        measure: accidents
+      config:
+        map:
+          colorScale:
+            baseColorScheme: YlOrBr
+
+dimensions:
+  - slug: measure
+    name: Measure
+    choices:
+      - slug: deaths
+        name: Deaths
+      - slug: injuries
+        name: Injuries
+      - slug: accidents
+        name: Accidents with injuries
+  - slug: metric
+    name: Metric
+    choices:
+      - slug: total
+        name: Total
+      - slug: per_million_inhabitants
+        name: Per million inhabitants
+        description: Available for deaths only.
+      - slug: per_billion_passenger_km
+        name: Per billion passenger-kilometers
+        description: Available for deaths only.
+
+views:
+  # Deaths
+  - dimensions:
+      measure: deaths
+      metric: total
+    indicators:
+      y:
+        - catalogPath: road_accidents#accident_deaths
+    config:
+      title: Reported road accident deaths
+      subtitle: Number of people killed in road accidents, either immediately or within 30 days of the accident.
+      note: For some countries, data before 1970 comes from national statistical sources.
+
+  - dimensions:
+      measure: deaths
+      metric: per_million_inhabitants
+    indicators:
+      y:
+        - catalogPath: road_accidents#deaths_per_million_population
+    config:
+      title: Reported road accident deaths per million inhabitants
+      subtitle: Number of people killed in road accidents, either immediately or within 30 days of the accident, per million inhabitants.
+      note: For some countries, data before 1970 comes from national statistical sources. Rates are calculated by Our World in Data using population estimates.
+
+  - dimensions:
+      measure: deaths
+      metric: per_billion_passenger_km
+    indicators:
+      y:
+        - catalogPath: road_accidents#deaths_per_billion_kms
+    config:
+      title: Reported road accident deaths per billion passenger-kilometers
+      subtitle: Number of people killed in road accidents, either immediately or within 30 days of the accident, per billion passenger-kilometers traveled by road.
+      note: Rates are calculated by Our World in Data by dividing reported deaths by passenger-kilometers traveled by road.
+
+  # Injuries
+  - dimensions:
+      measure: injuries
+      metric: total
+    indicators:
+      y:
+        - catalogPath: road_accidents#accident_injuries
+    config:
+      title: Reported road accident injuries
+      subtitle: Number of people injured in road accidents.
+
+  # Accidents with injuries
+  - dimensions:
+      measure: accidents
+      metric: total
+    indicators:
+      y:
+        - catalogPath: road_accidents#accidents_with_injuries
+    config:
+      title: Reported road accidents with injuries
+      subtitle: Number of road accidents in which one or more people were injured.
