@@ -58,6 +58,10 @@ COMBINED_SUBJECTS = {"headcount_ratio": "Percentage of population", "headcount":
 HIGHEST_POVERTY_LINES = ["2000", "3000", "4000"]
 COUNTRIES_HIGHEST_POVERTY_LINES = ["Nigeria", "Indonesia", "Bolivia", "Poland", "United States", "Denmark"]
 
+# Region (color) indicator of the Marimekko tab.
+# Given in short form (`table#column`); `Chart.save` resolves it against the step's dependencies.
+REGION_PATH = "regions#owid_region"
+
 # Combined views have no option to show the breaks, so two of the garden bullets are edited: the one about breaks is
 # dropped, and the one about income and consumption loses its last sentence. These constants mirror the garden texts
 # verbatim; an assertion below catches drift in the source.
@@ -168,6 +172,14 @@ def run() -> None:
     for view in c.views:
         if view.dimensions["poverty_line"] in HIGHEST_POVERTY_LINES:
             view.config["selectedEntityNames"] = COUNTRIES_HIGHEST_POVERTY_LINES
+
+    # Add a Marimekko tab to the views of a single poverty line without breaks. It has no x indicator (e.g. population),
+    # so all bars have the same width.
+    for view in c.views:
+        if view.dimensions["poverty_line"] in POVERTY_LINES and view.dimensions["survey_comparability"] == "No spells":
+            view.config["chartTypes"] = ["LineChart", "DiscreteBar", "Marimekko"]
+            view.config["matchingEntitiesOnly"] = True
+            view.indicators.set_indicator(color=REGION_PATH)
 
     # Build the key information of the views that combine several poverty lines.
     for view in c.views:
