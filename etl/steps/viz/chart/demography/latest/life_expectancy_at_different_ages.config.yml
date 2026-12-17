@@ -1,0 +1,52 @@
+chart_config_id: 0191b6c7-568c-7ed9-b9cb-46d85d99699a
+grapher_schema: "012"
+slug: life-expectancy-at-different-ages
+topic_tags:
+  - "Life Expectancy"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      title: "Life expectancy for people of different ages"
+      yAxis:
+        min: "auto"
+      subtitle: "Total [period life expectancy](#dod:period-life-expectancy) for people who have reached a given age."
+      originUrl: "/life-expectancy"
+      sourceDesc: "Riley (2005); Zijdeman et al. (2015); HMD (2025); UN WPP (2024)"
+      addCountryMode: "change-country"
+      selectedEntityNames:
+        - "France"
+      hideAnnotationFieldsInTitle:
+        time: true
+    indicators:
+      y:
+        - catalogPath: "life_expectancy_at_birth#life_expectancy_0"
+          display:
+            name: "at birth"
+            color: "#00429d"
+            includeInTable: true
+        - catalogPath: "life_expectancy#life_expectancy__sex_total__age_10"
+          display:
+            name: "10 year old"
+            color: "#2e59a8"
+            includeInTable: true
+        - catalogPath: "life_expectancy#life_expectancy__sex_total__age_25"
+          display:
+            name: "25 year old"
+            color: "#4e78b5"
+            includeInTable: true
+        - catalogPath: "life_expectancy#life_expectancy__sex_total__age_45"
+          display:
+            name: "45 year old"
+            color: "#6694c1"
+            includeInTable: true
+        - catalogPath: "life_expectancy#life_expectancy__sex_total__age_65"
+          display:
+            name: "65 year old"
+            color: "#80b1cc"
+            includeInTable: true
+        - catalogPath: "life_expectancy#life_expectancy__sex_total__age_80"
+          display:
+            name: "80 year old"
+            color: "#9dced6"
+            includeInTable: true

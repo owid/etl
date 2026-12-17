@@ -1,0 +1,51 @@
+chart_config_id: 0191b6c7-5703-77b3-a62c-da2dac08915a
+grapher_schema: "012"
+slug: reported-cases-of-human-african-trypanosomiasis-t-b-gambiense
+topic_tags:
+  - "Neglected Tropical Diseases"
+  - "Burden of Disease"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        region: "Africa"
+        colorScale:
+          baseColorScheme: "YlOrRd"
+          binningStrategy: "manual"
+          customNumericColors:
+            - "#e4eadf"
+          customNumericLabels:
+            - "No cases"
+          customNumericValues:
+            - 0
+            - 0
+            - 10
+            - 30
+            - 100
+            - 300
+            - 1000
+            - 3000
+            - 10000
+          customNumericColorsActive: true
+      tab: "map"
+      note: "Reported case numbers are limited by surveillance capacity."
+      title: "Reported cases of chronic African trypanosomiasis"
+      yAxis:
+        min: 0
+      subtitle: "The number of reported cases of chronic [African trypanosomiasis](#dod:african-trypanosomiasis) (sleeping sickness). The disease is caused by parasites that are spread by tsetse flies and other insects. The disease is typically fatal if not treated."
+      hasMapTab: true
+      originUrl: "/neglected-tropical-diseases"
+      selectedEntityNames:
+        - "Democratic Republic of Congo"
+        - "Angola"
+        - "Congo"
+      hideAnnotationFieldsInTitle:
+        time: true
+    indicators:
+      y:
+        - catalogPath: "number_of_new_reported_cases_of_human_african_trypanosomiasis__t_b__gambiense#number_of_new_reported_cases_of_human_african_trypanosomiasis__t_b__gambiense"
+          display:
+            unit: "reported cases"
+            shortUnit: ""
+            numDecimalPlaces: 0

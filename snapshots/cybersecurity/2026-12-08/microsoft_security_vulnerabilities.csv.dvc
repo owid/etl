@@ -1,0 +1,32 @@
+# Learn more at:
+# http://docs.owid.io/projects/etl/architecture/metadata/reference/
+meta:
+  origin:
+    # Data product / Snapshot
+    title: "Security Update Guide"
+    description: |-
+      The Security Update Guide is Microsoft’s public list of security vulnerabilities fixed in its products and services. Microsoft releases most fixes on the second Tuesday of each month, known as “Patch Tuesday”, and adds others between those dates.
+
+      Each entry is identified by a Common Vulnerabilities and Exposures (CVE) ID and lists the release it belongs to, the organization that assigned the CVE ID, a severity rating, the type of impact, and whether the flaw was already publicly known or exploited when Microsoft released the fix.
+
+      The guide also lists vulnerabilities in third-party software that Microsoft ships, such as the Chromium engine in Microsoft Edge and open-source packages in Azure Linux. Since June 2024, Microsoft also assigns CVE IDs to critical vulnerabilities in its cloud services that it fixed without customers needing to do anything.
+    date_published: "2026-12-08"
+
+    # Citation
+    producer: "Microsoft Security Response Center"
+    citation_full: |-
+      Microsoft Security Response Center. Security Update Guide. https://msrc.microsoft.com/update-guide
+    attribution_short: "Microsoft"
+
+    # Files
+    url_main: https://msrc.microsoft.com/update-guide
+    date_accessed: 2026-12-08
+
+    # License
+    license:
+      name: "© Microsoft (2026)"
+      url: https://www.microsoft.com/en-us/legal/terms-of-use
+outs:
+  - md5: 36a6d563eefd668cb46e6d6ad84fd41f
+    size: 9205784
+    path: microsoft_security_vulnerabilities.csv

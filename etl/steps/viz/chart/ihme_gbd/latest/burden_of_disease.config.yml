@@ -1,0 +1,43 @@
+chart_config_id: 0191b6c7-5036-705a-b69d-c81038428375
+grapher_schema: "012"
+slug: burden-of-disease
+topic_tags:
+  - "Burden of Disease"
+  - "Global Health"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "OrRd"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 10000
+            - 20000
+            - 30000
+            - 40000
+            - 50000
+            - 60000
+            - 70000
+            - 80000
+      tab: "map"
+      title: "Burden of disease"
+      yAxis:
+        min: 0
+      subtitle: "[Disability-Adjusted Life Years](#dod:dalys) (DALYs) per 100,000 individuals from all causes. DALYs measure the total burden of disease – both from years of life lost due to premature death and years lived with a disability. One DALY equals one lost year of healthy life."
+      hasMapTab: true
+      originUrl: "/burden-of-disease"
+      variantName: "IHME, crude"
+      selectedEntityNames:
+        - "Asia"
+        - "Africa"
+        - "Europe"
+        - "Oceania"
+        - "North America"
+        - "South America"
+      hideAnnotationFieldsInTitle:
+        time: true
+    indicators:
+      y:
+        - "gbd_cause_dalys#value__metric_rate__age_all_ages__cause_all_causes"

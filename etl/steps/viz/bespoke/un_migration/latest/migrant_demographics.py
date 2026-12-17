@@ -187,6 +187,7 @@ def run() -> None:
         # still uses the 2020 one, and it is unclear whether the next release will bring them back.
         # So we publish no update schedule for this feed.
         update_period_days=None,
+        non_redistributable=ds_garden.metadata.non_redistributable,
     )
     # For the same reason, leave out when the data was last fetched.
     for origin in feed_metadata["origins"]:

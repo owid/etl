@@ -1,0 +1,36 @@
+chart_config_id: 0191b6c7-56d3-76ac-876f-75a5eb8aa6d3
+grapher_schema: "012"
+slug: status-of-buruli-ulcer-endemicity
+topic_tags:
+  - "Neglected Tropical Diseases"
+  - "Burden of Disease"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "Accent"
+          binningStrategy: "manual"
+          customCategoryColors:
+            Non-endemic: "#e4f3da"
+            Currently endemic: "#ed6c2d"
+            Previously endemic (current status unknown): "#ffd53e"
+          customCategoryLabels:
+            Currently endemic: "Endemic"
+            Previously endemic (current status unknown): "Pending surveillance"
+          customNumericColorsActive: true
+      tab: "map"
+      note: "A disease outbreak is endemic in a country if it is consistently present in the country."
+      title: "Countries where buruli ulcer is endemic"
+      yAxis:
+        min: "auto"
+      subtitle: "[Buruli ulcer](#dod:buruli-ulcer) is a debilitating disease of the skin and bones."
+      hasMapTab: true
+      originUrl: "/neglected-tropical-diseases"
+      chartTypes: []
+      selectedEntityNames:
+        - "Argentina"
+    indicators:
+      y:
+        - "status_of_endemicity_of_buruli_ulcer#status_of_endemicity_of_buruli_ulcer"

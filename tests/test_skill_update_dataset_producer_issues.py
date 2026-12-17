@@ -10,6 +10,7 @@ import importlib.util
 import sys
 from pathlib import Path
 
+import pandas as pd
 import pytest
 
 RELATIVE = Path(".claude/skills/update-dataset/scripts/producer_issues.py")
@@ -43,6 +44,14 @@ def _docs(**overrides) -> list[dict]:
     return [{"kind": kind, **entry} for kind, entry in entries.items() if entry is not None]
 
 
+RAW = {
+    "snapshot": "agency/2026-01-01/data.csv",
+    "where": {"country": "Chad", "year": 2023, "flow": "net"},
+    "column": "people",
+    "value": 180_000_000,
+}
+
+
 def _issue(**overrides) -> dict:
     issue = {
         "id": 1,
@@ -51,6 +60,7 @@ def _issue(**overrides) -> dict:
         "where": {"file": "data.csv", "indicator": "SP.POP.TOTL", "entity": "Chad", "period": 2023},
         "values": {"ours": 180_000_000, "expected": 18_000_000},
         "in_raw_snapshot": True,
+        "raw_values": [RAW],
         "docs_checked": _docs(),
         "explained": "no",
         "previously_reported": "none",
@@ -266,3 +276,73 @@ def test_rank_prefers_a_data_mailbox_then_a_producer_form_and_never_adds_address
     ]
     assert ranked[0]["also_on"] == ["codebook"]
     assert {item["value"].lower() for item in ranked} <= {item["value"].lower() for item in found}
+
+
+def test_check_on_no_log_counts_a_closed_item_as_nothing_to_send(tmp_path):
+    progress = tmp_path / "progress.md"
+    assert not pi.closed_without_log(progress)
+    progress.write_text("- [ ] [producer-log] Keep the producer-issue log\n")
+    assert not pi.closed_without_log(progress)
+    progress.write_text(
+        "- [x] [producer-log] Keep the producer-issue log | evidence: no problem found in the raw data\n"
+    )
+    assert pi.closed_without_log(progress)
+
+
+def test_a_problem_in_the_producers_documentation_needs_no_value_in_the_snapshot():
+    issue = _issue(kind="documentation", summary="The methodology and the dataset page give different base years.")
+    del issue["in_raw_snapshot"]
+    assert pi.verdict(issue) == ("ready", [])
+    # A data problem still has to be found in the raw file first.
+    held = _issue()
+    del held["in_raw_snapshot"]
+    assert pi.verdict(held)[0] == "held"
+
+
+def _raw_file(_uri):
+    return {"": pd.DataFrame({
+        "country": ["Chad", "Chad", "Mali"], "year": [2023, 2023, 2023], "flow": ["net", "gross", "net"],
+        "people": [180_000_000, 190_000_000, 5],
+    })}  # fmt: skip
+
+
+@pytest.mark.parametrize(
+    "change, problem",
+    [
+        ({}, None),
+        ({"value": 180_100_000}, None),  # rounded
+        ({"value": 190_000_000}, "the raw file says 180000000"),  # read from another flow
+        ({"where": {"country": "Chad", "year": 2023}}, "2 rows in the raw file"),
+        ({"column": "population"}, "has the columns"),
+    ],
+)
+def test_figures_are_read_again_from_the_raw_file(change, problem):
+    found = pi.wrong_figures(_issue(raw_values=[{**RAW, **change}]), _raw_file)
+    assert (found == []) if problem is None else (len(found) == 1 and problem in found[0])
+
+
+def test_an_entry_with_a_wrong_figure_is_held_and_never_drafted():
+    log = {"dataset": "x/2026-01-01/y", "issues": [_issue()]}
+    figures = {"1": ["people at country=Chad: the raw file says 1, the entry 2"]}
+    text, rows = pi.check(log, figures)
+    assert rows[0]["state"] == "held" and "the raw file says 1" in text
+    with pytest.raises(SystemExit, match="#1: held"):
+        pi.draft(log, ["1"], figures)
+
+
+def test_an_entry_without_the_place_of_its_figures_is_held():
+    state, reasons = pi.verdict(_issue(raw_values=[]))
+    assert state == "held" and any("raw_values" in r for r in reasons)
+    assert pi.verdict(_issue(raw_values=[], read_by_hand="page 3 of the PDF"))[0] == "ready"
+    assert pi.verdict(_issue(raw_values=[], kind="documentation"))[0] == "ready"
+
+
+def test_comments_that_say_a_problem_was_reported_are_found(tmp_path):
+    step = tmp_path / "garden/agency/2025/aid.py"
+    step.parent.mkdir(parents=True)
+    step.write_text(
+        '"""Values are in thousands.\n\nWrong in the source. It is already reported.\n"""\n# Countries that report to it.\n'
+    )
+    assert pi.reported_comments([step]) == [
+        "- `garden/agency/2025/aid.py:3`: Wrong in the source. It is already reported."
+    ]

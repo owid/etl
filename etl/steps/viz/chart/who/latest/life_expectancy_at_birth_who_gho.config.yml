@@ -1,0 +1,54 @@
+chart_config_id: 0191b6c7-4a92-7e32-ba02-07aca883b921
+grapher_schema: "012"
+slug: life-expectancy-at-birth-who-gho
+topic_tags:
+  - "Global Health"
+  - "Life Expectancy"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "YlGnBu"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 50
+            - 40
+            - 45
+            - 50
+            - 55
+            - 60
+            - 65
+            - 70
+            - 75
+            - 80
+            - 85
+            - -1
+      tab: "map"
+      title: "Life expectancy"
+      yAxis:
+        min: "auto"
+      subtitle: "The [period life expectancy](#dod:period-life-expectancy) at birth, in a given year."
+      hasMapTab: true
+      originUrl: "/life-expectancy"
+      variantName: "WHO GHO data"
+      selectedEntityNames:
+        - "World"
+        - "Africa (WHO)"
+        - "South-East Asia (WHO)"
+        - "Europe (WHO)"
+        - "Americas (WHO)"
+      selectedEntityColors:
+        World: "#18470f"
+        Africa (WHO): "#a2559c"
+        Europe (WHO): "#4c6a9c"
+        Americas (WHO): "#c4523e"
+        South-East Asia (WHO): "#338711"
+    indicators:
+      y:
+        - catalogPath: "life_expectancy_at_birth__years#life_expectancy_at_birth__years__sex_both_sexes"
+          display:
+            unit: "years"
+            shortUnit: "years"
+            numDecimalPlaces: 1

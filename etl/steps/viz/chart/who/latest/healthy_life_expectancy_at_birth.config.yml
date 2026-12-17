@@ -1,0 +1,44 @@
+chart_config_id: 0191b6c7-502e-777f-967b-efa91fe8afda
+grapher_schema: "012"
+slug: healthy-life-expectancy-at-birth
+topic_tags:
+  - "Burden of Disease"
+  - "Life Expectancy"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "GnBu"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 35
+            - 40
+            - 45
+            - 50
+            - 55
+            - 60
+            - 65
+            - 70
+            - 75
+            - 1
+      tab: "map"
+      title: "Healthy life expectancy"
+      yAxis:
+        min: 0
+      subtitle: "The estimated average number of years lived free from disability or disease burden. This is based on [period life expectancy](#dod:period-life-expectancy), after adjusting for the number of years lived in less than \"full health\" due to disease and/or injury."
+      hasMapTab: true
+      originUrl: "/life-expectancy"
+      variantName: "WHO GHO data"
+      selectedEntityNames:
+        - "World"
+      selectedEntityColors:
+        World: "#18470f"
+    indicators:
+      y:
+        - catalogPath: "healthy_life_expectancy__hale__at_birth__years#healthy_life_expectancy__hale__at_birth__years__sex_both_sexes"
+          display:
+            unit: "years of full health"
+            shortUnit: "years"
+            numDecimalPlaces: 1

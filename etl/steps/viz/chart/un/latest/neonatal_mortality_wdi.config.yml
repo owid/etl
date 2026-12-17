@@ -1,0 +1,55 @@
+chart_config_id: 0191b6c7-3860-7b6b-8837-08a65956ea2d
+grapher_schema: "012"
+slug: neonatal-mortality-wdi
+topic_tags:
+  - "Child & Infant Mortality"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "OrRd"
+          binningStrategy: "manual"
+          legendDescription: "Neonatal mortality rate (per 1,000 live births)"
+          customNumericValues:
+            - 0
+            - 0.5
+            - 1
+            - 1.5
+            - 2
+            - 2.5
+            - 3
+            - 3.5
+            - 4
+            - 5
+        timeTolerance: 3
+      tab: "map"
+      title: "Neonatal mortality rate"
+      yAxis:
+        max: 0
+        min: 0
+      subtitle: "Estimated share of newborns who die before 28 days of age. A rate of 1% means one death for every 100 live births."
+      hasMapTab: true
+      originUrl: "/child-mortality"
+      variantName: "UN IGME"
+      selectedEntityNames:
+        - "Brazil"
+        - "United States"
+        - "South Africa"
+        - "Japan"
+        - "China"
+        - "France"
+        - "Philippines"
+      hideAnnotationFieldsInTitle:
+        time: true
+        entity: true
+        changeInPrefix: true
+    indicators:
+      y:
+        - catalogPath: "igme#observation_value__indicator_neonatal_mortality_rate__sex_total__wealth_quintile_total__unit_of_measure_deaths_per_100_live_births"
+          display:
+            name: "Share of newborns who die before reaching 28 days of age"
+            unit: "%"
+            roundingMode: "significantFigures"
+            numSignificantFigures: 2

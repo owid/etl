@@ -1,0 +1,43 @@
+chart_config_id: 0191b6c7-571b-7262-a0e2-010c0e819f18
+grapher_schema: "012"
+slug: chronic-respiratory-diseases-death-rate-who-mdb
+topic_tags:
+  - "Air Pollution"
+  - "Causes of Death"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "OrRd"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 10
+            - 20
+            - 30
+            - 40
+            - 50
+            - 60
+        timeTolerance: 5
+      tab: "map"
+      note: "To allow for comparisons between countries and over time, this metric is [age-standardized](#dod:age_standardized). All deaths in a country may not have been registered with a [cause of death](#dod:underlying-cause-of-death)."
+      title: "Chronic respiratory diseases death rate"
+      yAxis:
+        min: 0
+      subtitle: "The reported annual death rate from [chronic respiratory disease](#dod:chronic_respiratory_disease) per 100,000 people, based on the [underlying cause](#dod:underlying-cause-of-death) listed on the death certificate."
+      hasMapTab: true
+      originUrl: "/causes-of-death"
+      variantName: "WHO Mortality Database, age-standardized"
+      selectedEntityNames:
+        - "Russia"
+        - "South Africa"
+        - "Brazil"
+        - "United States"
+        - "United Kingdom"
+    indicators:
+      y:
+        - catalogPath: "mortality_database#death_rate_age_standardized__sex_both_sexes__age_group_all_ages__cause_respiratory_diseases"
+          display:
+            name: "Age-standardized deaths that are from respiratory diseases per 100,000 people, in both sexes aged all ages"

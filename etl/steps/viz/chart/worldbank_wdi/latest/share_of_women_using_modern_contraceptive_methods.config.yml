@@ -1,0 +1,60 @@
+chart_config_id: 0191b6c7-3b31-7d93-bc01-bb94bdb1f948
+grapher_schema: "012"
+slug: share-of-women-using-modern-contraceptive-methods
+topic_tags:
+  - "Fertility Rate"
+  - "Women's Rights"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "PuBu"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 10
+            - 20
+            - 30
+            - 40
+            - 50
+            - 60
+            - 70
+            - 80
+            - 90
+            - 100
+      tab: "map"
+      note: "\"Modern methods\" include oral hormonal pills, the intra-uterine device (IUD), male or female condoms, injectables, the implant, female and male sterilization, vaginal barrier methods, or emergency contraception."
+      title: "Share of women using modern contraceptive methods"
+      yAxis:
+        max: 100
+        min: 0
+      subtitle: "Estimated share of women using modern contraceptive methods, among those aged 15–49 and married or in union."
+      hasMapTab: true
+      originUrl: "/fertility-rate"
+      chartTypes:
+        - "LineChart"
+        - "DiscreteBar"
+        - "Marimekko"
+        - "SlopeChart"
+        - "Dumbbell"
+      selectedEntityNames:
+        - "United Kingdom"
+        - "China"
+        - "India"
+        - "United States"
+        - "France"
+        - "South Africa"
+      hideAnnotationFieldsInTitle:
+        time: true
+        entity: true
+        changeInPrefix: true
+    indicators:
+      y:
+        - catalogPath: "wdi/wdi#sp_dyn_conm_zs"
+          display:
+            unit: "% of married women aged 15-49"
+            tolerance: 10
+            numDecimalPlaces: 1
+      color: "regions/regions#owid_region"

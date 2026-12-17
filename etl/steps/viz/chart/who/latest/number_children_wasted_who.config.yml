@@ -1,0 +1,49 @@
+chart_config_id: 0191b6c7-4956-7edb-b00e-e1e92a2a71b9
+grapher_schema: "012"
+slug: number-children-wasted-who
+topic_tags:
+  - "Hunger & Undernourishment"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "PuBuGn"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 10000
+            - 30000
+            - 100000
+            - 300000
+            - 1000000
+            - 3000000
+            - 10000000
+        timeTolerance: 5
+      tab: "map"
+      note: "Estimates are based on survey data."
+      title: "Malnutrition: Number of children who are wasted"
+      yAxis:
+        min: 0
+      subtitle: "Estimated number of children younger than five who are '[wasted](#dod:wasting)'. Wasting is when a child’s weight is significantly lower than the average for their height, for example because of acute food shortage or disease."
+      hasMapTab: true
+      originUrl: "/hunger-and-undernourishment"
+      variantName: "United Nations"
+      relatedQuestions:
+        - url: "https://ourworldindata.org/wasting-definition"
+          text: "What is childhood wasting?"
+      selectedEntityNames:
+        - "China"
+        - "India"
+        - "Nigeria"
+      hideAnnotationFieldsInTitle:
+        time: true
+        entity: true
+        changeInPrefix: true
+    indicators:
+      y:
+        - catalogPath: "wasted_numbers_among_children_under_5_years_of_age__millions__model_based_estimates#wasted_numbers_among_children_under_5_years_of_age__millions__model_based_estimates"
+          display:
+            shortUnit: ""
+            conversionFactor: 1000

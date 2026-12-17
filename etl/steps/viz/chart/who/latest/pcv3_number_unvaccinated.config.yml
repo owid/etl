@@ -1,0 +1,22 @@
+chart_config_id: 0191b6c7-4948-7429-bf46-eee1c4bc6846
+grapher_schema: "012"
+slug: pcv3-number-unvaccinated
+topic_tags:
+  - "Pneumonia"
+  - "Vaccination"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      tab: "map"
+      title: "Number of one-year-olds who are not fully vaccinated against Streptococcus pneumoniae"
+      yAxis:
+        min: 0
+      subtitle: "Number of one-year-olds who haven't received the final (2nd or 3rd) dose of pneumococcal conjugate."
+      originUrl: "/vaccination"
+      hideAnnotationFieldsInTitle:
+        entity: true
+        changeInPrefix: true
+    indicators:
+      y:
+        - "vaccination_coverage#unvaccinated__antigen_pcvc"

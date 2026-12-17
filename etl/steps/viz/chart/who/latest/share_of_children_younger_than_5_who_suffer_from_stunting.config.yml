@@ -1,0 +1,62 @@
+chart_config_id: 0191b6c7-3859-705d-8fd0-489e35fd4071
+grapher_schema: "012"
+slug: share-of-children-younger-than-5-who-suffer-from-stunting
+topic_tags:
+  - "Hunger & Undernourishment"
+  - "Child Health"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "YlOrRd"
+          binningStrategy: "manual"
+          legendDescription: "Prevalence of stunting (% of children under 5)"
+          customNumericValues:
+            - 0
+            - 10
+            - 20
+            - 30
+            - 40
+            - 50
+            - 60
+        timeTolerance: 5
+      tab: "map"
+      title: "Malnutrition: Share of children who are stunted"
+      xAxis:
+        scaleType: "log"
+        canChangeScaleType: true
+      yAxis:
+        max: 0
+        min: 0
+      subtitle: "Share of children younger than five years old who are defined as stunted. [Stunting](#dod:stunting) is when a child is significantly shorter than the average for their age. It is a consequence of poor nutrition or repeated infection."
+      hasMapTab: true
+      originUrl: "/hunger-and-undernourishment"
+      chartTypes:
+        - "LineChart"
+        - "DiscreteBar"
+        - "ScatterPlot"
+      variantName: "WHO"
+      relatedQuestions:
+        - url: "https://ourworldindata.org/grapher/share-of-children-younger-than-5-who-suffer-from-stunting#faqs"
+          text: "FAQs on this data"
+      selectedEntityNames:
+        - "China"
+        - "Colombia"
+        - "Kenya"
+        - "Peru"
+        - "Bangladesh"
+        - "United States"
+      hideAnnotationFieldsInTitle:
+        time: true
+        entity: true
+        changeInPrefix: true
+    indicators:
+      y:
+        - catalogPath: "gho/stunting_prevalence_among_children_under_5_years_of_age__pct_height_for_age__lt__2_sd__survey_based_estimates#stunting_prevalence_among_children_under_5_years_of_age__pct_height_for_age__lt__2_sd__survey_based_estimates__sex_both_sexes"
+          display:
+            tolerance: 3
+      x: "wdi/wdi#ny_gdp_pcap_pp_kd"
+      size: "population/population#population"
+      color: "regions/regions#owid_region"

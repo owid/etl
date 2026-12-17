@@ -1,0 +1,45 @@
+chart_config_id: 0191b6c7-45d8-7720-8a81-539b47f22112
+grapher_schema: "012"
+slug: number-of-child-deaths
+topic_tags:
+  - "Child & Infant Mortality"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "OrRd"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 1000
+            - 3000
+            - 10000
+            - 30000
+            - 100000
+            - 300000
+            - 1000000
+            - 3000000
+            - 10000000
+            - 30000000
+      title: "Number of child deaths"
+      yAxis:
+        max: 0
+        min: 0
+      subtitle: "The number of children dying before reaching the age of five."
+      hasMapTab: true
+      originUrl: "/child-mortality"
+      variantName: "IHME"
+      selectedEntityNames:
+        - "India"
+        - "World"
+        - "China"
+        - "Nigeria"
+      hideAnnotationFieldsInTitle:
+        time: true
+        entity: true
+        changeInPrefix: true
+    indicators:
+      y:
+        - "gbd_cause_deaths#value__metric_number__age__lt_5_years__cause_all_causes"

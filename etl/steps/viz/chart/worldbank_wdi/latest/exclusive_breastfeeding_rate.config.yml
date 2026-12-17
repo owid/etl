@@ -1,0 +1,35 @@
+chart_config_id: 0191b6c7-4676-73f3-98a8-2912d4f6e383
+grapher_schema: "012"
+slug: exclusive-breastfeeding-rate
+topic_tags:
+  - "Global Health"
+  - "Hunger & Undernourishment"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "YlGnBu"
+        timeTolerance: 5
+      tab: "map"
+      title: "Exclusive breastfeeding rate"
+      yAxis:
+        max: 0
+        min: 0
+      subtitle: "The share of infants less than six months old who were fed only with breast milk in the past 24 hours. WHO and UNICEF recommend that children be exclusively breastfed for the first 6 months of life – meaning no other foods or liquids are provided, including water."
+      hasMapTab: true
+      originUrl: "/hunger-and-undernourishment"
+      selectedEntityNames:
+        - "Angola"
+        - "Venezuela"
+        - "Colombia"
+      hideAnnotationFieldsInTitle:
+        time: true
+        entity: true
+        changeInPrefix: true
+    indicators:
+      y:
+        - catalogPath: "wdi#sh_sta_bfed_zs"
+          display:
+            unit: "% of children under six months"

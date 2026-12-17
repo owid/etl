@@ -1,0 +1,39 @@
+chart_config_id: 0191b6c7-4601-7b13-af13-fa3b50593542
+grapher_schema: "012"
+slug: outdoor-pollution-death-rate
+topic_tags:
+  - "Air Pollution"
+  - "Outdoor Air Pollution"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "OrRd"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 30
+            - 60
+            - 90
+            - 120
+            - 150
+      tab: "map"
+      note: "To allow for comparisons between countries and over time, this metric is [age-standardized](#dod:age_standardized)."
+      title: "Outdoor air pollution death rate"
+      yAxis:
+        max: 0
+        min: 0
+      subtitle: "Estimated number of deaths attributed to outdoor particulate matter pollution per 100,000 people."
+      hasMapTab: true
+      originUrl: "/outdoor-air-pollution"
+      selectedEntityNames:
+        - "Americas (WHO)"
+        - "Low-income countries"
+        - "High-income countries"
+        - "Lower-middle-income countries"
+        - "Upper-middle-income countries"
+    indicators:
+      y:
+        - "gbd_risk_deaths#value__metric_rate__measure_deaths__rei_ambient_particulate_matter_pollution__age_age_standardized__cause_all_causes"

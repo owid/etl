@@ -1,0 +1,43 @@
+chart_config_id: 0191b6c7-404c-7cdf-b201-c8d6651b9c77
+grapher_schema: "012"
+slug: incidence-of-tuberculosis-sdgs
+topic_tags:
+  - "Tuberculosis"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "OrRd"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 10
+            - 20
+            - 50
+            - 100
+            - 200
+            - 500
+            - 1000
+            - 1
+      tab: "map"
+      title: "Rate of new tuberculosis cases"
+      yAxis:
+        max: 0
+        min: 0
+      subtitle: "Estimated rate of new [tuberculosis](#dod:tuberculosis) cases per 100,000 people. This includes both new and [latent reactivated infections](#dod:latent-tuberculosis)."
+      hasMapTab: true
+      originUrl: "/tuberculosis"
+      selectedEntityNames:
+        - "Africa"
+        - "Asia"
+        - "Europe"
+        - "South America"
+        - "North America"
+        - "Oceania"
+    indicators:
+      y:
+        - catalogPath: "burden_estimates#e_inc_100k"
+          display:
+            tolerance: 10

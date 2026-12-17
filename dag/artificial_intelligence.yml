@@ -36,11 +36,23 @@ steps:
   #
   viz://chart/artificial_intelligence/latest/notable_ai_models:
     - data://grapher/artificial_intelligence/2025-03-12/epoch
+  #
+  # Training compute of notable AI models — data feed of owid-grapher's ai-training-compute bespoke viz.
+  #
+  viz://bespoke/artificial_intelligence/latest/ai_training_compute:
+    - data://garden/artificial_intelligence/2025-03-12/epoch
 
   # Main EPOCH dataset regression lines
   data://grapher/artificial_intelligence/2025-03-12/epoch_regressions:
     - data://garden/artificial_intelligence/2025-03-12/epoch_regressions:
       - data://garden/artificial_intelligence/2025-03-12/epoch
+  #
+  # Notable AI models with their trend lines — charts authored in ETL, which select the trend lines found in the data.
+  #
+  viz://chart/artificial_intelligence/latest/exponential_growth_of_computation_in_the_training_of_notable_ai_systems:
+    - data://grapher/artificial_intelligence/2025-03-12/epoch_regressions
+  viz://chart/artificial_intelligence/latest/exponential_growth_of_parameters_in_notable_ai_systems:
+    - data://grapher/artificial_intelligence/2025-03-12/epoch_regressions
 
   # EPOCH aggregates by researcher affiliaiton
   data://grapher/artificial_intelligence/2025-03-12/epoch_aggregates_affiliation:
@@ -76,14 +88,14 @@ steps:
   # AI polls
 
   # YouGov AI surveys
-  data://grapher/artificial_intelligence/2026-03-23/yougov_robots:
-    - data://garden/artificial_intelligence/2026-03-23/yougov_robots:
-      - data://meadow/artificial_intelligence/2026-03-23/yougov_robots:
-        - snapshot://artificial_intelligence/2026-03-23/yougov_robots.xlsx
-  data://grapher/artificial_intelligence/2026-03-23/yougov_job_automation:
-    - data://garden/artificial_intelligence/2026-03-23/yougov_job_automation:
-      - data://meadow/artificial_intelligence/2026-03-23/yougov_job_automation:
-        - snapshot://artificial_intelligence/2026-03-23/yougov_job_automation.xlsx
+  data://grapher/artificial_intelligence/2026-12-14/yougov_robots:
+    - data://garden/artificial_intelligence/2026-12-14/yougov_robots:
+      - data://meadow/artificial_intelligence/2026-12-14/yougov_robots:
+        - snapshot://artificial_intelligence/2026-12-14/yougov_robots.xlsx
+  data://grapher/artificial_intelligence/2026-12-14/yougov_job_automation:
+    - data://garden/artificial_intelligence/2026-12-14/yougov_job_automation:
+      - data://meadow/artificial_intelligence/2026-12-14/yougov_job_automation:
+        - snapshot://artificial_intelligence/2026-12-14/yougov_job_automation.xlsx
 
   # Datacenter construction spending (U.S. Census Bureau)
   data://grapher/us_census_bureau/2026-10-02/datacenter_construction:
@@ -125,10 +137,10 @@ steps:
         - snapshot://artificial_intelligence/2026-11-20/robotaxis.csv
 
   # NVIDIA quarterly revenue dataset
-  data://grapher/artificial_intelligence/2026-09-02/nvidia_revenue:
-    - data://garden/artificial_intelligence/2026-09-02/nvidia_revenue:
-      - data://meadow/artificial_intelligence/2026-09-02/nvidia_revenue:
-        - snapshot://artificial_intelligence/2026-09-02/nvidia_revenue.csv
+  data://grapher/artificial_intelligence/2026-12-01/nvidia_revenue:
+    - data://garden/artificial_intelligence/2026-12-01/nvidia_revenue:
+      - data://meadow/artificial_intelligence/2026-12-01/nvidia_revenue:
+        - snapshot://artificial_intelligence/2026-12-01/nvidia_revenue.csv
 
   # Microsoft AI Diffusion — Global AI adoption estimates
   data://grapher/artificial_intelligence/2026-06-12/ai_diffusion_msft:

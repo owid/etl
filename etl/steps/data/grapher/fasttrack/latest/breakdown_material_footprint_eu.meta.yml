@@ -1,8 +1,6 @@
 dataset:
   title: Breakdown of material footprint in EU (Eurostat, 2025)
   description: ''
-  licenses:
-    - {}
   owners:
     - Marcel Gerber  # fasttrack
 tables:

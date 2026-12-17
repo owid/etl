@@ -1,0 +1,40 @@
+chart_config_id: 0191b6c7-50ce-7f5f-acbf-e1b11ce21a21
+grapher_schema: "012"
+slug: rate-of-premature-deaths-due-to-alcohol-gbd
+topic_tags:
+  - "Alcohol Consumption"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "OrRd"
+          customNumericValues:
+            - 0
+            - 20
+            - 40
+            - 60
+            - 80
+            - 100
+            - 120
+      tab: "map"
+      title: "Rate of premature deaths due to alcohol"
+      yAxis:
+        min: 0
+      subtitle: "Estimated annual number of deaths attributed to [alcohol use](#dod:alcohol_use) per 100,000 people."
+      hasMapTab: true
+      originUrl: "/alcohol-consumption"
+      variantName: "IHME, crude"
+      selectedEntityNames:
+        - "Asia"
+        - "Africa"
+        - "North America"
+        - "Europe"
+        - "Oceania"
+        - "South America"
+      hideAnnotationFieldsInTitle:
+        time: true
+    indicators:
+      y:
+        - "gbd_risk_deaths#value__metric_rate__measure_deaths__rei_high_alcohol_use__age_all_ages__cause_all_causes"

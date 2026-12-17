@@ -1,0 +1,41 @@
+chart_config_id: 0191b6c7-5044-71c4-8bc9-a51d8227ba5d
+grapher_schema: "012"
+slug: deaths-due-to-drug-use
+topic_tags:
+  - "Illicit Drug Use"
+  - "Substance Use"
+  - "Causes of Death"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "Oranges"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 100
+            - 200
+            - 500
+            - 1000
+            - 2000
+            - 5000
+            - 10000
+            - 20000
+            - 50000
+            - 100000
+      tab: "map"
+      title: "Deaths attributed to drug use"
+      yAxis:
+        min: 0
+      subtitle: "Estimated annual number of deaths attributed to [drug use](#dod:drug_use)."
+      hasMapTab: true
+      originUrl: "/illicit-drug-use"
+      variantName: "IHME"
+      selectedEntityNames:
+        - "United States"
+        - "Russia"
+    indicators:
+      y:
+        - catalogPath: "gbd_risk_deaths#value__metric_number__measure_deaths__rei_drug_use__age_all_ages__cause_all_causes"

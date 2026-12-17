@@ -1,0 +1,58 @@
+chart_config_id: 0191b6c7-4086-78d4-b877-91dd0e0567b6
+grapher_schema: "012"
+slug: homicide-rate
+topic_tags:
+  - "Homicides"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "YlOrRd"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 1
+            - 2
+            - 5
+            - 10
+            - 20
+            - 50
+            - 100
+            - 200
+        timeTolerance: 5
+      tab: "map"
+      title: "Homicide rate"
+      yAxis:
+        max: 0
+        min: 0
+      dumbbell:
+        trendColorMap:
+          decrease: "#00875e"
+          increase: "#d73c50"
+      subtitle: "Annual number of deaths from [homicide](#dod:homicide) per 100,000 people."
+      hasMapTab: true
+      originUrl: "/homicides"
+      chartTypes:
+        - "LineChart"
+        - "DiscreteBar"
+        - "SlopeChart"
+        - "Marimekko"
+        - "Dumbbell"
+      variantName: "IHME"
+      relatedQuestions:
+        - url: "https://ourworldindata.org/homicide-data-how-sources-differ-and-when-to-use-which-one"
+          text: "Homicide data: how sources differ and when to use which one"
+      selectedEntityNames:
+        - "Colombia"
+        - "Brazil"
+        - "Guatemala"
+        - "Panama"
+        - "Venezuela"
+    indicators:
+      y:
+        - catalogPath: "gbd_cause_deaths/gbd_cause_deaths#value__metric_rate__age_all_ages__cause_interpersonal_violence"
+          display:
+            unit: "homicides per 100,000 people"
+      color: "regions/regions#owid_region"

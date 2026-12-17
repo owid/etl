@@ -1,0 +1,40 @@
+chart_config_id: 0191b6c7-36ab-766f-a2c8-0e4352f4f5ca
+grapher_schema: "012"
+slug: children-per-woman-vs-human-development-index
+topic_tags:
+  - "Fertility Rate"
+  - "Human Development Index (HDI)"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        time: 1980
+        colorScale:
+          baseColorScheme: "BuGn"
+        timeTolerance: 1
+      title: "Fertility rate vs. Human Development Index"
+      xAxis:
+        min: 0.75
+      yAxis:
+        max: 4
+        min: 1
+      minTime: "latest"
+      subtitle: "The [total fertility rate](#dod:fertility-rate), in one particular year. The Human Development Index (HDI) is a summary measure of average achievement in key dimensions of human development: a long and healthy life, being knowledgeable, and a decent standard of living."
+      originUrl: "/fertility-rate"
+      chartTypes:
+        - "ScatterPlot"
+      hideRelativeToggle: false
+      compareEndPointsOnly: true
+      matchingEntitiesOnly: true
+    indicators:
+      y:
+        - catalogPath: "un_wpp/fertility_rate#fertility_rate__sex_all__age_all__variant_estimates"
+          display:
+            name: "Fertility rate"
+      x:
+        catalogPath: "undp_hdr/undp_hdr_sex#hdi__sex_total"
+        display:
+          name: "Human Development Index"
+      size: "population/historical#population_historical"
+      color: "regions/regions#owid_region"

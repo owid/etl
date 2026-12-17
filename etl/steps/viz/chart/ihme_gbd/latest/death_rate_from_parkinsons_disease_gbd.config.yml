@@ -1,0 +1,42 @@
+chart_config_id: 0191b6c7-50b1-7678-9d16-7a2e3e6011ae
+grapher_schema: "012"
+slug: death-rate-from-parkinsons-disease-gbd
+topic_tags:
+  - "Causes of Death"
+  - "Neurodevelopmental Disorders"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "OrRd"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 2.5
+            - 5
+            - 7.5
+            - 10
+            - 12.5
+            - -1
+      tab: "map"
+      title: "Death rate from Parkinson's disease"
+      yAxis:
+        min: 0
+      subtitle: "Estimated annual number of deaths from [Parkinson's disease](#dod:parkinsons) per 100,000 people."
+      hasMapTab: true
+      originUrl: "/causes-of-death"
+      variantName: "IHME, crude"
+      selectedEntityNames:
+        - "Africa"
+        - "Europe"
+        - "Oceania"
+        - "Asia"
+        - "North America"
+        - "South America"
+      hideAnnotationFieldsInTitle:
+        time: true
+    indicators:
+      y:
+        - "gbd_cause_deaths#value__metric_rate__age_all_ages__cause_parkinsons_disease"

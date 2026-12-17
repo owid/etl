@@ -1,0 +1,39 @@
+chart_config_id: 0191b6c7-448e-7199-b299-66a96f6953e3
+grapher_schema: "012"
+slug: average-schooling-vs-expected-schooling
+topic_tags:
+  - "Global Education"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        time: 2017
+        colorScale: {}
+      note: "Formal education is [primary](#dod:primary-education)/ISCED 1 or higher."
+      title: "Average years of schooling vs. expected years of schooling"
+      xAxis:
+        max: 20
+        min: 0
+        canChangeScaleType: true
+      yAxis:
+        max: 20
+        min: 0
+      minTime: "latest"
+      subtitle: "Average number of years the population older than 25 participated in formal education vs. the number of years a child of school entrance age can expect to receive if the current age-specific enrollment rates persist throughout the child’s years of schooling."
+      originUrl: "/global-education"
+      chartTypes:
+        - "ScatterPlot"
+      comparisonLines:
+        - yEquals: "x"
+      hideRelativeToggle: false
+      matchingEntitiesOnly: true
+    indicators:
+      y:
+        - "undp_hdr/undp_hdr_sex#mys__sex_total"
+      x:
+        catalogPath: "undp_hdr/undp_hdr_sex#eys__sex_total"
+        display:
+          name: "Expected years of schooling"
+      size: "population/historical#population_historical"
+      color: "regions/regions#owid_region"

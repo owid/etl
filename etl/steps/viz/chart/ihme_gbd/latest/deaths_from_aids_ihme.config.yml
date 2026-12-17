@@ -1,0 +1,43 @@
+chart_config_id: 0191b6c7-494e-7422-a4c3-263082d35b95
+grapher_schema: "012"
+slug: deaths-from-aids-ihme
+topic_tags:
+  - "HIV/AIDS"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "OrRd"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 1000
+            - 3000
+            - 10000
+            - 30000
+            - 100000
+            - 300000
+      tab: "map"
+      title: "Number of deaths from HIV/AIDS"
+      yAxis:
+        min: 0
+      subtitle: "Annual number of deaths from [HIV/AIDS](#dod:hiv_aids)."
+      hasMapTab: true
+      originUrl: "/hiv-aids"
+      variantName: "IHME"
+      selectedEntityNames:
+        - "Namibia"
+        - "South Africa"
+        - "Botswana"
+        - "Kenya"
+        - "India"
+        - "Eswatini"
+      hideAnnotationFieldsInTitle:
+        time: true
+        entity: true
+        changeInPrefix: true
+    indicators:
+      y:
+        - catalogPath: "gbd_cause_deaths#value__metric_number__age_all_ages__cause_hiv_aids"

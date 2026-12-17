@@ -1,8 +1,6 @@
 dataset:
   title: Cumulative lives saved from vaccinations since 1974 (Shattock et al. 2024)
   description: The cumulative number of lives saved thanks to vaccinations, from 1974 onwards.
-  licenses:
-    - {}
   owners:
     - Hannah Ritchie  # fasttrack
 tables:

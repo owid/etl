@@ -25,17 +25,23 @@ needs a redirect to the equivalent MDIM view. Unlike explorers (see
 `map-explorer-to-mdim`), no human mapping rules are needed: a chart is a single
 view, and the match is computed from indicator IDs.
 
-**This skill proposes and validates; it never writes.** Redirects are created by
+**This skill proposes and validates; it never writes to the database.** Redirects are created by
 a human running grapher's `createMultiDimRedirectsFromCsv` CLI, which also
 unpublishes the source charts in the same transaction. Everything here builds
 toward that one command and proves in advance that it will succeed.
 
+The team's guide to the whole migration is [Redirecting explorers and charts to MDIMs](https://docs.owid.io/projects/etl/guides/data-work/redirect-to-mdims/)
+(source: `docs/guides/data-work/redirect-to-mdims.md`): what people do by hand, in which order, and
+why. Give the user that link when you start. When a step changes here, change it there too.
+
 The target mechanism is the `multi_dim_redirects` table (`source` path →
-`multiDimId` + `viewConfigId`). Grapher's admin API can write it too, but **not
-for these charts**: it rejects any source that already has an old slug pointing
-at it, and its bulk endpoint accepts explorer sources only. The CLI
-(`owid-grapher/devTools/createMultiDimRedirectsFromCsv.ts`) exists precisely for
-the chart case.
+`multiDimId` + `viewConfigId`). The CLI
+(`owid-grapher/devTools/createMultiDimRedirectsFromCsv.ts`) is the route for a batch
+of charts: the admin's bulk endpoint accepts explorer sources only. For one or two
+charts, the **Create a redirect** form on the MDIM's own admin page also works: it
+offers to repoint the chart's old slugs (**Redirect them too**) but does not
+unpublish the chart, which the user then does by hand, after the redirect and never
+before. Everything up to the preflight applies to both routes.
 
 **And only for that case: one bare chart path per row.** Two shapes the CSV
 pipeline cannot express. Neither is worked around by editing the CSV — one has
@@ -133,7 +139,7 @@ Writes into `--out`:
 | `_sources.json` | machine record of run inputs (don't hand-edit) |
 
 **Handoff convention: one source per JSON.** Like the explorer→MDIM redirect
-deliverables (`ai/explorer-mdim-redirects/`, one `admin_bulk_payload.json` per
+deliverables (`ai/explorer-mdim-redirects/`, one `mapping.json` per
 explorer), each JSON handed over must describe exactly ONE source page. For
 charts that means one file per chart, in `payloads/`. The combined
 `mapping.json` is the machine record that `preflight.py` and
@@ -190,9 +196,8 @@ the same conditions the apply CLI validates. Two outcomes, and the distinction
 matters:
 
 - **`cli_required`** — the chart has old slugs redirecting into it, or site
-  redirects pointing at it. **Not a blocker**: the CLI migrates both. (The admin
-  API rejects exactly these as redirect chains, which is why it isn't the apply
-  path.) The old slugs are listed in the proposal and carried into
+  redirects pointing at it. **Not a blocker**: the CLI repoints both (so does the
+  admin form, with **Redirect them too**). The old slugs are listed in the proposal and carried into
   `payloads/*.json` as `oldSlugs`.
 - **`conflict`** — a genuine blocker that would abort the CLI's transaction: the
   source is already a redirect source, the chart's own slug is itself an old
@@ -251,10 +256,11 @@ and `mapping.json` regenerates.
 
 ### 4. Audit what references the charts (ALWAYS offer; run when the user says yes)
 
-A redirect only rescues plain hyperlinks. Anything that **embeds** the chart —
-explorers, data insights, static viz, article chart blocks — resolves it by id or
-slug and keeps rendering the old config, so it breaks when the source chart is
-unpublished (which the apply step always does).
+**Every article reference gets swapped, links and embeds alike, even where the redirect
+covers it.** The redirect is a safety net. Once it is live, an article chart block switches
+to the target view by itself with the next deploy (grapher's `resolveGdocLinkTargets`),
+with the article's own params on top and nobody having checked the result. An explorer holds
+the chart by id, so it keeps drawing the retired chart.
 
 ```bash
 ENV_FILE=<prod creds> DATA_API_ENV=production .venv/bin/python \
@@ -267,8 +273,8 @@ redirect-specific consumer that adds the replacement URLs. It writes
 `references.csv` + `references.md`, one row per reference. The report is
 organized by what the reader does, not by severity tier: **embedded charts and
 text links sit adjacent in one "Google Doc edits" section** (one editing pass
-per doc covers both — 🔴 embeds break on unpublish and gate the CLI, 🟡 links
-stay functional behind the 301), with reader-facing section names ("Embedded
+per doc covers both — 🔴 embeds change by themselves when the CLI runs, so they gate
+it; 🟡 links stay functional behind the 301), with reader-facing section names ("Embedded
 charts", "Text links", "Front-matter chart URLs") rather than raw ArchieML
 tokens (those live in the CSV's `component` column). **Topic-page All charts
 entries collapse to a per-page summary and need NO action**: the block lists
@@ -281,8 +287,8 @@ and they are the opposite case**: the All charts block heals itself, a featured
 metric does not. It is a topic-page slot held by URL, matched on exact pathname
 *and* params only when Algolia indexes, against published records — so
 unpublishing empties it silently. It does not block the CLI, for the
-same reason a key chart doesn't, but it is unrecoverable afterwards — hence step
-4b rather than post-migration cleanup. **Narrative charts get their own table
+same reason a key chart doesn't, but the topic page lacks the metric until someone
+swaps it — hence step 4b rather than post-migration cleanup. **Narrative charts get their own table
 (before the All charts summary)**, one row per chart: the admin editor link and
 parent chart; **"create from this view"** — the target view carrying that
 narrative chart's stored controls, which is both the rendering to match and the
@@ -356,6 +362,22 @@ before joining, or the result carries `/admin/admin/`.
 Pure SQL, so read-only credentials are enough. It sweeps both the current slug
 and every old slug that reaches the chart — references written before a rename
 point at the old one.
+
+**Swap the article references as suggestions in the Google Docs**, never as direct edits: the
+user accepts them and republishes each article. Once the MDIM is live, and without asking again,
+follow the per-doc procedure in the sibling skill's
+[review-and-cut-over.md](../map-explorer-to-mdim/reference/review-and-cut-over.md) ("Cut over on
+production", step 1), with this audit's file:
+
+```bash
+.venv/bin/python .claude/skills/map-explorer-to-mdim/scripts/gdoc_suggestions.py \
+  --doc <read_doc output> --references ai/<...>-mdim-mapping/references.csv --out <requests.json>
+```
+
+Tell the user about every NOT FOUND, SKIPPED and UNMATCHED line. NOT FOUND often means that the doc
+uses one of the chart's old slugs (the `find_in_doc` column has the text to look for), and a link
+with a param collision is left out on purpose: swap those by hand, also as suggestions. Re-run the
+audit after the user has republished.
 
 **Watch for the param-collision warning.** Grapher merges the incoming URL's
 params *over* the redirect target's, so a link carrying `?metric=…` overrides an
@@ -465,7 +487,7 @@ production grows, file it as its own issue — the write-up is in
 `ai/narrative-charts-grapher-issue.md` (§2), alongside
 `ai/narrative-charts-slack-post.md`.
 
-### 4b. Swap the featured metrics (before the handoff — the window closes with the CLI)
+### 4b. Swap the featured metrics (before the handoff)
 
 Work the ⭐ section of `references.md`, by hand at `/admin/featured-metrics`. These are editorial
 slots, so ask whoever owns the topic before repointing their rail.
@@ -473,12 +495,12 @@ slots, so ask whoever owns the topic before repointing their rail.
 Per row — add the MDIM view under the **same tag and income group**, drag it to the old ranking,
 delete the old row, then re-apply *boost in search* if it was on. One chart can hold several
 rows: the key is (URL, tag, income group). Full procedure:
-`docs/guides/data-work/redirect-to-mdims.md`.
+[the guide](https://docs.owid.io/projects/etl/guides/data-work/redirect-to-mdims/#featured-metrics-swap-them-before-you-apply).
 
 **Say this out loud:** the CLI unpublishes the sources in the same transaction that creates the
-redirects, and adding a featured metric requires a *published* slug — so afterwards the old URL
-is refused and the ranking is gone. This is the one item in the migration that is unrecoverable
-rather than merely broken. And the replacement is the **bare view**, not the redirect target: the
+redirects, and from the next index the topic page is missing the metric, with nothing on the page
+to show it. A late swap still works, since the old row stays in the admin with its ranking, but an
+unpublished chart's row can't be added back once deleted. And the replacement is the **bare view**, not the redirect target: the
 admin strips reader params on paste and never validates the dimension params, so a redirect
 target is accepted and then fails silently.
 
@@ -527,10 +549,9 @@ them:
 - **Say what the run will destroy.** It unpublishes every source chart, in the
   same transaction as the redirects. Unpublishing is mandatory rather than
   tidy-up — a grapher redirect is only consulted when the URL 404s — which is
-  exactly why step 4's embed gate has to be clear first. Anything that renders a
-  source chart's own config (explorer, data insight, static viz, article chart
-  block) breaks silently the moment it is unpublished, and no redirect repairs
-  that.
+  exactly why step 4's embed gate has to be clear first: an article that still
+  embeds a source chart switches to the MDIM view unreviewed, and an explorer that
+  holds it keeps drawing the retired chart.
 - **Log the cutover.** Right after the developer confirms the run, stamp
   `cutover_date` in `migration_log_template.csv` and keep it. Analytics cannot
   reconstruct it later: `prod_semantic.redirects` holds no `multi_dim_redirects`
@@ -566,8 +587,8 @@ them:
   mirror of a source chart's `configMd5`. Both md5s are in the review
   fingerprint and in `preflight.py`'s staleness checks.
 - **`charts.publishedAt` is not the live publication flag.** It records the first
-  publish and stays set after an unpublish, so chart selection and reference grading both read `isPublished` from
-  the config instead.
+  publish and stays set after an unpublish, so chart selection and reference grading both read
+  `charts.published` instead.
 - Stored MDIM configs mostly carry `{id, catalogPath}` per indicator, but older
   ones may have catalogPath-only or bare entries — the extractor normalizes all
   shapes and batch-resolves against `variables`.
@@ -608,7 +629,7 @@ its own `build_review.py`, needs the same fix).
   blocks on a reference the audit rightly never lists.
 - **"Doesn't block" and "doesn't matter" are different, and a featured metric separates
   them** (step 4b): it is RED in the audit and has its own step, while staying out of
-  the embed count preflight gates on. When a surface is unrecoverable but non-blocking, say both — reporting only
+  the embed count preflight gates on. When a surface empties silently but doesn't block, say both — reporting only
   "does not block" is how a slot gets lost.
 - **Re-runs that add targets invalidate those rows' review decisions** — the
   review HTML fingerprints each decision on (target, both config md5s), so a row

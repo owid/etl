@@ -105,6 +105,7 @@ def test_build_feed_metadata(table):
         title="Causes of death",
         columns={"Deaths": table["value"]},
         update_period_days=1460,
+        non_redistributable=False,
     )
 
     # Grapher's `BespokeMetadata` fields, at the top level.
@@ -120,6 +121,50 @@ def test_build_feed_metadata(table):
     assert metadata["unit"] == "deaths"
     # An empty short unit is left out rather than published as "".
     assert "shortUnit" not in metadata
+    # Left out when false, as in indicator metadata.
+    assert "nonRedistributable" not in metadata
+
+
+def test_build_feed_metadata_flags_non_redistributable_data(table):
+    """The `owid-api` worker reads the flag off the manifest to guard the feed's other files."""
+    metadata = bespoke.build_feed_metadata("Causes of death", {"Deaths": table["value"]}, non_redistributable=True)
+
+    assert metadata["nonRedistributable"] is True
+    assert bespoke.add_feed_metadata({"dimensions": {}}, metadata)["nonRedistributable"] is True
+
+
+def test_build_feed_metadata_requires_the_redistribution_flag(table):
+    with pytest.raises(TypeError, match="non_redistributable"):
+        bespoke.build_feed_metadata("Causes of death", {"Deaths": table["value"]})  # ty: ignore
+
+
+@pytest.mark.parametrize(
+    "names",
+    [
+        ["causes-of-death.metadata.json", "causes-of-death.1.json"],
+        ["demography.metadata.json", "demography.FRA.data.json", "demography.united-states.data.json"],
+        ["migration-stock-flows.metadata.json"],
+    ],
+)
+def test_check_feed_file_names_accepts_the_convention(names):
+    bespoke.check_feed_file_names(names)
+
+
+@pytest.mark.parametrize(
+    "names, problem",
+    [
+        # The worker would look for `deaths.metadata.json`, which doesn't exist.
+        (["causes-of-death.metadata.json", "deaths.1.json"], "no manifest deaths.metadata.json"),
+        (["causes-of-death.1.json"], "no manifest causes-of-death.metadata.json"),
+        # No `<x>` between the slug and `.json`, so the worker's pattern doesn't match it.
+        (["causes-of-death.metadata.json", "causes-of-death.json"], "not named"),
+        (["causes-of-death.metadata.json", "causes-of-death.1.csv"], "not named"),
+        (["causes-of-death.metadata.json", "entities/causes-of-death.1.json"], "not named"),
+    ],
+)
+def test_check_feed_file_names_refuses_files_the_worker_cannot_guard(names, problem):
+    with pytest.raises(ValueError, match=problem):
+        bespoke.check_feed_file_names(names)
 
 
 def test_build_feed_metadata_of_several_columns(table):
@@ -129,6 +174,7 @@ def test_build_feed_metadata_of_several_columns(table):
     metadata = bespoke.build_feed_metadata(
         title="Causes of death",
         columns={"Deaths": table["value"], "Population": table["population"]},
+        non_redistributable=False,
     )
 
     # Origins shared by the columns are listed once.
@@ -143,7 +189,7 @@ def test_build_feed_metadata_of_several_columns(table):
 def test_build_feed_metadata_keeps_a_custom_source_line(table):
     table._fields["value"].presentation.attribution = "Our World in Data based on IHME (2024)"
 
-    metadata = bespoke.build_feed_metadata("Causes of death", {"Deaths": table["value"]})
+    metadata = bespoke.build_feed_metadata("Causes of death", {"Deaths": table["value"]}, non_redistributable=False)
 
     assert metadata["attribution"] == "Our World in Data based on IHME (2024)"
 
@@ -160,6 +206,7 @@ def test_build_feed_metadata_combines_a_custom_source_line_with_other_columns(ta
     metadata = bespoke.build_feed_metadata(
         title="Causes of death",
         columns={"Deaths": table["value"], "Population": table["population"], "Births": table["births"]},
+        non_redistributable=False,
     )
 
     assert metadata["attribution"] == (
@@ -172,7 +219,7 @@ def test_build_feed_metadata_keeps_a_license_without_url(table):
     origin = Origin(producer="P", title="T", license=License(name="CC BY 4.0"))
     table._fields["value"].origins = [origin]
 
-    metadata = bespoke.build_feed_metadata("Causes of death", {"Deaths": table["value"]})
+    metadata = bespoke.build_feed_metadata("Causes of death", {"Deaths": table["value"]}, non_redistributable=False)
 
     assert metadata["origins"][0]["license"] == {"name": "CC BY 4.0", "url": ""}
 
@@ -181,11 +228,11 @@ def test_build_feed_metadata_refuses_a_license_without_name(table):
     table._fields["value"].origins = [Origin(producer="P", title="T", license=License(url="https://p.org/terms"))]
 
     with pytest.raises(ValueError, match="no name"):
-        bespoke.build_feed_metadata("Causes of death", {"Deaths": table["value"]})
+        bespoke.build_feed_metadata("Causes of death", {"Deaths": table["value"]}, non_redistributable=False)
 
 
 def test_add_feed_metadata(table):
-    metadata = bespoke.build_feed_metadata("Causes of death", {"Deaths": table["value"]})
+    metadata = bespoke.build_feed_metadata("Causes of death", {"Deaths": table["value"]}, non_redistributable=False)
 
     merged = bespoke.add_feed_metadata({"dimensions": {}, "source": "x"}, metadata)
     assert merged["dimensions"] == {}
@@ -246,6 +293,17 @@ def test_sync_feed_refuses_an_empty_folder(tmp_path):
     empty.mkdir()
     with pytest.raises(AssertionError, match="produced no files"):
         bespoke.sync_feed("bespoke/ihme_gbd/latest/gbd_treemap_json", empty)
+
+
+def test_sync_feed_refuses_files_outside_the_naming_convention(tmp_path, monkeypatch):
+    local = tmp_path / "gbd_treemap_json"
+    local.mkdir()
+    (local / "causes-of-death.metadata.json").write_text("{}")
+    (local / "deaths.1.json").write_text("{}")
+    monkeypatch.setattr(bespoke.s3_utils, "connect_r2", lambda: pytest.fail("must not reach R2"))
+
+    with pytest.raises(ValueError, match="deaths.1.json"):
+        bespoke.sync_feed("bespoke/ihme_gbd/latest/gbd_treemap_json", local)
 
 
 def test_output_dir_of_a_bespoke_step():

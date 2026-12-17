@@ -5,23 +5,31 @@ meta:
     # Data product / Snapshot
     title: Information Capacity Dataset
     description: |-
-      Thomas Brambor, Agustín Goenaga, Johannes Lindvall and Jan Teorell created The Information Capacity Dataset for their article "[The Lay of the Land: Information Capacity and the Modern State](https://journals.sagepub.com/doi/10.1177/0010414019843432)". The Information Capacity Dataset offers numerical data on five institutions and policies that modern states use to collect information about their populations and territories: (1) the regular implementation of a reliable census, (2) the regular release of statistical yearbooks, the operation of (3) civil and (4) population registers, and (5) the establishment of a government agency tasked with processing statistical information. The dataset also includes an overall index of “information capacity” for 85 polities from 1750 to 2015.
+      Thomas Brambor, Agustín Goenaga, Johannes Lindvall, and Jan Teorell created the Information Capacity Dataset for their article “[The Lay of the Land: Information Capacity and the Modern State](https://journals.sagepub.com/doi/10.1177/0010414019843432)”. The Information Capacity Dataset offers numerical data on five institutions and policies that modern states use to collect information about their populations and territories: (1) the regular implementation of a reliable census, (2) the regular release of statistical yearbooks, the operation of (3) civil and (4) population registers, and (5) the establishment of a government agency tasked with processing statistical information. The dataset also includes an overall index of “information capacity” for 85 polities from 1750 to 2015.
     date_published: 2019-05-27
 
     # Citation
     producer: Thomas Brambor et al.
+    # NOTE: The citation uses the year of the journal issue (2020), as the producer asks; date_published is the day the
+    #   article's version of record went online (2019).
     citation_full: |-
-      Brambor, Thomas, Agustín Goenaga, Johannes Lindvall and Jan Teorell (2019) "The Lay of the Land: Information Capacity and the Modern State", Comparative Political Studies, version of record published online 2019
+      Brambor, Thomas, Agustín Goenaga, Johannes Lindvall and Jan Teorell (2020). "The Lay of the Land: Information Capacity and the Modern State." Comparative Political Studies 53(2): 175–213.
 
     # Files
-    url_main: http://www.stanceatlund.org/information-capacity-dataset.html
-    url_download: http://www.stanceatlund.org/uploads/4/6/2/0/46202583/information_capacity.dta
+    # NOTE: The dataset was first published on the STANCE project site (stanceatlund.org), whose domain has since lapsed.
+    #   It is now hosted on Stockholm University's H-DATA page and in Demscore (dataset tag `hdata_infocap`). On
+    #   2026-12-01, the file on the H-DATA page was byte-identical to this snapshot (same md5), and the Demscore v8
+    #   file (November 2026, `hdata_infocap_cleaned.dta`) had the same values in every cell; it only renames VDemcode
+    #   to vdemcode and adds Demscore's own country, year and COW-code identifiers. Demscore's download asks for an
+    #   email address. On each update, check both for a newer version.
+    url_main: https://www.su.se/english/research/research-projects/h-data/datasets-1.610144
+    url_download: https://www.su.se/download/18.7d392a0b19b2c02e51839af/1767948923334/information_capacity.dta
     date_accessed: 2023-11-10
 
     # License
     license:
-      name: CC BY 4.0
-      url: http://www.stanceatlund.org/information-capacity-dataset.html
+      name: CC BY-SA 4.0
+      url: https://www.demscore.se/documents/791/hdata_codebook_v8.pdf
 
 wdir: ../../../data/snapshots/state_capacity/2023-11-10
 outs:

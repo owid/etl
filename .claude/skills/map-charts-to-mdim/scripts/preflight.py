@@ -153,14 +153,14 @@ def unpublished_sources(entries: list[dict]) -> set[str]:
     `MANUAL` note asked for, and a mixed batch can never reach `Ready`.
 
     `charts.publishedAt` records the first publish and stays set after an unpublish, so
-    the live state is `isPublished` in the config.
+    the live state is `charts.published`.
     """
     ids = tuple(e["chart"]["id"] for e in entries)
     if not ids:
         return set()
     df = OWID_ENV.read_sql(
         "SELECT c.id FROM charts c JOIN chart_configs cc ON cc.id = c.configId "
-        "WHERE c.id IN %(ids)s AND COALESCE(cc.config->>'$.isPublished', 'false') <> 'true'",
+        "WHERE c.id IN %(ids)s AND NOT c.published",
         params={"ids": ids},
     )
     down = {int(i) for i in df["id"]}
@@ -407,10 +407,8 @@ def site_redirect_notes(redirects: list[dict]) -> dict[str, list[str]]:
 
     Two kinds, both re-read here rather than trusted from proposal time:
 
-    - a site redirect pointing AT a source chart. The CLI repoints it (`replaceSiteRedirects`),
-      so it is not a blocker — but the admin API rejects exactly this shape, which is why the
-      CLI is mandatory. Detecting it only at extraction meant one created afterwards silently
-      weakened that warning.
+    - a site redirect pointing AT a source chart. The CLI repoints it (`repointRedirectsToPath`),
+      so it is not a blocker. Detecting it only at extraction would miss one created afterwards.
     - a site redirect pointing at one of the chart's OLD slugs. The CLI repoints only the
       source, so this becomes a 2-hop chain after the run: X -> /grapher/<old> -> MDIM view.
       It still resolves, so it is a note, not a blocker — but it is invisible otherwise.

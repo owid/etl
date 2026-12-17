@@ -1,0 +1,43 @@
+chart_config_id: 0191b6c7-4e4d-705c-a0b5-94e2ecd37c49
+grapher_schema: "012"
+slug: public-healthcare-spending-share-gdp
+topic_tags:
+  - "Government Spending"
+  - "Healthcare Spending"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "YlGnBu"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 2
+            - 4
+            - 6
+            - 8
+            - 10
+        timeTolerance: 1
+      tab: "map"
+      title: "Public healthcare spending as a share of GDP"
+      yAxis:
+        min: 0
+      subtitle: "Domestic [general government](#dod:general-government) expenditure on health from domestic sources, expressed as a share of GDP."
+      hasMapTab: true
+      originUrl: "/financing-healthcare"
+      selectedEntityNames:
+        - "United Kingdom"
+        - "Germany"
+        - "Uganda"
+        - "United States"
+        - "Brazil"
+        - "India"
+        - "China"
+        - "Australia"
+    indicators:
+      y:
+        - catalogPath: "wdi#sh_xpd_ghed_gd_zs"
+          display:
+            numDecimalPlaces: 1

@@ -11,7 +11,9 @@ definitions:
 # http://docs.owid.io/projects/etl/architecture/metadata/reference/
 dataset:
   title: "CORE Econ - Growth rate of GDP per capita and labor productivity"
-  update_period_days: 365
+  update_period_days: 0
+  owners:
+    - Pablo Arriagada
 
 tables:
   growth_rate_gdp_pc:

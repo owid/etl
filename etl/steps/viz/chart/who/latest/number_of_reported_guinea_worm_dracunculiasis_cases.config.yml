@@ -1,0 +1,49 @@
+chart_config_id: 0191b6c7-3d7e-7794-9d4e-6cabb440af9d
+grapher_schema: "012"
+slug: number-of-reported-guinea-worm-dracunculiasis-cases
+topic_tags:
+  - "Eradication of Diseases"
+  - "Neglected Tropical Diseases"
+  - "Foreign Aid"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "Reds"
+          binningStrategy: "manual"
+          customNumericColors:
+            - "#d1e2ea"
+          customNumericLabels:
+            - "No reported cases"
+          customNumericValues:
+            - 0
+            - 0
+            - 10
+            - 100
+            - 1000
+            - 10000
+            - 100000
+            - 1000000
+          customCategoryLabels:
+            No data: "No data"
+          customNumericColorsActive: true
+      tab: "map"
+      note: "Due to limited surveillance capacity, particularly during past outbreaks, the number of reported cases can be lower than the actual number of infections."
+      title: "Reported cases of guinea worm disease"
+      yAxis:
+        min: 0
+        scaleType: "log"
+        canChangeScaleType: true
+      subtitle: "Reported annual cases of [guinea worm disease](#dod:guinea-worm). Guinea worm disease is a painful and debilitating disease caused by a parasitic worm spread through contaminated water."
+      hasMapTab: true
+      originUrl: "/eradication-of-diseases"
+      relatedQuestions:
+        - url: "https://ourworldindata.org/guinea-worm-path-eradication"
+          text: "How did cases of guinea worm disease decline?"
+      selectedEntityNames:
+        - "World"
+    indicators:
+      y:
+        - "guinea_worm#guinea_worm_reported_cases"

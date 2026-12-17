@@ -1,7 +1,7 @@
 dataset:
   title: TE-17.19
   owners:
-    - Gyorgy Attila Ruzicska  # backport
+    - Pablo Arriagada
 tables:
   te_17_19:
     variables:

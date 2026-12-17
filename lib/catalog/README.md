@@ -88,6 +88,26 @@ Maintainer notes — how the version is bumped, how a release reaches PyPI, and 
 
 ## Changelog
 
+### `v1.7.1`
+- **Fix:** `tb.groupby(...)[["a", "b"]].apply(func)` passes `func` only the selected columns again, as pandas does. Since `v1.2.8` it received every column of the table, so a function that looks at all the columns it gets (counting missing values, for example) returned wrong results without an error
+
+### `v1.7.0`
+- **Removed `VariableMeta.licenses` and `DatasetMeta.licenses`** (and the `Indicator.licenses` and `Dataset.licenses` properties), along with `get_unique_licenses_from_indicators` and `get_unique_licenses_from_tables`. A license belongs to the origin it comes from: use `Origin.license`, or `VariableMeta.license` for the license of the indicator itself. Metadata files that still have a `licenses` key load without error, and the key is ignored
+
+### `v1.6.0`
+- **Removed** the `schema_org` module (`dataset_to_schema_org`, `TableSchemaInput` and its helpers): OWID no longer publishes Schema.org JSON-LD for catalog datasets, and nothing replaces it
+
+### `v1.5.2`
+- Dev tooling: ty 1.1.0; type-ignore comments use the rule names ty 1.0 introduced. No change in behavior
+
+### `v1.5.1`
+- Docstrings and error messages use the poverty explorer as their example explorer URL, since the CO₂ explorer they used is being retired. No change in behavior
+
+### `v1.5.0`
+- `Client.charts.search`, `Client.indicators.search` and `Client.tables.search` rank results by popularity again. The scores now come from `https://files.ourworldindata.org/analytics_popularity.parquet`, downloaded once per process (~0.4 MB). The public Datasette they were read from has been retired, so in earlier versions every result has `popularity` 0.0
+- If the file can't be downloaded, a search warns and returns its results unranked, where it used to fail silently
+- **Removed `owid.catalog.api.datasette`** (`DatasetteAPI`, `DatasetteTable`), the client for that Datasette. To query the same tables with SQL, attach `https://files.ourworldindata.org/public.duckdb` with DuckDB
+
 ### `v1.4.3`
 - **Indicator annotations:** new `VariableMeta.annotations`, a list of `Annotation(text, entities, time, time_end, dimensions)` set from `annotations` in `.meta.yml`. Each annotation is a short note shown on charts, optionally tied to some entities and to a point or range in time
   - `time` and `time_end` are years for yearly data, and `YYYY-MM-DD` dates for daily, weekly, monthly or quarterly data. YAML dates and years given as strings are normalized to these forms
@@ -112,7 +132,7 @@ Maintainer notes — how the version is bumped, how a release reaches PyPI, and 
 ### `v1.3.0`
 - **`Dataset.read()` returns strings as pandas' default `str` dtype** (pyarrow-backed, `NaN` for missing values) instead of `string[pyarrow]` (`pd.NA` for missing values), through `owid-repack>=0.2.0`. Strings read from a dataset now behave like strings pandas 3 creates: merging on them no longer turns the key into `object`, and comparisons give `False` rather than `<NA>` for missing values. Check for missing values with `pd.isna()`, not `is pd.NA`. `ds[...]` and `read(safe_types=False)` are unchanged
 - `description_key` items that YAML parses as mappings (a plain item containing `: `) raise a `ValueError` that names the indicator and says to quote the item, instead of a bare assertion
-- Tests that call live services (the catalog, ourworldindata.org, Datasette) are marked `integration`: `make unittest` skips them and `make test-integration` runs them
+- Tests that call live services (the catalog, ourworldindata.org, files.ourworldindata.org) are marked `integration`: `make unittest` skips them and `make test-integration` runs them
 
 ### `v1.2.9`
 - `ResponseSet(_ui_advanced=True)` keeps the flag: Pydantic dropped constructor arguments for private attributes, so search results never got the advanced display

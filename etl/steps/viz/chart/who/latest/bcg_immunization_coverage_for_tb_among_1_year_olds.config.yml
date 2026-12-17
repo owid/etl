@@ -1,0 +1,41 @@
+chart_config_id: 0191b6c7-3bbb-770d-a315-e40e556a2ed6
+grapher_schema: "012"
+slug: bcg-immunization-coverage-for-tb-among-1-year-olds
+topic_tags:
+  - "Tuberculosis"
+  - "Vaccination"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          customNumericValues:
+            - 0
+            - 50
+            - 75
+            - 90
+            - 95
+            - 97.5
+            - 100
+      tab: "map"
+      title: "Share of newborns vaccinated against tuberculosis"
+      yAxis:
+        max: 100
+        min: 0
+      subtitle: "Share of newborns who have received the [Bacillus Calmette-Guérin (BCG) vaccine](#dod:bcg-vaccine) against [tuberculosis](#dod:tuberculosis) (TB). This is calculated only for countries where the vaccine is recommended for all newborns, typically where there is higher TB incidence."
+      originUrl: "/tuberculosis"
+      selectedEntityNames:
+        - "Africa (WHO)"
+        - "Europe (WHO)"
+        - "Americas (WHO)"
+        - "South-East Asia (WHO)"
+        - "Western Pacific (WHO)"
+        - "Eastern Mediterranean (WHO)"
+        - "World"
+      hideAnnotationFieldsInTitle:
+        entity: true
+        changeInPrefix: true
+    indicators:
+      y:
+        - "vaccination_coverage#coverage__antigen_bcg"

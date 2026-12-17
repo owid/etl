@@ -21,10 +21,8 @@ reflects the pre-run baseline even if an earlier run already touched staging.
 import argparse
 import json
 import sys
-import urllib.parse
 
-from etl.analytics.config import OWID_DATASETTE_JSON_URL
-from etl.http import session
+from etl.analytics.datasette import query_owid_datasette
 
 # Any GDP-per-capita variable, current or superseded: a source's non-GDP indicator is
 # whatever is NOT in here. Kept deliberately broad so an older source still resolves.
@@ -35,13 +33,6 @@ CHART_ID_SEP = "/charts/"
 
 def chart_id_from_url(url: str) -> int:
     return int(url.split(CHART_ID_SEP)[1].split("/")[0])
-
-
-def datasette(sql: str) -> list[dict]:
-    url = f"{OWID_DATASETTE_JSON_URL}?" + urllib.parse.urlencode({"sql": sql, "_shape": "array"})
-    r = session.get(url, timeout=90)
-    r.raise_for_status()
-    return r.json()
 
 
 def log(msg: str) -> None:
@@ -59,10 +50,10 @@ def main() -> int:
     ids = sorted({i for src, tgt, _ in pairs for i in (src, tgt)})
     cfgs = {
         r["id"]: r
-        for r in datasette(
+        for r in query_owid_datasette(
             "select c.id, cc.slug, json_extract_string(cc.config,'$.chartTypes') as types, "
             "json_extract_string(cc.config,'$.dimensions') as dims, "
-            "json_extract_string(cc.config,'$.isPublished') as pub "
+            "c.isPublished as pub "
             f"from charts c join chart_configs cc on cc.id=c.configId where c.id in ({','.join(map(str, ids))})"
         )
     }
@@ -93,7 +84,7 @@ def main() -> int:
             problems.append(f"target is stacked-family {sorted(set(types) & STACKED)}")
         if len(ty) != 1:
             problems.append(f"target has {len(ty)} y indicators, need exactly 1")
-        if cfgs[tgt]["pub"] != "true":
+        if not cfgs[tgt]["pub"]:
             problems.append("target is not published")
         if not set(ty) & set(non_gdp):
             problems.append("target's y is not the source's non-GDP indicator")

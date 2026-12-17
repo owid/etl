@@ -1,0 +1,41 @@
+chart_config_id: 0191b6c7-5154-7e74-b3c3-b514175ee651
+grapher_schema: "012"
+slug: deaths-from-cancer-gbd
+topic_tags:
+  - "Cancer"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "OrRd"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 10000
+            - 30000
+            - 100000
+            - 300000
+            - 1000000
+            - 1000000
+      tab: "map"
+      title: "Deaths from cancer"
+      yAxis:
+        min: 0
+      subtitle: "The estimated annual number of deaths from all types of [cancer](#dod:cancer)."
+      hasMapTab: true
+      originUrl: "/cancer"
+      variantName: "IHME"
+      selectedEntityNames:
+        - "Africa"
+        - "Asia"
+        - "Oceania"
+        - "North America"
+        - "South America"
+        - "Europe"
+      hideAnnotationFieldsInTitle:
+        time: true
+    indicators:
+      y:
+        - "gbd_cause_deaths#value__metric_number__age_all_ages__cause_total_cancers"

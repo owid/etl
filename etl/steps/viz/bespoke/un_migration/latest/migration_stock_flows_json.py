@@ -207,6 +207,7 @@ def run() -> None:
         title="Migrant stocks by origin and destination",
         columns={"Migrants": tb["migrants"]},
         update_period_days=ds_garden.metadata.update_period_days,
+        non_redistributable=ds_garden.metadata.non_redistributable or ds_population.metadata.non_redistributable,
     )
 
     metadata, mappings = create_metadata_json(tb, tb_pop)

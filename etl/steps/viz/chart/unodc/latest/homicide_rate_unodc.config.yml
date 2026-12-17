@@ -1,0 +1,61 @@
+chart_config_id: 0191b6c7-3bee-7124-8506-e92f13645aa6
+grapher_schema: "012"
+slug: homicide-rate-unodc
+topic_tags:
+  - "Homicides"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "YlOrRd"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 1
+            - 2
+            - 5
+            - 10
+            - 20
+            - 50
+            - 100
+        timeTolerance: 5
+      tab: "map"
+      title: "Homicide rate"
+      yAxis:
+        max: 0
+        min: 0
+      dumbbell:
+        trendColorMap:
+          decrease: "#00875e"
+          increase: "#d73c50"
+      subtitle: "Annual number of deaths from [homicide](#dod:homicide) per 100,000 people."
+      hasMapTab: true
+      originUrl: "/homicides"
+      chartTypes:
+        - "LineChart"
+        - "SlopeChart"
+        - "DiscreteBar"
+        - "Marimekko"
+        - "Dumbbell"
+      sourceDesc: "United Nations Office on Drugs and Crime (2025)"
+      variantName: "UNODC"
+      internalNotes: "UNODC"
+      relatedQuestions:
+        - url: "https://ourworldindata.org/homicide-data-how-sources-differ-and-when-to-use-which-one"
+          text: "Homicide data: how sources differ and when to use which one"
+      selectedEntityNames:
+        - "Ecuador"
+        - "Jamaica"
+        - "Colombia"
+        - "Russia"
+        - "United States"
+      hideAnnotationFieldsInTitle:
+        time: true
+    indicators:
+      y:
+        - catalogPath: "homicide/total#value__category_total__sex_total__age_total__unit_of_measurement_rate_per_100_000_population"
+          display:
+            tolerance: 3
+      color: "regions/regions#owid_region"

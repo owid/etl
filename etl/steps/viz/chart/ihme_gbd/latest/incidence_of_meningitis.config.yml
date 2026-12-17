@@ -1,0 +1,39 @@
+chart_config_id: 0191b6c7-50e5-7cd3-aae4-8c0996810388
+grapher_schema: "012"
+slug: incidence-of-meningitis
+topic_tags:
+  - "Causes of Death"
+  - "Eradication of Diseases"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "YlOrBr"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 10
+            - 30
+            - 100
+            - 300
+            - 1000
+      tab: "map"
+      title: "Incidence of meningitis"
+      yAxis:
+        min: 0
+      subtitle: "The number of new cases of [meningitis](#dod:meningitis) per year as the rate per 100,000 individuals."
+      hasMapTab: true
+      originUrl: "/causes-of-death"
+      selectedEntityNames:
+        - "World"
+        - "Africa"
+        - "Europe"
+        - "Oceania"
+        - "North America"
+        - "South America"
+        - "Asia"
+    indicators:
+      y:
+        - "gbd_incidence#value__metric_rate__age_all_ages__cause_meningitis"

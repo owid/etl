@@ -1,8 +1,6 @@
 dataset:
   title: test
   description: ''
-  licenses:
-    - {}
 tables:
   test:
     variables:

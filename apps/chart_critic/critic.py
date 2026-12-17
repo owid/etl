@@ -27,6 +27,20 @@ The prompt is doing the work here, so what it must contain is worth stating:
    every aggregate built from it, and the answer every time it is raised is that nothing will be
    done. It is named exactly because the rule above would be the wrong shape for it: generalising
    it to coverage discontinuities at large would silence the ones we did cause and could fix.
+7. **A value has to be impossible, not just unusual.** Asked to judge values "against what you
+   know about the world", the model flagged anything that looked high or low for a country like
+   it — Venezuela's neonatal sepsis rate, Egypt's pancreatic cancer rate, Parkinson's in Brazil —
+   and nearly every such post in #chart-reviews ended with the owner confirming the value matched
+   the producer and leaving it. The values that did lead to a fix were outside what the quantity
+   allows (a zero death rate, a share past 100%) or broke from the country's own neighbouring
+   years (Belarus youth NEET from 5% to 65%). The bar is stated that way, with one exception for a
+   large country on a widely read chart, which keeps the one mild-looking outlier that was wrong.
+   Classifications get the same rule as definitions: coded by the producer, not by the model.
+8. **Who would fix it.** A finding's ``origin`` says whether the defect is ours or the producer's.
+   Ours can be fixed today; the producer's usually waits for the next update of the dataset, which
+   is what owners said in thread after thread. The model judges it, the digest routes on it — see
+   ``digest.new_findings``. The model is not shown the producer's files, so ``unclear`` exists and
+   is where a defect shaped like a pipeline bug belongs.
 
 What this catches that statistical detection cannot: an error that is stable over time and
 statistically unremarkable, where the only tell is knowing something about the world. The
@@ -108,6 +122,19 @@ class Issue(BaseModel):
             "'chart' if only this chart's configuration or text is wrong."
         )
     )
+    origin: Literal["ours", "producer", "unclear"] = Field(
+        default="unclear",
+        description=(
+            "Who would have to fix it. 'ours' when OWID made the mistake: chart text or "
+            "configuration, a unit or conversion, a processing step, or metadata that contradicts "
+            "the data. 'producer' when the value or coding is most likely what the source itself "
+            "publishes, passed through unchanged. 'unclear' when what you were shown cannot tell "
+            "the two apart. You are not shown the producer's own files, so a finding about a value "
+            "is 'producer' only when it looks like a quirk of the source. The defects a pipeline "
+            "typically causes (a value of exactly zero, a jump by a factor of 100 or 1,000, a "
+            "missing year) are 'unclear' unless the metadata says the producer reports them so."
+        ),
+    )
     claim: str = Field(description="One sentence: what is wrong.")
     evidence: str = Field(description="The specific numbers or strings relied on.")
     reader_impact: str = Field(description="What a reader would wrongly conclude.")
@@ -156,12 +183,21 @@ mislead its readers.
 Today's date is {today}. Data up to this date is current, not future-dated.
 
 Look for anything that would make a reader believe something false:
-- values that are implausible given what you know about the world
+- values that cannot be right (see below)
 - text that does not match the data
 - a unit, denominator or scale that is wrong
 - a breakdown pointing the wrong way (a share, sex, age or income split that is inverted)
 - coverage or aggregation that misleads
 - a chart that renders empty, or stops before its data does
+
+A value cannot be right when it is outside what the quantity allows (a share above 100%, a death
+rate of exactly zero for a whole country, a yield or a per-capita figure no farm or economy
+reaches), or when it breaks sharply from the same country's own neighbouring years with nothing in
+the world to explain it. A value that is only unusual is not a finding: a country ranking higher or
+lower than you would expect, a rate that looks high for a country of its income, or a gap of two or
+three times from neighbouring countries. Producers model and report these figures, and we publish them as
+they do. The exception is a large country on a widely read chart, where a value several times away
+from well-established figures changes what most readers conclude.
 
 Judge the numbers against what you know actually happened. A war, an epidemic or a policy
 change can move a series enormously and legitimately; say nothing about those.
@@ -190,6 +226,11 @@ is more current than you are. Do not flag a definition, a poverty line, a classi
 unit convention merely because it differs from what you remember — flag it only when the chart
 contradicts itself or contradicts its own data. (A real example of getting this wrong: objecting
 that the International Poverty Line is not $3 per day, when it was revised to exactly that.)
+
+How a country is classified works the same way. A law, a regime type, a treaty status or colonial
+rule is coded by the producer's own rules, which can differ from how you would describe the
+country. Flag a category only when it contradicts the chart's own definition of that category, not
+because you would have coded the country differently.
 
 Do not invent problems. An ordinary chart has no issues, and returning an empty list is the
 expected outcome for most charts."""

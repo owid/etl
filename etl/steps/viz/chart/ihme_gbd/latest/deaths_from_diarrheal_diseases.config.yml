@@ -1,0 +1,36 @@
+chart_config_id: 0191b6c7-5082-7ccd-9449-5fcb109726ac
+grapher_schema: "012"
+slug: deaths-from-diarrheal-diseases
+topic_tags:
+  - "Diarrheal Diseases"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "OrRd"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 300
+            - 1000
+            - 3000
+            - 10000
+            - 30000
+            - 100000
+            - 300000
+            - 1000000
+      tab: "map"
+      title: "Diarrheal disease deaths"
+      yAxis:
+        min: 0
+      subtitle: "Estimated annual number of deaths from [diarrheal diseases](#dod:diarrheal-diseases)."
+      hasMapTab: true
+      originUrl: "/diarrheal-diseases"
+      variantName: "IHME"
+      selectedEntityNames:
+        - "World"
+    indicators:
+      y:
+        - catalogPath: "gbd_cause_deaths#value__metric_number__age_all_ages__cause_diarrheal_diseases"

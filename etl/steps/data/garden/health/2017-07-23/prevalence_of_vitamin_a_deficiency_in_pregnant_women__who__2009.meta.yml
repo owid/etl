@@ -9,13 +9,13 @@ tables:
         title: Prevalence of night blindness (WHO (2009))
         unit: '%'
         short_unit: '%'
-        description: The percentage of pregnant women with night blindness during the period 1995-2005.
+        description_short: Percentage of pregnant women with night blindness during the period 1995-2005.
       prevalence_of_vitamin_a_deficiency__who__2009:
         title: Prevalence of vitamin-A deficiency (WHO (2009))
         unit: '%'
         short_unit: '%'
-        description: |-
-          The percentage of women with serum retinol levels <0.7µmol/l (a key indicator of vitamin-A deficiency) during the period 1995-2005.
+        description_short: |-
+          Percentage of women with serum retinol levels <0.7µmol/l (a key indicator of vitamin-A deficiency) during the period 1995-2005.
     dimensions:
       - name: year
         slug: year

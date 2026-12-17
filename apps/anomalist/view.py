@@ -297,15 +297,13 @@ def render(
     output_format: OUTPUT_FORMAT = "md",
 ) -> str:
     """Load, rank and render the stored anomalies for the given datasets."""
-    ids = " --dataset-ids ".join(str(dataset_id) for dataset_id in dataset_ids)
+    ids = ", ".join(str(dataset_id) for dataset_id in dataset_ids)
 
     anomalies = load_anomalies(engine, dataset_ids, anomaly_types)
     if not anomalies:
+        ids_option = " ".join(f"--dataset-ids {dataset_id}" for dataset_id in dataset_ids)
         types = f" of type(s) {', '.join(anomaly_types)}" if anomaly_types else ""
-        return (
-            f"No anomalies stored for dataset(s) {ids}{types}.\n"
-            f"Detect them first: `etl anomalist --dataset-ids {ids}`.\n"
-        )
+        return f"No anomalies stored for dataset(s) {ids}{types}.\nDetect them first: `etl anomalist {ids_option}`.\n"
 
     # An anomaly whose score frame is empty carries no rows to show (combine_and_reduce_scores_df
     # logs and skips it), and concatenating nothing would raise.

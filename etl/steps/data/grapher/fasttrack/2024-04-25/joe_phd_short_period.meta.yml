@@ -1,8 +1,6 @@
 dataset:
   title: DRAFT Joe PhD matching_wid_pip_estimates_1993_2018
   description: ''
-  licenses:
-    - {}
   owners:
     - Pablo Arriagada  # fasttrack
 tables:

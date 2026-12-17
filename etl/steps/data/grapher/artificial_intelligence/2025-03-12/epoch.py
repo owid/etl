@@ -96,6 +96,7 @@ def find_max_label_and_concat(tb, column, label):
 
     max_rows = tb_filtered.loc[idx].copy()
     max_rows["model"] = f"Maximum {label}"
+    max_rows["training_compute_confidence"] = pd.NA
 
     tb = pr.concat([tb, max_rows], ignore_index=True)
 

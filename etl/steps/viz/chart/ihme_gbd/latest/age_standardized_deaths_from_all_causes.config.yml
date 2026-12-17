@@ -1,0 +1,44 @@
+chart_config_id: 0191b6c7-453d-72c5-984a-e9f3ae4deb5e
+grapher_schema: "012"
+slug: age-standardized-deaths-from-all-causes
+topic_tags:
+  - "Causes of Death"
+  - "Life Expectancy"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "OrRd"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 400
+            - 800
+            - 1200
+            - 1600
+            - 2000
+            - 2400
+      tab: "map"
+      note: "To allow for comparisons between countries and over time, this metric is [age-standardized](#dod:age_standardized)."
+      title: "Annual death rate from all causes"
+      yAxis:
+        max: 0
+        min: 0
+      subtitle: "The estimated annual death rate from all causes per 100,000 people."
+      hasMapTab: true
+      originUrl: "/causes-of-death"
+      selectedEntityNames:
+        - "Brunei"
+        - "Italy"
+        - "United States"
+        - "Democratic Republic of Congo"
+        - "Germany"
+        - "Austria"
+        - "China"
+        - "Egypt"
+        - "Peru"
+    indicators:
+      y:
+        - catalogPath: "gbd_cause_deaths#value__metric_rate__age_age_standardized__cause_all_causes"

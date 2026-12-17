@@ -1,14 +1,38 @@
 definitions:
+  description_key_trend_lines: &description_key_trend_lines
+    - Each dot is a notable AI model. Epoch AI counts a model as notable if it improved the state of the art on a recognized benchmark, has been cited more than 1,000 times, is historically relevant, or is widely used.
+    - The lines follow the method Epoch AI uses for the trend lines on its own charts.
+    - The lines show how fast notable models grew on average over two periods. One covers the years before 2010. The other starts in 2010, when deep learning took off, as neural networks trained on large amounts of data began to beat other approaches.
+    - The growth rate in each line's name, such as “4.3x/year since 2010”, says how many times larger a typical notable model became each year, on average.
+    - Each model counts the same in a line, from small research models to the largest ones. So the lines show how a typical notable model grew, not how the largest models grew.
+    - A line is only drawn when it describes the models well enough. Where models released around the same time differ too much, there is no line for that period.
+    - Recent models can be missing until their developers publish the figure, or Epoch AI estimates it.
+  description_processing_trend_lines: &description_processing_trend_lines |-
+    We follow the method Epoch AI uses for the trend lines on its own charts of notable AI models, using code that researchers at Epoch AI provided.
+
+    We fit one line to the models published from 1950 to 2009, and another to the models published from 2010 onward. Each line is the straight line that best fits the models’ values on a logarithmic scale, so it shows a steady growth rate. We write that rate and the period in the line’s name, such as “4.3x/year since 2010”. Every model with a value counts the same.
+
+    Like Epoch AI, we only draw a line when it covers more than 10 models, and when it accounts for at least half of the differences between their values (an R² of at least 0.5).
   common:
     processing_level: major
     presentation:
       topic_tags:
         - Artificial Intelligence
-    description_processing: |-
-      We performed a regression analysis, fitting exponential models to the data for both the pre-deep learning (before 2010) and deep learning eras (after 2010), using code provided by researchers at Epoch AI.
 dataset:
   title: Data on AI Models – regressions
 
   owners:
     - Lucas Rodés-Guirao
     - Edouard Mathieu
+tables:
+  epoch_regressions:
+    variables:
+      training_compute_flop:
+        description_key: *description_key_trend_lines
+        description_processing: *description_processing_trend_lines
+      parameters:
+        description_key: *description_key_trend_lines
+        description_processing: *description_processing_trend_lines
+      training_dataset_size__total:
+        description_key: *description_key_trend_lines
+        description_processing: *description_processing_trend_lines

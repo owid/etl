@@ -1,0 +1,39 @@
+chart_config_id: 0191b6c7-5073-754c-a5c8-aeac81272354
+grapher_schema: "012"
+slug: number-of-deaths-who
+topic_tags:
+  - "Causes of Death"
+  - "Global Health"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: PuBu
+          binningStrategy: manual
+          customNumericValues:
+            - 0
+            - 100000
+            - 250000
+            - 500000
+            - 1000000
+            - 2500000
+            - 5000000
+            - 10000000
+            - 25000000
+      tab: "map"
+      title: "Number of deaths"
+      yAxis:
+        min: 0
+      hasMapTab: true
+      originUrl: "/causes-of-death"
+      variantName: "WHO"
+      selectedEntityNames:
+        - "India"
+        - "China"
+        - "United States"
+        - "Indonesia"
+    indicators:
+      y:
+        - catalogPath: "ghe#death_count__age_group_allages__sex_both_sexes__cause_all_causes"

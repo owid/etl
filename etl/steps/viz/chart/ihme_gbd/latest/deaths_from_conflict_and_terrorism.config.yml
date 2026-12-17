@@ -1,0 +1,56 @@
+chart_config_id: 0191b6c7-4140-7a01-9452-dd10586ebfff
+grapher_schema: "012"
+slug: deaths-from-conflict-and-terrorism
+topic_tags:
+  - "Terrorism"
+  - "War & Peace"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "YlOrRd"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 100
+            - 500
+            - 1000
+            - 5000
+            - 10000
+            - 50000
+            - 100000
+            - 500000
+            - 1000000
+        timeTolerance: 5
+      tab: "map"
+      title: "Deaths from conflict and terrorism"
+      yAxis:
+        max: 0
+        min: 0
+        canChangeScaleType: true
+      minTime: "latest"
+      dumbbell:
+        trendColorMap:
+          decrease: "#00875e"
+          increase: "#d73c50"
+      subtitle: "Both deaths from conflicts within and between countries included."
+      hasMapTab: true
+      originUrl: "/war-and-peace"
+      chartTypes:
+        - "LineChart"
+        - "DiscreteBar"
+        - "Marimekko"
+        - "SlopeChart"
+        - "Dumbbell"
+      variantName: "IHME, GBD"
+      relatedQuestions:
+        - url: "https://ourworldindata.org/counting-conflict-deaths"
+          text: "Counting world conflict deaths: why do sources differ?"
+      hideRelativeToggle: false
+      matchingEntitiesOnly: true
+    indicators:
+      y:
+        - catalogPath: "gbd_cause_deaths/gbd_cause_deaths#value__metric_number__age_all_ages__cause_conflict_and_terrorism"
+      color: "regions/regions#owid_region"

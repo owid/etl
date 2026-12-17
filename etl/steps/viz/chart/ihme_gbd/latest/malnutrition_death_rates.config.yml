@@ -1,0 +1,58 @@
+chart_config_id: 0191b6c7-3c63-76dd-aa32-a884f917dd94
+grapher_schema: "012"
+slug: malnutrition-death-rates
+topic_tags:
+  - "Hunger & Undernourishment"
+  - "Famines"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "OrRd"
+          binningStrategy: "manual"
+          legendDescription: "Age-standardized death rate from malnutrition (per 100,000)"
+          customNumericValues:
+            - 0
+            - 1
+            - 3
+            - 10
+            - 30
+            - 100
+            - -1
+        timeTolerance: 5
+      tab: "map"
+      note: "To allow for comparisons between countries and over time, this metric is [age-standardized](#dod:age_standardized)."
+      title: "Death rate from malnutrition"
+      yAxis:
+        max: 0
+        min: 0
+      minTime: "latest"
+      dumbbell:
+        trendColorMap:
+          decrease: "#00875e"
+          increase: "#d73c50"
+      subtitle: "Estimated death rate from protein-energy malnutrition per 100,000 people. Comparisons between countries and over time may be affected by differences in diagnostic practices and death certification."
+      hasMapTab: true
+      originUrl: "/hunger-and-undernourishment"
+      chartTypes:
+        - "LineChart"
+        - "DiscreteBar"
+        - "Dumbbell"
+        - "SlopeChart"
+        - "Marimekko"
+      variantName: "IHME, age-standardized"
+      selectedEntityNames:
+        - "Zimbabwe"
+        - "World"
+        - "India"
+        - "Trinidad and Tobago"
+        - "South Sudan"
+        - "Somalia"
+      hideAnnotationFieldsInTitle:
+        time: true
+    indicators:
+      y:
+        - catalogPath: "gbd_cause_deaths/gbd_cause_deaths#value__metric_rate__age_age_standardized__cause_protein_energy_malnutrition"
+      color: "regions/regions#owid_region"

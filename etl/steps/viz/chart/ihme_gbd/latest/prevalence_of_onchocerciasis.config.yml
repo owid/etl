@@ -1,0 +1,48 @@
+chart_config_id: 0191b6c7-4617-75a4-8b16-1404f47fedf9
+grapher_schema: "012"
+slug: prevalence-of-onchocerciasis
+topic_tags:
+  - "Neglected Tropical Diseases"
+  - "Eradication of Diseases"
+  - "Global Health"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "YlOrRd"
+          binningStrategy: "manual"
+          customNumericColors:
+            - "#e4eadf"
+          customNumericLabels:
+            - "No cases"
+          customNumericValues:
+            - 0
+            - 0
+            - 1000
+            - 2000
+            - 5000
+            - 10000
+            - 20000
+            - 50000
+          customNumericColorsActive: true
+      tab: "map"
+      title: "Number of people with river blindness per 100,000"
+      yAxis:
+        max: 0
+        min: 0
+      subtitle: "The estimated rate of people living with [river blindness](#dod:onchocerciasis) per 100,000 people. River blindness is an eye infection caused by parasitic worms that can lead to blindness."
+      hasMapTab: true
+      originUrl: "/eradication-of-diseases"
+      selectedEntityNames:
+        - "Democratic Republic of Congo"
+        - "South Sudan"
+        - "Chad"
+        - "Central African Republic"
+        - "Liberia"
+      hideAnnotationFieldsInTitle:
+        time: true
+    indicators:
+      y:
+        - "gbd_prevalence#value__metric_rate__age_all_ages__cause_onchocerciasis"

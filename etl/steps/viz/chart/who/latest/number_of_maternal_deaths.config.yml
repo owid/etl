@@ -1,0 +1,50 @@
+chart_config_id: 0191b6c7-38a3-7b7c-96e2-792dc66d44e0
+grapher_schema: "012"
+slug: number-of-maternal-deaths
+topic_tags:
+  - "Maternal Mortality"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "BuPu"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 500
+            - 1000
+            - 2500
+            - 5000
+            - 10000
+            - 25000
+            - 50000
+            - 100000
+            - 250000
+          customHiddenCategories:
+            No data: true
+        timeTolerance: 1
+      tab: "map"
+      title: "Number of maternal deaths"
+      yAxis:
+        max: 0
+        min: 0
+      subtitle: "Estimated annual number of women who die from [maternal conditions](#dod:maternal-mortality)."
+      hasMapTab: true
+      originUrl: "/maternal-mortality"
+      variantName: "WHO"
+      selectedEntityNames:
+        - "Azerbaijan"
+        - "Antigua and Barbuda"
+        - "Oman"
+        - "Australia"
+      hideAnnotationFieldsInTitle:
+        time: true
+        entity: true
+        changeInPrefix: true
+    indicators:
+      y:
+        - catalogPath: "number_of_maternal_deaths#number_of_maternal_deaths"
+          display:
+            numDecimalPlaces: 0

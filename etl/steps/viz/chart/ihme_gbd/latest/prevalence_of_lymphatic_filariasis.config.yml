@@ -1,0 +1,47 @@
+chart_config_id: 0191b6c7-45fa-72c0-93ff-37525168d2e8
+grapher_schema: "012"
+slug: prevalence-of-lymphatic-filariasis
+topic_tags:
+  - "Neglected Tropical Diseases"
+  - "Burden of Disease"
+  - "Eradication of Diseases"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "OrRd"
+          binningStrategy: "manual"
+          customNumericColors:
+            - "#e4eadf"
+          customNumericLabels:
+            - "No cases"
+          customNumericValues:
+            - 0
+            - 0.1
+            - 10000
+            - 100000
+            - 1000000
+            - 10000000
+            - 100000000
+            - 1000000000
+          customNumericColorsActive: true
+      tab: "map"
+      title: "Number of people with lymphatic filariasis"
+      yAxis:
+        max: 0
+        min: 0
+      subtitle: "The estimated number of people living with [lymphatic filariasis](#dod:lymphatic-filariasis). Lymphatic filariasis is a highly debilitating parasitic disease caused by microscopic worms."
+      hasMapTab: true
+      originUrl: "/eradication-of-diseases"
+      selectedEntityNames:
+        - "India"
+        - "Democratic Republic of Congo"
+        - "Indonesia"
+        - "Nigeria"
+      hideAnnotationFieldsInTitle:
+        time: true
+    indicators:
+      y:
+        - "gbd_prevalence#value__metric_number__age_all_ages__cause_lymphatic_filariasis"

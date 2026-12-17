@@ -1,0 +1,30 @@
+chart_config_id: 0191b6c7-5611-7398-bebf-a03e11c1f734
+grapher_schema: "012"
+slug: expected-years-of-schooling-males-vs-females
+topic_tags:
+  - "Human Development Index (HDI)"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      title: "Expected years of schooling, males vs. females"
+      xAxis:
+        max: 24
+        min: 0
+      yAxis:
+        max: 24
+        min: 0
+      minTime: "latest"
+      subtitle: "The number of years a child of school entrance age can expect to receive if the current age-specific enrollment rates persist throughout the child’s years of schooling."
+      originUrl: "/human-development-index"
+      chartTypes:
+        - "ScatterPlot"
+      comparisonLines:
+        - yEquals: "x"
+      matchingEntitiesOnly: true
+    indicators:
+      y:
+        - "undp_hdr/undp_hdr_sex#eys__sex_male"
+      x: "undp_hdr/undp_hdr_sex#eys__sex_female"
+      size: "population/population#population"
+      color: "regions/regions#owid_region"

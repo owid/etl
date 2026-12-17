@@ -12,7 +12,6 @@ meta:
   name: Heat deaths by region (Zhao et al. 2021)
   description: |-
     The share of deaths across regions that are attributed to sub-optimal temperatures. This includes deaths related to cold and heat.
-  license: {}
 outs:
   - md5: b56a76f350b5a746e2cdb26535be2fb1
     size: 753

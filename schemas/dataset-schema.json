@@ -409,7 +409,7 @@
         "dataset_page": {
           "type": "boolean",
           "title": "Publish a dataset page",
-          "description": "Opt this dataset into a public dataset page at `catalog.ourworldindata.org/<namespace>/<short_name>/`, with its tables as CSV, Excel and parquet, their codebooks and sources, a README, and a Schema.org JSON-LD that lets search engines list the dataset (`etl d publish --dataset-pages`). Only public, redistributable datasets get a page. Making a published dataset private does not remove its page: delete its files under `<namespace>/<short_name>/` in the catalog bucket by hand. A garden step or a grapher step can opt in, only through its own `.meta.yml`: a dataset built from another one's metadata (like a grapher step from its garden step) does not inherit the flag. Only one step at each `<namespace>/<short_name>` can set it. The page of a grapher step automatically shows the charts that use the step's indicators. To also show the charts of indicators in other grapher datasets that hold the same data as a column, list those indicators in a `<short_name>.indicator_links.yml` file next to the step (format in `etl/catalog_pages/links.py`); the step's own indicators do not need to be listed there. The page of a garden step shows charts only for the columns listed in such a file, because a garden step has no grapher indicators of its own."
+          "description": "Opt this dataset into a public dataset page at `ourworldindata.org/datasets/<namespace>/<short-name>` (underscores become hyphens), with its tables as CSV, Excel and parquet, their codebooks and sources, and a README, published to `catalog.ourworldindata.org/<namespace>/<short_name>/` (`etl d publish --dataset-pages`). Only public, redistributable datasets get a page. Making a published dataset private does not remove its page: delete its files under `<namespace>/<short_name>/` in the catalog bucket by hand. A garden step or a grapher step can opt in, only through its own `.meta.yml`: a dataset built from another one's metadata (like a grapher step from its garden step) does not inherit the flag. Only one step at each `<namespace>/<short_name>` can set it. The page of a grapher step automatically shows the charts that use the step's indicators. To also show the charts of indicators in other grapher datasets that hold the same data as a column, list those indicators in a `<short_name>.indicator_links.yml` file next to the step (format in `etl/catalog_pages/links.py`); the step's own indicators do not need to be listed there. The page of a garden step shows charts only for the columns listed in such a file, because a garden step has no grapher indicators of its own."
         },
         "changelog": {
           "type": "array",
@@ -442,25 +442,17 @@
             }
           }
         },
-        "licenses": {
-          "type": "array",
-          "description": "List of all licenses that have been involved in the processing history of the indicators in this dataset.",
-          "guidelines": [
-            "**Note:** Licenses should be propagated automatically from snapshots. Therefore, this field should only be manually filled out if automatic propagation fails. In the near future, this field may not even exist, since `licenses` should only exist inside `origins`."
-          ],
-          "items": {
-            "$ref": "definitions.json#/license"
-          }
-        },
         "owners": {
           "type": "array",
           "title": "Dataset owners",
-          "description": "Contributors who built or maintain this dataset. The first entry is the accountable owner / point of contact for issues with the data page. Former employees who originally created the data can remain in the list (matches the article-author convention); reorder so a current employee is first.",
+          "description": "People who built or maintain this dataset. The first owner is the accountable owner, shown as the contact person on the dataset's data pages: normally whoever created the dataset. Former employees can stay in the list, after a current one.",
           "guidelines": [
-            "First entry is the accountable owner and will be surfaced as the contact person.",
+            "Every dataset written to grapher must have owners: the grapher step fails without them.",
+            "List the accountable owner first, normally whoever created the dataset. If they have left OWID, put a current colleague first and keep them after.",
+            "A grapher step keeps the owners of the garden dataset it builds on, so setting them in garden is enough. A grapher step that combines tables from datasets with different owners, without passing `default_metadata`, gets no owners and must set its own.",
             "Use the canonical display name (with diacritics) — entries are validated against the enum below."
           ],
-          "requirement_level": "optional",
+          "requirement_level": "required",
           "items": {
             "type": "string",
             "enum": [
@@ -714,12 +706,20 @@
                       "`text` must start with a capital letter."
                     ],
                     [
-                      "`text` must end with a period, unless the note is on some `entities` and has no `time`.",
+                      "`text` must end with a period.",
                       {
                         "type": "list",
                         "value": [
-                          "A note on some `entities` with no `time` must not end with a period, since charts show it next to the entity's name, like a label.",
-                          "NOTE: This is a temporary solution until we find a more convenient solution."
+                          "Grapher removes the period from an entity annotation (an annotation with `entities` and no `time`), because Grapher shows that annotation under the entity's name, like a label."
+                        ]
+                      }
+                    ],
+                    [
+                      "`text` of an entity annotation (an annotation with `entities` and no `time`) must be plain text of at most 80 characters, because Grapher shows that annotation under the entity's name, where Grapher cannot show Markdown and cuts off long text. The grapher step fails otherwise.",
+                      {
+                        "type": "list",
+                        "value": [
+                          "`text` of a point annotation (an annotation with `time` and no `time_end`) or a range annotation (an annotation with `time` and `time_end`) can use Markdown, including links, because Grapher shows that annotation in a popup."
                         ]
                       }
                     ],
@@ -728,6 +728,9 @@
                     ],
                     [
                       "`entities` must be omitted for a note on the whole indicator."
+                    ],
+                    [
+                      "`entities` must exist in the indicator's table. The grapher step fails otherwise. Grapher shows an entity's annotation only where it plots the entity, so one annotation can be shared by indicators that cover different entities."
                     ],
                     [
                       "`time` alone must be used for a note on one year, `time` with `time_end` for a range of years, and neither for a note on all years."
@@ -749,7 +752,7 @@
                     "properties": {
                       "text": {
                         "type": "string",
-                        "description": "Text of the note, in markdown (links are allowed)."
+                        "description": "Text of the note, in markdown (links are allowed), except for an entity annotation (an annotation with `entities` and no `time`), whose text must be plain text."
                       },
                       "entities": {
                         "type": "array",
@@ -961,13 +964,13 @@
                   "title": "Indicator's final license",
                   "type": "string",
                   "description": "License of the indicator, which depends on the indicator's processing level and the origins' licenses.",
-                  "requirement_level": "required (in the future this could be automatic)",
+                  "requirement_level": "optional",
                   "guidelines": [
                     [
-                      "If the indicator's `processing_level` is major, assign `CC BY 4.0`."
+                      "Leave it empty by default. Fill it only to override the default license, when special restrictions apply to the indicator."
                     ],
                     [
-                      "If the indicator's `processing_level` is minor, choose the most strict license among the origins' `licenses`."
+                      "The default license follows from the indicator's `processing_level`: `CC BY 4.0` if it is major, and the most strict license among the licenses of its origins if it is minor."
                     ]
                   ],
                   "category": "metadata"
@@ -984,21 +987,6 @@
                 },
                 "display": {
                   "$ref": "definitions.json#/display"
-                },
-                "presentation_license": {
-                  "type": "object",
-                  "description": "License to display for the indicator, overriding `license`.",
-                  "additionalProperties": false,
-                  "properties": {
-                    "url": {
-                      "description": "",
-                      "type": "string"
-                    },
-                    "name": {
-                      "description": "",
-                      "type": "string"
-                    }
-                  }
                 },
                 "presentation": {
                   "type": "object",

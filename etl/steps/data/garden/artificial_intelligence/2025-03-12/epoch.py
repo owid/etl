@@ -108,9 +108,17 @@ def run() -> None:
     paths.log.info(
         f"Domains with less than 20 notable systems that were reclassified to 'Other': {', '.join(reclassified_domains)}"
     )
-    # Keep training compute in FLOP, as Epoch AI publishes it, and also in petaFLOP for the regression datasets.
+    # Keep training compute in FLOP, as Epoch AI publishes it, and also in petaFLOP, which the grapher step uses to
+    # find the largest model of each year.
     tb["training_compute_flop"] = tb["training_compute__flop"].copy()
     tb["training_computation_petaflop"] = tb["training_compute__flop"] / 1e15
+
+    # Keep Epoch AI's confidence labels for models with a training compute figure.
+    confidence = tb["confidence"].astype("string").replace("Unknown", pd.NA)
+    confidence = confidence.where(tb["training_compute_flop"] > 0)
+    unexpected = set(confidence.dropna()) - {"Confident", "Likely", "Speculative"}
+    assert not unexpected, f"Unexpected training compute confidence labels: {unexpected}"
+    tb["training_compute_confidence"] = confidence
 
     # Classify each model's training compute as reported by the developer or estimated by Epoch AI.
     tb = add_training_compute_reporting(tb)
@@ -149,6 +157,7 @@ def run() -> None:
     tb = tb.drop(
         [
             "training_compute__flop",
+            "confidence",
             "training_compute_estimation_method",
             "organization",
             "authors",

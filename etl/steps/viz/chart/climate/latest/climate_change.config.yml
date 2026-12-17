@@ -34,7 +34,7 @@ definitions:
         # The explorer's own related link pointed at itself; this one points where the block below the
         # explorer did.
         relatedQuestions:
-          - url: https://ourworldindata.org/explorers/co2
+          - url: https://ourworldindata.org/grapher/co2
             text: Explore data on CO₂ and greenhouse gas emissions
         # The explorer hides the time span in its titles, so readers never saw it there.
         hideAnnotationFieldsInTitle:

@@ -114,6 +114,7 @@ def run() -> None:
         title="Food trade",
         columns={"Bilateral trade flow": tb["value"]},
         update_period_days=ds.metadata.update_period_days,
+        non_redistributable=ds.metadata.non_redistributable,
     )
     for field in FIELDS_NOT_SHOWN:
         feed_metadata.pop(field, None)

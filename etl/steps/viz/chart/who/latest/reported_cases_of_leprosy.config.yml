@@ -1,0 +1,49 @@
+chart_config_id: 0191b6c7-56d5-7cba-821a-62d956c71807
+grapher_schema: "012"
+slug: reported-cases-of-leprosy
+topic_tags:
+  - "Neglected Tropical Diseases"
+  - "Global Health"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "YlOrRd"
+          binningStrategy: "manual"
+          customNumericColors:
+            - "#e4eadf"
+          customNumericLabels:
+            - "No reported cases"
+          customNumericValues:
+            - 0
+            - 0
+            - 100
+            - 300
+            - 1000
+            - 3000
+            - 10000
+            - 30000
+            - 100000
+          customNumericColorsActive: true
+        timeTolerance: 2
+      tab: "map"
+      note: "Reported case counts are limited by surveillance capacity."
+      title: "Reported cases of leprosy"
+      yAxis:
+        min: 0
+      subtitle: "The number of new cases of [leprosy](#dod:leprosy) reported each year. Leprosy is a disease caused by a bacterial infection that can lead to significant disabilities."
+      hasMapTab: true
+      originUrl: "/neglected-tropical-diseases"
+      selectedEntityNames:
+        - "World"
+      hideAnnotationFieldsInTitle:
+        time: true
+    indicators:
+      y:
+        - catalogPath: "number_of_new_leprosy_cases#number_of_new_leprosy_cases"
+          display:
+            unit: "new cases"
+            shortUnit: ""
+            numDecimalPlaces: 0

@@ -1,0 +1,31 @@
+chart_config_id: 0191b6c7-4943-7c4a-bec9-60b04b521b5e
+grapher_schema: "012"
+slug: polio-number-unvaccinated
+topic_tags:
+  - "Vaccination"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          customNumericValues:
+            - 0
+            - 10000
+            - 50000
+            - 100000
+            - 500000
+            - 1000000
+            - 5000000
+      tab: "map"
+      title: "Number of one-year-olds who are not fully vaccinated against polio"
+      yAxis:
+        min: 0
+      subtitle: "Number of one-year-olds who have not received the third dose of polio-containing vaccine. This may be either the [oral](#dod:oral-polio-vaccine) or the [inactivated polio vaccine](#dod:inactivated-polio-vaccine)."
+      originUrl: "/vaccination"
+      hideAnnotationFieldsInTitle:
+        entity: true
+        changeInPrefix: true
+    indicators:
+      y:
+        - "vaccination_coverage#unvaccinated__antigen_pol3"

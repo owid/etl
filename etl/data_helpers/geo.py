@@ -713,7 +713,7 @@ def _add_population_to_dataframe(
             pd.MultiIndex.from_product([countries_in_data, years_in_data], names=[country_col, year_col])
         )
 
-        population = population.groupby(country_col).transform(  # ty: ignore[call-non-callable]
+        population = population.groupby(country_col).transform(  # ty: ignore[not-callable]
             lambda x: x.interpolate(method="linear", limit_direction="both")
         )
 
@@ -2671,7 +2671,7 @@ class RegionAggregator:
                         .agg(
                             {
                                 self.country_col: lambda x: (
-                                    set(required_countries) <= set(x[self.tb_coverage.loc[x.index, column]])  # ty: ignore[unresolved-attribute]
+                                    set(required_countries) <= set(x[self.tb_coverage.loc[x.index, column]])  # ty: ignore[missing-union-attribute]
                                 )  # ty: ignore
                             }
                         )  # ty: ignore

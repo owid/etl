@@ -1,0 +1,36 @@
+definitions:
+  common:
+    presentation:
+      attribution_short: TOP500
+      topic_tags:
+        - Technological Change
+
+dataset:
+  update_period_days: 365
+
+  owners:
+    - Pablo Arriagada
+tables:
+  top500_supercomputers:
+    variables:
+      computational_capacity_fastest_supercomputer:
+        title: Computational capacity of the fastest supercomputer
+        description_short: Number of [floating-point operations](#dod:flop) the fastest supercomputer of each year carried out per second in a standard speed test. This is measured in gigaflops per second. One gigaflop per second is 1 billion operations per second.
+        unit: gigaflops per second
+        short_unit: Gflop/s
+        processing_level: major
+        description_key:
+          - Computational capacity is measured with the [Linpack benchmark](https://www.netlib.org/utk/people/JackDongarra/PAPERS/hpl.pdf), a standard test that times how fast a computer solves a very large system of linear equations — a type of math problem common in science and engineering.
+          - For each year, this indicator shows the top Linpack speed among the systems on that year's [TOP500](https://top500.org/) lists. This is the speed the system actually reached in the test (which TOP500 calls Rmax), not its theoretical maximum.
+          - TOP500 only includes systems whose owners submit benchmark results. Some large machines are missing, such as many commercial cloud and AI computing clusters, and Chinese systems in some recent years.
+          - One gigaflop per second (Gflop/s) equals 1 billion [floating-point operations](#dod:flop) per second. Today's fastest supercomputers exceed 1 exaflop per second, which is 1 billion Gflop/s.
+          - The Linpack benchmark tests only one type of computation, so it doesn't capture overall system performance. Real-world programs often run faster or slower than this test suggests. The Linpack test also counts only operations on high-precision (64-bit) numbers. Speeds quoted for AI systems often count lower-precision operations, which are quicker to carry out, so the two aren't comparable.
+        description_from_producer: |-
+          The Top500 list the 500 fastest computer system being used today. In 1993 the collection was started and has been updated every 6 months since then. The report lists the sites that have the 500 most powerful computer systems installed. The best Linpack benchmark performance achieved is used as a performance measure in ranking the computers. The TOP500 list has been updated twice a year since June 1993.
+
+          "The Linpack Benchmark is a measure of a computer’s floating-point rate of execution. It is determined by running a computer program that solves a dense system of linear equations. The paper “The LINPACK Benchmark: Past, Present, and Future” by Jack Dongarra, Piotr Luszczek, and Antoine Petitet provides a look at the details of the benchmark and provides performance data in graphics form for a number of machines on basic operations. A copy of the paper is available at http://www.netlib.org/utk/people/JackDongarra/PAPERS/hpl.pdf"
+        description_processing: We combine all TOP500 lists. For each year, we take the highest Linpack speed (Rmax) across that year's lists. Older lists report speeds in gigaflops per second (Gflop/s); newer lists report them in teraflops per second (Tflop/s), which we convert to Gflop/s by multiplying by 1,000.
+        display:
+          name: Computational capacity of the fastest supercomputer
+          numDecimalPlaces: 0
+          tolerance: 0

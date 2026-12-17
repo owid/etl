@@ -1,8 +1,6 @@
 dataset:
   title: 'Draft: Joe – Difference in Top 1 percent share, 1993-2018, PIP vs WID data'
   description: ''
-  licenses:
-    - {}
   owners:
     - Joe Hasell  # fasttrack
 tables:

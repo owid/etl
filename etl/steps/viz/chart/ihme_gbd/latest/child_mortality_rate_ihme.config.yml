@@ -1,0 +1,47 @@
+chart_config_id: 0191b6c7-383d-741f-acd4-2c1afdb7f268
+grapher_schema: "012"
+slug: child-mortality-rate-ihme
+topic_tags:
+  - "Child & Infant Mortality"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: OrRd
+          binningStrategy: manual
+          legendDescription: Child mortality rate (per 1,000 live births)
+          customNumericValues:
+            - 0
+            - 0.5
+            - 1
+            - 2
+            - 5
+            - 10
+            - 20
+            - 50
+            - 100
+        timeTolerance: 5
+      tab: "map"
+      note: "The child mortality rate expresses the probability of a child born in a specific year or period dying before reaching the age of 5 years, if subject to age-specific mortality rates of that period. This is given as the share of live births."
+      title: "Child mortality rate"
+      yAxis:
+        max: 0
+        min: 0
+      subtitle: "The share of newborns who die before reaching the age of five."
+      hasMapTab: true
+      originUrl: "/child-mortality"
+      variantName: "IHME, GBD"
+      internalNotes: "IHME Global Burden of Disease"
+      selectedEntityNames:
+        - "Spain"
+        - "Denmark"
+        - "Seychelles"
+      hideAnnotationFieldsInTitle:
+        time: true
+        entity: true
+        changeInPrefix: true
+    indicators:
+      y:
+        - "child_mortality#probability_of_death_under_5"

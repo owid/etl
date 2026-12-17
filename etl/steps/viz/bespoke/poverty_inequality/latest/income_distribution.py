@@ -140,6 +140,7 @@ def run() -> None:
             "Estimation type": tb_welfare_type["estimation_type"],
         },
         update_period_days=ds_garden.metadata.update_period_days,
+        non_redistributable=ds_garden.metadata.non_redistributable,
     )
     save_json(feed_metadata, "income-distribution.metadata.json")
 

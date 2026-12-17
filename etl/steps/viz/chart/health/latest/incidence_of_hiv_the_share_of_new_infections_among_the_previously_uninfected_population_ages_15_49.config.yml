@@ -1,0 +1,47 @@
+chart_config_id: 0191b6c7-38e7-7df1-b1aa-db374b7ac068
+grapher_schema: "012"
+slug: incidence-of-hiv-the-share-of-new-infections-among-the-previously-uninfected-population-ages-15-49
+topic_tags:
+  - "HIV/AIDS"
+  - "Sexual & Reproductive Health"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        time: 2024
+        colorScale:
+          baseColorScheme: "YlOrRd"
+          binningStrategy: "manual"
+          legendDescription: "Incidence of HIV "
+          customNumericValues:
+            - 0
+            - 0.1
+            - 0.2
+            - 0.5
+            - 1
+            - 2
+            - 5
+            - 10
+            - 20
+        timeTolerance: 5
+      title: "New infections of HIV per 1,000 people"
+      yAxis:
+        min: 0
+      maxTime: 2024
+      subtitle: "Incidence of [HIV](#dod:hiv) among the uninfected population aged 15-49, expressed per 1,000 people."
+      hasMapTab: true
+      originUrl: "/hiv-aids"
+      selectedEntityNames:
+        - "World"
+      selectedEntityColors:
+        World: "#18470f"
+      hideAnnotationFieldsInTitle:
+        time: true
+    indicators:
+      y:
+        - catalogPath: "epi#hiv_incidence__age_15_49__sex_total__estimate_central"
+          display:
+            roundingMode: "significantFigures"
+            numDecimalPlaces: 2
+            numSignificantFigures: 2

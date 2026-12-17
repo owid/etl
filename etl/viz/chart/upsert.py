@@ -23,6 +23,7 @@ from sqlalchemy.orm import Session
 
 from apps.chart_sync.admin_api import AdminAPI
 from etl.config import OWIDEnv
+from etl.grapher.attribution import user_id_to_credit
 from etl.viz.chart.utils import map_indicator_path_to_id, resolve_grapher_schema
 
 if TYPE_CHECKING:
@@ -52,6 +53,7 @@ def upsert_single_chart(chart: "Chart", owid_env: OWIDEnv) -> int:
     chart_config = _build_chart_config(view, slug, resolve_grapher_schema(chart.grapher_schema))
 
     admin_api = AdminAPI(owid_env)
+    user_id = user_id_to_credit(owid_env.engine)
 
     # The chart's identity is the config UUID declared in the config YAML — no
     # environment lookup involved, so the same YAML addresses the same chart in
@@ -79,6 +81,7 @@ def upsert_single_chart(chart: "Chart", owid_env: OWIDEnv) -> int:
         chart_config_id=chart_config_id,
         grapher_config=chart_config,
         catalog_path=chart.catalog_path,
+        user_id=user_id,
     )
     chart_id = result["chartId"]
     is_new = result["created"]
@@ -89,7 +92,7 @@ def upsert_single_chart(chart: "Chart", owid_env: OWIDEnv) -> int:
         if is_new:
             tags = _resolve_topic_tags(owid_env, chart.topic_tags)
             if tags:
-                admin_api.set_tags(chart_id=chart_id, tags=tags)
+                admin_api.set_tags(chart_id=chart_id, tags=tags, user_id=user_id)
         else:
             # Editing `topic_tags` on a chart that already exists does nothing, and without
             # this the config author has no way of telling that from a successful push.

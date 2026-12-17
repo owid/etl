@@ -1,0 +1,52 @@
+chart_config_id: 0191b6c7-56da-78bb-a5ea-97fa8fecad59
+grapher_schema: "012"
+slug: reported-rabies-deaths
+topic_tags:
+  - "Neglected Tropical Diseases"
+  - "Causes of Death"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "YlOrBr"
+          binningStrategy: "manual"
+          customNumericColors:
+            - "#e4eadf"
+          customNumericLabels:
+            - "No reported deaths"
+          customNumericValues:
+            - 0
+            - 0
+            - 1
+            - 3
+            - 10
+            - 30
+            - 100
+            - 300
+            - 1000
+          customNumericColorsActive: true
+        timeTolerance: 2
+        tooltipUseCustomLabels: true
+      tab: "map"
+      note: "Reported deaths are limited by surveillance capacity."
+      title: "Reported deaths from rabies"
+      yAxis:
+        min: 0
+      subtitle: "Reported annual deaths from [rabies](#dod:rabies) in humans. Depending on the country's reporting system, this may include laboratory-confirmed cases only, or laboratory-confirmed _and_ clinically-diagnosed cases."
+      hasMapTab: true
+      originUrl: "/causes-of-death"
+      selectedEntityNames:
+        - "China"
+        - "Philippines"
+        - "Myanmar"
+        - "Tanzania"
+        - "Kenya"
+    indicators:
+      y:
+        - catalogPath: "reported_number_of_human_rabies_deaths#reported_number_of_human_rabies_deaths"
+          display:
+            shortUnit: ""
+            tolerance: 2
+            numDecimalPlaces: 0

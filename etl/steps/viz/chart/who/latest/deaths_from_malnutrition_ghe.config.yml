@@ -1,0 +1,37 @@
+chart_config_id: 0191b6c7-5127-78ed-81d4-ef1dff60692b
+grapher_schema: "012"
+slug: deaths-from-malnutrition-ghe
+topic_tags:
+  - "Causes of Death"
+  - "Hunger & Undernourishment"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: YlOrBr
+          binningStrategy: manual
+          customNumericValues:
+            - 0
+            - 100
+            - 500
+            - 1000
+            - 5000
+            - 10000
+            - 50000
+            - 100000
+      tab: "map"
+      title: "Deaths from malnutrition"
+      yAxis:
+        min: 0
+      subtitle: "Annual number of deaths from protein-energy malnutrition. Comparisons between countries and over time may be affected by differences in diagnostic practices and death certification."
+      hasMapTab: true
+      originUrl: "/hunger-and-undernourishment"
+      variantName: "WHO"
+      selectedEntityNames:
+        - "United States"
+        - "China"
+    indicators:
+      y:
+        - catalogPath: "ghe#death_count__age_group_allages__sex_both_sexes__cause_protein_energy_malnutrition"

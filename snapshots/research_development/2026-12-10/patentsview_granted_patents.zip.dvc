@@ -1,0 +1,28 @@
+# NOTE: The file sits behind a free USPTO.gov login, so it can't be downloaded by a script without an API key. To update:
+#  sign in to the USPTO Open Data Portal, open the "PatentsView Granted Patent Disambiguated Data" product (url_main),
+#  click g_patent.tsv.zip to download it, and run:
+#    etls research_development/<version>/patentsview_granted_patents.zip --path-to-file <path to g_patent.tsv.zip>
+#  Then set date_published to the file's "Release Date" shown on that page.
+meta:
+  origin:
+    producer: United States Patent and Trademark Office
+    title: PatentsView Granted Patent Disambiguated Data
+    description: |-
+      PatentsView is a patent data platform funded by the Office of the Chief Economist of the United States Patent and Trademark Office (USPTO). It turns the full text of every U.S. patent granted since 1976 into tables that researchers can analyze.
+
+      This snapshot is the main patents table: one row per granted patent, with its number, type (utility, design, plant, reissue, and others), grant date, title, and number of claims. It also flags patents that the USPTO withdrew after announcing them.
+
+      PatentsView moved from its own website to the USPTO’s Open Data Portal in 2026. Before the move, it updated its data every quarter.
+    citation_full: U.S. Patent and Trademark Office (2026). PatentsView Granted Patent Disambiguated Data, g_patent table. PatentsView, USPTO Open Data Portal. https://data.uspto.gov/bulkdata/datasets/pvgpatdis
+    attribution_short: USPTO
+    version_producer: g_patent.tsv.zip, released 2026-04-10
+    url_main: https://data.uspto.gov/bulkdata/datasets/pvgpatdis
+    date_accessed: '2026-12-10'
+    date_published: '2026-04-10'
+    license:
+      name: CC BY 4.0
+      url: https://web.archive.org/web/20251116173406/https://patentsview.org/download/data-download-tables
+outs:
+  - md5: 17f020a778f4d76148a48daabc31c0d8
+    size: 232076712
+    path: patentsview_granted_patents.zip

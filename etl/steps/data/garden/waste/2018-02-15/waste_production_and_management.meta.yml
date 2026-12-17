@@ -1,3 +1,6 @@
+dataset:
+  owners:
+    - Edouard Mathieu
 tables:
   waste_production_and_management:
     variables:

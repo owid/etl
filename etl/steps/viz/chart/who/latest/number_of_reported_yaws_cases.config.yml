@@ -1,0 +1,47 @@
+chart_config_id: 0191b6c7-4fd3-7ff8-a694-dbdc6205af6c
+grapher_schema: "012"
+slug: number-of-reported-yaws-cases
+topic_tags:
+  - "Neglected Tropical Diseases"
+  - "Burden of Disease"
+  - "Eradication of Diseases"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "Oranges"
+          binningStrategy: "manual"
+          customNumericLabels:
+            - "No cases"
+          customNumericValues:
+            - 0
+            - 0
+            - 100
+            - 300
+            - 1000
+            - 3000
+            - 10000
+            - 30000
+            - 100000
+        timeTolerance: 10
+        tooltipUseCustomLabels: true
+      tab: "map"
+      note: "Reported case numbers are limited by surveillance capacity. Yaws is also currently endemic in Liberia, East Timor and the Philippines but due to lack of surveillance there are no reported cases."
+      title: "Reported cases of yaws"
+      yAxis:
+        min: 0
+      subtitle: "[Yaws](#dod:yaws) is a debilitating infectious disease that affects the skin and bones. The disease can be effectively treated with antibiotics. Reported case numbers are limited by surveillance capacity."
+      hasMapTab: true
+      originUrl: "/neglected-tropical-diseases"
+      selectedEntityNames:
+        - "World"
+      hideAnnotationFieldsInTitle:
+        time: true
+    indicators:
+      y:
+        - catalogPath: "number_of_cases_of_yaws_reported#number_of_cases_of_yaws_reported"
+          display:
+            unit: "reported cases"
+            numDecimalPlaces: 0

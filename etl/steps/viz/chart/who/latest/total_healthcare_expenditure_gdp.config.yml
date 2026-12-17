@@ -1,0 +1,52 @@
+chart_config_id: 0191b6c7-3698-7efa-b0a3-787996961c46
+grapher_schema: "012"
+slug: total-healthcare-expenditure-gdp
+topic_tags:
+  - "Global Health"
+  - "Healthcare Spending"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "GnBu"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 2.5
+            - 5
+            - 7.5
+            - 10
+            - 12.5
+            - 15
+            - 17.5
+            - 20
+            - 22.5
+            - 25
+        timeTolerance: 5
+      tab: "map"
+      title: "Total healthcare spending as a share of GDP"
+      yAxis:
+        max: 0
+        min: 0
+      minTime: 2000
+      subtitle: "Total healthcare expenditure as the share of national [gross domestic product](#dod:gdp) (GDP)."
+      hasMapTab: true
+      originUrl: "/financing-healthcare/"
+      selectedEntityNames:
+        - "China"
+        - "India"
+        - "Brazil"
+        - "United States"
+        - "United Kingdom"
+        - "France"
+        - "Japan"
+        - "Nigeria"
+    indicators:
+      y:
+        - catalogPath: "current_health_expenditure__che__as_percentage_of_gross_domestic_product__gdp__pct#current_health_expenditure__che__as_percentage_of_gross_domestic_product__gdp__pct"
+          display:
+            unit: "% of GDP"
+            roundingMode: "significantFigures"
+            numSignificantFigures: 2

@@ -1,0 +1,44 @@
+chart_config_id: 0191b6c7-4e00-7f12-bf0f-738e14efcdd8
+grapher_schema: "012"
+slug: number-children-stunted-who
+topic_tags:
+  - "Hunger & Undernourishment"
+  - "Micronutrient Deficiency"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "OrRd"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 10000
+            - 50000
+            - 100000
+            - 500000
+            - 1000000
+            - 10000000
+            - 50000000
+            - 100000000
+        timeTolerance: 5
+      tab: "map"
+      title: "Malnutrition: Number of children who are stunted"
+      yAxis:
+        max: 0
+        min: 0
+      subtitle: "The number of children younger than five who are stunted – significantly shorter than the average for their age, as a consequence of poor nutrition or repeated infection."
+      hasMapTab: true
+      originUrl: "/hunger-and-undernourishment"
+      variantName: "United Nations"
+      relatedQuestions:
+        - url: "https://ourworldindata.org/stunting-definition"
+          text: "What is childhood stunting?"
+      selectedEntityNames:
+        - "World"
+    indicators:
+      y:
+        - catalogPath: "stunting_numbers_among_children_under_5_years_of_age__millions__model_based_estimates#stunting_numbers_among_children_under_5_years_of_age__millions__model_based_estimates__sex_both_sexes"
+          display:
+            conversionFactor: 1000000

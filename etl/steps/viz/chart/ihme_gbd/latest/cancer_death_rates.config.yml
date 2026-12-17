@@ -1,0 +1,41 @@
+chart_config_id: 0191b6c7-3c37-7651-a1ee-b4ee0a6bee99
+grapher_schema: "012"
+slug: cancer-death-rates
+topic_tags:
+  - "Cancer"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "OrRd"
+          binningStrategy: "manual"
+          legendDescription: "Age-standardized cancer death rate (per 100,000)"
+          customNumericValues:
+            - 30
+            - 60
+            - 90
+            - 120
+            - 150
+            - 180
+            - 210
+      tab: "map"
+      note: "To allow for comparisons between countries and over time, this metric is [age-standardized](#dod:age_standardized)."
+      title: "Death rate from cancer"
+      yAxis:
+        max: 0
+        min: 0
+      subtitle: "Estimated annual number of deaths from all types of [cancer](#dod:cancer) per 100,000 people."
+      hasMapTab: true
+      originUrl: "/cancer"
+      variantName: "IHME, age-standardized, estimated"
+      selectedEntityNames:
+        - "World"
+        - "United States"
+        - "Spain"
+        - "China"
+        - "Brazil"
+    indicators:
+      y:
+        - "gbd_cause_deaths#value__metric_rate__age_age_standardized__cause_total_cancers"

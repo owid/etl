@@ -5,9 +5,9 @@ is the redirect-specific consumer: it runs that sweep for the proposal's source 
 then adds what only this workflow knows, namely the URL each reference should become.
 
 Severity, derived from the sweep's `kind`:
-  RED    embed — the redirect does NOT fix it. The surface holds the chart by id or
-         slug and renders its config directly, so it breaks when the source chart is
-         unpublished (which the apply CLI always does). Migrate before applying.
+  RED    embed — swap it before applying. Once the redirect is live, an article block
+         switches to the MDIM view by itself, unreviewed, and an explorer that holds the
+         chart by id keeps drawing the retired chart.
   YELLOW link (the 301 covers it, but the href should be updated so readers don't
          take an extra hop).
   INFO   no action required: the referencing page is unpublished/draft, or the row is
@@ -91,7 +91,7 @@ COMPONENT_LABELS = {
     "span-link": "Text links",
     "front-matter": "Front-matter chart URLs",
 }
-# Blocking edits first: embedded charts and front-matter URLs break on unpublish, text
+# Blocking edits first: embedded charts and front-matter URLs change when the CLI runs, text
 # links merely go through an extra 301 hop.
 COMPONENT_ORDER = ("chart", "front-matter", "span-link")
 
@@ -108,7 +108,7 @@ FIXES = {
     # Unlike the All charts block, this one does NOT heal itself: the row keeps pointing at a
     # URL that no longer resolves to a published record, so the slot silently empties.
     "featured metric": "add a featured metric for the MDIM view under the same tag and income group, "
-    "then delete this row — BEFORE the CLI runs, because an unpublished chart can no longer be re-added",
+    "then delete this row — BEFORE the CLI runs, because unpublishing the chart empties the slot",
 }
 # Gdoc-backed references: the fix depends on the ArchieML component being edited (and for
 # chart blocks, on whether the block embeds the chart or merely stores its URL).
@@ -544,8 +544,8 @@ def write_markdown(
     narrative = [f for f in actionable if f["surface"] == "narrative chart"]
     other = [f for f in actionable if not f["doc_edit_url"] and f["surface"] != "narrative chart"]
     # Every RED finding blocks, wherever it lives: an explorer or static viz that embeds the
-    # chart has no Google Doc behind it, but it renders the chart's own config and breaks on
-    # unpublish exactly like an article embed does — and preflight gates on all of them.
+    # chart has no Google Doc behind it, but it needs replacing just like an article embed
+    # does — and preflight gates on all of them.
     # Scoping this to doc-backed rows would have the report announce "no embeds to migrate"
     # while a blocking surface sat under Proposed being described as 301-covered.
     embeds = [f for f in actionable if f["severity"] == RED]
@@ -555,13 +555,13 @@ def write_markdown(
         "# What references the charts being redirected",
         "",
         f"{len(redirects)} chart(s) heading for unpublishing — proposed redirects, plus charts already "
-        f"redirected whose source chart is still published. **{len(embeds)} embedded reference(s) break "
-        f"when the charts are unpublished** and must be migrated before the CLI runs (every 🔴 section "
+        f"redirected whose source chart is still published. **{len(embeds)} embedded reference(s) change "
+        f"when the CLI runs** and must be swapped before it does (every 🔴 section "
         f"below, doc-backed or not); {len(links)} link(s) keep working via the 301 but belong in the same "
-        "editing pass. Topic-page All charts blocks update themselves — summarized below, no action needed."
+        "editing pass. Make the article swaps as suggestions in each Google Doc. Topic-page All charts blocks update themselves — summarized below, no action needed."
         + (
             f" **{len(featured)} featured metric(s)** hold one of these charts: those do not block the CLI, "
-            "but the window to swap them closes when it runs — see the ⭐ section."
+            "but running it empties their slots — swap them first, see the ⭐ section."
             if featured
             else ""
         ),
@@ -576,8 +576,8 @@ def write_markdown(
             f"## 📝 Google Doc edits ({len(doc_edits)})",
             "",
             "Embedded charts and text links are listed together — one editing pass per doc covers "
-            "both. 🔴 sections break on unpublish (do these before the CLI runs); 🟡 sections stay "
-            "functional behind the 301.",
+            "both. 🔴 sections switch to the MDIM view unreviewed once the CLI runs (do these before); 🟡 "
+            "sections stay functional behind the 301.",
             "",
         ]
         by_comp = defaultdict(list)
@@ -665,12 +665,12 @@ def write_markdown(
             "does not cover them**: the row holds a URL, matched — pathname *and* exact params — only "
             "when Algolia indexes, against published records. Unpublishing empties the slot silently; "
             'the one signal is an *"Algolia Featured Metric Indexing Failures"* post in Slack after the '
-            "next index. And the window closes when the CLI runs, since adding a row requires a "
-            "*published* slug — afterwards the old URL is refused and the ranking is lost.",
+            "next index. The old row stays in the admin with its ranking, so a late swap still works, but "
+            "don't delete it before adding the new one: an unpublished chart can't be added back.",
             "",
             "Per row: add the replacement under the **same tag and income group**, drag it to the old "
             "ranking, delete the old row, then re-apply *boost in search* if it was on (it does not "
-            "carry over). Full procedure: `docs/guides/data-work/redirect-to-mdims.md`.",
+            "carry over). Full procedure: https://docs.owid.io/projects/etl/guides/data-work/redirect-to-mdims/",
             "",
             "**The replacement below is the bare view, not a redirect target.** The admin strips reader "
             "params on paste and never validates the dimension params, so a redirect target is accepted "
@@ -726,23 +726,23 @@ def write_markdown(
             lines.append("")
 
     # Nothing in this audit is applied by running it, so it closes with the one call to action
-    # (the embeds a redirect cannot save) and then what the sweep did not reach. The counts
+    # (the embeds to swap before applying) and then what the sweep did not reach. The counts
     # restate the sections above on purpose — the coverage note is the part a reader cannot
     # infer from them, and silence there would read as "everything was checked".
     # Built as a list, not as one conditional expression: a trailing `if embeds else ...` binds to
     # the WHOLE concatenation, so a run with featured metrics but no embeds printed "No reference
     # needs manual migration" and dropped the featured sentence — contradicting the ⭐ section that
-    # says the window shuts with the CLI. Each collection now speaks for itself.
+    # says to swap them before the CLI runs. Each collection now speaks for itself.
     must_act_parts = []
     if featured:
         must_act_parts.append(
-            f"{len(featured)} featured metric(s) need swapping before the CLI runs (the window closes with it)."
+            f"{len(featured)} featured metric(s) need swapping before the CLI runs, which empties their slots."
         )
     if embeds:
         must_act_parts.append(
             f"{len(embeds)} embedded reference(s) need a manual edit before the charts are unpublished — see every "
-            "🔴 section above, each naming the surface that holds it and the replacement URL to put there. A "
-            "redirect does not cover an embed. `preflight.py` gates on this same set."
+            "🔴 section above, each naming the surface that holds it and the replacement URL to put there. Without "
+            "it, the article switches to the MDIM view unreviewed. `preflight.py` gates on this same set."
         )
     must_act = " ".join(must_act_parts) or "No reference needs manual migration before the charts are unpublished."
     covered_by_redirect = (
@@ -815,7 +815,7 @@ def main() -> int:
             continue
         qs = ref["query_string"]
         new_url, collisions = replacement_url(r, qs, host)
-        # Only an embed is broken by the redirect: it renders the chart's own config.
+        # Only an embed changes what readers see in the page: it has to be swapped before applying.
         severity = INFO if not ref["published"] else (RED if ref["kind"] == "embed" else YELLOW)
         if ref["surface"] == "key chart":
             # Verified no-action: the All charts block only lists published charts, so the
@@ -824,8 +824,7 @@ def main() -> int:
         elif ref["surface"] == "featured metric":
             # `render`, so the generic rule above would call it 301-covered. It is not: the row
             # is matched by exact URL when Algolia indexes, against published records only, and
-            # nothing there follows a redirect. Unpublishing the chart empties the slot, and the
-            # window to re-add it closes at the same moment. RED — but it is partitioned out of
+            # nothing there follows a redirect. Unpublishing the chart empties the slot. RED — but it is partitioned out of
             # the embed count in `write_markdown`, because it does not block the CLI (like the
             # All charts block, it is a topic-page slot, not a rendered copy of the config).
             severity = RED

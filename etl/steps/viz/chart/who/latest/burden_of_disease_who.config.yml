@@ -1,0 +1,38 @@
+chart_config_id: 0191b6c7-5078-7a8b-88a3-c28bb682492d
+grapher_schema: "012"
+slug: burden-of-disease-who
+topic_tags:
+  - "Burden of Disease"
+  - "Global Health"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: OrRd
+          binningStrategy: manual
+          customNumericValues:
+            - 0
+            - 10000
+            - 20000
+            - 30000
+            - 40000
+            - 50000
+            - 60000
+            - 70000
+      tab: "map"
+      title: "Burden of disease"
+      yAxis:
+        min: 0
+      subtitle: "[Disability-Adjusted Life Years](#dod:dalys) (DALYs) per 100,000 individuals from all causes. DALYs measure the total burden of disease – both from years of life lost due to premature death and years lived with a disability. One DALY equals one lost year of healthy life."
+      hasMapTab: true
+      originUrl: "/burden-of-disease"
+      variantName: "WHO"
+      selectedEntityNames:
+        - "Democratic Republic of Congo"
+        - "Central African Republic"
+        - "Mozambique"
+    indicators:
+      y:
+        - catalogPath: "ghe#daly_rate100k__age_group_allages__sex_both_sexes__cause_all_causes"

@@ -1,0 +1,48 @@
+chart_config_id: 0191b6c7-3c95-7b5b-98d8-808755667bea
+grapher_schema: "012"
+slug: incidence-of-malaria
+topic_tags:
+  - "Malaria"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "OrRd"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 10
+            - 30
+            - 50
+            - 100
+            - 300
+            - 500
+            - 1
+        timeTolerance: 5
+      tab: "map"
+      title: "New cases of malaria per 1,000 people at risk"
+      yAxis:
+        min: 0
+      subtitle: "[Malaria](#dod:malaria) is a life-threatening disease caused by parasites that are transmitted by certain types of mosquitoes."
+      hasMapTab: true
+      originUrl: "/malaria"
+      variantName: "WHO"
+      selectedEntityNames:
+        - "Kenya"
+        - "Malawi"
+        - "Somalia"
+        - "India"
+        - "South Africa"
+        - "World"
+      hideAnnotationFieldsInTitle:
+        time: true
+        entity: true
+        changeInPrefix: true
+    indicators:
+      y:
+        - catalogPath: "wdi#sh_mlr_incd_p3"
+          display:
+            unit: "new infections per 1,000 people at risk "
+            numDecimalPlaces: 0

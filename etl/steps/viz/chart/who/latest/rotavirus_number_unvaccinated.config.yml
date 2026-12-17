@@ -1,0 +1,33 @@
+chart_config_id: 0191b6c7-4947-72d3-b704-996b25f33ccf
+grapher_schema: "012"
+slug: rotavirus-number-unvaccinated
+topic_tags:
+  - "Diarrheal Diseases"
+  - "Vaccination"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          customNumericValues:
+            - 0
+            - 10000
+            - 30000
+            - 100000
+            - 300000
+            - 1000000
+            - 3000000
+            - 10000000
+      tab: "map"
+      title: "Number of one-year-olds who are not vaccinated against rotavirus"
+      yAxis:
+        min: 0
+      subtitle: "Number of one-year-olds who haven't received the last dose of the rotavirus vaccine (RotaC)."
+      originUrl: "/vaccination"
+      hideAnnotationFieldsInTitle:
+        entity: true
+        changeInPrefix: true
+    indicators:
+      y:
+        - "vaccination_coverage#unvaccinated__antigen_rotac"

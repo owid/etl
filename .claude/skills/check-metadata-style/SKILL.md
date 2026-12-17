@@ -53,7 +53,7 @@ Each rulebook carries its own sync date, so check [STYLE_GUIDE.md](STYLE_GUIDE.m
 Read the `> Last synced from Notion: YYYY-MM-DD` line in the header of [STYLE_GUIDE.md](STYLE_GUIDE.md).
 
 - If the date is **less than two weeks** before today, no fetch is needed: move on to `HARMONIZED_FAUST.md` below.
-- If the line is missing or the date is **two weeks old or more**, refresh the snapshot, trying in order:
+- If the line is missing or the date is **two weeks old or more**, refresh the snapshot, trying in order (but when this skill runs as a step of another workflow, such as a dataset update or a PR review, don't start the refresh there: say how old the copy is, audit with it, and list the refresh as an open item, since it is its own PR):
 
 1. **Notion MCP.** Load the Notion tools with `ToolSearch` (query `+notion fetch`) and fetch the [Notion page](https://app.notion.com/p/owid/Writing-and-style-guide-d51a3739ff8542ca90297fa8de40437c). Use the result only if it looks complete: all sections present (Branding, Capitalization, Grammar and syntax, Short citations for charts, Writing in GDoc, Descriptions, Dates, Punctuation, Spelling) with the ❌/✅ examples intact. Note: authorizing the connector **mid-session doesn't help** — MCP tool lists are fixed at session start (subagents inherit the same registry, and resuming the session doesn't refresh it either), so a newly authorized connector is only reachable from a brand-new session.
 2. **Manual export.** If the Notion MCP is unavailable or unauthenticated, or the fetched content is incomplete or mangled, ask the user to download a markdown export of the page (open the Notion link → `•••` menu → **Export** → format **Markdown & CSV**) and provide the file path.
@@ -93,115 +93,10 @@ Accept the step path in any of these forms and normalize it before loading:
 - `grapher/un/2026-04-08/child_labor_report`
 
 ```bash
-.venv/bin/python -c "
-from etl.paths import DATA_DIR
-from owid.catalog import Dataset
-
-raw = '<step path as the user gave it>'
-step_path = raw.removeprefix('data://').removeprefix('etl/steps/data/').strip('/')
-# step_path is now '<channel>/<namespace>/<version>/<dataset>', e.g. grapher/un/2026-04-08/child_labor_report
-ds = Dataset(DATA_DIR / step_path)
-
-import json
-import re
-from markdown_it import MarkdownIt
-rows = []
-for table_name in ds.table_names:
-    tb = ds[table_name]
-    for col in tb.columns:
-        m = tb[col].metadata
-        entry = {'table': table_name, 'variable': col, 'fields': {}}
-
-        def put(key, val):
-            if val:
-                entry['fields'][key] = val
-
-        put('title', getattr(m, 'title', None))
-        put('unit', getattr(m, 'unit', None))  # harmonized-FAUST pass only
-        put('short_unit', getattr(m, 'short_unit', None))  # harmonized-FAUST pass only
-        put('description_short', getattr(m, 'description_short', None))
-        put('description_processing', getattr(m, 'description_processing', None))  # whitespace pass only
-
-        dk = getattr(m, 'description_key', None) or []
-        if isinstance(dk, str):  # modern format: one free-form markdown string
-            dk = [dk]
-        for i, v in enumerate(dk):
-            put(f'description_key[{i}]', v)
-
-        display = getattr(m, 'display', None) or {}
-        put('display.name', display.get('name'))
-        put('display.unit', display.get('unit'))  # harmonized-FAUST pass only; Grapher shows it over unit
-        put('display.shortUnit', display.get('shortUnit'))  # harmonized-FAUST pass only; Grapher shows it over short_unit
-
-        pres = getattr(m, 'presentation', None)
-        if pres is not None:
-            put('presentation.title_public', getattr(pres, 'title_public', None))
-            put('presentation.title_variant', getattr(pres, 'title_variant', None))
-            put('presentation.attribution', getattr(pres, 'attribution', None))
-            put('presentation.attribution_short', getattr(pres, 'attribution_short', None))
-            gc = getattr(pres, 'grapher_config', None) or {}
-            put('presentation.grapher_config.title', gc.get('title'))
-            put('presentation.grapher_config.subtitle', gc.get('subtitle'))
-            put('presentation.grapher_config.note', gc.get('note'))
-
-        # The chart footer resolves presentation.attribution > origin.attribution >
-        # origin.producer (year), so the visible credit usually comes from the origin.
-        for i, o in enumerate(getattr(m, 'origins', None) or []):
-            put(f'origins[{i}].attribution', getattr(o, 'attribution', None))
-            put(f'origins[{i}].producer', getattr(o, 'producer', None))
-            put(f'origins[{i}].description', getattr(o, 'description', None))
-
-        if entry['fields']:
-            rows.append(entry)
-
-# Step 4: whitespace artifacts in the rendered strings
-# A source description and a markdown description_key are multi-paragraph by design, so newlines don't count as
-# artifacts there.
-multi_paragraph = lambda k: k.endswith('.description') or k.startswith('description_key')
-# In a description_key, a paragraph holding a single line break is two paragraphs rendered as one. It comes from a
-# conditional closed with <%- endif %> before a paragraph, or from a line break written in the text. Parsing the
-# markdown leaves alone the line breaks that start a list item, table row, heading, quote or code block.
-md = MarkdownIt('commonmark').enable('table')
-merged_paragraphs = lambda v: any(t.type == 'inline' and any(c.type == 'softbreak' for c in t.children or [])
-                                  for t in md.parse(v))
-ws = [(r['table'], r['variable'], k, v) for r in rows for k, v in r['fields'].items()
-      if isinstance(v, str) and ('  ' in v or v != v.strip() or ('\n' in v and not multi_paragraph(k))
-                                 or (k.startswith('description_key') and merged_paragraphs(v)))]
-print(f'WHITESPACE ISSUES: {len(ws)}')
-for t, var, k, v in ws:
-    print(f'  {t}.{var}.{k}: {v[:150]!r}')
-print('---')
-
-# Step 5b: indicators measured in money, for the currency rules of HARMONIZED_FAUST.md.
-money = re.compile(r'\\\$|€|£|¥|currency|dollar|euro|pound|yen|yuan|rupee|peso', re.I)
-try:
-    # ISO 4217 codes legal tender somewhere today; babel ships with the full dev venv. Withdrawn codes are left
-    # out because some collide with acronyms in units (SDP, the old Sudanese pound, vs surplus domestic product).
-    import datetime
-    from babel.core import get_global
-    from babel.numbers import get_territory_currencies
-    today = datetime.date.today()
-    codes = {c for t in get_global('territory_currencies') for c in get_territory_currencies(t, today)} | {'LCU'}
-except ImportError:
-    print('WARNING: babel is not installed, so units written only as an ISO currency code (SEK, DKK, ...) are missed')
-    codes = {'USD', 'EUR', 'GBP', 'JPY', 'CNY', 'INR', 'LCU'}
-code = re.compile(r'\b(?:' + '|'.join(sorted(codes)) + r')\b')  # case-sensitive: codes are upper case
-# Grapher shows display.unit and display.shortUnit over unit and short_unit, so scan what it shows.
-shown = lambda f: (f.get('display.unit') or f.get('unit', ''), f.get('display.shortUnit') or f.get('short_unit', ''))
-money_rows = [r for r in rows if any(money.search(u) or code.search(u) for u in shown(r['fields']))]
-print(f'MONEY INDICATORS: {len(money_rows)}')
-for r in money_rows:
-    f = r['fields']
-    u, s = shown(f)
-    under = (f.get('unit', ''), f.get('short_unit', ''))
-    note = '' if (u, s) == under else f'  (display overrides unit={under[0]!r} short_unit={under[1]!r})'
-    print(f\"  {r['table']}.{r['variable']}: unit={u!r} short_unit={s!r}{note}\")
-print('---')
-
-# Step 5: strings for the style audit
-print(json.dumps(rows, indent=2, ensure_ascii=False))
-"
+.venv/bin/python .claude/skills/check-metadata-style/scripts/rendered_texts.py <step path as the user gave it>
 ```
+
+The script prints each distinct text once, with the number of indicators that carry it and up to three of them: a definition shared across a dataset would otherwise repeat on every indicator. Judge and report a text once, with that count.
 
 **Fields checked:**
 
@@ -211,7 +106,7 @@ print(json.dumps(rows, indent=2, ensure_ascii=False))
 | `unit`, `short_unit` | Axis and tooltip units; checked only in the harmonized-FAUST pass (e.g. `current US$`, `% of GDP`) |
 | `display.unit`, `display.shortUnit` | Override `unit` and `short_unit` in Grapher when set, so the harmonized-FAUST pass checks these instead |
 | `description_short` | One-liner rendered under chart titles |
-| `description_processing` | Processing note on data pages; collected for the whitespace pass only, the style rules skip it |
+| `description_processing` | Processing note on data pages; collected for the whitespace pass only (paragraph breaks are fine there, as in `description_key`), the style rules skip it |
 | `description_key[i]` | Key information on chart data pages (markdown string, or legacy bullet list) |
 | `display.name` | Series label in chart legends |
 | `presentation.title_public` | Public-facing chart title |
@@ -258,7 +153,7 @@ Read the `WHITESPACE ISSUES` block the step-3 script printed. Every hit is a def
 | Leading whitespace | ` Share of children` | Template newline rendered as leading space |
 | Trailing whitespace | `Share of children ` | Template block left trailing space |
 | Embedded newline | `Share of\nchildren` | Multi-line Jinja block not properly trimmed |
-| Merged paragraphs | `…the average wage.\nThe OECD…` in a `description_key` | Markdown renders paragraphs separated by one line break as one. After a conditional, close it with `<%- endif +%>`; in text written across lines (a multi-line `\|-` definition), put a blank line between the paragraphs |
+| Merged paragraphs | `…the average wage.\nThe OECD…` in a `description_key` or `description_processing` | Markdown renders paragraphs separated by one line break as one. After a conditional, close it with `<%- endif +%>`; in text written across lines (a multi-line `\|-` definition), put a blank line between the paragraphs |
 
 Report them grouped by table and field, showing the rendered value with `repr()` so the whitespace is visible. The fix is in the YAML source, not in the rendered string:
 
@@ -277,7 +172,7 @@ Focus on rules the guide actually states (e.g. sentence case vs. title case, acr
 Report format, one block per violation:
 
 ```
-[<table>.<variable>.<field>] "<offending text>"
+[<table>.<variable>.<field>] (and N more indicators) "<offending text>"
   Rule: <section name / short rule>
   Why:  <one line rationale>
   Fix:  "<suggested rewrite>"
@@ -299,7 +194,19 @@ Check each indicator that is one of the metrics in `HARMONIZED_FAUST.md` against
 - The title mentions none of it.
 - `unit` and `short_unit` follow the case: `current US$` / `$`, `constant 2019 US$` / `$`, `international-$ in 2017 prices` / `$`, `current international-$` / `$`. These are the currency part only: keep any scale, denominator or per-capita qualifier the unit already carries (`million current US$`, `constant 2024 US$ per kilowatt-hour`, `current US$ per capita`), in `short_unit` too, and flag only the currency part.
 
+**A chart's own text doesn't follow a new base year.** When the dataset has charts and a version with constant prices was just built, check the years their pinned texts name against the indicators:
+
+```bash
+.venv/bin/python .claude/skills/check-metadata-style/scripts/chart_price_base.py <namespace>/<version>/<short_name> --staging <branch>
+```
+
+Each mismatch is a finding on that chart's config, fixed on staging through `/edit-faust-metadata`.
+
 Also flag any indicator whose unit is a share of GDP but is written as `%` alone: the long unit must be `% of GDP`.
+
+### 5c. Examples that can go stale
+
+Read the `CAN GO STALE` block: the sentences of our own prose that name a country, a year or a figure. Keep one when the text would be wrong or unclear without it (a correction to one country's value, a date that is part of the definition, a base year in a footnote). Otherwise propose the general case, since the next release can make the example false without anyone noticing (`.claude/rules/plain-writing.md`, "No examples that can go stale"). Same report format, with `Rule: No examples that can go stale`.
 
 If no violations are found, say so and list the fields that were inspected — the user should know what was checked, not just that nothing came up.
 

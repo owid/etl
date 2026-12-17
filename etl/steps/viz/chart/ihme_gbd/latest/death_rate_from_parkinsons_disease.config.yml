@@ -1,0 +1,43 @@
+chart_config_id: 0191b6c7-5089-7132-9b2f-7213b96d36c5
+grapher_schema: "012"
+slug: death-rate-from-parkinsons-disease
+topic_tags:
+  - "Burden of Disease"
+  - "Causes of Death"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "OrRd"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 2
+            - 3
+            - 4
+            - 5
+            - 6
+            - 8
+            - -1
+      note: "To allow for comparisons between countries and over time, this metric is [age-standardized](#dod:age_standardized)."
+      title: "Death rate from Parkinson's disease"
+      yAxis:
+        max: 6.5
+        min: 0
+      subtitle: "Estimated annual number of deaths from [Parkinson's disease](#dod:parkinsons) per 100,000 people."
+      hasMapTab: true
+      originUrl: "/causes-of-death"
+      variantName: "IHME, age-standardized"
+      selectedEntityNames:
+        - "Americas (WHO)"
+        - "African Region (WHO)"
+        - "European Region (WHO)"
+        - "South-East Asia (WHO)"
+        - "Western Pacific (WHO)"
+        - "Eastern Mediterranean (WHO)"
+      hideAnnotationFieldsInTitle:
+        time: true
+    indicators:
+      y:
+        - "gbd_cause_deaths#value__metric_rate__age_age_standardized__cause_parkinsons_disease"

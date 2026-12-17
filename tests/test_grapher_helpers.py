@@ -280,7 +280,7 @@ def _long_table_with_annotations(annotations: list[Annotation]) -> Table:
         }
     )
     tb = Table(df.set_index(["country", "year", "cause"]))
-    tb.deaths.metadata = VariableMeta(title="Deaths", unit="deaths", annotations=annotations)  # ty: ignore[unresolved-attribute]
+    tb.deaths.metadata = VariableMeta(title="Deaths", unit="deaths", annotations=annotations)  # ty: ignore[missing-attribute]
     return tb
 
 
@@ -358,15 +358,41 @@ def _annotated_table(annotation: Annotation, display: dict | None = None) -> Tab
         }
     )
     tb = Table(df.set_index(["country", "year"]), short_name="tb")
-    tb["value"].metadata = VariableMeta(  # ty: ignore[unresolved-attribute]
+    tb["value"].metadata = VariableMeta(  # ty: ignore[missing-attribute]
         title="Value", unit="", origins=[Origin(producer="P", title="T")], annotations=[annotation], display=display
     )
     return tb
 
 
+@pytest.mark.parametrize(
+    "annotation",
+    [
+        # Spain is in the table, but has no data in this column
+        Annotation(text="Note.", entities=["Spain"]),
+        Annotation(text="Note.", entities=["Spain"], time=1990),
+        Annotation(text="Note.", entities=["France", "Spain"], time=2010),
+    ],
+)
+def test_grapher_checks_accepts_entities_without_data_in_the_column(annotation):
+    gh.grapher_checks(_FakeDataset([_annotated_table(annotation)]))
+
+
 @pytest.mark.parametrize("time_end", [2010, "latest"])
 def test_grapher_checks_accepts_valid_annotations(time_end):
     annotation = Annotation(text="Note.", entities=["France"], time=2000, time_end=time_end)
+    gh.grapher_checks(_FakeDataset([_annotated_table(annotation)]))
+
+
+@pytest.mark.parametrize(
+    "annotation",
+    [
+        Annotation(text="Includes the U.S. and co2_emissions data.", entities=["France"]),
+        # Point and range annotations are shown with Markdown, and have no length limit
+        Annotation(text="A [change](https://a.org) " + "A" * 80 + ".", entities=["France"], time=2000),
+        Annotation(text="A [change](https://a.org).", entities=["France"], time=2000, time_end=2010),
+    ],
+)
+def test_grapher_checks_accepts_valid_annotation_texts(annotation):
     gh.grapher_checks(_FakeDataset([_annotated_table(annotation)]))
 
 
@@ -380,7 +406,7 @@ def test_yield_wide_table_fills_in_latest_time_end():
         }
     )
     tb = Table(df.set_index(["entityId", "entityName", "year"]))
-    tb["value"].metadata = VariableMeta(  # ty: ignore[unresolved-attribute]
+    tb["value"].metadata = VariableMeta(  # ty: ignore[missing-attribute]
         title="Value",
         unit="",
         annotations=[
@@ -397,16 +423,45 @@ def test_yield_wide_table_fills_in_latest_time_end():
     ]
 
 
+def test_yield_wide_table_skips_latest_time_end_of_entities_without_data():
+    df = pd.DataFrame(
+        {"entityId": [1, 2], "entityName": ["France", "Spain"], "year": [2010, 2010], "value": [1.0, None]}
+    )
+    tb = Table(df.set_index(["entityId", "entityName", "year"]))
+    tb["value"].metadata = VariableMeta(  # ty: ignore[missing-attribute]
+        title="Value",
+        unit="",
+        annotations=[
+            Annotation(text="Both.", entities=["France", "Spain"], time=2000, time_end="latest"),
+            Annotation(text="Only Spain.", entities=["Spain"], time=2000, time_end="latest"),
+        ],
+    )
+    (wide,) = gh._yield_wide_table(tb, na_action="drop")
+    assert wide["value"].m.annotations == [
+        Annotation(text="Both.", entities=["France"], time=2000, time_end=2010),
+    ]
+
+
 @pytest.mark.parametrize(
     "annotation, display, error",
     [
-        (Annotation(text="Note.", entities=["Spain"]), None, "entities without data \\['Spain'\\]"),
+        (Annotation(text="Note.", entities=["Germany"]), None, "entities not in the table \\['Germany'\\]"),
         (Annotation(text="Note.", time=1990), None, "outside the column's data \\(2000 to 2010\\)"),
         # France has data in 2010, but Italy doesn't
         (Annotation(text="Note.", entities=["Italy"], time=2010), None, "outside the data of Italy \\(2000 to 2000\\)"),
         (Annotation(text="Note.", time="2000-01-01"), None, "must give its time as a year"),
+        # Checked even for an entity without data in the column (Spain)
+        (Annotation(text="Note.", entities=["Spain"], time="2000-01-01"), None, "must give its time as a year"),
         (Annotation(text="Note."), {"entityAnnotationsMap": "France: Note."}, "sets both"),
         (Annotation(text="Note.", dimensions={"cause": "A"}), None, "but the column has none"),
+        # Grapher shows an entity annotation (with entities and no time) as plain text under the entity's name
+        (Annotation(text="A [change](https://a.org).", entities=["France"]), None, "has a link"),
+        (Annotation(text="See https://a.org.", entities=["France"]), None, "has a link"),
+        (Annotation(text="A **big** change.", entities=["France"]), None, "has bold text"),
+        (Annotation(text="A *big* change.", entities=["France"]), None, "has italic text"),
+        (Annotation(text="A _big_ change.", entities=["France"]), None, "has italic text"),
+        (Annotation(text="A `big` change.", entities=["France"]), None, "has code"),
+        (Annotation(text="A" * 80 + ".", entities=["France"]), None, "has 81 characters"),
     ],
 )
 def test_grapher_checks_rejects_invalid_annotations(annotation, display, error):
@@ -417,7 +472,7 @@ def test_grapher_checks_rejects_invalid_annotations(annotation, display, error):
 def _daily_table(annotation: Annotation, days_since_zero_day: bool) -> Table:
     df = pd.DataFrame({"country": ["France", "France"], "date": ["2020-03-01", "2020-03-31"], "value": [1.0, 2.0]})
     tb = Table(df)
-    tb["value"].metadata = VariableMeta(  # ty: ignore[unresolved-attribute]
+    tb["value"].metadata = VariableMeta(  # ty: ignore[missing-attribute]
         title="Value", unit="", origins=[Origin(producer="P", title="T")], annotations=[annotation]
     )
     if days_since_zero_day:

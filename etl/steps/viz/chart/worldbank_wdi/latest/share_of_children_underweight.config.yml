@@ -1,0 +1,51 @@
+chart_config_id: 0191b6c7-38cd-7ad4-9c9e-73955a4a9af1
+grapher_schema: "012"
+slug: share-of-children-underweight
+topic_tags:
+  - "Hunger & Undernourishment"
+  - "Child Health"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "Oranges"
+          binningStrategy: "manual"
+          legendDescription: "Prevalence of underweight children"
+          customNumericValues:
+            - 0
+            - 1
+            - 2
+            - 5
+            - 10
+            - 20
+            - 50
+            - 100
+        timeTolerance: 3
+      tab: "map"
+      title: "Malnutrition: Share of children who are underweight"
+      yAxis:
+        max: 0
+        min: 0
+      subtitle: "The share of children younger than five years old whose weight for age is more than two standard deviations below the median for the international reference population for ages 0-59 months."
+      hasMapTab: true
+      originUrl: "/hunger-and-undernourishment/"
+      selectedEntityNames:
+        - "World"
+        - "China"
+        - "India"
+        - "Nigeria"
+        - "Bolivia"
+        - "Bangladesh"
+      hideAnnotationFieldsInTitle:
+        time: true
+        entity: true
+        changeInPrefix: true
+    indicators:
+      y:
+        - catalogPath: "wdi#sh_sta_maln_zs"
+          display:
+            name: ""
+            unit: "% of children under five"
+            tolerance: 5

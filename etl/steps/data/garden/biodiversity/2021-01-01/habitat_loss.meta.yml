@@ -53,8 +53,8 @@ tables:
       countries_losing_25_species:
         title: Countries with more than 25 species at risk of losing more than 25% of habitat
         unit: species
-        description: |-
-          The number of species at risk of losing greater than 25% of their habitat as a result of agricultural expansion under business-as-usual projections. This is shown for countries with more than 25 species at risk.
+        description_short: |-
+          Number of species at risk of losing greater than 25% of their habitat as a result of agricultural expansion under business-as-usual projections. This is shown for countries with more than 25 species at risk.
       diets_change_cropland_km2:
         title: diets_change_cropland_km2
         unit: ''

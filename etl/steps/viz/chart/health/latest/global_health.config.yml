@@ -1,0 +1,2311 @@
+grapher_schema: "012"
+
+title:
+  title: Global Health
+  title_variant: ""
+slug: global-health
+presentation:
+  page_type: data-explorer
+  explorer_subtitle: Explore data on child and maternal health, diseases, life expectancy, and health systems around the world.
+topic_tags:
+  - Global Health
+default_selection:
+  - World
+  - China
+  - South Africa
+  - Brazil
+  - United States
+  - United Kingdom
+  - India
+  - Rwanda
+# The explorer's default view (its first row).
+default_dimensions:
+  health_area: child_health
+  indicator: child_mortality
+  metric: rate
+  source: un_igme
+
+# All the choices of the Global Health explorer, in its order.
+dimensions:
+  - slug: health_area
+    name: "Health Area"
+    presentation:
+      type: dropdown-with-search
+    choices:
+      - slug: child_health
+        name: "Child health"
+      - slug: maternal_health
+        name: "Maternal health"
+      - slug: deaths_and_dalys
+        name: "Deaths and DALYs"
+      - slug: life_expectancy
+        name: "Life expectancy"
+      - slug: vaccination_coverage
+        name: "Vaccination coverage"
+      - slug: infectious_diseases
+        name: "Infectious diseases"
+      - slug: injuries
+        name: "Injuries"
+      - slug: non_communicable_diseases
+        name: "Non-communicable diseases"
+      - slug: neglected_tropical_diseases
+        name: "Neglected tropical diseases"
+      - slug: risk_factors
+        name: "Risk factors"
+      - slug: health_systems
+        name: "Health systems"
+  - slug: indicator
+    name: "Indicator"
+    presentation:
+      type: dropdown-with-search
+    choices:
+      - slug: child_mortality
+        name: "Child mortality"
+      - slug: infant_mortality
+        name: "Infant mortality"
+      - slug: neonatal_mortality
+        name: "Neonatal mortality"
+      - slug: youth_mortality
+        name: "Youth mortality"
+      - slug: childhood_stunting
+        name: "Childhood stunting"
+      - slug: childhood_wasting
+        name: "Childhood wasting"
+      - slug: children_underweight
+        name: "Children underweight"
+      - slug: exclusive_breastfeeding_rate
+        name: "Exclusive breastfeeding rate"
+      - slug: maternal_mortality
+        name: "Maternal mortality"
+      - slug: lifetime_risk_of_maternal_death
+        name: "Lifetime risk of maternal death"
+      - slug: antenatal_visits_1_visits
+        name: "Antenatal visits — 1+ visits"
+      - slug: antenatal_visits_4_visits
+        name: "Antenatal visits — 4+ visits"
+      - slug: skilled_attendant_at_delivery
+        name: "Skilled attendant at delivery"
+      - slug: postnatal_health_check
+        name: "Postnatal health check"
+      - slug: hiv_pregnant_women_receiving_arts
+        name: "HIV+ pregnant women receiving ARTs"
+      - slug: access_to_modern_contraceptives
+        name: "Access to modern contraceptives"
+      - slug: prevalence_of_modern_contraceptives
+        name: "Prevalence of modern contraceptives"
+      - slug: total_deaths
+        name: "Total deaths"
+      - slug: total_disease_burden
+        name: "Total disease burden"
+      - slug: life_expectancy_at_birth
+        name: "Life expectancy at birth"
+      - slug: life_expectancy_by_sex
+        name: "Life expectancy by sex"
+      - slug: life_expectancy_by_age
+        name: "Life expectancy by age"
+      - slug: healthy_life_expectancy
+        name: "Healthy life expectancy"
+      - slug: diphtheria_pertussis_and_tetanus
+        name: "Diphtheria, pertussis, and tetanus"
+      - slug: haemophilus_influenzae_type_b
+        name: "Haemophilus influenzae type B"
+      - slug: hepatitis_b
+        name: "Hepatitis B"
+      - slug: measles_first_dose
+        name: "Measles (first dose)"
+      - slug: measles_second_dose
+        name: "Measles (second dose)"
+      - slug: polio_inactivated_first_dose
+        name: "Polio (inactivated, first dose)"
+      - slug: polio_third_dose
+        name: "Polio (third dose)"
+      - slug: rotavirus
+        name: "Rotavirus"
+      - slug: rubella
+        name: "Rubella"
+      - slug: streptococcus_pneumoniae
+        name: "Streptococcus pneumoniae"
+      - slug: tuberculosis_bcg
+        name: "Tuberculosis (BCG)"
+      - slug: all_infectious_diseases
+        name: "All infectious diseases"
+      - slug: covid_19
+        name: "Covid-19"
+      - slug: diarrheal_diseases
+        name: "Diarrheal diseases"
+      - slug: hiv_aids
+        name: "HIV/AIDS"
+      - slug: malaria
+        name: "Malaria"
+      - slug: meningitis
+        name: "Meningitis"
+      - slug: polio
+        name: "Polio"
+      - slug: pneumonia
+        name: "Pneumonia"
+      - slug: respiratory_infections
+        name: "Respiratory infections"
+      - slug: tuberculosis
+        name: "Tuberculosis"
+      - slug: conflict_and_terrorism
+        name: "Conflict and terrorism"
+      - slug: drowning
+        name: "Drowning"
+      - slug: falls
+        name: "Falls"
+      - slug: fires
+        name: "Fires"
+      - slug: homicides
+        name: "Homicides"
+      - slug: natural_disasters
+        name: "Natural disasters"
+      - slug: poisoning
+        name: "Poisoning"
+      - slug: road_injuries
+        name: "Road injuries"
+      - slug: suicides
+        name: "Suicides"
+      - slug: alcohol_use_disorders
+        name: "Alcohol use disorders"
+      - slug: alzheimer_s
+        name: "Alzheimer's"
+      - slug: cancer
+        name: "Cancer"
+      - slug: cardiovascular_diseases
+        name: "Cardiovascular diseases"
+      - slug: chronic_respiratory_diseases
+        name: "Chronic respiratory diseases"
+      - slug: diabetes
+        name: "Diabetes"
+      - slug: digestive_diseases
+        name: "Digestive diseases"
+      - slug: drug_use_disorders
+        name: "Drug use disorders"
+      - slug: liver_disease
+        name: "Liver disease"
+      - slug: malnutrition
+        name: "Malnutrition"
+      - slug: parkinson_s_disease
+        name: "Parkinson's disease"
+      - slug: stroke
+        name: "Stroke"
+      - slug: buruli_ulcer
+        name: "Buruli ulcer"
+      - slug: dengue_fever
+        name: "Dengue fever"
+      - slug: guinea_worm_disease
+        name: "Guinea worm disease"
+      - slug: leishmaniasis_cutaneous
+        name: "Leishmaniasis (cutaneous)"
+      - slug: leishmaniasis_visceral
+        name: "Leishmaniasis (visceral)"
+      - slug: leprosy
+        name: "Leprosy"
+      - slug: lymphatic_filiarisis
+        name: "Lymphatic filiarisis"
+      - slug: onchocerciasis
+        name: "Onchocerciasis"
+      - slug: rabies
+        name: "Rabies"
+      - slug: snakebite_envenoming
+        name: "Snakebite envenoming"
+      - slug: trachoma
+        name: "Trachoma"
+      - slug: trypanosomiasis_human_african_acute
+        name: "Trypanosomiasis, human African (acute)"
+      - slug: trypanosomiasis_human_african_chronic
+        name: "Trypanosomiasis, human African (chronic)"
+      - slug: yaws
+        name: "Yaws"
+      - slug: air_pollution
+        name: "Air pollution"
+      - slug: alcohol_use
+        name: "Alcohol use"
+      - slug: drug_use
+        name: "Drug use"
+      - slug: high_blood_pressure
+        name: "High blood pressure"
+      - slug: high_blood_sugar
+        name: "High blood sugar"
+      - slug: indoor_air_pollution
+        name: "Indoor air pollution"
+      - slug: low_physical_activity
+        name: "Low physical activity"
+      - slug: no_access_to_hand_washing_facilities
+        name: "No access to hand-washing facilities"
+      - slug: obesity
+        name: "Obesity"
+      - slug: ozone_pollution
+        name: "Ozone pollution"
+      - slug: particulate_matter_pollution
+        name: "Particulate matter pollution"
+      - slug: secondhand_smoke
+        name: "Secondhand smoke"
+      - slug: smoking
+        name: "Smoking"
+      - slug: unsafe_sanitation
+        name: "Unsafe sanitation"
+      - slug: unsafe_sex
+        name: "Unsafe sex"
+      - slug: unsafe_water
+        name: "Unsafe water"
+      - slug: total_expenditure_on_health
+        name: "Total expenditure on health"
+      - slug: government_expenditure_on_health
+        name: "Government expenditure on health"
+      - slug: out_of_pocket_expenditure_on_health
+        name: "Out-of-pocket expenditure on health"
+      - slug: healthcare_access_and_quality
+        name: "Healthcare access and quality"
+      - slug: universal_health_coverage_index
+        name: "Universal health coverage index"
+  - slug: metric
+    name: "Metric"
+    presentation:
+      type: dropdown
+    choices:
+      - slug: rate
+        name: "Rate"
+      - slug: number_of_deaths
+        name: "Number of deaths"
+      - slug: share_of_children
+        name: "Share of children"
+      - slug: number_of_children
+        name: "Number of children"
+      - slug: share_of_infants
+        name: "Share of infants"
+      - slug: rate_per_100_000_live_births
+        name: "Rate per 100,000 live births"
+      - slug: rate_per_100_000_population
+        name: "Rate per 100,000 population"
+      - slug: share_of_births
+        name: "Share of births"
+      - slug: age_standardized_rate
+        name: "Age-standardized rate"
+      - slug: number_of_dalys
+        name: "Number of DALYs"
+      - slug: years
+        name: "Years"
+      - slug: share_of_one_year_olds_vaccinated
+        name: "Share of one-year-olds vaccinated"
+      - slug: number_of_one_year_olds_not_vaccinated
+        name: "Number of one-year-olds not vaccinated"
+      - slug: share_of_children_vaccinated
+        name: "Share of children vaccinated"
+      - slug: share_of_newborns_vaccinated
+        name: "Share of newborns vaccinated"
+      - slug: age_standardized_death_rate
+        name: "Age-standardized death rate"
+      - slug: death_rate
+        name: "Death rate"
+      - slug: excess_deaths
+        name: "Excess deaths"
+      - slug: incidence
+        name: "Incidence"
+      - slug: prevalence_rate
+        name: "Prevalence rate"
+      - slug: incidence_rate
+        name: "Incidence rate"
+      - slug: new_infections
+        name: "New infections"
+      - slug: reported_cases
+        name: "Reported cases"
+      - slug: reported_cases_per_million
+        name: "Reported cases per million"
+      - slug: endemicity
+        name: "Endemicity"
+      - slug: deaths
+        name: "Deaths"
+      - slug: prevalence
+        name: "Prevalence"
+      - slug: reported_deaths
+        name: "Reported deaths"
+      - slug: age_standardized_prevalence_rate
+        name: "Age-standardized prevalence rate"
+      - slug: elimination_status
+        name: "Elimination status"
+      - slug: of_gdp
+        name: "% of GDP"
+      - slug: of_total_healthcare_expenditure
+        name: "% of total healthcare expenditure"
+      - slug: index
+        name: "Index"
+  - slug: source
+    name: "Source"
+    presentation:
+      type: dropdown
+    choices:
+      - slug: un_igme
+        name: "UN IGME"
+      - slug: un_wpp
+        name: "UN WPP"
+      - slug: ihme
+        name: "IHME"
+      - slug: owid_spliced
+        name: "OWID (spliced)"
+      - slug: who
+        name: "WHO"
+      - slug: world_bank
+        name: "World Bank"
+      - slug: unicef
+        name: "UNICEF"
+      - slug: who_gho
+        name: "WHO (GHO)"
+      - slug: who_md
+        name: "WHO (MD)"
+      - slug: un_mmeig
+        name: "UN MMEIG"
+      - slug: unaids
+        name: "UNAIDS"
+      - slug: who_ghe
+        name: "WHO (GHE)"
+      - slug: oecd
+        name: "OECD"
+      - slug: hmd_un_wpp
+        name: "HMD; UN WPP"
+      - slug: who_unicef
+        name: "WHO/UNICEF"
+      - slug: ucdp
+        name: "UCDP"
+      - slug: unodc
+        name: "UNODC"
+      - slug: international_diabetes_federation
+        name: "International Diabetes Federation"
+
+# The views are not written here: each one is taken from a single chart authored in ETL (see `chart_views`).
+      - slug: na
+        name: Not applicable
+views: []
+
+# One entry per view: the chart step it is taken from, and where it sits in the dropdowns.
+chart_views:
+  - chart: child_mortality_igme
+    dimensions:
+      health_area: child_health
+      indicator: child_mortality
+      metric: rate
+      source: un_igme
+  - chart: number_of_child_deaths_igme
+    dimensions:
+      health_area: child_health
+      indicator: child_mortality
+      metric: number_of_deaths
+      source: un_igme
+  - chart: number_of_infant_deaths
+    dimensions:
+      health_area: child_health
+      indicator: infant_mortality
+      metric: number_of_deaths
+      source: un_igme
+  - chart: infant_mortality
+    dimensions:
+      health_area: child_health
+      indicator: infant_mortality
+      metric: rate
+      source: un_igme
+  - chart: number_of_neonatal_deaths_igme
+    dimensions:
+      health_area: child_health
+      indicator: neonatal_mortality
+      metric: number_of_deaths
+      source: un_igme
+  - chart: neonatal_mortality_wdi
+    dimensions:
+      health_area: child_health
+      indicator: neonatal_mortality
+      metric: rate
+      source: un_igme
+  - chart: number_of_youth_deaths
+    dimensions:
+      health_area: child_health
+      indicator: youth_mortality
+      metric: number_of_deaths
+      source: un_igme
+  - chart: youth_mortality_rate
+    dimensions:
+      health_area: child_health
+      indicator: youth_mortality
+      metric: rate
+      source: un_igme
+  - chart: child_mortality_around_the_world
+    dimensions:
+      health_area: child_health
+      indicator: child_mortality
+      metric: rate
+      source: un_wpp
+  - chart: child_mortality_rate_ihme
+    dimensions:
+      health_area: child_health
+      indicator: child_mortality
+      metric: rate
+      source: ihme
+  - chart: child_mortality
+    dimensions:
+      health_area: child_health
+      indicator: child_mortality
+      metric: rate
+      source: owid_spliced
+  - chart: number_of_child_deaths_unwpp
+    dimensions:
+      health_area: child_health
+      indicator: child_mortality
+      metric: number_of_deaths
+      source: un_wpp
+  - chart: number_of_child_deaths
+    dimensions:
+      health_area: child_health
+      indicator: child_mortality
+      metric: number_of_deaths
+      source: ihme
+  - chart: number_of_infant_deaths_ihme
+    dimensions:
+      health_area: child_health
+      indicator: infant_mortality
+      metric: number_of_deaths
+      source: ihme
+  - chart: infant_mortality_rate
+    dimensions:
+      health_area: child_health
+      indicator: infant_mortality
+      metric: rate
+      source: ihme
+  - chart: number_of_infant_deaths_unwpp
+    dimensions:
+      health_area: child_health
+      indicator: infant_mortality
+      metric: number_of_deaths
+      source: un_wpp
+  - chart: infant_mortality_rates
+    dimensions:
+      health_area: child_health
+      indicator: infant_mortality
+      metric: rate
+      source: un_wpp
+  - chart: number_of_neonatal_deaths_ihme
+    dimensions:
+      health_area: child_health
+      indicator: neonatal_mortality
+      metric: number_of_deaths
+      source: ihme
+  - chart: neonatal_mortality_ihme
+    dimensions:
+      health_area: child_health
+      indicator: neonatal_mortality
+      metric: rate
+      source: ihme
+  - chart: share_of_children_younger_than_5_who_suffer_from_stunting
+    dimensions:
+      health_area: child_health
+      indicator: childhood_stunting
+      metric: share_of_children
+      source: who
+  - chart: number_children_stunted_who
+    dimensions:
+      health_area: child_health
+      indicator: childhood_stunting
+      metric: number_of_children
+      source: who
+  - chart: share_of_children_with_a_weight_too_low_for_their_height_wasting
+    dimensions:
+      health_area: child_health
+      indicator: childhood_wasting
+      metric: share_of_children
+      source: world_bank
+  - chart: number_children_wasted_who
+    dimensions:
+      health_area: child_health
+      indicator: childhood_wasting
+      metric: number_of_children
+      source: world_bank
+  - chart: share_of_children_underweight
+    dimensions:
+      health_area: child_health
+      indicator: children_underweight
+      metric: share_of_children
+      source: world_bank
+  - chart: number_of_children_who_are_underweight
+    dimensions:
+      health_area: child_health
+      indicator: children_underweight
+      metric: number_of_children
+      source: world_bank
+  - chart: exclusive_breastfeeding_rate
+    dimensions:
+      health_area: child_health
+      indicator: exclusive_breastfeeding_rate
+      metric: share_of_infants
+      source: unicef
+  - chart: maternal_mortality_ratio_who_gho
+    dimensions:
+      health_area: maternal_health
+      indicator: maternal_mortality
+      metric: rate_per_100_000_live_births
+      source: who_gho
+  - chart: maternal_mortality
+    dimensions:
+      health_area: maternal_health
+      indicator: maternal_mortality
+      metric: rate_per_100_000_live_births
+      source: owid_spliced
+  - chart: death_rate_from_maternal_disorders_ihme
+    dimensions:
+      health_area: maternal_health
+      indicator: maternal_mortality
+      metric: rate_per_100_000_population
+      source: ihme
+  - chart: death_rate_from_maternal_disorders
+    dimensions:
+      health_area: maternal_health
+      indicator: maternal_mortality
+      metric: rate_per_100_000_population
+      source: who_md
+  - chart: number_of_maternal_deaths
+    dimensions:
+      health_area: maternal_health
+      indicator: maternal_mortality
+      metric: number_of_deaths
+      source: world_bank
+  - chart: maternal_deaths_ihme
+    dimensions:
+      health_area: maternal_health
+      indicator: maternal_mortality
+      metric: number_of_deaths
+      source: un_mmeig
+  - chart: lifetime_risk_of_maternal_death
+    dimensions:
+      health_area: maternal_health
+      indicator: lifetime_risk_of_maternal_death
+      metric: rate
+      source: who_gho
+  - chart: share_of_mothers_receiving_at_least_one_antenatal_visit_during_pregnancy
+    dimensions:
+      health_area: maternal_health
+      indicator: antenatal_visits_1_visits
+      metric: rate
+      source: who_gho
+  - chart: share_of_mothers_receiving_at_least_four_antenatal_visits_during_pregnancy
+    dimensions:
+      health_area: maternal_health
+      indicator: antenatal_visits_4_visits
+      metric: rate
+      source: who_gho
+  - chart: births_attended_by_health_staff_sdgs
+    dimensions:
+      health_area: maternal_health
+      indicator: skilled_attendant_at_delivery
+      metric: share_of_births
+      source: unicef
+  - chart: postnatal_care
+    dimensions:
+      health_area: maternal_health
+      indicator: postnatal_health_check
+      metric: rate
+      source: world_bank
+  - chart: art_coverage_for_pregnant_women
+    dimensions:
+      health_area: maternal_health
+      indicator: hiv_pregnant_women_receiving_arts
+      metric: rate
+      source: unaids
+  - chart: share_of_married_women_ages_15_49_years_whose_need_for_family_planning_is_satisfied
+    dimensions:
+      health_area: maternal_health
+      indicator: access_to_modern_contraceptives
+      metric: rate
+      source: world_bank
+  - chart: share_of_women_using_modern_contraceptive_methods
+    dimensions:
+      health_area: maternal_health
+      indicator: prevalence_of_modern_contraceptives
+      metric: rate
+      source: world_bank
+  - chart: total_healthcare_expenditure_gdp
+    dimensions:
+      health_area: health_systems
+      indicator: total_expenditure_on_health
+      metric: of_gdp
+      source: who_gho
+  - chart: public_healthcare_spending_share_gdp
+    dimensions:
+      health_area: health_systems
+      indicator: government_expenditure_on_health
+      metric: of_gdp
+      source: who_gho
+  - chart: share_of_public_expenditure_on_healthcare_by_country
+    dimensions:
+      health_area: health_systems
+      indicator: government_expenditure_on_health
+      metric: of_total_healthcare_expenditure
+      source: who_gho
+  - chart: share_of_out_of_pocket_expenditure_on_healthcare
+    dimensions:
+      health_area: health_systems
+      indicator: out_of_pocket_expenditure_on_health
+      metric: of_total_healthcare_expenditure
+      source: who_gho
+  - chart: healthcare_access_quality_un
+    dimensions:
+      health_area: health_systems
+      indicator: healthcare_access_and_quality
+      metric: index
+      source: who_gho
+  - chart: universal_health_coverage_index
+    dimensions:
+      health_area: health_systems
+      indicator: universal_health_coverage_index
+      metric: index
+      source: who_gho
+  - chart: number_of_deaths
+    dimensions:
+      health_area: deaths_and_dalys
+      indicator: total_deaths
+      metric: number_of_deaths
+      source: un_wpp
+  - chart: number_of_deaths_who
+    dimensions:
+      health_area: deaths_and_dalys
+      indicator: total_deaths
+      metric: number_of_deaths
+      source: who_ghe
+  - chart: number_of_deaths_gbd
+    dimensions:
+      health_area: deaths_and_dalys
+      indicator: total_deaths
+      metric: number_of_deaths
+      source: ihme
+    # The chart has no subtitle; its indicator has one, which a multidim view would otherwise pick up.
+    config:
+      subtitle: ""
+  - chart: crude_death_rate_the_share_of_the_population_that_dies_each_year_who
+    dimensions:
+      health_area: deaths_and_dalys
+      indicator: total_deaths
+      metric: rate
+      source: who_ghe
+  - chart: crude_death_rate_the_share_of_the_population_that_dies_per_year
+    dimensions:
+      health_area: deaths_and_dalys
+      indicator: total_deaths
+      metric: rate
+      source: un_wpp
+  - chart: crude_death_rate_the_share_of_the_population_that_dies_each_year_gbd
+    dimensions:
+      health_area: deaths_and_dalys
+      indicator: total_deaths
+      metric: rate
+      source: ihme
+  - chart: age_standardized_deaths_from_all_causes
+    dimensions:
+      health_area: deaths_and_dalys
+      indicator: total_deaths
+      metric: age_standardized_rate
+      source: ihme
+  - chart: burden_of_disease_who
+    dimensions:
+      health_area: deaths_and_dalys
+      indicator: total_disease_burden
+      metric: rate
+      source: who_ghe
+  - chart: burden_of_disease
+    dimensions:
+      health_area: deaths_and_dalys
+      indicator: total_disease_burden
+      metric: rate
+      source: ihme
+  - chart: total_disease_burden_who
+    dimensions:
+      health_area: deaths_and_dalys
+      indicator: total_disease_burden
+      metric: number_of_dalys
+      source: who_ghe
+  - chart: total_disease_burden
+    dimensions:
+      health_area: deaths_and_dalys
+      indicator: total_disease_burden
+      metric: number_of_dalys
+      source: ihme
+  - chart: dalys_rate_from_all_causes
+    dimensions:
+      health_area: deaths_and_dalys
+      indicator: total_disease_burden
+      metric: age_standardized_rate
+      source: ihme
+  - chart: life_expectancy_at_birth_oecd
+    dimensions:
+      health_area: life_expectancy
+      indicator: life_expectancy_at_birth
+      metric: years
+      source: oecd
+  - chart: life_expectancy
+    dimensions:
+      health_area: life_expectancy
+      indicator: life_expectancy_at_birth
+      metric: years
+      source: owid_spliced
+  - chart: life_expectancy_unwpp
+    dimensions:
+      health_area: life_expectancy
+      indicator: life_expectancy_at_birth
+      metric: years
+      source: un_wpp
+  - chart: life_expectancy_at_birth_who_gho
+    dimensions:
+      health_area: life_expectancy
+      indicator: life_expectancy_at_birth
+      metric: years
+      source: who_gho
+  - chart: life_expectation_at_birth_by_sex
+    dimensions:
+      health_area: life_expectancy
+      indicator: life_expectancy_by_sex
+      metric: years
+      source: hmd_un_wpp
+    # The explorer shows this chart split by country, and without a map tab (the chart has none; its first
+    # indicator sets one, which a multidim view would otherwise pick up).
+    config:
+      selectedFacetStrategy: entity
+      hasMapTab: false
+  - chart: life_expectancy_at_different_ages
+    dimensions:
+      health_area: life_expectancy
+      indicator: life_expectancy_by_age
+      metric: years
+      source: hmd_un_wpp
+    # The explorer shows this chart split by country, and without a map tab (the chart has none; its first
+    # indicator sets one, which a multidim view would otherwise pick up).
+    config:
+      selectedFacetStrategy: entity
+      hasMapTab: false
+  - chart: healthy_life_expectancy_at_birth
+    dimensions:
+      health_area: life_expectancy
+      indicator: healthy_life_expectancy
+      metric: years
+      source: who_gho
+  - chart: share_of_children_immunized_dtp3
+    dimensions:
+      health_area: vaccination_coverage
+      indicator: diphtheria_pertussis_and_tetanus
+      metric: share_of_one_year_olds_vaccinated
+      source: who_unicef
+  - chart: dtp3_children_unvaccinated
+    dimensions:
+      health_area: vaccination_coverage
+      indicator: diphtheria_pertussis_and_tetanus
+      metric: number_of_one_year_olds_not_vaccinated
+      source: who_unicef
+  - chart: hib_vaccine
+    dimensions:
+      health_area: vaccination_coverage
+      indicator: haemophilus_influenzae_type_b
+      metric: share_of_one_year_olds_vaccinated
+      source: who_unicef
+  - chart: hib3_number_unvaccinated
+    dimensions:
+      health_area: vaccination_coverage
+      indicator: haemophilus_influenzae_type_b
+      metric: number_of_one_year_olds_not_vaccinated
+      source: who_unicef
+  - chart: immunization_hepb3_of_one_year_old_children
+    dimensions:
+      health_area: vaccination_coverage
+      indicator: hepatitis_b
+      metric: share_of_one_year_olds_vaccinated
+      source: who_unicef
+  - chart: hepb3_number_unvaccinated
+    dimensions:
+      health_area: vaccination_coverage
+      indicator: hepatitis_b
+      metric: number_of_one_year_olds_not_vaccinated
+      source: who_unicef
+  - chart: share_of_children_vaccinated_against_measles
+    dimensions:
+      health_area: vaccination_coverage
+      indicator: measles_first_dose
+      metric: share_of_one_year_olds_vaccinated
+      source: who_unicef
+  - chart: measles_number_unvaccinated
+    dimensions:
+      health_area: vaccination_coverage
+      indicator: measles_first_dose
+      metric: number_of_one_year_olds_not_vaccinated
+      source: who_unicef
+  - chart: share_of_children_vaccinated_with_mcv2
+    dimensions:
+      health_area: vaccination_coverage
+      indicator: measles_second_dose
+      metric: share_of_children_vaccinated
+      source: who_unicef
+  - chart: ipv_vaccine_coverage
+    dimensions:
+      health_area: vaccination_coverage
+      indicator: polio_inactivated_first_dose
+      metric: share_of_one_year_olds_vaccinated
+      source: who_unicef
+  - chart: ipv1_number_unvaccinated
+    dimensions:
+      health_area: vaccination_coverage
+      indicator: polio_inactivated_first_dose
+      metric: number_of_one_year_olds_not_vaccinated
+      source: who_unicef
+  - chart: polio_vaccine_coverage_of_one_year_olds
+    dimensions:
+      health_area: vaccination_coverage
+      indicator: polio_third_dose
+      metric: share_of_one_year_olds_vaccinated
+      source: who_unicef
+  - chart: polio_number_unvaccinated
+    dimensions:
+      health_area: vaccination_coverage
+      indicator: polio_third_dose
+      metric: number_of_one_year_olds_not_vaccinated
+      source: who_unicef
+  - chart: share_of_one_year_olds_who_received_the_rotavirus_vaccine
+    dimensions:
+      health_area: vaccination_coverage
+      indicator: rotavirus
+      metric: share_of_one_year_olds_vaccinated
+      source: who_unicef
+  - chart: rotavirus_number_unvaccinated
+    dimensions:
+      health_area: vaccination_coverage
+      indicator: rotavirus
+      metric: number_of_one_year_olds_not_vaccinated
+      source: who_unicef
+  - chart: rubella_vaccination_coverage
+    dimensions:
+      health_area: vaccination_coverage
+      indicator: rubella
+      metric: share_of_one_year_olds_vaccinated
+      source: who_unicef
+  - chart: rubella_number_unvaccinated
+    dimensions:
+      health_area: vaccination_coverage
+      indicator: rubella
+      metric: number_of_one_year_olds_not_vaccinated
+      source: who_unicef
+  - chart: share_of_one_year_olds_who_received_the_final_dose_of_pneumococcal_vaccine
+    dimensions:
+      health_area: vaccination_coverage
+      indicator: streptococcus_pneumoniae
+      metric: share_of_one_year_olds_vaccinated
+      source: who_unicef
+  - chart: pcv3_number_unvaccinated
+    dimensions:
+      health_area: vaccination_coverage
+      indicator: streptococcus_pneumoniae
+      metric: number_of_one_year_olds_not_vaccinated
+      source: who_unicef
+  - chart: bcg_immunization_coverage_for_tb_among_1_year_olds
+    dimensions:
+      health_area: vaccination_coverage
+      indicator: tuberculosis_bcg
+      metric: share_of_newborns_vaccinated
+      source: who_unicef
+  - chart: status_of_buruli_ulcer_endemicity
+    dimensions:
+      health_area: neglected_tropical_diseases
+      indicator: buruli_ulcer
+      metric: endemicity
+      source: who
+  - chart: dengue_fever_deaths
+    dimensions:
+      health_area: neglected_tropical_diseases
+      indicator: dengue_fever
+      metric: deaths
+      source: who_ghe
+  - chart: dengue_incidence
+    dimensions:
+      health_area: neglected_tropical_diseases
+      indicator: dengue_fever
+      metric: incidence
+      source: ihme
+  - chart: progress_towards_guinea_worm_disease_eradication
+    dimensions:
+      health_area: neglected_tropical_diseases
+      indicator: guinea_worm_disease
+      metric: endemicity
+      source: who
+  - chart: number_of_reported_guinea_worm_dracunculiasis_cases
+    dimensions:
+      health_area: neglected_tropical_diseases
+      indicator: guinea_worm_disease
+      metric: reported_cases
+      source: who
+  - chart: status_of_endemicity_of_cutaneous_leishmaniasis
+    dimensions:
+      health_area: neglected_tropical_diseases
+      indicator: leishmaniasis_cutaneous
+      metric: endemicity
+      source: who
+  - chart: status_of_endemicity_of_visceral_leishmaniasis
+    dimensions:
+      health_area: neglected_tropical_diseases
+      indicator: leishmaniasis_visceral
+      metric: endemicity
+      source: who
+  - chart: reported_cases_of_leprosy
+    dimensions:
+      health_area: neglected_tropical_diseases
+      indicator: leprosy
+      metric: reported_cases
+      source: who
+  - chart: prevalence_of_lymphatic_filariasis
+    dimensions:
+      health_area: neglected_tropical_diseases
+      indicator: lymphatic_filiarisis
+      metric: prevalence
+      source: ihme
+  - chart: prevalence_of_onchocerciasis
+    dimensions:
+      health_area: neglected_tropical_diseases
+      indicator: onchocerciasis
+      metric: prevalence_rate
+      source: ihme
+  - chart: status_of_endemicity_of_onchocerciasis
+    dimensions:
+      health_area: neglected_tropical_diseases
+      indicator: onchocerciasis
+      metric: endemicity
+      source: who
+  - chart: reported_rabies_deaths
+    dimensions:
+      health_area: neglected_tropical_diseases
+      indicator: rabies
+      metric: reported_deaths
+      source: who
+  - chart: deaths_from_snakebite_envenoming
+    dimensions:
+      health_area: neglected_tropical_diseases
+      indicator: snakebite_envenoming
+      metric: deaths
+      source: ihme
+  - chart: death_rate_from_snakebite_envenoming
+    dimensions:
+      health_area: neglected_tropical_diseases
+      indicator: snakebite_envenoming
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: trachoma_prevalence_age_standardized_ihme
+    dimensions:
+      health_area: neglected_tropical_diseases
+      indicator: trachoma
+      metric: age_standardized_prevalence_rate
+      source: ihme
+  - chart: status_of_trachoma_as_a_public_health_problem
+    dimensions:
+      health_area: neglected_tropical_diseases
+      indicator: trachoma
+      metric: elimination_status
+      source: who
+  - chart: reported_cases_of_acute_african_trypanosomiasis
+    dimensions:
+      health_area: neglected_tropical_diseases
+      indicator: trypanosomiasis_human_african_acute
+      metric: reported_cases
+      source: who
+  - chart: reported_cases_of_human_african_trypanosomiasis_t_b_gambiense
+    dimensions:
+      health_area: neglected_tropical_diseases
+      indicator: trypanosomiasis_human_african_chronic
+      metric: reported_cases
+      source: who
+  - chart: status_of_yaws_endemicity
+    dimensions:
+      health_area: neglected_tropical_diseases
+      indicator: yaws
+      metric: endemicity
+      source: who
+  - chart: number_of_reported_yaws_cases
+    dimensions:
+      health_area: neglected_tropical_diseases
+      indicator: yaws
+      metric: reported_cases
+      source: who
+  - chart: infectious_disease_death_rates
+    dimensions:
+      health_area: infectious_diseases
+      indicator: all_infectious_diseases
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: infectious_disease_death_rates_gbd
+    dimensions:
+      health_area: infectious_diseases
+      indicator: all_infectious_diseases
+      metric: death_rate
+      source: ihme
+  - chart: deaths_from_infectious_diseases
+    dimensions:
+      health_area: infectious_diseases
+      indicator: all_infectious_diseases
+      metric: number_of_deaths
+      source: ihme
+  - chart: deaths_from_diarrheal_diseases
+    dimensions:
+      health_area: infectious_diseases
+      indicator: diarrheal_diseases
+      metric: number_of_deaths
+      source: ihme
+  - chart: death_rate_from_diarrheal_diseases
+    dimensions:
+      health_area: infectious_diseases
+      indicator: diarrheal_diseases
+      metric: death_rate
+      source: ihme
+  - chart: diarrheal_disease_death_rates
+    dimensions:
+      health_area: infectious_diseases
+      indicator: diarrheal_diseases
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: incidence_of_diarrheal_diseases
+    dimensions:
+      health_area: infectious_diseases
+      indicator: diarrheal_diseases
+      metric: incidence
+      source: ihme
+  - chart: share_of_the_population_living_with_hivaids
+    dimensions:
+      health_area: infectious_diseases
+      indicator: hiv_aids
+      metric: prevalence_rate
+      source: ihme
+  - chart: hiv_death_rates
+    dimensions:
+      health_area: infectious_diseases
+      indicator: hiv_aids
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: death_rate_from_hivaids
+    dimensions:
+      health_area: infectious_diseases
+      indicator: hiv_aids
+      metric: death_rate
+      source: ihme
+  - chart: deaths_from_aids_ihme
+    dimensions:
+      health_area: infectious_diseases
+      indicator: hiv_aids
+      metric: number_of_deaths
+      source: ihme
+  - chart: incidence_of_hivaids
+    dimensions:
+      health_area: infectious_diseases
+      indicator: hiv_aids
+      metric: incidence_rate
+      source: ihme
+  - chart: the_incidence_of_malaria_per_1000_population
+    dimensions:
+      health_area: infectious_diseases
+      indicator: malaria
+      metric: new_infections
+      source: ihme
+  - chart: malaria_death_rates
+    dimensions:
+      health_area: infectious_diseases
+      indicator: malaria
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: death_rate_from_malaria_ihme
+    dimensions:
+      health_area: infectious_diseases
+      indicator: malaria
+      metric: death_rate
+      source: ihme
+  - chart: malaria_deaths_ihme
+    dimensions:
+      health_area: infectious_diseases
+      indicator: malaria
+      metric: number_of_deaths
+      source: ihme
+  - chart: death_rate_from_meningitis
+    dimensions:
+      health_area: infectious_diseases
+      indicator: meningitis
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: deaths_from_meningitis
+    dimensions:
+      health_area: infectious_diseases
+      indicator: meningitis
+      metric: number_of_deaths
+      source: ihme
+  - chart: death_rate_from_meningitis_gbd
+    dimensions:
+      health_area: infectious_diseases
+      indicator: meningitis
+      metric: death_rate
+      source: ihme
+  - chart: incidence_of_meningitis
+    dimensions:
+      health_area: infectious_diseases
+      indicator: meningitis
+      metric: incidence
+      source: ihme
+  - chart: pneumonia_death_rates_age_standardized
+    dimensions:
+      health_area: infectious_diseases
+      indicator: pneumonia
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: deaths_from_pneumonia
+    dimensions:
+      health_area: infectious_diseases
+      indicator: pneumonia
+      metric: number_of_deaths
+      source: ihme
+  - chart: death_rate_from_pneumonia_gbd
+    dimensions:
+      health_area: infectious_diseases
+      indicator: pneumonia
+      metric: death_rate
+      source: ihme
+  - chart: death_rate_from_respiratory_infections
+    dimensions:
+      health_area: infectious_diseases
+      indicator: respiratory_infections
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: deaths_from_respiratory_infections
+    dimensions:
+      health_area: infectious_diseases
+      indicator: respiratory_infections
+      metric: number_of_deaths
+      source: ihme
+  - chart: death_rate_from_respiratory_infections_gbd
+    dimensions:
+      health_area: infectious_diseases
+      indicator: respiratory_infections
+      metric: death_rate
+      source: ihme
+  - chart: tuberculosis_death_rates
+    dimensions:
+      health_area: infectious_diseases
+      indicator: tuberculosis
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: tuberculosis_deaths
+    dimensions:
+      health_area: infectious_diseases
+      indicator: tuberculosis
+      metric: number_of_deaths
+      source: ihme
+  - chart: incidence_of_tuberculosis
+    dimensions:
+      health_area: infectious_diseases
+      indicator: tuberculosis
+      metric: incidence_rate
+      source: ihme
+  - chart: death_rate_from_tuberculosis_gbd
+    dimensions:
+      health_area: infectious_diseases
+      indicator: tuberculosis
+      metric: death_rate
+      source: ihme
+  - chart: excess_deaths_cumulative_economist_who
+    dimensions:
+      health_area: infectious_diseases
+      indicator: covid_19
+      metric: excess_deaths
+      source: na
+  - chart: deaths_from_diarrheal_diseases_who
+    dimensions:
+      health_area: infectious_diseases
+      indicator: diarrheal_diseases
+      metric: number_of_deaths
+      source: who_ghe
+  - chart: death_rate_from_diarrheal_diseases_who
+    dimensions:
+      health_area: infectious_diseases
+      indicator: diarrheal_diseases
+      metric: death_rate
+      source: who_ghe
+  - chart: share_of_the_population_infected_with_hiv
+    dimensions:
+      health_area: infectious_diseases
+      indicator: hiv_aids
+      metric: prevalence_rate
+      source: unaids
+  - chart: incidence_of_hiv_the_share_of_new_infections_among_the_previously_uninfected_population_ages_15_49
+    dimensions:
+      health_area: infectious_diseases
+      indicator: hiv_aids
+      metric: incidence_rate
+      source: unaids
+    # The chart opens on the chart tab; its indicator opens on the map, which a multidim view would otherwise pick up.
+    config:
+      tab: chart
+  - chart: death_rate_from_hivaids_who
+    dimensions:
+      health_area: infectious_diseases
+      indicator: hiv_aids
+      metric: death_rate
+      source: who_ghe
+  - chart: number_of_new_hivaids_infections_who
+    dimensions:
+      health_area: infectious_diseases
+      indicator: hiv_aids
+      metric: new_infections
+      source: who_gho
+  - chart: deaths_from_aids_un
+    dimensions:
+      health_area: infectious_diseases
+      indicator: hiv_aids
+      metric: number_of_deaths
+      source: who_gho
+    # The chart opens on the chart tab; its indicator opens on the map, which a multidim view would otherwise pick up.
+    config:
+      tab: chart
+  - chart: number_of_deaths_from_hivaids_who
+    dimensions:
+      health_area: infectious_diseases
+      indicator: hiv_aids
+      metric: number_of_deaths
+      source: who_ghe
+  - chart: incidence_of_malaria
+    dimensions:
+      health_area: infectious_diseases
+      indicator: malaria
+      metric: new_infections
+      source: who_gho
+  - chart: death_rate_from_malaria
+    dimensions:
+      health_area: infectious_diseases
+      indicator: malaria
+      metric: death_rate
+      source: who_gho
+  - chart: number_of_deaths_from_malaria_who
+    dimensions:
+      health_area: infectious_diseases
+      indicator: malaria
+      metric: number_of_deaths
+      source: who_gho
+  - chart: number_of_deaths_from_malaria_ghe
+    dimensions:
+      health_area: infectious_diseases
+      indicator: malaria
+      metric: number_of_deaths
+      source: who_ghe
+  - chart: death_rate_from_malaria_ghe
+    dimensions:
+      health_area: infectious_diseases
+      indicator: malaria
+      metric: death_rate
+      source: who_ghe
+  - chart: deaths_from_meningitis_ghe
+    dimensions:
+      health_area: infectious_diseases
+      indicator: meningitis
+      metric: number_of_deaths
+      source: who_ghe
+  - chart: death_rate_from_meningitis_who
+    dimensions:
+      health_area: infectious_diseases
+      indicator: meningitis
+      metric: death_rate
+      source: who_ghe
+  - chart: the_number_of_reported_paralytic_polio_cases
+    dimensions:
+      health_area: infectious_diseases
+      indicator: polio
+      metric: reported_cases
+      source: who
+  - chart: reported_paralytic_polio_cases_per_1_million_people
+    dimensions:
+      health_area: infectious_diseases
+      indicator: polio
+      metric: reported_cases_per_million
+      source: who
+  - chart: deaths_from_lower_respiratory_infections_ghe
+    dimensions:
+      health_area: infectious_diseases
+      indicator: pneumonia
+      metric: number_of_deaths
+      source: who_ghe
+  - chart: death_rate_from_pneumonia_ghe
+    dimensions:
+      health_area: infectious_diseases
+      indicator: pneumonia
+      metric: death_rate
+      source: who_ghe
+  - chart: respiratory_infection_death_rate_who_mdb
+    dimensions:
+      health_area: infectious_diseases
+      indicator: respiratory_infections
+      metric: age_standardized_death_rate
+      source: who_md
+  - chart: tuberculosis_mortality_rates_excludes_people_who_are_also_infected_with_hiv
+    dimensions:
+      health_area: infectious_diseases
+      indicator: tuberculosis
+      metric: death_rate
+      source: who_gho
+  - chart: number_of_tuberculosis_cases
+    dimensions:
+      health_area: infectious_diseases
+      indicator: tuberculosis
+      metric: incidence
+      source: who
+  - chart: incidence_of_tuberculosis_sdgs
+    dimensions:
+      health_area: infectious_diseases
+      indicator: tuberculosis
+      metric: incidence_rate
+      source: who
+  - chart: number_of_deaths_from_tuberculosis_ghe
+    dimensions:
+      health_area: infectious_diseases
+      indicator: tuberculosis
+      metric: number_of_deaths
+      source: who_ghe
+  - chart: death_rate_from_tuberculosis_ghe
+    dimensions:
+      health_area: infectious_diseases
+      indicator: tuberculosis
+      metric: death_rate
+      source: who_ghe
+  - chart: deaths_from_conflict_and_terrorism
+    dimensions:
+      health_area: injuries
+      indicator: conflict_and_terrorism
+      metric: number_of_deaths
+      source: ihme
+  - chart: deaths_conflict_terrorism_per_100000
+    dimensions:
+      health_area: injuries
+      indicator: conflict_and_terrorism
+      metric: death_rate
+      source: ihme
+  - chart: death_rates_from_conflict_and_terrorism_gbd
+    dimensions:
+      health_area: injuries
+      indicator: conflict_and_terrorism
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: drowning_death_rates
+    dimensions:
+      health_area: injuries
+      indicator: drowning
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: death_rate_from_drowning
+    dimensions:
+      health_area: injuries
+      indicator: drowning
+      metric: death_rate
+      source: ihme
+  - chart: deaths_from_drowning
+    dimensions:
+      health_area: injuries
+      indicator: drowning
+      metric: number_of_deaths
+      source: ihme
+    # The chart has no subtitle; its indicator has one, which a multidim view would otherwise pick up.
+    config:
+      subtitle: ""
+  - chart: death_rate_from_falls_gbd
+    dimensions:
+      health_area: injuries
+      indicator: falls
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: deaths_from_falls_gbd
+    dimensions:
+      health_area: injuries
+      indicator: falls
+      metric: number_of_deaths
+      source: ihme
+  - chart: death_rate_from_falls_gbd_rate
+    dimensions:
+      health_area: injuries
+      indicator: falls
+      metric: death_rate
+      source: ihme
+  - chart: fire_death_rates
+    dimensions:
+      health_area: injuries
+      indicator: fires
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: deaths_from_fires_and_burns
+    dimensions:
+      health_area: injuries
+      indicator: fires
+      metric: number_of_deaths
+      source: ihme
+  - chart: death_rate_from_fires_and_burns_ihme
+    dimensions:
+      health_area: injuries
+      indicator: fires
+      metric: death_rate
+      source: ihme
+  - chart: homicide_rate
+    dimensions:
+      health_area: injuries
+      indicator: homicides
+      metric: death_rate
+      source: ihme
+  - chart: homicides_ihme
+    dimensions:
+      health_area: injuries
+      indicator: homicides
+      metric: number_of_deaths
+      source: ihme
+  - chart: homicide_rate_age_standardized
+    dimensions:
+      health_area: injuries
+      indicator: homicides
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: natural_disaster_deaths_ihme
+    dimensions:
+      health_area: injuries
+      indicator: natural_disasters
+      metric: number_of_deaths
+      source: ihme
+  - chart: death_rates_from_disasters
+    dimensions:
+      health_area: injuries
+      indicator: natural_disasters
+      metric: death_rate
+      source: ihme
+  - chart: death_rate_from_natural_disasters_gbd
+    dimensions:
+      health_area: injuries
+      indicator: natural_disasters
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: deaths_from_poisoning
+    dimensions:
+      health_area: injuries
+      indicator: poisoning
+      metric: number_of_deaths
+      source: ihme
+  - chart: death_rate_from_poisoning
+    dimensions:
+      health_area: injuries
+      indicator: poisoning
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: death_rate_from_poisoning_gbd
+    dimensions:
+      health_area: injuries
+      indicator: poisoning
+      metric: death_rate
+      source: ihme
+  - chart: death_rates_road_incidents
+    dimensions:
+      health_area: injuries
+      indicator: road_injuries
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: death_rate_from_road_accidents
+    dimensions:
+      health_area: injuries
+      indicator: road_injuries
+      metric: death_rate
+      source: ihme
+  - chart: number_of_deaths_from_road_injuries
+    dimensions:
+      health_area: injuries
+      indicator: road_injuries
+      metric: number_of_deaths
+      source: ihme
+  - chart: suicide_death_rates
+    dimensions:
+      health_area: injuries
+      indicator: suicides
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: number_suicide_deaths
+    dimensions:
+      health_area: injuries
+      indicator: suicides
+      metric: number_of_deaths
+      source: ihme
+  - chart: death_rate_from_suicides
+    dimensions:
+      health_area: injuries
+      indicator: suicides
+      metric: death_rate
+      source: ihme
+  - chart: deaths_in_armed_conflicts_by_country
+    dimensions:
+      health_area: injuries
+      indicator: conflict_and_terrorism
+      metric: number_of_deaths
+      source: ucdp
+  - chart: death_rate_in_armed_conflicts
+    dimensions:
+      health_area: injuries
+      indicator: conflict_and_terrorism
+      metric: death_rate
+      source: ucdp
+  - chart: deaths_from_drowning_ghe
+    dimensions:
+      health_area: injuries
+      indicator: drowning
+      metric: number_of_deaths
+      source: who_ghe
+  - chart: death_rate_from_drowning_ghe
+    dimensions:
+      health_area: injuries
+      indicator: drowning
+      metric: death_rate
+      source: who_ghe
+  - chart: deaths_from_falls
+    dimensions:
+      health_area: injuries
+      indicator: falls
+      metric: number_of_deaths
+      source: who_ghe
+  - chart: death_rate_from_falls
+    dimensions:
+      health_area: injuries
+      indicator: falls
+      metric: death_rate
+      source: who_ghe
+  - chart: deaths_from_fires_and_burns_who
+    dimensions:
+      health_area: injuries
+      indicator: fires
+      metric: number_of_deaths
+      source: who_ghe
+  - chart: death_rate_from_fires_and_burns_who
+    dimensions:
+      health_area: injuries
+      indicator: fires
+      metric: death_rate
+      source: who_ghe
+  - chart: homicidesghe
+    dimensions:
+      health_area: injuries
+      indicator: homicides
+      metric: number_of_deaths
+      source: who_ghe
+  - chart: homicide_rate_ghe
+    dimensions:
+      health_area: injuries
+      indicator: homicides
+      metric: death_rate
+      source: who_ghe
+  - chart: homicides_unodc
+    dimensions:
+      health_area: injuries
+      indicator: homicides
+      metric: number_of_deaths
+      source: unodc
+  - chart: homicide_rate_unodc
+    dimensions:
+      health_area: injuries
+      indicator: homicides
+      metric: death_rate
+      source: unodc
+  - chart: death_rate_from_natural_disasters
+    dimensions:
+      health_area: injuries
+      indicator: natural_disasters
+      metric: death_rate
+      source: who_ghe
+  - chart: deaths_from_natural_disasters
+    dimensions:
+      health_area: injuries
+      indicator: natural_disasters
+      metric: number_of_deaths
+      source: who_ghe
+  - chart: deaths_from_poisonings_ghe
+    dimensions:
+      health_area: injuries
+      indicator: poisoning
+      metric: number_of_deaths
+      source: who_ghe
+  - chart: death_rate_from_poisoning_ghe
+    dimensions:
+      health_area: injuries
+      indicator: poisoning
+      metric: death_rate
+      source: who_ghe
+  - chart: deaths_from_road_injuries
+    dimensions:
+      health_area: injuries
+      indicator: road_injuries
+      metric: number_of_deaths
+      source: who_ghe
+  - chart: death_rate_from_road_accidents_ghe
+    dimensions:
+      health_area: injuries
+      indicator: road_injuries
+      metric: death_rate
+      source: who_ghe
+  - chart: number_of_deaths_from_suicide_ghe
+    dimensions:
+      health_area: injuries
+      indicator: suicides
+      metric: number_of_deaths
+      source: who_ghe
+  - chart: death_rate_from_suicides_ghe
+    dimensions:
+      health_area: injuries
+      indicator: suicides
+      metric: death_rate
+      source: who_ghe
+  - chart: death_rate_from_suicides_gho
+    dimensions:
+      health_area: injuries
+      indicator: suicides
+      metric: age_standardized_death_rate
+      source: who_gho
+  - chart: death_rates_from_alcohol_use_disorders
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: alcohol_use_disorders
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: deaths_from_alcohol_use_disorders
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: alcohol_use_disorders
+      metric: number_of_deaths
+      source: ihme
+  - chart: death_rates_from_alcohol_use_disorders_gbd
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: alcohol_use_disorders
+      metric: death_rate
+      source: ihme
+  - chart: dementia_death_rates
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: alzheimer_s
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: deaths_from_alzheimers
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: alzheimer_s
+      metric: number_of_deaths
+      source: ihme
+  - chart: death_rate_from_alzheimers_other_dementias_gbd
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: alzheimer_s
+      metric: death_rate
+      source: ihme
+  - chart: alzheimers_parkinsons_prevalence
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: alzheimer_s
+      metric: prevalence_rate
+      source: ihme
+  - chart: cancer_death_rates
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: cancer
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: deaths_from_cancer_gbd
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: cancer
+      metric: number_of_deaths
+      source: ihme
+  - chart: death_rate_from_cancer_gbd
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: cancer
+      metric: death_rate
+      source: ihme
+  - chart: cardiovascular_disease_death_rates
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: cardiovascular_diseases
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: death_rate_from_cardiovascular_diseases
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: cardiovascular_diseases
+      metric: death_rate
+      source: ihme
+  - chart: deaths_from_cardiovascular_disease
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: cardiovascular_diseases
+      metric: number_of_deaths
+      source: ihme
+  - chart: respiratory_disease_death_rate
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: chronic_respiratory_diseases
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: respiratory_disease_death_rate_gbd
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: chronic_respiratory_diseases
+      metric: death_rate
+      source: ihme
+  - chart: deaths_from_respiratory_disease
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: chronic_respiratory_diseases
+      metric: number_of_deaths
+      source: ihme
+  - chart: death_rate_from_diabetes
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: diabetes
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: deaths_from_diabetes
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: diabetes
+      metric: number_of_deaths
+      source: ihme
+  - chart: death_rate_from_diabetes_gbd
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: diabetes
+      metric: death_rate
+      source: ihme
+  - chart: death_rate_from_digestive_diseases
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: digestive_diseases
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: deaths_from_digestive_diseases
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: digestive_diseases
+      metric: number_of_deaths
+      source: ihme
+  - chart: death_rate_from_digestive_diseases_gbd
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: digestive_diseases
+      metric: death_rate
+      source: ihme
+  - chart: death_rates_from_drug_use_disorders
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: drug_use_disorders
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: deaths_from_drug_use_disorders
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: drug_use_disorders
+      metric: number_of_deaths
+      source: ihme
+  - chart: death_rates_from_drug_use_disorders_gbd
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: drug_use_disorders
+      metric: death_rate
+      source: ihme
+  - chart: death_rate_from_liver_disease
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: liver_disease
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: deaths_from_liver_disease
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: liver_disease
+      metric: number_of_deaths
+      source: ihme
+  - chart: death_rate_from_liver_disease_gbd
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: liver_disease
+      metric: death_rate
+      source: ihme
+  - chart: malnutrition_death_rates
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: malnutrition
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: death_rate_from_malnutrition
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: malnutrition
+      metric: death_rate
+      source: ihme
+  - chart: deaths_from_malnutrition
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: malnutrition
+      metric: number_of_deaths
+      source: ihme
+  - chart: death_rate_from_parkinsons_disease
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: parkinson_s_disease
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: deaths_from_parkinsons_disease
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: parkinson_s_disease
+      metric: number_of_deaths
+      source: ihme
+  - chart: death_rate_from_parkinsons_disease_gbd
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: parkinson_s_disease
+      metric: death_rate
+      source: ihme
+  - chart: parkinsons_disease_prevalence_ihme
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: parkinson_s_disease
+      metric: prevalence_rate
+      source: ihme
+  - chart: death_rate_from_strokes
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: stroke
+      metric: death_rate
+      source: ihme
+  - chart: stroke_death_rates
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: stroke
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: deaths_from_strokes
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: stroke
+      metric: number_of_deaths
+      source: ihme
+  - chart: deaths_from_alcohol_use_disorders_ghe
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: alcohol_use_disorders
+      metric: number_of_deaths
+      source: who_ghe
+  - chart: death_rates_from_alcohol_use_disorders_ghe
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: alcohol_use_disorders
+      metric: death_rate
+      source: who_ghe
+  - chart: deaths_from_alzheimers_other_dementias
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: alzheimer_s
+      metric: number_of_deaths
+      source: who_ghe
+  - chart: death_rate_from_alzheimers_other_dementias_ghe
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: alzheimer_s
+      metric: death_rate
+      source: who_ghe
+  - chart: deaths_from_cancer_who
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: cancer
+      metric: number_of_deaths
+      source: who_ghe
+  - chart: death_rate_from_cancer
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: cancer
+      metric: death_rate
+      source: who_ghe
+  - chart: cancer_death_rate_who_mdb
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: cancer
+      metric: age_standardized_death_rate
+      source: who_md
+  - chart: deaths_from_cardiovascular_disease_ghe
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: cardiovascular_diseases
+      metric: number_of_deaths
+      source: who_ghe
+  - chart: death_rate_from_cardiovascular_disease_ghe
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: cardiovascular_diseases
+      metric: death_rate
+      source: who_ghe
+  - chart: cardiovascular_disease_death_rate_who_mdb
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: cardiovascular_diseases
+      metric: age_standardized_death_rate
+      source: who_md
+  - chart: chronic_respiratory_diseases_death_rate_who_mdb
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: chronic_respiratory_diseases
+      metric: age_standardized_death_rate
+      source: who_md
+  - chart: diabetes_prevalence
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: diabetes
+      metric: prevalence_rate
+      source: international_diabetes_federation
+  - chart: deaths_from_diabetes_ghe
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: diabetes
+      metric: number_of_deaths
+      source: who_ghe
+  - chart: death_rate_from_diabetes_ghe
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: diabetes
+      metric: death_rate
+      source: who_ghe
+  - chart: death_rate_from_diabetes_who_mdb
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: diabetes
+      metric: age_standardized_death_rate
+      source: who_md
+  - chart: death_rate_from_digestive_diseases_who_mdb
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: digestive_diseases
+      metric: age_standardized_death_rate
+      source: who_md
+  - chart: deaths_from_drug_use_disorders_ghe
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: drug_use_disorders
+      metric: number_of_deaths
+      source: who_ghe
+  - chart: death_rates_from_drug_use_disorders_who
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: drug_use_disorders
+      metric: death_rate
+      source: who_ghe
+  - chart: deaths_from_malnutrition_ghe
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: malnutrition
+      metric: number_of_deaths
+      source: who_ghe
+  - chart: death_rate_from_malnutrition_ghe
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: malnutrition
+      metric: death_rate
+      source: who_ghe
+  - chart: deaths_from_parkinsons_disease_ghe
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: parkinson_s_disease
+      metric: number_of_deaths
+      source: who_ghe
+  - chart: death_rate_from_parkinsons_disease_ghe
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: parkinson_s_disease
+      metric: death_rate
+      source: who_ghe
+  - chart: deaths_from_strokes_ghe
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: stroke
+      metric: number_of_deaths
+      source: who_ghe
+  - chart: death_rate_from_strokes_who
+    dimensions:
+      health_area: non_communicable_diseases
+      indicator: stroke
+      metric: death_rate
+      source: who_ghe
+  - chart: death_rate_from_air_pollution_per_100000
+    dimensions:
+      health_area: risk_factors
+      indicator: air_pollution
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: air_pollution_deaths_country
+    dimensions:
+      health_area: risk_factors
+      indicator: air_pollution
+      metric: number_of_deaths
+      source: ihme
+  - chart: absolute_number_of_deaths_from_household_air_pollution
+    dimensions:
+      health_area: risk_factors
+      indicator: indoor_air_pollution
+      metric: number_of_deaths
+      source: ihme
+  - chart: death_rate_by_source_from_indoor_air_pollution
+    dimensions:
+      health_area: risk_factors
+      indicator: indoor_air_pollution
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: death_rates_from_indoor_air_pollution_gbd
+    dimensions:
+      health_area: risk_factors
+      indicator: indoor_air_pollution
+      metric: death_rate
+      source: ihme
+  - chart: death_rates_no_handwashing
+    dimensions:
+      health_area: risk_factors
+      indicator: no_access_to_hand_washing_facilities
+      metric: death_rate
+      source: ihme
+  - chart: deaths_due_to_lack_of_access_to_hand_washing_facilities
+    dimensions:
+      health_area: risk_factors
+      indicator: no_access_to_hand_washing_facilities
+      metric: number_of_deaths
+      source: ihme
+  - chart: death_rates_from_no_access_to_handwashing_facilities
+    dimensions:
+      health_area: risk_factors
+      indicator: no_access_to_hand_washing_facilities
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: deaths_from_ozone_pollution
+    dimensions:
+      health_area: risk_factors
+      indicator: ozone_pollution
+      metric: number_of_deaths
+      source: ihme
+  - chart: death_rate_from_ozone_pollution
+    dimensions:
+      health_area: risk_factors
+      indicator: ozone_pollution
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: death_rate_from_ozone_pollution_gbd
+    dimensions:
+      health_area: risk_factors
+      indicator: ozone_pollution
+      metric: death_rate
+      source: ihme
+  - chart: outdoor_pollution_death_rate
+    dimensions:
+      health_area: risk_factors
+      indicator: particulate_matter_pollution
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: absolute_number_of_deaths_from_outdoor_air_pollution
+    dimensions:
+      health_area: risk_factors
+      indicator: particulate_matter_pollution
+      metric: number_of_deaths
+      source: ihme
+  - chart: death_rate_from_ambient_particulate_air_pollution
+    dimensions:
+      health_area: risk_factors
+      indicator: particulate_matter_pollution
+      metric: death_rate
+      source: ihme
+  - chart: deaths_from_secondhand_smoke
+    dimensions:
+      health_area: risk_factors
+      indicator: secondhand_smoke
+      metric: number_of_deaths
+      source: ihme
+  - chart: death_rate_from_secondhand_smoke
+    dimensions:
+      health_area: risk_factors
+      indicator: secondhand_smoke
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: death_rate_from_secondhand_smoke_gbd
+    dimensions:
+      health_area: risk_factors
+      indicator: secondhand_smoke
+      metric: death_rate
+      source: ihme
+  - chart: death_rate_from_unsafe_sanitation
+    dimensions:
+      health_area: risk_factors
+      indicator: unsafe_sanitation
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: deaths_due_to_unsafe_sanitation
+    dimensions:
+      health_area: risk_factors
+      indicator: unsafe_sanitation
+      metric: number_of_deaths
+      source: ihme
+  - chart: death_rate_from_unsafe_sanitation_gbd
+    dimensions:
+      health_area: risk_factors
+      indicator: unsafe_sanitation
+      metric: death_rate
+      source: ihme
+  - chart: death_rates_unsafe_water
+    dimensions:
+      health_area: risk_factors
+      indicator: unsafe_water
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: deaths_due_to_unsafe_water_sources
+    dimensions:
+      health_area: risk_factors
+      indicator: unsafe_water
+      metric: number_of_deaths
+      source: ihme
+  - chart: death_rates_from_unsafe_water_sources_gbd
+    dimensions:
+      health_area: risk_factors
+      indicator: unsafe_water
+      metric: death_rate
+      source: ihme
+  - chart: rate_of_premature_deaths_due_to_alcohol
+    dimensions:
+      health_area: risk_factors
+      indicator: alcohol_use
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: deaths_due_to_alcohol_use
+    dimensions:
+      health_area: risk_factors
+      indicator: alcohol_use
+      metric: number_of_deaths
+      source: ihme
+  - chart: rate_of_premature_deaths_due_to_alcohol_gbd
+    dimensions:
+      health_area: risk_factors
+      indicator: alcohol_use
+      metric: death_rate
+      source: ihme
+  - chart: deaths_due_to_drug_use
+    dimensions:
+      health_area: risk_factors
+      indicator: drug_use
+      metric: number_of_deaths
+      source: ihme
+  - chart: death_rates_from_drug_use
+    dimensions:
+      health_area: risk_factors
+      indicator: drug_use
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: death_rates_from_drug_use_gbd
+    dimensions:
+      health_area: risk_factors
+      indicator: drug_use
+      metric: death_rate
+      source: ihme
+  - chart: deaths_due_to_high_blood_pressure
+    dimensions:
+      health_area: risk_factors
+      indicator: high_blood_pressure
+      metric: number_of_deaths
+      source: ihme
+  - chart: death_rates_from_high_blood_pressure
+    dimensions:
+      health_area: risk_factors
+      indicator: high_blood_pressure
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: death_rates_from_high_blood_pressure_gbd
+    dimensions:
+      health_area: risk_factors
+      indicator: high_blood_pressure
+      metric: death_rate
+      source: ihme
+  - chart: deaths_due_to_high_blood_sugar
+    dimensions:
+      health_area: risk_factors
+      indicator: high_blood_sugar
+      metric: number_of_deaths
+      source: ihme
+  - chart: death_rates_from_high_blood_sugar
+    dimensions:
+      health_area: risk_factors
+      indicator: high_blood_sugar
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: death_rates_from_high_blood_sugar_gbd
+    dimensions:
+      health_area: risk_factors
+      indicator: high_blood_sugar
+      metric: death_rate
+      source: ihme
+  - chart: deaths_due_to_low_physical_activity
+    dimensions:
+      health_area: risk_factors
+      indicator: low_physical_activity
+      metric: number_of_deaths
+      source: ihme
+  - chart: death_rates_due_to_low_physical_activity
+    dimensions:
+      health_area: risk_factors
+      indicator: low_physical_activity
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: death_rates_due_to_low_physical_activity_gbd
+    dimensions:
+      health_area: risk_factors
+      indicator: low_physical_activity
+      metric: death_rate
+      source: ihme
+  - chart: death_rate_from_obesity
+    dimensions:
+      health_area: risk_factors
+      indicator: obesity
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: death_rate_from_obesity_gbd
+    dimensions:
+      health_area: risk_factors
+      indicator: obesity
+      metric: death_rate
+      source: ihme
+  - chart: deaths_due_to_obesity
+    dimensions:
+      health_area: risk_factors
+      indicator: obesity
+      metric: number_of_deaths
+      source: ihme
+  - chart: number_of_deaths_from_tobacco_smoking
+    dimensions:
+      health_area: risk_factors
+      indicator: smoking
+      metric: number_of_deaths
+      source: ihme
+  - chart: death_rate_smoking
+    dimensions:
+      health_area: risk_factors
+      indicator: smoking
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: death_rate_from_smoking
+    dimensions:
+      health_area: risk_factors
+      indicator: smoking
+      metric: death_rate
+      source: ihme
+  - chart: deaths_due_to_unsafe_sex
+    dimensions:
+      health_area: risk_factors
+      indicator: unsafe_sex
+      metric: number_of_deaths
+      source: ihme
+  - chart: death_rates_from_unsafe_sex
+    dimensions:
+      health_area: risk_factors
+      indicator: unsafe_sex
+      metric: age_standardized_death_rate
+      source: ihme
+  - chart: death_rates_from_unsafe_sex_gbd
+    dimensions:
+      health_area: risk_factors
+      indicator: unsafe_sex
+      metric: death_rate
+      source: ihme

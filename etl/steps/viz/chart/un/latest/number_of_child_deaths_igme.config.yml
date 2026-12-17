@@ -1,0 +1,45 @@
+chart_config_id: 0191b6c7-515b-703c-9c32-a67745e4f28b
+grapher_schema: "012"
+slug: number-of-child-deaths-igme
+topic_tags:
+  - "Child & Infant Mortality"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "OrRd"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 1000
+            - 3000
+            - 10000
+            - 30000
+            - 100000
+            - 300000
+            - 1000000
+            - 3000000
+        timeTolerance: 3
+      tab: "map"
+      title: "Number of child deaths"
+      yAxis:
+        min: 0
+      subtitle: "Estimated number of children under the age of five who die each year."
+      hasMapTab: true
+      originUrl: "/child-mortality"
+      chartTypes:
+        - "LineChart"
+        - "SlopeChart"
+        - "DiscreteBar"
+      variantName: "UN IGME"
+      selectedEntityNames:
+        - "World"
+      hideAnnotationFieldsInTitle:
+        time: true
+    indicators:
+      y:
+        - catalogPath: "igme#observation_value__indicator_under_five_deaths__sex_total__wealth_quintile_total__unit_of_measure_deaths"
+          display:
+            roundingMode: "significantFigures"

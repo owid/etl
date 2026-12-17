@@ -1,6 +1,6 @@
 from owid.catalog.api.charts import ChartsAPI
-from owid.catalog.api.datasette import DatasetteAPI
 from owid.catalog.api.indicators import IndicatorsAPI
+from owid.catalog.api.popularity import PopularityAPI
 from owid.catalog.api.search import SiteSearchAPI
 from owid.catalog.api.tables import TablesAPI
 from owid.catalog.api.utils import (
@@ -52,7 +52,7 @@ class Client:
     indicators: IndicatorsAPI
     tables: TablesAPI
     timeout: int
-    _datasette: DatasetteAPI
+    _popularity: PopularityAPI
     _site_search: SiteSearchAPI
 
     def __init__(
@@ -74,7 +74,7 @@ class Client:
         """
         self.timeout = timeout
         self._site_url = site_url
-        self._datasette = DatasetteAPI(timeout=timeout)
+        self._popularity = PopularityAPI(timeout=timeout)
         self.charts = ChartsAPI(self, site_url=site_url)
         self.indicators = IndicatorsAPI(self, search_url=indicators_search_url, catalog_url=catalog_url)
         self.tables = TablesAPI(self, catalog_url=catalog_url)

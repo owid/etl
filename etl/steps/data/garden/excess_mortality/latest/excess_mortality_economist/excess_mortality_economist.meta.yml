@@ -27,6 +27,8 @@ definitions:
 
 dataset:
   title: COVID-19, Excess Mortality
+  owners:
+    - Lucas Rodés-Guirao
 
 tables:
   excess_mortality_economist:

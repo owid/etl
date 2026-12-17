@@ -1,0 +1,48 @@
+chart_config_id: 0191b6c7-3b73-7c39-b02b-099a4101d090
+grapher_schema: "012"
+slug: absolute-number-of-deaths-from-household-air-pollution
+topic_tags:
+  - "Indoor Air Pollution"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "YlOrRd"
+          binningStrategy: "manual"
+          legendDescription: "Deaths attributable to household air pollution"
+          customNumericValues:
+            - 0
+            - 100
+            - 300
+            - 1000
+            - 3000
+            - 10000
+            - 30000
+            - 100000
+            - 300000
+            - 1000000
+            - 3000000
+      tab: "map"
+      title: "Deaths from indoor air pollution"
+      yAxis:
+        max: 0
+        min: 0
+      subtitle: "Estimated annual number of deaths attributed to [indoor air pollution](#dod:indoor_air_pollution) from the use of solid fuels for cooking and heating."
+      hasMapTab: true
+      originUrl: "/indoor-air-pollution/"
+      selectedEntityNames:
+        - "China"
+        - "India"
+        - "Pakistan"
+        - "Ethiopia"
+        - "Democratic Republic of Congo"
+        - "Nigeria"
+        - "Mexico"
+        - "Brazil"
+      hideAnnotationFieldsInTitle:
+        time: true
+    indicators:
+      y:
+        - catalogPath: "gbd_risk_deaths#value__metric_number__measure_deaths__rei_household_air_pollution_from_solid_fuels__age_all_ages__cause_all_causes"

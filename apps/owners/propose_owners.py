@@ -25,7 +25,7 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass
 from pathlib import Path
 
-import ruamel.yaml
+from ruamel.yaml.constructor import DuplicateKeyError
 
 from etl.dag_helpers import load_dag
 from etl.files import ruamel_dump, ruamel_load
@@ -557,7 +557,7 @@ def _write_owners_to_yaml(meta_path: Path, desired: list[str]) -> str:
         original = f.read()
     try:
         data = ruamel_load(io.StringIO(original))
-    except ruamel.yaml.constructor.DuplicateKeyError as e:
+    except DuplicateKeyError as e:
         print(f"⚠ {meta_path}: malformed YAML ({e.problem}), skipping")
         return "skipped"
     if not isinstance(data, dict) or "dataset" not in data:
@@ -619,7 +619,7 @@ def _apply_overrides_to_yamls(steps: dict[str, list[Path]]) -> None:
         try:
             with open(full) as f:
                 data = ruamel_load(f)
-        except ruamel.yaml.constructor.DuplicateKeyError as e:
+        except DuplicateKeyError as e:
             print(f"⚠ {meta}: malformed YAML ({e.problem}), skipping")
             skipped += 1
             continue

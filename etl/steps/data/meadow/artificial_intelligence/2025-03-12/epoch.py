@@ -39,6 +39,7 @@ def run() -> None:
         "Publication date",
         "Parameters",
         "Training compute (FLOP)",
+        "Confidence",
         "Training dataset size (total)",
         "Notability criteria",
         "Model accessibility",

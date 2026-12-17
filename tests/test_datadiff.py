@@ -17,6 +17,7 @@ from etl.datadiff import (
     _changed_records,
     _dataset_files_match,
     _diff_lines,
+    _fetch_remote_dataset,
     _is_code_column,
     _is_superseded_remote_predecessor,
     _table_metadata_dict,
@@ -511,6 +512,24 @@ def test_dataset_files_match_covers_metadata(tmp_path):
         meta_json = tmp_path / "catalog_a" / "ds" / "tab.meta.json"
         meta_json.write_text(meta_json.read_text().replace("{", '{"description": "new", ', 1))
         assert not _dataset_files_match(ds_a, ds_remote)
+
+
+def test_fetch_remote_dataset_reads_fields_that_no_longer_exist():
+    # A dataset published before a field was renamed or removed still has it in its index.json.
+    index_json = {
+        "short_name": "ds",
+        "owners": ["Ana"],
+        "jsonld": False,
+        "sources": [{"name": "Source"}],
+        "origins": [{"producer": "Producer", "title": "Data"}],
+    }
+    frame = pd.DataFrame({"ds_paths": ["garden/ns/2026-01-01/ds"], "table": ["tab"]})
+    with patch("etl.datadiff.http_session.get") as get:
+        get.return_value.json.return_value = index_json
+        ds = _fetch_remote_dataset("garden/ns/2026-01-01/ds", frame)
+    assert (ds.metadata.short_name, ds.metadata.owners, ds.metadata.channel) == ("ds", ["Ana"], "garden")
+    assert ds.metadata.dataset_page is False
+    assert ds.table_names == ["tab"]
 
 
 @pytest.mark.filterwarnings("ignore:Table `tab` does not have a primary_key")

@@ -1,0 +1,47 @@
+chart_config_id: 0191b6c7-3c80-7f71-bf7c-22a6165d0262
+grapher_schema: "012"
+slug: crude-death-rate-the-share-of-the-population-that-dies-per-year
+topic_tags:
+  - "Population Growth"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        time: 2023
+        startTime: "earliest"
+        colorScale:
+          baseColorScheme: "OrRd"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 0.4
+            - 0.8
+            - 1.2
+            - 1.6
+            - 2
+            - 2.4
+            - 2.6
+            - 3
+      title: "Death rate"
+      yAxis:
+        min: 0
+      hasMapTab: true
+      originUrl: "/population-growth/"
+      selectedEntityNames:
+        - "United States"
+        - "India"
+        - "China"
+        - "Russia"
+      hideAnnotationFieldsInTitle:
+        time: true
+        entity: true
+        changeInPrefix: true
+    indicators:
+      y:
+        - catalogPath: "deaths#death_rate__sex_all__age_all__variant_estimates"
+          display:
+            name: "Share of population that dies per year"
+            unit: "%"
+            shortUnit: "%"
+            conversionFactor: 0.1

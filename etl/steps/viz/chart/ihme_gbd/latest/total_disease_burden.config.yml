@@ -1,0 +1,35 @@
+chart_config_id: 0191b6c7-5032-7a93-beb2-3912d5fa42c5
+grapher_schema: "012"
+slug: total-disease-burden
+topic_tags:
+  - "Burden of Disease"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "OrRd"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 1000000
+            - 3000000
+            - 10000000
+            - 30000000
+            - 100000000
+            - 300000000
+            - 1000000000
+      tab: "map"
+      title: "Total disease burden"
+      yAxis:
+        min: 0
+      subtitle: "The total disease burden is measured as the number of [Disability-Adjusted Life Years](#dod:dalys) (DALYs) per year. DALYs measure the total burden of disease – both from years of life lost due to premature death and years lived with a disability. One DALY equals one lost year of healthy life."
+      hasMapTab: true
+      originUrl: "/burden-of-disease"
+      variantName: "IHME"
+      selectedEntityNames:
+        - "World"
+    indicators:
+      y:
+        - "gbd_cause_dalys#value__metric_number__age_all_ages__cause_all_causes"

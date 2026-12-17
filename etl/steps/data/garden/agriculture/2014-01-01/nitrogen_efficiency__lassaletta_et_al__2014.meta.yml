@@ -19,7 +19,7 @@ tables:
         display:
           conversionFactor: 100
           name: Nitrogen use efficiency
-        description: |-
+        description_short: |-
           Nitrogen use efficiency (NUE) is the ratio between nitrogen inputs and output. A NUE of 40% means that only 40% of nitrogen inputs are converted into nitrogen in the form of crops. The remaining 60% is lost to the environment as a pollutant.
         presentation:
           topic_tags:

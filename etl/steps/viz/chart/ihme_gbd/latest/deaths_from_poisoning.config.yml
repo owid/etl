@@ -1,0 +1,36 @@
+chart_config_id: 0191b6c7-5093-71fb-aa36-1f59b7453910
+grapher_schema: "012"
+slug: deaths-from-poisoning
+topic_tags:
+  - "Burden of Disease"
+  - "Causes of Death"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "RdPu"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 10
+            - 30
+            - 100
+            - 300
+            - 1000
+            - 3000
+            - -1
+      tab: "map"
+      title: "Deaths from poisoning"
+      yAxis:
+        min: 0
+      subtitle: "Estimated annual number of deaths from poisoning."
+      hasMapTab: true
+      originUrl: "/causes-of-death"
+      variantName: "IHME"
+      selectedEntityNames:
+        - "World"
+    indicators:
+      y:
+        - "gbd_cause_deaths#value__metric_number__age_all_ages__cause_poisonings"

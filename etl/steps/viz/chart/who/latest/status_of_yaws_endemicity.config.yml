@@ -1,0 +1,39 @@
+chart_config_id: 0191b6c7-4fd1-70f0-8090-9de4f4166a7c
+grapher_schema: "012"
+slug: status-of-yaws-endemicity
+topic_tags:
+  - "Neglected Tropical Diseases"
+  - "Eradication of Diseases"
+  - "Global Health"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          binningStrategy: "manual"
+          customCategoryColors:
+            Currently endemic: "#ed6c2d"
+            Interrupted transmission: "#8fdbe7"
+            No previous history of yaws: "#e4f3da"
+            Previously endemic (current status unknown): "#ffd53e"
+          customCategoryLabels:
+            Currently endemic: "Endemic"
+            Interrupted transmission: "Certified disease-free"
+            No previous history of yaws: "Non-endemic"
+            Previously endemic (current status unknown): "Pending surveillance"
+          customHiddenCategories:
+            No data: true
+          customNumericColorsActive: true
+      tab: "map"
+      note: "A disease outbreak is endemic in a country if it is consistently present in the country."
+      title: "Countries where yaws is endemic"
+      yAxis:
+        min: 0
+      subtitle: "[Yaws](#dod:yaws) is a debilitating bacterial disease that can be treated with inexpensive antibiotics. The disease was first targeted for eradication in the 1950s."
+      hasMapTab: true
+      originUrl: "/eradication-of-diseases"
+      chartTypes: []
+    indicators:
+      y:
+        - "status_of_yaws_endemicity#status_of_yaws_endemicity"

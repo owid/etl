@@ -1,0 +1,35 @@
+chart_config_id: 0191b6c7-56f2-7671-b6bd-15f84afa377d
+grapher_schema: "012"
+slug: status-of-endemicity-of-visceral-leishmaniasis
+topic_tags:
+  - "Neglected Tropical Diseases"
+  - "Burden of Disease"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          binningStrategy: "manual"
+          customCategoryColors:
+            Endemic: "#ed6c2d"
+            Previously reported cases: "#beaed4"
+            No autochthonous cases reported: "#e4f3da"
+          customCategoryLabels:
+            Endemic: "Endemic"
+            Previously reported cases: "Previously reported cases"
+            No autochthonous cases reported: "Non-endemic"
+          customNumericColorsActive: true
+        tooltipUseCustomLabels: true
+      tab: "map"
+      note: "A disease outbreak is endemic in a country if it is consistently present in the country. \"Previously reported cases\" means that at least one locally transmitted case has been reported, but the whole transmission cycle has not been demonstrated in the country."
+      title: "Countries where visceral leishmaniasis is endemic"
+      yAxis:
+        min: "auto"
+      subtitle: "[Leishmaniasis](#dod:leishmaniasis) is a disease caused by parasites. In the visceral form, the parasites affect the liver, spleen, and bone marrow, causing symptoms such as fever, weight loss, anemia, and swelling of these organs."
+      hasMapTab: true
+      originUrl: "/neglected-tropical-diseases"
+      chartTypes: []
+    indicators:
+      y:
+        - "status_of_endemicity_of_visceral_leishmaniasis#status_of_endemicity_of_visceral_leishmaniasis"

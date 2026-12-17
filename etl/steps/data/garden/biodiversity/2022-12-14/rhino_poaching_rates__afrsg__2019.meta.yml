@@ -17,7 +17,7 @@ tables:
         display:
           name: Number of rhinos poached
           numDecimalPlaces: 0
-        description: Number of rhinos poached.
+        description_short: Number of rhinos poached.
       rhinos_poached_day__afrsg__2019:
         title: Rhinos Poached/day (AfRSG, 2019)
         unit: rhinos per day
@@ -30,7 +30,7 @@ tables:
         short_unit: kg
         display:
           name: Weight of seized rhino horns
-        description: Weight of seized rhino horns over the period from 2009 to September 2018.
+        description_short: Weight of seized rhino horns over the period from 2009 to September 2018.
     dimensions:
       - name: year
         slug: year

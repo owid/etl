@@ -139,9 +139,9 @@ JOIN chart_configs cc ON cc.id = c.configId
 # `charts.publishedAt` records the *first* publish and stays set after an unpublish — 308
 # production charts are unpublished with the timestamp still on them. Selecting on it would
 # put charts an editor has already retired into the migration CSV, and applying that CSV
-# would make their dead URLs resolve again. The live state is `isPublished` in the config,
+# would make their dead URLs resolve again. The live state is `charts.published`,
 # the same test `preflight.py:unpublished_sources` uses.
-LIVE_PUBLISHED = "COALESCE(cc.config->>'$.isPublished', 'false') = 'true'"
+LIVE_PUBLISHED = "c.published = 1"
 
 
 def resolve_charts(args) -> tuple[list[dict], dict]:
@@ -607,13 +607,13 @@ def check_conflicts(charts: list[dict], mdims: list[dict]) -> None:
     any row it rejects aborts the whole migration. So every check here mirrors a check
     the CLI performs, and a hit means "fix before running", not "skip this row".
 
-    Two situations the CLI *handles* and the admin API refuses — recorded as
-    c["cli_required"], NOT as conflicts:
-      - incoming chart_slug_redirects (old slugs pointing at this chart): the CLI's
-        replaceChartSlugRedirects deletes each row and re-creates it as a
-        multi_dim_redirects row aimed at the MDIM view, so old slugs keep working
-        in one hop. The admin API 400s on these.
-      - site redirects pointing AT this chart: replaceSiteRedirects repoints them.
+    Two situations the CLI *handles* — recorded as c["cli_required"], NOT as conflicts
+    (both through grapher's repointRedirectsToPath, which the admin form also uses once
+    its user confirms):
+      - incoming chart_slug_redirects (old slugs pointing at this chart): each row is
+        deleted and re-created as a multi_dim_redirects row aimed at the MDIM view, so
+        old slugs keep working in one hop.
+      - site redirects pointing AT this chart: repointed to the MDIM view.
 
     Sets, on each matched chart: c["conflict"] (blocker string), c["cli_required"]
     (list of reasons the CLI is mandatory), c["cli_notes"] (lossy-but-fine warnings),
@@ -1149,8 +1149,9 @@ def write_handoff(out: Path, charts: list[dict], selection: dict, cli_csv: Path)
         lines += [
             f"## Why the CLI and not the admin ({len(cli_only)} of {len(proposed)})",
             "",
-            f"These charts carry {n_alias} old slug(s) redirecting into them. The admin API",
-            "rejects those as redirect chains; the CLI migrates them onto the MDIM instead.",
+            f"These charts carry {n_alias} old slug(s) redirecting into them. The CLI moves them onto",
+            "the MDIM and unpublishes each chart in one transaction. The admin form does the first",
+            "part only, one chart at a time, and the admin's bulk form takes explorers only.",
             "",
         ]
         for c in cli_only:
@@ -1319,8 +1320,8 @@ def report(charts: list[dict], mdims: list[dict], views: list[dict], stats: dict
     if cli_required:
         n_aliases = sum(len(c["old_slugs"]) for c in cli_required)
         print(
-            f"\nCLI-only rows: {len(cli_required)} chart(s) carry {n_aliases} old slug(s)/inbound redirect(s).\n"
-            "  The CLI migrates these; the admin API rejects them as redirect chains. Never hand-unpublish\n"
+            f"\nRows with redirects to repoint: {len(cli_required)} chart(s) carry {n_aliases} old slug(s)/inbound redirect(s).\n"
+            "  The CLI migrates these. Never hand-unpublish\n"
             "  these charts first — unpublishing deletes their chart_slug_redirects rows and the old slugs 404."
         )
         for c in cli_required:

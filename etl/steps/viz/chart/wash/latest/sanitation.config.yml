@@ -1,0 +1,96 @@
+grapher_schema: "012"
+title:
+  title: Sanitation
+  title_variant: ""
+slug: sanitation
+topic_tags:
+  - Sanitation
+  - Clean Water & Sanitation
+default_selection:
+  - World
+  - Low-income countries
+  - Lower-middle-income countries
+  - Upper-middle-income countries
+  - High-income countries
+default_dimensions:
+  service_level: safely_managed
+  residence: total
+  metric: share_of_population
+definitions:
+  common_views:
+    - config:
+        originUrl: /sanitation
+        tab: map
+        hasMapTab: true
+        chartTypes:
+          - LineChart
+          - DiscreteBar
+        yAxis:
+          min: 0
+
+# Views are built in sanitation.py from the JMP sanitation ladder.
+dimensions:
+  - slug: service_level
+    name: Service level
+    description: Sanitation services are ranked on a ladder of five levels from safely managed (the highest level) to open defecation (the lowest level).
+    choices:
+      - slug: safely_managed
+        name: Safely managed sanitation
+        description: The highest level of service. Improved facilities not shared with other households, where excreta are safely disposed of on site or removed and treated elsewhere.
+        group: Individual levels
+      - slug: basic
+        name: Basic sanitation
+        description: Improved facilities not shared with other households, but not safely managed.
+        group: Individual levels
+      - slug: limited
+        name: Limited sanitation
+        description: Improved facilities shared between two or more households.
+        group: Individual levels
+      - slug: unimproved
+        name: Unimproved sanitation
+        description: Pit latrines without a slab or platform, hanging latrines, or bucket latrines.
+        group: Individual levels
+      - slug: open_defecation
+        name: Open defecation
+        description: The lowest level. Disposal of human feces in fields, forests, bushes, open bodies of water, beaches, or other open spaces.
+        group: Individual levels
+      - slug: at_least_basic
+        name: Safely managed or basic (at least basic)
+        description: Improved facilities not shared with other households.
+        group: Aggregates
+      - slug: improved
+        name: Improved (at least limited)
+        description: Safely managed, basic, or limited service. Facilities designed to separate excreta from human contact, whether or not they are shared.
+        group: Aggregates
+      - slug: comparison
+        name: Comparison across levels
+        description: All five levels of the ladder, from safely managed to open defecation, stacked.
+        group: Comparison
+    presentation:
+      type: dropdown
+  - slug: residence
+    name: Urban/Rural
+    choices:
+      - slug: total
+        name: Total
+      - slug: urban
+        name: Urban
+      - slug: rural
+        name: Rural
+      - slug: urban_vs_rural
+        name: Urban vs. rural
+        description: The urban share next to the rural share in one scatter plot. Each dot represents one country.
+    presentation:
+      type: dropdown
+  - slug: metric
+    name: Metric
+    choices:
+      - slug: share_of_population
+        name: Share of population
+      - slug: number_using
+        name: Number of people using
+      - slug: number_not_using
+        name: Number of people not using
+    presentation:
+      type: dropdown
+views: []

@@ -95,65 +95,21 @@ For every finding, fetch the same chart's **production** y-variables (chart ids 
 - Gap identical on production → **pre-existing**. It still needs fixing — it just doesn't block this PR. For **chart and narrative-chart selections** the fix is a one-line config edit that rides the same Chart Diff as the rest of the update, so *offer to apply it in the session* rather than deferring; only gdoc references genuinely need content follow-up. Rename vs. drop follows "Fixing a dead selection" above. And keep every deferred finding on an explicit tracked list until someone acts on it — "pre-existing, documented" findings that fall off the follow-up list resurface as user-reported empty charts. Reviewer: 🟡, confirm the fix is documented or underway.
 - The internal Datasette holds only published charts, so a chart with no row there is a draft or unpublished on production — when a chart has no baseline, say so instead of silently classifying it as pre-existing.
 
-## Script skeleton
+## The script
 
-One pass over staging, then a grading pass against production:
+`scripts/audit_entities.py` runs the staging pass over the sweep's output and grades the chart findings against production, and writes the report and its JSON:
 
-```python
-import json
-from concurrent.futures import ThreadPoolExecutor
-from etl.config import OWIDEnv
-from etl.http import session as http_session
-
-env = OWIDEnv.from_staging("<branch>")
-PREFIX = env.indicators_url  # normalized container name — never hand-build staging-site-<branch>
-cache = {}
-unknown = []
-
-def entities(var_id, prefix=PREFIX):
-    key = (prefix, var_id)
-    if key not in cache:
-        r = http_session.get(f"{prefix}/{var_id}.metadata.json", timeout=60)
-        cache[key] = {e["name"] for e in r.json()["dimensions"]["entities"]["values"]} if r.ok else None
-    return cache[key]
-
-# Surfaces come from find-chart-references (--dataset-id ... --json refs.json);
-# every config-bearing row carries a config_id, so one query fetches them all.
-refs = [r for r in json.load(open("refs.json")) if r["config_id"]]
-ids = tuple({r["config_id"] for r in refs})
-if not ids:  # `WHERE id IN ()` is a MySQL syntax error, not an empty result
-    raise SystemExit("No config-bearing references — report the unchecked surfaces instead.")
-cfgs = env.read_sql(
-    "SELECT id, slug, config FROM chart_configs WHERE id IN %(i)s",
-    params={"i": ids},
-)
-
-for _, row in cfgs.iterrows():
-    cfg = json.loads(row["config"])
-    types = cfg.get("chartTypes", ["LineChart"])
-    sel = cfg.get("selectedEntityNames") or []
-    y_ids = [d["variableId"] for d in cfg.get("dimensions", []) if d.get("property") == "y"]
-    if cfg.get("hasMapTab"):
-        slug = (cfg.get("map") or {}).get("columnSlug")
-        if slug is not None:  # absent = grapher defaults to the first y variable (valid)
-            assert str(slug) in {str(d["variableId"]) for d in cfg["dimensions"]}
-    ents = [entities(v) for v in y_ids]
-    if any(e is None for e in ents):
-        unknown.append(row["slug"])  # fetch failed = unknown availability — coverage caveat, never a finding
-        continue
-    dead_vars = [v for v, e in zip(y_ids, ents) if not e]
-    if dead_vars:
-        ...  # broken indicator (zero entities) — a finding on EVERY chart type, so check before the scatter skip
-    if types and types[0] in ("ScatterPlot", "Marimekko"):
-        continue  # no pinned selection to check
-    if types == [] and cfg.get("hasMapTab"):
-        continue  # map-only: the selection never renders
-    avail = set().union(*ents) if ents else set()
-    if dead := [e for e in sel if e not in avail]:
-        ...  # finding (partial or full) -> grade against production
+```bash
+.venv/bin/python .claude/skills/check-empty-entities/scripts/audit_entities.py \
+    --branch <staging branch> --refs <references.json> \
+    --excluded etl/steps/data/garden/<ns>/<version>/<short_name>.excluded_countries.json --out <report.md>
 ```
 
-The same loop covers MDim and explorer views — they are `chart_configs` rows the sweep already returned a `config_id` for. Two surfaces need their own handling: **narrative charts** (see §3) and **article references** (see §4). Query gotcha: pymysql `%`-formats break on quoted literals and `LIKE` patterns — parameterize everything (`params={...}`), and use `CHAR_LENGTH(x) = 0` instead of `x = ''`.
+It covers §1–§4 mechanically: dead pins on charts, MDim views, explorer views and narrative charts (merged config), indicators with no entity, the map `columnSlug` check, scatters and Marimekko skipped by shape and map-only charts skipped, and article `country=` entities (`~` and legacy `+`, ISO codes, placeholders skipped). It grades chart findings against the live chart's config and the production API (§5): regression, pre-existing, or no baseline. It offers a replacement candidate only when one passes the gates (data in that chart's own variables, not already selected), and a drop for an entity in the excluded-countries file. Views of one MDim that lose the same entities collapse into one row. Its availability lookup and config loading live in `find-chart-references/scripts/` (`indicator_availability.py`, `sweep_configs.py`), shared with `check-hardcoded-years`.
+
+What it leaves to you: rename or drop (read the whole selection for a scheme mismatch or a target already pinned), `selectedEntityColors`, the production grading of MDim, explorer, narrative and article findings (prod MDim view configs are in the internal Datasette), legacy CSV-backed explorers, and every fix.
+
+Query gotcha: pymysql `%`-formats break on quoted literals and `LIKE` patterns — parameterize everything (`params={...}`), and use `CHAR_LENGTH(x) = 0` instead of `x = ''`.
 
 ## Report format
 

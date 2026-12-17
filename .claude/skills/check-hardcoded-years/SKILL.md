@@ -40,6 +40,7 @@ The per-variable latest time comes from the indicators API `metadata.json` → `
 - 🟡 **Goes stale next cycle** — the same fields pinned **equal to** the latest time. Renders identically to `"latest"` today, but silently becomes a 🔴 at the next update — this is the manual-bump treadmill the chart history shows. Propose switching to `"latest"` now.
 - ℹ️ **Probably deliberate** — report, don't push: numeric `minTime` / `timelineMinTime` / `map.startTime` (editorial start-year framing, pre-X data-quality cutoffs); `minTime == maxTime` single-year charts — but when such a snapshot has fallen 2+ years behind the data *and nothing in its name or text names the year*, surface it as a decision ("track latest year" vs "deliberate snapshot of year X"); if the owner opts to track latest, the full conversion is pins → `earliest`/`latest`, `chartTypes` reordered so the intended view (usually the bar) opens by default, and any year baked into the subtitle fixed too; pins **above** the latest time (projection headroom); narrative charts (a pinned period is often their entire point — audit the **merged parent+patch** config; see the surfaces table).
 - ℹ️ **Projection-series exception** — when the reference indicator's latest time lies in the **future**, a hiding-field pin below it is usually the last-estimates cutoff, not staleness: UN WPP MDim views deliberately pin `map.time` to the last estimate year so the map doesn't open deep in the projection tail (see `etl/steps/viz/chart/un/latest/view_edits.py`). Grade ℹ️ and never propose `"latest"` there — that change is actively harmful. Apply the is-it-future test only to year axes; a day-offset axis needs the `zeroDay` conversion first.
+- 🟡 **Partial latest period** — a hiding field pinned below the latest time but at or after the last period that **every** indicator of the chart reaches. The newest period then has data for only some of the series, and the pin may be the guard described next: check each series' own latest time before proposing anything. Removing a guard shows a bar or stack that mixes periods; when it isn't one (one series was discontinued long ago), treat it as 🔴.
 - ℹ️ **Incomplete-latest-year exception** — when the source's newest year is only partially reported, chart steps deliberately pin `maxTime` / `timelineMaxTime` / `map.time` at the last fully reported year, usually via a named constant with an explanatory comment, or a function that derives it from the source's release date (`get_last_fully_reported_year` in `etl/steps/viz/chart/natural_disasters/latest/shared.py` — the EM-DAT MDims and charts). Switching those to `"latest"` would surface data the step explicitly declares misleading. So **before proposing `"latest"` for any 🔴/🟡 on an ETL-defined surface, read the pin's source** (the viz step's YAML/Python): a pin set on purpose with a documented reason stays ℹ️, its correct maintenance is bumping the constant at the next update, and the audit's only job there is to flag when the constant has visibly fallen behind the last *complete* year. The same exception exists at **chart level**: an admin-set pin guarding an incomplete latest year is deliberate. Two mechanics to know when *placing* such a guard: use **`timelineMaxTime`**, not `maxTime` — a `maxTime` pin only moves the default view, and the slider (or a `?time=` URL) still reaches the misleading year — and don't trust a render to judge completeness, because `display.tolerance` backfills a partial year's missing series from prior years, so a mixed-vintage stacked bar *looks* complete; grade against each series' own max time from `metadata.json`. Note also that stacked **time-series** views need no guard at all (grapher drops time points with incomplete stacks) — the exposure is single-time discrete/map views.
 
 **Deliberate-pin signal:** the pinned value appears in the chart's `title`, `subtitle`, `note`, or slug (comparison charts like `...-2020-vs-1980`). Those pins are *coupled* to FAUST text — if anyone ever bumps the pin, the text must change with it — so never auto-fix them, and say so in the report. The heuristic only makes sense for year-valued time axes, not day offsets. The text side of the same coupling is guarded by [`edit-faust-metadata`](../edit-faust-metadata/SKILL.md)'s pin-coupling check (never change the words without reading the pins) — keep the two rules in sync.
@@ -51,7 +52,7 @@ The per-variable latest time comes from the indicators API `metadata.json` → `
 Three exclusions keep that check from crying wolf; without them a large sweep flags dozens of pins of which almost none are real:
 - **`minTime == maxTime` is a deliberate single-year view** (typically a scatter) — never a crop. Detect it as a zero-length visible window, not by chart type: a chart with an `x` dimension renders as a scatter even when `type` is absent (i.e. reports as the `LineChart` default). This exempts the chart from the min-side crop check only — whether the pinned year has gone stale is still graded by the single-year-snapshot rule in the rubric above.
 - **A pin *below* the all-series start shows more, not less** — it exposes partial series deliberately. Never a crop.
-- **Day-offset axes need the `zeroDay` conversion first, and mixed day/year scatters can't be graded at all.** A scatter whose y is day-based and x is year-based (e.g. `generative-ai-vs-gdp-per-capita`: y in days from 2025-06-30, x in years) will read as "pin far past the end of data" against either axis while rendering perfectly. Verify with the SVG before reporting one.
+- **Day-offset axes need the `zeroDay` conversion first, and mixed day/year scatters can't be graded at all.** A day-axis chart's `minTime`/`maxTime` count days from grapher's 2020-01-21, while each indicator's times count from its own `display.zeroDay`: compare them only after moving the indicator's latest onto the chart's count (`audit_pins.py` does, and shows both as dates), or a pin that hides the new data grades as harmless. A scatter whose y is day-based and x is year-based (e.g. `generative-ai-vs-gdp-per-capita`: y in days from 2025-06-30, x in years) will read as "pin far past the end of data" against either axis while rendering perfectly. Verify with the SVG before reporting one.
 
 The shape worth flagging is a single-series chart with no year in its text whose `minTime` pin leaves only a few years visible (e.g. a 3-year window before the data ends). Most other min-side pins in a sweep are legitimate.
 
@@ -146,90 +147,18 @@ for p in Path("etl/steps").rglob("*.yml"):
 
 Don't drop the unparsed files silently — Jinja-templated garden metas fail `safe_load`, and one of them can be exactly the file carrying the pin (a garden `.meta.yml` can nest `map: time: <year>` under `presentation.grapher_config`).
 
-## Script skeleton
+## The script
 
-Same loop shape as `check-empty-entities` — one config pass, grading inline:
+`scripts/audit_pins.py` runs the config pass of dataset mode over the sweep's output, and writes the report and its JSON:
 
-```python
-import json
-from datetime import date
-from etl.config import OWIDEnv
-from etl.http import session as http_session
-
-env = OWIDEnv.from_staging("<branch>")
-PREFIX = env.indicators_url  # normalized container name — never hand-build staging-site-<branch>
-CURRENT_YEAR = date.today().year
-cache = {}
-
-def latest_time(var_id, prefix=PREFIX):
-    """(latest time id, zeroDay) — a set zeroDay means the axis is day offsets, not years."""
-    key = (prefix, var_id)
-    if key not in cache:
-        r = http_session.get(f"{prefix}/{var_id}.metadata.json", timeout=60)
-        if r.ok:
-            m = r.json()
-            vals = m["dimensions"]["years"]["values"]
-            cache[key] = (max(v["id"] for v in vals) if vals else None, (m.get("display") or {}).get("zeroDay"))
-        else:
-            cache[key] = (None, None)  # unknown, never grade on it
-    return cache[key]
-
-HIDING = {"maxTime", "timelineMaxTime", "map.time"}
-
-def pins(cfg):
-    fields = ["minTime", "maxTime", "timelineMinTime", "timelineMaxTime"]
-    if cfg.get("hasMapTab") or cfg.get("tab") == "map":
-        fields += ["map.time", "map.startTime"]  # dormant when no map is exposed — skip to avoid false findings
-    for path in fields:
-        v = cfg
-        for k in path.split("."):
-            v = (v or {}).get(k) if isinstance(v, dict) else None
-        if isinstance(v, str) and v not in ("earliest", "latest"):
-            try:
-                v = float(v)  # quoted numeric pins ('maxTime: "2023"') count too
-            except ValueError:
-                continue
-        if isinstance(v, (int, float)) and not isinstance(v, bool):
-            yield path, v
-
-# Surfaces come from find-chart-references (--dataset-id ... --json refs.json);
-# every config-bearing row carries a config_id, so one query fetches them all.
-refs = [r for r in json.load(open("refs.json")) if r["config_id"]]
-ids = tuple({r["config_id"] for r in refs})
-if not ids:  # `WHERE id IN ()` is a MySQL syntax error, not an empty result
-    raise SystemExit("No config-bearing references — report the unchecked surfaces instead.")
-cfgs = env.read_sql(
-    "SELECT id, slug, config FROM chart_configs WHERE id IN %(i)s",
-    params={"i": ids},
-)
-
-for _, row in cfgs.iterrows():
-    cfg = json.loads(row["config"])
-    y_ids = [d["variableId"] for d in cfg.get("dimensions", []) if d.get("property") == "y"]
-    fetched = [latest_time(v) for v in y_ids]
-    t_max = max((t for t, _ in fetched if t is not None), default=None)
-    day_axis = any(zd for _, zd in fetched)
-    # the map renders its own indicator: map.columnSlug (stringified variable id) when set, else the first y variable
-    map_slug = (cfg.get("map") or {}).get("columnSlug")
-    t_map = latest_time(int(map_slug))[0] if str(map_slug or "").isdigit() else (fetched[0][0] if fetched else None)
-    faust = " ".join(str(cfg.get(k, "")) for k in ("title", "subtitle", "note")) + " " + (row["slug"] or "")
-    for field, val in pins(cfg):
-        ref = t_map if field.startswith("map.") else t_max
-        if ref is None:
-            continue  # unknown availability — coverage caveat, not a finding
-        if field in HIDING and not day_axis and ref > CURRENT_YEAR:
-            sev = "ℹ️"  # projection series — the pin is usually the estimates cutoff, not staleness
-        elif field in HIDING and val < ref:
-            sev = "🔴"
-        elif field in HIDING and val == ref:
-            sev = "🟡"
-        else:
-            sev = "ℹ️"
-        deliberate = str(int(val)) in faust  # year-axis heuristic only — skip for day-offset variables
-        ...  # collect (sev, surface, chart_id, slug, field, val, ref, deliberate)
+```bash
+.venv/bin/python .claude/skills/check-hardcoded-years/scripts/audit_pins.py \
+    --branch <staging branch> --refs <references.json> --dataset <ns>/<version>/<short_name> --out <report.md>
 ```
 
-The same loop covers MDim views and explorer views — they are `chart_configs` rows too, and the sweep already returned their `config_id`. Two surfaces need their own handling: **narrative charts** (read the merged config, per the surfaces table) and **article references** (parse the `time=` components out of each row's `query_string`). Then fold in the repo grep for indicator-level `presentation.grapher_config` pins (see the surfaces table).
+It reads every config-bearing row (`chart_configs` by `config_id`; narrative charts through their merged config), finds the pins, and grades them as above: the latest time from the staging indicators API (a failed fetch is a caveat), map pins against the map's own indicator, dormant map pins skipped, the projection exception, single-year views, the deliberate-pin signal, article `time=` components (with ISO dates converted on day axes, and an MDim or chart subject resolved to its own variables), and, with `--dataset`, the dataset's `.meta.yml` pins, nested `map:` blocks included. Its availability lookup and config loading live in `find-chart-references/scripts/` (`indicator_availability.py`, `sweep_configs.py`), shared with `check-empty-entities`.
+
+What it leaves to you is the rest of this file: the incomplete-latest-year exception (read the viz step's source before proposing `"latest"`), min-side intersection checks, whether an article pin is deliberate, FAUST text that carries a year, the repo-wide scan in general mode, and every fix.
 
 Query gotchas: pymysql `%`-formats break on quoted literals — parameterize everything. **The internal Datasette runs DuckDB**, not SQLite/MySQL — `json_type()` returns DuckDB type names (`UBIGINT`, `VARCHAR`, …), so don't filter numerics by type name in SQL; use `TRY_CAST(json_extract_string(cc.config, '$.maxTime') AS DOUBLE) IS NOT NULL` or pull `json_extract_string(...)` values and classify client-side.
 

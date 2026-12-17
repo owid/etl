@@ -1,9 +1,8 @@
-"""Chart Diff: review changes to charts, MDIMs and explorers between production and this staging server.
+"""Chart Diff: review changes to charts and MDIMs between production and this staging server.
 
-The app has three sections (selectable at the top, persisted in the URL as `diff-type`):
+The app has two sections (selectable at the top, persisted in the URL as `diff-type`):
 - Charts: list of chart diffs with an approval workflow (approvals gate `etl chart-sync` on merge).
 - MDIMs: review-only diffs of multi-dimensional data pages (their config is deployed via ETL).
-- Explorers: review-only diffs of explorer TSVs.
 """
 
 import re
@@ -15,7 +14,6 @@ from structlog import get_logger
 
 from apps.wizard.app_pages.chart_diff.chart_diff import ChartDiff, get_chart_diffs_from_grapher
 from apps.wizard.app_pages.chart_diff.chart_diff_show import st_show
-from apps.wizard.app_pages.chart_diff.explorer_diff import st_show_explorer_diffs
 from apps.wizard.app_pages.chart_diff.mdim_diff import st_show_mdim_diffs
 from apps.wizard.app_pages.chart_diff.utils import WARN_MSG, get_engines, indicators_in_charts
 from apps.wizard.utils import set_states
@@ -187,11 +185,16 @@ def filter_chart_diffs():
         else:
             # filter to new charts and changed config or tags by default
             change_types = DEFAULT_CHANGE_TYPES
+        # with the default change types, also show charts that hide an ETL edit: an ETL-only edit is a metadata change.
+        # Compare the selection, not the query param: submitting the filter form writes the defaults to the URL.
+        show_masked = set(change_types) == set(DEFAULT_CHANGE_TYPES)
 
         st.session_state.chart_diffs_filtered = {
             k: v
             for k, v in st.session_state.chart_diffs_filtered.items()
-            if (set(v.change_types) & set(change_types)) or ("new" in change_types and v.is_new)
+            if (set(v.change_types) & set(change_types))
+            or ("new" in change_types and v.is_new)
+            or (show_masked and v.masked_etl_edits)
         }
 
     # SORT chart diffs
@@ -225,29 +228,44 @@ def set_chart_diffs_to_pending(engine: Engine) -> None:
         st.rerun()
 
 
-@st.dialog(title="Set all pending charts to Approved")
-def set_chart_diffs_to_approved(engine: Engine) -> None:
-    """Set approval status of all pending chart diffs to approved."""
-    pending_non_conflict_count = len(
-        [chart for chart in st.session_state.chart_diffs.values() if chart.is_pending and not chart.in_conflict]
+def _pending_split() -> tuple[list[ChartDiff], int]:
+    """Pending charts without a conflict, and the number of pending charts with one."""
+    pending = [chart for chart in st.session_state.chart_diffs.values() if chart.is_pending]
+    to_approve = [chart for chart in pending if not chart.in_conflict]
+    return to_approve, len(pending) - len(to_approve)
+
+
+def approve_all_pending(engine: Engine) -> None:
+    """Approve every pending chart diff without a conflict (button callback, so the page reruns with the new statuses).
+
+    The list is built at click time: reviews made since the last full rerun (inside a chart's fragment) aren't in the
+    button's render-time state, and a chart rejected there must not be approved.
+    """
+    to_approve, num_conflicted = _pending_split()
+    with Session(engine) as session:
+        for chart_diff in to_approve:
+            chart_diff.approve(session)
+    message = f"Approved {len(to_approve)} charts"
+    if num_conflicted:
+        message += f". Skipped {num_conflicted} with conflicts: resolve them first"
+    st.toast(message, icon="✅")
+
+
+def _show_approve_all_button() -> None:
+    """One-click approval of every pending chart without a conflict, including ones hidden by filters or paging."""
+    to_approve, _ = _pending_split()
+    st.button(
+        f"Approve all ({len(to_approve)})",
+        key="approve-all-pending-charts",
+        icon=":material/done_all:",
+        width="stretch",
+        disabled=not to_approve,
+        on_click=approve_all_pending,  # ty: ignore
+        args=(SOURCE_ENGINE,),
+        help="Approve all pending charts for sync to production, including those hidden by filters or on other pages. "
+        "Charts with conflicts are skipped. 'Set all charts to Pending' in ⚙️ Options undoes it, but also resets "
+        "the charts you reviewed one by one.",
     )
-    pending_conflict_count = len(
-        [chart for chart in st.session_state.chart_diffs.values() if chart.is_pending and chart.in_conflict]
-    )
-    st.markdown(
-        f"**Do you want to approve all {pending_non_conflict_count} pending (non-conflicted) chart diffs?** This will approve them for sync to production."
-    )
-    if pending_conflict_count > 0:
-        st.warning(
-            f"⚠️ **Note:** {pending_conflict_count} pending charts with conflicts will be skipped. Consider first using the 'Resolve all conflicts' button, or manually inspect them."
-        )
-    if st.button("Yes", type="primary"):
-        with st.spinner("Approving charts...", show_time=True):
-            with Session(engine) as session:
-                for chart_diff in st.session_state.chart_diffs.values():
-                    if chart_diff.is_pending and not chart_diff.in_conflict:  # Skip conflicted charts
-                        chart_diff.approve(session)
-        st.rerun()
 
 
 @st.dialog(title="Resolve all conflicts (Accept staging changes)")
@@ -318,7 +336,7 @@ def _show_options_filters():
     url_persist(st.toggle)(
         "**Show** narrative charts",
         key="show-narrative-charts",
-        value=True,
+        value=False,
         help="Show the narrative-chart preview panel nested under a parent chart's diff. Does not affect which charts appear in the list.",
     )
     url_persist(st.toggle)(
@@ -428,13 +446,6 @@ def _show_options_misc():
         ):
             set_chart_diffs_to_pending(SOURCE_ENGINE)
 
-        if st.button(
-            "Set all pending charts to **Approved**",
-            key="approve-all-pending-charts",
-            help="This approves all pending (non-conflicted) chart diffs for sync to production. Charts with conflicts will be skipped.",
-        ):
-            set_chart_diffs_to_approved(SOURCE_ENGINE)
-
 
 def _show_options():
     """Show options pane."""
@@ -484,8 +495,10 @@ def render_app():
 
     chart_diffs_filtered = list(st.session_state.chart_diffs_filtered.values())
 
-    # Top row: summary | pagination | options
-    col_summary, col_pagination, col_options = st.columns([2.4, 1.8, 1], vertical_alignment="center")
+    # Top row: summary | pagination | approve all | options
+    col_summary, col_pagination, col_approve, col_options = st.columns([2.4, 1.8, 1, 1], vertical_alignment="center")
+    with col_approve:
+        _show_approve_all_button()
     # NOTE: options render first so that the charts-per-page widget state exists for Pagination
     with col_options:
         _show_options()
@@ -561,24 +574,23 @@ def main():
     st.title(
         ":material/difference: Chart Diff",
         help=f"""
-**Chart diff** is a living page that compares all ongoing charts, MDIMs and explorers between [`production`](http://owid.cloud) and your [`{OWID_ENV.name}`]({OWID_ENV.admin_site}) environment.
+**Chart diff** is a living page that compares all ongoing charts and MDIMs between [`production`](http://owid.cloud) and your [`{OWID_ENV.name}`]({OWID_ENV.admin_site}) environment.
 
-It lists all those charts (MDIMs, explorers) that have been modified in the `{OWID_ENV.name}` environment.
+It lists all those charts (and MDIMs) that have been modified in the `{OWID_ENV.name}` environment.
 
 If you want any of the modified charts in `{OWID_ENV.name}` to be migrated to `production`, you can approve them by clicking on the toggle button.
 """,
     )
 
-    # Top row: section switcher (charts vs MDIMs / explorers) + chart-sync docs
+    # Top row: section switcher (charts vs MDIMs) + chart-sync docs
     col_switcher, col_docs = st.columns([3, 1], vertical_alignment="center")
     with col_switcher:
         section = url_persist(st.segmented_control)(
             label="Section",
-            options=["charts", "mdims", "explorers"],
+            options=["charts", "mdims"],
             format_func=lambda x: {
                 "charts": ":material/show_chart: Charts",
                 "mdims": ":material/dashboard: MDIMs",
-                "explorers": ":material/explore: Explorers",
             }[x],
             key="diff-type",
             value="charts",
@@ -586,13 +598,11 @@ If you want any of the modified charts in `{OWID_ENV.name}` to be migrated to `p
         )
     with col_docs:
         # Docs concern the chart approval/sync workflow only
-        if section not in ("mdims", "explorers"):
+        if section != "mdims":
             st_docs()
 
     if section == "mdims":
         st_show_mdim_diffs(SOURCE_ENGINE, TARGET_ENGINE)
-    elif section == "explorers":
-        st_show_explorer_diffs(SOURCE_ENGINE, TARGET_ENGINE)
     else:
         # Get actual charts
         get_chart_diffs()

@@ -1,0 +1,52 @@
+chart_config_id: 0191b6c7-50b3-7c59-a83e-3d703053e88c
+grapher_schema: "012"
+slug: death-rates-from-conflict-and-terrorism-gbd
+topic_tags:
+  - "Terrorism"
+  - "War & Peace"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "OrRd"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 0.1
+            - 1
+            - 10
+            - 100
+            - 1000
+            - 10000
+      tab: "map"
+      note: "To allow for comparisons between countries and over time, this metric is [age-standardized](#dod:age_standardized)."
+      title: "Death rate from conflict and terrorism"
+      yAxis:
+        min: 0
+      dumbbell:
+        trendColorMap:
+          decrease: "#00875e"
+          increase: "#d73c50"
+      subtitle: "Deaths per 100,000 people. Both deaths from conflicts within and between countries included."
+      hasMapTab: true
+      originUrl: "/war-and-peace"
+      chartTypes:
+        - "LineChart"
+        - "DiscreteBar"
+        - "Dumbbell"
+        - "SlopeChart"
+        - "Marimekko"
+      variantName: "IHME, age-standardized"
+      selectedEntityNames:
+        - "Japan"
+        - "Mexico"
+        - "China"
+        - "India"
+        - "France"
+        - "Madagascar"
+    indicators:
+      y:
+        - "gbd_cause_deaths/gbd_cause_deaths#value__metric_rate__age_age_standardized__cause_conflict_and_terrorism"
+      color: "regions/regions#owid_region"

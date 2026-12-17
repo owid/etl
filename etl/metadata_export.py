@@ -82,7 +82,7 @@ def main(
     meta_dict = metadata_export(
         ds,
         prune=True,
-        decimals=int(decimals) if decimals.isnumeric() else decimals,  # ty: ignore[unresolved-attribute]
+        decimals=int(decimals) if decimals.isnumeric() else decimals,  # ty: ignore[missing-union-attribute]
     )  # ty: ignore
 
     output_path = Path(output) if output else paths.STEP_DIR / "data" / f"{ds.metadata.uri}.meta.yml"
@@ -165,7 +165,7 @@ def metadata_export(
     keep_title: bool = False,
 ) -> dict:
     """
-    :param prune: If True, remove origins and licenses that would be propagated from the snapshot.
+    :param prune: If True, remove origins that would be propagated from the snapshot.
     """
     ds_meta = ds.metadata.to_dict()
 
@@ -175,9 +175,6 @@ def metadata_export(
 
     for origin in ds_meta.get("origins", []):
         _prune_empty(origin)
-
-    for license in ds_meta.get("licenses", []):
-        _prune_empty(license)
 
     # don't export metadata that is inferred from path
     ds_meta.pop("namespace")
@@ -285,7 +282,6 @@ def metadata_export(
     if prune:
         ds_meta.pop("description", None)
         ds_meta.pop("origins", None)
-        ds_meta.pop("licenses", None)
 
         for tab in ds:
             assert tab.metadata.short_name

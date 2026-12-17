@@ -1,0 +1,41 @@
+chart_config_id: 0191b6c7-5047-7da6-9c62-8458e96ab157
+grapher_schema: "012"
+slug: deaths-due-to-high-blood-pressure
+topic_tags:
+  - "Cardiovascular Diseases"
+  - "Causes of Death"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "OrRd"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 10000
+            - 30000
+            - 100000
+            - 300000
+            - 1000000
+            - 3000000
+      tab: "map"
+      title: "Number of deaths from hypertension"
+      yAxis:
+        min: 0
+      subtitle: "Estimated annual number of deaths attributed to [hypertension](#dod:hypertension)."
+      hasMapTab: true
+      originUrl: "/cardiovascular-diseases"
+      variantName: "IHME"
+      selectedEntityNames:
+        - "China"
+        - "Russia"
+        - "India"
+        - "United Kingdom"
+        - "United States"
+      hideAnnotationFieldsInTitle:
+        time: true
+    indicators:
+      y:
+        - catalogPath: "gbd_risk_deaths#value__metric_number__measure_deaths__rei_high_systolic_blood_pressure__age_all_ages__cause_all_causes"

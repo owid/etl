@@ -1,0 +1,31 @@
+chart_config_id: 0191b6c7-419b-762e-ab5e-f2f5a4e2e848
+grapher_schema: "012"
+slug: life-expectation-at-birth-by-sex
+topic_tags:
+  - "Life Expectancy"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      title: "Life expectancy by sex"
+      yAxis:
+        max: 0
+        min: 0
+      subtitle: "The [period life expectancy](#dod:period-life-expectancy) at birth, in a given year."
+      originUrl: "/life-expectancy"
+      variantName: "HMD, UN WPP data"
+      addCountryMode: "change-country"
+      selectedEntityNames:
+        - "World"
+      hideAnnotationFieldsInTitle:
+        time: true
+    indicators:
+      y:
+        - catalogPath: "life_expectancy#life_expectancy__sex_female__age_0"
+          display:
+            name: "Female"
+            color: "#be5915"
+        - catalogPath: "life_expectancy#life_expectancy__sex_male__age_0"
+          display:
+            name: "Male"
+            color: "#6d3e91"

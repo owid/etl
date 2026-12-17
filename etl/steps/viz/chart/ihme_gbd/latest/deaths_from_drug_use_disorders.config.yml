@@ -1,0 +1,44 @@
+chart_config_id: 0191b6c7-3e01-799e-945a-08d50a9f8b75
+grapher_schema: "012"
+slug: deaths-from-drug-use-disorders
+topic_tags:
+  - "Illicit Drug Use"
+  - "Substance Use"
+  - "Burden of Disease"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "YlOrRd"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 100
+            - 300
+            - 1000
+            - 3000
+            - 10000
+            - 30000
+            - 100000
+      tab: "map"
+      title: "Drug use disorder deaths"
+      yAxis:
+        max: 0
+        min: 0
+      subtitle: "Estimated annual number of deaths from [drug use disorders](#dod:drug_use_disorder). This includes opioids, cocaine, amphetamine, and cannabis. Figures do not include suicide deaths which may otherwise be related to drug use disorders."
+      hasMapTab: true
+      originUrl: "/illicit-drug-use"
+      variantName: "IHME"
+      selectedEntityNames:
+        - "East Timor"
+        - "Low-income countries"
+        - "High-income countries"
+        - "Lower-middle-income countries"
+        - "Upper-middle-income countries"
+      hideAnnotationFieldsInTitle:
+        time: true
+    indicators:
+      y:
+        - catalogPath: "gbd_cause_deaths#value__metric_number__age_all_ages__cause_drug_use_disorders"

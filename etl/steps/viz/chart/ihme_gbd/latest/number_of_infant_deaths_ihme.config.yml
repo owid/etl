@@ -1,0 +1,40 @@
+chart_config_id: 0191b6c7-46bc-7654-a9fc-9210f084396d
+grapher_schema: "012"
+slug: number-of-infant-deaths-ihme
+topic_tags:
+  - "Child & Infant Mortality"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "OrRd"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 1000
+            - 3000
+            - 10000
+            - 30000
+            - 100000
+            - 300000
+            - 1000000
+      tab: "map"
+      title: "Number of infant deaths"
+      yAxis:
+        max: 0
+        min: 0
+      subtitle: "The estimated number of infants who die before their first birthday."
+      hasMapTab: true
+      originUrl: "/child-mortality"
+      variantName: "IHME"
+      selectedEntityNames:
+        - "World"
+      hideAnnotationFieldsInTitle:
+        time: true
+        entity: true
+        changeInPrefix: true
+    indicators:
+      y:
+        - catalogPath: "gbd_child_mortality_deaths#value__metric_number__age__lt_1_year__sex_both__cause_all_causes"

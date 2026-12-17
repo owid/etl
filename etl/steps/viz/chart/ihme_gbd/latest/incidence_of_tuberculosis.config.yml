@@ -1,0 +1,44 @@
+chart_config_id: 0191b6c7-5107-71e2-8f8c-49a787b9b866
+grapher_schema: "012"
+slug: incidence-of-tuberculosis
+topic_tags:
+  - "Causes of Death"
+  - "Tuberculosis"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "OrRd"
+          customNumericValues:
+            - 0
+            - 0.1
+            - 0.3
+            - 1
+            - 3
+            - 10
+      tab: "map"
+      note: "Data includes tuberculosis cases in HIV-negative people. Tuberculosis cases among people with HIV are classified under HIV/AIDS cases."
+      title: "Incidence of tuberculosis"
+      yAxis:
+        min: 0
+      subtitle: "The number of new [tuberculosis](#dod:tuberculosis) infections per 1,000 people."
+      hasMapTab: true
+      originUrl: "/causes-of-death"
+      variantName: "IHME"
+      selectedEntityNames:
+        - "European Region (WHO)"
+        - "African Region (WHO)"
+        - "Americas (WHO)"
+        - "South-East Asia (WHO)"
+        - "Western Pacific (WHO)"
+        - "Eastern Mediterranean (WHO)"
+    indicators:
+      y:
+        - catalogPath: "gbd_incidence#value__metric_share__age_all_ages__cause_tuberculosis"
+          display:
+            name: "Number of new cases of tuberculosis per 100 people, in both sexes aged all ages"
+            unit: ""
+            shortUnit: ""
+            conversionFactor: 10

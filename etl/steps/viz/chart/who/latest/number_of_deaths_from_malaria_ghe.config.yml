@@ -1,0 +1,41 @@
+chart_config_id: 0191b6c7-50ea-753c-b6de-cecef32e8d40
+grapher_schema: "012"
+slug: number-of-deaths-from-malaria-ghe
+topic_tags:
+  - "Malaria"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: BuPu
+          binningStrategy: manual
+          customNumericValues:
+            - 0
+            - 1000
+            - 2500
+            - 5000
+            - 10000
+            - 25000
+            - 50000
+            - 100000
+            - 250000
+      tab: "map"
+      title: "Number of deaths from malaria"
+      yAxis:
+        min: 0
+      subtitle: "Annual number of deaths from [malaria](#dod:malaria)."
+      hasMapTab: true
+      originUrl: "/malaria"
+      variantName: "WHO GHE"
+      relatedQuestions:
+        - url: ""
+          text: ""
+      selectedEntityNames:
+        - "Libya"
+        - "Niger"
+        - "Nigeria"
+    indicators:
+      y:
+        - catalogPath: "ghe#death_count__age_group_allages__sex_both_sexes__cause_malaria"

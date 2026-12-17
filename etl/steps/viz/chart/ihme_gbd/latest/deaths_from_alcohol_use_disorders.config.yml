@@ -1,0 +1,41 @@
+chart_config_id: 0191b6c7-3d4f-75f5-ae51-83dfd3028383
+grapher_schema: "012"
+slug: deaths-from-alcohol-use-disorders
+topic_tags:
+  - "Alcohol Consumption"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "Oranges"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 100
+            - 300
+            - 1000
+            - 3000
+            - 10000
+            - 30000
+            - 100000
+      tab: "map"
+      title: "Deaths from alcohol use disorders"
+      yAxis:
+        max: 0
+        min: 0
+      subtitle: "Annual number of deaths from [alcohol use disorders](#dod:alcohol_use_disorder)."
+      hasMapTab: true
+      originUrl: "/alcohol-consumption"
+      variantName: "IHME"
+      selectedEntityNames:
+        - "Russia"
+        - "United States"
+        - "China"
+        - "Indonesia"
+        - "Nigeria"
+        - "Mexico"
+    indicators:
+      y:
+        - catalogPath: "gbd_cause_deaths#value__metric_number__age_all_ages__cause_alcohol_use_disorders"

@@ -17,6 +17,15 @@ OFFICES = {
     "hoe": {"gender": "femhoe_owid", "elected": "electmulpar_hoe_row_owid"},
 }
 
+# Country-years whose regime V-Dem's principal investigators set by hand in V-Dem's own pipeline
+# (regime_type.R in https://github.com/vdeminstitute/dataset_construction). We take V-Dem's values for them.
+# NOTE: In each update, check this list against the hand-set values in the latest regime_type.R
+# (pipeline_scripts/modules/stata/regime_type.R), and add or remove country-years to match.
+REGIMES_SET_BY_VDEM = {
+    "Belgium": range(1919, 1925),
+    "Zimbabwe": range(1980, 1987),
+}
+
 
 def _column_anytime(office: str) -> str:
     """Name of the working column holding the gender of an office's holder at any point in the year."""
@@ -29,9 +38,8 @@ def run(tb: Table, country_mapping_path) -> Table:
 
     # While the head-of-government indicators generally should refer to the one in office on December 31, v2exfemhog seems to (occasionally?) refer to other points during the year. For most purposes, it makes sense to consistently refer to December 31, so I am recoding here.
     # NOTE: one can double check these here at https://worldstatesmen.org/
+    # V-Dem's errors in `v2exfemhog` and `v2exfemhos` are corrected before this, from vdem.corrections.yml.
     tb = add_female_flag_31d(tb)
-    # There are some errors in `v2exfemhog` and `v2exfemhos`.
-    tb = correct_female_flag(tb)
 
     # Harmonize country names
     tb = geo.harmonize_countries(df=tb, countries_file=country_mapping_path)
@@ -66,6 +74,13 @@ def run(tb: Table, country_mapping_path) -> Table:
 
     # %% (L389-L401) Finalize expanded and refined Regimes of the World indicator with ambiguous categories
     tb = add_regime_amb_row(tb)
+    # Take V-Dem's ambiguous categories where its principal investigators set the regime by hand; all of these differ from ours.
+    tb = set_regimes_set_by_vdem(
+        tb,
+        "regime_amb_row_owid",
+        "v2x_regime_amb",
+        expected_changes=[(country, year) for country, years in REGIMES_SET_BY_VDEM.items() for year in years],
+    )
     # (L419-L424) Create reduced version of political regimes, only distinguishing between closed autocracies, electoral autocracies, and electoral democracies (including liberal democracies)
     tb["regime_redux_row_owid"] = tb["regime_row_owid"].replace({3: 2})
 
@@ -158,31 +173,6 @@ def add_female_flag_31d(tb: Table) -> Table:
     tb.loc[tb["v2exnamhos"] == "Prince Zaifeng", col] = 0
     tb.loc[tb["v2exnamhos"] == "Rajkeswur Purryag", col] = 0
     tb.loc[tb["v2exnamhos"] == "Shimon Peres", col] = 0
-
-    return tb
-
-
-def correct_female_flag(tb: Table) -> Table:
-    """v2exfemhos and v2exfemhog refer to whether the country had a female hog/hos during the year. There are some errors in V-Dem, so we correct them here."""
-    ## HOG
-    # Moldova: 2019: Female
-    # Canada: 1993: Female
-    # Norway:: 1981 Female
-    # Ukraine:: 2005 Female
-    ###########
-    # HOS
-    # Gabon: 2009
-    # China: 1908 Female
-    # Mauritius: 2012 Female
-    # Israel: 2007 Female
-    # Thailand: 1873-1909 Male, 1897 Female
-    # Lesotho: 1990, 1996, 1960, 1970 Female
-    # Ivory Coast: 1932 male (for "Dieudonné François Joseph Marie Reste")
-
-    # NOTE: Mali 2012 is not corrected here: V-Dem's 1 is right for "at any point in the year" (Cissé Mariam Kaïdama Sidibé was prime minister until March 2012). Only the December 31 flag (add_female_flag_31d) sets it to 0.
-    ## HOS
-    tb.loc[(tb["year"] == 1990) & (tb["country"] == "Lesotho"), "v2exfemhos"] = 1
-    tb.loc[(tb["year"] == 1932) & (tb["country"] == "Ivory Coast"), "v2exfemhos"] = 0
 
     return tb
 
@@ -612,9 +602,8 @@ def compare_with_row_coding(tb: Table) -> Table:
         tb.loc[(tb["regime_row_owid"] == 0) & (tb["v2x_regime"] == 1), ["country", "year"]].shape[0] == 237
     )  # NOTE: went from 141 (2024) to 137 (2025) to 139 (2026); 139 -> 143 on fixing the head-of-government election path; 143 -> 238 on coding countries without legislative elections on course as closed autocracies; 238 -> 237 on treating a missing election type as no election and carrying election scores forward year by year, as the Stata script does
 
-    # Belgium in 1919 is hard-recoded in RoW code, though Marcus Tannenberg does not know why that happens even if the errors in a previous version of the V-Dem dataset should by now be remedied; it only continues to make a difference for Belgium in 1919; I keep the recode.
-    # replace regime_row_owid = 1 if country_name == "Belgium" & year == 1919
-    tb.loc[(tb["country"] == "Belgium") & (tb["year"] == 1919), "regime_row_owid"] = 1
+    # Take V-Dem's values where its principal investigators set the regime by hand. Of the four categories, only Belgium 1919 differs from our own classification.
+    tb = set_regimes_set_by_vdem(tb, "regime_row_owid", "v2x_regime", expected_changes=[("Belgium", 1919)])
 
     # 178 observations with chief executives that were heads of state, which RoW codes higher than we do. Most had multi-party elections for legislature and executive (hence the RoW coding); but their chief executive was neither directly or indirectly chosen through multiparty elections, nor accountable to a legislature chosen through multi-party elections. The rest had no legislative elections on course (v2xlg_elecreg == 0). I therefore do not recode them.
     assert (
@@ -738,6 +727,27 @@ def compare_with_row_coding(tb: Table) -> Table:
         == 1
     )
 
+    return tb
+
+
+def set_regimes_set_by_vdem(tb: Table, column: str, column_vdem: str, expected_changes: list[tuple[str, int]]) -> Table:
+    """Copy V-Dem's regime into `column` for the country-years its principal investigators set by hand (REGIMES_SET_BY_VDEM).
+
+    `expected_changes` lists the country-years whose value this changes, so that a change in our own classification shows up here.
+    """
+    changes = []
+    for country, years in REGIMES_SET_BY_VDEM.items():
+        mask = (tb["country"] == country) & tb["year"].isin(years)
+        assert mask.sum() == len(years), f"{country} is missing some of the years V-Dem sets by hand."
+        assert tb.loc[mask, column_vdem].notna().all(), (
+            f"V-Dem has no {column_vdem} for some of {country}'s years set by hand."
+        )
+        changed = mask & (tb[column] != tb[column_vdem])
+        changes += list(zip(tb.loc[changed, "country"], tb.loc[changed, "year"]))
+        tb.loc[mask, column] = tb.loc[mask, column_vdem]
+    assert sorted(changes) == sorted(expected_changes), (
+        f"Unexpected changes in {column} from V-Dem's hand-set regimes: {changes}"
+    )
     return tb
 
 

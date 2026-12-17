@@ -1,0 +1,46 @@
+chart_config_id: 0191b6c7-4b55-7634-9d85-6245503a1813
+grapher_schema: "012"
+slug: dengue-incidence
+topic_tags:
+  - "Neglected Tropical Diseases"
+  - "Burden of Disease"
+  - "Eradication of Diseases"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "BuPu"
+          binningStrategy: "manual"
+          customNumericColors:
+            - "#e7e8e8"
+          customNumericLabels:
+            - "No infections"
+          customNumericValues:
+            - 0
+            - 0.9999999
+            - 10000
+            - 100000
+            - 1000000
+            - 10000000
+            - 100000000
+          customNumericColorsActive: true
+        tooltipUseCustomLabels: true
+      tab: "map"
+      title: "Dengue fever infections"
+      yAxis:
+        min: "auto"
+      subtitle: "Estimated annual number of new symptomatic [dengue](#dod:dengue) infections."
+      hasMapTab: true
+      originUrl: "/neglected-tropical-diseases"
+      selectedEntityNames:
+        - "African Region (WHO)"
+        - "European Region (WHO)"
+        - "South-East Asia (WHO)"
+        - "Western Pacific (WHO)"
+        - "Eastern Mediterranean (WHO)"
+        - "Americas (WHO)"
+    indicators:
+      y:
+        - "gbd_incidence#value__metric_number__age_all_ages__cause_dengue"

@@ -1,0 +1,51 @@
+chart_config_id: 0191b6c7-38d1-770e-9631-61b9cbf51fd2
+grapher_schema: "012"
+slug: share-of-children-with-a-weight-too-low-for-their-height-wasting
+topic_tags:
+  - "Child Health"
+  - "Hunger & Undernourishment"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "OrRd"
+          binningStrategy: "manual"
+          legendDescription: "Prevalence of wasting"
+          customNumericValues:
+            - 0
+            - 1
+            - 2.5
+            - 5
+            - 10
+            - 25
+            - 1
+        timeTolerance: 5
+      tab: "map"
+      title: "Malnutrition: Share of children who are wasted"
+      yAxis:
+        max: 0
+        min: 0
+      subtitle: "The share of children younger than five years old that are defined as \"wasted\".  [Wasting](#dod:wasting) is when a child’s weight is significantly lower than the average for their height, for example, because of acute food shortage or disease."
+      hasMapTab: true
+      originUrl: "/hunger-and-undernourishment"
+      variantName: "United Nations"
+      relatedQuestions:
+        - url: "https://ourworldindata.org/wasting-definition"
+          text: "What is childhood wasting?"
+      selectedEntityNames:
+        - "Maldives"
+        - "Haiti"
+        - "Botswana"
+      hideAnnotationFieldsInTitle:
+        time: true
+        entity: true
+        changeInPrefix: true
+    indicators:
+      y:
+        - catalogPath: "wdi#sh_sta_wast_zs"
+          display:
+            name: ""
+            unit: "% of children under five"
+            tolerance: 5

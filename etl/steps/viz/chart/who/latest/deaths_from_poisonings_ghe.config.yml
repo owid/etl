@@ -1,0 +1,41 @@
+chart_config_id: 0191b6c7-5139-728d-aeb1-727e5b03e1bb
+grapher_schema: "012"
+slug: deaths-from-poisonings-ghe
+topic_tags:
+  - "Burden of Disease"
+  - "Causes of Death"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: RdPu
+          binningStrategy: manual
+          customNumericValues:
+            - 0
+            - 5
+            - 10
+            - 50
+            - 100
+            - 500
+            - 1000
+            - 5000
+            - 10000
+            - 50000
+      tab: "map"
+      title: "Deaths from poisoning"
+      yAxis:
+        min: 0
+      subtitle: "Annual number of deaths from poisoning."
+      hasMapTab: true
+      originUrl: "/causes-of-death"
+      variantName: "WHO"
+      selectedEntityNames:
+        - "China"
+        - "Russia"
+        - "India"
+        - "Indonesia"
+    indicators:
+      y:
+        - catalogPath: "ghe#death_count__age_group_allages__sex_both_sexes__cause_poisonings"

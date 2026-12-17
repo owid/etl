@@ -14,6 +14,10 @@ Grapher shows a view's metadata merged over the metadata of its first `y` indica
 added on its own: each view gets the key points it shows today, read from the grapher DB (what
 the page reads), with the text appended. The text is markdown as `SimpleMarkdownText` renders it:
 paragraphs, `###` headings, bold, links, lists and images work; raw HTML (e.g. `<details>`) and tables do not.
+
+Every text follows one layout: `## About this explorer`, then `###` sections (`####` below
+them), with the download link first, as `### Download the data`. A text that is only a download
+link is that `###` section alone, without the `##` heading.
 """
 
 from __future__ import annotations

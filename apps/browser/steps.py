@@ -235,29 +235,27 @@ def save_history_cache(history: list[str]) -> None:
 
 
 def fetch_popularity_data(steps: list[str]) -> dict[str, float]:
-    """Fetch popularity data from Datasette for given steps.
+    """Fetch dataset popularity scores, the same ones owid-catalog's search ranks by.
 
     Args:
         steps: List of step URIs (unused, we fetch all dataset popularity)
 
     Returns:
-        Dict mapping dataset slug to popularity score (0.0-1.0)
+        Dict mapping dataset slug to popularity score (0.0-1.0), empty if the scores can't be
+        downloaded (the cached scores are kept then).
     """
-    _ = steps  # Unused - we fetch all dataset popularity in one query
+    _ = steps  # Unused - we fetch all dataset popularity at once
+    import pyarrow as pa
+    import requests
+    from owid.catalog.api.popularity import PopularityAPI
+
     try:
-        from owid.catalog.api.datasette import DatasetteAPI
-
-        api = DatasetteAPI()
-        # Filter to slugs with namespace/version/dataset format (at least 2 slashes)
-        # This excludes invalid entries like "dataset/1234"
-        df = api.query("SELECT slug, popularity FROM analytics_popularity WHERE type = 'dataset' AND slug LIKE '%/%/%'")
-
-        if df.empty:
-            return {}
-
-        return dict(zip(df["slug"], df["popularity"].astype(float)))
-    except Exception:
+        scores = PopularityAPI().scores("dataset")
+    except (requests.RequestException, pa.ArrowException):
         return {}
+    # Keep slugs with namespace/version/dataset format (at least 2 slashes)
+    # This excludes invalid entries like "dataset/1234"
+    return {slug: popularity for slug, popularity in scores.items() if slug.count("/") >= 2}
 
 
 def refresh_popularity_cache_async(
