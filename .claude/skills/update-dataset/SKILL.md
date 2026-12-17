@@ -122,7 +122,7 @@ The stage column names `.venv/bin/python .claude/skills/update-dataset/scripts/u
 | 10 | Codex review, once, after the sign-off | `/babysit-pr` | [pr-and-review.md](reference/pr-and-review.md) |
 | Downstream dependency check, Silent-breakage check | Consumers still on the old version; what a repoint changed in them; a long-lived branch | `downstream` | [downstream.md](reference/downstream.md) |
 | Removing the old version & reordering the DAG | Archive the old DAG entries, move the new ones into their slot; the old files go last | `archive --apply`, `archive --scope` | [archive-and-reorder.md](reference/archive-and-reorder.md) |
-| Final QA hand-off | What changed in each chart; the decisions; the QA links and the 5 most-viewed pages; the gates before merging; after the merge, production and the articles | `handoff`, then `handoff production` | [qa-handoff.md](reference/qa-handoff.md) |
+| Final QA hand-off | What changed in each chart; the decisions; the QA links and the 5 most-viewed pages; the gates before merging; after the merge, production, the articles and the lessons | `handoff`, then `handoff production` | [qa-handoff.md](reference/qa-handoff.md) |
 | 8, 9, 9b | `update-context.yml`; the Slack announcement; the optional /latest post; closing the tracking issue | `handoff context --apply` | [announcements.md](reference/announcements.md) |
 | Producer issues | The log, kept all through the update, and the message to the producer |  | below, and [producer-issues.md](reference/producer-issues.md) |
 | Not a drop-in version bump | A renamed dataset, a new schema, a changed indicator set |  | [restructure.md](reference/restructure.md) |
