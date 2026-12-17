@@ -1,0 +1,165 @@
+grapher_schema: "013"
+
+title:
+  title: Unemployment rate
+  title_variant: ILO
+topic_tags:
+  - Work & Employment
+default_selection:
+  - Afghanistan
+  - China
+  - India
+  - New Zealand
+  - Peru
+  - Philippines
+  - Syria
+  - Uganda
+  - United States
+
+definitions:
+  common_views:
+    - config:
+        originUrl: ourworldindata.org/work-employment
+        hasMapTab: true
+        chartTypes:
+          - LineChart
+        yAxis:
+          min: 0
+        map:
+          colorScale:
+            baseColorScheme: OrRd
+    # Two lines (males and females) per country: no map
+    - dimensions:
+        sex: male_vs_female
+      config:
+        hasMapTab: false
+        selectedFacetStrategy: entity
+
+default_dimensions:
+  age_group: 15_plus
+  sex: both
+
+dimensions:
+  - name: Age group
+    slug: age_group
+    choices:
+      - slug: 15_plus
+        name: Ages 15 and over
+        description: All adults
+      - slug: "15_24"
+        name: Ages 15 to 24
+        description: Young adults
+
+  - name: Sex
+    slug: sex
+    choices:
+      - slug: both
+        name: Total
+      - slug: male
+        name: Male
+      - slug: female
+        name: Female
+      - slug: male_vs_female
+        name: Male and female
+        description: Shown separately
+
+views:
+  - dimensions:
+      age_group: 15_plus
+      sex: both
+    indicators:
+      y:
+        - catalogPath: wdi#sl_uem_totl_zs
+    config:
+      title: Unemployment rate
+      subtitle: Share of the labor force ages 15 and over that is without work but actively looking for a job.
+
+  - dimensions:
+      age_group: 15_plus
+      sex: male
+    indicators:
+      y:
+        - catalogPath: wdi#sl_uem_totl_ma_zs
+    config:
+      title: Male unemployment rate
+      subtitle: Share of the male labor force ages 15 and over that is without work but actively looking for a job.
+
+  - dimensions:
+      age_group: 15_plus
+      sex: female
+    indicators:
+      y:
+        - catalogPath: wdi#sl_uem_totl_fe_zs
+    config:
+      title: Female unemployment rate
+      subtitle: Share of the female labor force ages 15 and over that is without work but actively looking for a job.
+
+  - dimensions:
+      age_group: 15_plus
+      sex: male_vs_female
+    indicators:
+      y:
+        - catalogPath: wdi#sl_uem_totl_ma_zs
+          display:
+            name: Males
+        - catalogPath: wdi#sl_uem_totl_fe_zs
+          display:
+            name: Females
+    config:
+      title: "Unemployment rate: males vs. females"
+      subtitle: Share of the male and female labor force ages 15 and over that is without work but actively looking for a job.
+
+  - dimensions:
+      age_group: "15_24"
+      sex: both
+    indicators:
+      y:
+        - catalogPath: wdi#sl_uem_1524_zs
+    config:
+      title: Youth unemployment rate
+      subtitle: Share of the labor force ages 15 to 24 that is without work but actively looking for a job.
+
+  - dimensions:
+      age_group: "15_24"
+      sex: male
+    indicators:
+      y:
+        - catalogPath: wdi#sl_uem_1524_ma_zs
+          display:
+            unit: '%'
+            shortUnit: '%'
+    config:
+      title: Male youth unemployment rate
+      subtitle: Share of the male labor force ages 15 to 24 that is without work but actively looking for a job.
+
+  - dimensions:
+      age_group: "15_24"
+      sex: female
+    indicators:
+      y:
+        - catalogPath: wdi#sl_uem_1524_fe_zs
+          display:
+            unit: '%'
+            shortUnit: '%'
+    config:
+      title: Female youth unemployment rate
+      subtitle: Share of the female labor force ages 15 to 24 that is without work but actively looking for a job.
+
+  - dimensions:
+      age_group: "15_24"
+      sex: male_vs_female
+    indicators:
+      y:
+        - catalogPath: wdi#sl_uem_1524_ma_zs
+          display:
+            name: Males
+            unit: '%'
+            shortUnit: '%'
+        - catalogPath: wdi#sl_uem_1524_fe_zs
+          display:
+            name: Females
+            unit: '%'
+            shortUnit: '%'
+    config:
+      title: "Youth unemployment rate: males vs. females"
+      subtitle: Share of the male and female labor force ages 15 to 24 that is without work but actively looking for a job.
