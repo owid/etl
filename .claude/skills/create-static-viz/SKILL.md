@@ -65,6 +65,9 @@ say-so — same rule as `/owid-staff:create-figma-chart`.
 > **DI Chart Library** (`pltrHXyVLg2XaNq4AvxPaK`, **read-only**) — finished charts filed by chart
 > type (`GUIDELINES.md` keeps the current per-page counts), which is the closest thing to precedent for whatever you are about to draw.
 
+**Log problems with this skill in `lessons.md`**, beside the sketch or in `ai/static-viz-sketches/<slug>/`, as you hit
+them: what you expected, what happened, the rule.
+
 Two companions in this directory:
 
 - **[`TEMPLATES.md`](TEMPLATES.md)** — the static-chart template geometry, measured off the Charts
@@ -81,7 +84,7 @@ The step-by-step detail lives in [`reference/`](reference/) and is read *at* tha
 | [reference/FINALIZING.md](reference/FINALIZING.md) | Step 8b, and before any review request | The fact, style and Figma checks on the final texts of every frame. |
 | [reference/SKETCHING.md](reference/SKETCHING.md) | Sketch mode, instead of Steps 1–4 | Data pull, scaffold, render, verify, the Figma sketch handoff, iterating, finalizing into a step. |
 
-**Size budget, enforced by `--structure`: this spine under 40 KB, TEMPLATES.md under 25 KB.** Both are read on every
+**Size budget, enforced by `--structure`: this spine under 41 KB, TEMPLATES.md under 25 KB.** Both are read on every
 run, so a paragraph added here costs every future viz — new detail belongs in the reference file for
 its step. After editing any doc in this skill:
 
@@ -570,3 +573,6 @@ skill's `metadata.owner`, who keeps the tracker current through their own flow. 
 reads or writes the tracker — it is a shared team database, the person running the refresh knows
 the state of their own queue, and a status is a claim about human intent that an automated flow
 should not be making.
+
+Last, when `lessons.md`, or the Figma run's, holds a lesson that would change a future run, say so in one sentence with
+its link and offer once to add it to the skill it is about. Don't edit the skill without a yes.

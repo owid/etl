@@ -1,6 +1,6 @@
 # Final QA hand-off and the gates before merging
 
-Done when: checklist items `[approve]`, `[qa]`, `[producer-message]`, `[release-check]`, `[production]`, `[articles]` are closed with evidence (`scripts/progress.py check <short_name>`).
+Done when: checklist items `[approve]`, `[qa]`, `[producer-message]`, `[release-check]`, `[production]`, `[articles]`, `[lessons]` are closed with evidence (`scripts/progress.py check <short_name>`).
 
 ## Final QA hand-off — Anomalist, Chart Diff, Metadata Diff and data-diff
 
@@ -125,3 +125,11 @@ Readers see the outdated figures in our articles as soon as the live charts move
 4. **Put the edits in the Google Doc as suggestions,** with the Google Docs connector (`writeMode: SUGGEST`). Save the `read_doc` result to disk, list the edits in `workbench/<short_name>/article_edits/<page>.yml`, and `.venv/bin/python .claude/skills/update-dataset/scripts/article_edits.py build <doc.json> <edits.yml>` writes the `update_doc` call: it finds each text, works out the positions, and refuses an ambiguous edit or text with someone's suggestion on it. Then read the Doc again and run `article_edits.py pending <doc.json>`: an edit it doesn't list was made directly, so tell the user. A figure in a static image changes together with the image: list it and leave the text until the image is refreshed. Without the connector, give the user the current and proposed text.
 5. **Give the user each Doc's link, with what changes and why.** The user accepts or rejects. Never accept a suggestion, edit the text directly or republish a page, however obvious the fix, and never touch a suggestion someone else made.
 6. When the user says they are done, check that no suggestion is left (`article_edits.py pending`) and that the live page shows the new text (`article_edits.py live <page> <edits.yml>`): accepting a suggestion doesn't republish the page.
+
+## The last step: the lessons
+
+The run ends with one reminder (item `[lessons]`), because `lessons.md` isn't in git: it goes when the worktree is deleted, and no other update reads it.
+
+1. Read `lessons.md` and keep the lessons that would change what a future run does. With none, close the item and say nothing.
+2. Otherwise tell the user in one sentence how many there are and what they are about, with the file's link, and offer to add them to the skill. It's an offer: most people won't want a pull request out of an update. Ask once, and take silence as a no.
+3. On a yes, follow SKILL.md, "Persistence": a table of the lessons first (covered already or not, which skill, what you recommend), the edits once they agree, in a pull request of their own.

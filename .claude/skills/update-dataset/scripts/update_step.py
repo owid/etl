@@ -74,7 +74,7 @@ ITEM_FILES = {
     **dict.fromkeys(["7-years", "7-entities", "7-prose", "7-images"], "staging-audits.md"),
     **dict.fromkeys(["downstream", "silent-breakage"], "downstream.md"),
     "archive": "archive-and-reorder.md",
-    **dict.fromkeys(["approve", "qa", "release-check", "production", "articles"], "qa-handoff.md"),
+    **dict.fromkeys(["approve", "qa", "release-check", "production", "articles", "lessons"], "qa-handoff.md"),
     **dict.fromkeys(["8", "9", "9b", "9-post", "8-close"], "announcements.md"),
 }
 
@@ -90,6 +90,7 @@ ITEM_SECTIONS = {
     **dict.fromkeys(["approve", "qa", "release-check"], ("Final QA hand-off",)),
     "production": ("After the merge: production",),
     "articles": ("After the merge: the articles",),
+    "lessons": ("The last step: the lessons",),
     "producer-log": ("The log", "Attribution first", "The documentation check", "Earlier reports"),
     "producer-message": ("Finding the contact", "The draft", "After it is sent"),
 }
