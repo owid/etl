@@ -272,20 +272,23 @@ def download_s3_folder(
         s3_keys = [key for key in s3_keys if any(pattern in key for pattern in include)]
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=max_workers) as executor:
-        futures = []
+        futures = {}
         for s3_key in s3_keys:
             local_file_path = local_dir / Path(s3_key).name
-            futures.append(
-                executor.submit(
-                    download,
-                    f"s3://{bucket}/{s3_key}",
-                    local_file_path.as_posix(),
-                    client=client,
-                    quiet=True,
-                )
+            futures[s3_key] = executor.submit(
+                download,
+                f"s3://{bucket}/{s3_key}",
+                local_file_path.as_posix(),
+                client=client,
+                quiet=True,
             )
 
-        concurrent.futures.wait(futures)
+    # A failed thread says nothing by itself, and an older copy of its file can still be in the folder.
+    errors = {s3_key: error for s3_key, future in futures.items() if (error := future.exception())}
+    if errors:
+        raise UploadError(
+            f"{len(errors)} of {len(s3_keys)} files of {s3_folder} failed to download: {', '.join(errors)}"
+        ) from next(iter(errors.values()))
 
     if delete:
         local_files = set(local_dir.glob("*"))
