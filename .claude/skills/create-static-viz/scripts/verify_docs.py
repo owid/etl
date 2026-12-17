@@ -46,7 +46,7 @@ MIN_LINE = 12  # shorter lines are punctuation/table rules and carry no instruct
 # skill's own SKILL.md states these numbers — keep the two in step. Lazily-read files (reference/,
 # per-chart-type/) are deliberately unbudgeted: they cost only the run that needs them.
 BUDGETS: dict[str, dict[str, int]] = {
-    "create-figma-chart": {"SKILL.md": 70_000, "GUIDELINES.md": 80_000, "*": 145_000},
+    "create-figma-chart": {"SKILL.md": 20_000, "GUIDELINES.md": 40_000, "*": 58_000},
     "create-static-viz": {"SKILL.md": 41_000, "TEMPLATES.md": 25_000},
     # About what Claude Code keeps of a skill after a compaction (its first 5,000 tokens): an update
     # runs for days and compacts several times, so the spine has to fit in what is re-attached.
