@@ -31,11 +31,19 @@ definitions:
           - DiscreteBar
         yAxis:
           min: 0
+        map:
+          timeTolerance: 5
       metadata:
         description_key:
           - Road accidents are measured by the number of people killed or injured on roads. Deaths include those that occur immediately or within 30 days of the accident, and exclude suicides involving road motor vehicles.
           - Road motor vehicles are road vehicles fitted with an engine as the sole means of propulsion that are normally used to carry people or goods, or to tow on the road. They include buses, coaches and trolleybuses.
           - Vehicles are attributed to the countries where they are registered, while deaths are attributed to the countries in which they occur.
+    - dimensions:
+        metric: total
+      config:
+        map:
+          colorScale:
+            binningStrategy: log-1-3
     - dimensions:
         measure: deaths
       config:
@@ -96,6 +104,9 @@ views:
     indicators:
       y:
         - catalogPath: road_accidents#deaths_per_million_population
+          display:
+            unit: deaths per million inhabitants
+            shortUnit: ""
     config:
       title: Reported road accident deaths per million inhabitants
       subtitle: Number of people killed in road accidents, either immediately or within 30 days of the accident, per million inhabitants.
@@ -107,6 +118,9 @@ views:
     indicators:
       y:
         - catalogPath: road_accidents#deaths_per_billion_kms
+          display:
+            unit: deaths per billion passenger-kilometers
+            shortUnit: ""
     config:
       title: Reported road accident deaths per billion passenger-kilometers
       subtitle: Number of people killed in road accidents, either immediately or within 30 days of the accident, per billion passenger-kilometers traveled by road.
