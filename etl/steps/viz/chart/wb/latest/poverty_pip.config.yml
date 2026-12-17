@@ -36,6 +36,13 @@ definitions:
   # NOTE: Keep in sync: when that text changes, update this copy too.
   note: Expressed in [international-$](#dod:int_dollar_abbreviation) at 2021 prices. Depending on the country and year, it relates to income (after taxes and benefits) or to consumption, [per capita](#dod:per-capita). Country series contain breaks in comparability.
 
+  # First bullet of the key information of the views that combine several poverty lines, in place of the garden bullets
+  # about each line.
+  description_key_multiple_lines: |-
+    There is no single definition of poverty, and how many people count as being in poverty depends on where the poverty line is set. $3 a day, for example, is the [International Poverty Line](#dod:international-poverty-line), set by the World Bank and used by the UN to track progress toward [ending extreme poverty by 2030](https://ourworldindata.org/sdgs/no-poverty). It is an extremely low threshold, reflecting poverty lines in the world’s poorest countries. At the other end, $30 a day is closer to national poverty lines in high-income countries. We discuss poverty lines and the data in more detail on our page on [poverty](https://ourworldindata.org/poverty).
+  description_key_distribution: |-
+    This data shows the distribution of incomes: how the population is spread between different poverty lines. The bands let you see how many people live below, between, and above the different lines, and how wide the range of incomes is within a country. Each person is counted in one band only. For example, the bands below $3 a day show people living under the [International Poverty Line](#dod:international-poverty-line), set by the World Bank and used by the UN to track progress toward [ending extreme poverty by 2030](https://ourworldindata.org/sdgs/no-poverty). At the other end, $30 a day is ten times as high, and closer to national poverty lines in high-income countries.
+
 dimensions:
   - name: Indicator
     slug: indicator

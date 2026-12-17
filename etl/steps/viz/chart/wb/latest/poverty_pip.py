@@ -54,13 +54,18 @@ COMBINED_TITLES = {
 COMBINED_SUBJECTS = {"headcount_ratio": "Percentage of population", "headcount": "Number of people"}
 NUMBER_WORDS = {8: "eight", 9: "nine"}
 
-# Combined views exist only in the "No spells" variant, with no "show breaks in the data" toggle. So two of the
-# garden bullets are edited: the show-breaks bullet is dropped, and the income/consumption bullet loses its "you can
-# see the original points via breaks" tail. The OLD_* constants mirror the garden texts verbatim; the assertions
-# below catch drift in the source.
-OLD_SHOW_BREAKS = "The exact surveys that countries run can change over time, creating breaks across which data points are less comparable. The World Bank provides an indicator of where these breaks occur, and this chart gives the option to show the breaks."
-OLD_INCOME_CONSUMPTION = "For a small number of countries and years, the data source provides two estimates: one measuring households' income and one measuring consumption. To show a single series over time, we keep only one of these observations. You can see which measure each data point corresponds to by selecting the option to show breaks in the data."
-NEW_INCOME_CONSUMPTION_NO_BREAKS = "For a small number of countries and years, the data source provides two estimates: one measuring households' income and one measuring consumption. To show a single series over time, we keep only one of these observations."
+# Countries selected by default at the highest poverty lines, where the poorest countries are all close to 100%: the
+# default selection, with two high-income countries instead of Mozambique and Bangladesh. From the poorest to the richest.
+HIGHEST_POVERTY_LINES = ["2000", "3000", "4000"]
+COUNTRIES_HIGHEST_POVERTY_LINES = ["Nigeria", "Indonesia", "Bolivia", "Poland", "United States", "Denmark"]
+
+# Combined views have no option to show the breaks, so two of the garden bullets are edited: the one about breaks is
+# dropped, and the one about income and consumption loses its last sentence. These constants mirror the garden texts
+# verbatim; an assertion below catches drift in the source.
+SHOW_BREAKS = "The exact surveys that countries run can change over time, creating breaks across which data points are less comparable. The World Bank provides an indicator of where these breaks occur, and this chart gives the option to show the breaks."
+CHOOSE_SHOW_BREAKS = (
+    " To see whether a data point is based on income or consumption, choose “Show” under “Breaks in data”."
+)
 
 
 def run() -> None:
@@ -160,6 +165,11 @@ def run() -> None:
         if view.dimensions["indicator"] == "headcount" and view.dimensions["survey_comparability"] == "Spells":
             view.config["yAxis"] = {**view.config.get("yAxis", {}), "facetDomain": "independent"}
 
+    # Add high-income countries to the default selection of the highest poverty lines.
+    for view in c.views:
+        if view.dimensions["poverty_line"] in HIGHEST_POVERTY_LINES:
+            view.config["selectedEntityNames"] = COUNTRIES_HIGHEST_POVERTY_LINES
+
     # Build the key information of the views that combine several poverty lines.
     for view in c.views:
         combined = COMBINED_VIEWS.get(view.dimensions["poverty_line"])
@@ -168,7 +178,11 @@ def run() -> None:
                 _column_name(indicator=view.dimensions["indicator"], poverty_line=line) for line in combined["lines"]
             ]
             view.metadata = view.metadata or {}
-            view.metadata["description_key"] = _combined_description_key(tb, columns)
+            view.metadata["description_key"] = _combined_description_key(
+                tb,
+                columns,
+                first_bullet=config["definitions"][f"description_key_{view.dimensions['poverty_line']}"],
+            )
 
     #
     # Save & upload
@@ -199,10 +213,12 @@ def _combined_view(indicator: str, choice: str, definitions: dict) -> dict:
         "note": definitions["note"],
         "hasMapTab": False,
         "tab": "chart",
-        "selectedFacetStrategy": "entity",
     }
 
     if kind == "lines":
+        # Show one country at a time, starting with the World, since several panels of eight lines are hard to read.
+        config["selectedEntityNames"] = ["World"]
+        config["addCountryMode"] = "change-country"
         y = [
             {"catalogPath": f"poverty#{_column_name(indicator, line)}", "display": {"name": f"Below {label} a day"}}
             for line, label in zip(lines, labels)
@@ -234,6 +250,7 @@ def _combined_view(indicator: str, choice: str, definitions: dict) -> dict:
         config.update(
             {
                 "chartTypes": ["StackedArea", "StackedDiscreteBar"],
+                "selectedFacetStrategy": "entity",
                 "baseColorScheme": "RdYlBu",
                 "stackMode": "absolute",
                 "hideRelativeToggle": is_share,
@@ -274,35 +291,23 @@ def _list_text(items: list[str]) -> str:
     return ", ".join(items[:-1]) + ", and " + items[-1]
 
 
-def _combined_description_key(tb, columns: list[str]) -> list[str]:
-    """Return the key information of a view that shows several poverty lines.
+def _combined_description_key(tb, columns: list[str], first_bullet: str) -> list[str]:
+    """Return the key information of a view that combines several poverty lines.
 
-    The bullets that differ between poverty lines come first (e.g. what the $3 and $4.20 lines represent), in the
-    order of the lines. The bullets shared by all lines follow once, edited for a view without a breaks toggle.
+    It starts with a bullet about the view, followed by the bullets that all its poverty lines share (so not those about
+    a single line), edited for a view without the option to show breaks.
     """
     bullets_by_column = [_description_key_bullets(tb, column) for column in columns]
-    for column, bullets in zip(columns, bullets_by_column):
-        assert OLD_SHOW_BREAKS in bullets and OLD_INCOME_CONSUMPTION in bullets, (
-            f"Breaks bullets not found in {column}.description_key — garden text changed, update OLD_SHOW_BREAKS/OLD_INCOME_CONSUMPTION."
-        )
-
-    # Split bullets between those shared by all poverty lines and those specific to a line.
     bullets_shared = [
         bullet for bullet in bullets_by_column[0] if all(bullet in bullets for bullets in bullets_by_column)
     ]
-    bullets_by_line = [bullet for bullets in bullets_by_column for bullet in bullets if bullet not in bullets_shared]
-    assert bullets_by_line, "No bullet specific to a poverty line found — garden text changed, review this function."
+    assert SHOW_BREAKS in bullets_shared and any(bullet.endswith(CHOOSE_SHOW_BREAKS) for bullet in bullets_shared), (
+        "Breaks bullets not found in description_key — garden text changed, update SHOW_BREAKS/CHOOSE_SHOW_BREAKS."
+    )
 
-    # Edit the shared bullets that mention the option to show breaks.
-    bullets_shared_edited = []
-    for bullet in bullets_shared:
-        if bullet == OLD_SHOW_BREAKS:
-            continue
-        if bullet == OLD_INCOME_CONSUMPTION:
-            bullet = NEW_INCOME_CONSUMPTION_NO_BREAKS
-        bullets_shared_edited.append(bullet)
-
-    return bullets_by_line + bullets_shared_edited
+    return [first_bullet] + [
+        bullet.removesuffix(CHOOSE_SHOW_BREAKS) for bullet in bullets_shared if bullet != SHOW_BREAKS
+    ]
 
 
 def _description_key_bullets(tb, col_name: str) -> list[str]:

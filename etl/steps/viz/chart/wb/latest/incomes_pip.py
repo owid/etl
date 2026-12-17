@@ -38,12 +38,13 @@ REGION_PATH = "regions#owid_region"
 # Grouped views (all deciles, P10/P50/P90, richer/poorer groups) exist only in the "No spells"
 # variant — they expose no "show breaks in the data" toggle. So the two breaks-dependent garden
 # bullets are edited: the show-breaks bullet is dropped entirely, and the income/consumption
-# bullet loses its "you can see the original points via breaks" tail. The share bullet is also
-# swapped in the richer/poorer-groups view, whose groups are not deciles. The OLD_* constants
+# bullet loses its last sentence, on how to show them. The share bullet is also
+# swapped in the richer/poorer-groups view, whose groups are not deciles. These constants
 # mirror the garden texts verbatim; the assertions below catch drift in the source.
-OLD_SHOW_BREAKS = "The exact surveys that countries run can change over time, creating breaks across which data points are less comparable. The World Bank provides an indicator of where these breaks occur, and this chart gives the option to show the breaks."
-OLD_INCOME_CONSUMPTION = "For a small number of countries and years, the data source provides two estimates: one measuring households' income and one measuring consumption. To show a single series over time, we keep only one of these observations. You can see which measure each data point corresponds to by selecting the option to show breaks in the data."
-NEW_INCOME_CONSUMPTION_NO_BREAKS = "For a small number of countries and years, the data source provides two estimates: one measuring households' income and one measuring consumption. To show a single series over time, we keep only one of these observations."
+SHOW_BREAKS = "The exact surveys that countries run can change over time, creating breaks across which data points are less comparable. The World Bank provides an indicator of where these breaks occur, and this chart gives the option to show the breaks."
+CHOOSE_SHOW_BREAKS = (
+    " To see whether a data point is based on income or consumption, choose “Show” under “Breaks in data”."
+)
 OLD_SHARE_DECILE = "This data shows the share of total income or consumption received by each decile — a tenth of the population, ranked from poorest to richest. We discuss this measure and the data in more detail on our page on [economic inequality](https://ourworldindata.org/economic-inequality)."
 NEW_SHARE_GROUPS = "This data shows the share of total income or consumption received by different groups of the population, ranked from poorest to richest. We discuss this measure and the data in more detail on our page on [economic inequality](https://ourworldindata.org/economic-inequality)."
 
@@ -261,8 +262,8 @@ def run() -> None:
         if view.matches(decile=["all", "p10_p50_p90", "10_40_50"]) and view.indicators.y:
             col_name = view.indicators.y[0].catalogPath.split("#")[-1]
             source_bullets = _description_key_bullets(tb, col_name)
-            assert OLD_SHOW_BREAKS in source_bullets and OLD_INCOME_CONSUMPTION in source_bullets, (
-                f"Breaks bullets not found in {col_name}.description_key — garden text changed, update OLD_SHOW_BREAKS/OLD_INCOME_CONSUMPTION."
+            assert SHOW_BREAKS in source_bullets, (
+                f"Breaks bullet not found in {col_name}.description_key — garden text changed, update SHOW_BREAKS."
             )
             # The richer/poorer-groups view mixes richest 10% / middle 40% / poorest 50% — not deciles.
             swap_share = view.matches(decile="10_40_50")
@@ -272,14 +273,15 @@ def run() -> None:
                 )
             new_bullets = []
             for bullet in source_bullets:
-                if bullet == OLD_SHOW_BREAKS:
+                if bullet == SHOW_BREAKS:
                     continue
-                if bullet == OLD_INCOME_CONSUMPTION:
-                    new_bullets.append(NEW_INCOME_CONSUMPTION_NO_BREAKS)
-                elif swap_share and bullet == OLD_SHARE_DECILE:
+                if swap_share and bullet == OLD_SHARE_DECILE:
                     new_bullets.append(NEW_SHARE_GROUPS)
                 else:
-                    new_bullets.append(bullet)
+                    new_bullets.append(bullet.removesuffix(CHOOSE_SHOW_BREAKS))
+            assert not any("Breaks in data" in bullet for bullet in new_bullets), (
+                f"{col_name}.description_key still mentions the breaks option — garden text changed, update CHOOSE_SHOW_BREAKS."
+            )
             view.metadata = view.metadata or {}
             view.metadata["description_key"] = new_bullets
 
