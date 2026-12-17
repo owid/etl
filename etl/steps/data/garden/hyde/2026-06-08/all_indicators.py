@@ -48,6 +48,9 @@ def run() -> None:
     # Drop columns
     tb = tb.drop(columns=["iso_code"], errors="raise")
 
+    # Blank known source errors (see the .corrections.yml file), before region aggregates and derived indicators.
+    tb = paths.apply_corrections(tb)
+
     ## Land use indicators are given in km2, but we want ha: 1km2 = 100ha
     tb[
         [
