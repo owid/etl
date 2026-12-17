@@ -13,6 +13,7 @@ steps:
     - data://garden/wb/2026-09-22/world_bank_pip
   viz://chart/wb/latest/poverty_pip:
     - data://grapher/wb/2026-09-22/world_bank_pip
+    - data://grapher/regions/2023-01-01/regions
   viz://chart/wb/latest/incomes_pip:
     - data://grapher/wb/2026-09-22/world_bank_pip
     - data://grapher/demography/2024-07-15/population
