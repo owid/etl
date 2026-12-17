@@ -85,8 +85,8 @@ then the table of corrections below the Figma link.>
   the result; check that there is one saved file per frame): per frame, `const bytes = await frame.exportAsync({ format: "PNG", constraint: { type:
   "SCALE", value: <scale> } })`, then `figma.io.write("<frame name>.png", bytes)`. Claude Code saves
   each file and names its path in the result, and nothing is written to the shared file. This is the
-  export itself, not a render of it (`/owid-staff:create-figma-chart` → SKILL.md → Step 9 has the
-  measurements), and it runs through the Figma connector, so it works in a cloud session too. Save
+  export itself, not a render of it (`/owid-staff:create-figma-chart` → `reference/DELIVERING.md`
+  has the measurements), and it runs through the Figma connector, so it works in a cloud session too. Save
   the files under the user's `ai/` folder, named after their frames.
 - **Upload them in Admin → Images under a filename the library does not hold yet**: each frame's name
   plus `.png` the first time, and the frame's name plus the refresh's date

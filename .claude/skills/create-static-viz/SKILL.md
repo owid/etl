@@ -115,7 +115,7 @@ prefix from your own session's tool list rather than assuming one; skip that whe
 they are already loaded. Before the first file call, `create_session` (its UUID goes as `sessionId`
 on every later call) and load Figma's current `figma-use` with `get_figma_skill`, both in one message;
 a render you need right after a write goes inside that write as `node.screenshot()`.
-`/owid-staff:create-figma-chart` → **Round-trip budget** has the full rule and the list of what is
+`/owid-staff:create-figma-chart` → `reference/ROUND-TRIPS.md` has the full rule and the list of what is
 genuinely serial. It also says when to use subagents instead: when the time goes into the model's
 own writing or research rather than into waiting for Figma, as in Step 2's two sides.
 
