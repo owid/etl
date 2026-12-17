@@ -394,8 +394,8 @@ def _modified_steps(
     if includes:
         # Data and snapshot steps come back scheme-less (`garden/foo/bar`), so a full URI include
         # (`data://garden/foo/bar`) is matched on its path. Viz and export steps keep their full URI, and so
-        # do their includes: `viz://explorer` must not become the bare `explorer`, which would also match
-        # data paths such as `explorers/wb/latest/world_bank_pip`.
+        # do their includes: `viz://chart` must not become the bare `chart`, which would also match any
+        # data path that contains it.
         # And as in `filter_to_subgraph`, an include that names a changed step in full selects that step
         # only, not `.../foo_extended` as well.
         changed = set(changed_paths)
