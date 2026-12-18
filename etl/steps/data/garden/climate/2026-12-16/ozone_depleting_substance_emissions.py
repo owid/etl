@@ -22,6 +22,13 @@ def run() -> None:
     # Keep only the values based on observations or industry data, and drop the projections.
     tb = tb[~tb["is_projection"]].drop(columns=["is_projection"])
 
+    # Drop 2021 as well. Figure Q0-1 draws it as observed, but the report's Q18 says this series is based on observations only up to 2020, and projected from 2021.
+    # NOTE: This applies to the 2022 report. On the next update, check which years the new report says are observed, and update or remove this filter.
+    assert tb["year"].max() == 2021, (
+        "The latest year drawn as observed has changed: check whether the filter below still applies."
+    )
+    tb = tb[tb["year"] < 2021]
+
     # Make total and natural emissions two entities of the same indicator, as the chart shows them.
     tb = tb.melt(id_vars=["year"], var_name="country", value_name="ozone_depleting_substance_emissions")
     tb["country"] = tb["country"].replace(
