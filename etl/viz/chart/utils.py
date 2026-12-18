@@ -216,16 +216,16 @@ def expand_combinations(dim_dict):
 
 # model.core
 def get_complete_dimensions_filter(
-    dimensions_available: dict[str, set[str]], dimensions_filter: dict[str, Any]
-) -> list[dict[str, str]]:
-    """Given a dimension filter"""
+    dimensions_available: dict[str, set[str | None]], dimensions_filter: dict[str, Any]
+) -> list[dict[str, str | None]]:
+    """Given a dimension filter. A choice of `None` selects the views where the dimension doesn't apply."""
     dimensions_filter_complete = {}
 
     for dim, choices in dimensions_available.items():
         if dim not in dimensions_filter:
             dimensions_filter_complete[dim] = choices
         else:
-            if isinstance(dimensions_filter[dim], str):
+            if dimensions_filter[dim] is None or isinstance(dimensions_filter[dim], str):
                 assert dimensions_filter[dim] in choices, (
                     f"Choice {dimensions_filter[dim]} not found for dimension {dim}!"
                 )

@@ -416,20 +416,13 @@ def _update_choice_slugs_in_views(choice_slug_changes, charts_by_id) -> Mapping[
         # Get chart
         chart = charts_by_id[chart_id]
 
-        # Get views as dataframe for easy processing
-        df_views_dimensions = pd.DataFrame([view.dimensions for view in chart.views])
-
+        # Rename the choices in views. `None` (the dimension doesn't apply to the view) stays as is.
         # FUTURE: this needs to change in order to support checkboxes
-        df_views_dimensions = df_views_dimensions.astype("str")
-
-        # Process views
-        df_views_dimensions = df_views_dimensions.replace(change)
-
-        # Bring back views to charts
-        views_dimensions = df_views_dimensions.to_dict("records")
-        for view, view_dimensions in zip(chart.views, views_dimensions):
-            # cast keys to str to satisfy type requirements
-            view.dimensions = {str(key): value for key, value in view_dimensions.items()}
+        for view in chart.views:
+            view.dimensions = {
+                str(key): None if value is None else change.get(key, {}).get(str(value), str(value))
+                for key, value in view.dimensions.items()
+            }
     return charts_by_id
 
 

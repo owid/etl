@@ -175,7 +175,10 @@ def _build_tree(
 ) -> list[dict[str, Any]]:
     """Group views into a nested tree following the dimension order."""
 
-    def choice_name(level: int, slug: str) -> str:
+    def choice_name(level: int, slug: str | None) -> str:
+        # The dimension doesn't apply to the view.
+        if slug is None:
+            return "Not applicable"
         for choice in dimensions[level].get("choices", []):
             if choice["slug"] == slug:
                 return choice.get("name") or slug
@@ -185,7 +188,7 @@ def _build_tree(
         dim_slug = dimensions[level]["slug"]
         # Preserve the choice order of the config's dimensions section.
         order = [c["slug"] for c in dimensions[level].get("choices", [])]
-        buckets: dict[str, list[int]] = {}
+        buckets: dict[str | None, list[int]] = {}
         for i in indices:
             buckets.setdefault(view_diffs[i].dimensions.get(dim_slug, ""), []).append(i)
         sorted_slugs = sorted(buckets, key=lambda s: order.index(s) if s in order else len(order))
@@ -484,7 +487,15 @@ def _section_nodes(
         hrefs = section.get("leaf_hrefs")
         if hrefs is None:
             hrefs = [
-                self_url + "?" + urllib.parse.urlencode({"mdim": section.get("catalog_path", ""), **v.dimensions})
+                self_url
+                + "?"
+                + urllib.parse.urlencode(
+                    {
+                        "mdim": section.get("catalog_path", ""),
+                        # Dimensions that don't apply to the view (`None`) are left out.
+                        **{k: c for k, c in v.dimensions.items() if c is not None},
+                    }
+                )
                 for v in view_diffs
             ]
 

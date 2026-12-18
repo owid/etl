@@ -261,7 +261,7 @@ def _views_page(source_engine: Engine, target_engine: Engine, df: pd.DataFrame, 
     # One view, always. Which one: the exact match if the menu names it, else the first view consistent
     # with a partial menu, else the first changed view — so arriving here shows a diff rather than a set
     # of controls, and Next ▶ walks the rest.
-    view = next((v for v in view_diffs if v.dimensions == selection), None) if selection else None
+    view = next((v for v in view_diffs if view_nav.exact_match(v, selection)), None) if selection else None
     if view is None:
         candidates = [v for v in changed if view_nav.matches(v, selection)] if selection else changed
         if not candidates:
