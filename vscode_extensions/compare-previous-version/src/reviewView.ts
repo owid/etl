@@ -124,7 +124,8 @@ class CheckoutReview {
     readonly kind = 'checkout';
     report: ReviewReport | null = null;
     groups: GroupNode[] = [];
-    lastOpened: FileNode | undefined;
+    // The path of the file last opened, which outlives the rescans that rebuild the file nodes.
+    lastOpenedPath: string | undefined;
     scanned = false;
     private error: string | undefined;
     private fingerprints = new Map<string, string>();
@@ -174,7 +175,6 @@ class CheckoutReview {
         this.report = null;
         this.groups = [];
         this.error = undefined;
-        this.lastOpened = undefined;
     }
 
     /** Look up the checkout's pull request again, and whether it was merged with nothing after it. */
@@ -823,7 +823,7 @@ class ReviewTree implements vscode.TreeDataProvider<Node>, vscode.TextDocumentCo
         }
         const absolutePath = path.join(report.root, file.path);
         const name = path.basename(file.path);
-        review.lastOpened = node;
+        review.lastOpenedPath = file.path;
         this.lastReview = review;
 
         if (file.category === 'noPrevious' || file.category === 'missingInNew') {
@@ -866,7 +866,7 @@ class ReviewTree implements vscode.TreeDataProvider<Node>, vscode.TextDocumentCo
             vscode.window.showInformationMessage(`No changed files to review in ${review.name}.${hint}`);
             return;
         }
-        const current = review.lastOpened ? nodes.indexOf(review.lastOpened) : -1;
+        const current = nodes.findIndex((node) => node.file.path === review.lastOpenedPath);
         const next = current < 0 ? (direction === 1 ? 0 : nodes.length - 1) : (current + direction + nodes.length) % nodes.length;
         await this.view?.reveal(nodes[next], { select: true, focus: false });
         await this.open(nodes[next]);
