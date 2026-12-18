@@ -904,8 +904,8 @@ def combine_data_and_add_variables(
         # This means that countries with some (not all) nans will have the cumulative sum of the informed emissions
         # (treating nans as zeros), but will have nan on those rows that were not informed.
         if column == "emissions_total_including_land_use_change":
-            # Sum the two cumulative parts, both counted from 1850 (when land-use change data starts), so that every
-            # country's total covers the same years. A running sum of the annual total would only count years with both.
+            # Sum the two cumulative parts, both counted from 1850, when land-use change data starts.
+            # A running sum of the annual total would only count years with both.
             # Fossil emissions count as zero before a country's first fossil value. Gaps after that first value stay empty.
             fossil_started = (
                 tb_co2_with_regions["emissions_total"].notnull().groupby(tb_co2_with_regions["country"]).cummax()
