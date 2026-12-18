@@ -201,6 +201,22 @@ class CheckoutReview {
         });
     }
 
+    /** Drop the merged mark as soon as the checkout has a change, without waiting for the next pull request lookup. */
+    recheckMerged(): void {
+        if (!this.merged) {
+            return;
+        }
+        const generation = this.lookupGeneration;
+        void isClean(this.checkout.root).then((clean) => {
+            if (clean || generation !== this.lookupGeneration || !this.merged) {
+                return;
+            }
+            this.merged = undefined;
+            this.invalidate();
+            this.changed(this);
+        });
+    }
+
     scan(): void {
         this.invalidate();
         this.scanned = true;
@@ -642,6 +658,9 @@ class ReviewTree implements vscode.TreeDataProvider<Node>, vscode.TextDocumentCo
             }
             if (moved || lookUpAll) {
                 review.lookUpPullRequest();
+            } else {
+                // A merged checkout is never scanned, so the signature above does not see a new edit or file in it.
+                review.recheckMerged();
             }
         }
         if (changed.length > 0) {
