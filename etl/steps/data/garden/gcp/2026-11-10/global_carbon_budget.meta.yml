@@ -18,6 +18,7 @@ definitions:
   land_use_change_description_processing: |-
     - Land-use change emissions for each country are the average of the estimates from the three models used by the Global Carbon Project (BLUE, OSCAR and LUCE).
   cumulative_including_land_use_change_description_processing: |-
+    - We count both fossil CO₂ and land-use change CO₂ from 1850, the first year with land-use change data, so that every country's total covers the same years.
     - For years before a country's fossil CO₂ data starts, we count its fossil CO₂ as zero.
   # Map colour for the first (net-negative / carbon-sink) bin on land-use-inclusive maps, where values can fall below zero.
   color_carbon_sink: &color_carbon_sink "#74c0bd"
@@ -573,14 +574,14 @@ tables:
         title: "Cumulative CO₂ emissions including land-use change"
         unit: "tonnes"
         short_unit: "t"
-        description_short: "Total cumulative emissions of carbon dioxide (CO₂), including land-use change, since the first year of available data, measured in tonnes."
+        description_short: "Total cumulative emissions of carbon dioxide (CO₂), including land-use change, since 1850, measured in tonnes."
         description_processing: |-
           {definitions.common.description_processing}
           {definitions.land_use_change_description_processing}
           {definitions.cumulative_including_land_use_change_description_processing}
         presentation:
           grapher_config:
-            subtitle: Emissions include those from [fossil fuels and industry](#dod:fossilemissions), and [land-use change](#dod:land-use-change-emissions). They are measured as the cumulative total since the first year of available data, in tonnes.
+            subtitle: Emissions include those from [fossil fuels and industry](#dod:fossilemissions), and [land-use change](#dod:land-use-change-emissions). They are measured as the cumulative total since 1850, in tonnes.
             note: Emissions from land-use change can be positive or negative depending on whether carbon is emitted or sequestered.
             tab: map
             map:
@@ -604,14 +605,14 @@ tables:
         title: "Share of global cumulative CO₂ emissions including land-use change"
         unit: "%"
         short_unit: "%"
-        description_short: "Total cumulative emissions of carbon dioxide (CO₂), including land-use change, since the first year of available data, measured as a percentage of global total cumulative emissions of CO₂ (including land-use change)."
+        description_short: "Total cumulative emissions of carbon dioxide (CO₂), including land-use change, since 1850, measured as a percentage of global total cumulative emissions of CO₂ (including land-use change)."
         description_processing: |-
           {definitions.common.description_processing}
           {definitions.land_use_change_description_processing}
           {definitions.cumulative_including_land_use_change_description_processing}
         presentation:
           grapher_config:
-            subtitle: Emissions include those from [fossil fuels and industry](#dod:fossilemissions), and [land-use change](#dod:land-use-change-emissions). This is measured as the cumulative total since the first year of available data.
+            subtitle: Emissions include those from [fossil fuels and industry](#dod:fossilemissions), and [land-use change](#dod:land-use-change-emissions). This is measured as the cumulative total since 1850.
             note: Emissions from land-use change can be positive or negative depending on whether carbon is emitted or sequestered.
             tab: map
             map:
