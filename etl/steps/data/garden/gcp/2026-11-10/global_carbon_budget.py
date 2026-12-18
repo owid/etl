@@ -370,9 +370,23 @@ def sanity_checks_on_output_data(tb_combined: Table) -> None:
     tb_check = tb_combined.dropna(subset=["cumulative_emissions_total_including_land_use_change"])
     assert np.allclose(
         tb_check["cumulative_emissions_total_including_land_use_change"],
-        tb_check["cumulative_emissions_total"] + tb_check["cumulative_emissions_from_land_use_change"],
+        tb_check["cumulative_emissions_total"].fillna(0) + tb_check["cumulative_emissions_from_land_use_change"],
         rtol=1e-6,
     ), error
+
+    error = (
+        "Cumulative emissions including land-use change should count fossil emissions as zero in every year with "
+        "land-use change data before a country's first fossil value, and only in those years."
+    )
+    first_fossil_year = tb_combined.dropna(subset=["emissions_total"]).groupby("country", observed=True)["year"].min()
+    first_fossil_year.index = first_fossil_year.index.astype(str)
+    before_fossil = tb_combined["year"] < tb_combined["country"].astype(str).map(first_fossil_year)
+    has_land_use = tb_combined["cumulative_emissions_from_land_use_change"].notnull()
+    filled = (
+        tb_combined["cumulative_emissions_total"].isnull()
+        & tb_combined["cumulative_emissions_total_including_land_use_change"].notnull()
+    )
+    assert (filled == (before_fossil & has_land_use)).all(), error
 
     error = (
         "Production emissions as a share of global production emissions for the World should always be 100% "
@@ -872,9 +886,18 @@ def combine_data_and_add_variables(
         # (treating nans as zeros), but will have nan on those rows that were not informed.
         if column == "emissions_total_including_land_use_change":
             # Sum the two cumulative parts, since a running sum of the annual total would only count years with both.
+            # Fossil emissions count as zero before a country's first fossil value, so the total starts with land-use
+            # change data (in 1850), instead of jumping in that first year. Gaps after that first value stay empty.
+            fossil_started = (
+                tb_co2_with_regions["emissions_total"].notnull().groupby(tb_co2_with_regions["country"]).cummax()
+            )
+            has_fossil = tb_co2_with_regions.groupby("country")["emissions_total"].transform(
+                lambda s: s.notnull().any()
+            )
+            cumulative_fossil = tb_co2_with_regions["cumulative_emissions_total"].copy()
+            cumulative_fossil[has_fossil & ~fossil_started] = 0
             tb_co2_with_regions[f"cumulative_{column}"] = (
-                tb_co2_with_regions["cumulative_emissions_total"]
-                + tb_co2_with_regions["cumulative_emissions_from_land_use_change"]
+                cumulative_fossil + tb_co2_with_regions["cumulative_emissions_from_land_use_change"]
             )
         else:
             tb_co2_with_regions[f"cumulative_{column}"] = tb_co2_with_regions.groupby(["country"])[column].cumsum()

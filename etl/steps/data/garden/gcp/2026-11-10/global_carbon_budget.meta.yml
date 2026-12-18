@@ -17,6 +17,8 @@ definitions:
     - To calculate CO₂ emissions per capita, we divide the original data by a country's estimated population. These estimates come from our population dataset based on [multiple sources](https://ourworldindata.org/population-sources). Population estimates from 2024 onwards are projections released by the UN.
   land_use_change_description_processing: |-
     - Land-use change emissions for each country are the average of the estimates from the three models used by the Global Carbon Project (BLUE, OSCAR and LUCE).
+  cumulative_including_land_use_change_description_processing: |-
+    - For years before a country's fossil CO₂ data starts, we count its fossil CO₂ as zero.
   # Map colour for the first (net-negative / carbon-sink) bin on land-use-inclusive maps, where values can fall below zero.
   color_carbon_sink: &color_carbon_sink "#74c0bd"
   # Common fields to be used in all indicators (unless overridden for specific indicators below).
@@ -575,6 +577,7 @@ tables:
         description_processing: |-
           {definitions.common.description_processing}
           {definitions.land_use_change_description_processing}
+          {definitions.cumulative_including_land_use_change_description_processing}
         presentation:
           grapher_config:
             subtitle: Emissions include those from [fossil fuels and industry](#dod:fossilemissions), and [land-use change](#dod:land-use-change-emissions). They are measured as the cumulative total since the first year of available data, in tonnes.
@@ -605,6 +608,7 @@ tables:
         description_processing: |-
           {definitions.common.description_processing}
           {definitions.land_use_change_description_processing}
+          {definitions.cumulative_including_land_use_change_description_processing}
         presentation:
           grapher_config:
             subtitle: Emissions include those from [fossil fuels and industry](#dod:fossilemissions), and [land-use change](#dod:land-use-change-emissions). This is measured as the cumulative total since the first year of available data.
