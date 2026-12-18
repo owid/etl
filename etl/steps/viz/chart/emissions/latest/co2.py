@@ -1,4 +1,4 @@
-"""CO₂ and greenhouse gas emissions data explorer, as a multidim. It replaces the `viz://explorer/emissions/latest/co2` step.
+"""CO₂ and greenhouse gas emissions data explorer, as a multidim.
 
 54 single-indicator views split across two upstream grapher datasets:
 - gcp/2026-11-10/global_carbon_budget — fossil emissions, cumulative totals,
