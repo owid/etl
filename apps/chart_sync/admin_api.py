@@ -419,20 +419,6 @@ class AdminAPI:
             raise AdminAPIError({"error": js["error"], "mdim_id": mdim_id, "slug": slug})
         return js
 
-    def put_explorer_config(self, slug: str, tsv: str, user_id: int | None = None) -> dict:
-        # Retry in case we're restarting Admin on staging server
-        url = self.owid_env.admin_api + f"/explorers/{slug}"
-        resp = requests_with_retry().put(
-            url,
-            headers=self._headers(user_id),
-            json={"tsv": tsv, "commitMessage": "Update explorer from ETL"},
-            timeout=TIMEOUT,
-        )
-        js = self._json_from_response(resp)
-        if not js["success"]:
-            raise AdminAPIError({"error": js["error"], "slug": slug, "tsv": tsv[:1000]})
-        return js
-
     def create_dod(self, name: str, content: str, user_id: int | None = None) -> dict[str, Any]:
         """Create a new DoD (Details on Demand)."""
         data = {
