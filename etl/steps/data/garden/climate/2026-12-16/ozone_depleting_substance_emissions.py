@@ -35,8 +35,8 @@ def run() -> None:
         {"total_emissions": "Total emissions", "natural_emissions": "Natural emissions"}
     )
 
-    # Round to thousands of tonnes, since the values are read from a graph.
-    tb["ozone_depleting_substance_emissions"] = tb["ozone_depleting_substance_emissions"].round(3)
+    # Convert megatonnes to tonnes, and round to thousands of tonnes, since the values are read from a graph.
+    tb["ozone_depleting_substance_emissions"] = (tb["ozone_depleting_substance_emissions"] * 1e6).round(-3)
 
     sanity_check_outputs(tb)
 
@@ -60,3 +60,4 @@ def sanity_check_outputs(tb) -> None:
         assert years == list(range(1960, years[-1] + 1)), f"{country}: expected yearly values from 1960, with no gaps."
     assert tb["ozone_depleting_substance_emissions"].notnull().all(), "Missing values."
     assert (tb["ozone_depleting_substance_emissions"] > 0).all(), "Emissions must be positive."
+    assert 1e6 < tb["ozone_depleting_substance_emissions"].max() < 2e6, "Peak emissions should be 1-2 million tonnes."

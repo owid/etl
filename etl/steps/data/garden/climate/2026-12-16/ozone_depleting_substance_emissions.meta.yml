@@ -21,6 +21,7 @@ tables:
     variables:
       ozone_depleting_substance_emissions:
         title: Ozone-depleting substance emissions
-        unit: megatonnes CFC11-equivalent
+        unit: tonnes CFC11-equivalent
+        short_unit: t
         description_processing: |-
           We read these values from the graph in Figure Q0-1, using the exact positions of its points and of its line of natural emissions, which the report’s PDF file stores. We keep only the values based on observations or industry data, and leave out the projections.
