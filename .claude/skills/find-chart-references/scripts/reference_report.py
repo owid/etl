@@ -26,7 +26,7 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import parse_qsl, quote, urlencode, urlsplit, urlunsplit
 
 from etl.analytics.config import OWID_BASE_URL, POST_TYPE_TO_URL
 
@@ -190,6 +190,20 @@ def page_deep_link(ref: dict, host: str, admin: str = "") -> str:
         return base
     encoded = quote(anchor[:200], safe="()").replace("-", "%2D")
     return f"{base}#:~:text={encoded}"
+
+
+def embed_url(url: str) -> str:
+    """The URL for a chart block that embeds an MDIM view: with `hideControls=true`.
+
+    An article embed shows one chart, chosen by the author, so the MDIM's dropdowns would only
+    let readers wander off it and take up height. `hideControls=true` hides them (any other value
+    is replaced); the chart's own tabs stay, and the "Explore the data" link still opens the full
+    MDIM.
+    """
+    parts = urlsplit(url)
+    query = [(k, v) for k, v in parse_qsl(parts.query, keep_blank_values=True) if k != "hideControls"]
+    query.append(("hideControls", "true"))
+    return urlunsplit(parts._replace(query=urlencode(query, safe="~$")))
 
 
 def archie_component(ref: dict) -> str:

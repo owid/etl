@@ -262,6 +262,11 @@ to the target view by itself with the next deploy (grapher's `resolveGdocLinkTar
 with the article's own params on top and nobody having checked the result. An explorer holds
 the chart by id, so it keeps drawing the retired chart.
 
+**An embed shows the MDIM view without its dropdowns.** The replacement URL of a chart block
+ends in `hideControls=true` (`embed_url` in find-chart-references' `reference_report.py` adds it,
+replacing any other value). Text links, front matter and the homepage's key-indicator blocks
+don't get it.
+
 ```bash
 ENV_FILE=<prod creds> DATA_API_ENV=production .venv/bin/python \
   .claude/skills/map-charts-to-mdim/scripts/audit_references.py \

@@ -307,6 +307,10 @@ swapped and republished *before* step 7, not after.
 as direct edits: the redirect is a safety net, not a reason to leave an old link. The procedure is
 in [reference/review-and-cut-over.md](reference/review-and-cut-over.md), "Cut over on production".
 
+**An embed shows the MDIM view without its dropdowns.** The replacement URL of a chart block
+ends in `hideControls=true` (`embed_url` in find-chart-references' `reference_report.py` adds it,
+replacing any other value, an old `hideControls=false` included). Text links and cards don't get it.
+
 The report also carries a **⭐ Featured metrics** section — the one surface where this skill's
 usual "a link survives the 302" reasoning inverts. A featured metric is a topic-page slot held by
 URL, resolved only when Algolia indexes, matching pathname *and* exact params against published
