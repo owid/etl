@@ -808,16 +808,18 @@ def combine_data_and_add_variables(
     # Add land-use change emissions to main table.
     tb_co2_with_regions = pr.merge(tb_co2_with_regions, tb_land_use, on=["country", "year"], how="outer")
 
-    # Add total emissions (including land-use change) for each country.
-    tb_co2_with_regions["emissions_total_including_land_use_change"] = (
-        tb_co2_with_regions["emissions_total"] + tb_co2_with_regions["emissions_from_land_use_change"]
-    )
-
     # Add region aggregates.
     # Aggregate not only emissions data, but also population, gdp and total energy supply.
     # This way we ensure that custom regions (e.g. "North America (excl. USA)") will have all required data.
     tb_co2_with_regions = paths.regions.add_aggregates(
         tb=tb_co2_with_regions, regions=REGIONS, min_num_values_per_year=1
+    )
+
+    # Add total emissions (including land-use change).
+    # This is done after aggregating, so that a region's total is the sum of its two aggregated parts, and members that
+    # lack one of the two parts (e.g. Taiwan has no land-use change data) are not left out of the region's total.
+    tb_co2_with_regions["emissions_total_including_land_use_change"] = (
+        tb_co2_with_regions["emissions_total"] + tb_co2_with_regions["emissions_from_land_use_change"]
     )
 
     # Fix consumption emissions for Africa.
