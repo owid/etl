@@ -322,3 +322,69 @@ class TestChartConfigExpander:
         assert expander.table_name == "test_table"
         assert expander.dataset_name == "test_dataset"
         assert expander.dataset_uri == "garden/test/2024/test_dataset"
+
+
+def create_table_with_not_applicable_dimension():
+    """Create a table where the dimension 'fuel' doesn't apply to some indicators.
+
+    Indicator: emissions
+    Dimensions:
+        - gas: co2, methane, n2o
+        - fuel: coal, oil; None for methane, and left out for n2o
+    """
+    dimensions = {
+        "emissions_co2_coal": {"gas": "co2", "fuel": "coal"},
+        "emissions_co2_oil": {"gas": "co2", "fuel": "oil"},
+        "emissions_methane": {"gas": "methane", "fuel": None},
+        "emissions_n2o": {"gas": "n2o"},
+    }
+    tb = Table({"country": ["USA"], "year": [2020], **{col: [1.0] for col in dimensions}}, short_name="test_table")
+    for col, dims in dimensions.items():
+        tb[col] = Variable(tb[col], name=col, metadata=VariableMeta(original_short_name="emissions", dimensions=dims))
+    return tb
+
+
+class TestExpandConfigNotApplicableDimensions:
+    """A dimension that an indicator lacks, or sets to None, doesn't apply to its view."""
+
+    def test_missing_dimension_is_none_in_the_view_and_not_a_choice(self):
+        config = expand_config(tb=create_table_with_not_applicable_dimension(), indicator_names="emissions")
+
+        choices = {d["slug"]: [c["slug"] for c in d["choices"]] for d in config["dimensions"]}
+        assert choices == {"fuel": ["coal", "oil"], "gas": ["co2", "methane", "n2o"]}
+        assert [view["dimensions"] for view in config["views"]] == [
+            {"fuel": "coal", "gas": "co2"},
+            {"fuel": "oil", "gas": "co2"},
+            {"fuel": None, "gas": "methane"},
+            {"fuel": None, "gas": "n2o"},
+        ]
+
+    def test_all_choices_keep_not_applicable_views(self):
+        config = expand_config(
+            tb=create_table_with_not_applicable_dimension(),
+            indicator_names="emissions",
+            dimensions={"gas": "*", "fuel": "*"},
+        )
+
+        assert [view["dimensions"]["fuel"] for view in config["views"]] == ["coal", "oil", None, None]
+
+    def test_listed_choices_drop_not_applicable_views(self):
+        """A list of choices keeps only the indicators with those choices, as before `None` was supported."""
+        config = expand_config(
+            tb=create_table_with_not_applicable_dimension(),
+            indicator_names="emissions",
+            dimensions={"gas": "*", "fuel": ["coal"]},
+        )
+
+        assert [view["dimensions"] for view in config["views"]] == [{"fuel": "coal", "gas": "co2"}]
+
+    def test_none_in_listed_choices_keeps_not_applicable_views(self):
+        config = expand_config(
+            tb=create_table_with_not_applicable_dimension(),
+            indicator_names="emissions",
+            dimensions={"gas": "*", "fuel": ["coal", None]},
+        )
+
+        choices = {d["slug"]: [c["slug"] for c in d["choices"]] for d in config["dimensions"]}
+        assert choices["fuel"] == ["coal"]
+        assert [view["dimensions"]["fuel"] for view in config["views"]] == ["coal", None, None]

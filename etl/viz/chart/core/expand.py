@@ -170,6 +170,8 @@ class ChartConfigExpander:
     ):
         self.indicators_slug = indicators_slug
         self.indicator_as_dimension = indicator_as_dimension
+        # Per dimension, whether the views of indicators that it doesn't apply to are kept (see `build_dimensions`).
+        self.keeps_not_applicable: dict[str, bool] = {}
         self.build_df_dims(tb, indicator_names)
         self.tb = tb
         # Get table dimensions from metadata if available, exclude country, year, and date
@@ -230,8 +232,14 @@ class ChartConfigExpander:
             )
 
             # Add dimension entry and add it to dimensions
+            self.keeps_not_applicable = {}
             for dim in dimensions:
-                dim_values_available = list(self.df_dims[dim].unique())
+                # Missing values are not a choice: the dimension doesn't apply to those indicators.
+                dim_values_available = list(self.df_dims[dim].dropna().unique())
+
+                # Indicators that the dimension doesn't apply to are kept, unless the choices are given as a
+                # list that leaves out None.
+                self.keeps_not_applicable[dim] = True
 
                 # If list, we don't care about dimension value order
                 if isinstance(dimensions, list):
@@ -246,6 +254,9 @@ class ChartConfigExpander:
                         raise ValueError(
                             f"Unexpected value for dimension `{dim}`. Make sure that the dimension choices are in a list or '*'. Please review `dimensions`: '{dim_values}'!"
                         )
+                    else:
+                        self.keeps_not_applicable[dim] = None in dim_values
+                        dim_values = [value for value in dim_values if value is not None]
 
                 # Sanity check: values in dim_values are expected
                 _check_intersection_iters(
@@ -300,13 +311,21 @@ class ChartConfigExpander:
         # Keep only relevant dimensions
         if dimension_choices is not None:
             for dim_name, choices in dimension_choices.items():
-                df_dims_filt = df_dims_filt[df_dims_filt[dim_name].isin(choices)]
+                mask = df_dims_filt[dim_name].isin(choices)
+                # Keep the indicators that the dimension doesn't apply to (missing value).
+                if self.keeps_not_applicable.get(dim_name, True):
+                    mask |= df_dims_filt[dim_name].isna()
+                df_dims_filt = df_dims_filt[mask]
 
         # Filter to only relevant dimensions
         config_views = []
         for _, indicator in df_dims_filt.iterrows():
             view = {
-                "dimensions": {dim_name: indicator[dim_name] for dim_name in self.dimension_names},
+                # None where the dimension doesn't apply to the indicator.
+                "dimensions": {
+                    dim_name: None if pd.isna(indicator[dim_name]) else indicator[dim_name]
+                    for dim_name in self.dimension_names
+                },
                 "indicators": {
                     "y": self._expand_indicator_path(
                         indicator.short_name
@@ -405,9 +424,10 @@ class ChartConfigExpander:
         cols_dims = [col for col in df_dims.columns if col not in [self.indicators_slug, "short_name"]]
         df_dims = df_dims[[self.indicators_slug] + sorted(cols_dims) + ["short_name"]]
 
-        # Set df_dims as string! Indicators lacking a dimension get the choice "nan", as astype(str) produced
-        # before the pandas str dtype (which keeps missing values as NaN).
-        df_dims = df_dims.astype(str).fillna("nan")
+        # Set df_dims as string. A dimension that an indicator lacks, or sets to None, stays missing (None): it
+        # doesn't apply to that indicator's view, and gets no choice.
+        df_dims = df_dims.astype(object).where(df_dims.notna(), None)
+        df_dims = df_dims.map(lambda value: None if value is None else str(value))
 
         return df_dims
 

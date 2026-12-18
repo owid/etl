@@ -69,8 +69,6 @@ dimensions:
         name: Poorest 50%, middle 40% and richest 10%
       - slug: p10_p50_p90
         name: "Poorest 10%, median, richest 10%"
-      - slug: nan
-        name: ""
 
   - name: Period
     slug: period
@@ -81,8 +79,6 @@ dimensions:
         name: "Per month"
       - slug: "year"
         name: "Per year"
-      - slug: "nan"
-        name: ""
 
   - name: Breaks in data
     slug: survey_comparability
@@ -98,7 +94,7 @@ views:
   - dimensions:
       indicator: share
       decile: "10_40_50"
-      period: nan
+      period: null
       table: Income or consumption consolidated
       survey_comparability: No spells
     indicators:
