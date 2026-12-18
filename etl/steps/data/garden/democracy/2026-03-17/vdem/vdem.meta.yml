@@ -1502,6 +1502,7 @@ tables:
             subtitle: |-
               {definitions.grapher_configs.subtitle_vdem}. Expert estimates of the extent to which members of the legislature abuse their position for financial gain, such as bribes, government contracts, future employment, or stealing from the state. Higher scores mean less corruption.
             map:
+              tooltipUseCustomLabels: true
               colorScale: &colorscale_corr_leg_vdem
                 baseColorScheme: RdYlBu
                 binningStrategy: manual
@@ -1569,6 +1570,7 @@ tables:
             subtitle: "{definitions.grapher_configs.subtitle_vdem}. Expert estimates of the extent to which political leaders justify their views with what is best for society overall. Higher scores mean more justification."
             <<: *gconfig_c1
             map:
+              tooltipUseCustomLabels: true
               colorScale: &colorscale_justcomgd_polch_vdem
                 baseColorScheme: RdYlBu
                 binningStrategy: manual
@@ -1615,6 +1617,7 @@ tables:
             subtitle: "{definitions.grapher_configs.subtitle_vdem}. Expert estimates of the extent to which political leaders give reasons for their views. Higher scores mean more justification."
             <<: *gconfig_c1
             map:
+              tooltipUseCustomLabels: true
               colorScale: &colorscale_justified_polch_vdem
                 baseColorScheme: RdYlBu
                 binningStrategy: manual
@@ -1658,6 +1661,7 @@ tables:
             subtitle: "{definitions.grapher_configs.subtitle_vdem}. Expert estimates of the extent to which many ordinary people discuss policies freely in private and public. Higher scores mean more engagement."
             <<: *gconfig_c1
             map:
+              tooltipUseCustomLabels: true
               colorScale: &colorscale_soccons_polch_vdem
                 baseColorScheme: RdYlBu
                 binningStrategy: manual
@@ -1719,6 +1723,7 @@ tables:
             subtitle: |-
               {definitions.grapher_configs.subtitle_vdem}. Expert estimates of how often individuals or businesses make undocumented extra payments or bribes to obtain a favorable judicial decision, or speed up or delay the process. Higher scores mean less corruption.
             map:
+              tooltipUseCustomLabels: true
               colorScale: &colorscale_corr_jud_vdem
                 baseColorScheme: RdYlBu
                 binningStrategy: manual
@@ -1751,6 +1756,7 @@ tables:
             subtitle: |-
               {definitions.grapher_configs.subtitle_vdem}. Expert estimates of the extent to which public officials follow the law and show no favoritism or discrimination. Higher scores mean more rigor and impartiality.
             map:
+              tooltipUseCustomLabels: true
               colorScale: &colorscale_public_admin_vdem
                 baseColorScheme: RdYlBu
                 binningStrategy: manual
@@ -1799,6 +1805,7 @@ tables:
             subtitle: |-
               {definitions.grapher_configs.subtitle_vdem}. Expert estimates of the extent to which social groups — defined by language, ethnicity, religion, race, region, and/or caste — are free from forced labor, have property rights and access to the justice system, and enjoy freedom of movement. Higher scores mean more equality.
             map:
+              tooltipUseCustomLabels: true
               colorScale: &colorscale_socgr_civ_libs_vdem
                 baseColorScheme: RdYlBu
                 binningStrategy: manual
@@ -1844,6 +1851,7 @@ tables:
             subtitle: |-
               Expert estimates by [V-Dem](#dod:v-dem). International treaties, organizations, and confederations not considered if the state negotiated its entry and is free to exit. International market forces and transnational corporations not considered. Higher scores mean more freedom.
             map:
+              tooltipUseCustomLabels: true
               colorScale: &colorscale_dom_auton_vdem
                 baseColorScheme: RdYlBu
                 binningStrategy: manual
@@ -1885,6 +1893,7 @@ tables:
             subtitle: |-
               Expert estimates by [V-Dem](#dod:v-dem). International treaties, organizations, and confederations not considered if the state negotiated its entry and is free to exit. Higher scores mean more freedom.
             map:
+              tooltipUseCustomLabels: true
               colorScale: &colorscale_int_auton_vdem
                 baseColorScheme: RdYlBu
                 binningStrategy: manual
@@ -1942,6 +1951,7 @@ tables:
             subtitle: |-
               {definitions.grapher_configs.subtitle_vdem}. Expert estimates of the extent to which social groups — defined by language, ethnicity, religion, race, region, and/or caste — are irrelevant to politics, or have similar political power. Higher scores mean more equality.
             map:
+              tooltipUseCustomLabels: true
               colorScale: &colorscale_socgr_pow_vdem
                 baseColorScheme: RdYlBu
                 binningStrategy: manual
@@ -2319,6 +2329,7 @@ tables:
             subtitle: "{definitions.grapher_configs.subtitle_vdem}. Expert estimates of the extent to which political leaders acknowledge and respect different views and sometimes change their own. Higher scores mean more respect."
             <<: *gconfig_c1
             map:
+              tooltipUseCustomLabels: true
               colorScale: &colorscale_counterarg_polch_vdem
                 baseColorScheme: RdYlBu
                 binningStrategy: manual
@@ -2463,6 +2474,7 @@ tables:
             subtitle: "{definitions.grapher_configs.subtitle_vdem}. Expert estimates of the extent to which leaders across the political spectrum, society, and business are consulted when deciding on policies. Higher scores mean more consultation."
             <<: *gconfig_c1
             map:
+              tooltipUseCustomLabels: true
               colorScale: &colorscale_elitecons_polch_vdem
                 baseColorScheme: RdYlBu
                 binningStrategy: manual
@@ -2818,6 +2830,7 @@ tables:
             subtitle: |-
               {definitions.grapher_configs.subtitle_vdem}. Expert estimates of the extent to which society is divided into hostile political camps, and political differences undermine social relationships and discourage interaction across ideological lines. Higher scores indicate more polarization.
             map:
+              tooltipUseCustomLabels: true
               colorScale: &colorscale_v2cacamps
                 baseColorScheme: RdYlBu
                 colorSchemeInvert: true
@@ -2944,6 +2957,7 @@ tables:
             subtitle: |-
               {definitions.grapher_configs.subtitle_vdem}. Expert estimates of the extent to which journalists, publishers, and broadcasters accept payments to modify news content and go unpunished. Higher scores mean less corruption.
             map:
+              tooltipUseCustomLabels: true
               colorScale: &colorscale_v2mecorrpt
                 baseColorScheme: RdYlBu
                 binningStrategy: manual
