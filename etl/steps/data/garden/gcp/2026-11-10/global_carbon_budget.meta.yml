@@ -221,22 +221,6 @@ tables:
                   - 0.6
                   - 0.7
                   - 0.8
-      cumulative_consumption_emissions:
-        title: "Cumulative CO₂ consumption-based emissions"
-        unit: "tonnes"
-        short_unit: "t"
-        description_short: "Cumulative consumption-based emissions of carbon dioxide (CO₂) since the first year of available data, measured in tonnes."
-        description_key:
-          - *consumption_emissions_description_key
-          - *international_aviation_description_key
-      cumulative_consumption_emissions_as_share_of_global:
-        title: "Share of global cumulative CO₂ consumption-based emissions"
-        unit: "%"
-        short_unit: "%"
-        description_short: "Cumulative consumption-based emissions of carbon dioxide (CO₂) since the first year of available data, measured as a percentage of global cumulative consumption-based emissions."
-        description_key:
-          - *consumption_emissions_description_key
-          - *international_aviation_description_key
       cumulative_emissions_from_cement:
         title: "Cumulative CO₂ emissions from cement"
         unit: "tonnes"

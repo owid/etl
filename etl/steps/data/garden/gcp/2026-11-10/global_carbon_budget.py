@@ -882,9 +882,6 @@ def combine_data_and_add_variables(
     # This is done simply to be able to consider "consumption_emissions" as just another type of emission
     # when creating additional variables.
     tb_co2_with_regions["global_consumption_emissions"] = tb_co2_with_regions["global_emissions_total"].copy()
-    tb_co2_with_regions["global_cumulative_consumption_emissions"] = tb_co2_with_regions[
-        "global_cumulative_emissions_total"
-    ].copy()
 
     # Ensure main table is sorted (so that cumulative emissions are properly calculated).
     tb_co2_with_regions = tb_co2_with_regions.sort_values(["country", "year"]).reset_index(drop=True)
@@ -897,6 +894,15 @@ def combine_data_and_add_variables(
     ]:
         # Add per-capita variables.
         tb_co2_with_regions = paths.regions.add_per_capita(tb=tb_co2_with_regions, columns=[column])
+
+        # Add share of global emissions.
+        tb_co2_with_regions[f"{column}_as_share_of_global"] = (
+            100 * tb_co2_with_regions[column] / tb_co2_with_regions[f"global_{column}"]
+        )
+
+        # Consumption-based data starts in 1990, so we don't add cumulative indicators for it.
+        if column == "consumption_emissions":
+            continue
 
         # Add columns for cumulative emissions.
         # Rows that had nan emissions will have nan cumulative emissions.
@@ -925,11 +931,6 @@ def combine_data_and_add_variables(
             )
         else:
             tb_co2_with_regions[f"cumulative_{column}"] = tb_co2_with_regions.groupby(["country"])[column].cumsum()
-
-        # Add share of global emissions.
-        tb_co2_with_regions[f"{column}_as_share_of_global"] = (
-            100 * tb_co2_with_regions[column] / tb_co2_with_regions[f"global_{column}"]
-        )
 
         # Add share of global cumulative emissions.
         tb_co2_with_regions[f"cumulative_{column}_as_share_of_global"] = (
