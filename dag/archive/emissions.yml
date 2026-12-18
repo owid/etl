@@ -713,3 +713,11 @@ steps:
   viz://explorer/emissions/latest/co2:
     - data://grapher/gcp/2026-11-10/global_carbon_budget
     - data://grapher/emissions/2025-12-04/national_contributions
+  # archived; last active in 64bb081c1288 on 2026-12-18
+  data://garden/emissions/2026-11-10/owid_co2:
+    - data://garden/gcp/2026-11-10/global_carbon_budget
+    - data://garden/regions/2023-01-01/regions
+    - data://garden/demography/2024-07-15/population
+    - data://garden/energy/2026-06-30/energy_mix
+    - data://garden/ggdc/2024-04-26/maddison_project_database
+    - data://garden/emissions/2025-12-04/national_contributions
