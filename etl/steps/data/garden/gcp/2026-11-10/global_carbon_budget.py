@@ -406,6 +406,13 @@ def sanity_checks_on_output_data(tb_combined: Table) -> None:
     )
     assert (filled == (before_fossil & has_land_use)).all(), error
 
+    error = "Countries' shares of global cumulative emissions including land-use change should add up to at most 100%."
+    tb_countries = tb_combined[~tb_combined["country"].isin(list(REGIONS) + ["World"])]
+    share_sums = tb_countries.groupby("year")[
+        "cumulative_emissions_total_including_land_use_change_as_share_of_global"
+    ].sum()
+    assert (share_sums <= 100.001).all(), error
+
     error = (
         "Production emissions as a share of global production emissions for the World should always be 100% "
         "(or larger than 98%, given small discrepancies)."

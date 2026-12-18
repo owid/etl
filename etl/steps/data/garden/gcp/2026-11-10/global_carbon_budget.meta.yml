@@ -18,7 +18,7 @@ definitions:
   land_use_change_description_processing: |-
     - Land-use change emissions for each country are the average of the estimates from the three models used by the Global Carbon Project (BLUE, OSCAR and LUCE).
   cumulative_including_land_use_change_description_processing: |-
-    - We count both fossil CO₂ and land-use change CO₂ from 1850, the first year with land-use change data, so that every country's total covers the same years.
+    - We count both fossil CO₂ and land-use change CO₂ from 1850, the first year with land-use change data. For some countries, such as the United Kingdom, fossil CO₂ data goes back further, but those earlier emissions are not included here.
     - For years before a country's fossil CO₂ data starts, we count its fossil CO₂ as zero.
   # Map colour for the first (net-negative / carbon-sink) bin on land-use-inclusive maps, where values can fall below zero.
   color_carbon_sink: &color_carbon_sink "#74c0bd"
