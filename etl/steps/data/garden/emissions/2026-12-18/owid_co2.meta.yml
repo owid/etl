@@ -8,7 +8,7 @@ dataset:
   changelog:
     - date: 2026-12-18
       changes:
-        - Fixed the regional values of `co2_including_luc` and the columns based on it (per capita, per GDP, per unit of energy, growth, cumulative, and share of global). Countries that have data for only one of the two parts (fossil CO₂ or land-use change CO₂) were left out of their region's total. Now each region's `co2_including_luc` equals the sum of its `co2` and `land_use_change_co2`. Values for countries and the World are unchanged.
+        - Fixed the regional values of all columns whose names contain `co2_including_luc`. Before, countries with data for only one of the two parts (fossil CO₂ or land-use change CO₂) were left out of their region's total. Now each region's `co2_including_luc` equals the sum of its `co2` and `land_use_change_co2`. Values for countries and the World are unchanged.
     - date: 2026-11-10
       changes:
         - Updated dataset to use the latest version of the Global Carbon Budget (2026).
