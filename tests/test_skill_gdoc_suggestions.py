@@ -153,6 +153,20 @@ def test_url_that_is_both_the_link_and_the_text_counts_as_one_change(gs):
     assert gs.summarize(log) == {"url": 1, "link": 1}
 
 
+def test_same_url_twice_in_one_run_counts_as_two_changes(gs):
+    linked = run(f"{BARE_OLD} or {BARE_OLD}\n", link=BARE_OLD)
+    plain = run(f"{BARE_OLD} and {BARE_OLD}\n", start=200)
+    _, log = gs.build_requests(doc(linked, plain), {BARE_OLD: BARE_NEW})
+    assert gs.summarize(log) == {"prose": 4}
+
+
+def test_unmatched_links_twice_in_one_run_count_as_two(gs):
+    other = "https://ourworldindata.org/explorers/democracy-other"
+    element = run(f"{other} and {other}\n", link=other)
+    _, log = gs.build_requests(doc(element), {BARE_OLD: BARE_NEW}, {"explorers/democracy-other"})
+    assert gs.count_places(kinds(log, "unmatched")) == 2
+
+
 def test_front_matter_url_is_named_after_its_key(gs):
     _, log = gs.build_requests(doc(run(f"grapher-url: {BARE_OLD}\n")), {BARE_OLD: BARE_NEW})
     assert gs.summarize(log) == {"grapher-url": 1}

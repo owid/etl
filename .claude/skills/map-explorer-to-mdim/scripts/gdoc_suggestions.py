@@ -210,18 +210,26 @@ def open_suggestions(doc: dict) -> int:
 
 
 def summarize(log: list[dict]) -> dict:
-    """The changes per place in the doc: a URL that is both the link and the visible text of a run is one change."""
-    places: dict[tuple, set[str]] = {}
+    """The changes by kind: each URL written as text is one, and a run's link restyle counts only if the run shows no such URL."""
+    runs: dict[tuple, list[str]] = {}
     for entry in log:
-        if entry["kind"] == "link":
-            places.setdefault((entry["at"], entry["swap"]), set()).add("link")
-        elif entry["kind"] == "text":
-            places.setdefault((entry["at"], entry["swap"]), set()).add(entry["where"])
+        if entry["kind"] in ("link", "text"):
+            wheres = runs.setdefault((entry["at"], entry["swap"]), [])
+            if entry["kind"] == "text":
+                wheres.append(entry["where"])
     counts: dict[str, int] = {}
-    for kinds in places.values():
-        kind = next((k for k in ("grapher-url", "explorer-url", "url", "prose") if k in kinds), "link")
-        counts[kind] = counts.get(kind, 0) + 1
+    for wheres in runs.values():
+        for kind in wheres or ["link"]:
+            counts[kind] = counts.get(kind, 0) + 1
     return counts
+
+
+def count_places(entries: list[dict]) -> int:
+    """How many places `entries` are at: each URL in a run's text is one, and a run's link counts only if its text has none."""
+    runs: dict[tuple, int] = {}
+    for entry in entries:
+        runs[entry["at"]] = runs.get(entry["at"], 0) + ("offset" in entry)
+    return sum(max(n, 1) for n in runs.values())
 
 
 def _range(run: dict, start: int, end: int) -> dict:
@@ -305,7 +313,9 @@ def build_requests(doc: dict, swaps: dict[str, str], sources: set[str] | None = 
                 reqs.append({"updateTextStyle": {"range": _range(run, end, end + len(new_text)), "textStyle": {"link": {"url": target}}, "fields": "link"}})
             reqs.append({"deleteContentRange": {"range": _range(run, start, end)}})
             edits.append((run["segment"] or "", start, reqs))
-            log.append({"kind": "text", "old": old_text, "new": new_text, "swap": old, "at": _at(run), "where": url_line_kind(run["paragraph"])})
+            log.append(
+                {"kind": "text", "old": old_text, "new": new_text, "swap": old, "at": _at(run), "offset": off, "where": url_line_kind(run["paragraph"])}
+            )
 
         # Links to the source pages that nothing above swaps: report them for a hand swap.
         if slug_pattern is None:
@@ -316,7 +326,7 @@ def build_requests(doc: dict, swaps: dict[str, str], sources: set[str] | None = 
             log.append({"kind": leftover, "old": run["link"], "text": run["text"], "at": _at(run)})
         for m in slug_pattern.finditer(run["text"]):
             if not any(a <= m.start() < b for a, b in covered):
-                log.append({"kind": leftover, "old": m.group(0), "text": run["text"], "at": _at(run)})
+                log.append({"kind": leftover, "old": m.group(0), "text": run["text"], "at": _at(run), "offset": m.start()})
 
     # Within each segment, from the end backwards; segments have independent indices.
     edits.sort(key=lambda e: (e[0], e[1]), reverse=True)
@@ -350,7 +360,7 @@ def main() -> None:
         "openSuggestions": open_suggestions(doc),
         "skipped": len(kinds_of(log, "skipped")),
         # A link that is also the visible text is reported twice: count the places
-        "unmatched": len({e["at"] for e in kinds_of(log, "unmatched")}),
+        "unmatched": count_places(kinds_of(log, "unmatched")),
         "notFound": len(not_found),
     }
     args.out.write_text(
