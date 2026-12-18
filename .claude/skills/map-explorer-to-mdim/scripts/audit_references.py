@@ -48,6 +48,7 @@ from reference_report import (  # noqa: E402
     TAILSCALE_SUFFIX_RE,
     YELLOW,
     archie_component,
+    embed_url,
     cell,
     find_in_doc,
     page_deep_link,
@@ -230,7 +231,8 @@ def build_rows(runs: dict[str, dict], raw: list[dict], host: str, admin: str) ->
                 "matched_target_mdim": resolved.rule.mdim if resolved.rule else "",
                 "stale_params": ", ".join(f"{k}={v}" for k, v in sorted(resolved.stale_params.items())),
                 "leftover_params": ", ".join(sorted(resolved.leftover_params)),
-                "replacement_url": resolved.url,
+                # An article's chart block embeds the view without the MDIM's dropdowns.
+                "replacement_url": embed_url(resolved.url) if component == "chart" and resolved.url else resolved.url,
                 "fix": fix,
             }
         )
