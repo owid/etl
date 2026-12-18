@@ -405,7 +405,7 @@ def test_modified_steps_matches_full_uri_includes(monkeypatch):
     changed = [
         "garden/happiness/2023-01-01/happiness",
         "garden/happiness/2023-01-01/happiness_extended",
-        "explorers/happiness/latest/happiness",
+        "garden/happiness/2023-01-01/chart_happiness",
         "viz://chart/happiness/latest/happiness",
     ]
     monkeypatch.setattr(etl.io, "get_all_changed_catalog_paths", lambda files_changed, include_export: changed)
@@ -422,8 +422,8 @@ def test_modified_steps_matches_full_uri_includes(monkeypatch):
     assert cmd._modified_steps(includes=["viz://chart/happiness"], files_changed={}) == [
         "viz://chart/happiness/latest/happiness"
     ]
-    # A viz:// include keeps its scheme: `viz://explorer` must not turn into the bare `explorer` and match
-    # the `explorers/...` data step (ops selects the mdim pass with `viz://chart viz://explorer --modified`).
-    assert cmd._modified_steps(includes=["viz://explorer"], files_changed={}) == []
+    # A viz:// include keeps its scheme: `viz://chart` must not turn into the bare `chart` and match the
+    # `chart_happiness` data step.
+    assert cmd._modified_steps(includes=["viz://chart"], files_changed={}) == ["viz://chart/happiness/latest/happiness"]
     # Plain patterns keep working, and match every kind.
     assert cmd._modified_steps(includes=["happiness"], files_changed={}) == changed
