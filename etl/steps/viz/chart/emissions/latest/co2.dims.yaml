@@ -5,55 +5,55 @@
 annual_emissions_ch4_total_co2eq:
   gas: methane
   accounting: territorial
-  fuel: na
+  fuel: null
   count: per_country
   relative_to_world: total
 annual_emissions_ch4_total_co2eq_per_capita:
   gas: methane
   accounting: territorial
-  fuel: na
+  fuel: null
   count: per_capita
   relative_to_world: total
 annual_emissions_ghg_total_co2eq:
   gas: all_ghg
   accounting: territorial
-  fuel: na
+  fuel: null
   count: per_country
   relative_to_world: total
 annual_emissions_ghg_total_co2eq_per_capita:
   gas: all_ghg
   accounting: territorial
-  fuel: na
+  fuel: null
   count: per_capita
   relative_to_world: total
 annual_emissions_n2o_total_co2eq:
   gas: nitrous_oxide
   accounting: territorial
-  fuel: na
+  fuel: null
   count: per_country
   relative_to_world: total
 annual_emissions_n2o_total_co2eq_per_capita:
   gas: nitrous_oxide
   accounting: territorial
-  fuel: na
+  fuel: null
   count: per_capita
   relative_to_world: total
 consumption_emissions:
   gas: co2
   accounting: consumption_based
-  fuel: na
+  fuel: null
   count: per_country
   relative_to_world: total
 consumption_emissions_per_capita:
   gas: co2
   accounting: consumption_based
-  fuel: na
+  fuel: null
   count: per_capita
   relative_to_world: total
 consumption_emissions_per_gdp:
   gas: co2
   accounting: consumption_based
-  fuel: na
+  fuel: null
   count: per_gdp
   relative_to_world: total
 cumulative_emissions_from_cement:
@@ -281,25 +281,25 @@ emissions_total_per_unit_energy:
 pct_traded_emissions:
   gas: co2
   accounting: consumption_based
-  fuel: na
+  fuel: null
   count: share_embedded_in_trade
   relative_to_world: total
 share_of_annual_emissions_ch4_total:
   gas: methane
   accounting: territorial
-  fuel: na
+  fuel: null
   count: per_country
   relative_to_world: relative
 share_of_annual_emissions_ghg_total:
   gas: all_ghg
   accounting: territorial
-  fuel: na
+  fuel: null
   count: per_country
   relative_to_world: relative
 share_of_annual_emissions_n2o_total:
   gas: nitrous_oxide
   accounting: territorial
-  fuel: na
+  fuel: null
   count: per_country
   relative_to_world: relative
 share_of_temperature_response_ghg_total:

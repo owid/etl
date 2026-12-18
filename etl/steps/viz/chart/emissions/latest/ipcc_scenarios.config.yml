@@ -81,8 +81,6 @@ dimensions:
   - slug: sub_metric
     name: Sub-metric
     choices:
-      - slug: na
-        name: Not applicable
       - slug: total_radiative_forcing
         name: Total radiative forcing
       - slug: forcing_from_co2
@@ -222,8 +220,6 @@ dimensions:
         name: Per capita
       - slug: total
         name: Total
-      - slug: na
-        name: Not applicable
       - slug: share_of_total
         name: Share of total
     presentation:
@@ -249,7 +245,7 @@ views:
       rate: per_capita
       metric: gdp
       world_region: global
-      sub_metric: na
+      sub_metric: null
     indicators:
       y:
         - catalogPath: ipcc_scenarios#gdp_per_capita__region_global
@@ -261,7 +257,7 @@ views:
       rate: total
       metric: gdp
       world_region: global
-      sub_metric: na
+      sub_metric: null
     indicators:
       y:
         - catalogPath: ipcc_scenarios#gdp__region_global
@@ -273,7 +269,7 @@ views:
       rate: total
       metric: consumption
       world_region: global
-      sub_metric: na
+      sub_metric: null
     indicators:
       y:
         - catalogPath: ipcc_scenarios#econ_consumption_dollars__region_global
@@ -285,7 +281,7 @@ views:
       rate: per_capita
       metric: consumption
       world_region: global
-      sub_metric: na
+      sub_metric: null
     indicators:
       y:
         - catalogPath: ipcc_scenarios#econ_consumption_per_capita__region_global
@@ -294,10 +290,10 @@ views:
       subtitle: |-
         Economic consumption measures the expenditure of private households. It is gross domestic product minus government expenditures, investments, and exports. It is measured in 2005 international-dollars. This means it is adjusted for inflation and cross-country price differences. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: population
       world_region: global
-      sub_metric: na
+      sub_metric: null
     indicators:
       y:
         - catalogPath: ipcc_scenarios#population__region_global
@@ -306,10 +302,10 @@ views:
       subtitle: |-
         Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: temperature_increase
       world_region: global
-      sub_metric: na
+      sub_metric: null
     indicators:
       y:
         - catalogPath: ipcc_scenarios#temp__region_global
@@ -318,7 +314,7 @@ views:
       subtitle: |-
         Global average temperature increase relative to the pre-industrial era, which is taken to be the year 1750. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: radiative_forcing
       world_region: global
       sub_metric: total_radiative_forcing
@@ -330,7 +326,7 @@ views:
       subtitle: |-
         Radiative forcing measures the difference in incoming and outgoing energy in Earth's climate system. It is given in watts per square meter. Warming occurs when radiative forcing is positive. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: radiative_forcing
       world_region: global
       sub_metric: forcing_from_co2
@@ -342,7 +338,7 @@ views:
       subtitle: |-
         Radiative forcing measures the difference in incoming and outgoing energy in Earth's climate system. It is given in watts per square meter. Warming occurs when radiative forcing is positive. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: radiative_forcing
       world_region: global
       sub_metric: forcing_from_ch4
@@ -354,7 +350,7 @@ views:
       subtitle: |-
         Radiative forcing measures the difference in incoming and outgoing energy in Earth's climate system. It is given in watts per square meter. Warming occurs when radiative forcing is positive. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: radiative_forcing
       world_region: global
       sub_metric: forcing_from_n2o
@@ -366,7 +362,7 @@ views:
       subtitle: |-
         Radiative forcing measures the difference in incoming and outgoing energy in Earth's climate system. It is given in watts per square meter. Warming occurs when radiative forcing is positive. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: radiative_forcing
       world_region: global
       sub_metric: forcing_from_f_gases
@@ -378,7 +374,7 @@ views:
       subtitle: |-
         Radiative forcing measures the difference in incoming and outgoing energy in Earth's climate system. It is given in watts per square meter. Warming occurs when radiative forcing is positive. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: radiative_forcing
       world_region: global
       sub_metric: forcing_from_aerosols
@@ -390,7 +386,7 @@ views:
       subtitle: |-
         Radiative forcing measures the difference in incoming and outgoing energy in Earth's climate system. It is given in watts per square meter. Warming occurs when radiative forcing is positive. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: greenhouse_gas_concentrations
       world_region: global
       sub_metric: carbon_dioxide__co2
@@ -402,7 +398,7 @@ views:
       subtitle: |-
         Global atmospheric concentrations of carbon dioxide are measured in parts per million. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: greenhouse_gas_concentrations
       world_region: global
       sub_metric: methane__ch4
@@ -414,7 +410,7 @@ views:
       subtitle: |-
         Global atmospheric concentrations of methane are measured in parts per billion. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: greenhouse_gas_concentrations
       world_region: global
       sub_metric: nitrous_oxide__n2o
@@ -498,7 +494,7 @@ views:
       subtitle: |-
         This is measured as the global average. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: greenhouse_gas_emissions
       world_region: global
       sub_metric: f_gases
@@ -510,7 +506,7 @@ views:
       subtitle: |-
         Fluorinated gases (‘F-gases’) are greenhouse gases used in industrial applications such as refrigerants, aerosols and white goods. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: air_pollution
       world_region: global
       sub_metric: sulfur_dioxide__so2
@@ -522,7 +518,7 @@ views:
       subtitle: |-
         Sulfur dioxide (SO₂) is an air pollutant produced as a by-product when fuels that contain sulfur are burned. It is often produced from the burning of coal. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: air_pollution
       world_region: global
       sub_metric: black_carbon
@@ -534,7 +530,7 @@ views:
       subtitle: |-
         Black carbon is an air pollutant produced through the incomplete combustion of fossil fuels, biofuel, and biomass. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: air_pollution
       world_region: global
       sub_metric: nitrous_oxides__nox
@@ -546,7 +542,7 @@ views:
       subtitle: |-
         Nitrous oxides (NOx) are local air pollutants produced when fuel is burned at high temperatures. NOx is often emitted by road vehicles, and industrial sources such as power plants. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: air_pollution
       world_region: global
       sub_metric: volatile_organic_compounds__voc
@@ -558,10 +554,10 @@ views:
       subtitle: |-
         Volatile organic compounds (VOCs) are local air pollutants which are emitted from certain organic compounds which are present in fuels, as well as chemicals used in paints, varnishes and cleaning products. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: carbon_price
       world_region: global
-      sub_metric: na
+      sub_metric: null
     indicators:
       y:
         - catalogPath: ipcc_scenarios#carbon_price__region_global
@@ -571,10 +567,10 @@ views:
       subtitle: |-
         This assumes a global carbon price on carbon, measured in 2005 US$ per tonne of CO₂. This means prices are adjusted for inflation. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: carbon_intensity_of_economy
       world_region: global
-      sub_metric: na
+      sub_metric: null
     indicators:
       y:
         - catalogPath: ipcc_scenarios#carbon_intensity_economy__region_global
@@ -583,10 +579,10 @@ views:
       subtitle: |-
         The carbon intensity of the economy is measured as the kilograms of carbon dioxide emitted per dollar of GDP. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: carbon_intensity_of_energy
       world_region: global
-      sub_metric: na
+      sub_metric: null
     indicators:
       y:
         - catalogPath: ipcc_scenarios#carbon_intensity_energy__region_global
@@ -595,10 +591,10 @@ views:
       subtitle: |-
         The carbon intensity of energy is measured as the kilograms of carbon dioxide emitted per kilowatt-hour of primary energy. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: energy_conversion_efficiency
       world_region: global
-      sub_metric: na
+      sub_metric: null
     indicators:
       y:
         - catalogPath: ipcc_scenarios#primary_final_efficiency__region_global
@@ -637,7 +633,7 @@ views:
         - url: https://ourworldindata.org/energy-definitions
           text: 'Primary, secondary, final, useful: What are the four ways of measuring energy?'
   - dimensions:
-      rate: na
+      rate: null
       metric: final_energy
       world_region: global
       sub_metric: energy_intensity
@@ -1327,7 +1323,7 @@ views:
         - url: https://ourworldindata.org/energy-definitions
           text: 'Primary, secondary, final, useful: What are the four ways of measuring energy?'
   - dimensions:
-      rate: na
+      rate: null
       metric: primary_energy
       world_region: global
       sub_metric: energy_intensity
@@ -1987,7 +1983,7 @@ views:
       subtitle: |-
         Electricity capacity is the maximum output an energy source if it runs continuously. To convert this to actual electricity output it has to be multiplied by the time that this source is running, and its capacity factor. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: land_cover
       world_region: global
       sub_metric: forest_area
@@ -1999,7 +1995,7 @@ views:
       subtitle: |-
         This covers forest of all types, including primary and planted forests. It is measured in hectares. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: land_cover
       world_region: global
       sub_metric: cropland
@@ -2011,7 +2007,7 @@ views:
       subtitle: |-
         Cropland area includes land used for crop production for human food, animal feed, and industrial uses. It is measured in hectares. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: land_cover
       world_region: global
       sub_metric: pasture
@@ -2023,7 +2019,7 @@ views:
       subtitle: |-
         Pasture land is land used for livestock grazing. It is measured in hectares. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: agricultural_demand
       world_region: global
       sub_metric: crops_for_non_energy
@@ -2035,7 +2031,7 @@ views:
       subtitle: |-
         Crop demand is measured in tonnes of dry matter. This adjusts for differences in the physical composition and water content of different crops. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: agricultural_demand
       world_region: global
       sub_metric: crop_for_energy
@@ -2047,7 +2043,7 @@ views:
       subtitle: |-
         Energy crops include all crops used for biofuels or solid energy sources. It is measured in tonnes of dry matter. This adjusts for differences in the physical composition and water content of different crops. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: agricultural_demand
       world_region: global
       sub_metric: livestock
@@ -2059,7 +2055,7 @@ views:
       subtitle: |-
         Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: agricultural_production
       world_region: global
       sub_metric: crops
@@ -2071,7 +2067,7 @@ views:
       subtitle: |-
         Total crop production is measured in tonnes of dry matter. This adjusts for differences in the physical composition and water content of different crops. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: agricultural_production
       world_region: global
       sub_metric: crop_for_energy
@@ -2083,7 +2079,7 @@ views:
       subtitle: |-
         Energy crops include all crops used for biofuels or solid energy sources. It is measured in tonnes of dry matter. This adjusts for differences in the physical composition and water content of different crops. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: agricultural_production
       world_region: global
       sub_metric: livestock
@@ -2098,7 +2094,7 @@ views:
       rate: per_capita
       metric: gdp
       world_region: asia
-      sub_metric: na
+      sub_metric: null
     indicators:
       y:
         - catalogPath: ipcc_scenarios#gdp_per_capita__region_asia
@@ -2110,7 +2106,7 @@ views:
       rate: total
       metric: gdp
       world_region: asia
-      sub_metric: na
+      sub_metric: null
     indicators:
       y:
         - catalogPath: ipcc_scenarios#gdp__region_asia
@@ -2122,7 +2118,7 @@ views:
       rate: total
       metric: consumption
       world_region: asia
-      sub_metric: na
+      sub_metric: null
     indicators:
       y:
         - catalogPath: ipcc_scenarios#econ_consumption_dollars__region_asia
@@ -2134,7 +2130,7 @@ views:
       rate: per_capita
       metric: consumption
       world_region: asia
-      sub_metric: na
+      sub_metric: null
     indicators:
       y:
         - catalogPath: ipcc_scenarios#econ_consumption_per_capita__region_asia
@@ -2143,10 +2139,10 @@ views:
       subtitle: |-
         Economic consumption measures the expenditure of private households. It is gross domestic product minus government expenditures, investments, and exports. It is measured in 2005 international-dollars. This means it is adjusted for inflation and cross-country price differences. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: population
       world_region: asia
-      sub_metric: na
+      sub_metric: null
     indicators:
       y:
         - catalogPath: ipcc_scenarios#population__region_asia
@@ -2227,7 +2223,7 @@ views:
       subtitle: |-
         This is measured as the average across Asia. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: greenhouse_gas_emissions
       world_region: asia
       sub_metric: f_gases
@@ -2239,10 +2235,10 @@ views:
       subtitle: |-
         Fluorinated gases (‘F-gases’) are greenhouse gases used in industrial applications such as refrigerants, aerosols and white goods. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: carbon_intensity_of_economy
       world_region: asia
-      sub_metric: na
+      sub_metric: null
     indicators:
       y:
         - catalogPath: ipcc_scenarios#carbon_intensity_economy__region_asia
@@ -2251,7 +2247,7 @@ views:
       subtitle: |-
         The carbon intensity of the economy is measured as the kilograms of carbon dioxide emitted per dollar of GDP. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: air_pollution
       world_region: asia
       sub_metric: sulfur_dioxide__so2
@@ -2263,7 +2259,7 @@ views:
       subtitle: |-
         Sulfur dioxide (SO₂) is an air pollutant produced as a by-product when fuels that contain sulfur are burned. It is often produced from the burning of coal. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: air_pollution
       world_region: asia
       sub_metric: black_carbon
@@ -2275,7 +2271,7 @@ views:
       subtitle: |-
         Black carbon is an air pollutant produced through the incomplete combustion of fossil fuels, biofuel, and biomass. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: air_pollution
       world_region: asia
       sub_metric: nitrous_oxides__nox
@@ -2287,7 +2283,7 @@ views:
       subtitle: |-
         Nitrous oxides (NOx) are local air pollutants produced when fuel is burned at high temperatures. NOx is often emitted by road vehicles, and industrial sources such as power plants. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: air_pollution
       world_region: asia
       sub_metric: volatile_organic_compounds__voc
@@ -2299,10 +2295,10 @@ views:
       subtitle: |-
         Volatile organic compounds (VOCs) are local air pollutants which are emitted from certain organic compounds which are present in fuels, as well as chemicals used in paints, varnishes and cleaning products. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: carbon_price
       world_region: asia
-      sub_metric: na
+      sub_metric: null
     indicators:
       y:
         - catalogPath: ipcc_scenarios#carbon_price__region_asia
@@ -2312,10 +2308,10 @@ views:
       subtitle: |-
         Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: carbon_intensity_of_energy
       world_region: asia
-      sub_metric: na
+      sub_metric: null
     indicators:
       y:
         - catalogPath: ipcc_scenarios#carbon_intensity_energy__region_asia
@@ -2324,10 +2320,10 @@ views:
       subtitle: |-
         The carbon intensity of energy is measured as the kilograms of carbon dioxide emitted per kilowatt-hour of primary energy. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: energy_conversion_efficiency
       world_region: asia
-      sub_metric: na
+      sub_metric: null
     indicators:
       y:
         - catalogPath: ipcc_scenarios#primary_final_efficiency__region_asia
@@ -2366,7 +2362,7 @@ views:
         - url: https://ourworldindata.org/energy-definitions
           text: 'Primary, secondary, final, useful: What are the four ways of measuring energy?'
   - dimensions:
-      rate: na
+      rate: null
       metric: final_energy
       world_region: asia
       sub_metric: energy_intensity
@@ -3056,7 +3052,7 @@ views:
         - url: https://ourworldindata.org/energy-definitions
           text: 'Primary, secondary, final, useful: What are the four ways of measuring energy?'
   - dimensions:
-      rate: na
+      rate: null
       metric: primary_energy
       world_region: asia
       sub_metric: energy_intensity
@@ -3716,7 +3712,7 @@ views:
       subtitle: |-
         Electricity capacity is the maximum output an energy source if it runs continuously. To convert this to actual electricity output it has to be multiplied by the time that this source is running, and its capacity factor. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: land_cover
       world_region: asia
       sub_metric: forest_area
@@ -3728,7 +3724,7 @@ views:
       subtitle: |-
         This covers forest of all types, including primary and planted forests. It is measured in hectares. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: land_cover
       world_region: asia
       sub_metric: cropland
@@ -3740,7 +3736,7 @@ views:
       subtitle: |-
         Cropland area includes land used for crop production for human food, animal feed, and industrial uses. It is measured in hectares. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: land_cover
       world_region: asia
       sub_metric: pasture
@@ -3752,7 +3748,7 @@ views:
       subtitle: |-
         Pasture land is land used for livestock grazing. It is measured in hectares. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: agricultural_demand
       world_region: asia
       sub_metric: crops_for_non_energy
@@ -3764,7 +3760,7 @@ views:
       subtitle: |-
         Crop demand is measured in tonnes of dry matter. This adjusts for differences in the physical composition and water content of different crops. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: agricultural_demand
       world_region: asia
       sub_metric: crop_for_energy
@@ -3776,7 +3772,7 @@ views:
       subtitle: |-
         Energy crops include all crops used for biofuels or solid energy sources. It is measured in tonnes of dry matter. This adjusts for differences in the physical composition and water content of different crops. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: agricultural_demand
       world_region: asia
       sub_metric: livestock
@@ -3788,7 +3784,7 @@ views:
       subtitle: |-
         Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: agricultural_production
       world_region: asia
       sub_metric: crops
@@ -3800,7 +3796,7 @@ views:
       subtitle: |-
         Total crop production is measured in tonnes of dry matter. This adjusts for differences in the physical composition and water content of different crops. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: agricultural_production
       world_region: asia
       sub_metric: crop_for_energy
@@ -3812,7 +3808,7 @@ views:
       subtitle: |-
         Energy crops include all crops used for biofuels or solid energy sources. It is measured in tonnes of dry matter. This adjusts for differences in the physical composition and water content of different crops. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: agricultural_production
       world_region: asia
       sub_metric: livestock
@@ -3827,7 +3823,7 @@ views:
       rate: per_capita
       metric: gdp
       world_region: middle_east_and_africa
-      sub_metric: na
+      sub_metric: null
     indicators:
       y:
         - catalogPath: ipcc_scenarios#gdp_per_capita__region_middle_east_and_africa
@@ -3839,7 +3835,7 @@ views:
       rate: total
       metric: gdp
       world_region: middle_east_and_africa
-      sub_metric: na
+      sub_metric: null
     indicators:
       y:
         - catalogPath: ipcc_scenarios#gdp__region_middle_east_and_africa
@@ -3851,7 +3847,7 @@ views:
       rate: total
       metric: consumption
       world_region: middle_east_and_africa
-      sub_metric: na
+      sub_metric: null
     indicators:
       y:
         - catalogPath: ipcc_scenarios#econ_consumption_dollars__region_middle_east_and_africa
@@ -3863,7 +3859,7 @@ views:
       rate: per_capita
       metric: consumption
       world_region: middle_east_and_africa
-      sub_metric: na
+      sub_metric: null
     indicators:
       y:
         - catalogPath: ipcc_scenarios#econ_consumption_per_capita__region_middle_east_and_africa
@@ -3872,10 +3868,10 @@ views:
       subtitle: |-
         Economic consumption measures the expenditure of private households. It is gross domestic product minus government expenditures, investments, and exports. It is measured in 2005 international-dollars. This means it is adjusted for inflation and cross-country price differences. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: population
       world_region: middle_east_and_africa
-      sub_metric: na
+      sub_metric: null
     indicators:
       y:
         - catalogPath: ipcc_scenarios#population__region_middle_east_and_africa
@@ -3956,7 +3952,7 @@ views:
       subtitle: |-
         This is measured as the average across the Middle East and Africa. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: greenhouse_gas_emissions
       world_region: middle_east_and_africa
       sub_metric: f_gases
@@ -3968,10 +3964,10 @@ views:
       subtitle: |-
         Fluorinated gases (‘F-gases’) are greenhouse gases used in industrial applications such as refrigerants, aerosols and white goods. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: carbon_intensity_of_economy
       world_region: middle_east_and_africa
-      sub_metric: na
+      sub_metric: null
     indicators:
       y:
         - catalogPath: ipcc_scenarios#carbon_intensity_economy__region_middle_east_and_africa
@@ -3980,7 +3976,7 @@ views:
       subtitle: |-
         The carbon intensity of the economy is measured as the kilograms of carbon dioxide emitted per dollar of GDP. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: air_pollution
       world_region: middle_east_and_africa
       sub_metric: sulfur_dioxide__so2
@@ -3992,7 +3988,7 @@ views:
       subtitle: |-
         Sulfur dioxide (SO₂) is an air pollutant produced as a by-product when fuels that contain sulfur are burned. It is often produced from the burning of coal. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: air_pollution
       world_region: middle_east_and_africa
       sub_metric: black_carbon
@@ -4004,7 +4000,7 @@ views:
       subtitle: |-
         Black carbon is an air pollutant produced through the incomplete combustion of fossil fuels, biofuel, and biomass. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: air_pollution
       world_region: middle_east_and_africa
       sub_metric: nitrous_oxides__nox
@@ -4016,7 +4012,7 @@ views:
       subtitle: |-
         Nitrous oxides (NOx) are local air pollutants produced when fuel is burned at high temperatures. NOx is often emitted by road vehicles, and industrial sources such as power plants. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: air_pollution
       world_region: middle_east_and_africa
       sub_metric: volatile_organic_compounds__voc
@@ -4028,10 +4024,10 @@ views:
       subtitle: |-
         Volatile organic compounds (VOCs) are local air pollutants which are emitted from certain organic compounds which are present in fuels, as well as chemicals used in paints, varnishes and cleaning products. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: carbon_price
       world_region: middle_east_and_africa
-      sub_metric: na
+      sub_metric: null
     indicators:
       y:
         - catalogPath: ipcc_scenarios#carbon_price__region_middle_east_and_africa
@@ -4041,10 +4037,10 @@ views:
       subtitle: |-
         This assumes a global carbon price on carbon, measured in 2005 US$ per tonne of CO₂. This means prices are adjusted for inflation. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: carbon_intensity_of_energy
       world_region: middle_east_and_africa
-      sub_metric: na
+      sub_metric: null
     indicators:
       y:
         - catalogPath: ipcc_scenarios#carbon_intensity_energy__region_middle_east_and_africa
@@ -4053,10 +4049,10 @@ views:
       subtitle: |-
         The carbon intensity of energy is measured as the kilograms of carbon dioxide emitted per kilowatt-hour of primary energy. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: energy_conversion_efficiency
       world_region: middle_east_and_africa
-      sub_metric: na
+      sub_metric: null
     indicators:
       y:
         - catalogPath: ipcc_scenarios#primary_final_efficiency__region_middle_east_and_africa
@@ -4095,7 +4091,7 @@ views:
         - url: https://ourworldindata.org/energy-definitions
           text: 'Primary, secondary, final, useful: What are the four ways of measuring energy?'
   - dimensions:
-      rate: na
+      rate: null
       metric: final_energy
       world_region: middle_east_and_africa
       sub_metric: energy_intensity
@@ -4785,7 +4781,7 @@ views:
         - url: https://ourworldindata.org/energy-definitions
           text: 'Primary, secondary, final, useful: What are the four ways of measuring energy?'
   - dimensions:
-      rate: na
+      rate: null
       metric: primary_energy
       world_region: middle_east_and_africa
       sub_metric: energy_intensity
@@ -5445,7 +5441,7 @@ views:
       subtitle: |-
         Electricity capacity is the maximum output an energy source if it runs continuously. To convert this to actual electricity output it has to be multiplied by the time that this source is running, and its capacity factor. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: land_cover
       world_region: middle_east_and_africa
       sub_metric: forest_area
@@ -5457,7 +5453,7 @@ views:
       subtitle: |-
         This covers forest of all types, including primary and planted forests. It is measured in hectares. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: land_cover
       world_region: middle_east_and_africa
       sub_metric: cropland
@@ -5469,7 +5465,7 @@ views:
       subtitle: |-
         Cropland area includes land used for crop production for human food, animal feed, and industrial uses. It is measured in hectares. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: land_cover
       world_region: middle_east_and_africa
       sub_metric: pasture
@@ -5481,7 +5477,7 @@ views:
       subtitle: |-
         Pasture land is land used for livestock grazing. It is measured in hectares. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: agricultural_demand
       world_region: middle_east_and_africa
       sub_metric: crops_for_non_energy
@@ -5493,7 +5489,7 @@ views:
       subtitle: |-
         Crop demand is measured in tonnes of dry matter. This adjusts for differences in the physical composition and water content of different crops. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: agricultural_demand
       world_region: middle_east_and_africa
       sub_metric: crop_for_energy
@@ -5505,7 +5501,7 @@ views:
       subtitle: |-
         Energy crops include all crops used for biofuels or solid energy sources. It is measured in tonnes of dry matter. This adjusts for differences in the physical composition and water content of different crops. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: agricultural_demand
       world_region: middle_east_and_africa
       sub_metric: livestock
@@ -5517,7 +5513,7 @@ views:
       subtitle: |-
         Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: agricultural_production
       world_region: middle_east_and_africa
       sub_metric: crops
@@ -5529,7 +5525,7 @@ views:
       subtitle: |-
         Total crop production is measured in tonnes of dry matter. This adjusts for differences in the physical composition and water content of different crops. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: agricultural_production
       world_region: middle_east_and_africa
       sub_metric: crop_for_energy
@@ -5541,7 +5537,7 @@ views:
       subtitle: |-
         Energy crops include all crops used for biofuels or solid energy sources. It is measured in tonnes of dry matter. This adjusts for differences in the physical composition and water content of different crops. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: agricultural_production
       world_region: middle_east_and_africa
       sub_metric: livestock
@@ -5556,7 +5552,7 @@ views:
       rate: per_capita
       metric: gdp
       world_region: latin_america
-      sub_metric: na
+      sub_metric: null
     indicators:
       y:
         - catalogPath: ipcc_scenarios#gdp_per_capita__region_latin_america
@@ -5568,7 +5564,7 @@ views:
       rate: total
       metric: gdp
       world_region: latin_america
-      sub_metric: na
+      sub_metric: null
     indicators:
       y:
         - catalogPath: ipcc_scenarios#gdp__region_latin_america
@@ -5580,7 +5576,7 @@ views:
       rate: total
       metric: consumption
       world_region: latin_america
-      sub_metric: na
+      sub_metric: null
     indicators:
       y:
         - catalogPath: ipcc_scenarios#econ_consumption_dollars__region_latin_america
@@ -5592,7 +5588,7 @@ views:
       rate: per_capita
       metric: consumption
       world_region: latin_america
-      sub_metric: na
+      sub_metric: null
     indicators:
       y:
         - catalogPath: ipcc_scenarios#econ_consumption_per_capita__region_latin_america
@@ -5601,10 +5597,10 @@ views:
       subtitle: |-
         Economic consumption measures the expenditure of private households. It is gross domestic product minus government expenditures, investments, and exports. It is measured in 2005 international-dollars. This means it is adjusted for inflation and cross-country price differences. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: population
       world_region: latin_america
-      sub_metric: na
+      sub_metric: null
     indicators:
       y:
         - catalogPath: ipcc_scenarios#population__region_latin_america
@@ -5685,7 +5681,7 @@ views:
       subtitle: |-
         This is measured as the average across Latin America. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: greenhouse_gas_emissions
       world_region: latin_america
       sub_metric: f_gases
@@ -5697,10 +5693,10 @@ views:
       subtitle: |-
         Fluorinated gases (‘F-gases’) are greenhouse gases used in industrial applications such as refrigerants, aerosols and white goods. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: carbon_intensity_of_economy
       world_region: latin_america
-      sub_metric: na
+      sub_metric: null
     indicators:
       y:
         - catalogPath: ipcc_scenarios#carbon_intensity_economy__region_latin_america
@@ -5709,7 +5705,7 @@ views:
       subtitle: |-
         The carbon intensity of the economy is measured as the kilograms of carbon dioxide emitted per dollar of GDP. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: air_pollution
       world_region: latin_america
       sub_metric: sulfur_dioxide__so2
@@ -5721,7 +5717,7 @@ views:
       subtitle: |-
         Sulfur dioxide (SO₂) is an air pollutant produced as a by-product when fuels that contain sulfur are burned. It is often produced from the burning of coal. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: air_pollution
       world_region: latin_america
       sub_metric: black_carbon
@@ -5733,7 +5729,7 @@ views:
       subtitle: |-
         Black carbon is an air pollutant produced through the incomplete combustion of fossil fuels, biofuel, and biomass. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: air_pollution
       world_region: latin_america
       sub_metric: nitrous_oxides__nox
@@ -5745,7 +5741,7 @@ views:
       subtitle: |-
         Nitrous oxides (NOx) are local air pollutants produced when fuel is burned at high temperatures. NOx is often emitted by road vehicles, and industrial sources such as power plants. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: air_pollution
       world_region: latin_america
       sub_metric: volatile_organic_compounds__voc
@@ -5757,10 +5753,10 @@ views:
       subtitle: |-
         Volatile organic compounds (VOCs) are local air pollutants which are emitted from certain organic compounds which are present in fuels, as well as chemicals used in paints, varnishes and cleaning products. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: carbon_price
       world_region: latin_america
-      sub_metric: na
+      sub_metric: null
     indicators:
       y:
         - catalogPath: ipcc_scenarios#carbon_price__region_latin_america
@@ -5770,10 +5766,10 @@ views:
       subtitle: |-
         This assumes a global carbon price on carbon, measured in 2005 US$ per tonne of CO₂. This means prices are adjusted for inflation. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: carbon_intensity_of_energy
       world_region: latin_america
-      sub_metric: na
+      sub_metric: null
     indicators:
       y:
         - catalogPath: ipcc_scenarios#carbon_intensity_energy__region_latin_america
@@ -5782,10 +5778,10 @@ views:
       subtitle: |-
         The carbon intensity of energy is measured as the kilograms of carbon dioxide emitted per kilowatt-hour of primary energy. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: energy_conversion_efficiency
       world_region: latin_america
-      sub_metric: na
+      sub_metric: null
     indicators:
       y:
         - catalogPath: ipcc_scenarios#primary_final_efficiency__region_latin_america
@@ -5824,7 +5820,7 @@ views:
         - url: https://ourworldindata.org/energy-definitions
           text: 'Primary, secondary, final, useful: What are the four ways of measuring energy?'
   - dimensions:
-      rate: na
+      rate: null
       metric: final_energy
       world_region: latin_america
       sub_metric: energy_intensity
@@ -6514,7 +6510,7 @@ views:
         - url: https://ourworldindata.org/energy-definitions
           text: 'Primary, secondary, final, useful: What are the four ways of measuring energy?'
   - dimensions:
-      rate: na
+      rate: null
       metric: primary_energy
       world_region: latin_america
       sub_metric: energy_intensity
@@ -7174,7 +7170,7 @@ views:
       subtitle: |-
         Electricity capacity is the maximum output an energy source if it runs continuously. To convert this to actual electricity output it has to be multiplied by the time that this source is running, and its capacity factor. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: land_cover
       world_region: latin_america
       sub_metric: forest_area
@@ -7186,7 +7182,7 @@ views:
       subtitle: |-
         This covers forest of all types, including primary and planted forests. It is measured in hectares. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: land_cover
       world_region: latin_america
       sub_metric: cropland
@@ -7198,7 +7194,7 @@ views:
       subtitle: |-
         Cropland area includes land used for crop production for human food, animal feed, and industrial uses. It is measured in hectares. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: land_cover
       world_region: latin_america
       sub_metric: pasture
@@ -7210,7 +7206,7 @@ views:
       subtitle: |-
         Pasture land is land used for livestock grazing. It is measured in hectares. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: agricultural_demand
       world_region: latin_america
       sub_metric: crops_for_non_energy
@@ -7222,7 +7218,7 @@ views:
       subtitle: |-
         Crop demand is measured in tonnes of dry matter. This adjusts for differences in the physical composition and water content of different crops. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: agricultural_demand
       world_region: latin_america
       sub_metric: crop_for_energy
@@ -7234,7 +7230,7 @@ views:
       subtitle: |-
         Energy crops include all crops used for biofuels or solid energy sources. It is measured in tonnes of dry matter. This adjusts for differences in the physical composition and water content of different crops. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: agricultural_demand
       world_region: latin_america
       sub_metric: livestock
@@ -7246,7 +7242,7 @@ views:
       subtitle: |-
         Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: agricultural_production
       world_region: latin_america
       sub_metric: crops
@@ -7258,7 +7254,7 @@ views:
       subtitle: |-
         Total crop production is measured in tonnes of dry matter. This adjusts for differences in the physical composition and water content of different crops. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: agricultural_production
       world_region: latin_america
       sub_metric: crop_for_energy
@@ -7270,7 +7266,7 @@ views:
       subtitle: |-
         Energy crops include all crops used for biofuels or solid energy sources. It is measured in tonnes of dry matter. This adjusts for differences in the physical composition and water content of different crops. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: agricultural_production
       world_region: latin_america
       sub_metric: livestock
@@ -7285,7 +7281,7 @@ views:
       rate: per_capita
       metric: gdp
       world_region: oecd
-      sub_metric: na
+      sub_metric: null
     indicators:
       y:
         - catalogPath: ipcc_scenarios#gdp_per_capita__region_oecd
@@ -7297,7 +7293,7 @@ views:
       rate: total
       metric: gdp
       world_region: oecd
-      sub_metric: na
+      sub_metric: null
     indicators:
       y:
         - catalogPath: ipcc_scenarios#gdp__region_oecd
@@ -7309,7 +7305,7 @@ views:
       rate: total
       metric: consumption
       world_region: oecd
-      sub_metric: na
+      sub_metric: null
     indicators:
       y:
         - catalogPath: ipcc_scenarios#econ_consumption_dollars__region_oecd
@@ -7321,7 +7317,7 @@ views:
       rate: per_capita
       metric: consumption
       world_region: oecd
-      sub_metric: na
+      sub_metric: null
     indicators:
       y:
         - catalogPath: ipcc_scenarios#econ_consumption_per_capita__region_oecd
@@ -7330,10 +7326,10 @@ views:
       subtitle: |-
         Economic consumption measures the expenditure of private households. It is gross domestic product minus government expenditures, investments, and exports. It is measured in 2005 international-dollars. This means it is adjusted for inflation and cross-country price differences. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: population
       world_region: oecd
-      sub_metric: na
+      sub_metric: null
     indicators:
       y:
         - catalogPath: ipcc_scenarios#population__region_oecd
@@ -7414,7 +7410,7 @@ views:
       subtitle: |-
         This is measured as the average across OECD countries. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: greenhouse_gas_emissions
       world_region: oecd
       sub_metric: f_gases
@@ -7426,10 +7422,10 @@ views:
       subtitle: |-
         Fluorinated gases (‘F-gases’) are greenhouse gases used in industrial applications such as refrigerants, aerosols and white goods. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: carbon_intensity_of_economy
       world_region: oecd
-      sub_metric: na
+      sub_metric: null
     indicators:
       y:
         - catalogPath: ipcc_scenarios#carbon_intensity_economy__region_oecd
@@ -7438,7 +7434,7 @@ views:
       subtitle: |-
         The carbon intensity of the economy is measured as the kilograms of carbon dioxide emitted per dollar of GDP. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: air_pollution
       world_region: oecd
       sub_metric: sulfur_dioxide__so2
@@ -7450,7 +7446,7 @@ views:
       subtitle: |-
         Sulfur dioxide (SO₂) is an air pollutant produced as a by-product when fuels that contain sulfur are burned. It is often produced from the burning of coal. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: air_pollution
       world_region: oecd
       sub_metric: black_carbon
@@ -7462,7 +7458,7 @@ views:
       subtitle: |-
         Black carbon is an air pollutant produced through the incomplete combustion of fossil fuels, biofuel, and biomass. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: air_pollution
       world_region: oecd
       sub_metric: nitrous_oxides__nox
@@ -7474,7 +7470,7 @@ views:
       subtitle: |-
         Nitrous oxides (NOx) are local air pollutants produced when fuel is burned at high temperatures. NOx is often emitted by road vehicles, and industrial sources such as power plants. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: air_pollution
       world_region: oecd
       sub_metric: volatile_organic_compounds__voc
@@ -7486,10 +7482,10 @@ views:
       subtitle: |-
         Volatile organic compounds (VOCs) are local air pollutants which are emitted from certain organic compounds which are present in fuels, as well as chemicals used in paints, varnishes and cleaning products. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: carbon_price
       world_region: oecd
-      sub_metric: na
+      sub_metric: null
     indicators:
       y:
         - catalogPath: ipcc_scenarios#carbon_price__region_oecd
@@ -7499,10 +7495,10 @@ views:
       subtitle: |-
         This assumes a global carbon price on carbon, measured in 2005 US$ per tonne of CO₂. This means prices are adjusted for inflation. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: carbon_intensity_of_energy
       world_region: oecd
-      sub_metric: na
+      sub_metric: null
     indicators:
       y:
         - catalogPath: ipcc_scenarios#carbon_intensity_energy__region_oecd
@@ -7511,10 +7507,10 @@ views:
       subtitle: |-
         The carbon intensity of energy is measured as the kilograms of carbon dioxide emitted per kilowatt-hour of primary energy. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: energy_conversion_efficiency
       world_region: oecd
-      sub_metric: na
+      sub_metric: null
     indicators:
       y:
         - catalogPath: ipcc_scenarios#primary_final_efficiency__region_oecd
@@ -7553,7 +7549,7 @@ views:
         - url: https://ourworldindata.org/energy-definitions
           text: 'Primary, secondary, final, useful: What are the four ways of measuring energy?'
   - dimensions:
-      rate: na
+      rate: null
       metric: final_energy
       world_region: oecd
       sub_metric: energy_intensity
@@ -8243,7 +8239,7 @@ views:
         - url: https://ourworldindata.org/energy-definitions
           text: 'Primary, secondary, final, useful: What are the four ways of measuring energy?'
   - dimensions:
-      rate: na
+      rate: null
       metric: primary_energy
       world_region: oecd
       sub_metric: energy_intensity
@@ -8903,7 +8899,7 @@ views:
       subtitle: |-
         Electricity capacity is the maximum output an energy source if it runs continuously. To convert this to actual electricity output it has to be multiplied by the time that this source is running, and its capacity factor. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: land_cover
       world_region: oecd
       sub_metric: forest_area
@@ -8915,7 +8911,7 @@ views:
       subtitle: |-
         This covers forest of all types, including primary and planted forests. It is measured in hectares. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: land_cover
       world_region: oecd
       sub_metric: cropland
@@ -8927,7 +8923,7 @@ views:
       subtitle: |-
         Cropland area includes land used for crop production for human food, animal feed, and industrial uses. It is measured in hectares. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: land_cover
       world_region: oecd
       sub_metric: pasture
@@ -8939,7 +8935,7 @@ views:
       subtitle: |-
         Pasture land is land used for livestock grazing. It is measured in hectares. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: agricultural_demand
       world_region: oecd
       sub_metric: crops_for_non_energy
@@ -8951,7 +8947,7 @@ views:
       subtitle: |-
         Crop demand is measured in tonnes of dry matter. This adjusts for differences in the physical composition and water content of different crops. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: agricultural_demand
       world_region: oecd
       sub_metric: crop_for_energy
@@ -8963,7 +8959,7 @@ views:
       subtitle: |-
         Energy crops include all crops used for biofuels or solid energy sources. It is measured in tonnes of dry matter. This adjusts for differences in the physical composition and water content of different crops. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: agricultural_demand
       world_region: oecd
       sub_metric: livestock
@@ -8975,7 +8971,7 @@ views:
       subtitle: |-
         Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: agricultural_production
       world_region: oecd
       sub_metric: crops
@@ -8987,7 +8983,7 @@ views:
       subtitle: |-
         Total crop production is measured in tonnes of dry matter. This adjusts for differences in the physical composition and water content of different crops. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: agricultural_production
       world_region: oecd
       sub_metric: crop_for_energy
@@ -8999,7 +8995,7 @@ views:
       subtitle: |-
         Energy crops include all crops used for biofuels or solid energy sources. It is measured in tonnes of dry matter. This adjusts for differences in the physical composition and water content of different crops. Each line corresponds to a scenario of the [Shared Socioeconomic Pathways](#dod:ssp).
   - dimensions:
-      rate: na
+      rate: null
       metric: agricultural_production
       world_region: oecd
       sub_metric: livestock

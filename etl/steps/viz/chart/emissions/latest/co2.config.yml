@@ -51,8 +51,6 @@ dimensions:
         name: Land use change
       - slug: fossil_plus_land_use
         name: Fossil + land use change
-      - slug: na
-        name: Not applicable
       - slug: coal
         name: Coal
       - slug: oil
