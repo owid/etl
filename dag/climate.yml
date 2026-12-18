@@ -14,9 +14,6 @@ steps:
   data://grapher/climate/2018-01-01/economic_impacts_of_2c__pretis_et_al__2018:
     - data://garden/climate/2018-01-01/economic_impacts_of_2c__pretis_et_al__2018:
       - snapshot://climate/2018-01-01/economic_impacts_of_2c__pretis_et_al__2018.feather
-  data://grapher/climate/2018-01-01/ozone_depleting_emissions_since_1960__scientific_assessment__2014:
-    - data://garden/climate/2018-01-01/ozone_depleting_emissions_since_1960__scientific_assessment__2014:
-      - snapshot://climate/2018-01-01/ozone_depleting_emissions_since_1960__scientific_assessment__2014.feather
   data://grapher/climate/2018-03-21/economic_impacts_of_1_5c__pretis_et_al:
     - data://garden/climate/2018-03-21/economic_impacts_of_1_5c__pretis_et_al:
       - snapshot://climate/2018-03-21/economic_impacts_of_1_5c__pretis_et_al.feather
