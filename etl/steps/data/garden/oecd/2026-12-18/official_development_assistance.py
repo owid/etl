@@ -25,92 +25,106 @@ REGIONS = [
     "High-income countries",
 ]
 
-# categories to keep
-# NOTE: The OECD renumbers its aid types from time to time (the October 2026 release moved OOF from II to III, and
-# recoveries from I.A.9 to I.A.10, among others). Update the source labels here, but keep the new names: they carry the
-# numbers used before that release, and renaming them would change the indicators' short names.
+# Categories to keep, by the OECD's codes of measures (aid types) and flow types, with their labels in the OECD's former
+# bulk files as comments.
+# NOTE: The OECD renumbers the labels of its aid types from time to time (the October 2026 release moved OOF from II to
+# III, and recoveries from I.A.9 to I.A.10, among others), but not their codes. The new names carry the numbers used
+# before that release: keep them, since renaming them would change the indicators' short names.
 CATEGORIES = {
     "dac1": {
         "aid_type": {
-            "ODA, bilateral total": {"new_name": "oda_bilateral"},
-            "ODA, multilateral total": {"new_name": "oda_multilateral"},
-            "I.A. Bilateral Official Development Assistance by types of aid (1+2+3+4+5+6+7+8+9+10)": {
-                "new_name": "oda_bilateral_2",
-            },
-            "I.B. Multilateral Official Development Assistance (capital subscriptions are included with grants)": {
-                "new_name": "oda_multilateral_2",
-            },
-            "Official Development Assistance, grant equivalent measure": {
-                "new_name": "oda",
-            },
-            "TOTAL FLOWS % GNI": {"new_name": "flows_share_gni"},
-            "TOTAL OFFICIAL AND PRIVATE FLOWS (I+II+III+IV+V)": {
-                "new_name": "flows",
-            },
-            "I. Official Development Assistance (ODA) (I.A + I.B)": {
-                "new_name": "i_oda",
-            },
-            "III. Other Official Flows (OOF)": {"new_name": "ii_oof"},
-            "IV. Officially Supported Export Credits": {
-                "new_name": "iii_officially_supported_export_credits",
-            },
-            "V. Private Flows at Market Terms": {
-                "new_name": "iv_private_flows_market_terms",
-            },
-            "VI. Net Private Grants (V.1 minus V.2)": {"new_name": "v_net_private_grants"},
-            "I.A.1. Budget support": {"new_name": "i_a_1_budget_support"},
-            "I.A.2. Bilateral core contributions & pooled programmes & funds": {
-                "new_name": "i_a_2_bilateral_core_contributions_pooled_programmes_funds",
-            },
-            "I.A.3. Project-type interventions": {"new_name": "i_a_3_project_type_interventions"},
-            "I.A.4. Experts and other technical assistance": {
-                "new_name": "i_a_4_experts_other_technical_assistance",
-            },
-            "I.A.5. Scholarships and student costs in donor countries": {
-                "new_name": "i_a_5_scholarships_student_costs_donor_countries",
-            },
-            "I.A.6. Debt relief": {"new_name": "i_a_6_debt_relief"},
-            "I.A.7. Administrative costs not included elsewhere": {
-                "new_name": "i_a_7_administrative_costs_not_included_elsewhere",
-            },
-            "I.A.8. Other in-donor expenditures": {"new_name": "i_a_8_other_in_donor_expenditures"},
-            "I.A.8.1. Development awareness": {"new_name": "i_a_8_1_development_awareness"},
-            "I.A.8.2. Refugees in donor countries": {"new_name": "i_a_8_2_refugees_in_donor_countries"},
-            "I.A.8.2. Refugees in donor countries, of which: Support to refugees and asylum seekers in other provider countries": {
-                "new_name": "i_a_8_2_refugees_other_provider_countries",
-            },
-            "I.A.10. Recoveries on bilateral ODA grants / negative commitments": {
-                "new_name": "i_a_9_recoveries_bilateral_oda_grants_negative_commitments",
-            },
-            "I.A.11. Other loans repayments": {"new_name": "i_a_10_other_loans_repayments"},
-            "I.A.12. Private sector instruments": {"new_name": "i_a_11_private_sector_instruments"},
-            "I.A.13. Other ODA not assigned to the above categories (historical series)": {
-                "new_name": "i_a_12_other_oda_not_assigned_to_the_above_categories_historical_series",
-            },
-            "Population": {"new_name": "population"},
-            "GNI": {"new_name": "gni"},
+            # ODA, bilateral total
+            "11015": {"new_name": "oda_bilateral"},
+            # ODA, multilateral total
+            "12000": {"new_name": "oda_multilateral"},
+            # I.A. Bilateral Official Development Assistance by types of aid (1+2+3+4+5+6+7+8+9+10)
+            "1015": {"new_name": "oda_bilateral_2"},
+            # I.B. Multilateral Official Development Assistance (capital subscriptions are included with grants)
+            "2000": {"new_name": "oda_multilateral_2"},
+            # Official Development Assistance, grant equivalent measure
+            "11010": {"new_name": "oda"},
+            # TOTAL FLOWS % GNI
+            "3": {"new_name": "flows_share_gni"},
+            # TOTAL OFFICIAL AND PRIVATE FLOWS (I+II+III+IV+V)
+            "5": {"new_name": "flows"},
+            # I. Official Development Assistance (ODA) (I.A + I.B)
+            "1010": {"new_name": "i_oda"},
+            # III. Other Official Flows (OOF)
+            "200": {"new_name": "ii_oof"},
+            # IV. Officially Supported Export Credits
+            "3000": {"new_name": "iii_officially_supported_export_credits"},
+            # V. Private Flows at Market Terms
+            "3300": {"new_name": "iv_private_flows_market_terms"},
+            # VI. Net Private Grants (V.1 minus V.2)
+            "415": {"new_name": "v_net_private_grants"},
+            # I.A.1. Budget support
+            "1100": {"new_name": "i_a_1_budget_support"},
+            # I.A.2. Bilateral core contributions & pooled programmes & funds
+            "1200": {"new_name": "i_a_2_bilateral_core_contributions_pooled_programmes_funds"},
+            # I.A.3. Project-type interventions
+            "1300": {"new_name": "i_a_3_project_type_interventions"},
+            # I.A.4. Experts and other technical assistance
+            "1400": {"new_name": "i_a_4_experts_other_technical_assistance"},
+            # I.A.5. Scholarships and student costs in donor countries
+            "1500": {"new_name": "i_a_5_scholarships_student_costs_donor_countries"},
+            # I.A.6. Debt relief
+            "1600": {"new_name": "i_a_6_debt_relief"},
+            # I.A.7. Administrative costs not included elsewhere
+            "1700": {"new_name": "i_a_7_administrative_costs_not_included_elsewhere"},
+            # I.A.8. Other in-donor expenditures
+            "1800": {"new_name": "i_a_8_other_in_donor_expenditures"},
+            # I.A.8.1. Development awareness
+            "1810": {"new_name": "i_a_8_1_development_awareness"},
+            # I.A.8.2. Refugees in donor countries
+            "1820": {"new_name": "i_a_8_2_refugees_in_donor_countries"},
+            # I.A.8.2. Refugees in donor countries, of which: Support to refugees and asylum seekers in other provider countries
+            "1826": {"new_name": "i_a_8_2_refugees_other_provider_countries"},
+            # I.A.10. Recoveries on bilateral ODA grants / negative commitments
+            "1900": {"new_name": "i_a_9_recoveries_bilateral_oda_grants_negative_commitments"},
+            # I.A.11. Other loans repayments
+            "1999": {"new_name": "i_a_10_other_loans_repayments"},
+            # I.A.12. Private sector instruments
+            "11030": {"new_name": "i_a_11_private_sector_instruments"},
+            # I.A.13. Other ODA not assigned to the above categories (historical series)
+            "99999": {"new_name": "i_a_12_other_oda_not_assigned_to_the_above_categories_historical_series"},
+            # Population
+            "4": {"new_name": "population"},
+            # GNI
+            "1": {"new_name": "gni"},
         },
         "fund_flows": {
-            "Net Disbursements": {"new_name": "net_disbursements"},
-            "Grant equivalents": {"new_name": "grant_equivalents"},
+            # Net Disbursements
+            "1140": {"new_name": "net_disbursements"},
+            # Grant equivalents
+            "1160": {"new_name": "grant_equivalents"},
         },
     },
     "dac2a": {
         "aid_type": {
-            "ODA: Total Net": {"new_name": "oda"},
-            "ODA as % GNI (Recipient)": {"new_name": "oda_share_gni"},
-            "Grants, Total": {"new_name": "grants"},
-            "ODA Loans: Total Net": {"new_name": "loans"},
-            "Capital Subscriptions - Deposits": {"new_name": "capital_subscriptions_deposits"},
-            "Recoveries": {"new_name": "recoveries"},
-            "Development Food Aid": {"new_name": "development_food_aid"},
-            "Humanitarian Aid": {"new_name": "humanitarian_aid"},
-            "Technical Cooperation": {"new_name": "technical_cooperation"},
+            # ODA: Total Net
+            "206": {"new_name": "oda"},
+            # ODA as % GNI (Recipient)
+            "286": {"new_name": "oda_share_gni"},
+            # Grants, Total
+            "201": {"new_name": "grants"},
+            # ODA Loans: Total Net
+            "218": {"new_name": "loans"},
+            # Capital Subscriptions - Deposits
+            "210": {"new_name": "capital_subscriptions_deposits"},
+            # Recoveries
+            "219": {"new_name": "recoveries"},
+            # Development Food Aid
+            "213": {"new_name": "development_food_aid"},
+            # Humanitarian Aid
+            "216": {"new_name": "humanitarian_aid"},
+            # Technical Cooperation
+            "207": {"new_name": "technical_cooperation"},
         },
     },
     "dac5": {
         "aid_type": {
-            "Total ODA": {"new_name": "oda_by_sector"},
+            # Total ODA
+            "528": {"new_name": "oda_by_sector"},
         },
     },
 }
@@ -153,43 +167,78 @@ DONORS_TOTALS = {
 # Define official donors aggregation
 OFFICIAL_DONORS = {"Official donors": "Official donors"}
 
-# Define sectors to include from the DAC5 dataset.
+# Define sectors to include from the DAC5 dataset, by the OECD's codes (with their labels in the former bulk files).
 SECTORS_DAC5 = {
-    "I. Social Infrastructure & Services": "Social infrastructure and services",
-    "II. Economic Infrastructure & Services": "Economic infrastructure and services",
-    "III. Production Sectors": "Production sectors",
-    "IV. Multi-Sector / Cross-Cutting": "Multi-sector / Cross-cutting",
-    "V. Total Sector Allocable (I+II+III+IV)": "Total sector allocable",
-    "VI. Commodity Aid / General Programme Assistance": "Commodity aid / General programme assistance",
-    "VII. Action Relating to Debt": "Action relating to debt",
-    "VIII. Humanitarian Aid": "Humanitarian aid",
-    "IX. Unallocated / Unspecified": "Unallocated / Unspecified",
-    "Total (V+VI+VII+VIII+IX)": "Total",
-    "I.1. Education": "Education",
-    "I.2. Health": "Health",
-    "I.3. Population Policies/Programmes & Reproductive Health": "Population policies/programmes and reproductive health",
-    "I.4. Water Supply & Sanitation": "Water supply and sanitation",
-    "I.5. Government & Civil Society": "Government and civil society",
-    "I.5.a. Government & Civil Society-general": "Government and civil society (subcategory)",
-    "I.5.b. Conflict, Peace & Security": "Conflict, peace and security",
-    "I.6. Other Social Infrastructure & Services": "Other social infrastructure and services",
-    "II.1. Transport & Storage": "Transport and storage",
-    "II.2. Communications": "Communications",
-    "II.3. Energy": "Energy",
-    "II.4. Banking & Financial Services": "Banking and financial services",
-    "II.5. Business & Other Services": "Business and other services",
-    "III.1. Agriculture, Forestry, Fishing": "Agriculture, forestry, fishing",
-    "III.2. Industry, Mining, Construction": "Industry, mining, construction",
-    "III.3.a. Trade Policies & Regulations": "Trade policies and regulations",
-    "III.3.b. Tourism": "Tourism",
-    "IV.1. General Environment Protection": "General environment protection",
-    "IV.2. Other Multisector": "Other multisector",
-    "VI.1. General Budget Support": "General budget support",
-    "VI.2. Development Food Assistance": "Development food assistance",
-    "VI.3. Other Commodity Assistance": "Other commodity assistance",
-    "VIII.1. Emergency Response": "Emergency response",
-    "VIII.2. Reconstruction Relief & Rehabilitation": "Reconstruction relief and rehabilitation",
-    "VIII.3. Disaster Prevention & Preparedness": "Disaster prevention and preparedness",
+    # I. Social Infrastructure & Services
+    "100": "Social infrastructure and services",
+    # II. Economic Infrastructure & Services
+    "200": "Economic infrastructure and services",
+    # III. Production Sectors
+    "300": "Production sectors",
+    # IV. Multi-Sector / Cross-Cutting
+    "400": "Multi-sector / Cross-cutting",
+    # V. Total Sector Allocable (I+II+III+IV)
+    "450": "Total sector allocable",
+    # VI. Commodity Aid / General Programme Assistance
+    "500": "Commodity aid / General programme assistance",
+    # VII. Action Relating to Debt
+    "600": "Action relating to debt",
+    # VIII. Humanitarian Aid
+    "700": "Humanitarian aid",
+    # IX. Unallocated / Unspecified
+    "998": "Unallocated / Unspecified",
+    # Total (V+VI+VII+VIII+IX)
+    "1000": "Total",
+    # I.1. Education
+    "110": "Education",
+    # I.2. Health
+    "120": "Health",
+    # I.3. Population Policies/Programmes & Reproductive Health
+    "130": "Population policies/programmes and reproductive health",
+    # I.4. Water Supply & Sanitation
+    "140": "Water supply and sanitation",
+    # I.5. Government & Civil Society
+    "150": "Government and civil society",
+    # I.5.a. Government & Civil Society-general
+    "151": "Government and civil society (subcategory)",
+    # I.5.b. Conflict, Peace & Security
+    "152": "Conflict, peace and security",
+    # I.6. Other Social Infrastructure & Services
+    "160": "Other social infrastructure and services",
+    # II.1. Transport & Storage
+    "210": "Transport and storage",
+    # II.2. Communications
+    "220": "Communications",
+    # II.3. Energy
+    "230": "Energy",
+    # II.4. Banking & Financial Services
+    "240": "Banking and financial services",
+    # II.5. Business & Other Services
+    "250": "Business and other services",
+    # III.1. Agriculture, Forestry, Fishing
+    "310": "Agriculture, forestry, fishing",
+    # III.2. Industry, Mining, Construction
+    "320": "Industry, mining, construction",
+    # III.3.a. Trade Policies & Regulations
+    "331": "Trade policies and regulations",
+    # III.3.b. Tourism
+    "332": "Tourism",
+    # IV.1. General Environment Protection
+    "410": "General environment protection",
+    # IV.2. Other Multisector
+    "430": "Other multisector",
+    # VI.1. General Budget Support
+    "510": "General budget support",
+    # VI.2. Development Food Assistance
+    "520": "Development food assistance",
+    # VI.3. Other Commodity Assistance
+    "530": "Other commodity assistance",
+    # VIII.1. Emergency Response
+    "720": "Emergency response",
+    # VIII.2. Reconstruction Relief & Rehabilitation
+    "730": "Reconstruction relief and rehabilitation",
+    # VIII.3. Disaster Prevention & Preparedness
+    "740": "Disaster prevention and preparedness",
 }
 
 
@@ -233,11 +282,12 @@ def run() -> None:
     ds_meadow = paths.load_dataset("official_development_assistance")
 
     # Read tables from meadow dataset.
-    # NOTE: safe_types=False keeps the label columns categorical. DAC2A alone has ~10M rows, so
+    # NOTE: safe_types=False keeps the label columns categorical. DAC2A alone has ~5M rows, so
     # converting them to strings is expensive, and the code below relies on the `.cat` accessor.
     tb_dac1 = ds_meadow.read("dac1", safe_types=False)
     tb_dac2a = ds_meadow.read("dac2a", safe_types=False)
     tb_dac5 = ds_meadow.read("dac5", safe_types=False)
+    tb_donor_groups = ds_meadow.read("donor_groups")
 
     #
     # Process data.
@@ -250,6 +300,8 @@ def run() -> None:
         warn_on_unused_countries=False,
         warn_on_unknown_excluded_countries=False,
     )
+    # NOTE: The OECD's API files the Netherlands Antilles (1960-1999) under the code of Sint Maarten (SXM), with the same
+    # values as the former bulk file. The countries.json maps it back to the Netherlands Antilles.
     tb_dac2a = paths.regions.harmonize_names(
         tb=tb_dac2a,
         country_col="recipient",
@@ -303,11 +355,19 @@ def run() -> None:
 
     # Remove the totals of donor groups in the latest year when important members have not reported yet.
     # In DAC1, multilateral organizations are only EU institutions, so their total is never incomplete.
+    members_from_source = get_members_from_source(tb_donor_groups=tb_donor_groups)
     tb_dac1 = remove_incomplete_group_totals(
-        tb=tb_dac1, donor_col="country", groups=[group for group in DONOR_GROUPS if group != MULTILATERAL_DONORS]
+        tb=tb_dac1,
+        donor_col="country",
+        groups=[group for group in DONOR_GROUPS if group != MULTILATERAL_DONORS],
+        members_from_source=members_from_source,
     )
-    tb_dac2a = remove_incomplete_group_totals(tb=tb_dac2a, donor_col="donor", groups=DONOR_GROUPS)
-    tb_dac5 = remove_incomplete_group_totals(tb=tb_dac5, donor_col="country", groups=DONOR_GROUPS)
+    tb_dac2a = remove_incomplete_group_totals(
+        tb=tb_dac2a, donor_col="donor", groups=DONOR_GROUPS, members_from_source=members_from_source
+    )
+    tb_dac5 = remove_incomplete_group_totals(
+        tb=tb_dac5, donor_col="country", groups=DONOR_GROUPS, members_from_source=members_from_source
+    )
 
     tb_dac1 = create_indicators_per_capita(
         tb=tb_dac1, indicator_list=["i_oda_net_disbursements", "oda_grant_equivalents"]
@@ -381,10 +441,6 @@ def reformat_table_and_make_it_wide(
     """
     tb = tb.copy()
 
-    # If part is a column, select only part 1
-    if "part" in tb.columns:
-        tb = tb[tb["part"] == 1].reset_index(drop=True)
-
     for column in CATEGORIES[short_name].keys():
         # Filter categories
         tb = tb[tb[column].isin(CATEGORIES[short_name][column].keys())].reset_index(drop=True)
@@ -399,14 +455,14 @@ def reformat_table_and_make_it_wide(
     # Drop missing values.
     tb = tb.dropna(subset=["value"]).reset_index(drop=True)
 
-    # Keep only amounttype = "D". Also keep "A" only for columns_in_current_units.
-    # D means "constant prices" and A means "current prices".
-    tb = tb[
-        (tb["amounttype"] == "D") | ((tb["amounttype"] == "A") & tb["aid_type"].isin(columns_in_current_prices))
-    ].reset_index(drop=True)
+    # Keep constant prices (price base "Q"). Keep current prices ("V") only for columns_in_current_prices, and not
+    # in national currency (unit "XDC").
+    constant_prices = tb["price_base"] == "Q"
+    current_prices = (tb["price_base"] == "V") & (tb["unit_measure"] != "XDC")
+    tb = tb[constant_prices | (current_prices & tb["aid_type"].isin(columns_in_current_prices))].reset_index(drop=True)
 
-    # Change units when amounttype is "D" (constant prices).
-    tb.loc[tb["amounttype"] == "D", "value"] = tb["value"] * TO_MILLION
+    # Change units of constant prices, from millions.
+    tb.loc[tb["price_base"] == "Q", "value"] = tb["value"] * TO_MILLION
 
     # Also change units if aid_type is population
     tb.loc[tb["aid_type"] == "population", "value"] = tb["value"] * TO_MILLION
@@ -426,7 +482,11 @@ def reformat_table_and_make_it_wide(
 
 
 def remove_incomplete_group_totals(
-    tb: Table, donor_col: str, groups: list[str], indicators: list[str] | None = None
+    tb: Table,
+    donor_col: str,
+    groups: list[str],
+    indicators: list[str] | None = None,
+    members_from_source: dict[str, list[str]] | None = None,
 ) -> Table:
     """
     Remove the totals of `groups` in the latest year, for the indicators that important members have not reported yet.
@@ -445,7 +505,9 @@ def remove_incomplete_group_totals(
     for group in groups:
         is_total = (tb[donor_col] == group) & (tb["year"] == latest_year)
         published = [col for col in indicators if tb.loc[is_total, col].notna().any()]
-        incomplete = _find_incomplete_indicators(tb=tb, donor_col=donor_col, indicators=published, group=group)
+        incomplete = _find_incomplete_indicators(
+            tb=tb, donor_col=donor_col, indicators=published, group=group, members_from_source=members_from_source
+        )
         if incomplete:
             removed[group] = incomplete
             tb.loc[is_total, incomplete] = None
@@ -458,16 +520,21 @@ def remove_incomplete_group_totals(
 
 
 def _find_incomplete_indicators(
-    tb: Table, donor_col: str, indicators: list[str], group: str | None = None
+    tb: Table,
+    donor_col: str,
+    indicators: list[str],
+    group: str | None = None,
+    members_from_source: dict[str, list[str]] | None = None,
 ) -> list[str]:
     """
     Find the indicators that important members of a group have not reported in the latest year.
 
-    A member is important when it gave a large part of the group's total the year before. Where we don't know the members
-    of a group (e.g. private donors), or no group is given, we look at all individual donors.
+    A member is important when it gave a large part of the group's total the year before. The members of multilateral
+    organizations and private donors come from the OECD's code list (`members_from_source`). Where we don't know the
+    members of a group, or no group is given, we look at all individual donors.
     """
     latest_year = tb["year"].max()
-    members = _get_group_members(group)
+    members = (members_from_source or {}).get(group or "") or _get_group_members(group)
     is_member = tb[donor_col].isin(members) if members else ~tb[donor_col].isin(DONOR_GROUPS + REGIONS)
     tb_before = tb[is_member & (tb["year"] == latest_year - 1)]
     tb_latest = tb[is_member & (tb["year"] == latest_year)]
@@ -481,6 +548,25 @@ def _find_incomplete_indicators(
             incomplete.append(indicator)
 
     return incomplete
+
+
+def get_members_from_source(tb_donor_groups: Table) -> dict[str, list[str]]:
+    """Get the individual donors of multilateral organizations and of private donors, from the OECD's code list."""
+    tb = tb_donor_groups.copy()
+    for column in ["donor", "group"]:
+        tb = paths.regions.harmonize_names(
+            tb=tb, country_col=column, warn_on_unused_countries=False, warn_on_unknown_excluded_countries=False
+        )
+    members = {
+        group: sorted(tb.loc[tb["group"] == group, "donor"].unique()) for group in [MULTILATERAL_DONORS, PRIVATE_DONORS]
+    }
+    for group, names in members.items():
+        assert len(names) >= 10, f"Only {len(names)} members of {group} in the OECD's code list."
+    assert not set(members[MULTILATERAL_DONORS]) & set(members[PRIVATE_DONORS]), (
+        "A donor is both multilateral and private."
+    )
+
+    return members
 
 
 def _get_group_members(group: str | None) -> list[str]:
@@ -853,11 +939,10 @@ def _find_incomplete_totals(tb: Table, components: list[str]) -> Variable:
 
 def sanity_check_inputs(tb_dac1: Table, tb_dac2a: Table, tb_dac5: Table) -> None:
     """
-    Check that every source label this step filters on is still present in the meadow tables.
+    Check that every source code this step filters on is still present in the meadow tables.
 
-    The CATEGORIES maps match OECD labels by exact string. When the OECD renames one, the filter in
-    `reformat_table_and_make_it_wide` silently drops those rows and the corresponding indicator
-    disappears from the output without any error, so assert the labels up front instead.
+    When a code is missing, the filter in `reformat_table_and_make_it_wide` silently drops those rows and the
+    corresponding indicator disappears from the output without any error, so assert the codes up front instead.
     """
     tables = {"dac1": tb_dac1, "dac2a": tb_dac2a, "dac5": tb_dac5}
 
@@ -867,9 +952,9 @@ def sanity_check_inputs(tb_dac1: Table, tb_dac2a: Table, tb_dac5: Table) -> None
             observed = set(tb[column].dropna().unique())
             missing = set(mapping) - observed
             assert not missing, (
-                f"Labels expected by CATEGORIES['{short_name}']['{column}'] are missing from the "
-                f"source data: {sorted(missing)}. The OECD has most likely renamed them; update the "
-                f"mapping (and the matching indicator names in the .meta.yml) to the new labels."
+                f"Codes expected by CATEGORIES['{short_name}']['{column}'] are missing from the "
+                f"source data: {sorted(missing)}. The OECD has most likely changed them; update the "
+                f"mapping (and the matching indicator names in the .meta.yml) to the new codes."
             )
 
 

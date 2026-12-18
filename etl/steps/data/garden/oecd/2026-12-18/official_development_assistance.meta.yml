@@ -288,7 +288,8 @@ definitions:
   processing_oda_by_sector: |-
     <% if sector == "Non-humanitarian aid" %>
     We calculate non-humanitarian aid as the difference between total bilateral aid and humanitarian aid.
-    <%- endif -%>
+
+    <% endif -%>
 
   processing_first_year_sectors: |-
     We start this series in 1971, because the OECD’s data by sector only covers about half of bilateral aid before that year.
