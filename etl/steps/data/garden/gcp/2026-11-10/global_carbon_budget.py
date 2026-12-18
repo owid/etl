@@ -366,6 +366,14 @@ def sanity_checks_on_output_data(tb_combined: Table) -> None:
         .all()
     ), error
 
+    error = "Cumulative emissions including land-use change should equal the sum of their two cumulative parts."
+    tb_check = tb_combined.dropna(subset=["cumulative_emissions_total_including_land_use_change"])
+    assert np.allclose(
+        tb_check["cumulative_emissions_total_including_land_use_change"],
+        tb_check["cumulative_emissions_total"] + tb_check["cumulative_emissions_from_land_use_change"],
+        rtol=1e-6,
+    ), error
+
     error = (
         "Production emissions as a share of global production emissions for the World should always be 100% "
         "(or larger than 98%, given small discrepancies)."
@@ -621,8 +629,14 @@ def extract_global_emissions(tb_co2: Table, tb_historical: Table, ds_population:
     )
 
     # Calculate global cumulative emissions.
-    for column in EMISSION_SOURCES + ["emissions_from_land_use_change", "emissions_total_including_land_use_change"]:
+    for column in EMISSION_SOURCES + ["emissions_from_land_use_change"]:
         global_emissions[f"global_cumulative_{column}"] = global_emissions[f"global_{column}"].cumsum()
+
+    # Calculate global cumulative emissions including land-use change as the sum of its two cumulative parts.
+    global_emissions["global_cumulative_emissions_total_including_land_use_change"] = (
+        global_emissions["global_cumulative_emissions_total"]
+        + global_emissions["global_cumulative_emissions_from_land_use_change"]
+    )
 
     # Add a country column and add global population.
     global_emissions["country"] = "World"
@@ -856,7 +870,14 @@ def combine_data_and_add_variables(
         # But nans will not be propagated in the sum.
         # This means that countries with some (not all) nans will have the cumulative sum of the informed emissions
         # (treating nans as zeros), but will have nan on those rows that were not informed.
-        tb_co2_with_regions[f"cumulative_{column}"] = tb_co2_with_regions.groupby(["country"])[column].cumsum()
+        if column == "emissions_total_including_land_use_change":
+            # Sum the two cumulative parts, since a running sum of the annual total would only count years with both.
+            tb_co2_with_regions[f"cumulative_{column}"] = (
+                tb_co2_with_regions["cumulative_emissions_total"]
+                + tb_co2_with_regions["cumulative_emissions_from_land_use_change"]
+            )
+        else:
+            tb_co2_with_regions[f"cumulative_{column}"] = tb_co2_with_regions.groupby(["country"])[column].cumsum()
 
         # Add share of global emissions.
         tb_co2_with_regions[f"{column}_as_share_of_global"] = (

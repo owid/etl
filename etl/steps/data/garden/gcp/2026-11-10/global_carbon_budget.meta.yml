@@ -577,7 +577,7 @@ tables:
           {definitions.land_use_change_description_processing}
         presentation:
           grapher_config:
-            subtitle: Emissions include those from [fossil fuels and industry](#dod:fossilemissions), and [land-use change](#dod:land-use-change-emissions). They are measured as the cumulative total since 1850, in tonnes.
+            subtitle: Emissions include those from [fossil fuels and industry](#dod:fossilemissions), and [land-use change](#dod:land-use-change-emissions). They are measured as the cumulative total since the first year of available data, in tonnes.
             note: Emissions from land-use change can be positive or negative depending on whether carbon is emitted or sequestered.
             tab: map
             map:
@@ -607,7 +607,7 @@ tables:
           {definitions.land_use_change_description_processing}
         presentation:
           grapher_config:
-            subtitle: Emissions include those from [fossil fuels and industry](#dod:fossilemissions), and [land-use change](#dod:land-use-change-emissions). This is measured as the cumulative total since 1850.
+            subtitle: Emissions include those from [fossil fuels and industry](#dod:fossilemissions), and [land-use change](#dod:land-use-change-emissions). This is measured as the cumulative total since the first year of available data.
             note: Emissions from land-use change can be positive or negative depending on whether carbon is emitted or sequestered.
             tab: map
             map:

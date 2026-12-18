@@ -8,7 +8,8 @@ dataset:
   changelog:
     - date: 2026-12-18
       changes:
-        - Fixed the regional values of all columns whose names contain `co2_including_luc`. Before, countries with data for only one of the two parts (fossil CO₂ or land-use change CO₂) were left out of their region's total. Now each region's `co2_including_luc` equals the sum of its `co2` and `land_use_change_co2`. Values for countries and the World are unchanged.
+        - Fixed the regional values of all columns whose names contain `co2_including_luc`. Before, countries with data for only one of the two parts (fossil CO₂ or land-use change CO₂) were left out of their region's total. Now each region's `co2_including_luc` equals the sum of its `co2` and `land_use_change_co2`. This fix does not change values for countries or the World.
+        - Fixed `cumulative_co2_including_luc` and `share_global_cumulative_co2_including_luc`. Before, they only counted years with data for both fossil CO₂ and land-use change CO₂. Now `cumulative_co2_including_luc` equals the sum of `cumulative_co2` and `cumulative_luc_co2`, so it also counts fossil CO₂ from before land-use change data starts, and land-use change CO₂ from before a country's fossil CO₂ data starts.
     - date: 2026-11-10
       changes:
         - Updated dataset to use the latest version of the Global Carbon Budget (2026).
