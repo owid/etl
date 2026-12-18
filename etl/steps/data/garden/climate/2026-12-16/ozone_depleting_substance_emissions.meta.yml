@@ -12,8 +12,8 @@ definitions:
 dataset:
   update_period_days: 1461
   owners:
-    - Hannah Ritchie  # backport
     - Pablo Rosado
+    - Hannah Ritchie  # backport
 
 
 tables:
