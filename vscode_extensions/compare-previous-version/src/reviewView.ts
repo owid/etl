@@ -9,12 +9,14 @@ import * as crypto from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as vscode from 'vscode';
-import { branchLabel, Checkout, listCheckouts } from './checkouts';
+import { branchLabel, Checkout, isClean, listCheckouts } from './checkouts';
 import {
     fetchViewedStates,
     findPullRequest,
     ghRunner,
+    MergedPullRequest,
     PullRequest,
+    PullRequestLookup,
     SetViewedResult,
     ViewedState,
     ViewedSync,
@@ -25,6 +27,7 @@ import {
     Category,
     CATEGORY_LABELS,
     CATEGORY_ORDER,
+    checkoutSignature,
     FileReport,
     gitRoot,
     readGitFile,
@@ -40,6 +43,10 @@ const TO_REVIEW: Category[] = ['meaningful', 'missingInNew', 'noPrevious', 'dag'
 const COLLAPSED: Category[] = ['noiseOnly', 'identical', 'dagArchive'];
 // Categories diffed against the branch's merge base instead of a previous version.
 const BASE_DIFF: Category[] = ['dag', 'dagArchive', 'other'];
+// How often the pull requests of all checkouts are looked up again, to notice the ones merged on GitHub.
+const LOOKUP_INTERVAL_MS = 5 * 60 * 1000;
+// How long to wait after a change in the repository before looking for what it changed in the view.
+const CHECK_DELAY_MS = 1500;
 
 // What this workspace knows about a pull request's Viewed state, kept between sessions.
 interface GitHubRecord {
@@ -94,12 +101,31 @@ function resolveGh(configured: string): string {
     return ['/opt/homebrew/bin/gh', '/usr/local/bin/gh'].find((candidate) => fs.existsSync(candidate)) ?? 'gh';
 }
 
+/**
+ * The checkouts to list, the open folder's first and then the other ones by name: all of them when the main checkout
+ * is open, and only the open one when it is a worktree, since a window opened on a worktree is for the work in it.
+ */
+function shownCheckouts(folder: string): { openRoot: string; checkouts: Checkout[] } {
+    const openRoot = gitRoot(folder);
+    const checkouts = listCheckouts(folder);
+    const openWorktree = checkouts.find((checkout) => checkout.root === openRoot && !checkout.isMain);
+    return {
+        openRoot,
+        checkouts: (openWorktree ? [openWorktree] : checkouts).sort(
+            (a, b) =>
+                Number(b.root === openRoot) - Number(a.root === openRoot) ||
+                path.basename(a.root).localeCompare(path.basename(b.root))
+        ),
+    };
+}
+
 /** One checkout (the open folder's, or a worktree): its changed files and their reviewed state. */
 class CheckoutReview {
     readonly kind = 'checkout';
     report: ReviewReport | null = null;
     groups: GroupNode[] = [];
-    lastOpened: FileNode | undefined;
+    // The path of the file last opened, which outlives the rescans that rebuild the file nodes.
+    lastOpenedPath: string | undefined;
     scanned = false;
     private error: string | undefined;
     private fingerprints = new Map<string, string>();
@@ -116,6 +142,13 @@ class CheckoutReview {
     private record: GitHubRecord | undefined;
     // Files ticked here before GitHub knew about them, until the user says whether to send those ticks to GitHub.
     private undecided = new Set<string>();
+    // The pull request lookup, shared by the label and the GitHub sync.
+    private lookup: Promise<PullRequestLookup> | undefined;
+    private lookupGeneration = 0;
+    // The merged pull request, when the checkout has no commit or change after it: nothing is left to review.
+    merged: MergedPullRequest | undefined;
+    // What the last scan depended on (see checkoutSignature).
+    signature: string | undefined;
 
     constructor(
         private readonly context: vscode.ExtensionContext,
@@ -142,13 +175,53 @@ class CheckoutReview {
         this.report = null;
         this.groups = [];
         this.error = undefined;
-        this.lastOpened = undefined;
+    }
+
+    /** Look up the checkout's pull request again, and whether it was merged with nothing after it. */
+    lookUpPullRequest(): void {
+        const settings = config();
+        const generation = ++this.lookupGeneration;
+        if (!settings.githubSync) {
+            this.lookup = Promise.resolve({ reason: 'GitHub sync is turned off in the settings' });
+            this.merged = undefined;
+            return;
+        }
+        const { root, branch, head } = this.checkout;
+        const lookup = findPullRequest(ghRunner(root, resolveGh(settings.ghPath)), branch ? undefined : head);
+        this.lookup = lookup;
+        void lookup.then(async (found) => {
+            // A branch counts as merged only at the pull request's last commit; a detached HEAD at any of its commits.
+            const atMergedCommit = found.merged !== undefined && (!branch || found.merged.headSha === head);
+            const merged = atMergedCommit && (await isClean(root)) ? found.merged : undefined;
+            if (generation !== this.lookupGeneration || merged?.number === this.merged?.number) {
+                return;
+            }
+            this.merged = merged;
+            this.changed(this);
+        });
+    }
+
+    /** Drop the merged mark as soon as the checkout has a change, without waiting for the next pull request lookup. */
+    recheckMerged(): void {
+        if (!this.merged) {
+            return;
+        }
+        const generation = this.lookupGeneration;
+        void isClean(this.checkout.root).then((clean) => {
+            if (clean || generation !== this.lookupGeneration || !this.merged) {
+                return;
+            }
+            this.merged = undefined;
+            this.invalidate();
+            this.changed(this);
+        });
     }
 
     scan(): void {
         this.invalidate();
         this.scanned = true;
         const { baseRef, rules } = config();
+        this.signature = checkoutSignature(this.checkout.root, baseRef);
         try {
             this.report = buildReport(this.checkout.root, { baseRef, rules });
         } catch (error) {
@@ -175,13 +248,18 @@ class CheckoutReview {
 
     /** The files to review, in the order of "next" and "previous". */
     filesToReview(): FileNode[] {
+        if (this.merged) {
+            return [];
+        }
         return this.groups.filter((group) => TO_REVIEW.includes(group.category)).flatMap((group) => group.children);
     }
 
     /** A short summary, shown next to the checkout's name. */
     shortSummary(): string {
         const parts = [branchLabel(this.checkout)];
-        if (this.report) {
+        if (this.merged) {
+            parts.push(`PR #${this.merged.number} merged`, 'nothing to review');
+        } else if (this.report) {
             const files = this.filesToReview();
             const reviewed = files.filter(({ file }) => this.isReviewed(file)).length;
             parts.push(files.length > 0 ? `${reviewed} of ${files.length} reviewed` : 'no changes to review');
@@ -194,6 +272,12 @@ class CheckoutReview {
 
     /** What the scan found, or undefined before it. */
     summary(): string | undefined {
+        if (this.merged) {
+            return (
+                `PR #${this.merged.number} was merged and this checkout has nothing after it, so there is nothing ` +
+                'left to review here. Its worktree can be removed.'
+            );
+        }
         if (!this.report) {
             return this.error;
         }
@@ -228,12 +312,16 @@ class CheckoutReview {
         }
         this.githubState = 'loading';
         const run = ghRunner(this.report!.root, resolveGh(settings.ghPath));
-        const found = await findPullRequest(run);
+        if (!this.lookup) {
+            this.lookUpPullRequest();
+        }
+        const found = await this.lookup!;
         if (generation !== this.generation) {
             return;
         }
         if (!found.pr) {
-            this.setGitHubOff(found.reason!, true);
+            // A merged pull request is shown next to the checkout's name instead.
+            this.setGitHubOff(found.reason!, found.merged === undefined);
             return;
         }
         const pr = found.pr;
@@ -481,6 +569,8 @@ class ReviewTree implements vscode.TreeDataProvider<Node>, vscode.TextDocumentCo
     private error: string | undefined;
     private lastReview: CheckoutReview | undefined;
     private notifiedOff = false;
+    // When the pull requests of all checkouts were last looked up.
+    private lastLookup = 0;
     private readonly treeChanged = new vscode.EventEmitter<Node | undefined>();
     readonly onDidChangeTreeData = this.treeChanged.event;
 
@@ -507,35 +597,80 @@ class ReviewTree implements vscode.TreeDataProvider<Node>, vscode.TextDocumentCo
             this.error = 'Open the ETL repository to compare its changes with previous versions.';
         } else {
             try {
-                const openRoot = gitRoot(folder);
-                const checkouts = listCheckouts(folder);
-                // A window opened on a worktree is for the work in that worktree.
-                const openWorktree = checkouts.find((checkout) => checkout.root === openRoot && !checkout.isMain);
-                this.reviews = (openWorktree ? [openWorktree] : checkouts)
-                    .sort(
-                        (a, b) =>
-                            Number(b.root === openRoot) - Number(a.root === openRoot) ||
-                            path.basename(a.root).localeCompare(path.basename(b.root))
-                    )
-                    .map((checkout) => {
-                        const review =
-                            known.get(checkout.root) ??
-                            new CheckoutReview(
-                                this.context,
-                                checkout,
-                                checkout.root === openRoot ? '' : `:${checkout.root}`,
-                                (changed) => this.reviewChanged(changed),
-                                (reason) => this.notifyGitHubOff(reason)
-                            );
-                        review.checkout = checkout;
-                        review.invalidate();
-                        return review;
-                    });
+                const { openRoot, checkouts } = shownCheckouts(folder);
+                this.reviews = checkouts.map((checkout) => {
+                    const review =
+                        known.get(checkout.root) ??
+                        new CheckoutReview(
+                            this.context,
+                            checkout,
+                            checkout.root === openRoot ? '' : `:${checkout.root}`,
+                            (changed) => this.reviewChanged(changed),
+                            (reason) => this.notifyGitHubOff(reason)
+                        );
+                    review.checkout = checkout;
+                    review.invalidate();
+                    review.lookUpPullRequest();
+                    return review;
+                });
+                this.lastLookup = Date.now();
             } catch (error) {
                 this.error = `Could not list the checkouts of ${folder}: ${errorMessage(error)}`;
             }
         }
         this.updateMessage();
+    }
+
+    /**
+     * Rescan what changed since the last look, as a commit, a pull, a switched branch or an edit made outside VS Code
+     * does: the list of worktrees, and each checkout whose HEAD, base or changed files moved. Pull requests are looked
+     * up again at most every few minutes, to notice the ones merged on GitHub.
+     */
+    checkForChanges(): void {
+        const folder = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
+        if (!this.listed || !this.view?.visible || !folder) {
+            return;
+        }
+        let checkouts: Checkout[];
+        try {
+            checkouts = shownCheckouts(folder).checkouts;
+        } catch {
+            return;
+        }
+        const roots = (list: { root: string }[]) => list.map(({ root }) => root).join('\n');
+        if (roots(checkouts) !== roots(this.reviews.map(({ checkout }) => checkout))) {
+            this.refresh();
+            return;
+        }
+        const { baseRef } = config();
+        const lookUpAll = Date.now() - this.lastLookup > LOOKUP_INTERVAL_MS;
+        if (lookUpAll) {
+            this.lastLookup = Date.now();
+        }
+        const changed: CheckoutReview[] = [];
+        for (const [index, review] of this.reviews.entries()) {
+            const checkout = checkouts[index];
+            const moved = checkout.head !== review.checkout.head || checkout.branch !== review.checkout.branch;
+            review.checkout = checkout;
+            if (moved || (review.scanned && review.signature !== checkoutSignature(checkout.root, baseRef))) {
+                review.invalidate();
+                changed.push(review);
+            }
+            if (moved || lookUpAll) {
+                review.lookUpPullRequest();
+            } else {
+                // A merged checkout is never scanned, so the signature above does not see a new edit or file in it.
+                review.recheckMerged();
+            }
+        }
+        if (changed.length > 0) {
+            this.updateMessage();
+            if (this.flat) {
+                this.treeChanged.fire(undefined);
+            } else {
+                changed.forEach((review) => this.treeChanged.fire(review));
+            }
+        }
     }
 
     private reviewChanged(review: CheckoutReview): void {
@@ -585,6 +720,10 @@ class ReviewTree implements vscode.TreeDataProvider<Node>, vscode.TextDocumentCo
     }
 
     private childrenOf(review: CheckoutReview): Node[] {
+        if (review.merged) {
+            // The view's message says so when the checkout's files are listed directly.
+            return this.flat ? [] : [{ kind: 'info', text: review.summary() ?? '', review }];
+        }
         if (!review.scanned) {
             review.scan();
             // The summary changes with the scan, and VS Code already asked for it.
@@ -615,7 +754,7 @@ class ReviewTree implements vscode.TreeDataProvider<Node>, vscode.TextDocumentCo
                 isOpenFolder ? vscode.TreeItemCollapsibleState.Expanded : vscode.TreeItemCollapsibleState.Collapsed
             );
             item.id = node.checkout.root;
-            item.iconPath = new vscode.ThemeIcon(isOpenFolder ? 'repo' : 'git-branch');
+            item.iconPath = new vscode.ThemeIcon(node.merged ? 'git-merge' : isOpenFolder ? 'repo' : 'git-branch');
             item.description = node.shortSummary();
             item.tooltip = [node.checkout.root, `Branch: ${branchLabel(node.checkout)}`, node.summary()]
                 .filter((line) => line !== undefined)
@@ -684,7 +823,7 @@ class ReviewTree implements vscode.TreeDataProvider<Node>, vscode.TextDocumentCo
         }
         const absolutePath = path.join(report.root, file.path);
         const name = path.basename(file.path);
-        review.lastOpened = node;
+        review.lastOpenedPath = file.path;
         this.lastReview = review;
 
         if (file.category === 'noPrevious' || file.category === 'missingInNew') {
@@ -727,7 +866,7 @@ class ReviewTree implements vscode.TreeDataProvider<Node>, vscode.TextDocumentCo
             vscode.window.showInformationMessage(`No changed files to review in ${review.name}.${hint}`);
             return;
         }
-        const current = review.lastOpened ? nodes.indexOf(review.lastOpened) : -1;
+        const current = nodes.findIndex((node) => node.file.path === review.lastOpenedPath);
         const next = current < 0 ? (direction === 1 ? 0 : nodes.length - 1) : (current + direction + nodes.length) % nodes.length;
         await this.view?.reveal(nodes[next], { select: true, focus: false });
         await this.open(nodes[next]);
@@ -806,6 +945,14 @@ export function registerReviewView(context: vscode.ExtensionContext): void {
     });
     tree.view = view;
 
+    // Rescan what a commit, a pull or a switched branch changed, a moment after git's own view of a checkout changes.
+    let timer: NodeJS.Timeout | undefined;
+    const checkSoon = () => {
+        clearTimeout(timer);
+        timer = setTimeout(() => tree.checkForChanges(), CHECK_DELAY_MS);
+    };
+    void watchGit(context, checkSoon);
+
     context.subscriptions.push(
         view,
         vscode.workspace.registerTextDocumentContentProvider(SCHEME, tree),
@@ -830,8 +977,41 @@ export function registerReviewView(context: vscode.ExtensionContext): void {
             }
         }),
         // An edited file changes its reviewed state.
-        vscode.workspace.onDidSaveTextDocument(() => tree.fileSaved())
+        vscode.workspace.onDidSaveTextDocument(() => {
+            tree.fileSaved();
+            checkSoon();
+        }),
+        // Catch up with what changed while the view was hidden or VS Code was in the background.
+        view.onDidChangeVisibility((event) => event.visible && checkSoon()),
+        vscode.window.onDidChangeWindowState((state) => state.focused && checkSoon()),
+        { dispose: () => clearTimeout(timer) }
     );
+}
+
+// The parts of the API of VS Code's built-in git extension used here.
+interface GitRepository {
+    state: { onDidChange: vscode.Event<void> };
+}
+
+interface GitApi {
+    repositories: GitRepository[];
+    onDidOpenRepository: vscode.Event<GitRepository>;
+}
+
+/** Call onChange whenever the built-in git extension sees a repository change (a commit, a checkout, a new file). */
+async function watchGit(context: vscode.ExtensionContext, onChange: () => void): Promise<void> {
+    const extension = vscode.extensions.getExtension<{ getAPI(version: 1): GitApi }>('vscode.git');
+    if (!extension) {
+        return;
+    }
+    try {
+        const api = (await extension.activate()).getAPI(1);
+        const watch = (repository: GitRepository) => context.subscriptions.push(repository.state.onDidChange(onChange));
+        api.repositories.forEach(watch);
+        context.subscriptions.push(api.onDidOpenRepository(watch));
+    } catch {
+        // Without the git extension (disabled), the view still catches up on focus, on save and with Refresh.
+    }
 }
 
 function errorMessage(error: unknown): string {

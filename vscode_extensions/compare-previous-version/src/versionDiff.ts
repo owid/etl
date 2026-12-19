@@ -7,6 +7,7 @@
  * are split into date and hash changes of snapshot files (the mechanical edits of every update, see NOISE_RULES) and
  * meaningful changes. Files whose only changes are date and hash changes get their own group.
  */
+import * as crypto from 'crypto';
 import { execFileSync } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
@@ -137,6 +138,25 @@ export function listChangedFiles(root: string, mergeBase: string): { status: str
         .filter((line) => line.trim() !== '')
         .map((line) => ({ status: 'A', path: line }));
     return [...changed, ...untracked];
+}
+
+/**
+ * A fingerprint of what a scan of the checkout depends on: its HEAD and the base, and the list of changed files with
+ * their size and modification time. When it changes, the scan is out of date.
+ */
+export function checkoutSignature(root: string, baseRef: string): string {
+    const hash = crypto.createHash('sha1');
+    try {
+        hash.update(git(root, ['rev-parse', 'HEAD', baseRef]));
+        for (const { status, path: relativePath } of listChangedFiles(root, git(root, ['merge-base', baseRef, 'HEAD']).trim())) {
+            const stat = fs.statSync(path.join(root, relativePath), { throwIfNoEntry: false });
+            hash.update(`${status}\t${relativePath}\t${stat?.size ?? -1}\t${stat?.mtimeMs ?? -1}\n`);
+        }
+    } catch (error) {
+        // The same failure as the scan's, which shows it.
+        hash.update(String(error));
+    }
+    return hash.digest('hex');
 }
 
 export function readGitFile(root: string, ref: string, relativePath: string): string {

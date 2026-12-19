@@ -44,9 +44,16 @@ What the view lists depends on the folder open in the window (the first one, if 
 
 In the list of checkouts, next to each name are its branch and, once it has been expanded, how many of the files to review (the first five groups) are reviewed, and its pull request. The tooltip has the details.
 
-- A checkout is scanned when you expand it. Refresh also picks up new and deleted worktrees.
+- A checkout is scanned when you expand it.
+- A checkout whose pull request was merged, with no commit or change after it, shows "PR #N merged · nothing to review" (with a merge icon) and lists no files, since its changes are all in `origin/master` and its worktree can be removed. A detached HEAD counts as merged when its commit is in a merged pull request. This needs `gh`, like the GitHub sync below.
 - The previous and next buttons stay within one checkout: the one selected in the view, or else the last one you opened a file from.
 - Each checkout keeps its own reviewed checkboxes, synced with its own pull request.
+
+### Keeping up to date
+
+The view rescans a checkout by itself when what it lists may have changed: a commit, a pull, a switched branch, or a file added, removed or edited (also outside VS Code), and it picks up worktrees that were added or removed.
+It looks for such changes shortly after VS Code's git sees a change in a repository, when a file is saved, when the view is shown, and when the VS Code window gets focus.
+Pull requests are looked up again on those occasions at most every five minutes, to notice the ones merged on GitHub. Refresh does all of this at once.
 
 ### Reviewed checkboxes
 
@@ -64,7 +71,7 @@ When the branch has an open pull request, and the GitHub CLI (`gh`) is installed
 - GitHub only knows the pushed content, so editing a file locally does not untick it while it is viewed on GitHub.
 
 If there is no open pull request, or `gh` is missing or not logged in, the view says so at the top, and once in a notification (in the list of checkouts, in the tooltip of each one), and the checkboxes stay local.
-`owidVersionDiff.githubSync` turns the sync off, and `owidVersionDiff.ghPath` sets where `gh` is (by default it is looked up on the PATH, then in `/opt/homebrew/bin` and `/usr/local/bin`).
+`owidVersionDiff.githubSync` turns the sync off (and with it the detection of merged pull requests), and `owidVersionDiff.ghPath` sets where `gh` is (by default it is looked up on the PATH, then in `/opt/homebrew/bin` and `/usr/local/bin`).
 
 ### What counts as a date and hash change
 
