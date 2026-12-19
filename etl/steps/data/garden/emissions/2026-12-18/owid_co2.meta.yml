@@ -6,6 +6,10 @@ dataset:
 
     Population estimates from 2024 onwards are projections released by the UN.
   changelog:
+    - date: 2026-12-18
+      changes:
+        - Fixed the regional values of all columns whose names contain `co2_including_luc`. Before, countries with data for only one of the two parts (fossil CO₂ or land-use change CO₂) were left out of their region's total. Now each region's `co2_including_luc` equals the sum of its `co2` and `land_use_change_co2`.
+        - Fixed `cumulative_co2_including_luc` and `share_global_cumulative_co2_including_luc`. Before, they only counted years with data for both fossil CO₂ and land-use change CO₂, so they left out land-use change CO₂ from before a country's fossil CO₂ data starts. Now they count both fossil CO₂ and land-use change CO₂ from 1850, and count a country's fossil CO₂ as zero for years before its fossil CO₂ data starts.
     - date: 2026-11-10
       changes:
         - Updated dataset to use the latest version of the Global Carbon Budget (2026).

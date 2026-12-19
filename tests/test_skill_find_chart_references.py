@@ -486,3 +486,18 @@ def test_text_mentions_find_the_article_that_links_no_chart(mod, monkeypatch):
     # The figure sits in the sentence after the one that names the topic.
     assert found[0]["sentences"] == ["It gave $62 billion."]
     assert mod.sweep_text_mentions([], set()) == []
+
+
+def test_embed_url_hides_the_controls_and_keeps_the_view():
+    spec = importlib.util.spec_from_file_location("reference_report", SCRIPT.with_name("reference_report.py"))
+    assert spec and spec.loader
+    report = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(report)
+    url = "https://ourworldindata.org/grapher/poverty?hideControls=false&country=China+%28rural%29~IND&indicator=a"
+    assert report.embed_url(url) == (
+        "https://ourworldindata.org/grapher/poverty?country=China+%28rural%29~IND&indicator=a&hideControls=true"
+    )
+    # A profile template's `$entityCode` must stay unencoded, or it is never replaced.
+    assert report.embed_url("https://ourworldindata.org/grapher/x?country=$entityCode").endswith(
+        "country=$entityCode&hideControls=true"
+    )

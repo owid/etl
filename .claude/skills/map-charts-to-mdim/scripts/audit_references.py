@@ -53,6 +53,7 @@ from reference_report import (  # noqa: E402
     YELLOW,
     archie_component,
     cell,
+    embed_url,
     find_in_doc,
     page_deep_link,
     page_type,
@@ -830,6 +831,8 @@ def main() -> int:
             severity = RED
         is_gdoc = ref["surface"] in GDOC_SURFACES and ref.get("surface_id")
         component = archie_component(ref) if is_gdoc else ""
+        if component == "chart" and ref["kind"] == "embed":
+            new_url = embed_url(new_url)
         if ref["surface"] == "narrative chart":
             # The intended end-state is a manual replacement pointed back at by the same
             # articles, not a repoint of the old one (the parent columns are INSERT-only —

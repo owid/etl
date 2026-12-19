@@ -2561,13 +2561,12 @@ def test_chart_dimension_presentation_types_pass_schema_validation(presentation_
 
 def test_chart_dimension_presentation_rejects_radio():
     """
-    Test Chart.validate_schema - `radio` (renamed to `toggle-buttons` in Grapher) is rejected for mdims.
+    Test Chart.from_dict - `radio` (renamed to `toggle-buttons` in Grapher) is rejected for mdims.
 
     Grapher no longer recognizes it and would silently render a plain dropdown.
     """
-    chart = Chart.from_dict(_config_with_presentation("radio"))
-    with pytest.raises(ValueError, match="must be one of"):
-        chart.validate_schema()
+    with pytest.raises(ValueError, match="Invalid type: radio"):
+        Chart.from_dict(_config_with_presentation("radio"))
 
 
 def test_dimension_toggle_buttons_rejects_grouped_choices():

@@ -146,15 +146,20 @@ they queue goes out:
      prefix). Unpublished drafts are included, since they publish whatever links they hold. It
      searches every tab with its footnotes, and lists what it can't swap: NOT FOUND (a reference
      not in the doc), SKIPPED (inside an open suggestion) and UNMATCHED (an explorer link the
-     references don't cover, e.g. in a tab the site's copy lacks). Tell the user about every
-     SKIPPED and UNMATCHED line: those links stay on the explorer until someone swaps them by hand;
+     references don't cover, e.g. in a tab the site's copy lacks). ALL CHARTS lines (a chart in a
+     topic page's All charts block) need nothing: the block drops unpublished charts. Tell the user
+     about every SKIPPED and UNMATCHED line: those links stay on the explorer until someone swaps
+     them by hand;
    - `update_doc` with those requests and `writeControl: {"requiredRevisionId": <from the
      file>, "writeMode": "SUGGEST"}`. A revision mismatch means the doc changed since the read:
      read it again. Never send without `"writeMode": "SUGGEST"`: the default edits the doc.
 
    Read one doc back to check the changes show as suggestions (`suggestedInsertionIds`,
-   `suggestedTextStyleChanges`), then tell the user which docs have suggestions. The user accepts
-   them and republishes each doc. References that aren't Google Docs (site redirects, legacy
+   `suggestedTextStyleChanges`). Then give the user the table from
+   `suggestions_table.py <every requests.json sent>` (`--exclude <documentId>` for a doc held
+   back): "All N docs", a `Doc | Changes` row per doc linking to it, grouped by page type with the
+   most changes first, and `(don't "Accept all")` on a doc that already had other suggestions. Below
+   it, list the docs left alone and why. The user accepts the suggestions and republishes each doc. References that aren't Google Docs (site redirects, legacy
    WordPress, repo files) are not touched this way. Featured metrics go through `SKILL.md` step 5b
    with the topic owner. After the user has republished, re-run `scan_references.py`: no reference
    that loses its view on redirect may remain, and check the live pages (they re-bake a few minutes after

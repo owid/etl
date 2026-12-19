@@ -296,7 +296,6 @@ class StepUpdater:
             "meadow",
             "garden",
             "grapher",
-            "explorers",
             "external",
             "s3",
             "github",

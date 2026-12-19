@@ -140,6 +140,9 @@ gives you:
 - the **text to search for** in that doc
 - the **new URL**, and the MDIM view it opens
 
+An embedded chart gets `hideControls=true` in its new URL, so the article shows the chart without
+the MDIM's dropdowns. "Explore the data" still opens the full MDIM.
+
 The report also flags links whose parameters no longer match any view. Those would open the MDIM's
 default view, so choose the right view for each one instead of accepting the swap as it is.
 
@@ -235,7 +238,8 @@ Ask Claude to add the new links
 Then accept them and republish each article.
 
 - **🔴 sections are embeds.** Start with these, because they have to be done before the redirects
-  exist.
+  exist. Their new URLs end in `hideControls=true`, so the article shows the chart without the
+  MDIM's dropdowns.
 - **🟡 sections are text links.** The redirect covers them, but we update them too.
 - **Topic-page *All charts* entries need nothing.** They disappear by themselves.
 

@@ -9,7 +9,7 @@ Strategy:
     - To create a sub-chart, we use the custom-made class MDIMCreator, which has a function `create`. While these object/functions are custom (they combine ds and ds_full tables in a particular way), some of its logic could be generalized and moved to etl.viz. For more details, please refer to the module utils.py.
     - All the created sub-charts are combined into a single MDIM, which is then exported.
 
-This step was migrated from the legacy explorer at `viz://explorer/un/latest/un_wpp` to replace the Explorer with a Multidim (MDIM) chart. The MDIM drops the TSV/owid-content template dependency of the Explorer pipeline and emits a JSON config that grapher renders natively.
+This step was migrated from a legacy explorer to replace the Explorer with a Multidim (MDIM) chart. The MDIM drops the TSV/owid-content template dependency of the Explorer pipeline and emits a JSON config that grapher renders natively.
 """
 
 from utils import MDIMCreator
