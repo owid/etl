@@ -499,6 +499,7 @@ def run() -> None:
         sources={
             "wild_caught_fish": (tables_fish["wild_caught_fish"], "n_wild_fish"),
             "farmed_fish": (tables_fish["farmed_fish"], "n_farmed_fish"),
+            "farmed_crustaceans": (tables_fish["farmed_crustaceans"], "n_farmed_crustaceans"),
         },
     )
 

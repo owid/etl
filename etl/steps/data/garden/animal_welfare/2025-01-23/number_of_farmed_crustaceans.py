@@ -16,6 +16,18 @@ COLUMNS = {
     "numbers__upper__in_millions": "n_farmed_crustaceans_high",
 }
 
+# Label of the estimates that round to zero million crustaceans (namely estimates below 500,000 crustaceans).
+# Fishcount rounds its estimates to 2 significant figures or to the nearest million, so an estimate between 500,000 and
+# 1 million is shown as "1".
+LABEL_BELOW_HALF_MILLION = "< 1"
+# Value (in million crustaceans) that replaces that label in each column: the lowest and the highest values it can stand
+# for in the lower and upper limits, and the middle of that range in the midpoint.
+VALUES_BELOW_HALF_MILLION = {
+    "n_farmed_crustaceans_low": 0,
+    "n_farmed_crustaceans": 0.25,
+    "n_farmed_crustaceans_high": 0.5,
+}
+
 # Regions to create aggregates for.
 REGIONS_TO_ADD = [
     "North America",
@@ -30,6 +42,22 @@ REGIONS_TO_ADD = [
     "Lower-middle-income countries",
     "High-income countries",
 ]
+
+
+def sanity_check_inputs(tb: Table) -> None:
+    error = "Expected values to be between 0 and 1e12."
+    for column in VALUES_BELOW_HALF_MILLION:
+        assert (0 <= tb[column]).all(), error
+        assert (tb[column] < 1e12).all(), error
+    # The source rounds to the nearest million, so the only values below one million are those that replace "< 1".
+    # NOTE: If this fails, the source may have changed how it rounds; then revisit VALUES_BELOW_HALF_MILLION.
+    for column, value in VALUES_BELOW_HALF_MILLION.items():
+        below_one_million = tb[column] < 1e6
+        error = f"Unexpected values below one million crustaceans in column {column}."
+        assert (tb.loc[below_one_million, column] == value * 1e6).all(), error
+    error = "Expected lower limit <= midpoint <= upper limit."
+    assert (tb["n_farmed_crustaceans_low"] <= tb["n_farmed_crustaceans"]).all(), error
+    assert (tb["n_farmed_crustaceans"] <= tb["n_farmed_crustaceans_high"]).all(), error
 
 
 def sanity_check_outputs(tb: Table) -> None:
@@ -61,10 +89,13 @@ def run() -> None:
     # Harmonize country names.
     tb = paths.regions.harmonize_names(tb=tb)
 
-    # There are cases of "<1" in the data. Replace those with the average value in that range, namely 0.5.
-    # Convert to float and change from million to units.
-    for column in ["n_farmed_crustaceans_low", "n_farmed_crustaceans", "n_farmed_crustaceans_high"]:
-        tb[column] = tb[column].replace("< 1", "0.5").astype("Float64") * 1e6
+    # There are cases of "< 1" in the data (estimates below 500,000 crustaceans). Replace them (see
+    # VALUES_BELOW_HALF_MILLION). Convert to float and change from million to units.
+    for column, value in VALUES_BELOW_HALF_MILLION.items():
+        tb[column] = tb[column].replace(LABEL_BELOW_HALF_MILLION, str(value)).astype("Float64") * 1e6
+
+    # Run sanity checks on inputs.
+    sanity_check_inputs(tb=tb)
 
     # Add region aggregates.
     tb = paths.regions.add_aggregates(tb=tb, regions=REGIONS_TO_ADD, min_num_values_per_year=1)

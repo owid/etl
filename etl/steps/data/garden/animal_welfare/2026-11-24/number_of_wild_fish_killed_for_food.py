@@ -45,6 +45,18 @@ LABEL_GLOBAL_AVERAGE = "Average"
 LABEL_COUNTRY_TOTAL = "Totals for all countries"
 LABEL_FISHMEAL_AVERAGE = "Average 2015-24"
 
+# Label of the estimates by country that round to zero million fish (namely estimates below 500,000 fish).
+# Fishcount rounds its estimates to 2 significant figures or to the nearest million, so an estimate between 500,000 and
+# 1 million is shown as "1".
+LABEL_BELOW_HALF_MILLION = "< 1"
+# Value (in million fish) that replaces that label in each column: the lowest and the highest values it can stand for in
+# the lower and upper limits, and the middle of that range in the midpoint.
+VALUES_BELOW_HALF_MILLION = {
+    "n_wild_fish_low": 0,
+    "n_wild_fish": 0.25,
+    "n_wild_fish_high": 0.5,
+}
+
 # Regions for which aggregates will be created.
 REGIONS = [
     "Africa",
@@ -81,9 +93,10 @@ def run() -> None:
     tb_fishmeal = tb_fishmeal[list(COLUMNS_FISHMEAL)].rename(columns=COLUMNS_FISHMEAL, errors="raise")
     tb_paper = tb_paper[list(COLUMNS_PAPER)].rename(columns=COLUMNS_PAPER, errors="raise")
 
-    # Small countries have values given as "< 1" (less than one million fish); treat them as missing.
-    for column in ["n_wild_fish_low", "n_wild_fish", "n_wild_fish_high"]:
-        tb_by_country.loc[tb_by_country[column] == "< 1", column] = None
+    # Small countries have values given as "< 1" (estimates below 500,000 fish). Replace them (see
+    # VALUES_BELOW_HALF_MILLION).
+    for column, value in VALUES_BELOW_HALF_MILLION.items():
+        tb_by_country.loc[tb_by_country[column] == LABEL_BELOW_HALF_MILLION, column] = str(value)
         tb_by_country[column] = pr.to_numeric(tb_by_country[column])
 
     # Run sanity checks on inputs.
@@ -174,6 +187,13 @@ def sanity_check_inputs(tb_global: Table, tb_by_country: Table, tb_fishmeal: Tab
     countries = tb_by_country[tb_by_country["country"] != LABEL_COUNTRY_TOTAL]
     error = 100 * abs(countries[columns].sum() - country_total.values[0]) / country_total.values[0]
     assert (error < 5).all(), f"The sum of all countries differs from the total by more than 5%: {error.to_dict()}"
+
+    # The source rounds to the nearest million, so the only values below one million are those that replace "< 1".
+    # NOTE: If this fails, the source may have changed how it rounds; then revisit VALUES_BELOW_HALF_MILLION.
+    for column, value in VALUES_BELOW_HALF_MILLION.items():
+        below_one_million = countries[column] < 1
+        error = f"Unexpected values below one million fish in column {column}."
+        assert (countries.loc[below_one_million, column] == value).all(), error
 
     # The global average should be close to the average of all years (they differ because the source rounds values).
     yearly = tb_global[tb_global["year"] != LABEL_GLOBAL_AVERAGE][columns].astype(float)

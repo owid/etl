@@ -5,9 +5,12 @@ definitions:
   common:
     description_key:
       - "This indicator is estimated using data on aquaculture production tonnages and mean weights from crustaceans size data. For species categories where no estimated mean weight was obtained, a generic mean weight was used."
+    description_processing: |-
+      Fishcount gives no figure for estimates that round to less than one million crustaceans, which are those below 500,000 crustaceans. For them, we use zero as the lower bound, 500,000 crustaceans as the upper bound, and 250,000 crustaceans, the middle of that range, as the midpoint.
     presentation:
       grapher_config:
-        note: Upper and lower-bound estimates are shown due to large uncertainties. The map shows midpoint values.
+        note: >-
+          Upper and lower-bound estimates are shown due to large uncertainties. The map shows midpoint values. Where the estimate is below 500,000 crustaceans, the source gives no figure; we use a lower bound of zero, an upper bound of 500,000, and a midpoint of 250,000.
     display:
       numSignificantFigures: 2
   presentation:

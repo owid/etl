@@ -14,6 +14,8 @@ definitions:
     - The FAO's reported tonnage doesn't include all fish caught to make fishmeal and fish oil, because detailed data is hard to get.
   description_processing: &description_processing |-
     Fishcount's website gives world totals from 2003 onward. For 1999 to 2002, we use the world totals from Mood and Brooke (2024), who use the same method.
+
+    Fishcount gives no figure for estimates that round to less than one million fish, which are those below 500,000 fish. For them, we use zero as the lower bound, 500,000 fish as the upper bound, and 250,000 fish, the middle of that range, as the midpoint.
   presentation:
     topic_tags:
       - Animal Welfare
@@ -21,7 +23,7 @@ definitions:
   subtitle: &subtitle |-
     This data does not include unrecorded fish capture, such as fish caught illegally and those caught as bycatch and discarded. Data for countries and regions is based on the average tonnage of annual catch from 2003 to 2022, and estimated mean weights for fish species.
   footnote: &footnote |-
-    Due to large uncertainties, the chart shows upper and lower bounds, and midpoint values (also shown in the map), which are the average of those bounds.
+    Due to large uncertainties, the chart shows upper and lower bounds, and midpoint values (also shown in the map), which are the average of those bounds. Where the estimate is below 500,000 fish, the source gives no figure; we use a lower bound of zero, an upper bound of 500,000, and a midpoint of 250,000.
 
 tables:
   number_of_wild_fish_killed_for_food:
