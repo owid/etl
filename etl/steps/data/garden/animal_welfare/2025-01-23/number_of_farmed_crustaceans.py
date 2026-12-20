@@ -97,6 +97,11 @@ def run() -> None:
     # Run sanity checks on inputs.
     sanity_check_inputs(tb=tb)
 
+    # Both Tanzania rows (mainland and Zanzibar) are now called "Tanzania"; add them up into one row.
+    duplicated = set(tb[tb.duplicated(subset=["country", "year"])]["country"])
+    assert duplicated == {"Tanzania"}, f"Unexpected countries with more than one row: {duplicated}"
+    tb = tb.groupby(["country", "year"], as_index=False, observed=True).sum(min_count=1)
+
     # Add region aggregates.
     tb = paths.regions.add_aggregates(tb=tb, regions=REGIONS_TO_ADD, min_num_values_per_year=1)
 
