@@ -3,7 +3,7 @@
 NOTES:
 - In the 2016 and 2017 excel files, the estimated number of farmed fish only count fish with an estimated mean weight (EMW). To understand this, see that, at the top of the "Farmed fishes" sheet they have a table clarifying that the total number of fish is (for 2017) between 42 and 138 billion fish per year. But then there is an additional 17% of fish tonnage that corresponds to fish without an EMW. So, the total global number, after including this missing 17% of tonnage, is between 51 and 167 billion.
 - For the data from 2020 onwards, generic mean weights (GEMWs) are used whenever there is no EMW, both for country and for global data. Therefore, there might be a spurious jump between pre and post 2020 data (corresponding to about 17% of the global tonnage). This jump may be more pronounced in countries with a higher proportion of fish without an EMW.
-- For the data from 2020 onwards, there are cases of "<1" in the data. We replace those with the average value in that range, namely 0.5 (which means 500,000 fish).
+- For the data from 2020 onwards, there are cases of "< 1" (million fish) in the data. Fishcount rounds its estimates to 2 significant figures or to the nearest million, and shows as "< 1" those that round to zero, namely estimates below 500,000 fish (an estimate between 500,000 and 1 million is shown as "1"). We replace "< 1" with zero in the lower limit, with 500,000 fish in the upper limit, and with 250,000 fish (the middle of that range) in the midpoint.
 - After combining until-2017 with from-2020 data, there were significant jumps (both up and down) in the data. We decided to keep only the data from 2020 onwards.
 - We take the global data from Mood et al. (2023) and combine it with the latest global data from fishcount.
 
@@ -35,6 +35,16 @@ COLUMNS_FROM_2020 = {
     "numbers__lower__in_millions": "n_farmed_fish_low",
     "numbers__midpoint__in_millions": "n_farmed_fish",
     "numbers__upper__in_millions": "n_farmed_fish_high",
+}
+
+# Label of the estimates that round to zero million fish (namely estimates below 500,000 fish), in data from 2020 onwards.
+LABEL_BELOW_HALF_MILLION = "< 1"
+# Value (in million fish) that replaces that label in each column: the lowest and the highest values it can stand for in
+# the lower and upper limits, and the middle of that range in the midpoint.
+VALUES_BELOW_HALF_MILLION = {
+    "n_farmed_fish_low": 0,
+    "n_farmed_fish": 0.25,
+    "n_farmed_fish_high": 0.5,
 }
 
 # Columns to select and how to rename them, for historical data from Mood et al. (2023).
@@ -118,8 +128,14 @@ def sanity_check_inputs_from_2020(tb_from_2020: Table) -> None:
     assert (tb_from_2020["n_farmed_fish"] <= tb_from_2020["n_farmed_fish_high"]).all(), error
     error = "Expected values to be between 0 and 1e12."
     for column in ["n_farmed_fish_low", "n_farmed_fish", "n_farmed_fish_high"]:
-        assert (0 < tb_from_2020[column]).all(), error
+        assert (0 <= tb_from_2020[column]).all(), error
         assert (tb_from_2020[column] < 1e12).all(), error
+    # The source rounds to the nearest million, so the only values below one million are those that replace "< 1".
+    # NOTE: If this fails, the source may have changed how it rounds; then revisit VALUES_BELOW_HALF_MILLION.
+    for column, value in VALUES_BELOW_HALF_MILLION.items():
+        below_one_million = tb_from_2020[column] < 1e6
+        error = f"Unexpected values below one million fish in column {column}."
+        assert (tb_from_2020.loc[below_one_million, column] == value * 1e6).all(), error
 
 
 def add_per_capita_variables(tb: Table) -> Table:
@@ -198,10 +214,12 @@ def run(dest_dir: str) -> None:
     tb_from_2020 = tb_from_2020[list(COLUMNS_FROM_2020)].rename(columns=COLUMNS_FROM_2020, errors="raise")
 
     # Prepare data from 2020 onwards.
-    # There are cases of "<1" in the data. Replace those with the average value in that range, namely 0.5.
+    # There are cases of "< 1" in the data (estimates below 500,000 fish). Replace them (see VALUES_BELOW_HALF_MILLION).
     # Convert to float and change from million fish to fish.
-    for column in ["n_farmed_fish_low", "n_farmed_fish", "n_farmed_fish_high"]:
-        tb_from_2020[column] = tb_from_2020[column].replace("< 1", "0.5").astype("Float64") * 1e6
+    for column, value in VALUES_BELOW_HALF_MILLION.items():
+        tb_from_2020[column] = (
+            tb_from_2020[column].replace(LABEL_BELOW_HALF_MILLION, str(value)).astype("Float64") * 1e6
+        )
 
     # Run sanity checks on inputs for data from 2020.
     sanity_check_inputs_from_2020(tb_from_2020=tb_from_2020)

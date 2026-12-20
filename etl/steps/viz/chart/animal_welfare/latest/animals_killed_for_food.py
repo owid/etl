@@ -109,7 +109,8 @@ NOTES_FISH = {
     "wild_caught_fish": "Due to large uncertainties, the chart shows upper and lower bounds, and midpoint values (also"
     " shown in the map), which are the average of those bounds.",
     "farmed_fish": "Due to large uncertainties, the chart shows upper and lower bounds, and midpoint values (also shown"
-    " in the map), which are the average of those bounds. Figures below 1 million are assigned a value of 500,000 fish.",
+    " in the map), which are the average of those bounds. Where the estimate is below 500,000 fish, the source gives no"
+    " figure; we use a lower bound of zero, an upper bound of 500,000, and a midpoint of 250,000.",
     "farmed_crustaceans": "Due to large uncertainties, the chart shows upper and lower bounds, and midpoint values (also"
     " shown in the map), which are the average of those bounds.",
     # There is no map of fishmeal and fish oil (they only have world totals).

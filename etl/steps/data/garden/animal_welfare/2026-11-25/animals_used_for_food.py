@@ -494,7 +494,13 @@ def run() -> None:
             "chickens_killed_for_eggs_based_on_consumption": (tb_eggs_consumption, "killed_for_domestic_supply"),
         },
     )
-    add_descriptions_processing(tb_fish, sources={"wild_caught_fish": (tables_fish["wild_caught_fish"], "n_wild_fish")})
+    add_descriptions_processing(
+        tb_fish,
+        sources={
+            "wild_caught_fish": (tables_fish["wild_caught_fish"], "n_wild_fish"),
+            "farmed_fish": (tables_fish["farmed_fish"], "n_farmed_fish"),
+        },
+    )
 
     #
     # Save outputs.
