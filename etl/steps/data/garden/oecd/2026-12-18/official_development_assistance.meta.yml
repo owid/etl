@@ -122,7 +122,7 @@ definitions:
 
   key_regional: |-
     Entities named “regional (OECD)”, such as “Africa, regional (OECD)”, show aid to a region as a whole, for example programs that cover several countries, which donors do not assign to a single country. Entities named “unspecified (OECD)”, such as “Developing countries, unspecified (OECD)”, show aid not assigned to any country within a broader group. This aid is already included in the totals of the corresponding regions, for example in Africa (OECD), except for “Developing countries, unspecified (OECD)”, which belongs to no region and is only included in the totals of “All recipient countries” and “All recipients”.
-  key_income_groups_oecd: The income groups named “(OECD)” are the OECD’s, not the World Bank’s. They follow the OECD’s list of aid recipients, which puts all least developed countries in their own group, whatever their income, and the other countries in groups by the World Bank's income thresholds. “More advanced developed countries and territories” are former recipients that the OECD considers richer, and “Recipients not classified by income group” is aid to regions as a whole or not assigned to any country.
+  key_income_groups_oecd: The income groups named “(OECD)” are the OECD’s, not the World Bank’s. They follow the OECD’s list of aid recipients, which puts all least developed countries in their own group, whatever their income, and the other countries in groups by the World Bank’s income thresholds. “More advanced developed countries and territories” are former recipients that the OECD considers richer, and “Recipients not classified by income group” is aid to regions as a whole or not assigned to any country.
   key_oda_list_of_countries_recipients: Countries that can receive ODA are the low- and middle-income countries as defined by the World Bank, except former G8 members and EU members. The list also includes all least-developed countries as defined by the United Nations. All recipients are listed on [the OECD website](https://www.oecd.org/en/topics/sub-issues/oda-eligibility-and-conditions/dac-list-of-oda-recipients.html).
 
   key_oda_list_of_countries_donors: Most ODA is provided by [DAC members](https://www.oecd.org/en/about/committees/development-assistance-committee.html), which are major aid donors in the OECD plus the European Union. However, some countries outside the DAC also give aid that follows ODA guidelines.
@@ -1996,7 +1996,7 @@ tables:
         title: Grants by recipient (<<donor>>)
         unit: "constant {definitions.inflation_year} US$"
         short_unit: "$"
-        description_short: "<% if donor == 'Private donors' %>Aid from civil society organizations<% else %>[Official development assistance](#dod:oda)<% endif %> component that represents grants. {definitions.short_net_disbursements} {definitions.short_constant_usd}"
+        description_short: "<% if donor == 'Private donors' %>Grants from civil society organizations.<% else %>[Official development assistance](#dod:oda) component that represents grants.<% endif %> {definitions.short_net_disbursements} {definitions.short_constant_usd}"
         description_key:
           - <% if donor == "Private donors" %>{definitions.key_net_private_grants}<% else %>{definitions.key_oda}<% endif %>
           - <% if donor == "Private donors" %><% else %>{definitions.key_oda_list_of_countries_recipients}<% endif %>
@@ -2025,7 +2025,7 @@ tables:
         title: Loans by recipient (<<donor>>)
         unit: "constant {definitions.inflation_year} US$"
         short_unit: "$"
-        description_short: "<% if donor == 'Private donors' %>Aid from civil society organizations<% else %>[Official development assistance](#dod:oda)<% endif %> component that represents loans. {definitions.short_net_disbursements} {definitions.short_constant_usd}"
+        description_short: "<% if donor == 'Private donors' %>Loans from civil society organizations.<% else %>[Official development assistance](#dod:oda) component that represents loans.<% endif %> {definitions.short_net_disbursements} {definitions.short_constant_usd}"
         description_key:
           - <% if donor == "Private donors" %>{definitions.key_net_private_grants}<% else %>{definitions.key_oda}<% endif %>
           - <% if donor == "Private donors" %><% else %>{definitions.key_oda_list_of_countries_recipients}<% endif %>
@@ -2079,7 +2079,7 @@ tables:
         title: Recoveries on grants by recipient (<<donor>>)
         unit: "constant {definitions.inflation_year} US$"
         short_unit: "$"
-        description_short: "<% if donor == 'Private donors' %>Aid from civil society organizations<% else %>[Official development assistance](#dod:oda)<% endif %> component that represents recoveries on grants. {definitions.short_net_disbursements} {definitions.short_constant_usd}"
+        description_short: "<% if donor == 'Private donors' %>Recoveries on grants from civil society organizations.<% else %>[Official development assistance](#dod:oda) component that represents recoveries on grants.<% endif %> {definitions.short_net_disbursements} {definitions.short_constant_usd}"
         description_key:
           - <% if donor == "Private donors" %>{definitions.key_net_private_grants}<% else %>{definitions.key_oda}<% endif %>
           - <% if donor == "Private donors" %><% else %>{definitions.key_oda_list_of_countries_recipients}<% endif %>
@@ -2359,10 +2359,10 @@ tables:
 
       # From DAC5 dataset
       oda_by_sector:
-        title: ODA by donor and sector (<<sector>>)
+        title: ODA by donor and sector (<<sector | replace("programme", "program")>>)
         unit: "constant {definitions.inflation_year} US$"
         short_unit: "$"
-        description_short: '<% if sector == "Total" %>Total [official development assistance](#dod:oda) across all sectors<% elif sector == "Total sector allocable" %>[Official development assistance](#dod:oda) that donors assign to a sector<% elif sector == "Unallocated / Unspecified" %>[Official development assistance](#dod:oda) not assigned to any sector<% elif sector == "Non-humanitarian aid" %>[Official development assistance](#dod:oda) that is not humanitarian aid<% else %>[Official development assistance](#dod:oda) for <<sector.lower()>><% endif %>. {definitions.short_commitments_sectors} {definitions.short_constant_usd}'
+        description_short: '<% if sector == "Total" %>Total [official development assistance](#dod:oda) across all sectors<% elif sector == "Total sector allocable" %>[Official development assistance](#dod:oda) that donors assign to a sector<% elif sector == "Unallocated / Unspecified" %>[Official development assistance](#dod:oda) not assigned to any sector<% elif sector == "Non-humanitarian aid" %>[Official development assistance](#dod:oda) that is not humanitarian aid<% else %>[Official development assistance](#dod:oda) for <<sector.lower() | replace("programme", "program")>><% endif %>. {definitions.short_commitments_sectors} {definitions.short_constant_usd}'
         description_key:
           - "{definitions.key_oda}"
           - "{definitions.key_oda_list_of_countries_recipients}"
@@ -2384,15 +2384,15 @@ tables:
           grapher_config:
             note: This data is expressed in constant {definitions.inflation_year} US$.
         display:
-          name: ODA by donor and sector (<<sector>>)
+          name: ODA by donor and sector (<<sector | replace("programme", "program")>>)
           numDecimalPlaces: 0
           <<: *common_display
 
       oda_by_sector_per_capita:
-        title: ODA per capita by donor and sector (<<sector>>)
+        title: ODA per capita by donor and sector (<<sector | replace("programme", "program")>>)
         unit: "constant {definitions.inflation_year} US$"
         short_unit: "$"
-        description_short: '<% if sector == "Total" %>Total [official development assistance](#dod:oda) across all sectors<% elif sector == "Total sector allocable" %>[Official development assistance](#dod:oda) that donors assign to a sector<% elif sector == "Unallocated / Unspecified" %>[Official development assistance](#dod:oda) not assigned to any sector<% elif sector == "Non-humanitarian aid" %>[Official development assistance](#dod:oda) that is not humanitarian aid<% else %>[Official development assistance](#dod:oda) for <<sector.lower()>><% endif %>, divided by population. {definitions.short_commitments_sectors} {definitions.short_constant_usd}'
+        description_short: '<% if sector == "Total" %>Total [official development assistance](#dod:oda) across all sectors<% elif sector == "Total sector allocable" %>[Official development assistance](#dod:oda) that donors assign to a sector<% elif sector == "Unallocated / Unspecified" %>[Official development assistance](#dod:oda) not assigned to any sector<% elif sector == "Non-humanitarian aid" %>[Official development assistance](#dod:oda) that is not humanitarian aid<% else %>[Official development assistance](#dod:oda) for <<sector.lower() | replace("programme", "program")>><% endif %>, divided by population. {definitions.short_commitments_sectors} {definitions.short_constant_usd}'
         description_key:
           - "{definitions.key_oda}"
           - "{definitions.key_oda_list_of_countries_recipients}"
@@ -2412,7 +2412,7 @@ tables:
           grapher_config:
             note: This data is expressed in constant {definitions.inflation_year} US$.
         display:
-          name: ODA per capita by donor and sector (<<sector>>)
+          name: ODA per capita by donor and sector (<<sector | replace("programme", "program")>>)
           numDecimalPlaces: 2
           <<: *common_display
 
