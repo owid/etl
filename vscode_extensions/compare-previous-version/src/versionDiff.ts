@@ -8,7 +8,7 @@
  * meaningful changes. Files whose only changes are date and hash changes get their own group.
  */
 import * as crypto from 'crypto';
-import { execFileSync } from 'child_process';
+import { execFile, execFileSync } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
 import { findPreviousVersion, versionInPath } from './previousVersion';
@@ -102,6 +102,8 @@ export interface ReviewReport {
     root: string;
     baseRef: string;
     mergeBase: string;
+    // What the scan depended on, to tell when it is out of date (see checkoutSignature).
+    signature: string;
     files: FileReport[];
 }
 
@@ -124,39 +126,72 @@ export function gitRoot(dir: string): string {
     return git(dir, ['rev-parse', '--show-toplevel']).trim();
 }
 
-/** Files changed in the working tree (including uncommitted and untracked files) since the merge base with baseRef. */
-export function listChangedFiles(root: string, mergeBase: string): { status: string; path: string }[] {
-    const changed = git(root, ['diff', '--name-status', '--no-renames', mergeBase])
-        .split('\n')
-        .filter((line) => line.trim() !== '')
-        .map((line) => {
+function gitAsync(root: string, args: string[]): Promise<string> {
+    return new Promise((resolve, reject) => {
+        execFile('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 }, (error, stdout) =>
+            error ? reject(error) : resolve(stdout)
+        );
+    });
+}
+
+// The git commands that list the files changed in the working tree since the merge base: tracked and untracked.
+const CHANGED_ARGS = (mergeBase: string) => ['diff', '--name-status', '--no-renames', mergeBase];
+const UNTRACKED_ARGS = ['ls-files', '--others', '--exclude-standard'];
+
+/** Parse the output of the two commands above. */
+function parseChangedFiles(changed: string, untracked: string): { status: string; path: string }[] {
+    const lines = (text: string) => text.split('\n').filter((line) => line.trim() !== '');
+    return [
+        ...lines(changed).map((line) => {
             const [status, ...rest] = line.split('\t');
             return { status: status[0], path: rest.join('\t') };
-        });
-    const untracked = git(root, ['ls-files', '--others', '--exclude-standard'])
-        .split('\n')
-        .filter((line) => line.trim() !== '')
-        .map((line) => ({ status: 'A', path: line }));
-    return [...changed, ...untracked];
+        }),
+        ...lines(untracked).map((line) => ({ status: 'A', path: line })),
+    ];
+}
+
+/** Files changed in the working tree (including uncommitted and untracked files) since the merge base with baseRef. */
+export function listChangedFiles(root: string, mergeBase: string): { status: string; path: string }[] {
+    return parseChangedFiles(git(root, CHANGED_ARGS(mergeBase)), git(root, UNTRACKED_ARGS));
 }
 
 /**
- * A fingerprint of what a scan of the checkout depends on: its HEAD and the base, and the list of changed files with
- * their size and modification time. When it changes, the scan is out of date.
+ * A fingerprint of what a scan of a checkout depends on: its HEAD and the base (the output of "git rev-parse HEAD
+ * <base>"), and the changed files with their size and modification time. When it changes, the scan is out of date.
  */
-export function checkoutSignature(root: string, baseRef: string): string {
+function signatureOf(heads: string, files: { status: string; path: string }[], stats: (fs.Stats | undefined)[]): string {
     const hash = crypto.createHash('sha1');
-    try {
-        hash.update(git(root, ['rev-parse', 'HEAD', baseRef]));
-        for (const { status, path: relativePath } of listChangedFiles(root, git(root, ['merge-base', baseRef, 'HEAD']).trim())) {
-            const stat = fs.statSync(path.join(root, relativePath), { throwIfNoEntry: false });
-            hash.update(`${status}\t${relativePath}\t${stat?.size ?? -1}\t${stat?.mtimeMs ?? -1}\n`);
-        }
-    } catch (error) {
-        // The same failure as the scan's, which shows it.
-        hash.update(String(error));
-    }
+    hash.update(heads);
+    files.forEach(({ status, path: relativePath }, index) =>
+        hash.update(`${status}\t${relativePath}\t${stats[index]?.size ?? -1}\t${stats[index]?.mtimeMs ?? -1}\n`)
+    );
     return hash.digest('hex');
+}
+
+/**
+ * The checkout's fingerprint now, to compare with the one its last scan recorded (ReviewReport.signature).
+ * Asynchronous, so that checking many checkouts (listing untracked files takes a fraction of a second in each) runs in
+ * parallel and never blocks VS Code.
+ */
+export async function checkoutSignature(root: string, baseRef: string): Promise<string> {
+    try {
+        const [heads, mergeBase] = await Promise.all([
+            gitAsync(root, ['rev-parse', 'HEAD', baseRef]),
+            gitAsync(root, ['merge-base', baseRef, 'HEAD']),
+        ]);
+        const [changed, untracked] = await Promise.all([
+            gitAsync(root, CHANGED_ARGS(mergeBase.trim())),
+            gitAsync(root, UNTRACKED_ARGS),
+        ]);
+        const files = parseChangedFiles(changed, untracked);
+        const stats = await Promise.all(
+            files.map((file) => fs.promises.stat(path.join(root, file.path)).catch(() => undefined))
+        );
+        return signatureOf(heads, files, stats);
+    } catch (error) {
+        // Never equal to a scan's fingerprint, so the checkout is scanned again and the scan shows the failure.
+        return `failed: ${error}`;
+    }
 }
 
 export function readGitFile(root: string, ref: string, relativePath: string): string {
@@ -354,8 +389,15 @@ export function buildReport(dir: string, options: ReviewOptions = {}): ReviewRep
     const root = gitRoot(dir);
     const baseRef = options.baseRef ?? 'origin/master';
     const rules = new Set(options.rules ?? ALL_RULE_IDS);
+    const heads = git(root, ['rev-parse', 'HEAD', baseRef]);
     const mergeBase = git(root, ['merge-base', baseRef, 'HEAD']).trim();
     const changed = listChangedFiles(root, mergeBase);
+    // Taken before any file is read, so that a change made during the scan shows up as a new fingerprint.
+    const signature = signatureOf(
+        heads,
+        changed,
+        changed.map((file) => fs.statSync(path.join(root, file.path), { throwIfNoEntry: false }))
+    );
 
     const files: FileReport[] = [];
     const pairs: { path: string; previousPath: string }[] = [];
@@ -399,7 +441,7 @@ export function buildReport(dir: string, options: ReviewOptions = {}): ReviewRep
 
     files.push(...findMissingInNew(root, pairs));
     files.sort((a, b) => pipelineRank(a.path) - pipelineRank(b.path) || a.path.localeCompare(b.path));
-    return { root, baseRef, mergeBase, files };
+    return { root, baseRef, mergeBase, signature, files };
 }
 
 /** Order files as the pipeline runs: snapshot, meadow, garden, grapher, then everything else. */

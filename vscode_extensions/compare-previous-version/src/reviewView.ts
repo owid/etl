@@ -221,11 +221,13 @@ class CheckoutReview {
         this.invalidate();
         this.scanned = true;
         const { baseRef, rules } = config();
-        this.signature = checkoutSignature(this.checkout.root, baseRef);
         try {
             this.report = buildReport(this.checkout.root, { baseRef, rules });
+            this.signature = this.report.signature;
         } catch (error) {
             this.error = `Could not compare with ${baseRef}: ${errorMessage(error)}`;
+            // Matches no fingerprint, so the next check scans it again (a failing scan fails fast).
+            this.signature = 'scan failed';
             return;
         }
         this.groups = CATEGORY_ORDER.map((category) => {
@@ -581,6 +583,9 @@ class ReviewTree implements vscode.TreeDataProvider<Node>, vscode.TextDocumentCo
         return this.reviews.length === 1;
     }
 
+    private checking = false;
+    private checkAgain = false;
+
     refresh(): void {
         this.listReviews();
         this.treeChanged.fire(undefined);
@@ -626,7 +631,25 @@ class ReviewTree implements vscode.TreeDataProvider<Node>, vscode.TextDocumentCo
      * does: the list of worktrees, and each checkout whose HEAD, base or changed files moved. Pull requests are looked
      * up again at most every few minutes, to notice the ones merged on GitHub.
      */
-    checkForChanges(): void {
+    async checkForChanges(): Promise<void> {
+        // One check at a time; a request made during a check runs once it ends.
+        if (this.checking) {
+            this.checkAgain = true;
+            return;
+        }
+        this.checking = true;
+        try {
+            await this.findChanges();
+        } finally {
+            this.checking = false;
+        }
+        if (this.checkAgain) {
+            this.checkAgain = false;
+            await this.checkForChanges();
+        }
+    }
+
+    private async findChanges(): Promise<void> {
         const folder = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
         if (!this.listed || !this.view?.visible || !folder) {
             return;
@@ -648,13 +671,25 @@ class ReviewTree implements vscode.TreeDataProvider<Node>, vscode.TextDocumentCo
             this.lastLookup = Date.now();
         }
         const changed: CheckoutReview[] = [];
+        const comparisons: Promise<void>[] = [];
         for (const [index, review] of this.reviews.entries()) {
             const checkout = checkouts[index];
             const moved = checkout.head !== review.checkout.head || checkout.branch !== review.checkout.branch;
             review.checkout = checkout;
-            if (moved || (review.scanned && review.signature !== checkoutSignature(checkout.root, baseRef))) {
+            if (moved) {
                 review.invalidate();
                 changed.push(review);
+            } else if (review.scanned && review.signature) {
+                const before = review.signature;
+                comparisons.push(
+                    checkoutSignature(checkout.root, baseRef).then((now) => {
+                        // Skip a checkout scanned again meanwhile: its new scan is already up to date.
+                        if (now !== before && review.signature === before && review.scanned && this.reviews.includes(review)) {
+                            review.invalidate();
+                            changed.push(review);
+                        }
+                    })
+                );
             }
             if (moved || lookUpAll) {
                 review.lookUpPullRequest();
@@ -663,6 +698,7 @@ class ReviewTree implements vscode.TreeDataProvider<Node>, vscode.TextDocumentCo
                 review.recheckMerged();
             }
         }
+        await Promise.all(comparisons);
         if (changed.length > 0) {
             this.updateMessage();
             if (this.flat) {
@@ -949,7 +985,7 @@ export function registerReviewView(context: vscode.ExtensionContext): void {
     let timer: NodeJS.Timeout | undefined;
     const checkSoon = () => {
         clearTimeout(timer);
-        timer = setTimeout(() => tree.checkForChanges(), CHECK_DELAY_MS);
+        timer = setTimeout(() => void tree.checkForChanges(), CHECK_DELAY_MS);
     };
     void watchGit(context, checkSoon);
 
