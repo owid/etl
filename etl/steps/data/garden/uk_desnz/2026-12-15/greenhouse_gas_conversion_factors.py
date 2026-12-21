@@ -70,6 +70,13 @@ def run() -> None:
 
     sanity_check_outputs(tb=tb, years=years)
 
+    # Until the 2025 edition, the producer's factor for international rail (Eurostar) covers the whole route. From the
+    # 2026 edition, it covers only the section of the route inside the UK. They are different things, so we keep only
+    # the whole-route factor.
+    # NOTE: At each update, check whether the producer's factor for international rail covers the whole route again.
+    tb = tb[~((tb["country"] == "Eurostar (to Paris)") & (tb["year"] >= 2026))].reset_index(drop=True)
+    assert set(tb[tb["country"] == "Eurostar (to Paris)"]["year"]) == {year for year in years if year < 2026}
+
     # Improve table format.
     tb = tb.format(["country", "year"])
 
@@ -84,7 +91,7 @@ def run() -> None:
 
 
 def sanity_check_outputs(tb: Table, years: set[int]) -> None:
-    # Each transport mode has exactly one factor in each edition.
+    # Each transport mode has exactly one row of the source in each edition.
     assert not tb.duplicated(subset=["country", "year"]).any(), "A transport mode matches several rows of the source."
     missing = {(mode, year) for mode in MODES for year in years} - set(zip(tb["country"], tb["year"]))
     assert not missing, f"Transport modes without a row in the source: {sorted(missing)}"
