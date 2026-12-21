@@ -3,7 +3,7 @@ meta:
     producer: OECD
     title: 'OECD Official Development Assistance (ODA) – DAC1: Flows by provider (ODA+OOF+Private)'
     description: |-
-      This dataset provides main aggregates of DAC members' and other provider countries' official development assistance (ODA) flows and grant equivalents, as well as other resource flows to developing countries.
+      This dataset provides main aggregates of DAC members’ and other donor countries’ official development assistance (ODA) flows and grant equivalents, as well as other resource flows to developing countries.
     citation_full: 'OECD (2026). OECD Official Development Assistance (ODA) – DAC1: Flows by provider (ODA+OOF+Private). OECD Data Explorer.'
     url_main: https://www.oecd.org/en/topics/policy-issues/official-development-assistance-oda.html
     # NOTE: There is no single download file; the snapshot script queries the OECD SDMX API.

@@ -3,7 +3,7 @@ meta:
     producer: OECD
     title: 'OECD Official Development Assistance (ODA) – DAC5: Aid (ODA) by sector and provider'
     description: |-
-      This dataset provides aggregate statistics on the sectoral destination of bilateral official development assistance (ODA) flows and other official flows (OOF), excluding officially-supported export credits.
+      This dataset provides aggregate statistics on the sectoral destination of bilateral official development assistance (ODA) flows and other official flows (OOF), excluding officially supported export credits.
     citation_full: 'OECD (2026). OECD Official Development Assistance (ODA) – DAC5: Aid (ODA) by sector and provider. OECD Data Explorer.'
     url_main: https://www.oecd.org/en/topics/policy-issues/official-development-assistance-oda.html
     # NOTE: There is no single download file; the snapshot script queries the OECD SDMX API.

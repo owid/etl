@@ -3,9 +3,9 @@ meta:
     producer: OECD
     title: 'OECD Official Development Assistance (ODA) – DAC2A: Aid (ODA) disbursements to countries and regions'
     description: |-
-      This dataset provides aggregate statistics on the geographical distribution of bilateral and multilateral disbursements of official development assistance (ODA) to developing countries and territories on the DAC List of ODA Recipients and multilateral agencies that are ODA-eligible. These data are presented by provider and partner country. Data disaggregated by some types of aid (e.g., grants, loans, and technical co-operation) or flows from philanthropic foundations are also available.
+      This dataset provides aggregate statistics on the geographical distribution of bilateral and multilateral disbursements of official development assistance (ODA) to developing countries and territories on the DAC List of ODA Recipients and multilateral agencies that are ODA-eligible. This data is presented by donor and recipient country. Data disaggregated by some types of aid (e.g., grants, loans, and technical cooperation) or flows from philanthropic foundations are also available.
 
-      This snapshot includes only some of the measures of the dataset: total net ODA, grants, net ODA loans, capital subscriptions (deposits), recoveries on grants, development food aid, humanitarian aid, technical cooperation, and ODA as a share of the recipient's gross national income (GNI).
+      This snapshot includes only some of the measures of the dataset: total net ODA, grants, net ODA loans, capital subscriptions (deposits), recoveries on grants, development food aid, humanitarian aid, technical cooperation, and ODA as a share of the recipient’s gross national income (GNI).
     citation_full: |-
       OECD (2026). OECD Official Development Assistance (ODA) – DAC2A: Aid (ODA) disbursements to countries and regions. OECD Data Explorer.
     url_main: https://www.oecd.org/en/topics/policy-issues/official-development-assistance-oda.html
