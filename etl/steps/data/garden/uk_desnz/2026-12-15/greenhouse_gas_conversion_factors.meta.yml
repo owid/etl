@@ -24,9 +24,9 @@ tables:
         short_unit: kg
         description_short: Estimated greenhouse gas emissions per kilometer traveled. This is measured in kilograms of carbon-dioxide equivalents (CO2e) per kilometer.
         description_processing: |-
-          Until its 2025 edition, the UK government's figure for international rail (Eurostar) covered the whole route. From its 2026 edition, the figure covers only the section of the route inside the UK. These are different things, so we keep only the whole-route figure, and Eurostar has no value from the 2026 edition onward.
+          The UK government changed how it calculates the figure for Eurostar in its 2026 edition. Until the 2025 edition, the figure covered the whole route: 4.5 grams of CO2e per passenger-kilometer. From the 2026 edition, it covers only the section of the route inside the UK: 11 grams.
 
-          The whole-route figure of the 2025 edition (4.5 grams of CO2e per passenger-kilometer) is in good agreement with Eurostar's own estimate for 2023 (5.8 grams). Eurostar's estimate also counts the emissions from producing the fuels used to generate the electricity. With the UK government's figure for those emissions added, the 2025 edition gives 5.6 grams. See [Eurostar's Sustainability Report 2024](https://cdn.sanity.io/files/1wyn2xo2/cms-production/ef7f4611d0c13eaf6faefa99a732b151937efeb6.pdf).
+          These two figures measure different things, so we keep only the whole-route figure, and the latest value for Eurostar is from the 2025 edition. The UK government has not updated this figure since its 2021 edition. Eurostar's own estimate is closer to the whole-route figure: 5.8 grams per passenger-kilometer in 2023, on average across its network ([Eurostar's Sustainability Report 2024](https://cdn.sanity.io/files/1wyn2xo2/cms-production/ef7f4611d0c13eaf6faefa99a732b151937efeb6.pdf#page=40)).
         display:
           numDecimalPlaces: 2
           # NOTE: Eurostar has no value after the 2025 edition (see description_processing). The tolerance lets the
