@@ -193,11 +193,20 @@ class CheckoutReview {
             // A branch counts as merged only at the pull request's last commit; a detached HEAD at any of its commits.
             const atMergedCommit = found.merged !== undefined && (!branch || found.merged.headSha === head);
             const merged = atMergedCommit && (await isClean(root)) ? found.merged : undefined;
-            if (generation !== this.lookupGeneration || merged?.number === this.merged?.number) {
+            if (generation !== this.lookupGeneration) {
                 return;
             }
-            this.merged = merged;
-            this.changed(this);
+            // A scanned checkout whose open pull request appeared, changed or went away syncs with the new state (unless
+            // a sync is being set up already, which reads this same lookup).
+            const synced = this.githubState === 'on' ? this.pullRequest?.id : undefined;
+            const loading = this.githubState === 'loading';
+            if (found.pr?.id !== synced && !loading && !merged && this.scanned && this.groups.length > 0) {
+                void this.loadGitHub(this.generation);
+            }
+            if (merged?.number !== this.merged?.number) {
+                this.merged = merged;
+                this.changed(this);
+            }
         });
     }
 
