@@ -63,7 +63,7 @@ import pandas as pd
 # The published build is fetched by the skill that compares with it most, `/fact-check-dataset`.
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "fact-check-dataset/scripts"))
 import published_dataset  # noqa: E402
-from run_state import ROOT, RunError, need, previous_file, read_run, shorten, step_uri, workbench
+from run_state import ROOT, RunError, need, read_run, shorten, step_uri, workbench
 
 CHANGES = "changes.md"
 # Columns that name the entity and the time of a row, in the order they are tried.
@@ -132,30 +132,6 @@ def main(argv: list[str]) -> int:
 # Snapshots.
 
 
-def old_snapshot(run: dict, uri: str, scratch: Path):
-    """Keep the original URI for the data cache and R2. Only the deleted .dvc needs a temporary path."""
-    from etl.snapshot import Snapshot
-
-    if any(part in {"", ".", ".."} for part in uri.split("/")):
-        raise RunError(f"Invalid snapshot path: {uri}")
-    metadata = ROOT / "snapshots" / f"{uri}.dvc"
-    if metadata.is_file():
-        return Snapshot(uri)
-    data = previous_file(run, metadata)
-    if data is None:
-        raise RunError(f"Cannot compare {uri} without its old .dvc in the checkout or the initial update commit.")
-
-    class ArchivedSnapshot(Snapshot):
-        @property
-        def metadata_path(self) -> Path:
-            return scratch / f"{self.uri}.dvc"
-
-    restored = scratch / f"{uri}.dvc"
-    restored.parent.mkdir(parents=True, exist_ok=True)
-    restored.write_bytes(data)
-    return ArchivedSnapshot(uri)
-
-
 def compare_snapshots(run: dict) -> list[dict]:
     from etl.snapshot import Snapshot
 
@@ -166,10 +142,10 @@ def compare_snapshots(run: dict) -> list[dict]:
         ns, version, file = path.split("/")
         if version == new:
             continue
-        new_snap = Snapshot(f"{ns}/{new}/{file}") if (ROOT / f"snapshots/{ns}/{new}/{file}.dvc").exists() else None
-        with tempfile.TemporaryDirectory() as scratch:
-            old_snap = old_snapshot(run, path, Path(scratch))
-            pairs.append(compare_snapshot_pair(old_snap, new_snap, file))
+        old_snap, new_snap = Snapshot(f"{ns}/{version}/{file}"), None
+        if (ROOT / f"snapshots/{ns}/{new}/{file}.dvc").exists():
+            new_snap = Snapshot(f"{ns}/{new}/{file}")
+        pairs.append(compare_snapshot_pair(old_snap, new_snap, file))
     return pairs
 
 

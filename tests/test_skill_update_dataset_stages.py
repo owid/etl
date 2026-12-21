@@ -331,62 +331,6 @@ def test_tables_in_one_version_only_count_as_added_or_removed_columns(tmp_path, 
     assert stage_staging.garden_new_indicators(tmp_path) == {"deaths"}
 
 
-def test_comparisons_survive_archiving_the_old_step(tmp_path, monkeypatch):
-    from etl import paths
-
-    for module in (stage_checks, stage_compare, run_state):
-        monkeypatch.setattr(module, "ROOT", tmp_path)
-    monkeypatch.setattr(paths, "SNAPSHOTS_DIR", tmp_path / "snapshots")
-
-    def git(*args):
-        return subprocess.check_output(
-            [
-                "git",
-                "-c",
-                "user.name=Test",
-                "-c",
-                "user.email=test@example.org",
-                "-c",
-                "commit.gpgsign=false",
-                "-c",
-                "core.hooksPath=/dev/null",
-                *args,
-            ],
-            cwd=tmp_path,
-            text=True,
-        ).strip()
-
-    git("init", "-q")
-    old, new = "2024-01-01", "2025-01-01"
-    folder = tmp_path / "etl/steps/data/garden/demo" / old
-    folder.mkdir(parents=True)
-    (folder / "test.countries.json").write_text('{"A": "Club members"}')
-    (folder / "test.excluded_countries.json").write_text('["B"]')
-    for version in (old, new):
-        dvc = paths.SNAPSHOTS_DIR / "demo" / version / "test.csv.dvc"
-        dvc.parent.mkdir(parents=True)
-        dvc.write_text("meta:\n  origin:\n    producer: Demo\n    title: Test\nouts:\n  - md5: abc\n")
-    git("add", ".")
-    git("commit", "-qm", "Initial update")
-    run = dict(
-        namespace="demo",
-        short_name="test",
-        old_version=old,
-        new_version=new,
-        snapshots=[f"snapshot://demo/{old}/test.csv"],
-        init_commit=git("rev-parse", "HEAD"),
-    )
-    expected = stage_compare.compare_snapshots(run)
-    assert expected[0]["identical"] == "abc"
-    git("rm", "-qr", f"snapshots/demo/{old}", f"etl/steps/data/garden/demo/{old}")
-    git("commit", "-qm", "Remove archived files")
-    assert stage_compare.compare_snapshots(run) == expected
-    assert stage_checks.old_version_state(run) == ({"A": "Club members"}, ["B"], None)
-    assert run_state.previous_file(run, folder / "test.corrections.yml") is None
-    assert not folder.exists() and not (paths.SNAPSHOTS_DIR / "demo" / old).exists()
-    assert not git("status", "--porcelain")
-
-
 def test_a_sheet_in_one_file_only_is_described_too(tmp_path):
     import types
 

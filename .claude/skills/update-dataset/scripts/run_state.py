@@ -43,27 +43,6 @@ class RunError(Exception):
     """Something the run needs is missing or doesn't fit: the message says what to do."""
 
 
-def previous_file(run: dict, path: Path) -> bytes | None:
-    """Read an old input even after cleanup. The initial update commit still contains both versions."""
-    if path.is_file():
-        return path.read_bytes()
-    commit = run.get("init_commit")
-    if not commit:
-        return None
-    relative = path.relative_to(ROOT).as_posix()
-    # Optional companions may never have existed. A missing commit or unreadable blob is a different error.
-    env = {**os.environ, "GIT_NO_LAZY_FETCH": "1"}
-    try:
-        listed = subprocess.check_output(
-            ["git", "--literal-pathspecs", "ls-tree", "--name-only", commit, "--", relative], cwd=ROOT, env=env
-        )
-        if not listed:
-            return None
-        return subprocess.check_output(["git", "show", f"{commit}:{relative}"], cwd=ROOT, env=env)
-    except subprocess.CalledProcessError as error:
-        raise RunError(f"Cannot read {relative} from the update's initial commit {commit}. Check local history.") from error
-
-
 def workbench(short_name: str) -> Path:
     return WORKBENCH / short_name
 

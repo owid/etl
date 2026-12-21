@@ -46,7 +46,7 @@ import sys
 from pathlib import Path
 
 import pandas as pd
-from run_state import ROOT, need, previous_file, read_run, shorten, step_uri, workbench
+from run_state import ROOT, need, read_run, shorten, step_uri, workbench
 
 WARNINGS = {
     "missing": re.compile(r"\d+ missing values in mapping\."),
@@ -302,24 +302,20 @@ def text_values(series: pd.Series) -> set[str]:
 
 
 def old_version_state(run: dict) -> tuple[dict | None, list | None, set[str] | None]:
-    """Load previous mappings from the checkout or Git, and entities from the built garden dataset."""
+    """The old version's mapping, excluded entries and garden output entities; None for each that isn't on disk."""
     namespace, old, short_name = run["namespace"], run.get("old_version"), run["short_name"]
-    if not old:
-        return None, None, None
     step = ROOT / f"etl/steps/data/garden/{namespace}/{old}/{short_name}"
-    mapping_data = previous_file(run, step.with_suffix(".countries.json"))
-    excluded_data = previous_file(run, step.with_suffix(".excluded_countries.json"))
-    mapping = json.loads(mapping_data) if mapping_data is not None else None
-    excluded = json.loads(excluded_data) if excluded_data is not None else None
+    files = [step.with_suffix(".countries.json"), step.with_suffix(".excluded_countries.json")]
+    mapping, excluded = (json.loads(f.read_text()) if f.exists() else None for f in files)
     # A step without an exclusions file had none: only a step that is gone tells nothing.
-    if excluded is None and mapping is not None:
+    if excluded is None and files[0].exists():
         excluded = []
-    return mapping, excluded, entities_of(namespace, old, short_name)
+    return mapping, excluded, entities_of(namespace, old, short_name) if old else None
 
 
 def carried_over(audit: dict, old_mapping: dict | None, old_excluded: list | None, old_entities: set | None) -> dict:
     """Move out of `audit` the findings the old version already had, and return them by section, with under
-    `unknown` the sections that couldn't be split because the previous inputs are unavailable."""
+    `unknown` the sections that couldn't be split because the old version isn't on disk."""
     known = {
         "targets_not_canonical": None if old_mapping is None else set(old_mapping.values()),
         "excluded_canonical": None if old_excluded is None else set(old_excluded),
