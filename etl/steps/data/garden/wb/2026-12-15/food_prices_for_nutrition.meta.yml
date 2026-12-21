@@ -57,6 +57,7 @@ definitions:
   subtitle_inflation_clause: |-
     This data is adjusted for inflation and differences in living costs between countries.
 
+  # NOTE: The producer wrote this description for our data page; it does not appear in their public documentation.
   description_from_producer_healthy_diet: &description_from_producer_healthy_diet |-
     The Cost of a Healthy Diet indicator provides a globally standardized metric to monitor food environments,  measuring a population's access to sufficient food for an active and healthy life. For this metric, access to healthy diets is measured using the least expensive locally available items in sufficient quantities to meet national governments' food-based dietary guidelines.  For global monitoring, commonalities among those guidelines are represented by a Healthy Diet Basket, specifying a target number and quantity of eleven items balanced across six nutritionally defined food groups. The items selected in each country to meet the global Healthy Diet Basket standard generally also achieve nutrient adequacy, at a similar cost to meeting an individual country's own national dietary guidelines.
 
