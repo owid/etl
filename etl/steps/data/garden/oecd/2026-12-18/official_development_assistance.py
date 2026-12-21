@@ -168,6 +168,17 @@ DONORS_TOTALS = {
 OFFICIAL_DONORS = {"Official donors": "Official donors"}
 
 # Define sectors to include from the DAC5 dataset, by the OECD's codes (with their labels in the former bulk files).
+# Donor-years where DAC5 has total aid by sector but no humanitarian aid, from donors that give humanitarian aid in the years
+# around them. These are reporting gaps, not zeros, so non-humanitarian aid is left empty there.
+# NOTE: At each update, check that these years still lack humanitarian aid (the step fails if one has it) and look for new gaps.
+HUMANITARIAN_AID_GAPS = [("Denmark", year) for year in [1992, 1993, *range(1995, 2002)]] + [
+    ("United States", 1974),
+    ("United States", 1977),
+    ("United Arab Emirates", 2013),
+    ("Multilateral organizations", 1983),
+    ("Multilateral organizations", 1990),
+]
+
 SECTORS_DAC5 = {
     # I. Social Infrastructure & Services
     "100": "Social infrastructure and services",
@@ -810,12 +821,19 @@ def add_aid_by_sector_donor_dataset(tb: Table, tb_sector: Table) -> Table:
         index=["country", "year"], columns="sector", values="oda_by_sector", join_column_levels_with="_"
     ).reset_index(drop=True)
 
-    # Create the column "Non-humanitarian aid" as the difference between "Total" and "Humanitarian aid"
-    # A donor that reports its total by sector but no humanitarian aid gave none (e.g. the IMF), so its non-humanitarian aid
-    # is its total.
-    tb_sector_humanitarian_aid["Non-humanitarian aid"] = tb_sector_humanitarian_aid[
-        "Total"
-    ] - tb_sector_humanitarian_aid["Humanitarian aid"].fillna(0)
+    # Create the column "Non-humanitarian aid" as the difference between "Total" and "Humanitarian aid".
+    # A donor that reports no humanitarian aid gave none (e.g. the IMF), so its non-humanitarian aid is its total, except in
+    # the years of HUMANITARIAN_AID_GAPS, where the missing value is a reporting gap and the year stays empty.
+    humanitarian_aid = tb_sector_humanitarian_aid["Humanitarian aid"].fillna(0)
+    gap = [
+        (country, year) in HUMANITARIAN_AID_GAPS
+        for country, year in zip(tb_sector_humanitarian_aid["country"], tb_sector_humanitarian_aid["year"])
+    ]
+    assert tb_sector_humanitarian_aid.loc[gap, "Humanitarian aid"].isna().all(), (
+        "A year in HUMANITARIAN_AID_GAPS now has humanitarian aid: remove it from the list."
+    )
+    humanitarian_aid[gap] = None
+    tb_sector_humanitarian_aid["Non-humanitarian aid"] = tb_sector_humanitarian_aid["Total"] - humanitarian_aid
 
     # Make the table long again only using the columns "country", "year", "Emergency humanitarian aid" and "Non-emergency aid"
     tb_sector_humanitarian_aid = tb_sector_humanitarian_aid.melt(

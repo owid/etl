@@ -307,7 +307,7 @@ definitions:
 
   processing_oda_by_sector: |-
     <% if sector == "Non-humanitarian aid" %>
-    We calculated non-humanitarian aid as the difference between total bilateral aid and humanitarian aid. When a donor reports no humanitarian aid, we count it as zero.
+    We calculated non-humanitarian aid as the difference between total bilateral aid and humanitarian aid. When a donor reports no humanitarian aid, we count it as zero, except in a few years when donors that usually give humanitarian aid did not report it, which we leave empty.
 
     <% endif -%>
 
