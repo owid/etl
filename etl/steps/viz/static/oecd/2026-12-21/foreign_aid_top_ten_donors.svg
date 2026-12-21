@@ -1,0 +1,310 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="388.8pt" height="388.8pt" viewBox="0 0 388.8 388.8" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:format>image/svg+xml</dc:format>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 388.8 
+L 388.8 388.8 
+L 388.8 0 
+L 0 0 
+L 0 388.8 
+z
+" style="fill: none"/>
+  </g>
+  <g id="bar__United-States-share">
+   <path d="M 112.505392 103.68 
+L 136.8 103.68 
+L 136.8 86.4 
+L 112.505392 86.4 
+z
+" style="fill: #a36ebc"/>
+  </g>
+  <g id="bar__United-States-aid">
+   <path d="M 231.12 103.68 
+L 329.338237 103.68 
+L 329.338237 86.4 
+L 231.12 86.4 
+z
+" style="fill: #cc9f80"/>
+  </g>
+  <g id="bar__Germany-share">
+   <path d="M 53.702873 129.0375 
+L 136.8 129.0375 
+L 136.8 111.7575 
+L 53.702873 111.7575 
+z
+" style="fill: #a36ebc"/>
+  </g>
+  <g id="bar__Germany-aid">
+   <path d="M 231.12 129.0375 
+L 294.373391 129.0375 
+L 294.373391 111.7575 
+L 231.12 111.7575 
+z
+" style="fill: #cc9f80"/>
+  </g>
+  <g id="bar__United-Kingdom-share">
+   <path d="M 77.998579 154.395 
+L 136.8 154.395 
+L 136.8 137.115 
+L 77.998579 137.115 
+z
+" style="fill: #a36ebc"/>
+  </g>
+  <g id="bar__United-Kingdom-aid">
+   <path d="M 231.12 154.395 
+L 260.598276 154.395 
+L 260.598276 137.115 
+L 231.12 137.115 
+z
+" style="fill: #cc9f80"/>
+  </g>
+  <g id="bar__Japan-share">
+   <path d="M 92.043095 179.7525 
+L 136.8 179.7525 
+L 136.8 162.4725 
+L 92.043095 162.4725 
+z
+" style="fill: #a36ebc"/>
+  </g>
+  <g id="bar__Japan-aid">
+   <path d="M 231.12 179.7525 
+L 257.654988 179.7525 
+L 257.654988 162.4725 
+L 231.12 162.4725 
+z
+" style="fill: #cc9f80"/>
+  </g>
+  <g id="bar__France-share">
+   <path d="M 87.494399 205.11 
+L 136.8 205.11 
+L 136.8 187.83 
+L 87.494399 187.83 
+z
+" style="fill: #a36ebc"/>
+  </g>
+  <g id="bar__France-aid">
+   <path d="M 231.12 205.11 
+L 255.201066 205.11 
+L 255.201066 187.83 
+L 231.12 187.83 
+z
+" style="fill: #cc9f80"/>
+  </g>
+  <g id="bar__Canada-share">
+   <path d="M 98.496292 230.4675 
+L 136.8 230.4675 
+L 136.8 213.1875 
+L 98.496292 213.1875 
+z
+" style="fill: #a36ebc"/>
+  </g>
+  <g id="bar__Canada-aid">
+   <path d="M 231.12 230.4675 
+L 244.796998 230.4675 
+L 244.796998 213.1875 
+L 231.12 213.1875 
+z
+" style="fill: #cc9f80"/>
+  </g>
+  <g id="bar__Turkey-share">
+   <path d="M 73.971024 255.825 
+L 136.8 255.825 
+L 136.8 238.545 
+L 73.971024 238.545 
+z
+" style="fill: #a36ebc"/>
+  </g>
+  <g id="bar__Turkey-aid">
+   <path d="M 231.12 255.825 
+L 242.859993 255.825 
+L 242.859993 238.545 
+L 231.12 238.545 
+z
+" style="fill: #cc9f80"/>
+  </g>
+  <g id="bar__Netherlands-share">
+   <path d="M 69.333633 281.1825 
+L 136.8 281.1825 
+L 136.8 263.9025 
+L 69.333633 263.9025 
+z
+" style="fill: #a36ebc"/>
+  </g>
+  <g id="bar__Netherlands-aid">
+   <path d="M 231.12 281.1825 
+L 242.54718 281.1825 
+L 242.54718 263.9025 
+L 231.12 263.9025 
+z
+" style="fill: #cc9f80"/>
+  </g>
+  <g id="bar__Italy-share">
+   <path d="M 109.160257 306.54 
+L 136.8 306.54 
+L 136.8 289.26 
+L 109.160257 289.26 
+z
+" style="fill: #a36ebc"/>
+  </g>
+  <g id="bar__Italy-aid">
+   <path d="M 231.12 306.54 
+L 240.241339 306.54 
+L 240.241339 289.26 
+L 231.12 289.26 
+z
+" style="fill: #cc9f80"/>
+  </g>
+  <g id="bar__Sweden-share">
+   <path d="M 42.662419 331.8975 
+L 136.8 331.8975 
+L 136.8 314.6175 
+L 42.662419 314.6175 
+z
+" style="fill: #a36ebc"/>
+  </g>
+  <g id="bar__Sweden-aid">
+   <path d="M 231.12 331.8975 
+L 239.544333 331.8975 
+L 239.544333 314.6175 
+L 231.12 314.6175 
+z
+" style="fill: #cc9f80"/>
+  </g>
+  <g id="header__title-0">
+   <text style="font-size: 18px; font-family: 'Lato', 'Arial', 'Helvetica', 'Liberation Sans', sans-serif; text-anchor: start; fill: #2d2e2d" x="11.52" y="25.2" transform="rotate(-0 11.52 25.2)">How much do the largest ten donors</text>
+  </g>
+  <g id="header__title-1">
+   <text style="font-size: 18px; font-family: 'Lato', 'Arial', 'Helvetica', 'Liberation Sans', sans-serif; text-anchor: start; fill: #2d2e2d" x="11.52" y="43.92" transform="rotate(-0 11.52 43.92)">give in foreign aid?</text>
+  </g>
+  <g id="heading__share">
+   <text style="font-weight: 700; font-size: 11.52px; font-family: 'Lato', 'Arial', 'Helvetica', 'Liberation Sans', sans-serif; text-anchor: end; fill: #8c4aab" x="136.8" y="67.68" transform="rotate(-0 136.8 67.68)">Share of Gross National</text>
+  </g>
+  <g id="heading__share-line1">
+   <text style="font-weight: 700; font-size: 11.52px; font-family: 'Lato', 'Arial', 'Helvetica', 'Liberation Sans', sans-serif; text-anchor: end; fill: #8c4aab" x="136.8" y="79.2" transform="rotate(-0 136.8 79.2)">Income (GNI)</text>
+  </g>
+  <g id="heading__aid">
+   <text style="font-weight: 700; font-size: 11.52px; font-family: 'Lato', 'Arial', 'Helvetica', 'Liberation Sans', sans-serif; text-anchor: start; fill: #bf8760" x="231.12" y="79.2" transform="rotate(-0 231.12 79.2)">Foreign aid given in US$</text>
+  </g>
+  <g id="footer__note-0-0">
+   <text style="font-weight: 700; font-size: 10.08px; font-family: 'Lato', 'Arial', 'Helvetica', 'Liberation Sans', sans-serif; text-anchor: start; fill: #858585" x="11.52" y="349.2225" transform="rotate(-0 11.52 349.2225)">Note:</text>
+  </g>
+  <g id="footer__note-0-1">
+   <text style="font-size: 10.08px; font-family: 'Lato', 'Arial', 'Helvetica', 'Liberation Sans', sans-serif; text-anchor: start; fill: #858585" x="40.194844" y="349.2225" transform="rotate(-0 40.194844 349.2225)">Net official development assistance (ODA) in 2023, adjusted for inflation.</text>
+  </g>
+  <g id="footer__note-1-0">
+   <text style="font-size: 10.08px; font-family: 'Lato', 'Arial', 'Helvetica', 'Liberation Sans', sans-serif; text-anchor: start; fill: #858585" x="11.52" y="360.7425" transform="rotate(-0 11.52 360.7425)">The share of GNI is the OECD’s official estimate.</text>
+  </g>
+  <g id="footer__source-0">
+   <text style="font-weight: 700; font-size: 10.08px; font-family: 'Lato', 'Arial', 'Helvetica', 'Liberation Sans', sans-serif; text-anchor: start; fill: #858585" x="11.52" y="375.1425" transform="rotate(-0 11.52 375.1425)">Data source:</text>
+  </g>
+  <g id="footer__source-1">
+   <text style="font-size: 10.08px; font-family: 'Lato', 'Arial', 'Helvetica', 'Liberation Sans', sans-serif; text-anchor: start; fill: #858585" x="75.518353" y="375.1425" transform="rotate(-0 75.518353 375.1425)">OECD (2026)</text>
+  </g>
+  <g id="footer__license">
+   <text style="font-size: 10.08px; font-family: 'Lato', 'Arial', 'Helvetica', 'Liberation Sans', sans-serif; text-anchor: end; fill: #858585" x="377.28" y="375.1425" transform="rotate(-0 377.28 375.1425)">CC BY</text>
+  </g>
+  <g id="label__United-States-name">
+   <text style="font-weight: 700; font-size: 11.52px; font-family: 'Lato', 'Arial', 'Helvetica', 'Liberation Sans', sans-serif; text-anchor: middle; fill: #555555" x="183.96" y="99.18" transform="rotate(-0 183.96 99.18)">United States</text>
+  </g>
+  <g id="label__United-States-share-value">
+   <text style="font-size: 10.08px; font-family: 'Lato', 'Arial', 'Helvetica', 'Liberation Sans', sans-serif; text-anchor: end; fill: #707070" x="108.905392" y="98.6625" transform="rotate(-0 108.905392 98.6625)">0.24%</text>
+  </g>
+  <g id="label__United-States-aid-value">
+   <text style="font-size: 10.08px; font-family: 'Lato', 'Arial', 'Helvetica', 'Liberation Sans', sans-serif; text-anchor: start; fill: #5b5b5b" x="332.938238" y="98.6625" transform="rotate(-0 332.938238 98.6625)">$66 billion</text>
+  </g>
+  <g id="label__Germany-name">
+   <text style="font-weight: 700; font-size: 11.52px; font-family: 'Lato', 'Arial', 'Helvetica', 'Liberation Sans', sans-serif; text-anchor: middle; fill: #555555" x="183.96" y="124.5375" transform="rotate(-0 183.96 124.5375)">Germany</text>
+  </g>
+  <g id="label__Germany-share-value">
+   <text style="font-size: 10.08px; font-family: 'Lato', 'Arial', 'Helvetica', 'Liberation Sans', sans-serif; text-anchor: end; fill: #707070" x="50.102873" y="124.02" transform="rotate(-0 50.102873 124.02)">0.82%</text>
+  </g>
+  <g id="label__Germany-aid-value">
+   <text style="font-size: 10.08px; font-family: 'Lato', 'Arial', 'Helvetica', 'Liberation Sans', sans-serif; text-anchor: start; fill: #5b5b5b" x="297.973391" y="124.02" transform="rotate(-0 297.973391 124.02)">$43 billion</text>
+  </g>
+  <g id="label__United-Kingdom-name">
+   <text style="font-weight: 700; font-size: 11.52px; font-family: 'Lato', 'Arial', 'Helvetica', 'Liberation Sans', sans-serif; text-anchor: middle; fill: #555555" x="183.96" y="149.895" transform="rotate(-0 183.96 149.895)">United Kingdom</text>
+  </g>
+  <g id="label__United-Kingdom-share-value">
+   <text style="font-size: 10.08px; font-family: 'Lato', 'Arial', 'Helvetica', 'Liberation Sans', sans-serif; text-anchor: end; fill: #707070" x="74.398579" y="149.3775" transform="rotate(-0 74.398579 149.3775)">0.58%</text>
+  </g>
+  <g id="label__United-Kingdom-aid-value">
+   <text style="font-size: 10.08px; font-family: 'Lato', 'Arial', 'Helvetica', 'Liberation Sans', sans-serif; text-anchor: start; fill: #5b5b5b" x="264.198276" y="149.3775" transform="rotate(-0 264.198276 149.3775)">$20 billion</text>
+  </g>
+  <g id="label__Japan-name">
+   <text style="font-weight: 700; font-size: 11.52px; font-family: 'Lato', 'Arial', 'Helvetica', 'Liberation Sans', sans-serif; text-anchor: middle; fill: #555555" x="183.96" y="175.2525" transform="rotate(-0 183.96 175.2525)">Japan</text>
+  </g>
+  <g id="label__Japan-share-value">
+   <text style="font-size: 10.08px; font-family: 'Lato', 'Arial', 'Helvetica', 'Liberation Sans', sans-serif; text-anchor: end; fill: #707070" x="88.443095" y="174.735" transform="rotate(-0 88.443095 174.735)">0.44%</text>
+  </g>
+  <g id="label__Japan-aid-value">
+   <text style="font-size: 10.08px; font-family: 'Lato', 'Arial', 'Helvetica', 'Liberation Sans', sans-serif; text-anchor: start; fill: #5b5b5b" x="261.254988" y="174.735" transform="rotate(-0 261.254988 174.735)">$18 billion</text>
+  </g>
+  <g id="label__France-name">
+   <text style="font-weight: 700; font-size: 11.52px; font-family: 'Lato', 'Arial', 'Helvetica', 'Liberation Sans', sans-serif; text-anchor: middle; fill: #555555" x="183.96" y="200.61" transform="rotate(-0 183.96 200.61)">France</text>
+  </g>
+  <g id="label__France-share-value">
+   <text style="font-size: 10.08px; font-family: 'Lato', 'Arial', 'Helvetica', 'Liberation Sans', sans-serif; text-anchor: end; fill: #707070" x="83.894399" y="200.0925" transform="rotate(-0 83.894399 200.0925)">0.49%</text>
+  </g>
+  <g id="label__France-aid-value">
+   <text style="font-size: 10.08px; font-family: 'Lato', 'Arial', 'Helvetica', 'Liberation Sans', sans-serif; text-anchor: start; fill: #5b5b5b" x="258.801066" y="200.0925" transform="rotate(-0 258.801066 200.0925)">$16 billion</text>
+  </g>
+  <g id="label__Canada-name">
+   <text style="font-weight: 700; font-size: 11.52px; font-family: 'Lato', 'Arial', 'Helvetica', 'Liberation Sans', sans-serif; text-anchor: middle; fill: #555555" x="183.96" y="225.9675" transform="rotate(-0 183.96 225.9675)">Canada</text>
+  </g>
+  <g id="label__Canada-share-value">
+   <text style="font-size: 10.08px; font-family: 'Lato', 'Arial', 'Helvetica', 'Liberation Sans', sans-serif; text-anchor: end; fill: #707070" x="94.896292" y="225.45" transform="rotate(-0 94.896292 225.45)">0.38%</text>
+  </g>
+  <g id="label__Canada-aid-value">
+   <text style="font-size: 10.08px; font-family: 'Lato', 'Arial', 'Helvetica', 'Liberation Sans', sans-serif; text-anchor: start; fill: #5b5b5b" x="248.396998" y="225.45" transform="rotate(-0 248.396998 225.45)">$9.2 billion</text>
+  </g>
+  <g id="label__Turkey-name">
+   <text style="font-weight: 700; font-size: 11.52px; font-family: 'Lato', 'Arial', 'Helvetica', 'Liberation Sans', sans-serif; text-anchor: middle; fill: #555555" x="183.96" y="251.325" transform="rotate(-0 183.96 251.325)">Turkey</text>
+  </g>
+  <g id="label__Turkey-share-value">
+   <text style="font-size: 10.08px; font-family: 'Lato', 'Arial', 'Helvetica', 'Liberation Sans', sans-serif; text-anchor: end; fill: #707070" x="70.371024" y="250.8075" transform="rotate(-0 70.371024 250.8075)">0.62%</text>
+  </g>
+  <g id="label__Turkey-aid-value">
+   <text style="font-size: 10.08px; font-family: 'Lato', 'Arial', 'Helvetica', 'Liberation Sans', sans-serif; text-anchor: start; fill: #5b5b5b" x="246.459993" y="250.8075" transform="rotate(-0 246.459993 250.8075)">$7.9 billion</text>
+  </g>
+  <g id="label__Netherlands-name">
+   <text style="font-weight: 700; font-size: 11.52px; font-family: 'Lato', 'Arial', 'Helvetica', 'Liberation Sans', sans-serif; text-anchor: middle; fill: #555555" x="183.96" y="276.6825" transform="rotate(-0 183.96 276.6825)">Netherlands</text>
+  </g>
+  <g id="label__Netherlands-share-value">
+   <text style="font-size: 10.08px; font-family: 'Lato', 'Arial', 'Helvetica', 'Liberation Sans', sans-serif; text-anchor: end; fill: #707070" x="65.733633" y="276.165" transform="rotate(-0 65.733633 276.165)">0.66%</text>
+  </g>
+  <g id="label__Netherlands-aid-value">
+   <text style="font-size: 10.08px; font-family: 'Lato', 'Arial', 'Helvetica', 'Liberation Sans', sans-serif; text-anchor: start; fill: #5b5b5b" x="246.14718" y="276.165" transform="rotate(-0 246.14718 276.165)">$7.7 billion</text>
+  </g>
+  <g id="label__Italy-name">
+   <text style="font-weight: 700; font-size: 11.52px; font-family: 'Lato', 'Arial', 'Helvetica', 'Liberation Sans', sans-serif; text-anchor: middle; fill: #555555" x="183.96" y="302.04" transform="rotate(-0 183.96 302.04)">Italy</text>
+  </g>
+  <g id="label__Italy-share-value">
+   <text style="font-size: 10.08px; font-family: 'Lato', 'Arial', 'Helvetica', 'Liberation Sans', sans-serif; text-anchor: end; fill: #707070" x="105.560257" y="301.5225" transform="rotate(-0 105.560257 301.5225)">0.27%</text>
+  </g>
+  <g id="label__Italy-aid-value">
+   <text style="font-size: 10.08px; font-family: 'Lato', 'Arial', 'Helvetica', 'Liberation Sans', sans-serif; text-anchor: start; fill: #5b5b5b" x="243.841339" y="301.5225" transform="rotate(-0 243.841339 301.5225)">$6.1 billion</text>
+  </g>
+  <g id="label__Sweden-name">
+   <text style="font-weight: 700; font-size: 11.52px; font-family: 'Lato', 'Arial', 'Helvetica', 'Liberation Sans', sans-serif; text-anchor: middle; fill: #555555" x="183.96" y="327.3975" transform="rotate(-0 183.96 327.3975)">Sweden</text>
+  </g>
+  <g id="label__Sweden-share-value">
+   <text style="font-size: 10.08px; font-family: 'Lato', 'Arial', 'Helvetica', 'Liberation Sans', sans-serif; text-anchor: end; fill: #707070" x="39.062419" y="326.88" transform="rotate(-0 39.062419 326.88)">0.93%</text>
+  </g>
+  <g id="label__Sweden-aid-value">
+   <text style="font-size: 10.08px; font-family: 'Lato', 'Arial', 'Helvetica', 'Liberation Sans', sans-serif; text-anchor: start; fill: #5b5b5b" x="243.144333" y="326.88" transform="rotate(-0 243.144333 326.88)">$5.7 billion</text>
+  </g>
+ </g>
+</svg>
