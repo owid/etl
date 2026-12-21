@@ -10,7 +10,7 @@ definitions:
     presentation:
       grapher_config:
         note: >-
-          Upper and lower-bound estimates are shown due to large uncertainties. The map shows midpoint values. Where the estimate is below 500,000 crustaceans, the source gives no figure; we use a lower bound of zero, an upper bound of 500,000, and a midpoint of 250,000.
+          Upper and lower-bound estimates are shown due to large uncertainties. The map shows midpoint values. Fishcount rounds small estimates to the closest million, and shows values below 500,000 as “< 1 million”; for those, we use a lower bound of zero, an upper bound of 500,000, and a midpoint of 250,000.
     display:
       numSignificantFigures: 2
   presentation:
