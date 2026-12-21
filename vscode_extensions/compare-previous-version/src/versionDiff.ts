@@ -2,15 +2,14 @@
  * Classify the files of a branch against their previous versions, without any VS Code dependency (so the same code
  * runs in the extension and in the command-line script).
  *
- * A dataset update copies each step folder to a new version folder, so git shows the new files as entirely new. Here,
- * each new file in a version folder is compared with the same file in its previous version folder, and the changes
- * are split into date and hash changes of snapshot files (the mechanical edits of every update, see NOISE_RULES) and
- * meaningful changes. Files whose only changes are date and hash changes get their own group.
+ * Compare dated additions with their last version at the merge base. For in-place edits, apply the
+ * same trivial-change rules to snapshots and notebooks, keeping substantive edits in the review queue.
  */
 import * as crypto from 'crypto';
 import { execFile, execFileSync } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
+import { compareNotebooks, NOTEBOOK_RULES, NotebookChanges } from './notebooks';
 import { PreviousVersions, readOnlyGit, versionInPath } from './previousVersion';
 
 export type Category =
@@ -22,28 +21,6 @@ export type Category =
     | 'dag'
     | 'dagArchive'
     | 'other';
-
-export const CATEGORY_LABELS: Record<Category, string> = {
-    meaningful: 'Meaningful changes',
-    missingInNew: 'In previous version, missing in new version',
-    noPrevious: 'New files, with no previous version',
-    dag: 'DAG',
-    other: 'Other changed files (diff against base)',
-    noiseOnly: 'Only date and hash changes',
-    identical: 'Identical to previous version',
-    dagArchive: 'DAG archive',
-};
-
-export const CATEGORY_ORDER: Category[] = [
-    'meaningful',
-    'missingInNew',
-    'noPrevious',
-    'dag',
-    'other',
-    'noiseOnly',
-    'identical',
-    'dagArchive',
-];
 
 /** Group of a changed file that is not compared with a previous version (diffed against the base instead). */
 function baseDiffCategory(relativePath: string): Category {
@@ -58,7 +35,6 @@ export interface NoiseRule {
     description: string;
 }
 
-// Each rule only ever makes two lines that differ count as equal; a line that is unchanged is never affected.
 export const NOISE_RULES: NoiseRule[] = [
     { id: 'dvc-outs', description: 'md5, size and nfiles values under "outs:" in a .dvc file.' },
     { id: 'dvc-date-accessed', description: 'The value of date_accessed in a .dvc file.' },
@@ -68,12 +44,15 @@ export const NOISE_RULES: NoiseRule[] = [
         description:
             'Years, and the date after "accessed", in the attribution or citation_full of a .dvc file, e.g. "(2025)" -> "(2026)", or "(Accessed on 21-August-2026)" -> "(Accessed on 11-November-2026)".',
     },
+    ...NOTEBOOK_RULES,
 ];
 
 export const ALL_RULE_IDS = NOISE_RULES.map((rule) => rule.id);
 
 export interface FileReport {
     category: Category;
+    notebook?: NotebookChanges;
+    warning?: string;
     // Path relative to the repository root (the new file, or the old file for "missingInNew").
     path: string;
     previousPath?: string;
@@ -83,7 +62,7 @@ export interface FileReport {
     replacesDeleted?: boolean;
     previousVersion?: string;
     currentVersion?: string;
-    // Git status letter, for files diffed against the base ("dag", "dagArchive" and "other") and for "noPrevious".
+    // Git status letter for files without a previous version path.
     gitStatus?: string;
     // Meaningful hunks and lines (for "meaningful"), and lines whose only change is a date or hash change.
     hunks?: Hunk[];
@@ -404,15 +383,18 @@ export function buildReport(dir: string, options: ReviewOptions = {}): ReviewRep
         changed.map((file) => fs.statSync(path.join(root, file.path), { throwIfNoEntry: false }))
     );
 
-    const history = new PreviousVersions(root, mergeBase, changed.filter((f) => f.status === 'A').map((f) => f.path));
+    // Batch the historical reads for in-place edits with the old versions of newly added files.
+    const modified = new Set(changed.filter((f) => f.status === 'M' && /\.(dvc|ipynb)$/i.test(f.path)).map((f) => f.path));
+    const additions = changed.filter((f) => f.status === 'A').map((f) => f.path);
+    const history = new PreviousVersions(root, mergeBase, additions, [...modified]);
     const deleted = new Set(changed.filter((f) => f.status === 'D').map((f) => f.path));
     const files: FileReport[] = [];
     const pairs: { path: string; previousPath: string }[] = [];
     for (const { status, path: relativePath } of changed) {
         const absolutePath = path.join(root, relativePath);
-        // Only files added in a version folder are compared with a previous version; files edited in place are
-        // diffed against the base instead.
-        if (status === 'A' && versionInPath(relativePath) && fs.existsSync(absolutePath)) {
+        if (modified.has(relativePath)) {
+            pairs.push({ path: relativePath, previousPath: relativePath });
+        } else if (status === 'A' && versionInPath(relativePath) && fs.existsSync(absolutePath)) {
             const previous = history.previous(relativePath);
             if (previous) {
                 pairs.push({ path: relativePath, previousPath: previous });
@@ -426,18 +408,33 @@ export function buildReport(dir: string, options: ReviewOptions = {}): ReviewRep
 
     const oldFiles = history.read([...new Set(pairs.map((pair) => pair.previousPath))]);
     for (const pair of pairs) {
+        const inPlace = pair.path === pair.previousPath;
         const report: FileReport = {
-            category: 'identical',
+            category: inPlace ? 'other' : 'identical',
             path: pair.path,
-            previousPath: pair.previousPath,
             previousBlob: history.oid(pair.previousPath),
-            replacesDeleted: deleted.has(pair.previousPath),
-            previousVersion: versionInPath(pair.previousPath)!,
-            currentVersion: versionInPath(pair.path)!,
         };
+        if (inPlace) {
+            report.gitStatus = 'M';
+        } else {
+            report.previousPath = pair.previousPath;
+            report.replacesDeleted = deleted.has(pair.previousPath);
+            report.previousVersion = versionInPath(pair.previousPath)!;
+            report.currentVersion = versionInPath(pair.path)!;
+        }
         const oldBuffer = oldFiles.get(pair.previousPath)!;
         const newBuffer = fs.readFileSync(path.join(root, pair.path));
-        if (!oldBuffer.equals(newBuffer)) {
+        const different = !oldBuffer.equals(newBuffer);
+        if (different && /\.ipynb$/i.test(pair.path)) {
+            const notebook = compareNotebooks(oldBuffer.toString('utf8'), newBuffer.toString('utf8'), rules);
+            if (notebook) {
+                report.notebook = notebook.changes;
+                report.category = notebook.changes.trivial ? 'noiseOnly' : 'meaningful';
+            } else {
+                report.category = 'meaningful';
+                report.warning = 'Cannot parse notebook. Review the raw file.';
+            }
+        } else if (different) {
             const compared = compareTexts(oldBuffer.toString('utf8'), newBuffer.toString('utf8'), pair.path, rules);
             report.hunks = compared.hunks;
             report.noiseLines = compared.noiseLines;
@@ -449,22 +446,22 @@ export function buildReport(dir: string, options: ReviewOptions = {}): ReviewRep
         files.push(report);
     }
 
-    const missing = findMissingInNew(root, history, pairs).filter((file) =>
+    const versioned = pairs.filter((pair) => pair.path !== pair.previousPath);
+    const missing = findMissingInNew(root, history, versioned).filter((file) =>
         !files.some((changed) => changed.path === file.path && changed.gitStatus !== 'D')
     );
     // Keep an unrelated deletion visible. A paired deletion or a dropped companion already has its own row.
     const represented = new Set([...oldFiles.keys(), ...missing.map((file) => file.path)]);
     const visible = files.filter((file) => file.gitStatus !== 'D' || !represented.has(file.path));
     visible.push(...missing);
-    visible.sort((a, b) => pipelineRank(a.path) - pipelineRank(b.path) || a.path.localeCompare(b.path));
+    for (const file of visible) {
+        const added = file.gitStatus === 'A' || file.previousPath;
+        if (added && /\.ipynb$/i.test(file.path) && !file.path.startsWith('docs/analyses/')) {
+            file.warning = 'New notebooks belong in docs/analyses/.';
+        }
+    }
+    visible.sort((a, b) => a.path.localeCompare(b.path));
     return { root, baseRef, mergeBase, signature, files: visible };
-}
-
-/** Order files as the pipeline runs: snapshot, meadow, garden, grapher, then everything else. */
-function pipelineRank(relativePath: string): number {
-    const prefixes = ['snapshots/', 'etl/steps/data/meadow/', 'etl/steps/data/garden/', 'etl/steps/data/grapher/', 'etl/steps/'];
-    const index = prefixes.findIndex((prefix) => relativePath.startsWith(prefix));
-    return index === -1 ? prefixes.length : index;
 }
 
 /**

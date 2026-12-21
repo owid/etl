@@ -6,7 +6,9 @@ import * as path from 'node:path';
 import { test, TestContext } from 'node:test';
 import { findPullRequest, GhRunner, reviewPaths, ViewedState } from '../githubSync';
 import { resolveBase } from '../reviewBase';
-import { buildReport, checkoutSignature, readGitFile } from '../versionDiff';
+import { compareNotebooks } from '../notebooks';
+import { changeLabel, reviewGroups, sectionOf } from '../reviewGroups';
+import { ALL_RULE_IDS, buildReport, checkoutSignature, FileReport, readGitFile } from '../versionDiff';
 
 function repository(t: TestContext) {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'version-diff-'));
@@ -161,4 +163,161 @@ test('offline, custom base, unavailable history and a diverged PR head', async (
     };
     assert.match((await resolveBase(root, 'origin/master', never, Promise.resolve({ pr }))).label, /differs/);
     assert.throws(() => buildReport(root, { baseRef: 'unknown-branch' }));
+});
+
+test('each channel owns all its files including additions, dropped companions and unchanged copies', () => {
+    const garden = 'etl/steps/data/garden/wb/';
+    const files: FileReport[] = [
+        { path: 'dag/archive/agriculture.yml', category: 'dagArchive' },
+        { path: 'docs/analyses/food/index.md', category: 'other' },
+        { path: garden + '2025-01-01/prices.py', category: 'identical' },
+        { path: garden + '2025-01-01/sources.py', category: 'noPrevious' },
+        { path: garden + '2024-01-01/prices.meta.yml', category: 'missingInNew' },
+        { path: garden + 'latest/food.py', category: 'other', gitStatus: 'M' },
+        { path: 'snapshots/wb/latest/prices.csv.dvc', category: 'noiseOnly' },
+        { path: 'docs/how-to.md', category: 'other' },
+        { path: 'apps/test.py', category: 'other' },
+        { path: 'etl/paths.py', category: 'other' },
+        { path: 'dag/agriculture.yml', category: 'dag' },
+    ];
+    const groups = reviewGroups(files);
+    assert.deepEqual(
+        groups.map((g) => g.label),
+        ['Snapshot', 'Garden', 'DAG', 'Analyses', 'ETL core', 'Tools', 'Docs']
+    );
+    assert.deepEqual(groups[1].files.map(changeLabel), ['Added', 'Dropped', 'Modified']);
+    assert.deepEqual(groups[0].files, []);
+    assert.deepEqual(
+        groups.flatMap((g) => g.subgroups.map((sub) => sub.label)),
+        ['Trivial changes', 'Unchanged', 'Archive']
+    );
+    const shown = groups.flatMap((g) => [...g.files, ...g.subgroups.flatMap((sub) => sub.files)]);
+    assert.deepEqual(shown.map((f) => f.path).sort(), files.map((f) => f.path).sort());
+    assert.equal(sectionOf('etl/steps/data/meadow/ns/latest/foo.py'), 'Meadow');
+    assert.equal(sectionOf('etl/steps/data/grapher/ns/latest/foo.py'), 'Grapher');
+    assert.equal(sectionOf('etl/steps/viz/chart/foo.py'), 'Viz');
+    assert.equal(sectionOf('etl/steps/export/foo.py'), 'Export');
+    assert.equal(sectionOf('etl/steps/data/external/ns/latest/foo.py'), 'External');
+    assert.equal(sectionOf('etl/steps/data/open_numbers/ns/latest/foo.py'), 'Open Numbers');
+    assert.equal(sectionOf('.claude/skills/update-dataset/SKILL.md'), 'Tools');
+    assert.equal(sectionOf('vscode_extensions/compare-previous-version/README.md'), 'Tools');
+    assert.equal(sectionOf('lib/catalog/tests/test.py'), 'ETL core');
+    assert.equal(sectionOf('README.md'), 'Docs');
+    assert.deepEqual(reviewGroups([]), []);
+});
+
+function notebook(run: number) {
+    return {
+        nbformat: 4,
+        nbformat_minor: 2,
+        metadata: {},
+        cells: [
+            {
+                cell_type: 'code',
+                source: ['1 + 1'],
+                execution_count: run,
+                metadata: {
+                    execution: { 'iopub.status.busy': '2026-03-01T10:00:0' + run + 'Z' },
+                    ExecuteTime: { end_time: '2026-03-01T10:00:0' + run + 'Z' },
+                },
+                outputs: [
+                    {
+                        output_type: 'execute_result',
+                        execution_count: run,
+                        metadata: {},
+                        data: { 'text/plain': '2', 'image/png': 'abc', 'application/json': { execution_count: 7 } },
+                    },
+                ],
+            },
+            { cell_type: 'markdown', metadata: {}, source: ['A note'] },
+        ],
+    };
+}
+
+test('notebook rules only hide known execution fields, including execute_result counts', () => {
+    const before = JSON.stringify(notebook(1));
+    const after = JSON.stringify(notebook(2));
+    const rules = new Set(ALL_RULE_IDS);
+    const comparison = compareNotebooks(before, after, rules)!;
+    assert.deepEqual(comparison.changes, { trivial: true, sourceChanged: false, outputsChanged: false });
+    assert.deepEqual(comparison.old, comparison.current);
+    for (const disabled of ['notebook-execution-count', 'notebook-execution-time']) {
+        assert.equal(
+            compareNotebooks(before, after, new Set(ALL_RULE_IDS.filter((r) => r !== disabled)))!.changes.trivial,
+            false
+        );
+    }
+    const withoutTimes = notebook(2);
+    withoutTimes.cells[0].metadata = {};
+    assert.equal(compareNotebooks(before, JSON.stringify(withoutTimes), rules)!.changes.trivial, true);
+    for (const field of ['custom', 'execution_count']) {
+        const document = notebook(2);
+        Object.assign(document.cells[0].metadata.execution!, { [field]: 'important' });
+        assert.equal(compareNotebooks(before, JSON.stringify(document), rules)!.changes.trivial, false);
+    }
+    const badCount = notebook(2);
+    Object.assign(badCount.cells[0], { execution_count: 'unknown' });
+    assert.equal(compareNotebooks(before, JSON.stringify(badCount), rules)!.changes.trivial, false);
+    assert.equal(compareNotebooks(before, before + '\n', rules)!.changes.trivial, false);
+    assert.equal(compareNotebooks(before, '{', rules), undefined);
+});
+
+test('rerunning alongside edits preserves code, Markdown, figures and output data', () => {
+    const before = JSON.stringify(notebook(1));
+    const compare = (doc: ReturnType<typeof notebook>) =>
+        compareNotebooks(before, JSON.stringify(doc), new Set(ALL_RULE_IDS))!;
+    for (const index of [0, 1]) {
+        const edited = notebook(2);
+        edited.cells[index].source = ['changed'];
+        const result = compare(edited);
+        assert.deepEqual(result.changes, { trivial: false, sourceChanged: true, outputsChanged: false });
+        assert.doesNotMatch(JSON.stringify(result.current), /iopub|"execution_count":2/);
+    }
+    const withFigure = notebook(2);
+    withFigure.cells[0].outputs![0].data['image/png'] = 'updated';
+    assert.deepEqual(compare(withFigure).changes, { trivial: false, sourceChanged: false, outputsChanged: true });
+    const withData = notebook(2);
+    withData.cells[0].outputs![0].data['application/json'].execution_count++;
+    assert.equal(compare(withData).changes.outputsChanged, true);
+    withData.cells[0].source = ['new code'];
+    assert.equal(compare(withData).changes.sourceChanged, true);
+});
+
+test('reviewing in-place notebook and snapshot edits uses the base without modifying the checkout', (t) => {
+    const { root, git, write, commit } = repository(t);
+    const analysis = 'docs/analyses/example/';
+    const snapshot = 'snapshots/test/latest/prices.csv.dvc';
+    const original = JSON.stringify(notebook(1));
+    const rerun = JSON.stringify(notebook(2));
+    write(analysis + 'run.ipynb', original);
+    write(analysis + 'bad.ipynb', original);
+    write('legacy.ipynb', original);
+    write(snapshot, 'outs:\n- md5: abc');
+    const baseRef = commit();
+    write(analysis + 'run.ipynb', rerun);
+    write(analysis + 'new.ipynb', original);
+    write(analysis + 'bad.ipynb', '{');
+    write('legacy.ipynb', rerun);
+    write('misplaced.ipynb', original);
+    write(snapshot, 'outs:\n- md5: def');
+    const status = git('status', '--porcelain');
+    const { files } = buildReport(root, { baseRef });
+    const groups = reviewGroups(files);
+    assert.deepEqual(
+        groups.map((g) => g.label),
+        ['Snapshot', 'Analyses', 'Tools']
+    );
+    assert.equal(groups[0].subgroups[0].label, 'Trivial changes');
+    assert.deepEqual(groups[1].files.map(changeLabel), ['Modified', 'Added']);
+    assert.match(groups[1].files[0].warning!, /parse/);
+    assert.equal(groups[1].subgroups[0].files[0].notebook?.trivial, true);
+    assert.equal(groups[2].files.length, 1);
+    assert.match(groups[2].files[0].warning!, /docs\/analyses/);
+    assert.equal(groups[2].subgroups[0].files[0].warning, undefined);
+    assert.equal(
+        buildReport(root, { baseRef, rules: [] }).files.some((f) => f.category === 'noiseOnly'),
+        false
+    );
+    assert.equal(fs.readFileSync(path.join(root, analysis, 'run.ipynb'), 'utf8'), rerun);
+    assert.equal(git('status', '--porcelain'), status);
 });

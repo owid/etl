@@ -38,7 +38,7 @@ function gitBytes(root: string, args: string[], input?: string): Buffer {
     });
 }
 
-/** Index just the namespaces of the added files, once per scan. Paths in the index are repository-relative. */
+/** Index the namespaces of dated additions and specific modified files once per scan. */
 export class PreviousVersions {
     private blobs = new Map<string, string>();
     private folders = new Map<string, string[]>();
@@ -47,9 +47,10 @@ export class PreviousVersions {
     constructor(
         private root: string,
         ref: string,
-        additions: string[]
+        additions: string[],
+        modified: string[] = []
     ) {
-        const parents = new Set<string>();
+        const parents = new Set(modified);
         for (const file of additions) {
             const parts = file.split('/');
             const index = parts.findIndex((part) => VERSION_PATTERN.test(part));
@@ -68,11 +69,11 @@ export class PreviousVersions {
                 continue;
             }
             const file = entry.slice(tab + 1);
+            this.blobs.set(file, oid);
             const version = versionInPath(file);
             if (!version) {
                 continue;
             }
-            this.blobs.set(file, oid);
             const folder = path.posix.dirname(file);
             const names = this.folders.get(folder) ?? [];
             names.push(path.posix.basename(file));

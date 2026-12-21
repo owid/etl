@@ -7,7 +7,9 @@
  */
 import { ghRunner } from './githubSync';
 import { resolveBase } from './reviewBase';
-import { ALL_RULE_IDS, buildReport, CATEGORY_LABELS, CATEGORY_ORDER, FileReport, NOISE_RULES } from './versionDiff';
+import { ALL_RULE_IDS, buildReport, FileReport } from './versionDiff';
+import { changeLabel, reviewGroups, sectionOf } from './reviewGroups';
+import { notebookLabel } from './notebooks';
 
 async function main() {
     const args = process.argv.slice(2);
@@ -28,31 +30,53 @@ async function main() {
     const asJson = flag('--json');
     const dir = args[0] ?? process.cwd();
 
-    const base = await resolveBase(dir, explicitBase ?? 'origin/master', offline || explicitBase ? undefined : ghRunner(dir, 'gh'));
+    const base = await resolveBase(
+        dir,
+        explicitBase ?? 'origin/master',
+        offline || explicitBase ? undefined : ghRunner(dir, 'gh')
+    );
     const report = buildReport(dir, { baseRef: base.ref, rules });
     if (asJson) {
-        console.log(JSON.stringify({ ...report, baseLabel: base.label }, null, 2));
+        console.log(
+            JSON.stringify(
+                {
+                    ...report,
+                    baseLabel: base.label,
+                    files: report.files.map((file) => ({
+                        ...file,
+                        section: sectionOf(file.path),
+                        change: changeLabel(file),
+                    })),
+                },
+                null,
+                2
+            )
+        );
         return;
     }
 
     console.log(`Base: ${base.label} (merge base ${report.mergeBase.slice(0, 10)})`);
-    console.log(`Date and hash rules: ${NOISE_RULES.filter((rule) => rules.includes(rule.id)).map((rule) => rule.id).join(', ')}`);
-    console.log('');
-    for (const category of CATEGORY_ORDER) {
-        const files = report.files.filter((file) => file.category === category);
-        console.log(`${CATEGORY_LABELS[category]}: ${files.length}`);
-    }
-    for (const category of CATEGORY_ORDER) {
-        const files = report.files.filter((file) => file.category === category);
-        if (files.length === 0 || (category === 'identical' && !showAll)) {
-            continue;
+    console.log(`Trivial change rules: ${rules.join(', ') || 'none'}`);
+    for (const section of reviewGroups(report.files)) {
+        const total = section.files.length + section.subgroups.reduce((sum, group) => sum + group.files.length, 0);
+        console.log(`\n== ${section.label} (${total})`);
+        printFiles(section.files);
+        for (const group of section.subgroups) {
+            console.log(`  ${group.label} (${group.files.length})`);
+            if (showAll || group.files[0].category !== 'identical') {
+                printFiles(group.files, '    ');
+            }
         }
-        console.log(`\n== ${CATEGORY_LABELS[category]} (${files.length})`);
+    }
+
+    function printFiles(files: FileReport[], indent = '  ') {
         for (const file of files) {
-            console.log(`  ${describe(file)}`);
+            console.log(`${indent}${describe(file)}`);
             if (showHunks && file.hunks) {
                 for (const hunk of file.hunks) {
-                    console.log(`    @@ -${hunk.oldStart + 1},${hunk.oldLines.length} +${hunk.newStart + 1},${hunk.newLines.length} @@`);
+                    console.log(
+                        `    @@ -${hunk.oldStart + 1},${hunk.oldLines.length} +${hunk.newStart + 1},${hunk.newLines.length} @@`
+                    );
                     hunk.oldLines.forEach((line) => console.log(`    -${line}`));
                     hunk.newLines.forEach((line) => console.log(`    +${line}`));
                 }
@@ -68,18 +92,19 @@ async function main() {
 }
 
 function describe(file: FileReport): string {
-    switch (file.category) {
-        case 'identical':
-            return `${file.path}  (from ${file.previousVersion})`;
-        case 'meaningful':
-            return `${file.path}  (from ${file.previousVersion}; ${file.hunks!.length} hunks, +${file.added} -${file.removed}, ${file.noiseLines} date and hash lines)`;
-        case 'noiseOnly':
-            return `${file.path}  (from ${file.previousVersion}; ${file.noiseLines} date and hash lines)`;
-        case 'missingInNew':
-            return `${file.path}  (no ${file.currentVersion} counterpart)`;
-        default:
-            return `${file.gitStatus} ${file.path}`;
+    const details = [];
+    if (file.warning) {
+        details.push(file.warning);
     }
+    if (file.previousVersion) {
+        details.push(`from ${file.previousVersion}`);
+    }
+    if (file.notebook) {
+        details.push(notebookLabel(file.notebook));
+    } else if (file.hunks) {
+        details.push(`+${file.added} −${file.removed}`, `${file.noiseLines} date/hash lines`);
+    }
+    return `${changeLabel(file)}  ${file.path}${details.length ? '  (' + details.join(', ') + ')' : ''}`;
 }
 
 main();

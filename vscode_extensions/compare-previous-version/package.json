@@ -1,8 +1,8 @@
 {
   "name": "compare-previous-version",
   "displayName": "Compare Previous Version",
-  "description": "Compare files with their previous version (date folders), and review a branch's changes against previous versions, with files whose only changes are dates and hashes set apart and the reviewed files synced with GitHub",
-  "version": "0.4.0",
+  "description": "Review changes by ETL channel, compare files with their previous versions, and sync reviewed files with GitHub.",
+  "version": "0.5.0",
   "publisher": "owid",
   "engines": {
     "vscode": "^1.93.0"
@@ -91,22 +91,28 @@
               "dvc-outs",
               "dvc-date-accessed",
               "dvc-date-published",
-              "dvc-citation-dates"
+              "dvc-citation-dates",
+              "notebook-execution-count",
+              "notebook-execution-time"
             ],
             "enumDescriptions": [
               "md5, size and nfiles values under outs: in a .dvc file.",
               "The value of date_accessed in a .dvc file.",
               "The value of date_published in a .dvc file.",
-              "Years, and the date after \"accessed\", in the attribution or citation_full of a .dvc file."
+              "Years, and the date after \"accessed\", in the attribution or citation_full of a .dvc file.",
+              "Execution counts on code cells and their execute_result outputs.",
+              "Jupyter execution timestamps on code cells."
             ]
           },
           "default": [
             "dvc-outs",
             "dvc-date-accessed",
             "dvc-date-published",
-            "dvc-citation-dates"
+            "dvc-citation-dates",
+            "notebook-execution-count",
+            "notebook-execution-time"
           ],
-          "description": "Changes in snapshot (.dvc) files that count as date and hash changes. A file whose only changes are these goes to the group \"Only date and hash changes\"; any other change puts it in \"Meaningful changes\". Diffs always show every change."
+          "description": "Changes to group under Trivial changes. Uncheck a rule to include those differences in the review queue. Notebook rules also filter mixed notebook diffs."
         },
         "owidVersionDiff.githubSync": {
           "type": "boolean",
