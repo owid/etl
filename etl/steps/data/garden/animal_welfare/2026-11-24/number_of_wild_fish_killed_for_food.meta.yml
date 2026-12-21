@@ -14,6 +14,14 @@ definitions:
     - The FAO's reported tonnage doesn't include all fish caught to make fishmeal and fish oil, because detailed data is hard to get.
   description_processing: &description_processing |-
     Fishcount's website gives world totals from 2003 onward. For 1999 to 2002, we use the world totals from Mood and Brooke (2024), who use the same method.
+
+    Fishcount gives its estimates in millions of fish, and shows estimates below 500,000 fish (which round down to zero million) as “< 1 million”. All we know is that the real number is somewhere between zero and 500,000. So we use zero as the lower bound, 500,000 as the upper bound, and 250,000 as the midpoint.
+  description_processing_per_capita: &description_processing_per_capita |-
+    Fishcount's website gives world totals from 2003 onward. For 1999 to 2002, we use the world totals from Mood and Brooke (2024), who use the same method.
+
+    Fishcount gives its estimates in millions of fish, and shows estimates below 500,000 fish (which round down to zero million) as “< 1 million”. All we know is that the real number is somewhere between zero and 500,000. So we use zero as the lower bound, 500,000 as the upper bound, and 250,000 as the midpoint.
+
+    For countries with very small populations, this can lead to a misleading per capita result. For example, a country of 10,000 people could kill anything between zero and 50 fish per person. That's why we remove the per capita estimates for countries with a total of “< 1 million” fish and fewer than 500,000 people. In larger countries, “< 1 million” always means less than one fish per person.
   presentation:
     topic_tags:
       - Animal Welfare
@@ -71,7 +79,7 @@ tables:
         short_unit: ''
         description_short: Lower-bound estimate of the annual number of fish caught in global fishing per person.
         description_key: *description_key
-        description_processing: *description_processing
+        description_processing: *description_processing_per_capita
         display:
           numSignificantFigures: 2
       n_wild_fish_per_capita:
@@ -80,7 +88,7 @@ tables:
         short_unit: ''
         description_short: Midpoint estimate of the annual number of fish caught in global fishing per person.
         description_key: *description_key
-        description_processing: *description_processing
+        description_processing: *description_processing_per_capita
         display:
           numSignificantFigures: 2
         presentation:
@@ -93,7 +101,7 @@ tables:
         short_unit: ''
         description_short: Upper-bound estimate of the annual number of fish caught in global fishing per person.
         description_key: *description_key
-        description_processing: *description_processing
+        description_processing: *description_processing_per_capita
         display:
           numSignificantFigures: 2
   number_of_wild_fish_caught_for_fishmeal_and_fish_oil:

@@ -11,6 +11,12 @@ definitions:
       - Fish deaths arising in fish farms prior to harvest, in the capture of wild fish for feed or re-stocking, or from environmental impacts on surrounding wildlife.
       - Fish farmed for use as bait, whose small production tonnages may comprise large numbers of fish due to their very small size of just a few grams.
     # - Data at the country level prior to 2020 does not include species without an estimated mean weight (which were an additional 17% of reported global fish production).
+  description_processing: &description_processing |-
+    Fishcount gives its estimates in millions of fish, and shows estimates below 500,000 fish (which round down to zero million) as “< 1 million”. All we know is that the real number is somewhere between zero and 500,000. So we use zero as the lower bound, 500,000 as the upper bound, and 250,000 as the midpoint.
+  description_processing_per_capita: &description_processing_per_capita |-
+    Fishcount gives its estimates in millions of fish, and shows estimates below 500,000 fish (which round down to zero million) as “< 1 million”. All we know is that the real number is somewhere between zero and 500,000. So we use zero as the lower bound, 500,000 as the upper bound, and 250,000 as the midpoint.
+
+    For countries with very small populations, this can lead to a misleading per capita result. For example, a country of 10,000 people could kill anything between zero and 50 fish per person. That's why we remove the per capita estimates for countries with a total of “< 1 million” fish and fewer than 500,000 people. In larger countries, “< 1 million” always means less than one fish per person.
   presentation:
     topic_tags:
       - Animal Welfare
@@ -26,6 +32,7 @@ tables:
         short_unit: ''
         description_short: Lower bound estimate of the annual number of farmed fish slaughtered for food.
         description_key: *description_key
+        description_processing: *description_processing
         display:
           numSignificantFigures: 2
           name: Lower estimate
@@ -38,6 +45,7 @@ tables:
         short_unit: ''
         description_short: Midpoint estimate of the annual number of farmed fish slaughtered for food, calculated as the average between the lower and upper estimates.
         description_key: *description_key
+        description_processing: *description_processing
         display:
           numSignificantFigures: 2
           name: Midpoint estimate
@@ -46,13 +54,14 @@ tables:
           title_public: Estimated number of farmed fish
           grapher_config:
             subtitle: &subtitle This data does not include crustaceans, wild-caught fish, or farmed fish used as bait.
-            note: Due to large uncertainties, the chart shows upper and lower bounds, and midpoint values (also shown in the map), which are the average of those bounds. Figures below 1 million are assigned a value of 500,000 fish.
+            note: Due to large uncertainties, the chart shows upper and lower bounds, and midpoint values (also shown in the map), which are the average of those bounds.
       n_farmed_fish_high:
         title: Estimated number of farmed fish (upper bound)
         unit: 'fish'
         short_unit: ''
         description_short: Upper bound estimate of the annual number of farmed fish slaughtered for food.
         description_key: *description_key
+        description_processing: *description_processing
         display:
           numSignificantFigures: 2
           name: Upper estimate
@@ -65,6 +74,7 @@ tables:
         short_unit: ''
         description_short: Lower bound estimate of the annual number of farmed fish slaughtered for food per person.
         description_key: *description_key
+        description_processing: *description_processing_per_capita
         display:
           numSignificantFigures: 2
         presentation:
@@ -75,6 +85,7 @@ tables:
         short_unit: ''
         description_short: Midpoint estimate of the annual number of farmed fish slaughtered for food per person.
         description_key: *description_key
+        description_processing: *description_processing_per_capita
         display:
           numSignificantFigures: 2
         presentation:
@@ -88,6 +99,7 @@ tables:
         short_unit: ''
         description_short: Upper bound estimate of the annual number of farmed fish slaughtered for food per person.
         description_key: *description_key
+        description_processing: *description_processing_per_capita
         display:
           numSignificantFigures: 2
         presentation:
