@@ -87,11 +87,20 @@ definitions:
     - *annotation_multilateral
     - entities: [All recipients]
       text: Countries and multilateral organizations.
+    - entities: [Least developed countries (OECD)]
+      text: Countries the UN classifies as least developed.
+    - entities: [Other low-income countries (OECD), Lower middle-income countries (OECD), Upper middle-income countries (OECD)]
+      text: Excluding least developed countries.
+    - entities: [More advanced developed countries and territories (OECD)]
+      text: Former recipients the OECD considers richer.
+    - entities: [Recipients not classified by income group (OECD)]
+      text: Aid to regions, or not assigned to a country.
 
   short_oda: "[Official development assistance (ODA)](#dod:oda) is defined as government aid designed to promote the economic development and welfare of developing countries."
 
   short_grant_equivalents: Monetary aid is estimated as [grant equivalents](#dod:grant-equivalents).
   short_net_disbursements: Monetary aid is estimated as net disbursements.
+  short_net_disbursements_flows: These flows are measured as net disbursements.
   short_commitments_sectors: This only covers bilateral aid. It is measured as commitments, which is money that donors pledge and can pay out over several years. For donors that don’t report commitments, it is the money they paid out.
 
   short_oof: Other official flows (OOF) are official sector transactions that do not meet [official development assistance (ODA)](#dod:oda) criteria.
@@ -99,7 +108,7 @@ definitions:
   short_private_flows_market_terms: Private flows at market terms are investments and loans by the private sector, such as foreign direct investment, bank loans, and purchases of stocks and bonds. They don’t include private grants.
   short_net_private_grants: Grants by private voluntary agencies and non-government organizations (NGOs) are defined as transfers for development made by private voluntary agencies and NGOs in cash, goods or services for which no payment is required.
 
-  short_flows: Total official and private flows are the sum of official development assistance, other official flows, officially supported export credits, private flows at market terms, and private grants. Since 2023, they also include private sector instruments. This represents the total net disbursements by the official and private sector of the creditor country to the recipient country.
+  short_flows: Total official and private flows are the sum of official development assistance, other official flows, officially supported export credits, private flows at market terms, and private grants. Since 2023, they also include private sector instruments. They go from the official and private sectors of the donor country to the recipient country.
 
   short_oda_bilateral: Bilateral [ODA](#dod:oda) represents flows from official (government) sources directly to the recipient country.
   short_oda_multilateral: Multilateral [ODA](#dod:oda) represents core contributions from official (government) sources to multilateral agencies which use them to fund their own developmental programs.
@@ -113,6 +122,7 @@ definitions:
 
   key_regional: |-
     Entities named "regional (OECD)", such as "Africa, regional (OECD)", show aid to a region as a whole, for example programs that cover several countries, which donors do not assign to a single country. Entities named "unspecified (OECD)", such as "Developing countries, unspecified (OECD)", show aid not assigned to any country within a broader group. This aid is already included in the totals of the corresponding regions, for example in Africa (OECD), except for "Developing countries, unspecified (OECD)", which belongs to no region and is only included in the totals of "All recipient countries" and "All recipients".
+  key_income_groups_oecd: The income groups named "(OECD)" are the OECD's, not the World Bank's. They follow the OECD's list of aid recipients, which puts all least developed countries in their own group, whatever their income, and the other countries in groups by the World Bank's income thresholds. "More advanced developed countries and territories" are former recipients that the OECD considers richer, and "Recipients not classified by income group" is aid to regions as a whole or not assigned to any country.
   key_oda_list_of_countries_recipients: Countries that can receive ODA are the low- and middle-income countries as defined by the World Bank, except former G8 members and EU members. The list also includes all least-developed countries as defined by the United Nations. All recipients are listed on [the OECD website](https://www.oecd.org/en/topics/sub-issues/oda-eligibility-and-conditions/dac-list-of-oda-recipients.html).
 
   key_oda_list_of_countries_donors: Most ODA is provided by [DAC members](https://www.oecd.org/en/about/committees/development-assistance-committee.html), which are major aid donors in the OECD plus the European Union. However, some non-DAC countries, such as Turkey or Saudi Arabia, also give aid that follows ODA guidelines.
@@ -127,6 +137,8 @@ definitions:
 
   key_net_disbursements: |-
     The data {definitions.key_net_disbursements_base}
+  key_net_disbursements_flows: |-
+    The data is reported as net disbursements. This refers to money ultimately paid out and is different from commitments, which is only money that has been pledged. These are net amounts because any money coming back (like loan repayments, but not interest) has been subtracted from money going out (like new grants or loans).
   key_grant_equivalents: |-
     The data {definitions.key_grant_equivalents_base}
 
@@ -289,7 +301,7 @@ definitions:
 
   processing_oda_by_sector: |-
     <% if sector == "Non-humanitarian aid" %>
-    We calculate non-humanitarian aid as the difference between total bilateral aid and humanitarian aid.
+    We calculate non-humanitarian aid as the difference between total bilateral aid and humanitarian aid. When a donor reports no humanitarian aid, we count it as zero.
 
     <% endif -%>
 
@@ -341,6 +353,7 @@ definitions:
     - <% if donor == "Private donors" %>{definitions.key_net_private_grants}<% else %>{definitions.key_oda}<% endif %>
     - <% if donor == "Private donors" %>{definitions.key_net_disbursements}<% else %>{definitions.key_oda_list_of_countries_recipients}<% endif %>
     - "{definitions.key_regional}"
+    - "{definitions.key_income_groups_oecd}"
     - <% if donor == "Private donors" %>{definitions.key_private_reporting}<% else %>{definitions.key_oda_list_of_countries_donors}<% endif %>
     - <% if donor == "Private donors" %>{definitions.key_constant_usd}<% else %>{definitions.key_oda_coverage_limits}<% endif %>
     - <% if donor == "Private donors" %><% else %>{definitions.key_net_disbursements}<% endif %>
@@ -417,10 +430,10 @@ tables:
         title: Other official flows (OOF) by donor - Net disbursements
         unit: "constant {definitions.inflation_year} US$"
         short_unit: "$"
-        description_short: "{definitions.short_oof} {definitions.short_net_disbursements} {definitions.short_constant_usd}"
+        description_short: "{definitions.short_oof} {definitions.short_net_disbursements_flows} {definitions.short_constant_usd}"
         description_key:
           - "{definitions.key_oof}"
-          - "{definitions.key_net_disbursements}"
+          - "{definitions.key_net_disbursements_flows}"
           - "{definitions.key_constant_usd}"
         description_from_producer: "{definitions.producer_oof}"
         description_processing: "{definitions.processing_group_totals}"
@@ -436,11 +449,11 @@ tables:
         title: Officially supported export credits by donor - Net disbursements
         unit: "constant {definitions.inflation_year} US$"
         short_unit: "$"
-        description_short: "{definitions.short_officially_supported_export_credits} {definitions.short_net_disbursements} {definitions.short_constant_usd}"
+        description_short: "{definitions.short_officially_supported_export_credits} {definitions.short_net_disbursements_flows} {definitions.short_constant_usd}"
         description_key:
           - "{definitions.key_officially_supported_export_credits_1}"
           - "{definitions.key_officially_supported_export_credits_2}"
-          - "{definitions.key_net_disbursements}"
+          - "{definitions.key_net_disbursements_flows}"
           - "{definitions.key_constant_usd}"
         description_from_producer: "{definitions.producer_officially_supported_export_credits}"
         description_processing: "{definitions.processing_group_totals}"
@@ -456,10 +469,10 @@ tables:
         title: Private flows at market terms by donor - Net disbursements
         unit: "constant {definitions.inflation_year} US$"
         short_unit: "$"
-        description_short: "{definitions.short_private_flows_market_terms} {definitions.short_net_disbursements} {definitions.short_constant_usd}"
+        description_short: "{definitions.short_private_flows_market_terms} {definitions.short_net_disbursements_flows} {definitions.short_constant_usd}"
         description_key:
           - "{definitions.key_private_flows_market_terms}"
-          - "{definitions.key_net_disbursements}"
+          - "{definitions.key_net_disbursements_flows}"
           - "{definitions.key_constant_usd}"
         description_from_producer: "{definitions.producer_private_flows_market_terms}"
         description_processing: "{definitions.processing_group_totals}"
@@ -690,11 +703,11 @@ tables:
         title: Official and private flows by donor (% of GNI) - Net disbursements
         unit: "% of GNI"
         short_unit: "%"
-        description_short: Official and private flows divided by gross national income, expressed as a percentage. {definitions.short_net_disbursements}
+        description_short: Official and private flows divided by gross national income, expressed as a percentage. {definitions.short_net_disbursements_flows}
         description_key:
           - "{definitions.key_flows}"
           - "{definitions.key_gni}"
-          - "{definitions.key_net_disbursements}"
+          - "{definitions.key_net_disbursements_flows}"
         description_from_producer: "{definitions.producer_net_flows}"
         description_processing: "{definitions.processing_group_totals}"
         presentation:
@@ -709,10 +722,10 @@ tables:
         title: Official and private flows by donor - Net disbursements
         unit: "constant {definitions.inflation_year} US$"
         short_unit: "$"
-        description_short: "{definitions.short_flows} {definitions.short_net_disbursements} {definitions.short_constant_usd}"
+        description_short: "{definitions.short_flows} {definitions.short_net_disbursements_flows} {definitions.short_constant_usd}"
         description_key:
           - "{definitions.key_flows}"
-          - "{definitions.key_net_disbursements}"
+          - "{definitions.key_net_disbursements_flows}"
           - "{definitions.key_constant_usd}"
         description_from_producer: "{definitions.producer_net_flows}"
         description_processing: "{definitions.processing_group_totals}"
@@ -728,7 +741,7 @@ tables:
         title: Official and private flows by donor (% of GNI) - Grant equivalents
         unit: "% of GNI"
         short_unit: "%"
-        description_short: "Official and private flows divided by gross national income, expressed as a percentage, as the OECD reports them in grant equivalents. {definitions.short_grant_equivalents}"
+        description_short: "Official and private flows divided by gross national income, expressed as a percentage. The OECD reports them in [grant equivalents](#dod:grant-equivalents)."
         description_key:
           - "{definitions.key_flows_grant_equivalents}"
           - "{definitions.key_flows}"
@@ -1856,13 +1869,13 @@ tables:
         title: ODA by recipient (% of GNI) (<<donor>>)
         unit: "% of GNI"
         short_unit: "%"
-        description_short: Official development assistance (ODA) divided by gross national income, expressed as a percentage. {definitions.short_net_disbursements}
+        description_short: <% if donor == "Private donors" %>Aid from civil society organizations<% else %>Official development assistance (ODA)<% endif %> divided by gross national income, expressed as a percentage. {definitions.short_net_disbursements}
         description_key:
-          - "{definitions.key_oda}"
-          - "{definitions.key_oda_list_of_countries_recipients}"
+          - <% if donor == "Private donors" %>{definitions.key_net_private_grants}<% else %>{definitions.key_oda}<% endif %>
+          - <% if donor == "Private donors" %><% else %>{definitions.key_oda_list_of_countries_recipients}<% endif %>
           - "{definitions.key_regional}"
-          - "{definitions.key_oda_list_of_countries_donors}"
-          - "{definitions.key_oda_coverage_limits}"
+          - <% if donor == "Private donors" %>{definitions.key_private_reporting}<% else %>{definitions.key_oda_list_of_countries_donors}<% endif %>
+          - <% if donor == "Private donors" %><% else %>{definitions.key_oda_coverage_limits}<% endif %>
           - "{definitions.key_net_disbursements}"
           - "{definitions.key_gni}"
         description_from_producer: "{definitions.producer_oda}"
@@ -1879,13 +1892,14 @@ tables:
         title: Grants by recipient (<<donor>>)
         unit: "constant {definitions.inflation_year} US$"
         short_unit: "$"
-        description_short: "[Official development assistance](#dod:oda) component that represents grants. {definitions.short_net_disbursements} {definitions.short_constant_usd}"
+        description_short: "<% if donor == 'Private donors' %>Aid from civil society organizations<% else %>[Official development assistance](#dod:oda)<% endif %> component that represents grants. {definitions.short_net_disbursements} {definitions.short_constant_usd}"
         description_key:
-          - "{definitions.key_oda}"
-          - "{definitions.key_oda_list_of_countries_recipients}"
+          - <% if donor == "Private donors" %>{definitions.key_net_private_grants}<% else %>{definitions.key_oda}<% endif %>
+          - <% if donor == "Private donors" %><% else %>{definitions.key_oda_list_of_countries_recipients}<% endif %>
           - "{definitions.key_regional}"
-          - "{definitions.key_oda_list_of_countries_donors}"
-          - "{definitions.key_oda_coverage_limits}"
+          - "{definitions.key_income_groups_oecd}"
+          - <% if donor == "Private donors" %>{definitions.key_private_reporting}<% else %>{definitions.key_oda_list_of_countries_donors}<% endif %>
+          - <% if donor == "Private donors" %><% else %>{definitions.key_oda_coverage_limits}<% endif %>
           - "{definitions.key_net_disbursements}"
           - "{definitions.key_constant_usd}"
         processing_level: major
@@ -1905,13 +1919,14 @@ tables:
         title: Loans by recipient (<<donor>>)
         unit: "constant {definitions.inflation_year} US$"
         short_unit: "$"
-        description_short: "[Official development assistance](#dod:oda) component that represents loans. {definitions.short_net_disbursements} {definitions.short_constant_usd}"
+        description_short: "<% if donor == 'Private donors' %>Aid from civil society organizations<% else %>[Official development assistance](#dod:oda)<% endif %> component that represents loans. {definitions.short_net_disbursements} {definitions.short_constant_usd}"
         description_key:
-          - "{definitions.key_oda}"
-          - "{definitions.key_oda_list_of_countries_recipients}"
+          - <% if donor == "Private donors" %>{definitions.key_net_private_grants}<% else %>{definitions.key_oda}<% endif %>
+          - <% if donor == "Private donors" %><% else %>{definitions.key_oda_list_of_countries_recipients}<% endif %>
           - "{definitions.key_regional}"
-          - "{definitions.key_oda_list_of_countries_donors}"
-          - "{definitions.key_oda_coverage_limits}"
+          - "{definitions.key_income_groups_oecd}"
+          - <% if donor == "Private donors" %>{definitions.key_private_reporting}<% else %>{definitions.key_oda_list_of_countries_donors}<% endif %>
+          - <% if donor == "Private donors" %><% else %>{definitions.key_oda_coverage_limits}<% endif %>
           - "{definitions.key_net_disbursements}"
           - "{definitions.key_constant_usd}"
         processing_level: major
@@ -1954,13 +1969,13 @@ tables:
         title: Recoveries on grants by recipient (<<donor>>)
         unit: "constant {definitions.inflation_year} US$"
         short_unit: "$"
-        description_short: "[Official development assistance](#dod:oda) component that represents recoveries on grants. {definitions.short_net_disbursements} {definitions.short_constant_usd}"
+        description_short: "<% if donor == 'Private donors' %>Aid from civil society organizations<% else %>[Official development assistance](#dod:oda)<% endif %> component that represents recoveries on grants. {definitions.short_net_disbursements} {definitions.short_constant_usd}"
         description_key:
-          - "{definitions.key_oda}"
-          - "{definitions.key_oda_list_of_countries_recipients}"
+          - <% if donor == "Private donors" %>{definitions.key_net_private_grants}<% else %>{definitions.key_oda}<% endif %>
+          - <% if donor == "Private donors" %><% else %>{definitions.key_oda_list_of_countries_recipients}<% endif %>
           - "{definitions.key_regional}"
-          - "{definitions.key_oda_list_of_countries_donors}"
-          - "{definitions.key_oda_coverage_limits}"
+          - <% if donor == "Private donors" %>{definitions.key_private_reporting}<% else %>{definitions.key_oda_list_of_countries_donors}<% endif %>
+          - <% if donor == "Private donors" %><% else %>{definitions.key_oda_coverage_limits}<% endif %>
           - "{definitions.key_net_disbursements}"
           - "{definitions.key_constant_usd}"
         description_processing: "{definitions.processing_group_totals}"
@@ -1976,13 +1991,13 @@ tables:
         title: Humanitarian aid by recipient (<<donor>>)
         unit: "constant {definitions.inflation_year} US$"
         short_unit: "$"
-        description_short: "[Official development assistance](#dod:oda) provided for humanitarian purposes. {definitions.short_net_disbursements} {definitions.short_constant_usd}"
+        description_short: "<% if donor == 'Private donors' %>Aid from civil society organizations<% else %>[Official development assistance](#dod:oda)<% endif %> provided for humanitarian purposes. {definitions.short_net_disbursements} {definitions.short_constant_usd}"
         description_key:
-          - "{definitions.key_oda}"
-          - "{definitions.key_oda_list_of_countries_recipients}"
+          - <% if donor == "Private donors" %>{definitions.key_net_private_grants}<% else %>{definitions.key_oda}<% endif %>
+          - <% if donor == "Private donors" %><% else %>{definitions.key_oda_list_of_countries_recipients}<% endif %>
           - "{definitions.key_regional}"
-          - "{definitions.key_oda_list_of_countries_donors}"
-          - "{definitions.key_oda_coverage_limits}"
+          - <% if donor == "Private donors" %>{definitions.key_private_reporting}<% else %>{definitions.key_oda_list_of_countries_donors}<% endif %>
+          - <% if donor == "Private donors" %><% else %>{definitions.key_oda_coverage_limits}<% endif %>
           - "{definitions.key_net_disbursements}"
           - "{definitions.key_constant_usd}"
         processing_level: major
@@ -2002,13 +2017,13 @@ tables:
         title: Development food aid by recipient (<<donor>>)
         unit: "constant {definitions.inflation_year} US$"
         short_unit: "$"
-        description_short: "{definitions.short_food_aid} {definitions.short_net_disbursements} {definitions.short_constant_usd}"
+        description_short: "<% if donor == 'Private donors' %>Food aid from civil society organizations includes grants and loans for food and food security.<% else %>{definitions.short_food_aid}<% endif %> {definitions.short_net_disbursements} {definitions.short_constant_usd}"
         description_key:
-          - "{definitions.key_oda}"
-          - "{definitions.key_oda_list_of_countries_recipients}"
+          - <% if donor == "Private donors" %>{definitions.key_net_private_grants}<% else %>{definitions.key_oda}<% endif %>
+          - <% if donor == "Private donors" %><% else %>{definitions.key_oda_list_of_countries_recipients}<% endif %>
           - "{definitions.key_regional}"
-          - "{definitions.key_oda_list_of_countries_donors}"
-          - "{definitions.key_oda_coverage_limits}"
+          - <% if donor == "Private donors" %>{definitions.key_private_reporting}<% else %>{definitions.key_oda_list_of_countries_donors}<% endif %>
+          - <% if donor == "Private donors" %><% else %>{definitions.key_oda_coverage_limits}<% endif %>
           - "{definitions.key_food_aid}"
           - "{definitions.key_net_disbursements}"
           - "{definitions.key_constant_usd}"
@@ -2031,13 +2046,13 @@ tables:
         title: Technical cooperation by recipient (<<donor>>)
         unit: "constant {definitions.inflation_year} US$"
         short_unit: "$"
-        description_short: "[Official development assistance](#dod:oda) provided for technical cooperation. {definitions.short_net_disbursements} {definitions.short_constant_usd}"
+        description_short: "<% if donor == 'Private donors' %>Aid from civil society organizations<% else %>[Official development assistance](#dod:oda)<% endif %> provided for technical cooperation. {definitions.short_net_disbursements} {definitions.short_constant_usd}"
         description_key:
-          - "{definitions.key_oda}"
-          - "{definitions.key_oda_list_of_countries_recipients}"
+          - <% if donor == "Private donors" %>{definitions.key_net_private_grants}<% else %>{definitions.key_oda}<% endif %>
+          - <% if donor == "Private donors" %><% else %>{definitions.key_oda_list_of_countries_recipients}<% endif %>
           - "{definitions.key_regional}"
-          - "{definitions.key_oda_list_of_countries_donors}"
-          - "{definitions.key_oda_coverage_limits}"
+          - <% if donor == "Private donors" %>{definitions.key_private_reporting}<% else %>{definitions.key_oda_list_of_countries_donors}<% endif %>
+          - <% if donor == "Private donors" %><% else %>{definitions.key_oda_coverage_limits}<% endif %>
           - "{definitions.key_net_disbursements}"
           - "{definitions.key_constant_usd}"
         processing_level: major
@@ -2057,13 +2072,13 @@ tables:
         title: ODA per capita by recipient (<<donor>>)
         unit: "constant {definitions.inflation_year} US$"
         short_unit: "$"
-        description_short: Official development assistance (ODA) divided by population. {definitions.short_net_disbursements} {definitions.short_constant_usd}
+        description_short: <% if donor == "Private donors" %>Aid from civil society organizations<% else %>Official development assistance (ODA)<% endif %> divided by population. {definitions.short_net_disbursements} {definitions.short_constant_usd}
         description_key:
-          - "{definitions.key_oda}"
-          - "{definitions.key_oda_list_of_countries_recipients}"
+          - <% if donor == "Private donors" %>{definitions.key_net_private_grants}<% else %>{definitions.key_oda}<% endif %>
+          - <% if donor == "Private donors" %><% else %>{definitions.key_oda_list_of_countries_recipients}<% endif %>
           - "{definitions.key_regional}"
-          - "{definitions.key_oda_list_of_countries_donors}"
-          - "{definitions.key_oda_coverage_limits}"
+          - <% if donor == "Private donors" %>{definitions.key_private_reporting}<% else %>{definitions.key_oda_list_of_countries_donors}<% endif %>
+          - <% if donor == "Private donors" %><% else %>{definitions.key_oda_coverage_limits}<% endif %>
           - "{definitions.key_net_disbursements}"
           - "{definitions.key_constant_usd}"
         description_from_producer: "{definitions.producer_oda}"
@@ -2084,13 +2099,13 @@ tables:
         title: Grants per capita by recipient (<<donor>>)
         unit: "constant {definitions.inflation_year} US$"
         short_unit: "$"
-        description_short: "[Official development assistance](#dod:oda) going to grants, divided by population. {definitions.short_net_disbursements} {definitions.short_constant_usd}"
+        description_short: "<% if donor == 'Private donors' %>Aid from civil society organizations<% else %>[Official development assistance](#dod:oda)<% endif %> going to grants, divided by population. {definitions.short_net_disbursements} {definitions.short_constant_usd}"
         description_key:
-          - "{definitions.key_oda}"
-          - "{definitions.key_oda_list_of_countries_recipients}"
+          - <% if donor == "Private donors" %>{definitions.key_net_private_grants}<% else %>{definitions.key_oda}<% endif %>
+          - <% if donor == "Private donors" %><% else %>{definitions.key_oda_list_of_countries_recipients}<% endif %>
           - "{definitions.key_regional}"
-          - "{definitions.key_oda_list_of_countries_donors}"
-          - "{definitions.key_oda_coverage_limits}"
+          - <% if donor == "Private donors" %>{definitions.key_private_reporting}<% else %>{definitions.key_oda_list_of_countries_donors}<% endif %>
+          - <% if donor == "Private donors" %><% else %>{definitions.key_oda_coverage_limits}<% endif %>
           - "{definitions.key_net_disbursements}"
           - "{definitions.key_constant_usd}"
         processing_level: major
@@ -2110,13 +2125,13 @@ tables:
         title: Loans per capita by recipient (<<donor>>)
         unit: "constant {definitions.inflation_year} US$"
         short_unit: "$"
-        description_short: "[Official development assistance](#dod:oda) going to loans, divided by population. {definitions.short_net_disbursements} {definitions.short_constant_usd}"
+        description_short: "<% if donor == 'Private donors' %>Aid from civil society organizations<% else %>[Official development assistance](#dod:oda)<% endif %> going to loans, divided by population. {definitions.short_net_disbursements} {definitions.short_constant_usd}"
         description_key:
-          - "{definitions.key_oda}"
-          - "{definitions.key_oda_list_of_countries_recipients}"
+          - <% if donor == "Private donors" %>{definitions.key_net_private_grants}<% else %>{definitions.key_oda}<% endif %>
+          - <% if donor == "Private donors" %><% else %>{definitions.key_oda_list_of_countries_recipients}<% endif %>
           - "{definitions.key_regional}"
-          - "{definitions.key_oda_list_of_countries_donors}"
-          - "{definitions.key_oda_coverage_limits}"
+          - <% if donor == "Private donors" %>{definitions.key_private_reporting}<% else %>{definitions.key_oda_list_of_countries_donors}<% endif %>
+          - <% if donor == "Private donors" %><% else %>{definitions.key_oda_coverage_limits}<% endif %>
           - "{definitions.key_net_disbursements}"
           - "{definitions.key_constant_usd}"
         processing_level: major
@@ -2136,13 +2151,13 @@ tables:
         title: Humanitarian aid per capita by recipient (<<donor>>)
         unit: "constant {definitions.inflation_year} US$"
         short_unit: "$"
-        description_short: "[Official development assistance](#dod:oda) provided for humanitarian purposes, divided by population. {definitions.short_net_disbursements} {definitions.short_constant_usd}"
+        description_short: "<% if donor == 'Private donors' %>Aid from civil society organizations<% else %>[Official development assistance](#dod:oda)<% endif %> provided for humanitarian purposes, divided by population. {definitions.short_net_disbursements} {definitions.short_constant_usd}"
         description_key:
-          - "{definitions.key_oda}"
-          - "{definitions.key_oda_list_of_countries_recipients}"
+          - <% if donor == "Private donors" %>{definitions.key_net_private_grants}<% else %>{definitions.key_oda}<% endif %>
+          - <% if donor == "Private donors" %><% else %>{definitions.key_oda_list_of_countries_recipients}<% endif %>
           - "{definitions.key_regional}"
-          - "{definitions.key_oda_list_of_countries_donors}"
-          - "{definitions.key_oda_coverage_limits}"
+          - <% if donor == "Private donors" %>{definitions.key_private_reporting}<% else %>{definitions.key_oda_list_of_countries_donors}<% endif %>
+          - <% if donor == "Private donors" %><% else %>{definitions.key_oda_coverage_limits}<% endif %>
           - "{definitions.key_net_disbursements}"
           - "{definitions.key_constant_usd}"
         processing_level: major
@@ -2162,13 +2177,13 @@ tables:
         title: Development food aid per capita by recipient (<<donor>>)
         unit: "constant {definitions.inflation_year} US$"
         short_unit: "$"
-        description_short: "Food aid, divided by population. {definitions.short_food_aid} {definitions.short_net_disbursements} {definitions.short_constant_usd}"
+        description_short: "Food aid, divided by population. <% if donor == 'Private donors' %>Food aid from civil society organizations includes grants and loans for food and food security.<% else %>{definitions.short_food_aid}<% endif %> {definitions.short_net_disbursements} {definitions.short_constant_usd}"
         description_key:
-          - "{definitions.key_oda}"
-          - "{definitions.key_oda_list_of_countries_recipients}"
+          - <% if donor == "Private donors" %>{definitions.key_net_private_grants}<% else %>{definitions.key_oda}<% endif %>
+          - <% if donor == "Private donors" %><% else %>{definitions.key_oda_list_of_countries_recipients}<% endif %>
           - "{definitions.key_regional}"
-          - "{definitions.key_oda_list_of_countries_donors}"
-          - "{definitions.key_oda_coverage_limits}"
+          - <% if donor == "Private donors" %>{definitions.key_private_reporting}<% else %>{definitions.key_oda_list_of_countries_donors}<% endif %>
+          - <% if donor == "Private donors" %><% else %>{definitions.key_oda_coverage_limits}<% endif %>
           - "{definitions.key_food_aid}"
           - "{definitions.key_net_disbursements}"
           - "{definitions.key_constant_usd}"
@@ -2190,13 +2205,13 @@ tables:
         title: Technical cooperation per capita by recipient (<<donor>>)
         unit: "constant {definitions.inflation_year} US$"
         short_unit: "$"
-        description_short: "[Official development assistance](#dod:oda) provided for technical cooperation, divided by population. {definitions.short_net_disbursements} {definitions.short_constant_usd}"
+        description_short: "<% if donor == 'Private donors' %>Aid from civil society organizations<% else %>[Official development assistance](#dod:oda)<% endif %> provided for technical cooperation, divided by population. {definitions.short_net_disbursements} {definitions.short_constant_usd}"
         description_key:
-          - "{definitions.key_oda}"
-          - "{definitions.key_oda_list_of_countries_recipients}"
+          - <% if donor == "Private donors" %>{definitions.key_net_private_grants}<% else %>{definitions.key_oda}<% endif %>
+          - <% if donor == "Private donors" %><% else %>{definitions.key_oda_list_of_countries_recipients}<% endif %>
           - "{definitions.key_regional}"
-          - "{definitions.key_oda_list_of_countries_donors}"
-          - "{definitions.key_oda_coverage_limits}"
+          - <% if donor == "Private donors" %>{definitions.key_private_reporting}<% else %>{definitions.key_oda_list_of_countries_donors}<% endif %>
+          - <% if donor == "Private donors" %><% else %>{definitions.key_oda_coverage_limits}<% endif %>
           - "{definitions.key_net_disbursements}"
           - "{definitions.key_constant_usd}"
         processing_level: major
@@ -2217,7 +2232,7 @@ tables:
         title: ODA by donor and sector (<<sector>>)
         unit: "constant {definitions.inflation_year} US$"
         short_unit: "$"
-        description_short: "[Official development assistance](#dod:oda) given that is <<sector.lower()>>. {definitions.short_commitments_sectors} {definitions.short_constant_usd}"
+        description_short: '<% if sector == "Total" %>Total [official development assistance](#dod:oda) across all sectors<% elif sector == "Total sector allocable" %>[Official development assistance](#dod:oda) that donors assign to a sector<% elif sector == "Unallocated / Unspecified" %>[Official development assistance](#dod:oda) not assigned to any sector<% elif sector == "Non-humanitarian aid" %>[Official development assistance](#dod:oda) that is not humanitarian aid<% else %>[Official development assistance](#dod:oda) for <<sector.lower()>><% endif %>. {definitions.short_commitments_sectors} {definitions.short_constant_usd}'
         description_key:
           - "{definitions.key_oda}"
           - "{definitions.key_oda_list_of_countries_recipients}"
@@ -2244,7 +2259,7 @@ tables:
         title: ODA per capita by donor and sector (<<sector>>)
         unit: "constant {definitions.inflation_year} US$"
         short_unit: "$"
-        description_short: "[Official development assistance](#dod:oda) given that is <<sector.lower()>>, divided by population. {definitions.short_commitments_sectors} {definitions.short_constant_usd}"
+        description_short: '<% if sector == "Total" %>Total [official development assistance](#dod:oda) across all sectors<% elif sector == "Total sector allocable" %>[Official development assistance](#dod:oda) that donors assign to a sector<% elif sector == "Unallocated / Unspecified" %>[Official development assistance](#dod:oda) not assigned to any sector<% elif sector == "Non-humanitarian aid" %>[Official development assistance](#dod:oda) that is not humanitarian aid<% else %>[Official development assistance](#dod:oda) for <<sector.lower()>><% endif %>, divided by population. {definitions.short_commitments_sectors} {definitions.short_constant_usd}'
         description_key:
           - "{definitions.key_oda}"
           - "{definitions.key_oda_list_of_countries_recipients}"

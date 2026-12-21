@@ -356,10 +356,18 @@ def run() -> None:
     # Remove the totals of donor groups in the latest year when important members have not reported yet.
     # In DAC1, multilateral organizations are only EU institutions, so their total is never incomplete.
     members_from_source = get_members_from_source(tb_donor_groups=tb_donor_groups)
+    # Population and GNI are only used as denominators, and remove_ratios_with_incomplete_denominator already checks that
+    # they cover the members that gave the aid (a member with neither aid nor population in the latest year leaves the
+    # ratio consistent), so they are left out of this check.
     tb_dac1 = remove_incomplete_group_totals(
         tb=tb_dac1,
         donor_col="country",
         groups=[group for group in DONOR_GROUPS if group != MULTILATERAL_DONORS],
+        indicators=[
+            column
+            for column in tb_dac1.columns
+            if column not in ["country", "year", "population_net_disbursements", "gni_net_disbursements"]
+        ],
         members_from_source=members_from_source,
     )
     tb_dac2a = remove_incomplete_group_totals(
@@ -803,9 +811,11 @@ def add_aid_by_sector_donor_dataset(tb: Table, tb_sector: Table) -> Table:
     ).reset_index(drop=True)
 
     # Create the column "Non-humanitarian aid" as the difference between "Total" and "Humanitarian aid"
-    tb_sector_humanitarian_aid["Non-humanitarian aid"] = (
-        tb_sector_humanitarian_aid["Total"] - tb_sector_humanitarian_aid["Humanitarian aid"]
-    )
+    # A donor that reports its total by sector but no humanitarian aid gave none (e.g. the IMF), so its non-humanitarian aid
+    # is its total.
+    tb_sector_humanitarian_aid["Non-humanitarian aid"] = tb_sector_humanitarian_aid[
+        "Total"
+    ] - tb_sector_humanitarian_aid["Humanitarian aid"].fillna(0)
 
     # Make the table long again only using the columns "country", "year", "Emergency humanitarian aid" and "Non-emergency aid"
     tb_sector_humanitarian_aid = tb_sector_humanitarian_aid.melt(
