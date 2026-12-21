@@ -34,14 +34,42 @@ export function ghRunner(cwd: string, ghPath: string): GhRunner {
         });
 }
 
-/** The open pull request of the current branch, or the reason there is none (to show to the user). */
-export async function findPullRequest(run: GhRunner): Promise<{ pr?: PullRequest; reason?: string }> {
+export interface MergedPullRequest {
+    number: number;
+    url: string;
+    // The last commit of the pull request's branch.
+    headSha: string;
+}
+
+export interface PullRequestLookup {
+    // The open pull request of the branch.
+    pr?: PullRequest;
+    // The merged pull request of the branch, or (at a detached HEAD) a merged one that has the commit.
+    merged?: MergedPullRequest;
+    // Why there is no open pull request, to show to the user.
+    reason?: string;
+}
+
+/**
+ * The pull request of the current branch: the open one, or the merged one with the reason there is no open one. At a
+ * detached HEAD (pass its commit), the merged pull request that has that commit, if any.
+ */
+export async function findPullRequest(run: GhRunner, detachedHead?: string): Promise<PullRequestLookup> {
     let result: GhResult;
     try {
-        result = await run(['pr', 'view', '--json', 'id,number,url,state']);
+        result = detachedHead
+            ? await run(['pr', 'list', '--state', 'merged', '--search', detachedHead, '--json', 'number,url,headRefOid'])
+            : await run(['pr', 'view', '--json', 'id,number,url,state,headRefOid']);
     } catch (error) {
         const code = (error as NodeJS.ErrnoException).code;
         return { reason: code === 'ENOENT' ? 'the GitHub CLI (gh) was not found' : `gh failed (${error})` };
+    }
+    if (detachedHead && result.code === 0) {
+        const found = JSON.parse(result.stdout)[0];
+        return {
+            merged: found ? { number: found.number, url: found.url, headSha: found.headRefOid } : undefined,
+            reason: found ? `its commit is in pull request #${found.number}, which is merged` : 'HEAD is detached',
+        };
     }
     if (result.code !== 0) {
         const message = result.stderr.trim().split('\n')[0];
@@ -55,7 +83,11 @@ export async function findPullRequest(run: GhRunner): Promise<{ pr?: PullRequest
     }
     const data = JSON.parse(result.stdout);
     if (data.state !== 'OPEN') {
-        return { reason: `the pull request of this branch (#${data.number}) is ${String(data.state).toLowerCase()}` };
+        return {
+            merged:
+                data.state === 'MERGED' ? { number: data.number, url: data.url, headSha: data.headRefOid } : undefined,
+            reason: `the pull request of this branch (#${data.number}) is ${String(data.state).toLowerCase()}`,
+        };
     }
     return { pr: { id: data.id, number: data.number, url: data.url } };
 }
