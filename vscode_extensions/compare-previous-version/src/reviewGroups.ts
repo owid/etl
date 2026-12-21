@@ -47,9 +47,9 @@ export function reviewFileLabel(file: FileReport): string {
     const name = path.posix.basename(file.path);
     switch (changeLabel(file)) {
         case 'Added':
-            return `New · ${name}`;
+            return `[New] ${name}`;
         case 'Dropped':
-            return `Deleted · ${name}`;
+            return `[Deleted] ${name}`;
         default:
             return name;
     }

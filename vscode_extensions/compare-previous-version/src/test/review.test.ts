@@ -168,10 +168,10 @@ test('offline, custom base, unavailable history and a diverged PR head', async (
 test('sidebar labels mark new and deleted files and keep version updates unmarked', () => {
     const file = 'snapshots/wb/2025-01-01/prices.csv.dvc';
     const previousPath = 'snapshots/wb/2024-01-01/prices.csv.dvc';
-    assert.equal(reviewFileLabel({ path: file, category: 'noPrevious' }), 'New · prices.csv.dvc');
-    assert.equal(reviewFileLabel({ path: 'docs/guide.md', category: 'other', gitStatus: 'A' }), 'New · guide.md');
-    assert.equal(reviewFileLabel({ path: 'docs/guide.md', category: 'other', gitStatus: 'D' }), 'Deleted · guide.md');
-    assert.equal(reviewFileLabel({ path: previousPath, category: 'missingInNew' }), 'Deleted · prices.csv.dvc');
+    assert.equal(reviewFileLabel({ path: file, category: 'noPrevious' }), '[New] prices.csv.dvc');
+    assert.equal(reviewFileLabel({ path: 'docs/guide.md', category: 'other', gitStatus: 'A' }), '[New] guide.md');
+    assert.equal(reviewFileLabel({ path: 'docs/guide.md', category: 'other', gitStatus: 'D' }), '[Deleted] guide.md');
+    assert.equal(reviewFileLabel({ path: previousPath, category: 'missingInNew' }), '[Deleted] prices.csv.dvc');
     assert.equal(reviewFileLabel({ path: 'dag/food.yml', category: 'dag', gitStatus: 'M' }), 'food.yml');
     for (const category of ['meaningful', 'noiseOnly', 'identical'] as const) {
         assert.equal(reviewFileLabel({ path: file, previousPath, replacesDeleted: true, category }), 'prices.csv.dvc');
