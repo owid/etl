@@ -8,7 +8,7 @@
   expect: {gt: 1000000}
   reason: The population of Liechtenstein in 2023 is given as 4.31 million, the same value as Kuwait's, against 0.04 million in every other year.
   producer: OECD
-  reported: 2026-12-21
+  reported: "2026-12-21"
   status: reported
 # Turkey's values are those of the CRS, in constant 2024 US$: the two tables have the same bilateral total, and the same
 # values for the other types of aid. For non-DAC countries, we move the same amount from one type of aid to the other.
@@ -22,7 +22,7 @@
   expect: {gt: 9081500000, lt: 9081700000}
   reason: In 2021, the OECD's donor table (DAC1) counts most of Turkey's project-type interventions as administrative costs. The OECD's project-level data (CRS) has 169 million US$ of administrative costs, as Turkey's own report does, against 6,420 million here.
   producer: OECD
-  reported: 2026-12-21
+  reported: "2026-12-21"
   status: reported
 - indicator: [i_a_3_project_type_interventions_net_disbursements, i_a_3_project_type_interventions_grant_equivalents]
   entity: Turkey
@@ -32,7 +32,7 @@
   expect: {gt: 1291900000, lt: 1292000000}
   reason: In 2021, the OECD's donor table (DAC1) counts most of Turkey's project-type interventions as administrative costs. The OECD's project-level data (CRS) has 169 million US$ of administrative costs, as Turkey's own report does, against 6,420 million here.
   producer: OECD
-  reported: 2026-12-21
+  reported: "2026-12-21"
   status: reported
 - indicator: [i_a_7_administrative_costs_not_included_elsewhere_net_disbursements, i_a_7_administrative_costs_not_included_elsewhere_grant_equivalents]
   entity: Non-DAC countries
@@ -42,7 +42,7 @@
   expect: {gt: 9262500000, lt: 9262700000}
   reason: Same error as for Turkey, which is one of these countries.
   producer: OECD
-  reported: 2026-12-21
+  reported: "2026-12-21"
   status: reported
 - indicator: i_a_3_project_type_interventions_net_disbursements
   entity: Non-DAC countries
@@ -52,7 +52,7 @@
   expect: {gt: 4815900000, lt: 4816000000}
   reason: Same error as for Turkey, which is one of these countries.
   producer: OECD
-  reported: 2026-12-21
+  reported: "2026-12-21"
   status: reported
 - indicator: i_a_3_project_type_interventions_grant_equivalents
   entity: Non-DAC countries
@@ -62,5 +62,5 @@
   expect: {gt: 4889700000, lt: 4889800000}
   reason: Same error as for Turkey, which is one of these countries.
   producer: OECD
-  reported: 2026-12-21
+  reported: "2026-12-21"
   status: reported
