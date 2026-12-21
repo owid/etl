@@ -49,7 +49,7 @@ definitions:
   subtitle_healthy_diet: |-
     The cost of a healthy diet is the lowest-cost set of foods available that would meet requirements in dietary guidelines from governments and public health agencies.
   subtitle_nutrient_adequate_diet: |-
-    The cost of a nutrient adequate diet is the lowest-cost set of foods available that would meet nutritional requirements of calories, protein, fats and all essential vitamins and minerals.
+    The cost of a nutrient adequate diet is the lowest-cost set of foods available that would meet nutritional requirements of calories, protein, fats, and all essential vitamins and minerals.
   subtitle_calorie_sufficient_diet: |-
     The cost of an energy sufficient diet is the cheapest way that an individual can meet their calorie requirement using available staple foods in each country.
   subtitle_unaffordable_clause: |-
@@ -72,9 +72,9 @@ definitions:
 dataset:
   update_period_days: 365
   description: |-
-    This dataset is based on the methodology developed in Herforth et al. (2022), which is a background paper for the UN agencies' annual report on The State of Food Security and Nutrition in the World 2022 (https://www.fao.org/publications/sofi). It is based on data on prices for locally available food items from the World Bank's International Comparison Program (ICP) (https://icp.worldbank.org/) matched to other data on food composition and dietary requirements.
+    This dataset is based on the methodology developed in Herforth et al. (2022), which is a background paper for the UN agencies’ annual report on The State of Food Security and Nutrition in the World 2022 (https://www.fao.org/publications/sofi). It is based on data on prices for locally available food items from the World Bank’s International Comparison Program (ICP) (https://icp.worldbank.org/) matched to other data on food composition and dietary requirements.
 
-    The nutritional requirements used in this study are in line with the WHO's recommendations for the median woman of reproductive age. The authors note two key two reasons for this:
+    The nutritional requirements used in this study are in line with the WHO’s recommendations for the median woman of reproductive age. The authors note two key reasons for this:
     (1) Requirements fall roughly at the median of the entire population distribution, in the sense that least-cost diets to meet energy and nutrient requirements for people in this reference group approximate the median level of least costs for all sex-age groups over the entire life cycle. This reference group is therefore a good representation of the population as a whole.
     (2) Women of reproductive age are typically a nutritionally vulnerable population group, as seen in their increased risk of dietary inadequacies (due to social practices and norms that often disadvantage them in terms of access to food), which have important consequences for themselves and their children. Previous studies have also based their analyses on this reference group.
 
@@ -119,7 +119,7 @@ tables:
           numDecimalPlaces: 1
         presentation:
           grapher_config:
-            title: Cost of a calorie sufficient diet as a share of average food expenditure
+            title: Cost of a calorie sufficient diet as a share of average food spending
             subtitle: "{definitions.subtitle_calorie_sufficient_diet}"
             chartTypes: ["DiscreteBar"]
             map:
@@ -167,10 +167,10 @@ tables:
         unit: people
         short_unit: ""
         description_short: |-
-          Total number of people who cannot afford an energy-sufficient diet.
+          Total number of people who cannot afford an energy sufficient diet.
         description_key:
           - *description_energy_sufficient_diet
-          - This indicator is calculated as the percentage of a country's population that is unable to afford an energy sufficient diet, multiplied by the country's population.
+          - This indicator is calculated as the percentage of a country’s population that is unable to afford an energy sufficient diet, multiplied by the country’s population.
           - *description_key_number_of_population
         display:
           numDecimalPlaces: 0
@@ -438,7 +438,7 @@ tables:
           Total number of people who cannot afford a healthy diet in a given country and year.
         description_key:
           - *description_healthy_diet
-          - This indicator is calculated as the percentage of a country's population that is unable to afford a healthy diet, multiplied by the country's population.
+          - This indicator is calculated as the percentage of a country’s population that is unable to afford a healthy diet, multiplied by the country’s population.
           - *description_key_number_of_population
         display:
           numDecimalPlaces: 0
@@ -491,7 +491,7 @@ tables:
         unit: international-$ in 2021 prices per person per day
         short_unit: $
         description_short: |-
-          Cost of the least expensive locally-available foods for nutrient adequacy for a representative person within upper and lower bounds for 23 essential macro- and micronutrients plus energy balance at 2,330 kcal/day. This data is adjusted for inflation and for differences in the cost of living between countries.
+          Cost of the least expensive locally available foods for nutrient adequacy for a representative person within upper and lower bounds for 23 essential macro- and micronutrients plus energy balance at 2,330 kcal/day. This data is adjusted for inflation and for differences in the cost of living between countries.
         description_key:
           - *description_nutrient_adequate_diet
           - *description_key_international_dollars
@@ -521,7 +521,7 @@ tables:
           numDecimalPlaces: 1
         presentation:
           grapher_config:
-            title: Cost of a nutrient adequate diet as a share of average food expenditure
+            title: Cost of a nutrient adequate diet as a share of average food spending
             subtitle: "{definitions.subtitle_nutrient_adequate_diet}"
             chartTypes: ["DiscreteBar"]
             map:
@@ -572,7 +572,7 @@ tables:
           Total number of people who cannot afford a nutrient adequate diet.
         description_key:
           - *description_nutrient_adequate_diet
-          - This indicator is calculated as the percentage of a country's population that is unable to afford a nutrient-adequate diet, multiplied by the country's population.
+          - This indicator is calculated as the percentage of a country’s population that is unable to afford a nutrient adequate diet, multiplied by the country’s population.
           - *description_key_number_of_population
         display:
           numDecimalPlaces: 0
