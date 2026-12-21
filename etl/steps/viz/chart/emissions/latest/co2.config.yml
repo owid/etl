@@ -1,4 +1,4 @@
-# CO₂ and greenhouse gas emissions data explorer, ported from the explorer step (viz://explorer/emissions/latest/co2).
+# CO₂ and greenhouse gas emissions data explorer, ported from the explorer step.
 # The views are generated in co2.py from the column -> dimensions map in co2.dims.yaml.
 grapher_schema: "012"
 slug: co2

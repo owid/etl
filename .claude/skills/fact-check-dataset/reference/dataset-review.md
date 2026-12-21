@@ -8,14 +8,14 @@ The procedure behind the dataset contexts of [SKILL.md](../SKILL.md). `prepare.p
 |---|---|---|
 | Pipeline, Origins | the chain from the DAG, every `.dvc` origin field | read the garden step code where a claim depends on what OWID does |
 | Producer documentation | every link in the `.dvc`, the metadata and the step code, plus documents linked from the dataset page, saved as text in `docs/` | decide whether the set is complete and current; find and fetch what is missing |
-| Source files, checked live | the bytes at `url_download` against the snapshot's md5 and size | the source's file inventory; snapshots marked `by-hand` or `too-large` |
+| Source files, checked live | the bytes at `url_download` against the snapshot's md5 and size | the source's file inventory; snapshots marked `by-hand`, `not-fetched-yet` or `too-large` |
 | Corrections already in place | the entries of `<short_name>.corrections.yml` | acknowledge them in Part 0; never re-flag them |
 | Metadata as readers see it | `metadata.md` (rendered, Jinja resolved) and `metadata_changes.diff` | the claims review |
 | Indicators for the deep review | `ranking.csv`: views, rank, anomaly flags, selected or SKIPPED with a reason | override with `--indicators`, `--top`, `--full` when the selection misses the point of the review |
 | Anomaly candidates | `anomalies.csv` | the triage: which are real |
 | Anomalist candidates (update, after the indicator upgrade) | `anomalist.csv`, `anomalist.md`, from `anomalist_candidates.py` | the triage of the selected ones |
 | Details on Demand | `dods.md` | hold each relevant DoD to the documentation |
-| Earlier reviews | their paths | reuse what they established about the source |
+| Earlier reviews | their paths, and the file passed with `--known` | reuse what they established about the source; a problem recorded there as known or accepted is not a new finding |
 
 ## How indicators are selected
 
@@ -89,11 +89,11 @@ This is the half that catches the *source's* mistakes.
 
 `anomalies.csv` is a **candidate generator, not a verdict**. Review the candidates of the selected indicators and discard the obviously legitimate ones (wars, pandemics, currency redenominations, real policy shocks) *with a stated reason each* before spending any web calls. A `COVERAGE` hit in the latest year where the aggregates (World, regions, income groups) still have values but most countries don't is never discarded: the aggregates may be the producer's estimates or nowcasts, or the country rows may just come out later or be withheld, so require an estimate label on the metadata and on anything quoting that year only when the producer's methodology confirms one.
 
-The scan's thresholds are constants at the top of `scripts/anomaly_scan.py`; run it with `--columns` or `--entities` to look at one indicator or country alone. Its `WORLD_SUM` flag applies only to additive units (counts, tonnes, deaths; never rates, shares or indices).
+The scan's thresholds are constants at the top of `scripts/anomaly_scan.py`; run it with `--columns` or `--entities` to look at one indicator or country alone. `OUTLIER` and `BREAK` list a column's 20 most extreme values; a `TRUNCATED` row says how many more it has, so narrow the scan to that column before calling it reviewed. Garden tables that the built grapher dataset leaves out are not scanned (the dossier names them), unless the grapher step names them in its code, or renames or splits tables or columns. `--columns` looks in every table. Its `WORLD_SUM` flag applies only to additive units (counts, tonnes, deaths; never rates, shares or indices).
 
 ### Anomalist candidates
 
-The Anomalist pass of an update reads `anomalist.csv` instead of `anomalies.csv`, and checks only the rows with `selected` = True. Each row is the worst year of one indicator for one entity, so other years of the same series can be off too: look at the whole series before closing it. Read each type for what it is:
+The Anomalist pass of an update reads `anomalist.csv` instead of `anomalies.csv`, and checks only the rows with `selected` = True. The cap counts entity-years, not rows: rows that share an entity and year (their `why` says so) usually have one cause, such as a wrong denominator for that country and year, so find it once and apply it to the group. Each row is the worst year of one indicator for one entity, so other years of the same series can be off too: look at the whole series before closing it. Read each type for what it is:
 
 - `upgrade_change`: a value moved between the old and the new version. Compare the two raw snapshots first. A move present in both is a producer revision: say whether their release notes mention it. A move absent from the raw files entered in our processing.
 - `upgrade_missing`: a point that had data and no longer does. Before calling it data loss, check whether it moved to a sibling indicator with the same value (a relabel), and whether the producer dropped it on purpose (release notes, a suppression flag).

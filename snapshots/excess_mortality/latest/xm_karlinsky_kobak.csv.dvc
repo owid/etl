@@ -9,13 +9,13 @@ meta:
     citation_full: 'Karlinsky, A. and Kobak, D. (2021). Tracking excess mortality across countries during the COVID-19 pandemic with the World Mortality Dataset. eLife, 10:e69336. https://elifesciences.org/articles/69336.'
     url_main: https://github.com/dkobak/excess-mortality
     url_download: https://raw.githubusercontent.com/dkobak/excess-mortality/main/baselines-per-year.csv
-    date_accessed: '2026-12-15'
+    date_accessed: '2026-12-21'
     date_published: '2021-06-30'
     license:
       name: GPL-3.0
       url: https://github.com/dkobak/excess-mortality/blob/main/LICENSE
   access_notes: Contains data by age.
 outs:
-  - md5: 8d44d294d15c9d14e998b0eefbec77f4
-    size: 382824
+  - md5: f624232fcfad25bdb2f339f0ec651af2
+    size: 382845
     path: xm_karlinsky_kobak.csv

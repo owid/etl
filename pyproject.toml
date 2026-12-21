@@ -152,6 +152,7 @@ dev = [
     "codespell>=2.4.1",
     "playwright>=1.60.0",
     "seaborn>=0.13.2",
+    "pytest-xdist>=3.9.0",
 ]
 
 [project.optional-dependencies]

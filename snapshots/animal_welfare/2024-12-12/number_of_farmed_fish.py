@@ -2,7 +2,6 @@
 
 from pathlib import Path
 
-import click
 import pandas as pd
 import requests
 from bs4 import BeautifulSoup
@@ -12,12 +11,6 @@ from etl.snapshot import Snapshot
 # Version for current snapshot dataset.
 SNAPSHOT_VERSION = Path(__file__).parent.name
 
-# File names of snapshots.
-FILE_NAMES = [
-    "number_of_farmed_fish_2015.xlsx",
-    "number_of_farmed_fish_2016.xlsx",
-    "number_of_farmed_fish_2017.xlsx",
-]
 # Base URL for the FishCount data from 2020 onwards.
 BASE_URL = "https://fishcount.org.uk/estimates/farmedfishes/data01/fishcount_global_farmed_fish_estimate.php"
 # Available years for the recent FishCount data.
@@ -148,22 +141,7 @@ def extract_fish_counts_for_year(year):
 ########################################################################################################################
 
 
-@click.command()
-@click.option(
-    "--upload/--skip-upload",
-    default=True,
-    type=bool,
-    help="Upload dataset to Snapshot",
-)
-def main(upload: bool) -> None:
-    # Data for 2015, 2016 and 2017 comes from dedicated xlsx files.
-    for file_name in FILE_NAMES:
-        # Create a new snapshot.
-        snap = Snapshot(f"animal_welfare/{SNAPSHOT_VERSION}/{file_name}")
-
-        # Download the data and save it to the snapshot.
-        snap.create_snapshot(upload=upload)
-
+def run(upload: bool = True) -> None:
     # Data from 2020 needs to be extracted from their site.
     snap = Snapshot(f"animal_welfare/{SNAPSHOT_VERSION}/number_of_farmed_fish_from_2020.csv")
 
@@ -172,7 +150,3 @@ def main(upload: bool) -> None:
 
     # Save the data to the snapshot.
     snap.create_snapshot(upload=upload, data=df)
-
-
-if __name__ == "__main__":
-    main()

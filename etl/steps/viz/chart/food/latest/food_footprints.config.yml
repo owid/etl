@@ -1,4 +1,4 @@
-# Environmental impacts of food data explorer, ported from the explorer step (viz://explorer/food/latest/food_footprints).
+# Environmental impacts of food data explorer, ported from the explorer step.
 grapher_schema: "012"
 slug: food-footprints
 title:

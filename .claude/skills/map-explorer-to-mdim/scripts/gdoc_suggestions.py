@@ -1,7 +1,8 @@
-"""Build the Google Docs suggestions that swap a doc's explorer links for their multidim links.
+"""Build the Google Docs suggestions that swap a doc's explorer or chart links for their multidim links.
 
 Reads a doc as `documents.get` JSON (what the Google Docs connector's `read_doc` returns) and the
-review's `references_full.json`, and writes the `documents.batchUpdate` requests to send with
+references to swap (the explorer review's `references_full.json`, or the `references.csv` that
+`map-charts-to-mdim` writes), and writes the `documents.batchUpdate` requests to send with
 `writeControl.writeMode: "SUGGEST"`, so every change lands as a suggestion the doc's owner accepts
 or rejects. Nothing here writes to the doc.
 
@@ -21,14 +22,21 @@ backwards, so no request shifts the indices of the ones after it.
 What it can't swap it reports, so nothing is left behind silently:
 - NOT FOUND: a scanned URL that isn't in the doc (already swapped, or the doc changed);
 - SKIPPED: an occurrence inside an open suggestion, left to the doc's owner;
-- UNMATCHED: an explorer link in the doc with no swap in the references (e.g. a tab the site's copy
-  doesn't have, or a URL split across differently formatted runs). Swap these by hand.
+- ALL CHARTS: a chart in a topic page's All charts block, which lists published charts only, so it
+  drops out by itself and needs no swap;
+- UNMATCHED: an explorer or chart link in the doc with no swap in the references (e.g. a tab the site's copy
+  doesn't have, a URL split across differently formatted runs, or a chart link whose params collide
+  with the multidim's dimensions). Swap these by hand.
+
+Its output also carries a `summary` per doc; `suggestions_table.py` turns those into the table of
+changes to show the user.
 
 Usage:
-    gdoc_suggestions.py --doc <read_doc output> --references <review>/references_full.json --out <requests.json>
+    gdoc_suggestions.py --doc <read_doc output> --references <references_full.json or references.csv> --out <requests.json>
 """
 
 import argparse
+import csv
 import json
 import re
 from pathlib import Path
@@ -47,11 +55,21 @@ LINK_PREFIXES = ("#guide:",)
 def text_runs(doc: dict) -> list[dict]:
     """Every text run of every tab (body, headers, footers, footnotes), with its index range, text and link."""
     out: list[dict] = []
+    # The ArchieML block each run is in: `{.all-charts}` opens one, `{}` closes it.
+    block: list[str] = []
 
     def walk(elems, tab, segment):
         for el in elems or []:
             if "paragraph" in el:
-                for pe in el["paragraph"].get("elements", []):
+                elements = el["paragraph"].get("elements", [])
+                paragraph = "".join((pe.get("textRun") or {}).get("content", "") for pe in elements)
+                opener = re.match(r"\s*\{\.([\w-]+)\}\s*$", paragraph)
+                if opener:
+                    block.append(opener.group(1))
+                elif paragraph.strip() == "{}" and block:
+                    block.pop()
+                offset = 0
+                for pe in elements:
                     tr = pe.get("textRun")
                     if tr:
                         style = tr.get("textStyle") or {}
@@ -59,9 +77,14 @@ def text_runs(doc: dict) -> list[dict]:
                             {
                                 "tab": tab,
                                 "segment": segment,
-                                "start": pe["startIndex"],
+                                # proto3 leaves out a zero index, as at the start of a footnote
+                                "start": pe.get("startIndex", 0),
                                 "end": pe["endIndex"],
                                 "text": tr["content"],
+                                "paragraph": paragraph,
+                                # where the run starts in its paragraph's text
+                                "offset": offset,
+                                "block": block[-1] if block else None,
                                 "link": (style.get("link") or {}).get("url"),
                                 "suggested": bool(
                                     tr.get("suggestedInsertionIds")
@@ -70,6 +93,7 @@ def text_runs(doc: dict) -> list[dict]:
                                 ),
                             }
                         )
+                        offset += len(tr["content"])
             if "table" in el:
                 for row in el["table"]["tableRows"]:
                     for cell in row["tableCells"]:
@@ -105,7 +129,9 @@ def text_occurrences(run: dict, url: str) -> list[int]:
     found, i = [], run["text"].find(url)
     while i != -1:
         before = run["text"][i - 1 : i] if i else ""
-        if (not before or before not in URL_CHARS) and is_boundary(run["text"], i + len(url)):
+        # A block key written without its space, `url:https://...`, still starts the URL.
+        after_key = re.search(r"(^|\s)[\w-]*url:$", run["paragraph"][: run["offset"] + i])
+        if (not before or before not in URL_CHARS or after_key) and is_boundary(run["text"], i + len(url)):
             found.append(i)
         i = run["text"].find(url, i + 1)
     return found
@@ -141,6 +167,71 @@ def text_forms(old: str, new: str) -> set[tuple[str, str]]:
     return forms
 
 
+def _at(run: dict) -> tuple:
+    """Where a run is: its tab, segment and start index."""
+    return (run["tab"], run["segment"] or "", run["start"])
+
+
+def url_line_kind(paragraph: str) -> str:
+    """What a URL written as text is: a front-matter chart URL, a block's `url:` (an embed, a prominent link) or a URL in the prose."""
+    key = paragraph.split(":", 1)[0].strip()
+    if key in ("grapher-url", "explorer-url"):
+        return key
+    return "url" if key == "url" else "prose"
+
+
+def doc_type(doc: dict) -> str:
+    """The gdoc type from the doc's `type:` front-matter line, or "" if it has none."""
+    for run in text_runs(doc):
+        m = re.match(r"\s*type:\s*([\w-]+)", run["paragraph"])
+        if m:
+            return m.group(1)
+    return ""
+
+
+def open_suggestions(doc: dict) -> int:
+    """How many suggestions the doc already has: "Accept all" would accept them along with ours."""
+    ids: set[str] = set()
+
+    def walk(node):
+        if isinstance(node, dict):
+            for key in ("suggestedInsertionIds", "suggestedDeletionIds"):
+                ids.update(node.get(key) or [])
+            for key in ("suggestedTextStyleChanges", "suggestedParagraphStyleChanges"):
+                ids.update(node.get(key) or {})
+            for value in node.values():
+                walk(value)
+        elif isinstance(node, list):
+            for value in node:
+                walk(value)
+
+    walk(doc.get("tabs"))
+    return len(ids)
+
+
+def summarize(log: list[dict]) -> dict:
+    """The changes by kind: each URL written as text is one, and a run's link restyle counts only if the run shows no such URL."""
+    runs: dict[tuple, list[str]] = {}
+    for entry in log:
+        if entry["kind"] in ("link", "text"):
+            wheres = runs.setdefault((entry["at"], entry["swap"]), [])
+            if entry["kind"] == "text":
+                wheres.append(entry["where"])
+    counts: dict[str, int] = {}
+    for wheres in runs.values():
+        for kind in wheres or ["link"]:
+            counts[kind] = counts.get(kind, 0) + 1
+    return counts
+
+
+def count_places(entries: list[dict]) -> int:
+    """How many places `entries` are at: each URL in a run's text is one, and a run's link counts only if its text has none."""
+    runs: dict[tuple, int] = {}
+    for entry in entries:
+        runs[entry["at"]] = runs.get(entry["at"], 0) + ("offset" in entry)
+    return sum(max(n, 1) for n in runs.values())
+
+
 def _range(run: dict, start: int, end: int) -> dict:
     rng = {"startIndex": start, "endIndex": end, "tabId": run["tab"]}
     if run["segment"]:
@@ -155,16 +246,40 @@ def _location(run: dict, index: int) -> dict:
     return loc
 
 
-def explorer_slugs(urls) -> set[str]:
-    """The explorer slugs the swaps are for, from their old URLs."""
-    return {m.group(1) for u in urls for m in [re.search(r"/explorers/([\w-]+)", u)] if m}
+def source_paths(urls) -> set[str]:
+    """The pages the links point at, from their URLs: `explorers/<slug>` or `grapher/<slug>`."""
+    return {m.group(1) for u in urls for m in [re.search(r"/((?:explorers|grapher)/[\w-]+)", u)] if m}
 
 
-def build_requests(doc: dict, swaps: dict[str, str]) -> tuple[list[dict], list[dict]]:
-    """The batchUpdate requests for `swaps` ({old URL: new URL}), and a log of what each one does or can't do."""
+def load_references(path: Path) -> list[dict]:
+    """The Google Doc references as {edit_url, old_url, new_url}, from either skill's file.
+
+    `new_url` is None for a chart link whose params collide with the multidim's dimensions: they
+    would pick another view, so it is left for a hand swap.
+    """
+    if path.suffix == ".csv":
+        with path.open(newline="", encoding="utf-8") as f:
+            return [
+                {
+                    "edit_url": r["doc_edit_url"],
+                    "old_url": r["old_url"],
+                    "new_url": None if r["param_collisions"] else r["replacement_url"],
+                }
+                for r in csv.DictReader(f)
+                if r["doc_edit_url"]
+            ]
+    refs = json.loads(path.read_text())["references"]
+    return [r for r in refs if r["surface"].startswith("Google Doc") and r.get("edit_url")]
+
+
+def build_requests(doc: dict, swaps: dict[str, str], sources: set[str] | None = None) -> tuple[list[dict], list[dict]]:
+    """The batchUpdate requests for `swaps` ({old URL: new URL}), and a log of what each one does or can't do.
+
+    `sources` are the pages whose links must not be left behind (default: the ones in `swaps`).
+    """
     by_link = {normalize_url(old): (old, new) for old, new in swaps.items()}
-    slugs = explorer_slugs(swaps)
-    slug_pattern = re.compile(r"explorers/(" + "|".join(map(re.escape, slugs)) + r")(?![\w-])") if slugs else None
+    paths = source_paths(swaps) if sources is None else sources
+    slug_pattern = re.compile(r"(" + "|".join(map(re.escape, sorted(paths))) + r")(?![\w-])") if paths else None
     restyles, edits, log = [], [], []
     for run in text_runs(doc):
         prefix, link_url = split_link(run["link"])
@@ -184,7 +299,7 @@ def build_requests(doc: dict, swaps: dict[str, str]) -> tuple[list[dict], list[d
         if link_swap:
             old, new = link_swap
             restyles.append({"updateTextStyle": {"range": _range(run, run["start"], run["end"]), "textStyle": {"link": {"url": prefix + new}}, "fields": "link"}})
-            log.append({"kind": "link", "text": run["text"], "old": prefix + link_url, "new": prefix + new, "swap": old})
+            log.append({"kind": "link", "text": run["text"], "old": prefix + link_url, "new": prefix + new, "swap": old, "at": _at(run)})
 
         covered = []
         for old, old_text, new_text, off in occurrences:
@@ -198,41 +313,60 @@ def build_requests(doc: dict, swaps: dict[str, str]) -> tuple[list[dict], list[d
                 reqs.append({"updateTextStyle": {"range": _range(run, end, end + len(new_text)), "textStyle": {"link": {"url": target}}, "fields": "link"}})
             reqs.append({"deleteContentRange": {"range": _range(run, start, end)}})
             edits.append((run["segment"] or "", start, reqs))
-            log.append({"kind": "text", "old": old_text, "new": new_text, "swap": old})
+            log.append(
+                {"kind": "text", "old": old_text, "new": new_text, "swap": old, "at": _at(run), "offset": off, "where": url_line_kind(run["paragraph"])}
+            )
 
-        # Explorer links nothing above swaps: report them for a hand swap.
+        # Links to the source pages that nothing above swaps: report them for a hand swap.
         if slug_pattern is None:
             continue
+        # A topic page's All charts block lists published charts only: an unpublished one drops out by itself.
+        leftover = "all-charts" if run.get("block") == "all-charts" else "unmatched"
         if link_url and not link_swap and slug_pattern.search(link_url):
-            log.append({"kind": "unmatched", "old": run["link"], "text": run["text"]})
+            log.append({"kind": leftover, "old": run["link"], "text": run["text"], "at": _at(run)})
         for m in slug_pattern.finditer(run["text"]):
             if not any(a <= m.start() < b for a, b in covered):
-                log.append({"kind": "unmatched", "old": m.group(0), "text": run["text"]})
+                log.append({"kind": leftover, "old": m.group(0), "text": run["text"], "at": _at(run), "offset": m.start()})
 
     # Within each segment, from the end backwards; segments have independent indices.
     edits.sort(key=lambda e: (e[0], e[1]), reverse=True)
     return restyles + [r for _, _, reqs in edits for r in reqs], log
 
 
+def kinds_of(log: list[dict], kind: str) -> list[dict]:
+    return [e for e in log if e["kind"] == kind]
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--doc", required=True, type=Path, help="read_doc output (JSON)")
-    ap.add_argument("--references", required=True, type=Path, help="references_full.json from scan_references.py")
+    ap.add_argument("--references", required=True, type=Path, help="references_full.json, or references.csv from map-charts-to-mdim")
     ap.add_argument("--out", required=True, type=Path, help="where to write the requests")
     args = ap.parse_args()
 
     raw = json.loads(args.doc.read_text())
     doc = raw.get("content", raw)
-    refs = json.loads(args.references.read_text())["references"]
-    swaps = {
-        r["old_url"]: r["new_url"]
-        for r in refs
-        if r["surface"].startswith("Google Doc") and r.get("edit_url") and doc["documentId"] in r["edit_url"]
-    }
-    requests, log = build_requests(doc, swaps)
-    args.out.write_text(json.dumps({"documentId": doc["documentId"], "requiredRevisionId": doc["revisionId"], "requests": requests}, indent=1))
-
+    refs = load_references(args.references)
+    swaps = {r["old_url"]: r["new_url"] for r in refs if r["new_url"] and doc["documentId"] in r["edit_url"]}
+    requests, log = build_requests(doc, swaps, source_paths(r["old_url"] for r in refs))
     done = [e for e in log if e["kind"] in ("link", "text")]
+    seen = {e["swap"] for e in done} | {e["old"] for e in log if e["kind"] == "skipped"}
+    not_found = sorted(set(swaps) - seen)
+    # What `suggestions_table.py` reports per doc. The requests ignore keys they don't know.
+    summary = {
+        "title": doc.get("title", ""),
+        "type": doc_type(doc),
+        "changes": summarize(log),
+        "openSuggestions": open_suggestions(doc),
+        "skipped": len(kinds_of(log, "skipped")),
+        # A link that is also the visible text is reported twice: count the places
+        "unmatched": count_places(kinds_of(log, "unmatched")),
+        "notFound": len(not_found),
+    }
+    args.out.write_text(
+        json.dumps({"documentId": doc["documentId"], "requiredRevisionId": doc["revisionId"], "requests": requests, "summary": summary}, indent=1)
+    )
+
     print(f"{doc['title']} ({doc['documentId']})")
     print(f"  {len(swaps)} link(s) in references, {len(done)} occurrence(s) found, {len(requests)} request(s)")
     for entry in done:
@@ -240,10 +374,11 @@ def main() -> None:
     for entry in log:
         if entry["kind"] == "skipped":
             print(f"  SKIPPED (inside an open suggestion, left to the owner): {entry['old']}\n      in: {entry['text']!r}")
+        elif entry["kind"] == "all-charts":
+            print(f"  ALL CHARTS (in an All charts block, drops out by itself once unpublished): {entry['old']}")
         elif entry["kind"] == "unmatched":
-            print(f"  UNMATCHED (explorer link with no swap in the references, swap by hand): {entry['old']}\n      in: {entry['text']!r}")
-    seen = {e["swap"] for e in done} | {e["old"] for e in log if e["kind"] == "skipped"}
-    for old in sorted(set(swaps) - seen):
+            print(f"  UNMATCHED (link with no swap in the references, swap by hand): {entry['old']}\n      in: {entry['text']!r}")
+    for old in not_found:
         print(f"  NOT FOUND (already swapped, or the doc changed since the scan): {old}")
 
 

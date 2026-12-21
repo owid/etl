@@ -32,6 +32,9 @@ from etl.paths import BASE_DIR
 sys.path.insert(0, str(BASE_DIR / ".claude/skills/map-explorer-to-mdim/scripts"))
 from redirect_rules import build_source_rules, choice_values, resolve_explorer_url  # noqa: E402
 
+sys.path.insert(0, str(BASE_DIR / ".claude/skills/find-chart-references/scripts"))
+from reference_report import embed_url  # noqa: E402
+
 SITE = "https://ourworldindata.org"
 ADMIN = "https://admin.owid.io/admin"
 # History, analytics and the explorer's own bookkeeping: an old revision or a pageview row is not a
@@ -133,7 +136,8 @@ def unwrap(url: str) -> str:
 
 
 def breaks_on_redirect(how: str) -> bool:
-    # Embeds and cards render by fetching the explorer page itself; a redirect breaks them at once.
+    # Pages resolve embeds and cards by the explorer's slug alone, so once the redirect is live they
+    # show the MDIM's default view instead of the one the author picked.
     return how in {"chart", "prominent-link", "all-charts", "key-indicator", "explorer-tiles"}
 
 
@@ -365,6 +369,9 @@ def main(mapping_dir: Path, prod_env_file: str, out: Path, grapher_repo: Path | 
                 **extra,
             }
         )
+        if how == "chart" and refs[-1]["new_url"]:
+            # An article's chart block embeds the view without the MDIM's dropdowns.
+            refs[-1]["new_url"] = embed_url(refs[-1]["new_url"])
 
     for t, c, _ in hits:
         if t == "posts_gdocs" and c == "content":
@@ -546,7 +553,7 @@ def main(mapping_dir: Path, prod_env_file: str, out: Path, grapher_repo: Path | 
     }
     (out / "references_full.json").write_text(json.dumps(result, indent=1, default=str))
     n_break = sum(r["breaks_on_redirect"] for r in refs)
-    print(f"{len(refs)} reference(s), {n_break} break on redirect -> {out / 'references_full.json'}")
+    print(f"{len(refs)} reference(s), {n_break} lose their view on redirect -> {out / 'references_full.json'}")
     for r in refs:
         print(f"  [{r['surface']}] {r['where']} · {r['how']} · {r['match']}")
 

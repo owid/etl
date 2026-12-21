@@ -418,7 +418,9 @@ def test_slugless_chart_is_labelled_by_id_and_is_a_transitive_gap(mod, monkeypat
     assert draft["where"] == "(chart 11, no slug)" and draft["where_path"] == ""
 
     assert mod.main() == 0
-    assert len(mod.COVERAGE_GAPS) == 1 and "chart id(s) [11]" in mod.COVERAGE_GAPS[0]
+    assert len(mod.COVERAGE_GAPS) == 2 and "chart id(s) [11]" in mod.COVERAGE_GAPS[0]
+    # A document that links no chart can't be found by following links, so the run says it wasn't looked for.
+    assert "--text-mentions" in mod.COVERAGE_GAPS[1]
 
 
 def test_data_insight_slug_is_cut_from_its_grapher_url(mod, monkeypatch):
@@ -464,3 +466,38 @@ def test_datasette_env_reports_a_missing_table_as_one_coverage_gap(mod, monkeypa
     for _ in range(2):
         assert env.read_sql("SELECT sv.id FROM static_viz sv WHERE sv.grapherSlug IN %(s)s", params={"s": ("a",)}).empty
     assert len(mod.COVERAGE_GAPS) == 1 and "`static_viz`" in mod.COVERAGE_GAPS[0]
+
+
+def test_text_mentions_find_the_article_that_links_no_chart(mod, monkeypatch):
+    paragraph = lambda *texts: [{"spanType": "span-simple-text", "text": t} for t in texts]  # noqa: E731
+    docs = [
+        {"gdoc_id": "linked", "slug": "a", "type": "article", "published": 1,
+         "content": {"body": [{"type": "text", "value": paragraph("Foreign aid reached $5 billion.")}]}},
+        {"gdoc_id": "typed", "slug": "b", "type": "article", "published": 1,
+         "content": {"title": "Who gives?", "body": [{"type": "callout", "text": [{"value": paragraph(
+             "One country was the largest foreign ", "aid donor. It gave $62 billion.")}]}]}},
+        {"gdoc_id": "no-figure", "slug": "c", "type": "article", "published": 1,
+         "content": {"body": [{"type": "text", "value": paragraph("Foreign aid matters.")}]}},
+    ]  # fmt: skip
+    env = type("Env", (), {"read_sql": lambda self, sql, params=None: pd.DataFrame(docs)})()
+    monkeypatch.setattr(mod, "OWID_ENV", env)
+    found = mod.sweep_text_mentions(["Foreign Aid"], {"linked"})
+    assert [m["surface_id"] for m in found] == ["typed"]
+    # The figure sits in the sentence after the one that names the topic.
+    assert found[0]["sentences"] == ["It gave $62 billion."]
+    assert mod.sweep_text_mentions([], set()) == []
+
+
+def test_embed_url_hides_the_controls_and_keeps_the_view():
+    spec = importlib.util.spec_from_file_location("reference_report", SCRIPT.with_name("reference_report.py"))
+    assert spec and spec.loader
+    report = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(report)
+    url = "https://ourworldindata.org/grapher/poverty?hideControls=false&country=China+%28rural%29~IND&indicator=a"
+    assert report.embed_url(url) == (
+        "https://ourworldindata.org/grapher/poverty?country=China+%28rural%29~IND&indicator=a&hideControls=true"
+    )
+    # A profile template's `$entityCode` must stay unencoded, or it is never replaced.
+    assert report.embed_url("https://ourworldindata.org/grapher/x?country=$entityCode").endswith(
+        "country=$entityCode&hideControls=true"
+    )

@@ -18,6 +18,8 @@ reviewer approves in a reply. Finalize first ([FINALIZING.md](FINALIZING.md)), t
 
 - **Ask for a written reply, never "a thumbs-up is enough".** A reaction sends the user no
   notification, so an approval given that way is easy to miss.
+- **Once the comment is posted, add the reviewer to the issue's assignees**, keeping the existing ones:
+  `gh issue edit <number> --repo owid/owid-issues --add-assignee <handle>`.
 
 ```markdown
 > _Written by Claude <model name> — @<handle> at the wheel._
@@ -57,11 +59,8 @@ then the table of corrections below the Figma link.>
 - **The images stay HTML tags** at those widths, so they render at a set size; GitHub's drag-and-drop
   inserts full-width Markdown images instead. Until the images are uploaded, each `src` is a
   placeholder naming its file (the old image from `scripts/fetch_original_image.py`, the new PNGs from
-  section 1). `gh` cannot upload them. With the user's go-ahead to post and the Chrome extension, do it in
-  the issue's comment box: add a temporary file input to the page, `file_upload` the PNGs to it, and
-  dispatch `dragenter`, `dragover` and `drop` on the box with those files. GitHub writes one
-  `user-attachments` URL per file into the box: move each into its tag, empty the box, post with `gh`, and
-  check that every image loads. Without the extension, the user drags each file in and moves its URL.
+  section 1). `gh` cannot upload them: once the user has said to post, follow
+  `.claude/docs/github-images.md`.
 - **Each row of the table links to its own sentence**, highlighted, so the reviewer reads it in place.
   Get the link from the script, which checks that the live page has the sentence:
 
@@ -86,8 +85,8 @@ then the table of corrections below the Figma link.>
   the result; check that there is one saved file per frame): per frame, `const bytes = await frame.exportAsync({ format: "PNG", constraint: { type:
   "SCALE", value: <scale> } })`, then `figma.io.write("<frame name>.png", bytes)`. Claude Code saves
   each file and names its path in the result, and nothing is written to the shared file. This is the
-  export itself, not a render of it (`/owid-staff:create-figma-chart` → SKILL.md → Step 9 has the
-  measurements), and it runs through the Figma connector, so it works in a cloud session too. Save
+  export itself, not a render of it (`/owid-staff:create-figma-chart` → `reference/DELIVERING.md`
+  has the measurements), and it runs through the Figma connector, so it works in a cloud session too. Save
   the files under the user's `ai/` folder, named after their frames.
 - **Upload them in Admin → Images under a filename the library does not hold yet**: each frame's name
   plus `.png` the first time, and the frame's name plus the refresh's date

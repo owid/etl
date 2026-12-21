@@ -34,6 +34,7 @@ help:
 	@echo '  make query SQL="..." Run SQL query on staging MySQL for current branch'
 	@echo '  make install-hooks	Activate pre-commit hook (auto-runs with make .venv)'
 	@echo '  make setup.worktree	Give this worktree the main checkout .env + a copy-on-write clone of data/ (auto-runs with make .venv)'
+	@echo '                     	DATA_CLONE=hardlink: hardlink data/ instead, where the filesystem has no copy-on-write'
 	@echo '  make test      	Run all linting and unit tests'
 	@echo '  make test-all  	Run all linting and unit tests (including for modules in lib/)'
 	@echo '  make check-all 	Format, lint, and typecheck (including for modules in lib/)'
@@ -104,9 +105,11 @@ format-all:
 watch: .venv
 	.venv/bin/watchmedo shell-command -c 'clear; make check-formatting lint check-typing coverage' --recursive --drop .
 
+# Cap at 4 workers: beyond 4, per-worker import/collection overhead outweighs wall-clock
+# gains and risks oversubscribing shared CI runners running multi-Python matrices.
 unittest: .venv
 	@echo '==> Running unit tests'
-	.venv/bin/pytest -m "not integration" tests
+	.venv/bin/pytest -n auto --maxprocesses=4 --dist=worksteal -m "not integration" tests
 
 test: check-formatting check-linting check-typing unittest version-tracker
 
@@ -311,6 +314,18 @@ install-hooks:
 # avoiding, so we require one filesystem and a copy-on-write one. GNU `cp` has no
 # `-c` at all, hence the `--reflink=always` branch, which does fail honestly.
 #
+# `DATA_CLONE=hardlink` is the opt-in for filesystems that can't clone (ext4, or
+# ZFS with block cloning off): `cp -Rl` hardlinks every file, which is instant and
+# costs no disk. It is safe for data/ because steps never edit a dataset's files in
+# place: `Dataset.create_empty` moves the old directory aside and deletes it, so a
+# rebuild writes new files and leaves the main checkout's untouched. The few writers
+# that edit a file in place (a snapshot copied from a local file, a metadata-only
+# `INSTANT`/`--watch` run, the index.json of a PREFER_DOWNLOAD download) unlink it or
+# copy it first. Anything else that edits a file under data/ in place (the local
+# catalog index `etl compare` rewrites, for one) changes it in every checkout, which
+# is why it isn't the default. Hardlinks can't cross filesystems, so the same-
+# filesystem check still applies.
+#
 # The venv is deliberately NOT built here. It is the one network-dependent step
 # (~3s from a warm uv cache, much longer when packages must be downloaded), most
 # worktrees never need one, and building it from a `post-checkout` hook makes
@@ -346,8 +361,15 @@ setup.worktree:
 			echo "==> No data/ in $$PRIMARY to clone"; \
 		elif [ "$$SRC_DEV" != "$$DST_DEV" ]; then \
 			echo "==> Skipping data/: this worktree ($$DST_DEV) is on a different filesystem from the main checkout ($$SRC_DEV), so it could only be a real copy"; \
+		elif [ "$(DATA_CLONE)" = hardlink ]; then \
+			if cp -Rl "$$PRIMARY/data" data 2>/dev/null; then \
+				echo "==> hardlinked data/ from the main checkout (DATA_CLONE=hardlink: no extra disk; steps write new files, never edit these)"; \
+			else \
+				rm -rf data; \
+				echo '==> Could not hardlink data/ — left absent rather than making a real copy'; \
+			fi; \
 		elif ! echo " apfs xfs btrfs zfs " | grep -q " $$FSTYPE "; then \
-			echo "==> Skipping data/: $$FSTYPE has no copy-on-write, so it could only be a real copy"; \
+			echo "==> Skipping data/: $$FSTYPE has no copy-on-write, so it could only be a real copy (DATA_CLONE=hardlink hardlinks it instead)"; \
 		elif $$CLONE "$$PRIMARY/data" data 2>/dev/null; then \
 			echo "==> cloned data/ from the main checkout (copy-on-write: no extra disk until written)"; \
 		else \

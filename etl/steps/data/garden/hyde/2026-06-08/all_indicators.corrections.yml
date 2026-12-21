@@ -1,0 +1,60 @@
+# Known errors in HYDE 3.5, patched locally until the producer fixes them. See etl/data_corrections.py for the format.
+#
+# HYDE extrapolates its 2023-2025 values. For a few countries, the extrapolated land area drops from a positive value
+# to exactly zero, in the total and in every sub-category that had land the year before. We show those values as
+# missing. Sub-categories that were already zero before the drop are left as published.
+- indicator: [cropland_c, tot_rice_c, tot_rainfed_c, rf_rice_c, tot_irri_c, ir_rice_c, ir_norice_c]
+  entity: Taiwan
+  years: [2024, 2025]
+  action: override
+  value: null
+  expect: {eq: 0}
+  reason: >-
+    HYDE gives Taiwan 501,938 hectares of cropland in every year from 1960 to 2023, and exactly zero in 2024 and 2025,
+    which are extrapolated years.
+  producer: HYDE
+  status: open
+- indicator: [cropland_c, tot_rainfed_c, rf_norice_c]
+  entity: Aruba
+  years: [2024, 2025]
+  action: override
+  value: null
+  expect: {eq: 0}
+  reason: >-
+    HYDE gives Aruba 2,000 hectares of cropland in every year from 1960 to 2023, and exactly zero in 2024 and 2025,
+    which are extrapolated years.
+  producer: HYDE
+  status: open
+- indicator: [grazing_c, pasture_c, conv_rangeland_c]
+  entity: Taiwan
+  years: [2025]
+  action: override
+  value: null
+  expect: {eq: 0}
+  reason: >-
+    HYDE gives Taiwan about 501,938 hectares of grazing land in every year from 1960 to 2024, and exactly zero in 2025,
+    which is an extrapolated year.
+  producer: HYDE
+  status: open
+- indicator: [grazing_c, pasture_c, conv_rangeland_c]
+  entity: Belgium
+  years: [2024, 2025]
+  action: override
+  value: null
+  expect: {eq: 0}
+  reason: >-
+    HYDE gives Belgium 665,657 hectares of grazing land in 2023, and exactly zero in 2024 and 2025, which are
+    extrapolated years.
+  producer: HYDE
+  status: open
+- indicator: [grazing_c, pasture_c]
+  entity: Luxembourg
+  years: [2024, 2025]
+  action: override
+  value: null
+  expect: {eq: 0}
+  reason: >-
+    HYDE gives Luxembourg 85,341 hectares of grazing land in 2023, and exactly zero in 2024 and 2025, which are
+    extrapolated years.
+  producer: HYDE
+  status: open

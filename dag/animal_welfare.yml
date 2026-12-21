@@ -2,9 +2,6 @@ steps:
   # Fishcount - Number of farmed fish.
   data://garden/animal_welfare/2024-12-12/number_of_farmed_fish:
     - data://meadow/animal_welfare/2024-12-12/number_of_farmed_fish:
-      - snapshot://animal_welfare/2024-12-12/number_of_farmed_fish_2015.xlsx
-      - snapshot://animal_welfare/2024-12-12/number_of_farmed_fish_2016.xlsx
-      - snapshot://animal_welfare/2024-12-12/number_of_farmed_fish_2017.xlsx
       - snapshot://animal_welfare/2024-12-12/number_of_farmed_fish_from_2020.csv
     # Mood et al. 2023 - Farmed finfishes used for food.
     - data://garden/animal_welfare/2024-12-12/farmed_finfishes_used_for_food:
