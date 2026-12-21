@@ -1,5 +1,4 @@
 /** Shared by the tree and CLI. A file's location determines its group, independently of how it changed. */
-import * as path from 'node:path';
 import type { FileReport } from './versionDiff';
 
 const CHANNELS = {
@@ -42,51 +41,78 @@ export function changeLabel(file: FileReport): string {
     return file.category === 'identical' ? 'Unchanged' : 'Modified';
 }
 
-/** Only additions and removals need a prefix in the sidebar. A dated replacement is an edit. */
-export function reviewFileLabel(file: FileReport): string {
-    const name = path.posix.basename(file.path);
+// The order here is also the order of the review queue. Groups outside the queue start collapsed.
+const SUBGROUPS = [
+    { label: 'Updated', needsReview: true },
+    { label: 'New', needsReview: true },
+    { label: 'Deleted', needsReview: true },
+    { label: 'Trivial changes', needsReview: false },
+    { label: 'Unchanged', needsReview: false },
+    { label: 'Archived', needsReview: false },
+] as const;
+type Subgroup = (typeof SUBGROUPS)[number]['label'];
+
+export function subgroupOf(file: FileReport): Subgroup {
+    // Warnings (for example a misplaced notebook) must stay in the review queue.
+    if (!file.warning) {
+        switch (file.category) {
+            case 'dagArchive':
+                return 'Archived';
+            case 'noiseOnly':
+                return 'Trivial changes';
+            case 'identical':
+                return 'Unchanged';
+        }
+    }
     switch (changeLabel(file)) {
         case 'Added':
-            return `[New] ${name}`;
+            return 'New';
         case 'Dropped':
-            return `[Deleted] ${name}`;
+            return 'Deleted';
         default:
-            return name;
+            return 'Updated';
     }
 }
 
 export interface ReviewGroup {
     label: string;
+    needsReview: boolean;
     files: FileReport[];
     subgroups: ReviewGroup[];
 }
 
-const SECONDARY = { noiseOnly: 'Trivial changes', identical: 'Unchanged', dagArchive: 'Archive' };
-
-/** Direct children are the review queue. Secondary groups stay available for inspection in their own section. */
+/** Keep all changes within their section. Fold a single subgroup into its heading to save sidebar space. */
 export function reviewGroups(files: FileReport[]): ReviewGroup[] {
-    const sections = new Map<Section, FileReport[]>();
+    const sections = new Map<Section, Map<Subgroup, FileReport[]>>();
     for (const file of files) {
-        const name = sectionOf(file.path);
-        const members = sections.get(name) ?? [];
+        const section = sectionOf(file.path);
+        const status = subgroupOf(file);
+        const byStatus = sections.get(section) ?? new Map<Subgroup, FileReport[]>();
+        const members = byStatus.get(status) ?? [];
         members.push(file);
-        sections.set(name, members);
+        byStatus.set(status, members);
+        sections.set(section, byStatus);
     }
+
     const groups: ReviewGroup[] = [];
-    for (const label of SECTIONS) {
-        const members = sections.get(label);
-        if (!members) {
+    for (const section of SECTIONS) {
+        const byStatus = sections.get(section);
+        if (!byStatus) {
             continue;
         }
-        const direct = members.filter((file) => file.warning || !(file.category in SECONDARY));
         const subgroups: ReviewGroup[] = [];
-        for (const [category, name] of Object.entries(SECONDARY)) {
-            const children = members.filter((file) => !file.warning && file.category === category);
-            if (children.length) {
-                subgroups.push({ label: name, files: children, subgroups: [] });
+        for (const status of SUBGROUPS) {
+            const members = byStatus.get(status.label);
+            if (members) {
+                subgroups.push({ ...status, files: members, subgroups: [] });
             }
         }
-        groups.push({ label, files: direct, subgroups });
+        if (subgroups.length === 1) {
+            const [only] = subgroups;
+            groups.push({ ...only, label: `${section} · ${only.label}` });
+        } else {
+            groups.push({ label: section, needsReview: subgroups.some((group) => group.needsReview), files: [], subgroups });
+        }
     }
     return groups;
 }

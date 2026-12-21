@@ -8,7 +8,7 @@
 import { ghRunner } from './githubSync';
 import { resolveBase } from './reviewBase';
 import { ALL_RULE_IDS, buildReport, FileReport } from './versionDiff';
-import { changeLabel, reviewGroups, sectionOf } from './reviewGroups';
+import { changeLabel, reviewGroups, sectionOf, subgroupOf } from './reviewGroups';
 import { notebookLabel } from './notebooks';
 
 async function main() {
@@ -45,6 +45,7 @@ async function main() {
                     files: report.files.map((file) => ({
                         ...file,
                         section: sectionOf(file.path),
+                        subgroup: subgroupOf(file),
                         change: changeLabel(file),
                     })),
                 },
@@ -63,28 +64,29 @@ async function main() {
         printFiles(section.files);
         for (const group of section.subgroups) {
             console.log(`  ${group.label} (${group.files.length})`);
-            if (showAll || group.files[0].category !== 'identical') {
-                printFiles(group.files, '    ');
-            }
+            printFiles(group.files, '    ');
         }
     }
 
     function printFiles(files: FileReport[], indent = '  ') {
         for (const file of files) {
+            if (!showAll && subgroupOf(file) === 'Unchanged') {
+                continue;
+            }
             console.log(`${indent}${describe(file)}`);
             if (showHunks && file.hunks) {
                 for (const hunk of file.hunks) {
                     console.log(
-                        `    @@ -${hunk.oldStart + 1},${hunk.oldLines.length} +${hunk.newStart + 1},${hunk.newLines.length} @@`
+                        `${indent}  @@ -${hunk.oldStart + 1},${hunk.oldLines.length} +${hunk.newStart + 1},${hunk.newLines.length} @@`
                     );
-                    hunk.oldLines.forEach((line) => console.log(`    -${line}`));
-                    hunk.newLines.forEach((line) => console.log(`    +${line}`));
+                    hunk.oldLines.forEach((line) => console.log(`${indent}  -${line}`));
+                    hunk.newLines.forEach((line) => console.log(`${indent}  +${line}`));
                 }
             }
             if (showNoise && file.noisePairs) {
                 for (const [oldLine, newLine] of file.noisePairs) {
-                    console.log(`    date/hash -${oldLine}`);
-                    console.log(`    date/hash +${newLine}`);
+                    console.log(`${indent}  date/hash -${oldLine}`);
+                    console.log(`${indent}  date/hash +${newLine}`);
                 }
             }
         }
@@ -104,7 +106,7 @@ function describe(file: FileReport): string {
     } else if (file.hunks) {
         details.push(`+${file.added} −${file.removed}`, `${file.noiseLines} date/hash lines`);
     }
-    return `${changeLabel(file)}  ${file.path}${details.length ? '  (' + details.join(', ') + ')' : ''}`;
+    return `${file.path}${details.length ? '  (' + details.join(', ') + ')' : ''}`;
 }
 
 main();

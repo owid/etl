@@ -9,7 +9,7 @@ import * as crypto from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as vscode from 'vscode';
-import { changeLabel, reviewFileLabel, ReviewGroup, reviewGroups } from './reviewGroups';
+import { ReviewGroup, reviewGroups, subgroupOf } from './reviewGroups';
 import { notebookLabel } from './notebooks';
 import { NotebookView } from './notebookView';
 import { resolveBase } from './reviewBase';
@@ -58,6 +58,7 @@ interface GitHubRecord {
 interface GroupNode {
     kind: 'group';
     label: string;
+    needsReview: boolean;
     parent?: GroupNode;
     files: FileNode[];
     subgroups: GroupNode[];
@@ -71,7 +72,7 @@ interface FileNode {
 }
 
 function groupNode(group: ReviewGroup, review: CheckoutReview, parent?: GroupNode): GroupNode {
-    const node: GroupNode = { kind: 'group', label: group.label, parent, review, files: [], subgroups: [] };
+    const node: GroupNode = { ...group, kind: 'group', parent, review, files: [], subgroups: [] };
     node.files = group.files.map((file) => ({ kind: 'file', file, parent: node }));
     node.subgroups = group.subgroups.map((child) => groupNode(child, review, node));
     return node;
@@ -293,7 +294,7 @@ class CheckoutReview {
         if (this.merged) {
             return [];
         }
-        return this.groups.flatMap((group) => group.files);
+        return this.groups.flatMap(allFiles).filter((node) => node.parent.needsReview);
     }
 
     /** A short summary, shown next to the checkout's name. */
@@ -873,9 +874,7 @@ class ReviewTree implements vscode.TreeDataProvider<Node>, vscode.TextDocumentCo
         if (node.kind === 'group') {
             const item = new vscode.TreeItem(
                 node.label,
-                node.parent || !node.files.length
-                    ? vscode.TreeItemCollapsibleState.Collapsed
-                    : vscode.TreeItemCollapsibleState.Expanded
+                node.needsReview ? vscode.TreeItemCollapsibleState.Expanded : vscode.TreeItemCollapsibleState.Collapsed
             );
             const members = allFiles(node);
             const reviewed = members.filter((child) => node.review.isReviewed(child.file)).length;
@@ -893,7 +892,7 @@ class ReviewTree implements vscode.TreeDataProvider<Node>, vscode.TextDocumentCo
 
         const { file } = node;
         const { review } = node.parent;
-        const item = new vscode.TreeItem(reviewFileLabel(file));
+        const item = new vscode.TreeItem(path.basename(file.path));
         item.description = describe(file);
         item.tooltip = tooltip(file);
         item.contextValue = `file-${file.category}`;
@@ -1029,7 +1028,7 @@ function describe(file: FileReport): string {
 }
 
 function tooltip(file: FileReport): string {
-    const lines = [file.path, changeLabel(file)];
+    const lines = [file.path, subgroupOf(file)];
     if (file.warning) {
         lines.push(file.warning);
     }

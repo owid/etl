@@ -31,15 +31,26 @@ The view includes committed changes, local edits and untracked files. Only secti
 | Snapshot | Scripts and data references in `snapshots/` |
 | Meadow, Garden, Grapher, External, Open Numbers | One section for each channel in `etl/steps/data/` |
 | Viz, Export | Steps in `etl/steps/viz/` and `etl/steps/export/` |
-| DAG | Active DAG files and a collapsed **Archive** for `dag/archive/` |
+| DAG | Active DAG files and a collapsed **Archived** subgroup for `dag/archive/` |
 | Analyses | Notebooks, scripts and supporting files in `docs/analyses/` |
 | ETL core | Framework code, libraries, tests, schemas and API search |
 | Tools | Apps, scripts, skills, extensions, project configuration and remaining files |
 | Docs | The rest of `docs/`, top-level Markdown and reStructuredText files, and the license |
 
-`[New]` marks files with no previous counterpart. `[Deleted]` marks files removed from the branch or omitted from the new version of a step. Modified and unchanged files show just the filename without a prefix. Hover for the full path and comparison details. A new dated copy with an older counterpart opens a diff against that version. A missing companion, such as a dropped `.countries.json`, opens the old file. Edits in place compare against the merge base.
+Sections group files by the kind of change. Empty groups stay hidden. When a section has just one group, both names share one heading, such as **Garden · Updated**. Hover over a filename for the full path and comparison details.
 
-**Previous** and **Next** visit files listed directly in each section. They skip three collapsed subgroups. **Trivial changes** contains only the routine differences described below. **Unchanged** holds byte-identical copies. **Archive** holds generated DAG history. A section with only subgroups starts collapsed. You can expand it to inspect any file.
+| Group | Contents | Default |
+|-------|----------|---------|
+| Updated | Edits in place and new dated versions with substantive changes | Expanded |
+| New | Files without a previous counterpart | Expanded |
+| Deleted | Removed files and companions omitted from the new version, such as a dropped `.countries.json` | Expanded |
+| Trivial changes | Files whose differences are limited to the enabled rules below | Collapsed |
+| Unchanged | Byte-identical copies from a previous version | Collapsed |
+| Archived | Generated DAG history under `dag/archive/` | Collapsed |
+
+**Previous** and **Next** visit Updated, New and Deleted in that order within each section. The remaining groups are available for inspection. A section with only collapsed groups starts collapsed too.
+
+A replacement appears once, even if the old file was deleted during archiving. It opens a diff against the previous version. A missing companion opens the old file. Edits in place compare against the merge base.
 
 ### Reviewing notebooks
 
@@ -111,7 +122,7 @@ The same classification runs in a terminal, which is handy outside VS Code or fo
 node vscode_extensions/compare-previous-version/dist/cli.js [repo dir] [--base origin/master] [--offline] [--hunks] [--noise] [--all] [--json]
 ```
 
-`--offline` skips GitHub and uses local `origin/master`. An explicit `--base <ref>` also skips GitHub. `--hunks` prints the meaningful hunks, `--noise` the line pairs whose only change is a date or hash, `--all` also lists identical files, and `--json` includes the section, change type and notebook summary for each applicable file. Notebook summaries report changes to cells and outputs. The CLI omits notebook JSON hunks.
+`--offline` skips GitHub and uses local `origin/master`. An explicit `--base <ref>` also skips GitHub. `--hunks` prints the meaningful hunks, `--noise` the line pairs whose only change is a date or hash, `--all` also lists identical files, and `--json` includes the section, subgroup, change type and notebook summary for each applicable file. Notebook summaries report changes to cells and outputs. The CLI omits notebook JSON hunks.
 
 ## Installation
 
