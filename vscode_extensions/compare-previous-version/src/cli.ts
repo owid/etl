@@ -1,13 +1,15 @@
 /**
  * Print which files of a branch changed meaningfully against their previous versions.
  *
- * Usage: node dist/cli.js [repo dir] [--base origin/master] [--hunks] [--noise] [--all] [--json] [--rules dvc-outs,dvc-date-accessed,...]
+ * Usage: node dist/cli.js [repo dir] [--base origin/master] [--offline] [--hunks] [--noise] [--all] [--json] [--rules dvc-outs,dvc-date-accessed,...]
  *
  * --hunks prints the meaningful hunks, --noise prints the line pairs whose only change is a date or hash, --all also lists identical files.
  */
+import { ghRunner } from './githubSync';
+import { resolveBase } from './reviewBase';
 import { ALL_RULE_IDS, buildReport, CATEGORY_LABELS, CATEGORY_ORDER, FileReport, NOISE_RULES } from './versionDiff';
 
-function main() {
+async function main() {
     const args = process.argv.slice(2);
     const option = (name: string) => {
         const index = args.indexOf(name);
@@ -17,7 +19,8 @@ function main() {
         const index = args.indexOf(name);
         return index >= 0 ? args.splice(index, 1).length > 0 : false;
     };
-    const baseRef = option('--base') ?? 'origin/master';
+    const explicitBase = option('--base');
+    const offline = flag('--offline');
     const rules = option('--rules')?.split(',') ?? ALL_RULE_IDS;
     const showHunks = flag('--hunks');
     const showNoise = flag('--noise');
@@ -25,13 +28,14 @@ function main() {
     const asJson = flag('--json');
     const dir = args[0] ?? process.cwd();
 
-    const report = buildReport(dir, { baseRef, rules });
+    const base = await resolveBase(dir, explicitBase ?? 'origin/master', offline || explicitBase ? undefined : ghRunner(dir, 'gh'));
+    const report = buildReport(dir, { baseRef: base.ref, rules });
     if (asJson) {
-        console.log(JSON.stringify(report, null, 2));
+        console.log(JSON.stringify({ ...report, baseLabel: base.label }, null, 2));
         return;
     }
 
-    console.log(`Base: ${baseRef} (merge base ${report.mergeBase.slice(0, 10)})`);
+    console.log(`Base: ${base.label} (merge base ${report.mergeBase.slice(0, 10)})`);
     console.log(`Date and hash rules: ${NOISE_RULES.filter((rule) => rules.includes(rule.id)).map((rule) => rule.id).join(', ')}`);
     console.log('');
     for (const category of CATEGORY_ORDER) {
@@ -65,6 +69,8 @@ function main() {
 
 function describe(file: FileReport): string {
     switch (file.category) {
+        case 'identical':
+            return `${file.path}  (from ${file.previousVersion})`;
         case 'meaningful':
             return `${file.path}  (from ${file.previousVersion}; ${file.hunks!.length} hunks, +${file.added} -${file.removed}, ${file.noiseLines} date and hash lines)`;
         case 'noiseOnly':

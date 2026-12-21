@@ -3,10 +3,23 @@
  * the user's own gh login. No VS Code dependency, so that it can be tested on its own.
  */
 import { spawn } from 'child_process';
+import type { FileReport } from './versionDiff';
+
+/** GitHub can represent one replacement as a rename, or as a deletion plus an addition. */
+export function reviewPaths(file: FileReport, states?: Map<string, ViewedState>): string[] {
+    const paths = [file.path];
+    if (file.replacesDeleted && file.previousPath && (!states || states.has(file.path))) {
+        paths.push(file.previousPath);
+    }
+    return states ? paths.filter((p) => states.has(p)) : paths;
+}
 
 export type ViewedState = 'VIEWED' | 'UNVIEWED' | 'DISMISSED';
 
 export interface PullRequest {
+    baseRefName: string;
+    baseRefOid: string;
+    headRefOid: string;
     id: string;
     number: number;
     url: string;
@@ -23,7 +36,12 @@ export type GhRunner = (args: string[], input?: string) => Promise<GhResult>;
 export function ghRunner(cwd: string, ghPath: string): GhRunner {
     return (args, input) =>
         new Promise((resolve, reject) => {
-            const child = spawn(ghPath, args, { cwd, env: { ...process.env, GH_PROMPT_DISABLED: '1', NO_COLOR: '1' } });
+            // The first scan waits for the base lookup. Bound it even when the network is down.
+            const child = spawn(ghPath, args, {
+                cwd,
+                timeout: args[0] === 'pr' || args[1]?.includes('/compare/') ? 10000 : undefined,
+                env: { ...process.env, GH_PROMPT_DISABLED: '1', NO_COLOR: '1' },
+            });
             let stdout = '';
             let stderr = '';
             child.stdout.on('data', (chunk) => (stdout += chunk));
@@ -59,7 +77,7 @@ export async function findPullRequest(run: GhRunner, detachedHead?: string): Pro
     try {
         result = detachedHead
             ? await run(['pr', 'list', '--state', 'merged', '--search', detachedHead, '--json', 'number,url,headRefOid'])
-            : await run(['pr', 'view', '--json', 'id,number,url,state,headRefOid']);
+            : await run(['pr', 'view', '--json', 'id,number,url,state,headRefOid,baseRefName,baseRefOid']);
     } catch (error) {
         const code = (error as NodeJS.ErrnoException).code;
         return { reason: code === 'ENOENT' ? 'the GitHub CLI (gh) was not found' : `gh failed (${error})` };
@@ -89,7 +107,7 @@ export async function findPullRequest(run: GhRunner, detachedHead?: string): Pro
             reason: `the pull request of this branch (#${data.number}) is ${String(data.state).toLowerCase()}`,
         };
     }
-    return { pr: { id: data.id, number: data.number, url: data.url } };
+    return { pr: data };
 }
 
 interface GraphqlResponse {

@@ -8,7 +8,13 @@ This VSCode extension compares files in date-versioned folders (`YYYY-MM-DD`) wi
 ## How the previous version is found
 
 For a file like `etl/steps/data/garden/faostat/2026-11-23/faostat_qcl.py`, the extension looks at the other date folders in `etl/steps/data/garden/faostat/`, and takes the most recent one older than `2026-11-23` that has a file with the same name (e.g. `2026-02-25/faostat_qcl.py`).
-So each file finds its own previous version, even when the steps of one update come from different older folders.
+Each file finds its own previous version, even when the steps of one update come from different older folders.
+
+The old side comes from the Git commit where the branch and its target diverged (the merge base). The new side is the working file, including edits you haven't committed. You can delete superseded step files in the PR after archiving them. The old files open read-only from Git. A changed filename or namespace stays visible as separate changes.
+
+With GitHub sync enabled and the default base, the extension uses the open PR's target commit. If that commit is missing locally, it asks GitHub for the merge base and checks it against local history. It caches the result for that pair of commits. This never runs `git fetch` or moves Git refs. If GitHub is unavailable, the view identifies the local fallback. Check the base shown in the view or checkout tooltip if you see unexpected files. With incomplete history, fetch the missing history yourself and refresh.
+
+A custom `owidVersionDiff.baseRef` or disabled GitHub sync keeps base resolution local. Outside a Git checkout the standalone shortcut can still compare files on disk.
 
 ## Compare Previous Version
 
@@ -19,7 +25,7 @@ So each file finds its own previous version, even when the steps of one update c
 ## ETL PR Review
 
 A dataset update copies each step folder to a new version folder, so git (and GitHub) show the new files as entirely new.
-This view lists the files changed in the current branch (committed or not) since it left `origin/master`, and puts each in one group:
+This view lists the files changed in the current branch (committed or not) since the merge base, and puts each in one group:
 
 | Group | What it means | Clicking it opens |
 |-------|---------------|-------------------|
@@ -63,11 +69,12 @@ Without a pull request, the checkboxes are kept per workspace and checkout in VS
 
 When the branch has an open pull request, and the GitHub CLI (`gh`) is installed and logged in, the checkboxes are synced with GitHub's "Viewed" state on that pull request, for your own GitHub user:
 
+- A replacement has one checkbox. When GitHub lists a deletion and an addition separately, it controls both paths and is checked when both are viewed. For a rename, it controls the single path GitHub lists.
 - Ticking a file marks it as viewed on GitHub, and unticking it unmarks it. Changes are sent in batches (at most 20 files every 4 seconds), so ticking a large group takes a few seconds; the status bar shows the progress.
 - Every refresh reads the "Viewed" state of all the pull request's files, and GitHub's state wins: a file viewed or unviewed in the browser shows up here, and so does GitHub's own reset after a new push changes a file ("Viewed" becomes dismissed, which counts as not reviewed).
 - If GitHub rejects a change, the file keeps the state you gave it here, a warning offers to retry, and the change is sent again at the next refresh. The message at the top of the view (in the list of checkouts, the tooltip of each one) counts the changes that have not reached GitHub yet.
 - A file that was ticked here but never reached GitHub (ticked before the pull request existed, or while `gh` was not working) is not unticked silently: the next refresh asks whether to mark those files as viewed on GitHub or to untick them here. Unticks made while GitHub was unreachable are not kept: GitHub's state wins for those.
-- Files that are not in the pull request (not pushed yet, or the old files of "In previous version, missing in new version") keep the local state only.
+- Files absent from the GitHub diff (such as unpushed files) keep the local state only.
 - GitHub only knows the pushed content, so editing a file locally does not untick it while it is viewed on GitHub.
 
 If there is no open pull request, or `gh` is missing or not logged in, the view says so at the top, and once in a notification (in the list of checkouts, in the tooltip of each one), and the checkboxes stay local.
@@ -93,10 +100,10 @@ To treat one of these as a meaningful change (for example, so that a changed `da
 The same classification runs in a terminal, which is handy outside VS Code or for an agent reviewing a PR (`dist/` is built by `make vsce-compile EXT=compare-previous-version`, and also ships inside the installed extension, in `~/.vscode/extensions/owid.compare-previous-version-<version>/dist/cli.js`):
 
 ```bash
-node vscode_extensions/compare-previous-version/dist/cli.js [repo dir] [--base origin/master] [--hunks] [--noise] [--all] [--json]
+node vscode_extensions/compare-previous-version/dist/cli.js [repo dir] [--base origin/master] [--offline] [--hunks] [--noise] [--all] [--json]
 ```
 
-`--hunks` prints the meaningful hunks, `--noise` the line pairs whose only change is a date or hash, `--all` also lists identical files, and `--json` everything as JSON.
+`--offline` skips GitHub and uses local `origin/master`. An explicit `--base <ref>` also skips GitHub. `--hunks` prints the meaningful hunks, `--noise` the line pairs whose only change is a date or hash, `--all` also lists identical files, and `--json` everything as JSON.
 
 ## Installation
 

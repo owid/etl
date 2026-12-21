@@ -9,6 +9,7 @@ import * as crypto from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as vscode from 'vscode';
+import { resolveBase } from './reviewBase';
 import { branchLabel, Checkout, isClean, listCheckouts } from './checkouts';
 import {
     fetchViewedStates,
@@ -17,6 +18,7 @@ import {
     MergedPullRequest,
     PullRequest,
     PullRequestLookup,
+    reviewPaths,
     SetViewedResult,
     ViewedState,
     ViewedSync,
@@ -142,9 +144,12 @@ class CheckoutReview {
     private record: GitHubRecord | undefined;
     // Files ticked here before GitHub knew about them, until the user says whether to send those ticks to GitHub.
     private undecided = new Set<string>();
-    // The pull request lookup, shared by the label and the GitHub sync.
+    // Share one lookup across the label, base resolution and GitHub sync.
     private lookup: Promise<PullRequestLookup> | undefined;
     private lookupGeneration = 0;
+    private lookupKey?: string;
+    private scanning?: Promise<void>;
+    private baseLabel?: string;
     // The merged pull request, when the checkout has no commit or change after it: nothing is left to review.
     merged: MergedPullRequest | undefined;
     // What the last scan depended on (see checkoutSignature).
@@ -171,6 +176,7 @@ class CheckoutReview {
     invalidate(): void {
         this.generation++;
         this.scanned = false;
+        this.scanning = undefined;
         this.fingerprints.clear();
         this.report = null;
         this.groups = [];
@@ -195,6 +201,13 @@ class CheckoutReview {
             const merged = atMergedCommit && (await isClean(root)) ? found.merged : undefined;
             if (generation !== this.lookupGeneration) {
                 return;
+            }
+            const key = found.pr ? [found.pr.id, found.pr.baseRefOid, found.pr.headRefOid].join('/') : '';
+            const baseChanged = this.lookupKey !== undefined && this.lookupKey !== key;
+            this.lookupKey = key;
+            if (baseChanged && (this.scanned || this.scanning)) {
+                this.invalidate();
+                this.changed(this);
             }
             // A scanned checkout whose open pull request appeared, changed or went away syncs with the new state (unless
             // a sync is being set up already, which reads this same lookup).
@@ -226,14 +239,29 @@ class CheckoutReview {
         });
     }
 
-    scan(): void {
-        this.invalidate();
-        this.scanned = true;
-        const { baseRef, rules } = config();
+    scan(): Promise<void> {
+        return this.scanning ??= this.scanCheckout();
+    }
+
+    private async scanCheckout(): Promise<void> {
+        const generation = this.generation;
+        const { baseRef, rules, githubSync, ghPath } = config();
+        const root = this.checkout.root;
         try {
-            this.report = buildReport(this.checkout.root, { baseRef, rules });
+            const run = githubSync ? ghRunner(root, resolveGh(ghPath)) : undefined;
+            const base = await resolveBase(root, baseRef, run, this.lookup);
+            if (generation !== this.generation || this.merged) {
+                return;
+            }
+            this.scanned = true;
+            this.baseLabel = base.label;
+            this.report = buildReport(root, { baseRef: base.ref, rules });
             this.signature = this.report.signature;
         } catch (error) {
+            if (generation !== this.generation) {
+                return;
+            }
+            this.scanned = true;
             this.error = `Could not compare with ${baseRef}: ${errorMessage(error)}`;
             // Matches no fingerprint, so the next check scans it again (a failing scan fails fast).
             this.signature = 'scan failed';
@@ -290,10 +318,10 @@ class CheckoutReview {
             );
         }
         if (!this.report) {
-            return this.error;
+            return this.error ?? (this.scanning ? 'Checking the comparison base…' : undefined);
         }
         if (this.report.files.length === 0) {
-            return `No changes since ${this.report.baseRef}.`;
+            return `No changes since ${this.baseLabel}.`;
         }
         const count = (category: Category) => this.report!.files.filter((file) => file.category === category).length;
         const compared = count('meaningful') + count('noiseOnly') + count('identical');
@@ -308,7 +336,7 @@ class CheckoutReview {
         return (
             `${compared} files compared with their previous version: ${count('meaningful')} with meaningful changes, ` +
             `${count('noiseOnly')} with only date and hash changes, ${count('identical')} identical. ` +
-            `Base: ${this.report.baseRef}. ` +
+            `Base: ${this.baseLabel}. ` +
             github
         );
     }
@@ -383,30 +411,35 @@ class CheckoutReview {
 
         this.undecided.clear();
         for (const file of this.report.files) {
-            const state = states.get(file.path);
-            if (state === undefined) {
-                // Not in the pull request (not pushed yet, or an old file): the local state is all there is.
-                delete record.pending[file.path];
-                continue;
-            }
-            const pending = record.pending[file.path];
-            if (pending !== undefined) {
-                if ((state === 'VIEWED') === pending) {
-                    delete record.pending[file.path];
-                    record.seen[file.path] = state;
-                } else {
-                    this.sync!.enqueue(file.path, pending);
+            const paths = reviewPaths(file, states);
+            for (const p of reviewPaths(file)) {
+                if (!paths.includes(p)) {
+                    delete record.pending[p];
                 }
+            }
+            if (!paths.length) {
                 continue;
             }
-            // A tick made here that never reached GitHub (made before the pull request existed, or while GitHub
-            // was unreachable): ask before sending it.
-            if (state !== 'VIEWED' && record.seen[file.path] !== 'VIEWED' && this.isLocallyReviewed(file)) {
+            let wasViewed = true;
+            let hasPending = false;
+            for (const p of paths) {
+                const state = states.get(p)!;
+                wasViewed &&= record.seen[p] === 'VIEWED';
+                const pending = record.pending[p];
+                if (pending !== undefined && (state === 'VIEWED') !== pending) {
+                    hasPending = true;
+                    this.sync!.enqueue(p, pending);
+                } else {
+                    delete record.pending[p];
+                    record.seen[p] = state;
+                }
+            }
+            const viewed = paths.every((p) => record.pending[p] ?? states.get(p) === 'VIEWED');
+            if (!viewed && !wasViewed && !hasPending && this.isLocallyReviewed(file)) {
                 this.undecided.add(file.path);
                 continue;
             }
-            record.seen[file.path] = state;
-            this.setLocal(file, state === 'VIEWED');
+            this.setLocal(file, viewed);
         }
         this.githubState = 'on';
         await this.persist();
@@ -443,10 +476,8 @@ class CheckoutReview {
                 continue;
             }
             if (choice === mark) {
-                this.record.pending[filePath] = true;
-                this.sync!.enqueue(filePath, true);
+                this.syncReviewed(file, true);
             } else {
-                this.record.seen[filePath] = this.remote.get(filePath)!;
                 this.setLocal(file, false);
             }
         }
@@ -516,11 +547,13 @@ class CheckoutReview {
             return fs.existsSync(absolutePath) ? fs.readFileSync(absolutePath) : Buffer.alloc(0);
         };
         const hash = crypto.createHash('sha1');
-        hash.update(read(file.path));
+        if (file.category !== 'missingInNew') {
+            hash.update(read(file.path));
+        }
         hash.update('\0');
-        if (file.previousPath) {
-            hash.update(read(file.previousPath));
-        } else if (BASE_DIFF.includes(file.category)) {
+        if (file.previousBlob) {
+            hash.update(file.previousBlob);
+        } else if (BASE_DIFF.includes(file.category) && file.gitStatus !== 'A') {
             hash.update(readGitFile(root, this.report!.mergeBase, file.path));
         }
         const fingerprint = hash.digest('hex');
@@ -542,29 +575,40 @@ class CheckoutReview {
     }
 
     isReviewed(file: FileReport): boolean {
-        if (this.githubState === 'on' && this.remote.has(file.path) && !this.undecided.has(file.path)) {
-            return this.record?.pending[file.path] ?? this.remote.get(file.path) === 'VIEWED';
+        const paths = reviewPaths(file, this.remote);
+        if (this.githubState === 'on' && paths.length && !this.undecided.has(file.path)) {
+            return paths.every((p) => this.record?.pending[p] ?? this.remote.get(p) === 'VIEWED');
         }
         return this.isLocallyReviewed(file);
+    }
+
+    private syncReviewed(file: FileReport, reviewed: boolean): void {
+        if (!this.record) {
+            return;
+        }
+        if (this.githubState === 'loading') {
+            for (const p of reviewPaths(file)) {
+                this.record.pending[p] = reviewed;
+            }
+        } else if (this.githubState === 'on' && this.sync) {
+            for (const p of reviewPaths(file, this.remote)) {
+                const remote = this.remote.get(p)!;
+                if ((remote === 'VIEWED') === reviewed && !this.sync.isBusyWith(p)) {
+                    delete this.record.pending[p];
+                    this.record.seen[p] = remote;
+                } else {
+                    this.record.pending[p] = reviewed;
+                    this.sync.enqueue(p, reviewed);
+                }
+            }
+        }
     }
 
     async setReviewed(nodes: FileNode[], reviewed: boolean): Promise<void> {
         for (const { file } of nodes) {
             this.setLocal(file, reviewed);
             this.undecided.delete(file.path);
-            const remote = this.remote.get(file.path);
-            if (this.githubState === 'on' && remote !== undefined && this.record && this.sync) {
-                if ((remote === 'VIEWED') === reviewed && !this.sync.isBusyWith(file.path)) {
-                    delete this.record.pending[file.path];
-                    this.record.seen[file.path] = remote;
-                } else {
-                    this.record.pending[file.path] = reviewed;
-                    this.sync.enqueue(file.path, reviewed);
-                }
-            } else if (this.githubState === 'loading' && this.record) {
-                // Sent once the state is read (and dropped if the file turns out not to be in the pull request).
-                this.record.pending[file.path] = reviewed;
-            }
+            this.syncReviewed(file, reviewed);
         }
         await this.persist();
         this.changed(this);
@@ -691,7 +735,7 @@ class ReviewTree implements vscode.TreeDataProvider<Node>, vscode.TextDocumentCo
             } else if (review.scanned && review.signature) {
                 const before = review.signature;
                 comparisons.push(
-                    checkoutSignature(checkout.root, baseRef).then((now) => {
+                    checkoutSignature(checkout.root, review.report?.baseRef ?? baseRef).then((now) => {
                         // Skip a checkout scanned again meanwhile: its new scan is already up to date.
                         if (now !== before && review.signature === before && review.scanned && this.reviews.includes(review)) {
                             review.invalidate();
@@ -747,7 +791,7 @@ class ReviewTree implements vscode.TreeDataProvider<Node>, vscode.TextDocumentCo
 
     // Tree.
 
-    getChildren(node?: Node): Node[] {
+    async getChildren(node?: Node): Promise<Node[]> {
         if (!node) {
             if (!this.listed) {
                 this.listReviews();
@@ -764,13 +808,13 @@ class ReviewTree implements vscode.TreeDataProvider<Node>, vscode.TextDocumentCo
         }
     }
 
-    private childrenOf(review: CheckoutReview): Node[] {
+    private async childrenOf(review: CheckoutReview): Promise<Node[]> {
         if (review.merged) {
             // The view's message says so when the checkout's files are listed directly.
             return this.flat ? [] : [{ kind: 'info', text: review.summary() ?? '', review }];
         }
         if (!review.scanned) {
-            review.scan();
+            await review.scan();
             // The summary changes with the scan, and VS Code already asked for it.
             setImmediate(() => this.reviewChanged(review));
         }
@@ -871,25 +915,27 @@ class ReviewTree implements vscode.TreeDataProvider<Node>, vscode.TextDocumentCo
         review.lastOpenedPath = file.path;
         this.lastReview = review;
 
-        if (file.category === 'noPrevious' || file.category === 'missingInNew') {
+        if (file.category === 'missingInNew') {
+            await vscode.commands.executeCommand('vscode.open', gitUri(report.root, report.mergeBase, file.path));
+            return;
+        }
+        if (file.category === 'noPrevious') {
             await vscode.commands.executeCommand('vscode.open', vscode.Uri.file(absolutePath));
             return;
         }
         if (BASE_DIFF.includes(file.category)) {
-            const left = vscode.Uri.from({
-                scheme: SCHEME,
-                path: absolutePath,
-                query: encodeQuery({ kind: 'git', root: report.root, ref: report.mergeBase, path: file.path }),
-            });
+            const left = file.gitStatus === 'A'
+                ? vscode.Uri.from({ scheme: SCHEME, path: absolutePath, query: encodeQuery({ kind: 'empty' }) })
+                : gitUri(report.root, report.mergeBase, file.path);
             const right = fs.existsSync(absolutePath)
                 ? vscode.Uri.file(absolutePath)
                 : vscode.Uri.from({ scheme: SCHEME, path: absolutePath, query: encodeQuery({ kind: 'empty' }) });
-            const title = `${name}: ${report.baseRef} ↔ working tree`;
+            const title = `${name}: ${report.mergeBase.slice(0, 10)} ↔ working tree`;
             await vscode.commands.executeCommand('vscode.diff', left, right, title);
             return;
         }
 
-        const left = vscode.Uri.file(path.join(report.root, file.previousPath!));
+        const left = gitUri(report.root, report.mergeBase, file.previousPath!);
         const suffix = file.category === 'noiseOnly' ? ' (only date and hash changes)' : '';
         const title = `${name}: ${file.previousVersion} ↔ ${file.currentVersion}${suffix}`;
         await vscode.commands.executeCommand('vscode.diff', left, vscode.Uri.file(absolutePath), title);
@@ -902,7 +948,7 @@ class ReviewTree implements vscode.TreeDataProvider<Node>, vscode.TextDocumentCo
             return;
         }
         if (!review.scanned) {
-            review.scan();
+            await review.scan();
             this.reviewChanged(review);
         }
         const nodes = review.filesToReview();
@@ -927,6 +973,19 @@ class ReviewTree implements vscode.TreeDataProvider<Node>, vscode.TextDocumentCo
             selected?.kind === 'checkout' ? selected : selected?.kind === 'file' ? selected.parent.review : selected?.review;
         return [ofSelection, this.lastReview].find((review) => review && this.reviews.includes(review)) ?? this.reviews[0];
     }
+}
+
+export function gitUri(root: string, ref: string, file: string): vscode.Uri {
+    return vscode.Uri.from({
+        scheme: SCHEME,
+        path: vscode.Uri.file(path.join(root, file)).path,
+        query: encodeQuery({ kind: 'git', root, ref, path: file }),
+    });
+}
+
+export async function shortcutBase(root: string) {
+    const { githubSync, ghPath, baseRef } = config();
+    return resolveBase(root, baseRef, githubSync ? ghRunner(root, resolveGh(ghPath)) : undefined);
 }
 
 // The query of the virtual documents, in base64url so that it survives any URI encoding and decoding.

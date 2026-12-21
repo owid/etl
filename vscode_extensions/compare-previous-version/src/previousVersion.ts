@@ -1,62 +1,141 @@
+import { execFileSync } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
 
 export const VERSION_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
-/** Return the first YYYY-MM-DD folder in a path relative to the workspace, or null. */
+// A review must never fetch missing objects in a partial clone or refresh a worktree's index.
+export const readOnlyGit = { ...process.env, GIT_NO_LAZY_FETCH: '1', GIT_OPTIONAL_LOCKS: '0' };
+
 export function versionInPath(relativePath: string): string | null {
-    for (const part of relativePath.split(/[\\/]/)) {
-        if (VERSION_PATTERN.test(part)) {
-            return part;
-        }
-    }
-    return null;
+    return relativePath.split(/[\\/]/).find((part) => VERSION_PATTERN.test(part)) ?? null;
 }
 
-/**
- * Find the previous version of a file: the same file, at the same path, in the most recent date folder that is older
- * than the file's own date folder and that contains that file. Returns an absolute path, or null.
- */
-export function findPreviousVersion(workspaceDir: string, currentFilePath: string): string | null {
-    const relativePath = path.relative(workspaceDir, currentFilePath);
-    const pathParts = relativePath.split(path.sep);
-
-    const versionIndex = pathParts.findIndex((part) => VERSION_PATTERN.test(part));
-    if (versionIndex === -1) {
-        return null;
+/** Preserve the standalone shortcut in folders without a Git comparison base. */
+export function previousOnDisk(file: string): string | undefined {
+    const parts = file.split(path.sep);
+    const index = parts.findIndex((part) => VERSION_PATTERN.test(part));
+    if (index < 0) {
+        return undefined;
     }
-    const currentVersion = pathParts[versionIndex];
-
-    const versionParentParts = pathParts.slice(0, versionIndex);
-    const versionParentPath = path.join(workspaceDir, ...versionParentParts);
-    if (!fs.existsSync(versionParentPath)) {
-        return null;
-    }
-
-    try {
-        const validVersions = fs
-            .readdirSync(versionParentPath)
-            .filter((entry) => VERSION_PATTERN.test(entry) && fs.statSync(path.join(versionParentPath, entry)).isDirectory())
-            .sort();
-        const currentVersionIndex = validVersions.indexOf(currentVersion);
-        if (currentVersionIndex <= 0) {
-            return null;
+    const parent = parts.slice(0, index).join(path.sep) || path.sep;
+    const versions = fs.readdirSync(parent).filter((name) => VERSION_PATTERN.test(name) && name < parts[index]);
+    for (const version of versions.sort().reverse()) {
+        const candidate = path.join(parent, version, ...parts.slice(index + 1));
+        if (fs.existsSync(candidate)) {
+            return candidate;
         }
+    }
+}
 
-        // Look backwards through versions to find one that contains the same file.
-        for (let i = currentVersionIndex - 1; i >= 0; i--) {
-            const candidatePath = path.join(
-                workspaceDir,
-                ...versionParentParts,
-                validVersions[i],
-                ...pathParts.slice(versionIndex + 1)
-            );
-            if (fs.existsSync(candidatePath)) {
-                return candidatePath;
+function gitBytes(root: string, args: string[], input?: string): Buffer {
+    return execFileSync('git', args, {
+        cwd: root,
+        env: readOnlyGit,
+        input,
+        maxBuffer: 256 * 1024 * 1024,
+        stdio: ['pipe', 'pipe', 'pipe'],
+    });
+}
+
+/** Index just the namespaces of the added files, once per scan. Paths in the index are repository-relative. */
+export class PreviousVersions {
+    private blobs = new Map<string, string>();
+    private folders = new Map<string, string[]>();
+    private versions = new Map<string, Set<string>>();
+
+    constructor(
+        private root: string,
+        ref: string,
+        additions: string[]
+    ) {
+        const parents = new Set<string>();
+        for (const file of additions) {
+            const parts = file.split('/');
+            const index = parts.findIndex((part) => VERSION_PATTERN.test(part));
+            if (index >= 0) {
+                parents.add(parts.slice(0, index).join('/') || '.');
             }
         }
-        return null;
-    } catch {
-        return null;
+        if (!parents.size) {
+            return;
+        }
+        const tree = gitBytes(root, ['--literal-pathspecs', 'ls-tree', '-rz', ref, '--', ...parents]);
+        for (const entry of tree.toString().split('\0')) {
+            const tab = entry.indexOf('\t');
+            const [, type, oid] = entry.slice(0, tab).split(' ');
+            if (type !== 'blob') {
+                continue;
+            }
+            const file = entry.slice(tab + 1);
+            const version = versionInPath(file);
+            if (!version) {
+                continue;
+            }
+            this.blobs.set(file, oid);
+            const folder = path.posix.dirname(file);
+            const names = this.folders.get(folder) ?? [];
+            names.push(path.posix.basename(file));
+            this.folders.set(folder, names);
+            const key = this.key(file);
+            const dates = this.versions.get(key) ?? new Set<string>();
+            dates.add(version);
+            this.versions.set(key, dates);
+        }
+    }
+
+    private key(file: string): string {
+        const parts = file.split('/');
+        parts[parts.findIndex((part) => VERSION_PATTERN.test(part))] = '';
+        return parts.join('/');
+    }
+
+    /** The nearest earlier date containing this exact file, even if the whole old directory was deleted. */
+    previous(file: string): string | undefined {
+        const current = versionInPath(file);
+        if (!current) {
+            return undefined;
+        }
+        let best = '';
+        for (const date of this.versions.get(this.key(file)) ?? []) {
+            if (date < current && date > best) {
+                best = date;
+            }
+        }
+        if (best) {
+            const parts = file.split('/');
+            parts[parts.indexOf(current)] = best;
+            return parts.join('/');
+        }
+    }
+
+    names(folder: string): string[] {
+        return this.folders.get(folder) ?? [];
+    }
+
+    oid(file: string): string {
+        return this.blobs.get(file)!;
+    }
+
+    /** Use byte lengths from Git's headers, so even multibyte content and empty files round-trip exactly. */
+    read(files: string[]): Map<string, Buffer> {
+        const result = new Map<string, Buffer>();
+        if (!files.length) {
+            return result;
+        }
+        const input = files.map((file) => this.oid(file) + '\n').join('');
+        const batch = gitBytes(this.root, ['cat-file', '--batch'], input);
+        let cursor = 0;
+        for (const file of files) {
+            const end = batch.indexOf(10, cursor);
+            const [oid, type, size] = batch.toString('ascii', cursor, end).split(' ');
+            const next = end + 1 + Number(size);
+            if (end < 0 || oid !== this.oid(file) || type !== 'blob' || batch[next] !== 10) {
+                throw new Error(`Cannot read the previous version of ${file} from local Git history. Check your clone.`);
+            }
+            result.set(file, batch.subarray(end + 1, next));
+            cursor = next + 1;
+        }
+        return result;
     }
 }

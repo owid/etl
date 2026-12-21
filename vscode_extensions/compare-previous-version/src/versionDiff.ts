@@ -11,7 +11,7 @@ import * as crypto from 'crypto';
 import { execFile, execFileSync } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
-import { findPreviousVersion, versionInPath } from './previousVersion';
+import { PreviousVersions, readOnlyGit, versionInPath } from './previousVersion';
 
 export type Category =
     | 'meaningful'
@@ -77,6 +77,10 @@ export interface FileReport {
     // Path relative to the repository root (the new file, or the old file for "missingInNew").
     path: string;
     previousPath?: string;
+    // The old blob pins local review state even after the working copy of the old file disappears.
+    previousBlob?: string;
+    // A replacement may be listed on GitHub as two paths or as just one rename.
+    replacesDeleted?: boolean;
     previousVersion?: string;
     currentVersion?: string;
     // Git status letter, for files diffed against the base ("dag", "dagArchive" and "other") and for "noPrevious".
@@ -113,13 +117,17 @@ export interface ReviewOptions {
 }
 
 function git(root: string, args: string[]): string {
-    // Capture stderr too, so that expected failures (e.g. a file missing in the base) don't print to the log.
     return execFileSync('git', args, {
         cwd: root,
+        env: readOnlyGit,
         encoding: 'utf8',
         maxBuffer: 256 * 1024 * 1024,
         stdio: ['ignore', 'pipe', 'pipe'],
     });
+}
+
+export function mergeBaseOf(root: string, baseRef: string): string {
+    return git(root, ['merge-base', baseRef, 'HEAD']).trim();
 }
 
 export function gitRoot(dir: string): string {
@@ -128,26 +136,27 @@ export function gitRoot(dir: string): string {
 
 function gitAsync(root: string, args: string[]): Promise<string> {
     return new Promise((resolve, reject) => {
-        execFile('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 }, (error, stdout) =>
+        execFile('git', args, { cwd: root, env: readOnlyGit, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 }, (error, stdout) =>
             error ? reject(error) : resolve(stdout)
         );
     });
 }
 
 // The git commands that list the files changed in the working tree since the merge base: tracked and untracked.
-const CHANGED_ARGS = (mergeBase: string) => ['diff', '--name-status', '--no-renames', mergeBase];
-const UNTRACKED_ARGS = ['ls-files', '--others', '--exclude-standard'];
+const CHANGED_ARGS = (mergeBase: string) => ['diff', '-z', '--name-status', '--no-renames', mergeBase, '--'];
+const UNTRACKED_ARGS = ['ls-files', '-z', '--others', '--exclude-standard'];
 
 /** Parse the output of the two commands above. */
 function parseChangedFiles(changed: string, untracked: string): { status: string; path: string }[] {
-    const lines = (text: string) => text.split('\n').filter((line) => line.trim() !== '');
-    return [
-        ...lines(changed).map((line) => {
-            const [status, ...rest] = line.split('\t');
-            return { status: status[0], path: rest.join('\t') };
-        }),
-        ...lines(untracked).map((line) => ({ status: 'A', path: line })),
-    ];
+    const fields = changed.split('\0');
+    const files = [];
+    for (let i = 0; i + 1 < fields.length; i += 2) {
+        files.push({ status: fields[i][0], path: fields[i + 1] });
+    }
+    for (const file of untracked.split('\0').filter(Boolean)) {
+        files.push({ status: 'A', path: file });
+    }
+    return files;
 }
 
 /** Files changed in the working tree (including uncommitted and untracked files) since the merge base with baseRef. */
@@ -195,11 +204,7 @@ export async function checkoutSignature(root: string, baseRef: string): Promise<
 }
 
 export function readGitFile(root: string, ref: string, relativePath: string): string {
-    try {
-        return git(root, ['show', `${ref}:${relativePath}`]);
-    } catch {
-        return '';
-    }
+    return git(root, ['show', `${ref}:${relativePath}`]);
 }
 
 export function splitLines(text: string): string[] {
@@ -390,7 +395,7 @@ export function buildReport(dir: string, options: ReviewOptions = {}): ReviewRep
     const baseRef = options.baseRef ?? 'origin/master';
     const rules = new Set(options.rules ?? ALL_RULE_IDS);
     const heads = git(root, ['rev-parse', 'HEAD', baseRef]);
-    const mergeBase = git(root, ['merge-base', baseRef, 'HEAD']).trim();
+    const mergeBase = mergeBaseOf(root, baseRef);
     const changed = listChangedFiles(root, mergeBase);
     // Taken before any file is read, so that a change made during the scan shows up as a new fingerprint.
     const signature = signatureOf(
@@ -399,6 +404,8 @@ export function buildReport(dir: string, options: ReviewOptions = {}): ReviewRep
         changed.map((file) => fs.statSync(path.join(root, file.path), { throwIfNoEntry: false }))
     );
 
+    const history = new PreviousVersions(root, mergeBase, changed.filter((f) => f.status === 'A').map((f) => f.path));
+    const deleted = new Set(changed.filter((f) => f.status === 'D').map((f) => f.path));
     const files: FileReport[] = [];
     const pairs: { path: string; previousPath: string }[] = [];
     for (const { status, path: relativePath } of changed) {
@@ -406,9 +413,9 @@ export function buildReport(dir: string, options: ReviewOptions = {}): ReviewRep
         // Only files added in a version folder are compared with a previous version; files edited in place are
         // diffed against the base instead.
         if (status === 'A' && versionInPath(relativePath) && fs.existsSync(absolutePath)) {
-            const previous = findPreviousVersion(root, absolutePath);
+            const previous = history.previous(relativePath);
             if (previous) {
-                pairs.push({ path: relativePath, previousPath: path.relative(root, previous) });
+                pairs.push({ path: relativePath, previousPath: previous });
             } else {
                 files.push({ category: 'noPrevious', path: relativePath, gitStatus: status });
             }
@@ -417,15 +424,18 @@ export function buildReport(dir: string, options: ReviewOptions = {}): ReviewRep
         }
     }
 
+    const oldFiles = history.read([...new Set(pairs.map((pair) => pair.previousPath))]);
     for (const pair of pairs) {
         const report: FileReport = {
             category: 'identical',
             path: pair.path,
             previousPath: pair.previousPath,
+            previousBlob: history.oid(pair.previousPath),
+            replacesDeleted: deleted.has(pair.previousPath),
             previousVersion: versionInPath(pair.previousPath)!,
             currentVersion: versionInPath(pair.path)!,
         };
-        const oldBuffer = fs.readFileSync(path.join(root, pair.previousPath));
+        const oldBuffer = oldFiles.get(pair.previousPath)!;
         const newBuffer = fs.readFileSync(path.join(root, pair.path));
         if (!oldBuffer.equals(newBuffer)) {
             const compared = compareTexts(oldBuffer.toString('utf8'), newBuffer.toString('utf8'), pair.path, rules);
@@ -439,9 +449,15 @@ export function buildReport(dir: string, options: ReviewOptions = {}): ReviewRep
         files.push(report);
     }
 
-    files.push(...findMissingInNew(root, pairs));
-    files.sort((a, b) => pipelineRank(a.path) - pipelineRank(b.path) || a.path.localeCompare(b.path));
-    return { root, baseRef, mergeBase, signature, files };
+    const missing = findMissingInNew(root, history, pairs).filter((file) =>
+        !files.some((changed) => changed.path === file.path && changed.gitStatus !== 'D')
+    );
+    // Keep an unrelated deletion visible. A paired deletion or a dropped companion already has its own row.
+    const represented = new Set([...oldFiles.keys(), ...missing.map((file) => file.path)]);
+    const visible = files.filter((file) => file.gitStatus !== 'D' || !represented.has(file.path));
+    visible.push(...missing);
+    visible.sort((a, b) => pipelineRank(a.path) - pipelineRank(b.path) || a.path.localeCompare(b.path));
+    return { root, baseRef, mergeBase, signature, files: visible };
 }
 
 /** Order files as the pipeline runs: snapshot, meadow, garden, grapher, then everything else. */
@@ -456,29 +472,33 @@ function pipelineRank(relativePath: string): number {
  * .countries.json or .corrections.yml). A file counts as belonging to an updated step when its name starts with the
  * same step name (the part before the first dot) as a file in the new folder.
  */
-function findMissingInNew(root: string, pairs: { path: string; previousPath: string }[]): FileReport[] {
-    const folderPairs = new Map<string, string>();
+function findMissingInNew(root: string, history: PreviousVersions, pairs: { path: string; previousPath: string }[]): FileReport[] {
+    const folderPairs = new Map<string, Set<string>>();
     for (const pair of pairs) {
-        folderPairs.set(`${path.dirname(pair.previousPath)}\t${path.dirname(pair.path)}`, '');
+        const previous = path.posix.dirname(pair.previousPath);
+        const current = path.posix.dirname(pair.path);
+        const folders = folderPairs.get(current) ?? new Set<string>();
+        folders.add(previous);
+        folderPairs.set(current, folders);
     }
     const missing: FileReport[] = [];
-    for (const key of folderPairs.keys()) {
-        const [previousFolder, currentFolder] = key.split('\t');
-        const listFiles = (folder: string) =>
-            fs.readdirSync(path.join(root, folder)).filter((name) => fs.statSync(path.join(root, folder, name)).isFile());
-        const currentFiles = new Set(listFiles(currentFolder));
+    for (const [currentFolder, previousFolders] of folderPairs) {
+        const currentFiles = new Set(fs.readdirSync(path.join(root, currentFolder), { withFileTypes: true })
+            .filter((entry) => entry.isFile()).map((entry) => entry.name));
         const currentSteps = new Set([...currentFiles].map((name) => name.split('.')[0]));
-        for (const name of listFiles(previousFolder)) {
+        const candidates = new Set([...previousFolders].flatMap((folder) => history.names(folder)));
+        for (const name of candidates) {
             if (currentFiles.has(name) || !currentSteps.has(name.split('.')[0])) {
                 continue;
             }
             // Skip it if a more recent version folder than this one also has the file.
-            const previous = findPreviousVersion(root, path.join(root, currentFolder, name));
-            if (previous && path.relative(root, previous) === path.join(previousFolder, name)) {
+            const previous = history.previous(path.posix.join(currentFolder, name));
+            if (previous && previousFolders.has(path.posix.dirname(previous))) {
                 missing.push({
                     category: 'missingInNew',
-                    path: path.join(previousFolder, name),
-                    previousVersion: versionInPath(previousFolder)!,
+                    path: previous,
+                    previousBlob: history.oid(previous),
+                    previousVersion: versionInPath(previous)!,
                     currentVersion: versionInPath(currentFolder)!,
                 });
             }
