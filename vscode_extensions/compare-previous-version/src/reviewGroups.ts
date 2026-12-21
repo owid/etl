@@ -42,17 +42,17 @@ export function changeLabel(file: FileReport): string {
 }
 
 // The order here is also the order of the review queue. Groups outside the queue start collapsed.
-const SUBGROUPS = [
-    { label: 'Updated', needsReview: true },
-    { label: 'New', needsReview: true },
-    { label: 'Deleted', needsReview: true },
-    { label: 'Trivial changes', needsReview: false },
-    { label: 'Unchanged', needsReview: false },
-    { label: 'Archived', needsReview: false },
+const STATUSES = [
+    { status: 'Updated', needsReview: true },
+    { status: 'New', needsReview: true },
+    { status: 'Deleted', needsReview: true },
+    { status: 'Trivial changes', needsReview: false },
+    { status: 'Unchanged', needsReview: false },
+    { status: 'Archived', needsReview: false },
 ] as const;
-type Subgroup = (typeof SUBGROUPS)[number]['label'];
+type Status = (typeof STATUSES)[number]['status'];
 
-export function subgroupOf(file: FileReport): Subgroup {
+export function statusOf(file: FileReport): Status {
     // Warnings (for example a misplaced notebook) must stay in the review queue.
     if (!file.warning) {
         switch (file.category) {
@@ -74,20 +74,20 @@ export function subgroupOf(file: FileReport): Subgroup {
     }
 }
 
-export interface ReviewGroup {
-    label: string;
+export interface ReviewGroup<T = FileReport> {
+    section: Section;
+    status: Status;
     needsReview: boolean;
-    files: FileReport[];
-    subgroups: ReviewGroup[];
+    files: T[];
 }
 
-/** Keep all changes within their section. Fold a single subgroup into its heading to save sidebar space. */
+/** One row per section and status, regardless of which other changes are present. */
 export function reviewGroups(files: FileReport[]): ReviewGroup[] {
-    const sections = new Map<Section, Map<Subgroup, FileReport[]>>();
+    const sections = new Map<Section, Map<Status, FileReport[]>>();
     for (const file of files) {
         const section = sectionOf(file.path);
-        const status = subgroupOf(file);
-        const byStatus = sections.get(section) ?? new Map<Subgroup, FileReport[]>();
+        const status = statusOf(file);
+        const byStatus = sections.get(section) ?? new Map<Status, FileReport[]>();
         const members = byStatus.get(status) ?? [];
         members.push(file);
         byStatus.set(status, members);
@@ -100,18 +100,11 @@ export function reviewGroups(files: FileReport[]): ReviewGroup[] {
         if (!byStatus) {
             continue;
         }
-        const subgroups: ReviewGroup[] = [];
-        for (const status of SUBGROUPS) {
-            const members = byStatus.get(status.label);
+        for (const { status, needsReview } of STATUSES) {
+            const members = byStatus.get(status);
             if (members) {
-                subgroups.push({ ...status, files: members, subgroups: [] });
+                groups.push({ section, status, needsReview, files: members });
             }
-        }
-        if (subgroups.length === 1) {
-            const [only] = subgroups;
-            groups.push({ ...only, label: `${section} · ${only.label}` });
-        } else {
-            groups.push({ label: section, needsReview: subgroups.some((group) => group.needsReview), files: [], subgroups });
         }
     }
     return groups;

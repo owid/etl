@@ -8,7 +8,7 @@
 import { ghRunner } from './githubSync';
 import { resolveBase } from './reviewBase';
 import { ALL_RULE_IDS, buildReport, FileReport } from './versionDiff';
-import { changeLabel, reviewGroups, sectionOf, subgroupOf } from './reviewGroups';
+import { changeLabel, reviewGroups, sectionOf, statusOf } from './reviewGroups';
 import { notebookLabel } from './notebooks';
 
 async function main() {
@@ -45,7 +45,7 @@ async function main() {
                     files: report.files.map((file) => ({
                         ...file,
                         section: sectionOf(file.path),
-                        subgroup: subgroupOf(file),
+                        subgroup: statusOf(file),
                         change: changeLabel(file),
                     })),
                 },
@@ -58,35 +58,26 @@ async function main() {
 
     console.log(`Base: ${base.label} (merge base ${report.mergeBase.slice(0, 10)})`);
     console.log(`Trivial change rules: ${rules.join(', ') || 'none'}`);
-    for (const section of reviewGroups(report.files)) {
-        const total = section.files.length + section.subgroups.reduce((sum, group) => sum + group.files.length, 0);
-        console.log(`\n== ${section.label} (${total})`);
-        printFiles(section.files);
-        for (const group of section.subgroups) {
-            console.log(`  ${group.label} (${group.files.length})`);
-            printFiles(group.files, '    ');
+    for (const group of reviewGroups(report.files)) {
+        console.log(`\n== ${group.section} · ${group.status} (${group.files.length})`);
+        if (!showAll && group.status === 'Unchanged') {
+            continue;
         }
-    }
-
-    function printFiles(files: FileReport[], indent = '  ') {
-        for (const file of files) {
-            if (!showAll && subgroupOf(file) === 'Unchanged') {
-                continue;
-            }
-            console.log(`${indent}${describe(file)}`);
+        for (const file of group.files) {
+            console.log(`  ${describe(file)}`);
             if (showHunks && file.hunks) {
                 for (const hunk of file.hunks) {
                     console.log(
-                        `${indent}  @@ -${hunk.oldStart + 1},${hunk.oldLines.length} +${hunk.newStart + 1},${hunk.newLines.length} @@`
+                        `    @@ -${hunk.oldStart + 1},${hunk.oldLines.length} +${hunk.newStart + 1},${hunk.newLines.length} @@`
                     );
-                    hunk.oldLines.forEach((line) => console.log(`${indent}  -${line}`));
-                    hunk.newLines.forEach((line) => console.log(`${indent}  +${line}`));
+                    hunk.oldLines.forEach((line) => console.log(`    -${line}`));
+                    hunk.newLines.forEach((line) => console.log(`    +${line}`));
                 }
             }
             if (showNoise && file.noisePairs) {
                 for (const [oldLine, newLine] of file.noisePairs) {
-                    console.log(`${indent}  date/hash -${oldLine}`);
-                    console.log(`${indent}  date/hash +${newLine}`);
+                    console.log(`    date/hash -${oldLine}`);
+                    console.log(`    date/hash +${newLine}`);
                 }
             }
         }

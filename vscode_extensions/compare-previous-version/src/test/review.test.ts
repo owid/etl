@@ -7,7 +7,7 @@ import { test, TestContext } from 'node:test';
 import { findPullRequest, GhRunner, reviewPaths, ViewedState } from '../githubSync';
 import { resolveBase } from '../reviewBase';
 import { compareNotebooks } from '../notebooks';
-import { reviewGroups, sectionOf, subgroupOf } from '../reviewGroups';
+import { reviewGroups, sectionOf, statusOf } from '../reviewGroups';
 import { ALL_RULE_IDS, buildReport, checkoutSignature, FileReport, readGitFile } from '../versionDiff';
 
 function repository(t: TestContext) {
@@ -169,17 +169,17 @@ test('dated replacements keep their comparison status when the previous version 
     const file = 'snapshots/wb/2025-01-01/prices.csv.dvc';
     const previousPath = 'snapshots/wb/2024-01-01/prices.csv.dvc';
     const replacement = { path: file, previousPath, replacesDeleted: true };
-    assert.equal(subgroupOf({ ...replacement, category: 'meaningful' }), 'Updated');
-    assert.equal(subgroupOf({ ...replacement, category: 'noiseOnly' }), 'Trivial changes');
-    assert.equal(subgroupOf({ ...replacement, category: 'identical' }), 'Unchanged');
-    assert.equal(subgroupOf({ path: file, category: 'noPrevious' }), 'New');
-    assert.equal(subgroupOf({ path: previousPath, category: 'missingInNew' }), 'Deleted');
-    assert.equal(subgroupOf({ path: 'docs/guide.md', category: 'other', gitStatus: 'A' }), 'New');
-    assert.equal(subgroupOf({ path: 'docs/guide.md', category: 'other', gitStatus: 'D' }), 'Deleted');
-    assert.equal(subgroupOf({ path: 'dag/food.yml', category: 'dag', gitStatus: 'M' }), 'Updated');
+    assert.equal(statusOf({ ...replacement, category: 'meaningful' }), 'Updated');
+    assert.equal(statusOf({ ...replacement, category: 'noiseOnly' }), 'Trivial changes');
+    assert.equal(statusOf({ ...replacement, category: 'identical' }), 'Unchanged');
+    assert.equal(statusOf({ path: file, category: 'noPrevious' }), 'New');
+    assert.equal(statusOf({ path: previousPath, category: 'missingInNew' }), 'Deleted');
+    assert.equal(statusOf({ path: 'docs/guide.md', category: 'other', gitStatus: 'A' }), 'New');
+    assert.equal(statusOf({ path: 'docs/guide.md', category: 'other', gitStatus: 'D' }), 'Deleted');
+    assert.equal(statusOf({ path: 'dag/food.yml', category: 'dag', gitStatus: 'M' }), 'Updated');
 });
 
-test('each channel owns all its files including additions, dropped companions and unchanged copies', () => {
+test('each section and status gets a separate row in review order', () => {
     const garden = 'etl/steps/data/garden/wb/';
     const files: FileReport[] = [
         { path: 'dag/archive/agriculture.yml', category: 'dagArchive', gitStatus: 'A' },
@@ -196,38 +196,22 @@ test('each channel owns all its files including additions, dropped companions an
     ];
     const groups = reviewGroups(files);
     assert.deepEqual(
-        groups.map((g) => g.label),
+        groups.map((g) => [g.section, g.status, g.needsReview]),
         [
-            'Snapshot · Trivial changes',
-            'Garden',
-            'DAG',
-            'Analyses · Updated',
-            'ETL core · Updated',
-            'Tools · Updated',
-            'Docs · Updated',
+            ['Snapshot', 'Trivial changes', false],
+            ['Garden', 'Updated', true],
+            ['Garden', 'New', true],
+            ['Garden', 'Deleted', true],
+            ['Garden', 'Unchanged', false],
+            ['DAG', 'Updated', true],
+            ['DAG', 'Archived', false],
+            ['Analyses', 'Updated', true],
+            ['ETL core', 'Updated', true],
+            ['Tools', 'Updated', true],
+            ['Docs', 'Updated', true],
         ]
     );
-    assert.equal(groups[0].needsReview, false);
-    assert.deepEqual(groups[0].subgroups, []);
-    assert.equal(groups[1].needsReview, true);
-    assert.deepEqual(groups[1].files, []);
-    assert.deepEqual(
-        groups[1].subgroups.map((sub) => [sub.label, sub.needsReview, path.basename(sub.files[0].path)]),
-        [
-            ['Updated', true, 'food.py'],
-            ['New', true, 'sources.py'],
-            ['Deleted', true, 'prices.meta.yml'],
-            ['Unchanged', false, 'prices.py'],
-        ]
-    );
-    assert.deepEqual(
-        groups[2].subgroups.map((sub) => [sub.label, sub.needsReview]),
-        [
-            ['Updated', true],
-            ['Archived', false],
-        ]
-    );
-    const shown = groups.flatMap((g) => [...g.files, ...g.subgroups.flatMap((sub) => sub.files)]);
+    const shown = groups.flatMap((g) => g.files);
     assert.deepEqual(shown.map((f) => f.path).sort(), files.map((f) => f.path).sort());
     assert.equal(sectionOf('etl/steps/data/meadow/ns/latest/foo.py'), 'Meadow');
     assert.equal(sectionOf('etl/steps/data/grapher/ns/latest/foo.py'), 'Grapher');
@@ -242,45 +226,36 @@ test('each channel owns all its files including additions, dropped companions an
     assert.deepEqual(reviewGroups([]), []);
 });
 
-test('single subgroups keep their review defaults when folded into the section heading', () => {
-    const files: FileReport[] = [
-        { path: 'snapshots/wb/latest/prices.csv.dvc', category: 'noiseOnly' },
-        { path: 'etl/steps/data/meadow/prices.py', category: 'identical' },
-        { path: 'etl/steps/data/garden/prices.py', category: 'meaningful' },
-        { path: 'etl/steps/data/garden/prices.meta.yml', category: 'meaningful' },
-        { path: 'etl/steps/data/grapher/prices.py', category: 'noPrevious' },
-        { path: 'dag/archive/food.yml', category: 'dagArchive', gitStatus: 'D' },
-        { path: 'docs/retired.md', category: 'other', gitStatus: 'D' },
+test('adding a different status keeps the existing group and its files at the same level', () => {
+    const folder = 'etl/steps/data/garden/wb/2025-01-01/';
+    const updates: FileReport[] = [
+        { path: folder + 'prices.py', category: 'meaningful' },
+        { path: folder + 'prices.meta.yml', category: 'meaningful' },
     ];
-    const groups = reviewGroups(files);
-    assert.deepEqual(
-        groups.map((g) => [g.label, g.needsReview, g.files.length]),
-        [
-            ['Snapshot · Trivial changes', false, 1],
-            ['Meadow · Unchanged', false, 1],
-            ['Garden · Updated', true, 2],
-            ['Grapher · New', true, 1],
-            ['DAG · Archived', false, 1],
-            ['Docs · Deleted', true, 1],
-        ]
-    );
-    assert.ok(groups.every((g) => !g.subgroups.length));
+    const added: FileReport = { path: folder + 'sources.py', category: 'noPrevious' };
+    const [updated] = reviewGroups(updates);
+    const [onlyNew] = reviewGroups([added]);
+    assert.deepEqual(updated, { section: 'Garden', status: 'Updated', needsReview: true, files: updates });
+    assert.deepEqual(onlyNew, { section: 'Garden', status: 'New', needsReview: true, files: [added] });
+    assert.deepEqual(reviewGroups([added, ...updates]), [updated, onlyNew]);
 });
 
-test('sections with only routine changes start collapsed, while warnings stay in the review queue', () => {
-    const [snapshot, tools] = reviewGroups([
+test('routine changes start collapsed, while warnings stay in the review queue', () => {
+    const groups = reviewGroups([
         { path: 'snapshots/wb/prices.py', category: 'identical' },
         { path: 'snapshots/wb/prices.csv.dvc', category: 'noiseOnly' },
+        { path: 'dag/archive/food.yml', category: 'dagArchive', gitStatus: 'D' },
         { path: 'legacy/analysis.ipynb', category: 'identical', warning: 'New notebooks belong in docs/analyses/.' },
     ]);
-    assert.equal(snapshot.needsReview, false);
     assert.deepEqual(
-        snapshot.subgroups.map((sub) => sub.label),
-        ['Trivial changes', 'Unchanged']
+        groups.map((g) => [g.section, g.status, g.needsReview]),
+        [
+            ['Snapshot', 'Trivial changes', false],
+            ['Snapshot', 'Unchanged', false],
+            ['DAG', 'Archived', false],
+            ['Tools', 'Updated', true],
+        ]
     );
-    assert.ok(snapshot.subgroups.every((sub) => !sub.needsReview));
-    assert.equal(tools.label, 'Tools · Updated');
-    assert.equal(tools.needsReview, true);
 });
 
 function notebook(run: number) {
@@ -381,23 +356,20 @@ test('reviewing in-place notebook and snapshot edits uses the base without modif
     const { files } = buildReport(root, { baseRef });
     const groups = reviewGroups(files);
     assert.deepEqual(
-        groups.map((g) => g.label),
-        ['Snapshot · Trivial changes', 'Analyses', 'Tools']
+        groups.map((g) => [g.section, g.status]),
+        [
+            ['Snapshot', 'Trivial changes'],
+            ['Analyses', 'Updated'],
+            ['Analyses', 'New'],
+            ['Analyses', 'Trivial changes'],
+            ['Tools', 'New'],
+            ['Tools', 'Trivial changes'],
+        ]
     );
-    const analyses = groups[1].subgroups;
-    assert.deepEqual(
-        analyses.map((group) => group.label),
-        ['Updated', 'New', 'Trivial changes']
-    );
-    assert.match(analyses[0].files[0].warning!, /parse/);
-    assert.equal(analyses[2].files[0].notebook?.trivial, true);
-    const tools = groups[2].subgroups;
-    assert.deepEqual(
-        tools.map((group) => group.label),
-        ['New', 'Trivial changes']
-    );
-    assert.match(tools[0].files[0].warning!, /docs\/analyses/);
-    assert.equal(tools[1].files[0].warning, undefined);
+    assert.match(groups[1].files[0].warning!, /parse/);
+    assert.equal(groups[3].files[0].notebook?.trivial, true);
+    assert.match(groups[4].files[0].warning!, /docs\/analyses/);
+    assert.equal(groups[5].files[0].warning, undefined);
     assert.equal(
         buildReport(root, { baseRef, rules: [] }).files.some((f) => f.category === 'noiseOnly'),
         false

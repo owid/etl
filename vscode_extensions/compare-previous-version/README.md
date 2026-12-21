@@ -24,20 +24,20 @@ A custom `owidVersionDiff.baseRef` or disabled GitHub sync keeps base resolution
 
 ## ETL PR Review
 
-The view includes committed changes, local edits and untracked files. Only sections with changes appear. For example, a new Garden script, a modified Garden metadata file and an unchanged copy all stay under **Garden**.
+The view includes committed changes, local edits and untracked files. Each row pairs a pipeline channel or repository area with one type of change. For example, **Garden · Updated**, **Garden · New** and **Garden · Unchanged** appear alongside each other. Each row expands directly to its files.
 
 | Section | Contents |
 |---------|----------|
 | Snapshot | Scripts and data references in `snapshots/` |
 | Meadow, Garden, Grapher, External, Open Numbers | One section for each channel in `etl/steps/data/` |
 | Viz, Export | Steps in `etl/steps/viz/` and `etl/steps/export/` |
-| DAG | Active DAG files and a collapsed **Archived** subgroup for `dag/archive/` |
+| DAG | Active DAG files and generated history in `dag/archive/` |
 | Analyses | Notebooks, scripts and supporting files in `docs/analyses/` |
 | ETL core | Framework code, libraries, tests, schemas and API search |
 | Tools | Apps, scripts, skills, extensions, project configuration and remaining files |
 | Docs | The rest of `docs/`, top-level Markdown and reStructuredText files, and the license |
 
-Sections group files by the kind of change. Empty groups stay hidden. When a section has just one group, both names share one heading, such as **Garden · Updated**. Hover over a filename for the full path and comparison details.
+The sidebar shows the change type and file count in smaller text beside the section name. Empty groups stay hidden. Hover over a filename for the full path and comparison details.
 
 | Group | Contents | Default |
 |-------|----------|---------|
@@ -48,7 +48,7 @@ Sections group files by the kind of change. Empty groups stay hidden. When a sec
 | Unchanged | Byte-identical copies from a previous version | Collapsed |
 | Archived | Generated DAG history under `dag/archive/` | Collapsed |
 
-**Previous** and **Next** visit Updated, New and Deleted in that order within each section. The remaining groups are available for inspection. A section with only collapsed groups starts collapsed too.
+**Previous** and **Next** visit Updated, New and Deleted in that order within each section. Expand any of the other groups to inspect its files.
 
 A replacement appears once, even if the old file was deleted during archiving. It opens a diff against the previous version. A missing companion opens the old file. Edits in place compare against the merge base.
 
@@ -81,7 +81,7 @@ Pull requests are looked up again on those occasions at most every five minutes,
 
 ### Reviewed checkboxes
 
-A section checkbox marks all its files, including those in collapsed subgroups. A subgroup checkbox affects only that subgroup. The section checkbox is ticked when all files are reviewed. The summary above the sections counts progress through the review queue only.
+Each group checkbox applies only to the files in that row. For example, checking **Garden · Updated** leaves **Garden · New** alone. The checkbox is ticked when all files in the group are reviewed. The summary counts progress through the review queue only.
 
 Without a pull request, the checkboxes are kept per workspace and checkout in VS Code, and a file unticks itself when its content (or its previous version's) changes.
 
@@ -122,7 +122,7 @@ The same classification runs in a terminal, which is handy outside VS Code or fo
 node vscode_extensions/compare-previous-version/dist/cli.js [repo dir] [--base origin/master] [--offline] [--hunks] [--noise] [--all] [--json]
 ```
 
-`--offline` skips GitHub and uses local `origin/master`. An explicit `--base <ref>` also skips GitHub. `--hunks` prints the meaningful hunks, `--noise` the line pairs whose only change is a date or hash, `--all` also lists identical files, and `--json` includes the section, subgroup, change type and notebook summary for each applicable file. Notebook summaries report changes to cells and outputs. The CLI omits notebook JSON hunks.
+`--offline` skips GitHub and uses local `origin/master`. An explicit `--base <ref>` also skips GitHub. `--hunks` prints the meaningful hunks, `--noise` the line pairs whose only change is a date or hash, `--all` also lists identical files, and `--json` includes the section, review status (the existing `subgroup` field), change type and notebook summary for each applicable file. Notebook summaries report changes to cells and outputs. The CLI omits notebook JSON hunks.
 
 ## Installation
 

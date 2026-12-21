@@ -9,7 +9,7 @@ import * as crypto from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as vscode from 'vscode';
-import { ReviewGroup, reviewGroups, subgroupOf } from './reviewGroups';
+import { ReviewGroup, reviewGroups, statusOf } from './reviewGroups';
 import { notebookLabel } from './notebooks';
 import { NotebookView } from './notebookView';
 import { resolveBase } from './reviewBase';
@@ -55,13 +55,8 @@ interface GitHubRecord {
     pending: Record<string, boolean>;
 }
 
-interface GroupNode {
+interface GroupNode extends ReviewGroup<FileNode> {
     kind: 'group';
-    label: string;
-    needsReview: boolean;
-    parent?: GroupNode;
-    files: FileNode[];
-    subgroups: GroupNode[];
     review: CheckoutReview;
 }
 
@@ -71,15 +66,10 @@ interface FileNode {
     parent: GroupNode;
 }
 
-function groupNode(group: ReviewGroup, review: CheckoutReview, parent?: GroupNode): GroupNode {
-    const node: GroupNode = { ...group, kind: 'group', parent, review, files: [], subgroups: [] };
+function groupNode(group: ReviewGroup, review: CheckoutReview): GroupNode {
+    const node: GroupNode = { ...group, kind: 'group', review, files: [] };
     node.files = group.files.map((file) => ({ kind: 'file', file, parent: node }));
-    node.subgroups = group.subgroups.map((child) => groupNode(child, review, node));
     return node;
-}
-
-function allFiles(node: GroupNode): FileNode[] {
-    return [...node.files, ...node.subgroups.flatMap(allFiles)];
 }
 
 // A line of text under a checkout that has no files to show.
@@ -294,7 +284,7 @@ class CheckoutReview {
         if (this.merged) {
             return [];
         }
-        return this.groups.flatMap(allFiles).filter((node) => node.parent.needsReview);
+        return this.groups.filter((group) => group.needsReview).flatMap((group) => group.files);
     }
 
     /** A short summary, shown next to the checkout's name. */
@@ -815,7 +805,7 @@ class ReviewTree implements vscode.TreeDataProvider<Node>, vscode.TextDocumentCo
             case 'checkout':
                 return this.childrenOf(node);
             case 'group':
-                return [...node.files, ...node.subgroups];
+                return node.files;
             default:
                 return [];
         }
@@ -843,8 +833,6 @@ class ReviewTree implements vscode.TreeDataProvider<Node>, vscode.TextDocumentCo
                 return undefined;
             case 'file':
                 return node.parent;
-            case 'group':
-                return node.parent ?? (this.flat ? undefined : node.review);
             default:
                 return this.flat ? undefined : node.review;
         }
@@ -873,15 +861,16 @@ class ReviewTree implements vscode.TreeDataProvider<Node>, vscode.TextDocumentCo
         }
         if (node.kind === 'group') {
             const item = new vscode.TreeItem(
-                node.label,
+                node.section,
                 node.needsReview ? vscode.TreeItemCollapsibleState.Expanded : vscode.TreeItemCollapsibleState.Collapsed
             );
-            const members = allFiles(node);
-            const reviewed = members.filter((child) => node.review.isReviewed(child.file)).length;
-            const all = reviewed === members.length;
-            item.id = JSON.stringify([node.review.checkout.root, node.parent?.label, node.label]);
-            item.description = reviewed ? `${reviewed}/${members.length} reviewed` : `(${members.length})`;
-            item.tooltip = `${node.label} · ${reviewed} of ${members.length} reviewed`;
+            const total = node.files.length;
+            const reviewed = node.files.filter((child) => node.review.isReviewed(child.file)).length;
+            const all = reviewed === total;
+            const progress = reviewed ? `${reviewed}/${total} reviewed` : total;
+            item.id = JSON.stringify([node.review.checkout.root, node.section, node.status]);
+            item.description = `· ${node.status} (${progress})`;
+            item.tooltip = `${node.section} · ${node.status} · ${reviewed} of ${total} reviewed`;
             item.contextValue = 'reviewGroup';
             item.checkboxState = {
                 state: all ? vscode.TreeItemCheckboxState.Checked : vscode.TreeItemCheckboxState.Unchecked,
@@ -1028,7 +1017,7 @@ function describe(file: FileReport): string {
 }
 
 function tooltip(file: FileReport): string {
-    const lines = [file.path, subgroupOf(file)];
+    const lines = [file.path, statusOf(file)];
     if (file.warning) {
         lines.push(file.warning);
     }
@@ -1071,7 +1060,7 @@ export function registerReviewView(context: vscode.ExtensionContext): void {
             for (const [node, state] of event.items) {
                 const checked = state === vscode.TreeItemCheckboxState.Checked;
                 if (node.kind === 'group') {
-                    await node.review.setReviewed(allFiles(node), checked);
+                    await node.review.setReviewed(node.files, checked);
                 } else if (node.kind === 'file') {
                     await node.parent.review.setReviewed([node], checked);
                 }
