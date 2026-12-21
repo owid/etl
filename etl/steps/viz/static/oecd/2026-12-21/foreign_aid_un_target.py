@@ -34,18 +34,38 @@ Layout rules, all derived from the data:
   baseline) move right if the widest side label would come closer than SIDE_GAP to them.
 - The title's "almost double" is asserted against the data (total over aid given between 1.7 and 2).
 
-Departures from the published frame, on purpose: the Note's first line says "that report to the OECD" (the published
-"that submit figures to the OECD" does not fit two rows in the preview's Arial), and the content keeps the 16 px margin
-(the published Note and source started at 13 px).
+Departures from the published frame, on purpose: the Note's first line says "means philanthropic foundations that
+report to the OECD" (the published "refers to philanthropic foundations that submit figures to the OECD" does not fit
+its row in the frame's Lato), the Note takes a third row, with the year, the price base and what GNI stands for, the
+baseline and category labels sit 3 px higher to make room for it, the value labels are 16 px (a rung of the
+annotation ladder; the published 17 px is not), and the content keeps the 16 px margin (the published
+Note and source started at 13 px).
 
 This step's PNG is a preview in Arial, which sets wider than the frame's Lato (TEMPLATES.md). The fit checks use
 Arial's widths, so whatever fits in the preview fits in the frame too.
 
 Figma handoff
 -------------
-Pending. No Figma frame has been made from this step yet; when it is, record here the file, page and frame names,
-the import mechanics, the text slots and the color styles, as `/create-static-viz` Step 8 describes. The hatching is
-emitted as one group of line segments (`bar__governments-additional-hatch`), already cut to the segment's rectangle.
+- File: Charts (2026), key s6Sv60bakebRRW2TxsMQbF
+- Page:
+  20261221 Foreign aid would almost double if governments met the UN’s target of giving 0.7% of their GNI to aid (Pablo A)
+- Frame: foreign-aid-governments-un-target -> 33352:133, cloned from DI_Template 6799:1859, 540 x 540;
+  the name is the exported PNG's filename
+- Deep link: https://www.figma.com/design/s6Sv60bakebRRW2TxsMQbF/Charts--2026-?node-id=33352-133
+
+Import: `/owid-staff:create-figma-chart`'s local-SVG route in build mode (`figma_step.py local-svg ... --mode build`;
+after any change to this step, render it, then `figma_step.py reimport --frame <frame> --svg <this SVG>` and the gate).
+The import drops this SVG's own copies of the template slots (gids `title`, `subtitle`, `note`, `data-source`,
+`license`) and writes the same words into the DI template's slots: the title in "Instagram/Title" (Playfair Display
+SemiBold 25/29), the Note and "Data source" rows in "Instagram/Source" (Lato 14), with a Note row added above the source
+row and CC BY on the source row. The chart is restyled into Lato and fitted to the band the texts leave, edge to edge
+across the content width. Left of the frame on the page: the published 2025 image ("original published image —
+foreign-aid-governments-un-target.png (2025)"), then this step's PNG ("<frame> — step render (reference)").
+
+Color styles: bars, hatching and the red labels "Default Palette/Maroon"; gray value labels "Data Insights/Annotations";
+the side and category labels (#555555) and the white label on the bar are unbound. Set by hand after each import, since
+the restyle drops italics: "double" in the title in Playfair Display SemiBold Italic, and "if" in the side label in Lato
+Bold Italic, with one word space on each side.
 """
 
 import logging
@@ -146,17 +166,18 @@ TITLE_BASELINES, TITLE_SIZE = [35, 64, 93], 25
 # The title slot's width beside the logo (TEMPLATES.md), and Playfair Display SemiBold's width over Arial Regular's.
 TITLE_SLOT_W, PLAYFAIR_WIDTH_RATIO = 428, 1.032
 
-# Bars, on a shared baseline, as in the published frame (before any shift to clear the side labels).
+# Bars, on a shared baseline, as in the published frame (before any shift to clear the side labels), with the
+# baseline and the category labels 3 px higher, to clear the Note's third row.
 BARS = {"governments": (151, 277), "private-donors": (310, 437)}  # x from, x to
-BARS_TOP, BASELINE_Y = 157, 402
+BARS_TOP, BASELINE_Y = 157, 399
 BASELINE_X0, BASELINE_X1 = 109, 477
-VALUE_SIZE, VALUE_ABOVE, INSIDE_BELOW = 17, 9, 25
+VALUE_SIZE, VALUE_ABOVE, INSIDE_BELOW = 16, 9, 25  # 16 px, a rung of the annotation ladder (the published 17 is not)
 # Hatching of the additional aid: diagonal stripes, HATCH_PERIOD px apart along the x axis.
 HATCH_PERIOD, HATCH_WIDTH, HATCH_ALPHA = 6, 1, 0.45
 # Side labels, bold, left of the governments bar.
 SIDE_SIZE, SIDE_LINE_PX, SIDE_GAP = 16, 18, 10
 # Category labels below the baseline, two lines each.
-CATEGORY_BASELINES, CATEGORY_SIZE = [425, 443], 16
+CATEGORY_BASELINES, CATEGORY_SIZE = [422, 440], 16
 
 # Footer: the Note's rows above the source row, which carries the license on its right.
 SOURCE_TOP, FOOTER_LINE_PX, FOOTER_ROW_GAP, FOOTER_SIZE = 508, 16, 4, 14
@@ -188,10 +209,13 @@ CATEGORY_LINES = {
     "governments": ["Foreign aid from", "governments"],
     "private-donors": ["Foreign aid from", "private donors"],
 }
+# The price base of the US$ values, as the indicators' unit gives it.
+PRICE_BASE = "constant 2024 US$"
 # The Note's lines, broken by hand at the clause boundary. The first follows the bold "Note: ".
 NOTE_LINES = [
-    "“Private donors” refers to philanthropic foundations that report to the OECD;",
+    "“Private donors” means philanthropic foundations that report to the OECD;",
     "it doesn’t include many individual charity donations, or private investment.",
+    "Data for {year}, expressed in {price_base}. GNI is gross national income.",
 ]
 LICENSE = "CC BY"
 
@@ -215,6 +239,9 @@ def run() -> None:
         tb[COLUMN_GOVERNMENTS], tb[COLUMN_SHARE_GNI], tb[COLUMN_GRANT_EQUIVALENTS], tb[COLUMN_PRIVATE]
     )
     assert source == "OECD (2026)", f"Unexpected source: {source!r}."
+    # The Note states the price base, so it must match the indicators' unit.
+    for column in [COLUMN_GOVERNMENTS, COLUMN_GRANT_EQUIVALENTS, COLUMN_PRIVATE]:
+        assert tb[column].metadata.unit == PRICE_BASE, f"Unexpected unit of {column}: update PRICE_BASE."
     paths.log.info(
         f"{YEAR}: " + ", ".join(f"{k} {v:.2f}bn" for k, v in values.items()) + f"; at target: {sorted(at_target)}"
     )
@@ -283,7 +310,7 @@ def create_visualization(values: dict[str, float], source: str):
     for i, (parts, baseline_y) in enumerate(zip(TITLE_LINES, TITLE_BASELINES)):
         width = runs_width(parts, TITLE_SIZE) * PLAYFAIR_WIDTH_RATIO
         assert width <= TITLE_SLOT_W, f"Title line {i} is wider than the title slot ({width:.0f} px)."
-        runs(fig, MARGIN, baseline_y, TITLE_SIZE, parts, TITLE_COLOR, f"header__title-{i}")
+        runs(fig, MARGIN, baseline_y, TITLE_SIZE, parts, TITLE_COLOR, f"title-{i}")
 
     # Shift the bars right if the widest side label would come too close to them.
     widest = max(runs_width(parts, SIDE_SIZE) for lines in SIDE_LABELS.values() for parts in lines)
@@ -365,7 +392,7 @@ def create_visualization(values: dict[str, float], source: str):
         )
     )
 
-    note_top = draw_footer(fig, NOTE_LINES, source)
+    note_top = draw_footer(fig, [line.format(year=YEAR, price_base=PRICE_BASE) for line in NOTE_LINES], source)
     note_ink_top = baseline(note_top, FOOTER_LINE_PX, FOOTER_SIZE) - cap_height(FOOTER_SIZE)
     category_bottom = CATEGORY_BASELINES[-1] + 0.25 * CATEGORY_SIZE  # descenders
     assert note_ink_top - category_bottom >= 12, "The category labels run into the Note."
@@ -424,12 +451,12 @@ def draw_footer(fig, note_lines: list[str], source: str) -> float:
             FOOTER_SIZE,
             parts,
             FOOTER_COLOR,
-            f"footer__note-{i}",
+            f"note-{i}",
         )
     source_baseline = baseline(SOURCE_TOP, FOOTER_LINE_PX, FOOTER_SIZE)
     parts = [("Data source: ", True, False), (source, False, False)]
-    runs(fig, MARGIN, source_baseline, FOOTER_SIZE, parts, FOOTER_COLOR, "footer__source")
-    text(fig, FRAME_W - MARGIN, source_baseline, FOOTER_SIZE, LICENSE, FOOTER_COLOR, "footer__license", ha="right")
+    runs(fig, MARGIN, source_baseline, FOOTER_SIZE, parts, FOOTER_COLOR, "data-source")
+    text(fig, FRAME_W - MARGIN, source_baseline, FOOTER_SIZE, LICENSE, FOOTER_COLOR, "license", ha="right")
     limit = CONTENT_W - text_width(LICENSE, FOOTER_SIZE) - LICENSE_GAP
     assert runs_width(parts, FOOTER_SIZE) <= limit, "The source row no longer fits one line."
     return note_top

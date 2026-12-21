@@ -24,15 +24,16 @@ Layout rules, all derived from the data:
 - The bars of row i start at y = ROWS_TOP + i x row pitch, BAR_H tall, with the pitch chosen so the last bar ends
   BAND_INSET above the Note's first line (which moves up a row when the Note takes two).
 - Both scales are set by the largest value: its bar runs out until its value label reaches the content edge (the
-  left margin for shares, the right margin for dollars), with LABEL_GAP between bar and label.
+  left margin for shares, less SHARE_LABEL_SLACK, the right margin for dollars), with LABEL_GAP between bar and label.
 - Country names are centered on the column between the two sets of bars; the widest must fit with NAME_GAP on each
   side. The column is 8 px wider than the published one (SHARE_RIGHT, AID_LEFT), so it holds "United Kingdom" in Arial.
 - Values are rounded to two significant digits ("0.24%", "$66 billion", "$9.2 billion").
 
 Departures from the published frame, on purpose: the Note now takes two rows and sits above the "Data source" row,
 which carries the license, as in the other foreign-aid frames (the published frame had the source first and the
-license on the Note row); the bars are a little thinner (BAR_H 24, not 25) to make room for the second row; and the
-title is drawn in regular weight in the preview (see `create_visualization`).
+license on the Note row); the bars are a little thinner (BAR_H 24, not 25) to make room for the second row; the aid
+heading takes the library's darker Camel (#996d39), which reaches 4.5:1 on white; and the title is drawn in regular
+weight in the preview (see `create_visualization`).
 
 This step's PNG is a preview in Arial, which sets wider than the frame's Lato (TEMPLATES.md). The fit checks use
 Arial's widths, so whatever fits in the preview fits in the frame too, with a few px to spare. The one exception is the
@@ -40,8 +41,24 @@ share heading, which only fits the margin in Lato Bold, so in the preview it sta
 
 Figma handoff
 -------------
-Pending. No Figma frame has been made from this step yet; when it is, record here the file, page and frame names,
-the import mechanics, the text slots and the color styles, as `/create-static-viz` Step 8 describes.
+- File: Charts (2026), key s6Sv60bakebRRW2TxsMQbF
+- Page: 20261221 How much do the largest ten donors give in foreign aid? (Pablo A)
+- Frame: top-ten-aid-donors -> 33352:11, cloned from DI_Template 6799:1859, 540 x 540;
+  the name is the exported PNG's filename
+- Deep link: https://www.figma.com/design/s6Sv60bakebRRW2TxsMQbF/Charts--2026-?node-id=33352-11
+
+Import: `/owid-staff:create-figma-chart`'s local-SVG route in build mode (`figma_step.py local-svg ... --mode build`;
+after any change to this step, render it, then `figma_step.py reimport --frame <frame> --svg <this SVG>` and the gate).
+The import drops this SVG's own copies of the template slots (gids `title`, `subtitle`, `note`, `data-source`,
+`license`) and writes the same words into the DI template's slots: the title in "Instagram/Title" (Playfair Display
+SemiBold 25/29), the Note and "Data source" rows in "Instagram/Source" (Lato 14), with a Note row added above the source
+row and CC BY on the source row. The chart is restyled into Lato and fitted to the band the texts leave, edge to edge
+across the content width. Left of the frame on the page: the published 2025 image ("original published image —
+top-ten-aid-donors.png (2025)"), then this step's PNG ("<frame> — step render (reference)").
+
+Color styles: value labels and country names "Data Insights/Annotations"; the aid heading "Line and Slope Charts/Camel"
+(#996d39). The bar colors (#a36ebc, #cc9f80), the share heading (#8c4aab) and the label grays (#555555, #707070) are the
+published frame's and match no library style, so they stay unbound.
 """
 
 import logging
@@ -121,6 +138,8 @@ SHARE_RIGHT, AID_LEFT = 190, 321
 ROWS_TOP, BAR_H = 120, 24
 NAME_SIZE, VALUE_SIZE = 16, 14
 LABEL_GAP = 5  # between a bar's end and its value label
+# Room left of the widest share label: its digits set wider in the frame's Lato than in the preview's Arial.
+SHARE_LABEL_SLACK = 2
 NAME_GAP = 4  # smallest gap between a country name and the bars on either side
 BAND_INSET = 14  # between the last bar and the Note's first line
 
@@ -132,16 +151,19 @@ NOTE_MAX_LINES = 2
 TITLE_COLOR = "#2d2e2d"
 NAME_COLOR = "#555555"
 SHARE_COLOR, SHARE_HEADING_COLOR, SHARE_VALUE_COLOR = "#a36ebc", "#8c4aab", "#707070"
-AID_COLOR, AID_HEADING_COLOR, AID_VALUE_COLOR = "#cc9f80", "#bf8760", "#5b5b5b"
+# The aid heading takes the library's darker tan (Line and Slope Charts/Camel), which reaches 4.5:1 on white.
+AID_COLOR, AID_HEADING_COLOR, AID_VALUE_COLOR = "#cc9f80", "#996d39", "#5b5b5b"
 FOOTER_COLOR = "#858585"
 
 # Texts.
 TITLE_LINES = ["How much do the largest ten donors", "give in foreign aid?"]
 SHARE_HEADING = ["Share of Gross National", "Income (GNI)"]
 AID_HEADING = "Foreign aid given in US$"
+# The price base of the US$ values, as the indicators' unit gives it.
+PRICE_BASE = "constant 2024 US$"
 # The Note's lines, broken by hand at the sentence boundary. The first follows the bold "Note: ".
 NOTE_LINES = [
-    "Net official development assistance (ODA) in {year}, adjusted for inflation.",
+    "Net official development assistance (ODA) in {year}, in {price_base}.",
     "The share of GNI is the OECD’s official estimate.",
 ]
 LICENSE = "CC BY"
@@ -161,6 +183,9 @@ def run() -> None:
     sanity_check_outputs(donors)
     source = source_citation(tb[COLUMN_AID], tb[COLUMN_SHARE])
     assert source == "OECD (2026)", f"Unexpected source: {source!r}."
+    # The Note states the price base, so it must match the indicators' unit.
+    for column in [COLUMN_AID]:
+        assert tb[column].metadata.unit == PRICE_BASE, f"Unexpected unit of {column}: update PRICE_BASE."
     paths.log.info(
         f"Top {N_DONORS} donors in {YEAR}: "
         + ", ".join(f"{r.country} {r.aid:.2f}bn ({r.share:.3f}%)" for r in donors.itertuples())
@@ -211,7 +236,7 @@ def create_visualization(donors: Table, source: str):
     for i, (line, baseline_y) in enumerate(zip(TITLE_LINES, TITLE_BASELINES)):
         width = text_width(line, TITLE_SIZE) * PLAYFAIR_WIDTH_RATIO
         assert width <= TITLE_SLOT_W, f"Title line {i} is wider than the title slot ({width:.0f} px): {line!r}"
-        text(fig, MARGIN, baseline_y, TITLE_SIZE, line, TITLE_COLOR, f"header__title-{i}")
+        text(fig, MARGIN, baseline_y, TITLE_SIZE, line, TITLE_COLOR, f"title-{i}")
     for i, (line, baseline_y) in enumerate(zip(SHARE_HEADING, HEADING_BASELINES)):
         gid = "heading__share" if i == 0 else f"heading__share-line{i}"
         text(fig, SHARE_RIGHT, baseline_y, HEADING_SIZE, line, SHARE_HEADING_COLOR, gid, bold=True, ha="right")
@@ -226,7 +251,7 @@ def create_visualization(donors: Table, source: str):
     )
 
     # Footer, first: the Note's height decides where the bars must end.
-    note_lines = [line.format(year=YEAR) for line in NOTE_LINES]
+    note_lines = [line.format(year=YEAR, price_base=PRICE_BASE) for line in NOTE_LINES]
     note_top = draw_footer(fig, note_lines, source)
 
     # Rows: the last bar ends BAND_INSET above the Note's first line of ink.
@@ -244,7 +269,7 @@ def create_visualization(donors: Table, source: str):
     share_labels = [share_label(v) for v in donors["share"]]
     aid_labels = [aid_label(v) for v in donors["aid"]]
     i_share, i_aid = donors["share"].idxmax(), donors["aid"].idxmax()
-    share_max_px = SHARE_RIGHT - MARGIN - LABEL_GAP - text_width(share_labels[i_share], VALUE_SIZE)
+    share_max_px = SHARE_RIGHT - MARGIN - SHARE_LABEL_SLACK - LABEL_GAP - text_width(share_labels[i_share], VALUE_SIZE)
     aid_max_px = FRAME_W - MARGIN - LABEL_GAP - text_width(aid_labels[i_aid], VALUE_SIZE) - AID_LEFT
     share_scale = share_max_px / donors["share"].max()
     aid_scale = aid_max_px / donors["aid"].max()
@@ -306,7 +331,7 @@ def draw_footer(fig, note_lines: list[str], source: str) -> float:
             FOOTER_SIZE,
             parts,
             FOOTER_COLOR,
-            f"footer__note-{i}",
+            f"note-{i}",
         )
     source_baseline = baseline(SOURCE_TOP, FOOTER_LINE_PX, FOOTER_SIZE)
     runs(
@@ -316,9 +341,9 @@ def draw_footer(fig, note_lines: list[str], source: str) -> float:
         FOOTER_SIZE,
         [("Data source: ", True), (source, False)],
         FOOTER_COLOR,
-        "footer__source",
+        "data-source",
     )
-    text(fig, FRAME_W - MARGIN, source_baseline, FOOTER_SIZE, LICENSE, FOOTER_COLOR, "footer__license", ha="right")
+    text(fig, FRAME_W - MARGIN, source_baseline, FOOTER_SIZE, LICENSE, FOOTER_COLOR, "license", ha="right")
     width = advance("Data source: ", FOOTER_SIZE, True) + text_width(source, FOOTER_SIZE)
     limit = CONTENT_W - text_width(LICENSE, FOOTER_SIZE) - LICENSE_GAP
     assert width <= limit, f"The source row no longer fits one line ({width:.0f} px of {limit:.0f})."

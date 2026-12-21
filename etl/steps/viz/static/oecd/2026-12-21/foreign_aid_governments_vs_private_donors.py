@@ -27,14 +27,38 @@ Layout rules, all derived from the data:
   ARROW_GAP px above the cap height of the private-donors value label, arriving vertically.
 - The title's "More than 95%" is asserted against the data.
 
+Departures from the published frame, on purpose: the baseline spans the content width and the bars sit further
+apart, so the chart fills the frame's band edge to edge (the 2026 template sets the title at 25 px over three lines,
+which leaves a wider, shorter band); the category labels' lines are 20 px apart, not 18, so their boxes do not overlap;
+text in the private donors' color takes the library's darker Camel (#996d39), which reaches 4.5:1 on white; and the
+Note defines "private donors" as in the UN-target frame and gives the price base.
+
 This step's PNG is a preview in Arial, which sets wider than the frame's Lato (TEMPLATES.md). The fit checks use
 Arial's widths, so whatever fits in the preview fits in the frame too.
 
 Figma handoff
 -------------
-Pending. No Figma frame has been made from this step yet; when it is, record here the file, page and frame names,
-the import mechanics, the text slots and the color styles, as `/create-static-viz` Step 8 describes. The arrow is
-emitted as `annotation__arrow-private-donors`, a single `M … Q …` path, so the import draws the house arrow along it.
+- File: Charts (2026), key s6Sv60bakebRRW2TxsMQbF
+- Page: 20261221 More than 95% of foreign aid comes from governments, rather than private donors (Pablo A)
+- Frame: foreign-aid-governments-private-di -> 33350:22, cloned from DI_Template 6799:1859, 540 x 540;
+  the name is the exported PNG's filename
+- Deep link: https://www.figma.com/design/s6Sv60bakebRRW2TxsMQbF/Charts--2026-?node-id=33350-22
+
+Import: `/owid-staff:create-figma-chart`'s local-SVG route in build mode (`figma_step.py local-svg ... --mode build`;
+after any change to this step, render it, then `figma_step.py reimport --frame <frame> --svg <this SVG>` and the gate).
+The import drops this SVG's own copies of the template slots (gids `title`, `subtitle`, `note`, `data-source`,
+`license`) and writes the same words into the DI template's slots: the title in "Instagram/Title" (Playfair Display
+SemiBold 25/29), the subtitle in "Instagram/Subtitle" (Lato 16), the Note and "Data source" rows in "Instagram/Source"
+(Lato 14), with a Note row added above the source row and CC BY on the source row. The chart is restyled into Lato and
+fitted to the band the texts leave, edge to edge across the content width. Left of the frame on the page: the published
+2025 image ("original published image — foreign-aid-governments-private-di.png (2025)"), then this step's PNG ("<frame>
+— step render (reference)").
+
+Color styles: the governments bar "Default Palette/Maroon", the private-donors bar "Default Palette/Camel", the
+"private donors" category label and title words "Line and Slope Charts/Camel" (#996d39), "governments" in the title
+"Default Palette/Maroon", value labels and annotation "Data Insights/Annotations". The category labels' first line
+(#555555) is unbound. The step's arrow becomes the house arrow along `annotation__arrow-private-donors`, and the space
+after the bold "4.9%" is closed to one word space by hand after each import.
 """
 
 import logging
@@ -97,13 +121,14 @@ TITLE_BASELINES, TITLE_SIZE = [34, 60], 22
 TITLE_SLOT_W, PLAYFAIR_WIDTH_RATIO = 428, 1.032
 SUBTITLE_BASELINES, SUBTITLE_SIZE = [83, 101], 15
 
-# Bars, on a shared baseline.
-BARS = {"governments": (89, 227), "private-donors": (313, 451)}  # x from, x to
-BARS_TOP, BASELINE_Y = 155, 418
-BASELINE_X0, BASELINE_X1 = 62, 477
+# Bars, on a shared baseline that spans the content width, so the chart fills the frame's band edge to edge. The
+# chart (value labels to category labels) is drawn at about 508 x 306 px, the band the frame's texts leave.
+BARS = {"governments": (64.5, 202.5), "private-donors": (338.5, 476.5)}  # x from, x to
+BARS_TOP, BASELINE_Y = 155, 393
+BASELINE_X0, BASELINE_X1 = MARGIN, FRAME_W - MARGIN
 VALUE_SIZE, VALUE_ABOVE = 16, 9
-# Category labels below the baseline, two lines each.
-CATEGORY_BASELINES, CATEGORY_SIZE = [440, 458], 16
+# Category labels below the baseline, two lines each, far enough apart that their boxes do not overlap.
+CATEGORY_BASELINES, CATEGORY_SIZE = [417, 437], 16
 # Annotation above the private-donors bar, three lines, and its arrow.
 ANNOTATION_BASELINES, ANNOTATION_SIZE = [252, 270, 288], 16
 ARROW_TAIL_DX, ARROW_TAIL_Y = 14.5, 297  # tail: right of the bar's center, below the annotation's last line
@@ -119,13 +144,15 @@ TEXT_COLOR = "#5b5b5b"
 LABEL_COLOR = "#555555"
 GOVERNMENTS_COLOR = "#883039"
 PRIVATE_COLOR = "#bc8e5a"
+# Text in the private donors' color takes the library's darker variant (Camel*), which reaches 4.5:1 on white.
+PRIVATE_TEXT_COLOR = "#996d39"
 AXIS_COLOR = "#999999"
 FOOTER_COLOR = "#858585"
 
 # Texts.
 TITLE_LINES = [
     [(f"More than {TITLE_SHARE}% of foreign aid comes from", TITLE_COLOR)],
-    [("governments", GOVERNMENTS_COLOR), (", rather than ", TITLE_COLOR), ("private donors", PRIVATE_COLOR)],
+    [("governments", GOVERNMENTS_COLOR), (", rather than ", TITLE_COLOR), ("private donors", PRIVATE_TEXT_COLOR)],
 ]
 SUBTITLE_LINES = [
     "Aid from governments is in the form of net official development assistance.",
@@ -135,7 +162,13 @@ CATEGORY_LINES = {
     "governments": ["Foreign aid from", "governments"],
     "private-donors": ["Foreign aid from", "private donors"],
 }
-NOTE = "“Private donors” doesn’t include many smaller individual charity donations."
+# The price base of the US$ values, as the indicators' unit gives it.
+PRICE_BASE = "constant 2024 US$"
+# The Note's lines, broken by hand at the clause boundary. Two rows at most: a third runs into the category labels.
+NOTE_LINES = [
+    "“Private donors” means philanthropic foundations that report to the OECD;",
+    "it doesn’t include many individual charity donations. Data in {price_base}.",
+]
 LICENSE = "CC BY"
 
 
@@ -154,6 +187,9 @@ def run() -> None:
     sanity_check_outputs(values, share_private)
     source = source_citation(tb[COLUMN_GOVERNMENTS], tb[COLUMN_PRIVATE])
     assert source == "OECD (2026)", f"Unexpected source: {source!r}."
+    # The Note states the price base, so it must match the indicators' unit.
+    for column in [COLUMN_GOVERNMENTS, COLUMN_PRIVATE]:
+        assert tb[column].metadata.unit == PRICE_BASE, f"Unexpected unit of {column}: update PRICE_BASE."
     paths.log.info(
         f"{YEAR}: governments {values['governments']:.2f}bn, private donors {values['private-donors']:.2f}bn, "
         f"private share {share_private:.2f}%"
@@ -206,10 +242,10 @@ def create_visualization(values: dict[str, float], share_private: float, source:
         parts = [(s, c, False, False) for s, c in line]
         width = runs_width(parts, TITLE_SIZE) * PLAYFAIR_WIDTH_RATIO
         assert width <= TITLE_SLOT_W, f"Title line {i} is wider than the title slot ({width:.0f} px)."
-        runs(fig, MARGIN, baseline_y, TITLE_SIZE, parts, f"header__title-{i}")
+        runs(fig, MARGIN, baseline_y, TITLE_SIZE, parts, f"title-{i}")
     for i, (line, baseline_y) in enumerate(zip(SUBTITLE_LINES, SUBTITLE_BASELINES)):
         assert text_width(line, SUBTITLE_SIZE) <= CONTENT_W, f"Subtitle line too long: {line!r}"
-        gid = "header__subtitle" if i == 0 else f"header__subtitle-line{i}"
+        gid = "subtitle" if i == 0 else f"subtitle-line{i}"
         text(fig, MARGIN, baseline_y, SUBTITLE_SIZE, line, TEXT_COLOR, gid)
 
     # Bars, with their value labels above and their category labels below.
@@ -250,7 +286,7 @@ def create_visualization(values: dict[str, float], share_private: float, source:
             CATEGORY_BASELINES[1],
             CATEGORY_SIZE,
             second,
-            colors[key],
+            {"governments": GOVERNMENTS_COLOR, "private-donors": PRIVATE_TEXT_COLOR}[key],
             f"label__{key}-category-line1",
             True,
             ha="center",
@@ -301,7 +337,7 @@ def create_visualization(values: dict[str, float], share_private: float, source:
         )
     )
 
-    draw_footer(fig, [NOTE], source)
+    draw_footer(fig, [line.format(price_base=PRICE_BASE) for line in NOTE_LINES], source)
     return fig
 
 
@@ -315,11 +351,11 @@ def draw_footer(fig, note_lines: list[str], source: str) -> None:
         parts = [("Note: ", FOOTER_COLOR, True, False), (line, FOOTER_COLOR, False, False)]
         parts = parts if i == 0 else parts[1:]
         top = note_top + i * FOOTER_LINE_PX
-        runs(fig, MARGIN, baseline(top, FOOTER_LINE_PX, FOOTER_SIZE), FOOTER_SIZE, parts, f"footer__note-{i}")
+        runs(fig, MARGIN, baseline(top, FOOTER_LINE_PX, FOOTER_SIZE), FOOTER_SIZE, parts, f"note-{i}")
     source_baseline = baseline(SOURCE_TOP, FOOTER_LINE_PX, FOOTER_SIZE)
     parts = [("Data source: ", FOOTER_COLOR, True, False), (source, FOOTER_COLOR, False, False)]
-    runs(fig, MARGIN, source_baseline, FOOTER_SIZE, parts, "footer__source")
-    text(fig, FRAME_W - MARGIN, source_baseline, FOOTER_SIZE, LICENSE, FOOTER_COLOR, "footer__license", ha="right")
+    runs(fig, MARGIN, source_baseline, FOOTER_SIZE, parts, "data-source")
+    text(fig, FRAME_W - MARGIN, source_baseline, FOOTER_SIZE, LICENSE, FOOTER_COLOR, "license", ha="right")
     limit = CONTENT_W - text_width(LICENSE, FOOTER_SIZE) - LICENSE_GAP
     assert runs_width(parts, FOOTER_SIZE) <= limit, "The source row no longer fits one line."
 
