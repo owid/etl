@@ -6,6 +6,7 @@ Done when: checklist items `[4]`, `[5]`, `[5-new]`, `[6]`, `[6a]` are closed wit
 
 ## 4) Meadow step repair/verify
 
+- The `step-fixer` subagent can take a repair that needs many runs (step 3, "Delegating").
 - Run, fix, re-run; produce diffs
 - Read what the step logs when it runs, here and in garden, info lines included: a step that blanks, drops or replaces values says so there and nowhere else, and a clean exit hides it.
 - Save diffs and summaries
