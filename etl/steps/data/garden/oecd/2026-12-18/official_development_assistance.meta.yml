@@ -87,19 +87,28 @@ definitions:
     - *annotation_multilateral
     - entities: [All recipients]
       text: Countries and multilateral organizations.
+    - entities: [Least developed countries (OECD)]
+      text: Countries the UN classifies as least developed.
+    - entities: [Other low-income countries (OECD), Lower middle-income countries (OECD), Upper middle-income countries (OECD)]
+      text: Excluding least developed countries.
+    - entities: [More advanced developed countries and territories (OECD)]
+      text: Former recipients the OECD considers richer.
+    - entities: [Recipients not classified by income group (OECD)]
+      text: Aid to regions, or not assigned to a country.
 
   short_oda: "[Official development assistance (ODA)](#dod:oda) is defined as government aid designed to promote the economic development and welfare of developing countries."
 
   short_grant_equivalents: Monetary aid is estimated as [grant equivalents](#dod:grant-equivalents).
   short_net_disbursements: Monetary aid is estimated as net disbursements.
+  short_net_disbursements_flows: These flows are measured as net disbursements.
   short_commitments_sectors: This only covers bilateral aid. It is measured as commitments, which is money that donors pledge and can pay out over several years. For donors that don’t report commitments, it is the money they paid out.
 
   short_oof: Other official flows (OOF) are official sector transactions that do not meet [official development assistance (ODA)](#dod:oda) criteria.
   short_officially_supported_export_credits: Officially supported export credits are credits that governments provide to support national exporters competing for overseas sales.
   short_private_flows_market_terms: Private flows at market terms are investments and loans by the private sector, such as foreign direct investment, bank loans, and purchases of stocks and bonds. They don’t include private grants.
-  short_net_private_grants: Grants by private voluntary agencies and non-government organizations (NGOs) are defined as transfers for development made by private voluntary agencies and NGOs in cash, goods or services for which no payment is required.
+  short_net_private_grants: Grants by private voluntary agencies and non-governmental organizations (NGOs) are defined as transfers for development made by private voluntary agencies and NGOs in cash, goods, or services for which no payment is required.
 
-  short_flows: Total official and private flows are the sum of official development assistance, other official flows, officially supported export credits, private flows at market terms, and private grants. Since 2023, they also include private sector instruments. This represents the total net disbursements by the official and private sector of the creditor country to the recipient country.
+  short_flows: Total official and private flows are the sum of official development assistance, other official flows, officially supported export credits, private flows at market terms, and private grants. Since 2023, they also include private sector instruments. They go from the official and private sectors of the donor country to the recipient country.
 
   short_oda_bilateral: Bilateral [ODA](#dod:oda) represents flows from official (government) sources directly to the recipient country.
   short_oda_multilateral: Multilateral [ODA](#dod:oda) represents core contributions from official (government) sources to multilateral agencies which use them to fund their own developmental programs.
@@ -112,10 +121,11 @@ definitions:
     Official development assistance (ODA) is aid given to countries and territories on the OECD Development Assistance Committee (DAC) list of recipients and multilateral development institutions. To qualify as ODA, the aid has to serve the economic development and welfare of recipient countries and be either a grant or a loan with favorable terms.
 
   key_regional: |-
-    Entities named "regional (OECD)", such as "Africa, regional (OECD)", show aid to a region as a whole, for example programs that cover several countries, which donors do not assign to a single country. Entities named "unspecified (OECD)", such as "Developing countries, unspecified (OECD)", show aid not assigned to any country within a broader group. This aid is already included in the totals of the corresponding regions, for example in Africa (OECD).
+    Entities named “regional (OECD)”, such as “Africa, regional (OECD)”, show aid to a region as a whole, for example programs that cover several countries, which donors do not assign to a single country. Entities named “unspecified (OECD)”, such as “Developing countries, unspecified (OECD)”, show aid not assigned to any country within a broader group. This aid is already included in the totals of the corresponding regions, for example in Africa (OECD), except for “Developing countries, unspecified (OECD)”, which belongs to no region and is only included in the totals of “All recipient countries” and “All recipients”.
+  key_income_groups_oecd: The income groups named “(OECD)” are the OECD’s, not the World Bank’s. They follow the OECD’s list of aid recipients, which puts all least developed countries in their own group, whatever their income, and the other countries in groups by the World Bank’s income thresholds. “More advanced developed countries and territories” are former recipients that the OECD considers richer, and “Recipients not classified by income group” is aid to regions as a whole or not assigned to any country.
   key_oda_list_of_countries_recipients: Countries that can receive ODA are the low- and middle-income countries as defined by the World Bank, except former G8 members and EU members. The list also includes all least-developed countries as defined by the United Nations. All recipients are listed on [the OECD website](https://www.oecd.org/en/topics/sub-issues/oda-eligibility-and-conditions/dac-list-of-oda-recipients.html).
 
-  key_oda_list_of_countries_donors: Most ODA is provided by [DAC members](https://www.oecd.org/en/about/committees/development-assistance-committee.html), which are major aid donors in the OECD plus the European Union. However, some non-DAC countries, such as Turkey or Saudi Arabia, also give aid that follows ODA guidelines.
+  key_oda_list_of_countries_donors: Most ODA is provided by [DAC members](https://www.oecd.org/en/about/committees/development-assistance-committee.html), which are major aid donors in the OECD plus the European Union. However, some countries outside the DAC also give aid that follows ODA guidelines.
 
   key_oda_coverage_limits: |-
     ODA does not include military aid, except for the cost of using armed forces to deliver humanitarian aid. It also excludes spending on peacekeeping unless it is closely related to development.
@@ -123,10 +133,12 @@ definitions:
   key_net_disbursements_base: |-
     is reported as net disbursements. This refers to aid ultimately given and is different from commitments, which is only aid that has been pledged. These are net amounts because any money coming back (like loan repayments, but not interest) has been subtracted from money going out (like new grants or loans).
   key_grant_equivalents_base: |-
-    is reported as [grant-equivalent](#dod:grant-equivalents) disbursements. They better estimate how favorable a loan is and the extent to which it constitutes a grant.
+    is reported as [grant equivalents](#dod:grant-equivalents). For loans, only the part that works like a gift counts, which depends on how favorable the loan’s terms are.
 
   key_net_disbursements: |-
     The data {definitions.key_net_disbursements_base}
+  key_net_disbursements_flows: |-
+    The data is reported as net disbursements. This refers to money ultimately paid out and is different from commitments, which is only money that has been pledged. These are net amounts because any money coming back (like loan repayments, but not interest) has been subtracted from money going out (like new grants or loans).
   key_grant_equivalents: |-
     The data {definitions.key_grant_equivalents_base}
 
@@ -142,45 +154,50 @@ definitions:
   key_commitments_sectors: |-
     Aid by sector is presented as commitments, or as gross disbursements for donors that don’t report commitments. Commitments refer to money pledged, and may be different from how much and how it is ultimately given or received. Gross disbursements are the money paid out, before subtracting loan repayments. This data only covers bilateral aid, so it doesn’t include what donors give to the core budgets of multilateral organizations. Net disbursements are not used because there is no evidence that the source of financing to reimburse loans in a sector is actually the sector itself.
 
-  key_gni: The indicator is here divided by the country’s gross national income (GNI). GNI is a measure of the total income earned by residents of a country or region each year. It is calculated as GDP plus net income received from abroad.
+  key_gni: This indicator is divided by the gross national income (GNI) of the donor. GNI is a measure of the total income earned by residents of a country or region each year. It is calculated as GDP plus net income received from abroad.
+  key_gni_recipient: This indicator is divided by the gross national income (GNI) of the recipient. GNI is a measure of the total income earned by residents of a country or region each year. It is calculated as GDP plus net income received from abroad.
 
-  key_oof: This indicator includes grants to developing countries for representational or essentially commercial purposes; official bilateral transactions intended to promote development, but not favorable enough to count as ODA (until 2017, those with a grant element of less than 25%); and, official bilateral transactions, whatever their grant element, that are primarily export-facilitating in purpose.
+  key_oof: This indicator includes grants to developing countries for representational or essentially commercial purposes; official bilateral transactions intended to promote development, but not favorable enough to count as ODA (until 2017, those with a grant element of less than 25%); and official bilateral transactions, whatever their grant element, that are primarily export-facilitating in purpose.
   key_officially_supported_export_credits_1: Governments provide officially supported export credits through Export Credit Agencies (ECAs) in support of national exporters competing for overseas sales. ECAs can be government institutions or private companies that operate on behalf of governments.
   key_officially_supported_export_credits_2: Such support can take the form either of “official financing support”, such as direct credits to foreign buyers, refinancing or interest-rate support, or of “pure cover support”, such as export credits insurance or guarantee to cover credits provided by private financial institutions.
   key_private_flows_market_terms: |-
     Private flows at market terms come from private sector resources, such as changes in the long-term assets that residents of the donor country hold abroad. They include foreign direct investment, the buying and selling of stocks and bonds, and bank lending. Grants by private organizations are a separate category.
-  key_net_private_grants: The private sector comprises private corporations, households and non-profit institutions serving households. Development funding from the private sector is becoming more significant. This includes civil society organizations, which play an increasing role in funding development and in finding innovative ways to promote it; non-government organizations; and the for-profit private sector.
+  key_net_private_grants: The private sector comprises private corporations, households, and non-profit institutions serving households. This includes civil society organizations, which play an increasing role in funding development and in finding innovative ways to promote it; non-governmental organizations; and the for-profit private sector.
 
   key_private_reporting: Not all countries report aid by civil society organizations, so the total does not reflect all giving by them.
 
-  key_flows: Total official flows incorporate the sum of concessional and non-concessional flows to developing countries, including export credits, which have a primarily commercial motive. Private flows are defined as flows at market terms and financed out of private sector resources and private grants.
+  key_private_reporting_foundations: Not all private foundations report their aid to the OECD, so the total does not include all their giving.
+
+  key_flows: Official flows include money given or lent on favorable terms and money lent on less favorable terms, such as export credits, which are mainly commercial. Private flows are investments and loans by the private sector at market terms, plus private grants.
+
+  key_flows_grant_equivalents: The OECD reports official and private flows in grant equivalents only for a few donors and years. Almost all of these values equal official development assistance (ODA) in grant equivalents as a share of gross national income, because the grant-equivalent measure only applies to ODA.
 
   key_oda_bilateral: Bilateral ODA also includes cases where a donor contracts a multilateral agency to deliver a program or project on its behalf. This is often referred to as “Bi/Multi” flows. Donor funds channeled through NGOs are also typically counted as bilateral flows.
 
   key_food_aid: |-
-    In terms of its use, food aid can be subdivided into three categories: program food aid (budgetary support), project food aid (targeted poverty alleviation and disaster prevention) and relief food aid (targeted to victims of disasters). It can also be classified by modes of supply in direct transfers, food aid purchases or local purchases. This indicator doesn’t include emergency food aid, which the OECD counts as humanitarian aid.
+    In terms of its use, food aid can be subdivided into three categories: program food aid (budgetary support), project food aid (targeted poverty alleviation and disaster prevention), and relief food aid (targeted to victims of disasters). It can also be classified by modes of supply in direct transfers, food aid purchases, or local purchases. This indicator doesn’t include emergency food aid, which the OECD counts as humanitarian aid.
 
   key_capital_subscriptions_deposits: |-
-    Capital subscriptions are payments to multilateral agencies in the form of notes and similar instruments, unconditionally encashable at any time by the recipient institutions. They are assimilated to grants in DAC statistics.
+    Capital subscriptions are payments to multilateral agencies in the form of notes and similar instruments, which the receiving institutions can cash at any time, without conditions. The DAC counts them as grants.
 
   key_sector: |-
     <% if sector == "Humanitarian aid" %>
-    <<sector>> is assistance designed to save lives, alleviate suffering and maintain and protect human dignity during and in the aftermath of emergencies. To be classified as humanitarian, aid should be consistent with the humanitarian principles of humanity, impartiality, neutrality and independence. It broadly includes aid given for emergencies, such as natural disasters and wars, reconstruction in their aftermath, but also prevention and preparation for future emergencies.
+    <<sector>> is assistance designed to save lives, alleviate suffering and maintain and protect human dignity during and in the aftermath of emergencies. To be classified as humanitarian, aid should be consistent with the humanitarian principles of humanity, impartiality, neutrality, and independence. It broadly includes aid given for emergencies, such as natural disasters and wars, reconstruction in their aftermath, but also prevention and preparation for future emergencies.
     <% elif sector == "Non-humanitarian aid" %>
     <<sector>> broadly is aid for longer-term development, such as social and economic infrastructure.
     <% elif sector == "Social infrastructure and services" %>
-    <<sector>> aid relates essentially to efforts to develop the human resource potential of developing countries. Includes education, health, population and reproductive health policies, water supply and sanitation, government and civil society, and other social services.
+    <<sector>> aid relates essentially to efforts to develop the human resource potential of developing countries. It includes education, health, population and reproductive health policies, water supply and sanitation, government and civil society, and other social services.
     <% elif sector == "Economic infrastructure and services" %>
-    <<sector>> aid groups assistance for networks, utilities and services that facilitate economic activity. Includes transport and storage, communications, energy, banking and financial services, and business and other services.
+    <<sector>> aid groups assistance for networks, utilities and services that facilitate economic activity. It includes transport and storage, communications, energy, banking and financial services, and business and other services.
     <% elif sector == "Production sectors" %>
-    <<sector>> aid groups contributions to all directly productive sectors. Includes agriculture, forestry, fishing, industry, mineral resources and mining, construction, trade and tourism.
+    <<sector>> aid groups contributions to all directly productive sectors. It includes agriculture, forestry, fishing, industry, mineral resources and mining, construction, trade, and tourism.
     <% elif sector == "Multi-sector / Cross-cutting" %>
-    <<sector>> aid includes aid that is not sector-specific, such as aid for general environmental protection not allocable by sector.
+    Multi-sector or cross-cutting aid is aid that is not sector-specific, such as aid for general environmental protection not allocable by sector.
     <% elif sector == "Commodity aid / General programme assistance" %>
-    <<sector>> aid includes general budget support, development food assistance and other commodity assistance.
+    Commodity aid and general program assistance includes general budget support, development food assistance, and other commodity assistance.
     <%- endif -%>
 
-  key_constant_usd: The OECD adjusts this data for inflation and expresses it in constant {definitions.inflation_year} US$. It makes this adjustment using annual average market exchange rates and GDP deflators for each donor country. For more information on the methodology, visit [the OECD's documentation](https://www.oecd.org/content/oecd/en/data/insights/data-explainers/2024/10/resources-for-reporting-development-finance-statistics.html) on DAC deflators.
+  key_constant_usd: The OECD adjusts this data for inflation and expresses it in constant {definitions.inflation_year} US$. It makes this adjustment using annual average market exchange rates and GDP deflators for each donor country. For more information on the methodology, visit [the OECD’s documentation](https://www.oecd.org/content/oecd/en/data/insights/data-explainers/2024/10/resources-for-reporting-development-finance-statistics.html) on DAC deflators.
 
   key_indonor: "In-donor aid considers these subcategories of ODA: scholarships and student costs in donor countries, administrative costs not included elsewhere, development awareness, and refugees in donor countries."
 
@@ -234,15 +251,18 @@ definitions:
     Food aid is categorized and reported in terms of its uses and modes of supply. In terms of the use of food aid, three categories are distinguished: program food aid is supplied as a resource transfer providing balance of payments (BoP) or budgetary support; project food aid is usually provided to support specific poverty alleviation and disaster prevention activities, targeted on specific beneficiary groups or areas; relief food aid is targeted on, and freely distributed to, victims of natural or man-made disasters. In practice, there has been a blurring of the distinctions between different categories of use, especially in an emergency, crisis situation. The other main approach to distinguish food aid is by looking at its sources or modes of supply: direct transfers, including all food aid originating from a donor country; food aid purchases or exchanges in one developing country for use as food aid in another country; and, local purchases, procured in a country and used as food aid in the same country.
 
   processing_per_capita: |-
-    We calculated this indicator by dividing by the population of the donor country or regional aggregation. The population estimate is available in the OECD dataset.
+    We calculated this indicator by dividing by the population of the donor country or group of countries. The population estimate is available in the OECD dataset.
 
   processing_per_capita_2: |-
     We calculated this indicator by dividing by the population of each country. We use a long-run population dataset [maintained by Our World in Data](https://ourworldindata.org/population-sources).
 
-    We also calculated per-capita aggregates for the [World Bank income groups](https://ourworldindata.org/world-bank-income-groups-explained). To do this, we summed the indicator across all countries in each income group and divided by the total population of that group.
+    We also calculated per capita aggregates for the [World Bank income groups](https://ourworldindata.org/world-bank-income-groups-explained). To do this, we summed the indicator across all countries in each income group and divided by the total population of that group.
 
   processing_income_aggregations: |-
     We calculated aggregates for the [World Bank income groups](https://ourworldindata.org/world-bank-income-groups-explained) by summing the indicator across all countries in each income group.
+
+  processing_share_gni_grant_equivalents: |-
+    We calculated this indicator by dividing by the gross national income (GNI) of the donor country or group of countries. The GNI estimate is available in the OECD dataset.
 
   processing_share_gni: |-
     We calculated this indicator by dividing by the gross national income (GNI) of the donor country or group of countries. The GNI estimate is available in the OECD dataset.
@@ -259,7 +279,7 @@ definitions:
     We calculated this indicator by subtracting the subcomponents of ODA that are considered in-donor (scholarships and student costs in donor countries, administrative costs not included elsewhere, development awareness, and refugees in donor countries) from total ODA by donor. In the case of shares, we divided this difference by total ODA by donor, expressed as a percentage.
 
   processing_group_totals: |-
-    We leave out the total of a group of donors in the latest year when members that gave more than 5% of the group’s aid the year before have not reported yet.
+    We leave out the total of a group of donors in the latest year when members that together gave more than 5% of the group’s aid the year before have not reported yet.
 
   processing_indonor_latest_year: |-
     We leave out the latest year for donors that have not reported all these categories yet.
@@ -287,8 +307,9 @@ definitions:
 
   processing_oda_by_sector: |-
     <% if sector == "Non-humanitarian aid" %>
-    We calculate non-humanitarian aid as the difference between total bilateral aid and humanitarian aid.
-    <%- endif -%>
+    We calculated non-humanitarian aid as the difference between total bilateral aid and humanitarian aid. When a donor reports no humanitarian aid, we count it as zero, except in a few years when donors that usually give humanitarian aid did not report it, which we leave empty.
+
+    <% endif -%>
 
   processing_first_year_sectors: |-
     We start this series in 1971, because the OECD’s data by sector only covers about half of bilateral aid before that year.
@@ -330,7 +351,7 @@ definitions:
   description_key_by_donor: &description_key_by_donor
     - <% if donor == "Private donors" %>{definitions.key_net_private_grants}<% else %>{definitions.key_oda}<% endif %>
     - <% if donor == "Private donors" %>{definitions.key_net_disbursements}<% else %>{definitions.key_oda_list_of_countries_recipients}<% endif %>
-    - <% if donor == "Private donors" %>{definitions.key_private_reporting}<% else %>{definitions.key_oda_list_of_countries_donors}<% endif %>
+    - <% if donor == "Private donors" %>{definitions.key_private_reporting_foundations}<% else %>{definitions.key_oda_list_of_countries_donors}<% endif %>
     - <% if donor == "Private donors" %>{definitions.key_constant_usd}<% else %>{definitions.key_oda_coverage_limits}<% endif %>
     - <% if donor == "Private donors" %><% else %>{definitions.key_net_disbursements}<% endif %>
     - <% if donor == "Private donors" %><% else %>{definitions.key_constant_usd}<% endif %>
@@ -338,7 +359,8 @@ definitions:
     - <% if donor == "Private donors" %>{definitions.key_net_private_grants}<% else %>{definitions.key_oda}<% endif %>
     - <% if donor == "Private donors" %>{definitions.key_net_disbursements}<% else %>{definitions.key_oda_list_of_countries_recipients}<% endif %>
     - "{definitions.key_regional}"
-    - <% if donor == "Private donors" %>{definitions.key_private_reporting}<% else %>{definitions.key_oda_list_of_countries_donors}<% endif %>
+    - "{definitions.key_income_groups_oecd}"
+    - <% if donor == "Private donors" %>{definitions.key_private_reporting_foundations}<% else %>{definitions.key_oda_list_of_countries_donors}<% endif %>
     - <% if donor == "Private donors" %>{definitions.key_constant_usd}<% else %>{definitions.key_oda_coverage_limits}<% endif %>
     - <% if donor == "Private donors" %><% else %>{definitions.key_net_disbursements}<% endif %>
     - <% if donor == "Private donors" %><% else %>{definitions.key_constant_usd}<% endif %>
@@ -381,6 +403,8 @@ tables:
 
           {definitions.processing_group_totals}
         presentation:
+          grapher_config:
+            note: This data is expressed in constant {definitions.inflation_year} US$.
           title_variant: Net disbursements
         display:
           name: Official development assistance (ODA) and private grants by donor - Net disbursements
@@ -404,6 +428,8 @@ tables:
 
           {definitions.processing_group_totals}
         presentation:
+          grapher_config:
+            note: This data is expressed in constant {definitions.inflation_year} US$.
           title_variant: Net disbursements
         display:
           name: Official development assistance (ODA) by donor - Net disbursements
@@ -414,14 +440,16 @@ tables:
         title: Other official flows (OOF) by donor - Net disbursements
         unit: "constant {definitions.inflation_year} US$"
         short_unit: "$"
-        description_short: "{definitions.short_oof} {definitions.short_net_disbursements} {definitions.short_constant_usd}"
+        description_short: "{definitions.short_oof} {definitions.short_net_disbursements_flows} {definitions.short_constant_usd}"
         description_key:
           - "{definitions.key_oof}"
-          - "{definitions.key_net_disbursements}"
+          - "{definitions.key_net_disbursements_flows}"
           - "{definitions.key_constant_usd}"
         description_from_producer: "{definitions.producer_oof}"
         description_processing: "{definitions.processing_group_totals}"
         presentation:
+          grapher_config:
+            note: This data is expressed in constant {definitions.inflation_year} US$.
           title_variant: Net disbursements
         display:
           name: Other official flows (OOF) by donor - Net disbursements
@@ -433,15 +461,17 @@ tables:
         title: Officially supported export credits by donor - Net disbursements
         unit: "constant {definitions.inflation_year} US$"
         short_unit: "$"
-        description_short: "{definitions.short_officially_supported_export_credits} {definitions.short_net_disbursements} {definitions.short_constant_usd}"
+        description_short: "{definitions.short_officially_supported_export_credits} {definitions.short_net_disbursements_flows} {definitions.short_constant_usd}"
         description_key:
           - "{definitions.key_officially_supported_export_credits_1}"
           - "{definitions.key_officially_supported_export_credits_2}"
-          - "{definitions.key_net_disbursements}"
+          - "{definitions.key_net_disbursements_flows}"
           - "{definitions.key_constant_usd}"
         description_from_producer: "{definitions.producer_officially_supported_export_credits}"
         description_processing: "{definitions.processing_group_totals}"
         presentation:
+          grapher_config:
+            note: This data is expressed in constant {definitions.inflation_year} US$.
           title_variant: Net disbursements
         display:
           name: Officially supported export credits by donor - Net disbursements
@@ -453,14 +483,16 @@ tables:
         title: Private flows at market terms by donor - Net disbursements
         unit: "constant {definitions.inflation_year} US$"
         short_unit: "$"
-        description_short: "{definitions.short_private_flows_market_terms} {definitions.short_net_disbursements} {definitions.short_constant_usd}"
+        description_short: "{definitions.short_private_flows_market_terms} {definitions.short_net_disbursements_flows} {definitions.short_constant_usd}"
         description_key:
           - "{definitions.key_private_flows_market_terms}"
-          - "{definitions.key_net_disbursements}"
+          - "{definitions.key_net_disbursements_flows}"
           - "{definitions.key_constant_usd}"
         description_from_producer: "{definitions.producer_private_flows_market_terms}"
         description_processing: "{definitions.processing_group_totals}"
         presentation:
+          grapher_config:
+            note: This data is expressed in constant {definitions.inflation_year} US$.
           title_variant: Net disbursements
         display:
           name: Private flows at market terms by donor - Net disbursements
@@ -477,6 +509,8 @@ tables:
         description_from_producer: "{definitions.producer_net_private_grants}"
         description_processing: "{definitions.processing_group_totals}"
         presentation:
+          grapher_config:
+            note: This data is expressed in constant {definitions.inflation_year} US$.
           title_variant: Net disbursements
         display:
           name: Net private grants by donor - Net disbursements
@@ -530,7 +564,7 @@ tables:
         description_from_producer: "{definitions.producer_oda}"
         processing_level: major
         description_processing: |-
-          {definitions.processing_share_gni}
+          {definitions.processing_share_gni_grant_equivalents}
 
           {definitions.processing_group_totals}
         presentation:
@@ -545,7 +579,7 @@ tables:
         title: ODA by donor (% of GNI) - Official estimate
         unit: "% of GNI"
         short_unit: "%"
-        description_short: Official development assistance (ODA) divided by gross national income, expressed as a percentage. This is the official estimate that combines net disbursements with grant equivalents from 2018.
+        description_short: Official development assistance (ODA) divided by gross national income, expressed as a percentage. This is the official estimate, which uses net disbursements until 2017 and grant equivalents from 2018.
         description_key:
           - "{definitions.key_oda}"
           - "{definitions.key_oda_list_of_countries_recipients}"
@@ -587,6 +621,8 @@ tables:
         description_from_producer: "{definitions.producer_oda}"
         description_processing: "{definitions.processing_group_totals}"
         presentation:
+          grapher_config:
+            note: This data is expressed in constant {definitions.inflation_year} US$.
           title_variant: Grant equivalents
         display:
           name: Bilateral ODA by donor - Grant equivalents
@@ -609,6 +645,8 @@ tables:
         description_from_producer: "{definitions.producer_oda}"
         description_processing: "{definitions.processing_group_totals}"
         presentation:
+          grapher_config:
+            note: This data is expressed in constant {definitions.inflation_year} US$.
           title_variant: Grant equivalents
         display:
           name: Multilateral ODA by donor - Grant equivalents
@@ -632,6 +670,8 @@ tables:
         description_from_producer: "{definitions.producer_oda}"
         description_processing: "{definitions.processing_group_totals}"
         presentation:
+          grapher_config:
+            note: This data is expressed in constant {definitions.inflation_year} US$.
           title_variant: Net disbursements
         display:
           name: Bilateral ODA by donor - Net disbursements
@@ -654,6 +694,8 @@ tables:
         description_from_producer: "{definitions.producer_oda}"
         description_processing: "{definitions.processing_group_totals}"
         presentation:
+          grapher_config:
+            note: This data is expressed in constant {definitions.inflation_year} US$.
           title_variant: Net disbursements
         display:
           name: Multilateral ODA by donor - Net disbursements
@@ -676,6 +718,8 @@ tables:
         description_from_producer: "{definitions.producer_oda}"
         description_processing: "{definitions.processing_group_totals}"
         presentation:
+          grapher_config:
+            note: This data is expressed in constant {definitions.inflation_year} US$.
           title_variant: Grant equivalents
         display:
           name: Official development assistance (ODA) by donor - Grant equivalents
@@ -687,11 +731,11 @@ tables:
         title: Official and private flows by donor (% of GNI) - Net disbursements
         unit: "% of GNI"
         short_unit: "%"
-        description_short: Official and private flows divided by gross national income, expressed as a percentage. {definitions.short_net_disbursements}
+        description_short: Official and private flows divided by gross national income, expressed as a percentage. {definitions.short_net_disbursements_flows}
         description_key:
           - "{definitions.key_flows}"
           - "{definitions.key_gni}"
-          - "{definitions.key_net_disbursements}"
+          - "{definitions.key_net_disbursements_flows}"
         description_from_producer: "{definitions.producer_net_flows}"
         description_processing: "{definitions.processing_group_totals}"
         presentation:
@@ -706,14 +750,16 @@ tables:
         title: Official and private flows by donor - Net disbursements
         unit: "constant {definitions.inflation_year} US$"
         short_unit: "$"
-        description_short: "{definitions.short_flows} {definitions.short_net_disbursements} {definitions.short_constant_usd}"
+        description_short: "{definitions.short_flows} {definitions.short_net_disbursements_flows} {definitions.short_constant_usd}"
         description_key:
           - "{definitions.key_flows}"
-          - "{definitions.key_net_disbursements}"
+          - "{definitions.key_net_disbursements_flows}"
           - "{definitions.key_constant_usd}"
         description_from_producer: "{definitions.producer_net_flows}"
         description_processing: "{definitions.processing_group_totals}"
         presentation:
+          grapher_config:
+            note: This data is expressed in constant {definitions.inflation_year} US$.
           title_variant: Net disbursements
         display:
           name: Official and private flows by donor - Net disbursements
@@ -725,8 +771,9 @@ tables:
         title: Official and private flows by donor (% of GNI) - Grant equivalents
         unit: "% of GNI"
         short_unit: "%"
-        description_short: "Official and private flows divided by gross national income, expressed as a percentage. {definitions.short_grant_equivalents}"
+        description_short: "Official and private flows divided by gross national income, expressed as a percentage. The OECD reports them in [grant equivalents](#dod:grant-equivalents)."
         description_key:
+          - "{definitions.key_flows_grant_equivalents}"
           - "{definitions.key_flows}"
           - "{definitions.key_gni}"
           - "{definitions.key_grant_equivalents}"
@@ -764,6 +811,8 @@ tables:
 
           {definitions.processing_liechtenstein_2023}
         presentation:
+          grapher_config:
+            note: This data is expressed in constant {definitions.inflation_year} US$.
           title_variant: Net disbursements
         display:
           name: ODA per capita by donor - Net disbursements
@@ -794,6 +843,8 @@ tables:
 
           {definitions.processing_liechtenstein_2023}
         presentation:
+          grapher_config:
+            note: This data is expressed in constant {definitions.inflation_year} US$.
           title_variant: Grant equivalents
         display:
           name: ODA per capita by donor - Grant equivalents
@@ -813,6 +864,8 @@ tables:
           - "{definitions.key_constant_usd}"
         description_processing: "{definitions.processing_group_totals}"
         presentation:
+          grapher_config:
+            note: This data is expressed in constant {definitions.inflation_year} US$.
           title_variant: Grant equivalents
         display:
           name: ODA by donor - Budget support
@@ -832,6 +885,8 @@ tables:
           - "{definitions.key_constant_usd}"
         description_processing: "{definitions.processing_group_totals}"
         presentation:
+          grapher_config:
+            note: This data is expressed in constant {definitions.inflation_year} US$.
           title_variant: Grant equivalents
         display:
           name: ODA by donor - Bilateral core contributions & pooled programs & funds
@@ -854,6 +909,8 @@ tables:
 
           {definitions.processing_turkey_2021}
         presentation:
+          grapher_config:
+            note: This data is expressed in constant {definitions.inflation_year} US$.
           title_variant: Grant equivalents
         display:
           name: ODA by donor - Project-type interventions
@@ -873,6 +930,8 @@ tables:
           - "{definitions.key_constant_usd}"
         description_processing: "{definitions.processing_group_totals}"
         presentation:
+          grapher_config:
+            note: This data is expressed in constant {definitions.inflation_year} US$.
           title_variant: Grant equivalents
         display:
           name: ODA by donor - Experts and other technical assistance
@@ -892,6 +951,8 @@ tables:
           - "{definitions.key_constant_usd}"
         description_processing: "{definitions.processing_group_totals}"
         presentation:
+          grapher_config:
+            note: This data is expressed in constant {definitions.inflation_year} US$.
           title_variant: Grant equivalents
         display:
           name: ODA by donor - Scholarships and student costs in donor countries
@@ -911,6 +972,8 @@ tables:
           - "{definitions.key_constant_usd}"
         description_processing: "{definitions.processing_group_totals}"
         presentation:
+          grapher_config:
+            note: This data is expressed in constant {definitions.inflation_year} US$.
           title_variant: Grant equivalents
         display:
           name: ODA by donor - Debt relief
@@ -933,6 +996,8 @@ tables:
 
           {definitions.processing_turkey_2021}
         presentation:
+          grapher_config:
+            note: This data is expressed in constant {definitions.inflation_year} US$.
           title_variant: Grant equivalents
         display:
           name: ODA by donor - Administrative costs not included elsewhere
@@ -952,6 +1017,8 @@ tables:
           - "{definitions.key_constant_usd}"
         description_processing: "{definitions.processing_group_totals}"
         presentation:
+          grapher_config:
+            note: This data is expressed in constant {definitions.inflation_year} US$.
           title_variant: Grant equivalents
         display:
           name: ODA by donor - Other in-donor expenditures
@@ -971,6 +1038,8 @@ tables:
           - "{definitions.key_constant_usd}"
         description_processing: "{definitions.processing_group_totals}"
         presentation:
+          grapher_config:
+            note: This data is expressed in constant {definitions.inflation_year} US$.
           title_variant: Grant equivalents
         display:
           name: ODA by donor - Development awareness
@@ -982,7 +1051,7 @@ tables:
         title: ODA by donor - Refugees in donor countries - Grant equivalents
         unit: "constant {definitions.inflation_year} US$"
         short_unit: "$"
-        description_short: "[Official development assistance](#dod:oda) component that represents refugees in donor countries. {definitions.short_grant_equivalents} {definitions.short_constant_usd}"
+        description_short: "[Official development assistance](#dod:oda) spent on hosting refugees in donor countries. {definitions.short_grant_equivalents} {definitions.short_constant_usd}"
         description_key:
           - "{definitions.key_oda}"
           - "{definitions.key_oda_coverage_limits}"
@@ -990,6 +1059,8 @@ tables:
           - "{definitions.key_constant_usd}"
         description_processing: "{definitions.processing_group_totals}"
         presentation:
+          grapher_config:
+            note: This data is expressed in constant {definitions.inflation_year} US$.
           title_variant: Grant equivalents
         display:
           name: ODA by donor - Refugees in donor countries
@@ -998,10 +1069,10 @@ tables:
         annotations: *annotations_eu_institutions
 
       # i_a_8_2_refugees_other_provider_countries_grant_equivalents:
-      #   title: ODA by donor - Support to refugees and asylum seekers in other provider countries - Grant equivalents
+      #   title: ODA by donor - Support to refugees and asylum seekers in other donor countries - Grant equivalents
       #   unit: "constant {definitions.inflation_year} US$"
       #   short_unit: "$"
-      #   description_short: "[Official development assistance](#dod:oda) component that represents support to refugees and asylum seekers in other provider countries. {definitions.short_grant_equivalents} {definitions.short_constant_usd}"
+      #   description_short: "[Official development assistance](#dod:oda) component that represents support to refugees and asylum seekers in other donor countries. {definitions.short_grant_equivalents} {definitions.short_constant_usd}"
       #   description_key:
       #     - "{definitions.key_oda}"
       #     - "{definitions.key_oda_coverage_limits}"
@@ -1010,7 +1081,7 @@ tables:
       #   presentation:
       #     title_variant: Grant equivalents
       #   display:
-      #     name: ODA by donor - Support to refugees and asylum seekers in other provider countries
+      #     name: ODA by donor - Support to refugees and asylum seekers in other donor countries
       #     numDecimalPlaces: 0
       #     <<: *common_display
 
@@ -1026,6 +1097,8 @@ tables:
           - "{definitions.key_constant_usd}"
         description_processing: "{definitions.processing_group_totals}"
         presentation:
+          grapher_config:
+            note: This data is expressed in constant {definitions.inflation_year} US$.
           title_variant: Grant equivalents
         display:
           name: "ODA by donor - Recoveries on bilateral ODA grants / negative commitments"
@@ -1034,7 +1107,7 @@ tables:
         annotations: *annotations_eu_institutions
 
       # i_a_10_other_loans_repayments_grant_equivalents:
-      #   title: "ODA by donor - Other loans repayments - Grant equivalents"
+      #   title: "ODA by donor - Other loan repayments - Grant equivalents"
       #   unit: "constant {definitions.inflation_year} US$"
       #   short_unit: "$"
       #   description_short: "[Official development assistance](#dod:oda) component that represents other loans repayments. {definitions.short_grant_equivalents} {definitions.short_constant_usd}"
@@ -1046,7 +1119,7 @@ tables:
       #   presentation:
       #     title_variant: Grant equivalents
       #   display:
-      #     name: "ODA by donor - Other loans repayments"
+      #     name: "ODA by donor - Other loan repayments"
       #     numDecimalPlaces: 0
       #     <<: *common_display
 
@@ -1062,6 +1135,8 @@ tables:
           - "{definitions.key_constant_usd}"
         description_processing: "{definitions.processing_private_sector_instruments}"
         presentation:
+          grapher_config:
+            note: This data is expressed in constant {definitions.inflation_year} US$.
           title_variant: Grant equivalents
         display:
           name: "ODA by donor - Private sector instruments"
@@ -1104,6 +1179,8 @@ tables:
 
           {definitions.processing_turkey_2021}
         presentation:
+          grapher_config:
+            note: This data is expressed in constant {definitions.inflation_year} US$.
           title_variant: Grant equivalents
         display:
           name: ODA by donor - In-donor aid
@@ -1129,6 +1206,8 @@ tables:
 
           {definitions.processing_turkey_2021}
         presentation:
+          grapher_config:
+            note: This data is expressed in constant {definitions.inflation_year} US$.
           title_variant: Grant equivalents
         display:
           name: ODA by donor - Overseas aid
@@ -1148,6 +1227,8 @@ tables:
           - "{definitions.key_constant_usd}"
         description_processing: "{definitions.processing_group_totals}"
         presentation:
+          grapher_config:
+            note: This data is expressed in constant {definitions.inflation_year} US$.
           title_variant: Net disbursements
         display:
           name: ODA by donor - Budget support
@@ -1167,6 +1248,8 @@ tables:
           - "{definitions.key_constant_usd}"
         description_processing: "{definitions.processing_group_totals}"
         presentation:
+          grapher_config:
+            note: This data is expressed in constant {definitions.inflation_year} US$.
           title_variant: Net disbursements
         display:
           name: ODA by donor - Bilateral core contributions & pooled programs & funds
@@ -1189,6 +1272,8 @@ tables:
 
           {definitions.processing_turkey_2021}
         presentation:
+          grapher_config:
+            note: This data is expressed in constant {definitions.inflation_year} US$.
           title_variant: Net disbursements
         display:
           name: ODA by donor - Project-type interventions
@@ -1208,6 +1293,8 @@ tables:
           - "{definitions.key_constant_usd}"
         description_processing: "{definitions.processing_group_totals}"
         presentation:
+          grapher_config:
+            note: This data is expressed in constant {definitions.inflation_year} US$.
           title_variant: Net disbursements
         display:
           name: ODA by donor - Experts and other technical assistance
@@ -1227,6 +1314,8 @@ tables:
           - "{definitions.key_constant_usd}"
         description_processing: "{definitions.processing_group_totals}"
         presentation:
+          grapher_config:
+            note: This data is expressed in constant {definitions.inflation_year} US$.
           title_variant: Net disbursements
         display:
           name: ODA by donor - Scholarships and student costs in donor countries
@@ -1246,6 +1335,8 @@ tables:
           - "{definitions.key_constant_usd}"
         description_processing: "{definitions.processing_group_totals}"
         presentation:
+          grapher_config:
+            note: This data is expressed in constant {definitions.inflation_year} US$.
           title_variant: Net disbursements
         display:
           name: ODA by donor - Debt relief
@@ -1268,6 +1359,8 @@ tables:
 
           {definitions.processing_turkey_2021}
         presentation:
+          grapher_config:
+            note: This data is expressed in constant {definitions.inflation_year} US$.
           title_variant: Net disbursements
         display:
           name: ODA by donor - Administrative costs not included elsewhere
@@ -1287,6 +1380,8 @@ tables:
           - "{definitions.key_constant_usd}"
         description_processing: "{definitions.processing_group_totals}"
         presentation:
+          grapher_config:
+            note: This data is expressed in constant {definitions.inflation_year} US$.
           title_variant: Net disbursements
         display:
           name: ODA by donor - Other in-donor expenditures
@@ -1306,6 +1401,8 @@ tables:
           - "{definitions.key_constant_usd}"
         description_processing: "{definitions.processing_group_totals}"
         presentation:
+          grapher_config:
+            note: This data is expressed in constant {definitions.inflation_year} US$.
           title_variant: Net disbursements
         display:
           name: ODA by donor - Development awareness
@@ -1317,7 +1414,7 @@ tables:
         title: ODA by donor - Refugees in donor countries - Net disbursements
         unit: "constant {definitions.inflation_year} US$"
         short_unit: "$"
-        description_short: "[Official development assistance](#dod:oda) component that represents refugees in donor countries. {definitions.short_net_disbursements} {definitions.short_constant_usd}"
+        description_short: "[Official development assistance](#dod:oda) spent on hosting refugees in donor countries. {definitions.short_net_disbursements} {definitions.short_constant_usd}"
         description_key:
           - "{definitions.key_oda}"
           - "{definitions.key_oda_coverage_limits}"
@@ -1325,6 +1422,8 @@ tables:
           - "{definitions.key_constant_usd}"
         description_processing: "{definitions.processing_group_totals}"
         presentation:
+          grapher_config:
+            note: This data is expressed in constant {definitions.inflation_year} US$.
           title_variant: Net disbursements
         display:
           name: ODA by donor - Refugees in donor countries
@@ -1333,10 +1432,10 @@ tables:
         annotations: *annotations_eu_institutions
 
       i_a_8_2_refugees_other_provider_countries_net_disbursements:
-        title: ODA by donor - Support to refugees and asylum seekers in other provider countries - Net disbursements
+        title: ODA by donor - Support to refugees and asylum seekers in other donor countries - Net disbursements
         unit: "constant {definitions.inflation_year} US$"
         short_unit: "$"
-        description_short: "[Official development assistance](#dod:oda) component that represents support to refugees and asylum seekers in other provider countries. {definitions.short_net_disbursements} {definitions.short_constant_usd}"
+        description_short: "[Official development assistance](#dod:oda) component that represents support to refugees and asylum seekers in other donor countries. {definitions.short_net_disbursements} {definitions.short_constant_usd}"
         description_key:
           - "{definitions.key_oda}"
           - "{definitions.key_oda_coverage_limits}"
@@ -1344,9 +1443,11 @@ tables:
           - "{definitions.key_constant_usd}"
         description_processing: "{definitions.processing_group_totals}"
         presentation:
+          grapher_config:
+            note: This data is expressed in constant {definitions.inflation_year} US$.
           title_variant: Net disbursements
         display:
-          name: ODA by donor - Support to refugees and asylum seekers in other provider countries
+          name: ODA by donor - Support to refugees and asylum seekers in other donor countries
           numDecimalPlaces: 0
           <<: *common_display
         annotations: *annotations_eu_institutions
@@ -1363,6 +1464,8 @@ tables:
           - "{definitions.key_constant_usd}"
         description_processing: "{definitions.processing_group_totals}"
         presentation:
+          grapher_config:
+            note: This data is expressed in constant {definitions.inflation_year} US$.
           title_variant: Net disbursements
         display:
           name: "ODA by donor - Recoveries on bilateral ODA grants / negative commitments"
@@ -1371,7 +1474,7 @@ tables:
         annotations: *annotations_eu_institutions
 
       i_a_10_other_loans_repayments_net_disbursements:
-        title: "ODA by donor - Other loans repayments - Net disbursements"
+        title: "ODA by donor - Other loan repayments - Net disbursements"
         unit: "constant {definitions.inflation_year} US$"
         short_unit: "$"
         description_short: "[Official development assistance](#dod:oda) component that represents other loans repayments. {definitions.short_net_disbursements} {definitions.short_constant_usd}"
@@ -1382,9 +1485,11 @@ tables:
           - "{definitions.key_constant_usd}"
         description_processing: "{definitions.processing_group_totals}"
         presentation:
+          grapher_config:
+            note: This data is expressed in constant {definitions.inflation_year} US$.
           title_variant: Net disbursements
         display:
-          name: "ODA by donor - Other loans repayments"
+          name: "ODA by donor - Other loan repayments"
           numDecimalPlaces: 0
           <<: *common_display
         annotations: *annotations_eu_institutions
@@ -1401,6 +1506,8 @@ tables:
           - "{definitions.key_constant_usd}"
         description_processing: "{definitions.processing_private_sector_instruments}"
         presentation:
+          grapher_config:
+            note: This data is expressed in constant {definitions.inflation_year} US$.
           title_variant: Net disbursements
         display:
           name: "ODA by donor - Private sector instruments"
@@ -1420,6 +1527,8 @@ tables:
           - "{definitions.key_constant_usd}"
         description_processing: "{definitions.processing_group_totals}"
         presentation:
+          grapher_config:
+            note: This data is expressed in constant {definitions.inflation_year} US$.
           title_variant: Net disbursements
         display:
           name: "ODA by donor - Other ODA not assigned to the above categories (historical series)"
@@ -1445,6 +1554,8 @@ tables:
 
           {definitions.processing_turkey_2021}
         presentation:
+          grapher_config:
+            note: This data is expressed in constant {definitions.inflation_year} US$.
           title_variant: Net disbursements
         display:
           name: ODA by donor - In-donor aid
@@ -1470,6 +1581,8 @@ tables:
 
           {definitions.processing_turkey_2021}
         presentation:
+          grapher_config:
+            note: This data is expressed in constant {definitions.inflation_year} US$.
           title_variant: Net disbursements
         display:
           name: ODA by donor - Overseas aid
@@ -1546,7 +1659,7 @@ tables:
         title: ODA by donor - Refugees in donor countries (% of ODA) - Grant equivalents
         unit: "%"
         short_unit: "%"
-        description_short: "[Official development assistance](#dod:oda) component that represents refugees in donor countries, expressed as a percentage of ODA. {definitions.short_grant_equivalents}"
+        description_short: "[Official development assistance](#dod:oda) spent on hosting refugees in donor countries, expressed as a percentage of ODA. {definitions.short_grant_equivalents}"
         description_key:
           - "{definitions.key_oda}"
           - "{definitions.key_oda_coverage_limits}"
@@ -1680,7 +1793,7 @@ tables:
         title: ODA by donor - Refugees in donor countries (% of ODA) - Net disbursements
         unit: "%"
         short_unit: "%"
-        description_short: "[Official development assistance](#dod:oda) component that represents refugees in donor countries, expressed as a percentage of ODA. {definitions.short_net_disbursements}"
+        description_short: "[Official development assistance](#dod:oda) spent on hosting refugees in donor countries, expressed as a percentage of ODA. {definitions.short_net_disbursements}"
         description_key:
           - "{definitions.key_oda}"
           - "{definitions.key_oda_coverage_limits}"
@@ -1760,6 +1873,8 @@ tables:
           - "{definitions.key_constant_usd}"
         description_processing: "{definitions.processing_group_totals}"
         presentation:
+          grapher_config:
+            note: This data is expressed in constant {definitions.inflation_year} US$.
           title_variant: Net disbursements
         display:
           name: Grants by donor
@@ -1780,6 +1895,8 @@ tables:
           - "{definitions.key_constant_usd}"
         description_processing: "{definitions.processing_group_totals}"
         presentation:
+          grapher_config:
+            note: This data is expressed in constant {definitions.inflation_year} US$.
           title_variant: Net disbursements
         display:
           name: Loans by donor
@@ -1801,6 +1918,8 @@ tables:
           - "{definitions.key_constant_usd}"
         description_processing: "{definitions.processing_group_totals}"
         presentation:
+          grapher_config:
+            note: This data is expressed in constant {definitions.inflation_year} US$.
           title_variant: Net disbursements
         display:
           name: Capital subscriptions (deposits) by donor
@@ -1821,6 +1940,8 @@ tables:
           - "{definitions.key_constant_usd}"
         description_processing: "{definitions.processing_group_totals}"
         presentation:
+          grapher_config:
+            note: This data is expressed in constant {definitions.inflation_year} US$.
           title_variant: Net disbursements
         display:
           name: Recoveries on grants by donor
@@ -1836,8 +1957,13 @@ tables:
         description_key: *description_key_by_donor_recipients
         description_from_producer: "{definitions.producer_oda}"
         processing_level: major
-        description_processing: "{definitions.processing_income_aggregations}"
+        description_processing: |-
+          {definitions.processing_income_aggregations}
+
+          {definitions.processing_group_totals}
         presentation:
+          grapher_config:
+            note: This data is expressed in constant {definitions.inflation_year} US$.
           title_variant: <<donor>>
         display:
           name: Official development assistance (ODA) by recipient
@@ -1849,16 +1975,17 @@ tables:
         title: ODA by recipient (% of GNI) (<<donor>>)
         unit: "% of GNI"
         short_unit: "%"
-        description_short: Official development assistance (ODA) divided by gross national income, expressed as a percentage. {definitions.short_net_disbursements}
+        description_short: <% if donor == "Private donors" %>Aid from civil society organizations<% else %>Official development assistance (ODA)<% endif %> divided by gross national income, expressed as a percentage. {definitions.short_net_disbursements}
         description_key:
-          - "{definitions.key_oda}"
-          - "{definitions.key_oda_list_of_countries_recipients}"
+          - <% if donor == "Private donors" %>{definitions.key_net_private_grants}<% else %>{definitions.key_oda}<% endif %>
+          - <% if donor == "Private donors" %><% else %>{definitions.key_oda_list_of_countries_recipients}<% endif %>
           - "{definitions.key_regional}"
-          - "{definitions.key_oda_list_of_countries_donors}"
-          - "{definitions.key_oda_coverage_limits}"
+          - <% if donor == "Private donors" %>{definitions.key_private_reporting_foundations}<% else %>{definitions.key_oda_list_of_countries_donors}<% endif %>
+          - <% if donor == "Private donors" %><% else %>{definitions.key_oda_coverage_limits}<% endif %>
           - "{definitions.key_net_disbursements}"
-          - "{definitions.key_gni}"
+          - "{definitions.key_gni_recipient}"
         description_from_producer: "{definitions.producer_oda}"
+        description_processing: "{definitions.processing_group_totals}"
         presentation:
           title_variant: <<donor>>
         display:
@@ -1871,18 +1998,24 @@ tables:
         title: Grants by recipient (<<donor>>)
         unit: "constant {definitions.inflation_year} US$"
         short_unit: "$"
-        description_short: "[Official development assistance](#dod:oda) component that represents grants. {definitions.short_net_disbursements} {definitions.short_constant_usd}"
+        description_short: "<% if donor == 'Private donors' %>Grants from civil society organizations.<% else %>[Official development assistance](#dod:oda) component that represents grants.<% endif %> {definitions.short_net_disbursements} {definitions.short_constant_usd}"
         description_key:
-          - "{definitions.key_oda}"
-          - "{definitions.key_oda_list_of_countries_recipients}"
+          - <% if donor == "Private donors" %>{definitions.key_net_private_grants}<% else %>{definitions.key_oda}<% endif %>
+          - <% if donor == "Private donors" %><% else %>{definitions.key_oda_list_of_countries_recipients}<% endif %>
           - "{definitions.key_regional}"
-          - "{definitions.key_oda_list_of_countries_donors}"
-          - "{definitions.key_oda_coverage_limits}"
+          - "{definitions.key_income_groups_oecd}"
+          - <% if donor == "Private donors" %>{definitions.key_private_reporting_foundations}<% else %>{definitions.key_oda_list_of_countries_donors}<% endif %>
+          - <% if donor == "Private donors" %><% else %>{definitions.key_oda_coverage_limits}<% endif %>
           - "{definitions.key_net_disbursements}"
           - "{definitions.key_constant_usd}"
         processing_level: major
-        description_processing: "{definitions.processing_income_aggregations}"
+        description_processing: |-
+          {definitions.processing_income_aggregations}
+
+          {definitions.processing_group_totals}
         presentation:
+          grapher_config:
+            note: This data is expressed in constant {definitions.inflation_year} US$.
           title_variant: <<donor>>
         display:
           name: Grants by recipient
@@ -1894,18 +2027,24 @@ tables:
         title: Loans by recipient (<<donor>>)
         unit: "constant {definitions.inflation_year} US$"
         short_unit: "$"
-        description_short: "[Official development assistance](#dod:oda) component that represents loans. {definitions.short_net_disbursements} {definitions.short_constant_usd}"
+        description_short: "<% if donor == 'Private donors' %>Loans from civil society organizations.<% else %>[Official development assistance](#dod:oda) component that represents loans.<% endif %> {definitions.short_net_disbursements} {definitions.short_constant_usd}"
         description_key:
-          - "{definitions.key_oda}"
-          - "{definitions.key_oda_list_of_countries_recipients}"
+          - <% if donor == "Private donors" %>{definitions.key_net_private_grants}<% else %>{definitions.key_oda}<% endif %>
+          - <% if donor == "Private donors" %><% else %>{definitions.key_oda_list_of_countries_recipients}<% endif %>
           - "{definitions.key_regional}"
-          - "{definitions.key_oda_list_of_countries_donors}"
-          - "{definitions.key_oda_coverage_limits}"
+          - "{definitions.key_income_groups_oecd}"
+          - <% if donor == "Private donors" %>{definitions.key_private_reporting_foundations}<% else %>{definitions.key_oda_list_of_countries_donors}<% endif %>
+          - <% if donor == "Private donors" %><% else %>{definitions.key_oda_coverage_limits}<% endif %>
           - "{definitions.key_net_disbursements}"
           - "{definitions.key_constant_usd}"
         processing_level: major
-        description_processing: "{definitions.processing_income_aggregations}"
+        description_processing: |-
+          {definitions.processing_income_aggregations}
+
+          {definitions.processing_group_totals}
         presentation:
+          grapher_config:
+            note: This data is expressed in constant {definitions.inflation_year} US$.
           title_variant: <<donor>>
         display:
           name: Loans by recipient
@@ -1927,7 +2066,10 @@ tables:
           - "{definitions.key_capital_subscriptions_deposits}"
           - "{definitions.key_net_disbursements}"
           - "{definitions.key_constant_usd}"
+        description_processing: "{definitions.processing_group_totals}"
         presentation:
+          grapher_config:
+            note: This data is expressed in constant {definitions.inflation_year} US$.
           title_variant: <<donor>>
         display:
           name: Capital subscriptions (deposits) by recipient
@@ -1939,16 +2081,19 @@ tables:
         title: Recoveries on grants by recipient (<<donor>>)
         unit: "constant {definitions.inflation_year} US$"
         short_unit: "$"
-        description_short: "[Official development assistance](#dod:oda) component that represents recoveries on grants. {definitions.short_net_disbursements} {definitions.short_constant_usd}"
+        description_short: "<% if donor == 'Private donors' %>Recoveries on grants from civil society organizations.<% else %>[Official development assistance](#dod:oda) component that represents recoveries on grants.<% endif %> {definitions.short_net_disbursements} {definitions.short_constant_usd}"
         description_key:
-          - "{definitions.key_oda}"
-          - "{definitions.key_oda_list_of_countries_recipients}"
+          - <% if donor == "Private donors" %>{definitions.key_net_private_grants}<% else %>{definitions.key_oda}<% endif %>
+          - <% if donor == "Private donors" %><% else %>{definitions.key_oda_list_of_countries_recipients}<% endif %>
           - "{definitions.key_regional}"
-          - "{definitions.key_oda_list_of_countries_donors}"
-          - "{definitions.key_oda_coverage_limits}"
+          - <% if donor == "Private donors" %>{definitions.key_private_reporting_foundations}<% else %>{definitions.key_oda_list_of_countries_donors}<% endif %>
+          - <% if donor == "Private donors" %><% else %>{definitions.key_oda_coverage_limits}<% endif %>
           - "{definitions.key_net_disbursements}"
           - "{definitions.key_constant_usd}"
+        description_processing: "{definitions.processing_group_totals}"
         presentation:
+          grapher_config:
+            note: This data is expressed in constant {definitions.inflation_year} US$.
           title_variant: <<donor>>
         display:
           name: Recoveries on grants by recipient
@@ -1960,18 +2105,23 @@ tables:
         title: Humanitarian aid by recipient (<<donor>>)
         unit: "constant {definitions.inflation_year} US$"
         short_unit: "$"
-        description_short: "[Official development assistance](#dod:oda) provided for humanitarian purposes. {definitions.short_net_disbursements} {definitions.short_constant_usd}"
+        description_short: "<% if donor == 'Private donors' %>Aid from civil society organizations<% else %>[Official development assistance](#dod:oda)<% endif %> provided for humanitarian purposes. {definitions.short_net_disbursements} {definitions.short_constant_usd}"
         description_key:
-          - "{definitions.key_oda}"
-          - "{definitions.key_oda_list_of_countries_recipients}"
+          - <% if donor == "Private donors" %>{definitions.key_net_private_grants}<% else %>{definitions.key_oda}<% endif %>
+          - <% if donor == "Private donors" %><% else %>{definitions.key_oda_list_of_countries_recipients}<% endif %>
           - "{definitions.key_regional}"
-          - "{definitions.key_oda_list_of_countries_donors}"
-          - "{definitions.key_oda_coverage_limits}"
+          - <% if donor == "Private donors" %>{definitions.key_private_reporting_foundations}<% else %>{definitions.key_oda_list_of_countries_donors}<% endif %>
+          - <% if donor == "Private donors" %><% else %>{definitions.key_oda_coverage_limits}<% endif %>
           - "{definitions.key_net_disbursements}"
           - "{definitions.key_constant_usd}"
         processing_level: major
-        description_processing: "{definitions.processing_income_aggregations}"
+        description_processing: |-
+          {definitions.processing_income_aggregations}
+
+          {definitions.processing_group_totals}
         presentation:
+          grapher_config:
+            note: This data is expressed in constant {definitions.inflation_year} US$.
           title_variant: <<donor>>
         display:
           name: Humanitarian aid by recipient
@@ -1983,21 +2133,26 @@ tables:
         title: Development food aid by recipient (<<donor>>)
         unit: "constant {definitions.inflation_year} US$"
         short_unit: "$"
-        description_short: "{definitions.short_food_aid} {definitions.short_net_disbursements} {definitions.short_constant_usd}"
+        description_short: "<% if donor == 'Private donors' %>Food aid from civil society organizations includes grants and loans for food and food security.<% else %>{definitions.short_food_aid}<% endif %> {definitions.short_net_disbursements} {definitions.short_constant_usd}"
         description_key:
-          - "{definitions.key_oda}"
-          - "{definitions.key_oda_list_of_countries_recipients}"
+          - <% if donor == "Private donors" %>{definitions.key_net_private_grants}<% else %>{definitions.key_oda}<% endif %>
+          - <% if donor == "Private donors" %><% else %>{definitions.key_oda_list_of_countries_recipients}<% endif %>
           - "{definitions.key_regional}"
-          - "{definitions.key_oda_list_of_countries_donors}"
-          - "{definitions.key_oda_coverage_limits}"
+          - <% if donor == "Private donors" %>{definitions.key_private_reporting_foundations}<% else %>{definitions.key_oda_list_of_countries_donors}<% endif %>
+          - <% if donor == "Private donors" %><% else %>{definitions.key_oda_coverage_limits}<% endif %>
           - "{definitions.key_food_aid}"
           - "{definitions.key_net_disbursements}"
           - "{definitions.key_constant_usd}"
         processing_level: major
-        description_processing: "{definitions.processing_income_aggregations}"
+        description_processing: |-
+          {definitions.processing_income_aggregations}
+
+          {definitions.processing_group_totals}
         description_from_producer: |-
           {definitions.producer_food_aid}
         presentation:
+          grapher_config:
+            note: This data is expressed in constant {definitions.inflation_year} US$.
           title_variant: <<donor>>
         display:
           name: Development food aid by recipient
@@ -2009,18 +2164,23 @@ tables:
         title: Technical cooperation by recipient (<<donor>>)
         unit: "constant {definitions.inflation_year} US$"
         short_unit: "$"
-        description_short: "[Official development assistance](#dod:oda) provided for technical cooperation. {definitions.short_net_disbursements} {definitions.short_constant_usd}"
+        description_short: "<% if donor == 'Private donors' %>Aid from civil society organizations<% else %>[Official development assistance](#dod:oda)<% endif %> provided for technical cooperation. {definitions.short_net_disbursements} {definitions.short_constant_usd}"
         description_key:
-          - "{definitions.key_oda}"
-          - "{definitions.key_oda_list_of_countries_recipients}"
+          - <% if donor == "Private donors" %>{definitions.key_net_private_grants}<% else %>{definitions.key_oda}<% endif %>
+          - <% if donor == "Private donors" %><% else %>{definitions.key_oda_list_of_countries_recipients}<% endif %>
           - "{definitions.key_regional}"
-          - "{definitions.key_oda_list_of_countries_donors}"
-          - "{definitions.key_oda_coverage_limits}"
+          - <% if donor == "Private donors" %>{definitions.key_private_reporting_foundations}<% else %>{definitions.key_oda_list_of_countries_donors}<% endif %>
+          - <% if donor == "Private donors" %><% else %>{definitions.key_oda_coverage_limits}<% endif %>
           - "{definitions.key_net_disbursements}"
           - "{definitions.key_constant_usd}"
         processing_level: major
-        description_processing: "{definitions.processing_income_aggregations}"
+        description_processing: |-
+          {definitions.processing_income_aggregations}
+
+          {definitions.processing_group_totals}
         presentation:
+          grapher_config:
+            note: This data is expressed in constant {definitions.inflation_year} US$.
           title_variant: <<donor>>
         display:
           name: Technical cooperation by recipient
@@ -2032,19 +2192,24 @@ tables:
         title: ODA per capita by recipient (<<donor>>)
         unit: "constant {definitions.inflation_year} US$"
         short_unit: "$"
-        description_short: Official development assistance (ODA) divided by population. {definitions.short_net_disbursements} {definitions.short_constant_usd}
+        description_short: <% if donor == "Private donors" %>Aid from civil society organizations<% else %>Official development assistance (ODA)<% endif %> divided by population. {definitions.short_net_disbursements} {definitions.short_constant_usd}
         description_key:
-          - "{definitions.key_oda}"
-          - "{definitions.key_oda_list_of_countries_recipients}"
+          - <% if donor == "Private donors" %>{definitions.key_net_private_grants}<% else %>{definitions.key_oda}<% endif %>
+          - <% if donor == "Private donors" %><% else %>{definitions.key_oda_list_of_countries_recipients}<% endif %>
           - "{definitions.key_regional}"
-          - "{definitions.key_oda_list_of_countries_donors}"
-          - "{definitions.key_oda_coverage_limits}"
+          - <% if donor == "Private donors" %>{definitions.key_private_reporting_foundations}<% else %>{definitions.key_oda_list_of_countries_donors}<% endif %>
+          - <% if donor == "Private donors" %><% else %>{definitions.key_oda_coverage_limits}<% endif %>
           - "{definitions.key_net_disbursements}"
           - "{definitions.key_constant_usd}"
         description_from_producer: "{definitions.producer_oda}"
         processing_level: major
-        description_processing: "{definitions.processing_per_capita_2}"
+        description_processing: |-
+          {definitions.processing_per_capita_2}
+
+          {definitions.processing_group_totals}
         presentation:
+          grapher_config:
+            note: This data is expressed in constant {definitions.inflation_year} US$.
           title_variant: <<donor>>
         display:
           name: ODA per capita by recipient
@@ -2056,18 +2221,23 @@ tables:
         title: Grants per capita by recipient (<<donor>>)
         unit: "constant {definitions.inflation_year} US$"
         short_unit: "$"
-        description_short: "[Official development assistance](#dod:oda) going to grants, divided by population. {definitions.short_net_disbursements} {definitions.short_constant_usd}"
+        description_short: "<% if donor == 'Private donors' %>Aid from civil society organizations<% else %>[Official development assistance](#dod:oda)<% endif %> going to grants, divided by population. {definitions.short_net_disbursements} {definitions.short_constant_usd}"
         description_key:
-          - "{definitions.key_oda}"
-          - "{definitions.key_oda_list_of_countries_recipients}"
+          - <% if donor == "Private donors" %>{definitions.key_net_private_grants}<% else %>{definitions.key_oda}<% endif %>
+          - <% if donor == "Private donors" %><% else %>{definitions.key_oda_list_of_countries_recipients}<% endif %>
           - "{definitions.key_regional}"
-          - "{definitions.key_oda_list_of_countries_donors}"
-          - "{definitions.key_oda_coverage_limits}"
+          - <% if donor == "Private donors" %>{definitions.key_private_reporting_foundations}<% else %>{definitions.key_oda_list_of_countries_donors}<% endif %>
+          - <% if donor == "Private donors" %><% else %>{definitions.key_oda_coverage_limits}<% endif %>
           - "{definitions.key_net_disbursements}"
           - "{definitions.key_constant_usd}"
         processing_level: major
-        description_processing: "{definitions.processing_per_capita_2}"
+        description_processing: |-
+          {definitions.processing_per_capita_2}
+
+          {definitions.processing_group_totals}
         presentation:
+          grapher_config:
+            note: This data is expressed in constant {definitions.inflation_year} US$.
           title_variant: <<donor>>
         display:
           name: Grants per capita by recipient
@@ -2079,18 +2249,23 @@ tables:
         title: Loans per capita by recipient (<<donor>>)
         unit: "constant {definitions.inflation_year} US$"
         short_unit: "$"
-        description_short: "[Official development assistance](#dod:oda) going to loans, divided by population. {definitions.short_net_disbursements} {definitions.short_constant_usd}"
+        description_short: "<% if donor == 'Private donors' %>Aid from civil society organizations<% else %>[Official development assistance](#dod:oda)<% endif %> going to loans, divided by population. {definitions.short_net_disbursements} {definitions.short_constant_usd}"
         description_key:
-          - "{definitions.key_oda}"
-          - "{definitions.key_oda_list_of_countries_recipients}"
+          - <% if donor == "Private donors" %>{definitions.key_net_private_grants}<% else %>{definitions.key_oda}<% endif %>
+          - <% if donor == "Private donors" %><% else %>{definitions.key_oda_list_of_countries_recipients}<% endif %>
           - "{definitions.key_regional}"
-          - "{definitions.key_oda_list_of_countries_donors}"
-          - "{definitions.key_oda_coverage_limits}"
+          - <% if donor == "Private donors" %>{definitions.key_private_reporting_foundations}<% else %>{definitions.key_oda_list_of_countries_donors}<% endif %>
+          - <% if donor == "Private donors" %><% else %>{definitions.key_oda_coverage_limits}<% endif %>
           - "{definitions.key_net_disbursements}"
           - "{definitions.key_constant_usd}"
         processing_level: major
-        description_processing: "{definitions.processing_per_capita_2}"
+        description_processing: |-
+          {definitions.processing_per_capita_2}
+
+          {definitions.processing_group_totals}
         presentation:
+          grapher_config:
+            note: This data is expressed in constant {definitions.inflation_year} US$.
           title_variant: <<donor>>
         display:
           name: Loans per capita by recipient
@@ -2102,18 +2277,23 @@ tables:
         title: Humanitarian aid per capita by recipient (<<donor>>)
         unit: "constant {definitions.inflation_year} US$"
         short_unit: "$"
-        description_short: "[Official development assistance](#dod:oda) provided for humanitarian purposes, divided by population. {definitions.short_net_disbursements} {definitions.short_constant_usd}"
+        description_short: "<% if donor == 'Private donors' %>Aid from civil society organizations<% else %>[Official development assistance](#dod:oda)<% endif %> provided for humanitarian purposes, divided by population. {definitions.short_net_disbursements} {definitions.short_constant_usd}"
         description_key:
-          - "{definitions.key_oda}"
-          - "{definitions.key_oda_list_of_countries_recipients}"
+          - <% if donor == "Private donors" %>{definitions.key_net_private_grants}<% else %>{definitions.key_oda}<% endif %>
+          - <% if donor == "Private donors" %><% else %>{definitions.key_oda_list_of_countries_recipients}<% endif %>
           - "{definitions.key_regional}"
-          - "{definitions.key_oda_list_of_countries_donors}"
-          - "{definitions.key_oda_coverage_limits}"
+          - <% if donor == "Private donors" %>{definitions.key_private_reporting_foundations}<% else %>{definitions.key_oda_list_of_countries_donors}<% endif %>
+          - <% if donor == "Private donors" %><% else %>{definitions.key_oda_coverage_limits}<% endif %>
           - "{definitions.key_net_disbursements}"
           - "{definitions.key_constant_usd}"
         processing_level: major
-        description_processing: "{definitions.processing_per_capita_2}"
+        description_processing: |-
+          {definitions.processing_per_capita_2}
+
+          {definitions.processing_group_totals}
         presentation:
+          grapher_config:
+            note: This data is expressed in constant {definitions.inflation_year} US$.
           title_variant: <<donor>>
         display:
           name: Humanitarian aid per capita by recipient
@@ -2125,20 +2305,25 @@ tables:
         title: Development food aid per capita by recipient (<<donor>>)
         unit: "constant {definitions.inflation_year} US$"
         short_unit: "$"
-        description_short: "Food aid, divided by population. {definitions.short_food_aid} {definitions.short_net_disbursements} {definitions.short_constant_usd}"
+        description_short: "Food aid, divided by population. <% if donor == 'Private donors' %>Food aid from civil society organizations includes grants and loans for food and food security.<% else %>{definitions.short_food_aid}<% endif %> {definitions.short_net_disbursements} {definitions.short_constant_usd}"
         description_key:
-          - "{definitions.key_oda}"
-          - "{definitions.key_oda_list_of_countries_recipients}"
+          - <% if donor == "Private donors" %>{definitions.key_net_private_grants}<% else %>{definitions.key_oda}<% endif %>
+          - <% if donor == "Private donors" %><% else %>{definitions.key_oda_list_of_countries_recipients}<% endif %>
           - "{definitions.key_regional}"
-          - "{definitions.key_oda_list_of_countries_donors}"
-          - "{definitions.key_oda_coverage_limits}"
+          - <% if donor == "Private donors" %>{definitions.key_private_reporting_foundations}<% else %>{definitions.key_oda_list_of_countries_donors}<% endif %>
+          - <% if donor == "Private donors" %><% else %>{definitions.key_oda_coverage_limits}<% endif %>
           - "{definitions.key_food_aid}"
           - "{definitions.key_net_disbursements}"
           - "{definitions.key_constant_usd}"
         description_from_producer: "{definitions.producer_food_aid}"
         processing_level: major
-        description_processing: "{definitions.processing_per_capita_2}"
+        description_processing: |-
+          {definitions.processing_per_capita_2}
+
+          {definitions.processing_group_totals}
         presentation:
+          grapher_config:
+            note: This data is expressed in constant {definitions.inflation_year} US$.
           title_variant: <<donor>>
         display:
           name: Development food aid per capita by recipient
@@ -2150,18 +2335,23 @@ tables:
         title: Technical cooperation per capita by recipient (<<donor>>)
         unit: "constant {definitions.inflation_year} US$"
         short_unit: "$"
-        description_short: "[Official development assistance](#dod:oda) provided for technical cooperation, divided by population. {definitions.short_net_disbursements} {definitions.short_constant_usd}"
+        description_short: "<% if donor == 'Private donors' %>Aid from civil society organizations<% else %>[Official development assistance](#dod:oda)<% endif %> provided for technical cooperation, divided by population. {definitions.short_net_disbursements} {definitions.short_constant_usd}"
         description_key:
-          - "{definitions.key_oda}"
-          - "{definitions.key_oda_list_of_countries_recipients}"
+          - <% if donor == "Private donors" %>{definitions.key_net_private_grants}<% else %>{definitions.key_oda}<% endif %>
+          - <% if donor == "Private donors" %><% else %>{definitions.key_oda_list_of_countries_recipients}<% endif %>
           - "{definitions.key_regional}"
-          - "{definitions.key_oda_list_of_countries_donors}"
-          - "{definitions.key_oda_coverage_limits}"
+          - <% if donor == "Private donors" %>{definitions.key_private_reporting_foundations}<% else %>{definitions.key_oda_list_of_countries_donors}<% endif %>
+          - <% if donor == "Private donors" %><% else %>{definitions.key_oda_coverage_limits}<% endif %>
           - "{definitions.key_net_disbursements}"
           - "{definitions.key_constant_usd}"
         processing_level: major
-        description_processing: "{definitions.processing_per_capita_2}"
+        description_processing: |-
+          {definitions.processing_per_capita_2}
+
+          {definitions.processing_group_totals}
         presentation:
+          grapher_config:
+            note: This data is expressed in constant {definitions.inflation_year} US$.
           title_variant: <<donor>>
         display:
           name: Technical cooperation per capita by recipient
@@ -2171,10 +2361,10 @@ tables:
 
       # From DAC5 dataset
       oda_by_sector:
-        title: ODA by donor and sector (<<sector>>)
+        title: ODA by donor and sector (<<sector | replace("programme", "program")>>)
         unit: "constant {definitions.inflation_year} US$"
         short_unit: "$"
-        description_short: "[Official development assistance](#dod:oda) given that is <<sector.lower()>>. {definitions.short_commitments_sectors} {definitions.short_constant_usd}"
+        description_short: '<% if sector == "Total" %>Total [official development assistance](#dod:oda) across all sectors<% elif sector == "Total sector allocable" %>[Official development assistance](#dod:oda) that donors assign to a sector<% elif sector == "Unallocated / Unspecified" %>[Official development assistance](#dod:oda) not assigned to any sector<% elif sector == "Non-humanitarian aid" %>[Official development assistance](#dod:oda) that is not humanitarian aid<% else %>[Official development assistance](#dod:oda) for <<sector.lower() | replace("programme", "program")>><% endif %>. {definitions.short_commitments_sectors} {definitions.short_constant_usd}'
         description_key:
           - "{definitions.key_oda}"
           - "{definitions.key_oda_list_of_countries_recipients}"
@@ -2192,16 +2382,19 @@ tables:
           {definitions.processing_income_aggregations}
 
           {definitions.processing_group_totals}
+        presentation:
+          grapher_config:
+            note: This data is expressed in constant {definitions.inflation_year} US$.
         display:
-          name: ODA by donor and sector (<<sector>>)
+          name: ODA by donor and sector (<<sector | replace("programme", "program")>>)
           numDecimalPlaces: 0
           <<: *common_display
 
       oda_by_sector_per_capita:
-        title: ODA per capita by donor and sector (<<sector>>)
+        title: ODA per capita by donor and sector (<<sector | replace("programme", "program")>>)
         unit: "constant {definitions.inflation_year} US$"
         short_unit: "$"
-        description_short: "[Official development assistance](#dod:oda) given that is <<sector.lower()>>, divided by population. {definitions.short_commitments_sectors} {definitions.short_constant_usd}"
+        description_short: '<% if sector == "Total" %>Total [official development assistance](#dod:oda) across all sectors<% elif sector == "Total sector allocable" %>[Official development assistance](#dod:oda) that donors assign to a sector<% elif sector == "Unallocated / Unspecified" %>[Official development assistance](#dod:oda) not assigned to any sector<% elif sector == "Non-humanitarian aid" %>[Official development assistance](#dod:oda) that is not humanitarian aid<% else %>[Official development assistance](#dod:oda) for <<sector.lower() | replace("programme", "program")>><% endif %>, divided by population. {definitions.short_commitments_sectors} {definitions.short_constant_usd}'
         description_key:
           - "{definitions.key_oda}"
           - "{definitions.key_oda_list_of_countries_recipients}"
@@ -2217,8 +2410,11 @@ tables:
           {definitions.processing_oda_by_sector}
 
           {definitions.processing_first_year_sectors}
+        presentation:
+          grapher_config:
+            note: This data is expressed in constant {definitions.inflation_year} US$.
         display:
-          name: ODA per capita by donor and sector (<<sector>>)
+          name: ODA per capita by donor and sector (<<sector | replace("programme", "program")>>)
           numDecimalPlaces: 2
           <<: *common_display
 
