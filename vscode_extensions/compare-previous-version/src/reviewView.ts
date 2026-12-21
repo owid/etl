@@ -250,7 +250,12 @@ class CheckoutReview {
         try {
             const run = githubSync ? ghRunner(root, resolveGh(ghPath)) : undefined;
             const base = await resolveBase(root, baseRef, run, this.lookup);
-            if (generation !== this.generation || this.merged) {
+            if (generation !== this.generation) {
+                return;
+            }
+            if (this.merged) {
+                // Scan again if the merged mark is dropped later.
+                this.scanning = undefined;
                 return;
             }
             this.scanned = true;
