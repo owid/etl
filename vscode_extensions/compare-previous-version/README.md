@@ -37,7 +37,7 @@ The view includes committed changes, local edits and untracked files. Only secti
 | Tools | Apps, scripts, skills, extensions, project configuration and remaining files |
 | Docs | The rest of `docs/`, top-level Markdown and reStructuredText files, and the license |
 
-The icons distinguish added, modified and dropped files. Hover for the full path and comparison details. A new dated copy with an older counterpart opens a diff against that version. A missing companion, such as a dropped `.countries.json`, opens the old file. Edits in place compare against the merge base.
+**New** marks files with no previous counterpart. **Deleted** marks files removed from the branch or omitted from the new version of a step. Modified and unchanged files show just the filename without a prefix. Hover for the full path and comparison details. A new dated copy with an older counterpart opens a diff against that version. A missing companion, such as a dropped `.countries.json`, opens the old file. Edits in place compare against the merge base.
 
 **Previous** and **Next** visit files listed directly in each section. They skip three collapsed subgroups. **Trivial changes** contains only the routine differences described below. **Unchanged** holds byte-identical copies. **Archive** holds generated DAG history. A section with only subgroups starts collapsed. You can expand it to inspect any file.
 

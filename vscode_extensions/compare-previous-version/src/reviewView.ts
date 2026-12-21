@@ -9,7 +9,7 @@ import * as crypto from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as vscode from 'vscode';
-import { changeLabel, ReviewGroup, reviewGroups } from './reviewGroups';
+import { changeLabel, reviewFileLabel, ReviewGroup, reviewGroups } from './reviewGroups';
 import { notebookLabel } from './notebooks';
 import { NotebookView } from './notebookView';
 import { resolveBase } from './reviewBase';
@@ -893,8 +893,7 @@ class ReviewTree implements vscode.TreeDataProvider<Node>, vscode.TextDocumentCo
 
         const { file } = node;
         const { review } = node.parent;
-        const item = new vscode.TreeItem(path.basename(file.path));
-        item.iconPath = changeIcon(file);
+        const item = new vscode.TreeItem(reviewFileLabel(file));
         item.description = describe(file);
         item.tooltip = tooltip(file);
         item.contextValue = `file-${file.category}`;
@@ -1014,22 +1013,6 @@ function encodeQuery(query: Record<string, string>): string {
 
 function decodeQuery(query: string): Record<string, string> {
     return JSON.parse(Buffer.from(query, 'base64url').toString('utf8'));
-}
-
-function changeIcon(file: FileReport): vscode.ThemeIcon {
-    if (file.warning) {
-        return new vscode.ThemeIcon('warning', new vscode.ThemeColor('editorWarning.foreground'));
-    }
-    switch (changeLabel(file)) {
-        case 'Added':
-            return new vscode.ThemeIcon('diff-added', new vscode.ThemeColor('gitDecoration.addedResourceForeground'));
-        case 'Dropped':
-            return new vscode.ThemeIcon('diff-removed', new vscode.ThemeColor('gitDecoration.deletedResourceForeground'));
-        case 'Unchanged':
-            return new vscode.ThemeIcon('file');
-        default:
-            return new vscode.ThemeIcon('diff-modified', new vscode.ThemeColor('gitDecoration.modifiedResourceForeground'));
-    }
 }
 
 function describe(file: FileReport): string {

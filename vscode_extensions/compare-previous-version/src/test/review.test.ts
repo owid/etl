@@ -7,7 +7,7 @@ import { test, TestContext } from 'node:test';
 import { findPullRequest, GhRunner, reviewPaths, ViewedState } from '../githubSync';
 import { resolveBase } from '../reviewBase';
 import { compareNotebooks } from '../notebooks';
-import { changeLabel, reviewGroups, sectionOf } from '../reviewGroups';
+import { changeLabel, reviewFileLabel, reviewGroups, sectionOf } from '../reviewGroups';
 import { ALL_RULE_IDS, buildReport, checkoutSignature, FileReport, readGitFile } from '../versionDiff';
 
 function repository(t: TestContext) {
@@ -163,6 +163,19 @@ test('offline, custom base, unavailable history and a diverged PR head', async (
     };
     assert.match((await resolveBase(root, 'origin/master', never, Promise.resolve({ pr }))).label, /differs/);
     assert.throws(() => buildReport(root, { baseRef: 'unknown-branch' }));
+});
+
+test('sidebar labels mark new and deleted files and keep version updates unmarked', () => {
+    const file = 'snapshots/wb/2025-01-01/prices.csv.dvc';
+    const previousPath = 'snapshots/wb/2024-01-01/prices.csv.dvc';
+    assert.equal(reviewFileLabel({ path: file, category: 'noPrevious' }), 'New · prices.csv.dvc');
+    assert.equal(reviewFileLabel({ path: 'docs/guide.md', category: 'other', gitStatus: 'A' }), 'New · guide.md');
+    assert.equal(reviewFileLabel({ path: 'docs/guide.md', category: 'other', gitStatus: 'D' }), 'Deleted · guide.md');
+    assert.equal(reviewFileLabel({ path: previousPath, category: 'missingInNew' }), 'Deleted · prices.csv.dvc');
+    assert.equal(reviewFileLabel({ path: 'dag/food.yml', category: 'dag', gitStatus: 'M' }), 'food.yml');
+    for (const category of ['meaningful', 'noiseOnly', 'identical'] as const) {
+        assert.equal(reviewFileLabel({ path: file, previousPath, replacesDeleted: true, category }), 'prices.csv.dvc');
+    }
 });
 
 test('each channel owns all its files including additions, dropped companions and unchanged copies', () => {

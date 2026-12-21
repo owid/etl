@@ -1,4 +1,5 @@
 /** Shared by the tree and CLI. A file's location determines its group, independently of how it changed. */
+import * as path from 'node:path';
 import type { FileReport } from './versionDiff';
 
 const CHANNELS = {
@@ -39,6 +40,19 @@ export function changeLabel(file: FileReport): string {
         return 'Added';
     }
     return file.category === 'identical' ? 'Unchanged' : 'Modified';
+}
+
+/** Only additions and removals need a prefix in the sidebar. A dated replacement is an edit. */
+export function reviewFileLabel(file: FileReport): string {
+    const name = path.posix.basename(file.path);
+    switch (changeLabel(file)) {
+        case 'Added':
+            return `New · ${name}`;
+        case 'Dropped':
+            return `Deleted · ${name}`;
+        default:
+            return name;
+    }
 }
 
 export interface ReviewGroup {
