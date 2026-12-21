@@ -41,6 +41,8 @@ DATAFLOW_VERSION = "1.8"
 # FLOW_TYPE, UNIT_MEASURE, PRICE_BASE). An empty position means all codes.
 KEY = "......"
 
+# NOTE: The API rounds the amounts of this table to 0.01 million US$, where the bulk files had six decimals, so a few
+# tiny values differ from the bulk files (or become 0).
 # The API serves the data in decades, to keep each response small.
 FIRST_YEAR = 1950
 YEARS_PER_QUERY = 10

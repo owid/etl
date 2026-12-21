@@ -112,7 +112,7 @@ definitions:
     Official development assistance (ODA) is aid given to countries and territories on the OECD Development Assistance Committee (DAC) list of recipients and multilateral development institutions. To qualify as ODA, the aid has to serve the economic development and welfare of recipient countries and be either a grant or a loan with favorable terms.
 
   key_regional: |-
-    Entities named "regional (OECD)", such as "Africa, regional (OECD)", show aid to a region as a whole, for example programs that cover several countries, which donors do not assign to a single country. Entities named "unspecified (OECD)", such as "Developing countries, unspecified (OECD)", show aid not assigned to any country within a broader group. This aid is already included in the totals of the corresponding regions, for example in Africa (OECD).
+    Entities named "regional (OECD)", such as "Africa, regional (OECD)", show aid to a region as a whole, for example programs that cover several countries, which donors do not assign to a single country. Entities named "unspecified (OECD)", such as "Developing countries, unspecified (OECD)", show aid not assigned to any country within a broader group. This aid is already included in the totals of the corresponding regions, for example in Africa (OECD), except for "Developing countries, unspecified (OECD)", which belongs to no region and is only included in the totals of "All recipient countries" and "All recipients".
   key_oda_list_of_countries_recipients: Countries that can receive ODA are the low- and middle-income countries as defined by the World Bank, except former G8 members and EU members. The list also includes all least-developed countries as defined by the United Nations. All recipients are listed on [the OECD website](https://www.oecd.org/en/topics/sub-issues/oda-eligibility-and-conditions/dac-list-of-oda-recipients.html).
 
   key_oda_list_of_countries_donors: Most ODA is provided by [DAC members](https://www.oecd.org/en/about/committees/development-assistance-committee.html), which are major aid donors in the OECD plus the European Union. However, some non-DAC countries, such as Turkey or Saudi Arabia, also give aid that follows ODA guidelines.
@@ -154,6 +154,8 @@ definitions:
   key_private_reporting: Not all countries report aid by civil society organizations, so the total does not reflect all giving by them.
 
   key_flows: Total official flows incorporate the sum of concessional and non-concessional flows to developing countries, including export credits, which have a primarily commercial motive. Private flows are defined as flows at market terms and financed out of private sector resources and private grants.
+
+  key_flows_grant_equivalents: The OECD reports official and private flows in grant equivalents only for a few donors and years. Almost all of these values equal official development assistance (ODA) in grant equivalents as a share of gross national income, because the grant-equivalent measure only applies to ODA.
 
   key_oda_bilateral: Bilateral ODA also includes cases where a donor contracts a multilateral agency to deliver a program or project on its behalf. This is often referred to as “Bi/Multi” flows. Donor funds channeled through NGOs are also typically counted as bilateral flows.
 
@@ -726,8 +728,9 @@ tables:
         title: Official and private flows by donor (% of GNI) - Grant equivalents
         unit: "% of GNI"
         short_unit: "%"
-        description_short: "Official and private flows divided by gross national income, expressed as a percentage. {definitions.short_grant_equivalents}"
+        description_short: "Official and private flows divided by gross national income, expressed as a percentage, as the OECD reports them in grant equivalents. {definitions.short_grant_equivalents}"
         description_key:
+          - "{definitions.key_flows_grant_equivalents}"
           - "{definitions.key_flows}"
           - "{definitions.key_gni}"
           - "{definitions.key_grant_equivalents}"
@@ -1837,7 +1840,10 @@ tables:
         description_key: *description_key_by_donor_recipients
         description_from_producer: "{definitions.producer_oda}"
         processing_level: major
-        description_processing: "{definitions.processing_income_aggregations}"
+        description_processing: |-
+          {definitions.processing_income_aggregations}
+
+          {definitions.processing_group_totals}
         presentation:
           title_variant: <<donor>>
         display:
@@ -1860,6 +1866,7 @@ tables:
           - "{definitions.key_net_disbursements}"
           - "{definitions.key_gni}"
         description_from_producer: "{definitions.producer_oda}"
+        description_processing: "{definitions.processing_group_totals}"
         presentation:
           title_variant: <<donor>>
         display:
@@ -1882,7 +1889,10 @@ tables:
           - "{definitions.key_net_disbursements}"
           - "{definitions.key_constant_usd}"
         processing_level: major
-        description_processing: "{definitions.processing_income_aggregations}"
+        description_processing: |-
+          {definitions.processing_income_aggregations}
+
+          {definitions.processing_group_totals}
         presentation:
           title_variant: <<donor>>
         display:
@@ -1905,7 +1915,10 @@ tables:
           - "{definitions.key_net_disbursements}"
           - "{definitions.key_constant_usd}"
         processing_level: major
-        description_processing: "{definitions.processing_income_aggregations}"
+        description_processing: |-
+          {definitions.processing_income_aggregations}
+
+          {definitions.processing_group_totals}
         presentation:
           title_variant: <<donor>>
         display:
@@ -1928,6 +1941,7 @@ tables:
           - "{definitions.key_capital_subscriptions_deposits}"
           - "{definitions.key_net_disbursements}"
           - "{definitions.key_constant_usd}"
+        description_processing: "{definitions.processing_group_totals}"
         presentation:
           title_variant: <<donor>>
         display:
@@ -1949,6 +1963,7 @@ tables:
           - "{definitions.key_oda_coverage_limits}"
           - "{definitions.key_net_disbursements}"
           - "{definitions.key_constant_usd}"
+        description_processing: "{definitions.processing_group_totals}"
         presentation:
           title_variant: <<donor>>
         display:
@@ -1971,7 +1986,10 @@ tables:
           - "{definitions.key_net_disbursements}"
           - "{definitions.key_constant_usd}"
         processing_level: major
-        description_processing: "{definitions.processing_income_aggregations}"
+        description_processing: |-
+          {definitions.processing_income_aggregations}
+
+          {definitions.processing_group_totals}
         presentation:
           title_variant: <<donor>>
         display:
@@ -1995,7 +2013,10 @@ tables:
           - "{definitions.key_net_disbursements}"
           - "{definitions.key_constant_usd}"
         processing_level: major
-        description_processing: "{definitions.processing_income_aggregations}"
+        description_processing: |-
+          {definitions.processing_income_aggregations}
+
+          {definitions.processing_group_totals}
         description_from_producer: |-
           {definitions.producer_food_aid}
         presentation:
@@ -2020,7 +2041,10 @@ tables:
           - "{definitions.key_net_disbursements}"
           - "{definitions.key_constant_usd}"
         processing_level: major
-        description_processing: "{definitions.processing_income_aggregations}"
+        description_processing: |-
+          {definitions.processing_income_aggregations}
+
+          {definitions.processing_group_totals}
         presentation:
           title_variant: <<donor>>
         display:
@@ -2044,7 +2068,10 @@ tables:
           - "{definitions.key_constant_usd}"
         description_from_producer: "{definitions.producer_oda}"
         processing_level: major
-        description_processing: "{definitions.processing_per_capita_2}"
+        description_processing: |-
+          {definitions.processing_per_capita_2}
+
+          {definitions.processing_group_totals}
         presentation:
           title_variant: <<donor>>
         display:
@@ -2067,7 +2094,10 @@ tables:
           - "{definitions.key_net_disbursements}"
           - "{definitions.key_constant_usd}"
         processing_level: major
-        description_processing: "{definitions.processing_per_capita_2}"
+        description_processing: |-
+          {definitions.processing_per_capita_2}
+
+          {definitions.processing_group_totals}
         presentation:
           title_variant: <<donor>>
         display:
@@ -2090,7 +2120,10 @@ tables:
           - "{definitions.key_net_disbursements}"
           - "{definitions.key_constant_usd}"
         processing_level: major
-        description_processing: "{definitions.processing_per_capita_2}"
+        description_processing: |-
+          {definitions.processing_per_capita_2}
+
+          {definitions.processing_group_totals}
         presentation:
           title_variant: <<donor>>
         display:
@@ -2113,7 +2146,10 @@ tables:
           - "{definitions.key_net_disbursements}"
           - "{definitions.key_constant_usd}"
         processing_level: major
-        description_processing: "{definitions.processing_per_capita_2}"
+        description_processing: |-
+          {definitions.processing_per_capita_2}
+
+          {definitions.processing_group_totals}
         presentation:
           title_variant: <<donor>>
         display:
@@ -2138,7 +2174,10 @@ tables:
           - "{definitions.key_constant_usd}"
         description_from_producer: "{definitions.producer_food_aid}"
         processing_level: major
-        description_processing: "{definitions.processing_per_capita_2}"
+        description_processing: |-
+          {definitions.processing_per_capita_2}
+
+          {definitions.processing_group_totals}
         presentation:
           title_variant: <<donor>>
         display:
@@ -2161,7 +2200,10 @@ tables:
           - "{definitions.key_net_disbursements}"
           - "{definitions.key_constant_usd}"
         processing_level: major
-        description_processing: "{definitions.processing_per_capita_2}"
+        description_processing: |-
+          {definitions.processing_per_capita_2}
+
+          {definitions.processing_group_totals}
         presentation:
           title_variant: <<donor>>
         display:
