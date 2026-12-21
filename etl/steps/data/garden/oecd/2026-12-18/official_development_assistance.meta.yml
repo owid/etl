@@ -166,7 +166,9 @@ definitions:
 
   key_private_reporting: Not all countries report aid by civil society organizations, so the total does not reflect all giving by them.
 
-  key_flows: Official flows include money given or lent on favorable terms and money lent on near-market terms, such as export credits, which are mainly commercial. Private flows are investments and loans by the private sector at market terms, plus private grants.
+  key_private_reporting_foundations: Not all private foundations report their aid to the OECD, so the total does not include all their giving.
+
+  key_flows: Official flows include money given or lent on favorable terms and money lent on less favorable terms, such as export credits, which are mainly commercial. Private flows are investments and loans by the private sector at market terms, plus private grants.
 
   key_flows_grant_equivalents: The OECD reports official and private flows in grant equivalents only for a few donors and years. Almost all of these values equal official development assistance (ODA) in grant equivalents as a share of gross national income, because the grant-equivalent measure only applies to ODA.
 
@@ -228,7 +230,7 @@ definitions:
   producer_net_private_grants: |-
     _[From OECD's indicator explainer](https://www.oecd.org/en/data/indicators/grants-by-private-agencies-and-ngos.html)_
 
-    Grants by private voluntary agencies and non-governmental organizations (NGOs) are defined as transfers for development made by private voluntary agencies and NGOs in cash, goods, or services for which no payment is required.
+    Grants by private voluntary agencies and non-government organizations (NGOs) are defined as transfers for development made by private voluntary agencies and NGOs in cash, goods or services for which no payment is required.
 
     The private sector comprises private corporations, households and non-profit institutions serving households. Development funding from the private sector is becoming more significant. This includes private foundations, which play an increasing role in funding development and in finding innovative ways to promote it; non-government organizations; and the for-profit private sector.
 
@@ -237,7 +239,7 @@ definitions:
 
     Total official and private flows is the total official development assistance by the official and private sectors of a creditor country to a recipient country.
 
-    Official flows include money given or lent on favorable terms and money lent on near-market terms, such as export credits, which are mainly commercial. Private flows are investments and loans by the private sector at market terms, plus private grants.
+    Total official flows incorporate the sum of concessional and non-concessional flows to developing countries, including export credits, which have a primarily commercial motive. Private flows are defined as flows at market terms and financed out of private sector resources and private grants.
 
     It is calculated as the sum of disbursements (gross or net), other official flows and private flows.
 
@@ -277,7 +279,7 @@ definitions:
     We calculated this indicator by subtracting the subcomponents of ODA that are considered in-donor (scholarships and student costs in donor countries, administrative costs not included elsewhere, development awareness, and refugees in donor countries) from total ODA by donor. In the case of shares, we divided this difference by total ODA by donor, expressed as a percentage.
 
   processing_group_totals: |-
-    We leave out the total of a group of donors in the latest year when members that gave more than 5% of the group’s aid the year before have not reported yet.
+    We leave out the total of a group of donors in the latest year when members that together gave more than 5% of the group’s aid the year before have not reported yet.
 
   processing_indonor_latest_year: |-
     We leave out the latest year for donors that have not reported all these categories yet.
@@ -349,7 +351,7 @@ definitions:
   description_key_by_donor: &description_key_by_donor
     - <% if donor == "Private donors" %>{definitions.key_net_private_grants}<% else %>{definitions.key_oda}<% endif %>
     - <% if donor == "Private donors" %>{definitions.key_net_disbursements}<% else %>{definitions.key_oda_list_of_countries_recipients}<% endif %>
-    - <% if donor == "Private donors" %>{definitions.key_private_reporting}<% else %>{definitions.key_oda_list_of_countries_donors}<% endif %>
+    - <% if donor == "Private donors" %>{definitions.key_private_reporting_foundations}<% else %>{definitions.key_oda_list_of_countries_donors}<% endif %>
     - <% if donor == "Private donors" %>{definitions.key_constant_usd}<% else %>{definitions.key_oda_coverage_limits}<% endif %>
     - <% if donor == "Private donors" %><% else %>{definitions.key_net_disbursements}<% endif %>
     - <% if donor == "Private donors" %><% else %>{definitions.key_constant_usd}<% endif %>
@@ -358,7 +360,7 @@ definitions:
     - <% if donor == "Private donors" %>{definitions.key_net_disbursements}<% else %>{definitions.key_oda_list_of_countries_recipients}<% endif %>
     - "{definitions.key_regional}"
     - "{definitions.key_income_groups_oecd}"
-    - <% if donor == "Private donors" %>{definitions.key_private_reporting}<% else %>{definitions.key_oda_list_of_countries_donors}<% endif %>
+    - <% if donor == "Private donors" %>{definitions.key_private_reporting_foundations}<% else %>{definitions.key_oda_list_of_countries_donors}<% endif %>
     - <% if donor == "Private donors" %>{definitions.key_constant_usd}<% else %>{definitions.key_oda_coverage_limits}<% endif %>
     - <% if donor == "Private donors" %><% else %>{definitions.key_net_disbursements}<% endif %>
     - <% if donor == "Private donors" %><% else %>{definitions.key_constant_usd}<% endif %>
@@ -1978,7 +1980,7 @@ tables:
           - <% if donor == "Private donors" %>{definitions.key_net_private_grants}<% else %>{definitions.key_oda}<% endif %>
           - <% if donor == "Private donors" %><% else %>{definitions.key_oda_list_of_countries_recipients}<% endif %>
           - "{definitions.key_regional}"
-          - <% if donor == "Private donors" %>{definitions.key_private_reporting}<% else %>{definitions.key_oda_list_of_countries_donors}<% endif %>
+          - <% if donor == "Private donors" %>{definitions.key_private_reporting_foundations}<% else %>{definitions.key_oda_list_of_countries_donors}<% endif %>
           - <% if donor == "Private donors" %><% else %>{definitions.key_oda_coverage_limits}<% endif %>
           - "{definitions.key_net_disbursements}"
           - "{definitions.key_gni_recipient}"
@@ -2002,7 +2004,7 @@ tables:
           - <% if donor == "Private donors" %><% else %>{definitions.key_oda_list_of_countries_recipients}<% endif %>
           - "{definitions.key_regional}"
           - "{definitions.key_income_groups_oecd}"
-          - <% if donor == "Private donors" %>{definitions.key_private_reporting}<% else %>{definitions.key_oda_list_of_countries_donors}<% endif %>
+          - <% if donor == "Private donors" %>{definitions.key_private_reporting_foundations}<% else %>{definitions.key_oda_list_of_countries_donors}<% endif %>
           - <% if donor == "Private donors" %><% else %>{definitions.key_oda_coverage_limits}<% endif %>
           - "{definitions.key_net_disbursements}"
           - "{definitions.key_constant_usd}"
@@ -2031,7 +2033,7 @@ tables:
           - <% if donor == "Private donors" %><% else %>{definitions.key_oda_list_of_countries_recipients}<% endif %>
           - "{definitions.key_regional}"
           - "{definitions.key_income_groups_oecd}"
-          - <% if donor == "Private donors" %>{definitions.key_private_reporting}<% else %>{definitions.key_oda_list_of_countries_donors}<% endif %>
+          - <% if donor == "Private donors" %>{definitions.key_private_reporting_foundations}<% else %>{definitions.key_oda_list_of_countries_donors}<% endif %>
           - <% if donor == "Private donors" %><% else %>{definitions.key_oda_coverage_limits}<% endif %>
           - "{definitions.key_net_disbursements}"
           - "{definitions.key_constant_usd}"
@@ -2084,7 +2086,7 @@ tables:
           - <% if donor == "Private donors" %>{definitions.key_net_private_grants}<% else %>{definitions.key_oda}<% endif %>
           - <% if donor == "Private donors" %><% else %>{definitions.key_oda_list_of_countries_recipients}<% endif %>
           - "{definitions.key_regional}"
-          - <% if donor == "Private donors" %>{definitions.key_private_reporting}<% else %>{definitions.key_oda_list_of_countries_donors}<% endif %>
+          - <% if donor == "Private donors" %>{definitions.key_private_reporting_foundations}<% else %>{definitions.key_oda_list_of_countries_donors}<% endif %>
           - <% if donor == "Private donors" %><% else %>{definitions.key_oda_coverage_limits}<% endif %>
           - "{definitions.key_net_disbursements}"
           - "{definitions.key_constant_usd}"
@@ -2108,7 +2110,7 @@ tables:
           - <% if donor == "Private donors" %>{definitions.key_net_private_grants}<% else %>{definitions.key_oda}<% endif %>
           - <% if donor == "Private donors" %><% else %>{definitions.key_oda_list_of_countries_recipients}<% endif %>
           - "{definitions.key_regional}"
-          - <% if donor == "Private donors" %>{definitions.key_private_reporting}<% else %>{definitions.key_oda_list_of_countries_donors}<% endif %>
+          - <% if donor == "Private donors" %>{definitions.key_private_reporting_foundations}<% else %>{definitions.key_oda_list_of_countries_donors}<% endif %>
           - <% if donor == "Private donors" %><% else %>{definitions.key_oda_coverage_limits}<% endif %>
           - "{definitions.key_net_disbursements}"
           - "{definitions.key_constant_usd}"
@@ -2136,7 +2138,7 @@ tables:
           - <% if donor == "Private donors" %>{definitions.key_net_private_grants}<% else %>{definitions.key_oda}<% endif %>
           - <% if donor == "Private donors" %><% else %>{definitions.key_oda_list_of_countries_recipients}<% endif %>
           - "{definitions.key_regional}"
-          - <% if donor == "Private donors" %>{definitions.key_private_reporting}<% else %>{definitions.key_oda_list_of_countries_donors}<% endif %>
+          - <% if donor == "Private donors" %>{definitions.key_private_reporting_foundations}<% else %>{definitions.key_oda_list_of_countries_donors}<% endif %>
           - <% if donor == "Private donors" %><% else %>{definitions.key_oda_coverage_limits}<% endif %>
           - "{definitions.key_food_aid}"
           - "{definitions.key_net_disbursements}"
@@ -2167,7 +2169,7 @@ tables:
           - <% if donor == "Private donors" %>{definitions.key_net_private_grants}<% else %>{definitions.key_oda}<% endif %>
           - <% if donor == "Private donors" %><% else %>{definitions.key_oda_list_of_countries_recipients}<% endif %>
           - "{definitions.key_regional}"
-          - <% if donor == "Private donors" %>{definitions.key_private_reporting}<% else %>{definitions.key_oda_list_of_countries_donors}<% endif %>
+          - <% if donor == "Private donors" %>{definitions.key_private_reporting_foundations}<% else %>{definitions.key_oda_list_of_countries_donors}<% endif %>
           - <% if donor == "Private donors" %><% else %>{definitions.key_oda_coverage_limits}<% endif %>
           - "{definitions.key_net_disbursements}"
           - "{definitions.key_constant_usd}"
@@ -2195,7 +2197,7 @@ tables:
           - <% if donor == "Private donors" %>{definitions.key_net_private_grants}<% else %>{definitions.key_oda}<% endif %>
           - <% if donor == "Private donors" %><% else %>{definitions.key_oda_list_of_countries_recipients}<% endif %>
           - "{definitions.key_regional}"
-          - <% if donor == "Private donors" %>{definitions.key_private_reporting}<% else %>{definitions.key_oda_list_of_countries_donors}<% endif %>
+          - <% if donor == "Private donors" %>{definitions.key_private_reporting_foundations}<% else %>{definitions.key_oda_list_of_countries_donors}<% endif %>
           - <% if donor == "Private donors" %><% else %>{definitions.key_oda_coverage_limits}<% endif %>
           - "{definitions.key_net_disbursements}"
           - "{definitions.key_constant_usd}"
@@ -2224,7 +2226,7 @@ tables:
           - <% if donor == "Private donors" %>{definitions.key_net_private_grants}<% else %>{definitions.key_oda}<% endif %>
           - <% if donor == "Private donors" %><% else %>{definitions.key_oda_list_of_countries_recipients}<% endif %>
           - "{definitions.key_regional}"
-          - <% if donor == "Private donors" %>{definitions.key_private_reporting}<% else %>{definitions.key_oda_list_of_countries_donors}<% endif %>
+          - <% if donor == "Private donors" %>{definitions.key_private_reporting_foundations}<% else %>{definitions.key_oda_list_of_countries_donors}<% endif %>
           - <% if donor == "Private donors" %><% else %>{definitions.key_oda_coverage_limits}<% endif %>
           - "{definitions.key_net_disbursements}"
           - "{definitions.key_constant_usd}"
@@ -2252,7 +2254,7 @@ tables:
           - <% if donor == "Private donors" %>{definitions.key_net_private_grants}<% else %>{definitions.key_oda}<% endif %>
           - <% if donor == "Private donors" %><% else %>{definitions.key_oda_list_of_countries_recipients}<% endif %>
           - "{definitions.key_regional}"
-          - <% if donor == "Private donors" %>{definitions.key_private_reporting}<% else %>{definitions.key_oda_list_of_countries_donors}<% endif %>
+          - <% if donor == "Private donors" %>{definitions.key_private_reporting_foundations}<% else %>{definitions.key_oda_list_of_countries_donors}<% endif %>
           - <% if donor == "Private donors" %><% else %>{definitions.key_oda_coverage_limits}<% endif %>
           - "{definitions.key_net_disbursements}"
           - "{definitions.key_constant_usd}"
@@ -2280,7 +2282,7 @@ tables:
           - <% if donor == "Private donors" %>{definitions.key_net_private_grants}<% else %>{definitions.key_oda}<% endif %>
           - <% if donor == "Private donors" %><% else %>{definitions.key_oda_list_of_countries_recipients}<% endif %>
           - "{definitions.key_regional}"
-          - <% if donor == "Private donors" %>{definitions.key_private_reporting}<% else %>{definitions.key_oda_list_of_countries_donors}<% endif %>
+          - <% if donor == "Private donors" %>{definitions.key_private_reporting_foundations}<% else %>{definitions.key_oda_list_of_countries_donors}<% endif %>
           - <% if donor == "Private donors" %><% else %>{definitions.key_oda_coverage_limits}<% endif %>
           - "{definitions.key_net_disbursements}"
           - "{definitions.key_constant_usd}"
@@ -2308,7 +2310,7 @@ tables:
           - <% if donor == "Private donors" %>{definitions.key_net_private_grants}<% else %>{definitions.key_oda}<% endif %>
           - <% if donor == "Private donors" %><% else %>{definitions.key_oda_list_of_countries_recipients}<% endif %>
           - "{definitions.key_regional}"
-          - <% if donor == "Private donors" %>{definitions.key_private_reporting}<% else %>{definitions.key_oda_list_of_countries_donors}<% endif %>
+          - <% if donor == "Private donors" %>{definitions.key_private_reporting_foundations}<% else %>{definitions.key_oda_list_of_countries_donors}<% endif %>
           - <% if donor == "Private donors" %><% else %>{definitions.key_oda_coverage_limits}<% endif %>
           - "{definitions.key_food_aid}"
           - "{definitions.key_net_disbursements}"
@@ -2338,7 +2340,7 @@ tables:
           - <% if donor == "Private donors" %>{definitions.key_net_private_grants}<% else %>{definitions.key_oda}<% endif %>
           - <% if donor == "Private donors" %><% else %>{definitions.key_oda_list_of_countries_recipients}<% endif %>
           - "{definitions.key_regional}"
-          - <% if donor == "Private donors" %>{definitions.key_private_reporting}<% else %>{definitions.key_oda_list_of_countries_donors}<% endif %>
+          - <% if donor == "Private donors" %>{definitions.key_private_reporting_foundations}<% else %>{definitions.key_oda_list_of_countries_donors}<% endif %>
           - <% if donor == "Private donors" %><% else %>{definitions.key_oda_coverage_limits}<% endif %>
           - "{definitions.key_net_disbursements}"
           - "{definitions.key_constant_usd}"
