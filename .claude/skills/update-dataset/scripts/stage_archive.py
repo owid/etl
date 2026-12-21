@@ -7,13 +7,14 @@
 `--apply` edits the DAG file: the old version's steps go, and the new version's block takes their slot, in the nested
 form, with the old block's section comment, order and comments. An input of another dataset that only the old block
 declared is declared again in the new one. It writes nothing unless the DAG is otherwise the same, and refuses, saying
-why, when an active step still reads the old version or the block has something it can't read. The old step files stay.
+why, when an active step still reads the old version or the block has something it can't read. Delete superseded files
+separately after committing the generated archive.
 
 The check, after the edit: no active DAG line names the old version; the new block sits where the old one was in
 `origin/master` (not at the bottom of the file), in the nested form; the DAG loads; and no data step reachable from the
 new version is left undeclared (an input the old block declared inline). An entry of `etl/steps/rebuilds.yml` whose
 steps are all archived now is to be deleted; one with a step still active stays. It also lists the tests and apps that name
-the old version's paths, which break when the old files are deleted (the last commit before merge).
+the old version's paths, which break when the old files are deleted (after the archive commit, before PR review).
 
 `--scope` lists the changed lines in `dag/archive/` that don't name this dataset: `etl archive-dag` reconciles the
 whole archive, so keep only this dataset's block (`git checkout -- dag/archive/`, then re-add the block it generated).
