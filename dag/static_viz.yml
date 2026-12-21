@@ -41,3 +41,15 @@ steps:
   # Infant death rates across the first year of life in the United States (CDC WONDER)
   viz://static/cdc/2026-12-15/infant_deaths_by_day_of_life:
     - data://garden/cdc/2026-12-15/infant_deaths_by_day_of_life
+
+  # How much do the largest ten donors give in foreign aid? (OECD DAC1, net ODA and share of GNI)
+  viz://static/oecd/2026-12-21/foreign_aid_top_ten_donors:
+    - data://garden/oecd/2026-12-18/official_development_assistance
+
+  # More than 95% of foreign aid comes from governments, rather than private donors (OECD DAC1 and DAC2A)
+  viz://static/oecd/2026-12-21/foreign_aid_governments_vs_private_donors:
+    - data://garden/oecd/2026-12-18/official_development_assistance
+
+  # Foreign aid would almost double if governments met the UN's target of giving 0.7% of their GNI to aid (OECD)
+  viz://static/oecd/2026-12-21/foreign_aid_un_target:
+    - data://garden/oecd/2026-12-18/official_development_assistance
