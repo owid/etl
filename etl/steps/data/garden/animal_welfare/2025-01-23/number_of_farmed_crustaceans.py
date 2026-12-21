@@ -27,6 +27,9 @@ VALUES_BELOW_HALF_MILLION = {
     "n_farmed_crustaceans": 0.25,
     "n_farmed_crustaceans_high": 0.5,
 }
+# Countries with fewer people than this lose their per capita estimates where the source shows "< 1", since "< 1" could
+# then mean anything from zero to more than one crustacean per person.
+MIN_POPULATION_FOR_PER_CAPITA_BELOW_HALF_MILLION = 500_000
 
 # Regions to create aggregates for.
 REGIONS_TO_ADD = [
@@ -106,7 +109,14 @@ def run() -> None:
     tb = paths.regions.add_aggregates(tb=tb, regions=REGIONS_TO_ADD, min_num_values_per_year=1)
 
     # Add per capita number of farmed decapod crustaceans.
-    tb = paths.regions.add_per_capita(tb=tb, warn_on_missing_countries=False)
+    tb = paths.regions.add_per_capita(tb=tb, warn_on_missing_countries=False, drop_population=False)
+
+    # Remove per capita estimates where the source shows "< 1" in a country with few people (see description_processing).
+    remove = (tb["n_farmed_crustaceans"] == VALUES_BELOW_HALF_MILLION["n_farmed_crustaceans"] * 1e6) & (
+        tb["population"] < MIN_POPULATION_FOR_PER_CAPITA_BELOW_HALF_MILLION
+    )
+    tb.loc[remove, [f"{column}_per_capita" for column in VALUES_BELOW_HALF_MILLION]] = None
+    tb = tb.drop(columns=["population"], errors="raise")
 
     # Run sanity checks on outputs.
     sanity_check_outputs(tb=tb)

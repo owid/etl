@@ -6,7 +6,7 @@ definitions:
     description_key:
       - "This indicator is estimated using data on aquaculture production tonnages and mean weights from crustaceans size data. For species categories where no estimated mean weight was obtained, a generic mean weight was used."
     description_processing: |-
-      Fishcount gives no figure for estimates that round to less than one million crustaceans, which are those below 500,000 crustaceans. For them, we use zero as the lower bound, 500,000 crustaceans as the upper bound, and 250,000 crustaceans, the middle of that range, as the midpoint.
+      Fishcount gives its estimates in millions of crustaceans, and shows estimates below 500,000 crustaceans (which round down to zero million) as “< 1 million”. All we know is that the real number is somewhere between zero and 500,000. So we use zero as the lower bound, 500,000 as the upper bound, and 250,000 as the midpoint.
     presentation:
       grapher_config:
         note: >-
@@ -16,6 +16,10 @@ definitions:
   presentation:
     topic_tags:
       - Animal Welfare
+  description_processing_per_capita: &description_processing_per_capita |-
+    Fishcount gives its estimates in millions of crustaceans, and shows estimates below 500,000 crustaceans (which round down to zero million) as “< 1 million”. All we know is that the real number is somewhere between zero and 500,000. So we use zero as the lower bound, 500,000 as the upper bound, and 250,000 as the midpoint.
+
+    For countries with very small populations, this can lead to a misleading per capita result. For example, a country of 10,000 people could kill anything between zero and 50 crustaceans per person. That's why we remove the per capita estimates for countries with a total of “< 1 million” crustaceans and fewer than 500,000 people. In larger countries, “< 1 million” always means less than one crustacean per person.
 
 tables:
   number_of_farmed_crustaceans:
@@ -40,13 +44,16 @@ tables:
         unit: crustaceans per person
         short_unit: ''
         description_short: Lower bound estimate of the annual number of farmed crustaceans slaughtered for food per person.
+        description_processing: *description_processing_per_capita
       n_farmed_crustaceans_per_capita:
         title: Estimated number of farmed crustaceans per capita
         unit: crustaceans per person
         short_unit: ''
         description_short: Midpoint estimate of the number of farmed crustaceans slaughtered for food per person.
+        description_processing: *description_processing_per_capita
       n_farmed_crustaceans_high_per_capita:
         title: Estimated number of farmed crustaceans per capita (upper bound)
         unit: crustaceans per person
         short_unit: ''
         description_short: Upper bound estimate of the annual number of farmed crustaceans slaughtered for food per person.
+        description_processing: *description_processing_per_capita

@@ -56,6 +56,9 @@ VALUES_BELOW_HALF_MILLION = {
     "n_wild_fish": 0.25,
     "n_wild_fish_high": 0.5,
 }
+# Countries with fewer people than this lose their per capita estimates where the source shows "< 1", since "< 1" could
+# then mean anything from zero to more than one fish per person.
+MIN_POPULATION_FOR_PER_CAPITA_BELOW_HALF_MILLION = 500_000
 
 # Regions for which aggregates will be created.
 REGIONS = [
@@ -142,8 +145,18 @@ def run() -> None:
 
     # Add per capita numbers.
     tb = paths.regions.add_per_capita(
-        tb=tb, columns=["n_wild_fish_low", "n_wild_fish", "n_wild_fish_high"], warn_on_missing_countries=False
+        tb=tb,
+        columns=["n_wild_fish_low", "n_wild_fish", "n_wild_fish_high"],
+        warn_on_missing_countries=False,
+        drop_population=False,
     )
+
+    # Remove per capita estimates where the source shows "< 1" in a country with few people (see description_processing).
+    remove = (tb["n_wild_fish"] == VALUES_BELOW_HALF_MILLION["n_wild_fish"] * 1e6) & (
+        tb["population"] < MIN_POPULATION_FOR_PER_CAPITA_BELOW_HALF_MILLION
+    )
+    tb.loc[remove, [f"{column}_per_capita" for column in VALUES_BELOW_HALF_MILLION]] = None
+    tb = tb.drop(columns=["population"], errors="raise")
 
     # Prepare table of fish caught for fishmeal and fish oil.
     # The source gives no midpoint; as in Fishcount's other estimates, take the average of the lower and upper bounds.

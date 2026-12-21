@@ -46,6 +46,9 @@ VALUES_BELOW_HALF_MILLION = {
     "n_farmed_fish": 0.25,
     "n_farmed_fish_high": 0.5,
 }
+# Countries with fewer people than this lose their per capita estimates where the source shows "< 1", since "< 1" could
+# then mean anything from zero to more than one fish per person.
+MIN_POPULATION_FOR_PER_CAPITA_BELOW_HALF_MILLION = 500_000
 
 # Columns to select and how to rename them, for historical data from Mood et al. (2023).
 COLUMNS_HISTORICAL = {
@@ -143,6 +146,11 @@ def add_per_capita_variables(tb: Table) -> Table:
     tb["n_farmed_fish_low_per_capita"] = tb["n_farmed_fish_low"] / tb["population"]
     tb["n_farmed_fish_per_capita"] = tb["n_farmed_fish"] / tb["population"]
     tb["n_farmed_fish_high_per_capita"] = tb["n_farmed_fish_high"] / tb["population"]
+    # Remove per capita estimates where the source shows "< 1" in a country with few people (see description_processing).
+    remove = (tb["n_farmed_fish"] == VALUES_BELOW_HALF_MILLION["n_farmed_fish"] * 1e6) & (
+        tb["population"] < MIN_POPULATION_FOR_PER_CAPITA_BELOW_HALF_MILLION
+    )
+    tb.loc[remove, [f"{column}_per_capita" for column in VALUES_BELOW_HALF_MILLION]] = None
     # Drop population column.
     tb = tb.drop(columns=["population"], errors="raise")
     return tb
