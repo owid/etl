@@ -178,3 +178,7 @@ steps:
       - data://meadow/uk_desnz/2026-12-15/greenhouse_gas_conversion_factors:
         - snapshot://uk_desnz/2026-12-15/greenhouse_gas_conversion_factors.xlsx
         - snapshot://uk_desnz/2026-12-15/greenhouse_gas_conversion_factors_2025.xlsx
+
+  # Carbon footprint of travel per kilometer (chart).
+  viz://chart/uk_desnz/latest/carbon_footprint_travel_mode:
+    - data://grapher/uk_desnz/2026-12-15/greenhouse_gas_conversion_factors
