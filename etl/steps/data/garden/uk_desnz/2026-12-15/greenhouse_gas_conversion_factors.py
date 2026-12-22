@@ -4,6 +4,8 @@ The producer's table has thousands of conversion factors. This step keeps the on
 chart of emissions per kilometer by transport mode uses.
 """
 
+import math
+
 from owid.catalog import Table
 from owid.catalog import processing as pr
 
@@ -39,6 +41,15 @@ MODES = {
 }
 # fmt: on
 
+# The producer's factor for international rail (Eurostar) covers the whole route until the 2025 edition, and only the
+# section of the route inside the UK from the 2026 edition. They are different things, so we keep the whole-route
+# factor of the 2025 edition. It is the factor in kg CO2e of this row of the flat file of that edition:
+# "Business travel- land", "Rail", "International rail", "passenger.km".
+# https://assets.publishing.service.gov.uk/media/6846b6ea57f3515d9611f0dd/ghg-conversion-factors-2025-flat-format.xlsx
+# NOTE: At each update, check whether the producer's factor for international rail covers the whole route again.
+EUROSTAR_WHOLE_ROUTE_YEAR = 2025
+EUROSTAR_WHOLE_ROUTE_FACTOR = 0.00446
+
 
 def run() -> None:
     #
@@ -72,12 +83,14 @@ def run() -> None:
 
     sanity_check_outputs(tb=tb, years=years)
 
-    # Until the 2025 edition, the producer's factor for international rail (Eurostar) covers the whole route. From the
-    # 2026 edition, it covers only the section of the route inside the UK. They are different things, so we keep only
-    # the whole-route factor.
-    # NOTE: At each update, check whether the producer's factor for international rail covers the whole route again.
-    tb = tb[~((tb["country"] == "Eurostar (to Paris)") & (tb["year"] >= 2026))].reset_index(drop=True)
-    assert set(tb[tb["country"] == "Eurostar (to Paris)"]["year"]) == {year for year in years if year < 2026}
+    # Replace the producer's factor for Eurostar, which covers only the section of the route inside the UK, with the
+    # whole-route factor of the 2025 edition.
+    is_eurostar = tb["country"] == "Eurostar (to Paris)"
+    # NOTE: The factor that we replace is 0.01135 in the 2026 edition. If it changes, check what the new one covers.
+    [uk_section_factor] = tb[is_eurostar]["transport_emissions_factor"]
+    assert math.isclose(uk_section_factor, 0.01135, rel_tol=1e-6), "The factor for international rail changed."
+    tb.loc[is_eurostar, "year"] = EUROSTAR_WHOLE_ROUTE_YEAR
+    tb.loc[is_eurostar, "transport_emissions_factor"] = EUROSTAR_WHOLE_ROUTE_FACTOR
 
     # Improve table format.
     tb = tb.format(["country", "year"])

@@ -26,7 +26,7 @@ tables:
         description_processing: |-
           The UK government changed how it calculates the figure for Eurostar in its 2026 edition. Until the 2025 edition, the figure covered the whole route: 4.5 grams of CO2e per passenger-kilometer. From the 2026 edition, it covers only the section of the route inside the UK: 11 grams.
 
-          These two figures measure different things, so we keep only the whole-route figure, and the latest value for Eurostar is from the 2025 edition. The UK government has not updated this figure since its 2021 edition. Eurostar's own estimate is closer to the whole-route figure: 5.8 grams per passenger-kilometer in 2023, on average across its network ([Eurostar's Sustainability Report 2024](https://cdn.sanity.io/files/1wyn2xo2/cms-production/ef7f4611d0c13eaf6faefa99a732b151937efeb6.pdf#page=40)).
+          These two figures measure different things, so we keep only the whole-route figure, and the latest value for Eurostar is from the [2025 edition](https://www.gov.uk/government/publications/greenhouse-gas-reporting-conversion-factors-2025). The UK government has not updated this figure since its 2021 edition. Eurostar's own estimate is closer to the whole-route figure: 5.8 grams per passenger-kilometer in 2023, on average across its network ([Eurostar's Sustainability Report 2024](https://cdn.sanity.io/files/1wyn2xo2/cms-production/ef7f4611d0c13eaf6faefa99a732b151937efeb6.pdf#page=40)).
         display:
           numDecimalPlaces: 2
           # NOTE: Eurostar has no value after the 2025 edition (see description_processing). The tolerance lets the

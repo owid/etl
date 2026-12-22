@@ -176,4 +176,4 @@ steps:
   data://grapher/uk_desnz/2026-12-15/greenhouse_gas_conversion_factors:
     - data://garden/uk_desnz/2026-12-15/greenhouse_gas_conversion_factors:
       - data://meadow/uk_desnz/2026-12-15/greenhouse_gas_conversion_factors:
-        - snapshot://uk_desnz/2026-12-15/greenhouse_gas_conversion_factors.zip
+        - snapshot://uk_desnz/2026-12-15/greenhouse_gas_conversion_factors.xlsx

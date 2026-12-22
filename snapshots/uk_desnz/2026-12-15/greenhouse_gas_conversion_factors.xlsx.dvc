@@ -17,6 +17,9 @@ meta:
     # NOTE: The page of each edition also has a full set workbook, a methodology report, and a major changes report.
     # We snapshot the flat file only (2026-12-15).
     url_main: https://www.gov.uk/government/collections/government-conversion-factors-for-company-reporting
+    # NOTE: At each update, point this link to the flat file ("for automatic processing only") of the new edition.
+    # The page above links to the page of each edition, which links to the file.
+    url_download: https://assets.publishing.service.gov.uk/media/6a6c9748862aaf18d9c62ac9/ghg-conversion-factors-2026-flat-format-revised.xlsx
     date_accessed: 2026-12-15
 
     # License
@@ -24,6 +27,6 @@ meta:
       name: "Open Government Licence v3.0"
       url: https://www.gov.uk/government/collections/government-conversion-factors-for-company-reporting
 outs:
-  - md5: f39a429401376d5466ff52db94c375a4
-    size: 2185554
-    path: greenhouse_gas_conversion_factors.zip
+  - md5: 295c3e7bad79c675942907f4a1e388ae
+    size: 515426
+    path: greenhouse_gas_conversion_factors.xlsx
