@@ -24,8 +24,6 @@ dependencies = [
     "tenacity>=8.0.1",
     "simplejson>=3.17.6",
     "xlrd>=2.0.1",
-    # Reads old .xls files that xlrd fails on (pandas engine "calamine").
-    "python-calamine>=0.6.1",
     "pypdf>=6.21.4",
     "ruamel.yaml>=0.17.21",
     "gitpython>=3.1.62",
