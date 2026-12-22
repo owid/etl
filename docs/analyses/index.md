@@ -77,3 +77,15 @@ This is just a sneak peek into some of our data work. But note that all our code
     [:material-notebook: View notebook](chickens_killed_in_egg_production/chickens_killed_in_egg_production.html){ .md-button }
     [:material-play-circle: Run in Colab](https://colab.research.google.com/github/owid/etl/blob/master/docs/analyses/chickens_killed_in_egg_production/chickens_killed_in_egg_production.ipynb){ .md-button }
     [:material-download: Download notebook](https://raw.githubusercontent.com/owid/etl/master/docs/analyses/chickens_killed_in_egg_production/chickens_killed_in_egg_production.ipynb){ .md-button }
+
+<!-- TODO: The link to the article is a placeholder. Update it once the article is published. -->
+
+!!! note ""
+
+    ## [Food balances in calories and protein, from crops to food](food_supply_chain/food_supply_chain.html)
+    Technical companion to the article ["The world produces enough calories to feed a global population twice the size. Where do they go?"](https://ourworldindata.org/the-world-produces-enough-calories-to-feed-a-global-population-twice-the-size-where-do-they-go).
+    It explains how we convert FAOSTAT's food balances from tonnes into calories and protein, to follow each country's food from the crops harvested to the food available to eat.
+
+    [:material-notebook: View notebook](food_supply_chain/food_supply_chain.html){ .md-button }
+    [:material-play-circle: Run in Colab](https://colab.research.google.com/github/owid/etl/blob/master/docs/analyses/food_supply_chain/food_supply_chain.ipynb){ .md-button }
+    [:material-download: Download notebook](https://raw.githubusercontent.com/owid/etl/master/docs/analyses/food_supply_chain/food_supply_chain.ipynb){ .md-button }
