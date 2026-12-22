@@ -41,16 +41,14 @@ export function changeLabel(file: FileReport): string {
     return file.category === 'identical' ? 'Unchanged' : 'Modified';
 }
 
-// The order here is also the order of the review queue. Groups outside the queue start collapsed.
-const STATUSES = [
-    { status: 'Updated', needsReview: true },
-    { status: 'New', needsReview: true },
-    { status: 'Deleted', needsReview: true },
-    { status: 'Trivial changes', needsReview: false },
-    { status: 'Unchanged', needsReview: false },
-    { status: 'Archived', needsReview: false },
-] as const;
-type Status = (typeof STATUSES)[number]['status'];
+// Order within a folder and in the CLI. Only the first three statuses need review.
+const STATUSES = ['Updated', 'New', 'Deleted', 'Trivial changes', 'Unchanged', 'Archived'] as const;
+type Status = (typeof STATUSES)[number];
+
+export function needsReview(file: FileReport): boolean {
+    const status = statusOf(file);
+    return status === 'Updated' || status === 'New' || status === 'Deleted';
+}
 
 export function statusOf(file: FileReport): Status {
     // Warnings (for example a misplaced notebook) must stay in the review queue.
@@ -74,38 +72,66 @@ export function statusOf(file: FileReport): Status {
     }
 }
 
-export interface ReviewGroup<T = FileReport> {
-    section: Section;
-    status: Status;
-    needsReview: boolean;
-    files: T[];
-}
-
-/** One row per section and status, regardless of which other changes are present. */
-export function reviewGroups(files: FileReport[]): ReviewGroup[] {
-    const sections = new Map<Section, Map<Status, FileReport[]>>();
+function bySection(files: FileReport[]) {
+    const sections = new Map<Section, FileReport[]>();
     for (const file of files) {
         const section = sectionOf(file.path);
-        const status = statusOf(file);
-        const byStatus = sections.get(section) ?? new Map<Status, FileReport[]>();
-        const members = byStatus.get(status) ?? [];
+        const members = sections.get(section) ?? [];
         members.push(file);
-        byStatus.set(status, members);
-        sections.set(section, byStatus);
+        sections.set(section, members);
     }
+    return SECTIONS.flatMap((section) => {
+        const members = sections.get(section);
+        return members ? [{ section, files: members }] : [];
+    });
+}
 
-    const groups: ReviewGroup[] = [];
-    for (const section of SECTIONS) {
-        const byStatus = sections.get(section);
-        if (!byStatus) {
-            continue;
-        }
-        for (const { status, needsReview } of STATUSES) {
-            const members = byStatus.get(status);
-            if (members) {
-                groups.push({ section, status, needsReview, files: members });
-            }
+/** Keep the CLI's flat headings and status order. */
+export function reviewGroups(files: FileReport[]) {
+    return bySection(files).flatMap(({ section, files }) =>
+        STATUSES.flatMap((status) => {
+            const members = files.filter((file) => statusOf(file) === status);
+            return members.length ? [{ section, status, files: members }] : [];
+        })
+    );
+}
+
+export interface ReviewFolder {
+    name: string;
+    folders: ReviewFolder[];
+    files: FileReport[];
+}
+
+/** Fold a chain of single-child directories into one path, stopping at files or a fork. */
+function compactFolder(files: FileReport[], offset: number): ReviewFolder {
+    const folder: ReviewFolder = { name: '', folders: [], files: [] };
+    const children = new Map<string, FileReport[]>();
+    for (const file of files) {
+        const slash = file.path.indexOf('/', offset);
+        if (slash < 0) {
+            folder.files.push(file);
+        } else {
+            const name = file.path.slice(offset, slash);
+            const members = children.get(name) ?? [];
+            members.push(file);
+            children.set(name, members);
         }
     }
-    return groups;
+    for (const [name, members] of children) {
+        const child = compactFolder(members, offset + name.length + 1);
+        child.name = child.name ? `${name}/${child.name}` : name;
+        folder.folders.push(child);
+    }
+    if (!folder.files.length && folder.folders.length === 1) {
+        return folder.folders[0];
+    }
+    folder.files.sort((a, b) => STATUSES.indexOf(statusOf(a)) - STATUSES.indexOf(statusOf(b)));
+    return folder;
+}
+
+export function reviewFolders(files: FileReport[]) {
+    return bySection(files).map(({ section, files }) => {
+        const prefix = section in CHANNELS ? CHANNELS[section as keyof typeof CHANNELS] : '';
+        return { section, folder: compactFolder(files, prefix.length) };
+    });
 }

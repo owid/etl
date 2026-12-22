@@ -12,7 +12,7 @@ Each file finds its own previous version, even when the steps of one update come
 
 The old side comes from the Git commit where the branch and its target diverged (the merge base). The new side is the working file, including edits you haven't committed. You can delete superseded step files in the PR after archiving them. The old files open read-only from Git. A changed filename or namespace stays visible as separate changes.
 
-With GitHub sync enabled and the default base, the extension uses the base commit GitHub reports for the open PR. If that commit is missing locally, it asks GitHub for the merge base and checks it against local history. It caches the result for that pair of commits. This never runs `git fetch` or moves Git refs. If GitHub is unavailable, the view identifies the local fallback. Check the base shown in the view or checkout tooltip if you see unexpected files. With incomplete history, fetch the missing history yourself and refresh.
+With GitHub sync enabled and the default base, the extension checks both the PR base reported by GitHub and the local tracking branch (usually `origin/master`). It uses the newest target commit already in your branch, so merging or rebasing locally keeps upstream changes out of the review even before you push. If the PR base is missing locally, the extension asks GitHub for the merge base, checks it against local history and caches the result for that pair of commits. This never runs `git fetch` or moves Git refs. If GitHub is unavailable, the view identifies the local fallback. Check the base shown in the view or checkout tooltip if you see unexpected files. With incomplete history, fetch the missing history yourself and refresh.
 
 A custom `owidVersionDiff.baseRef` or disabled GitHub sync keeps base resolution local. Outside a Git checkout the standalone shortcut can still compare files on disk.
 
@@ -24,7 +24,7 @@ A custom `owidVersionDiff.baseRef` or disabled GitHub sync keeps base resolution
 
 ## ETL PR Review
 
-The view includes committed changes, local edits and untracked files. Each row pairs a pipeline channel or repository area with one type of change. For example, **Garden · Updated**, **Garden · New** and **Garden · Unchanged** appear alongside each other. Each row expands directly to its files.
+The view includes committed changes, local edits and untracked files. Each channel or repository area appears once. If all its files share a folder, the path appears beside the section name. Where paths split, the tree shows subfolders, combining single-child folders into one row.
 
 | Section | Contents |
 |---------|----------|
@@ -37,18 +37,18 @@ The view includes committed changes, local edits and untracked files. Each row p
 | Tools | Apps, scripts, skills, extensions, project configuration and remaining files |
 | Docs | The rest of `docs/`, top-level Markdown and reStructuredText files, and the license |
 
-The sidebar shows the change type and file count in smaller text beside the section name. Empty groups stay hidden. Hover over a filename for the full path and comparison details.
+The file's status appears in muted text beside its name. Hover over the file for the full path and comparison details.
 
-| Group | Contents | Default |
-|-------|----------|---------|
-| Updated | Edits in place and new dated versions with substantive changes | Expanded |
-| New | Files without a previous counterpart | Expanded |
-| Deleted | Removed files and companions omitted from the new version, such as a dropped `.countries.json` | Expanded |
-| Trivial changes | Files whose differences are limited to the enabled rules below | Collapsed |
-| Unchanged | Byte-identical copies from a previous version | Collapsed |
-| Archived | Generated DAG history under `dag/archive/` | Collapsed |
+| Status | Meaning |
+|--------|---------|
+| Updated | Edits in place and new dated versions with substantive changes |
+| New | Files without a previous counterpart |
+| Deleted | Removed files and companions omitted from the new version, such as a dropped `.countries.json` |
+| Trivial changes | Files whose differences are limited to the enabled rules below |
+| Unchanged | Byte-identical copies from a previous version |
+| Archived | Generated DAG history under `dag/archive/` |
 
-**Previous** and **Next** visit Updated, New and Deleted in that order within each section. Expand any of the other groups to inspect its files.
+**Previous** and **Next** visit Updated, New and Deleted files in tree order. Sections and folders with only trivial, unchanged or archived files start collapsed. In a mixed folder, these files remain visible and the arrows skip them.
 
 A replacement appears once, even if the old file was deleted during archiving. It opens a diff against the previous version. A missing companion opens the old file. Edits in place compare against the merge base.
 
@@ -94,7 +94,7 @@ Pull requests are looked up again on those occasions at most every five minutes,
 
 ### Reviewed checkboxes
 
-Each group checkbox applies only to the files in that row. For example, checking **Garden · Updated** leaves **Garden · New** alone. The checkbox is ticked when all files in the group are reviewed. The summary counts progress through the review queue only.
+Checking a section or folder marks all files under it as reviewed, including files in collapsed subfolders. Its count covers all those files, and its checkbox is ticked when they are all reviewed. The checkout summary counts only the files in the review queue.
 
 Without a pull request, the checkboxes are kept per workspace and checkout in VS Code, and a file unticks itself when its content (or its previous version's) changes.
 
@@ -113,7 +113,7 @@ If there is no open pull request, or `gh` is missing or not logged in, the view 
 
 ### What counts as a trivial change
 
-The same rules apply to dated copies and edits in place. A file goes under **Trivial changes** only when the enabled rules account for all differences. Snapshot diffs still show all lines. Notebook comparisons preserve edits to code, Markdown, figures, output data and unrelated metadata.
+The same rules apply to dated copies and edits in place. A file is marked **Trivial changes** only when the enabled rules account for all differences. Snapshot diffs still show all lines. Notebook comparisons preserve edits to code, Markdown, figures, output data and unrelated metadata.
 
 | Rule (`owidVersionDiff.noiseRules`) | What is rewritten |
 |-------------------------------------|-------------------|

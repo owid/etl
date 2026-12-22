@@ -2,7 +2,7 @@
   "name": "compare-previous-version",
   "displayName": "Compare Previous Version",
   "description": "Review changes by ETL channel, compare files with their previous versions, and sync reviewed files with GitHub.",
-  "version": "0.6.1",
+  "version": "0.6.2",
   "publisher": "owid",
   "engines": {
     "vscode": "^1.93.0"
@@ -112,7 +112,7 @@
             "notebook-execution-count",
             "notebook-execution-time"
           ],
-          "description": "Changes to group under Trivial changes. Uncheck a rule to include those differences in the review queue. Notebook rules also filter mixed notebook diffs."
+          "description": "Changes to mark as trivial. Uncheck a rule to include those differences in the review queue. Notebook rules also filter mixed notebook diffs."
         },
         "owidVersionDiff.githubSync": {
           "type": "boolean",

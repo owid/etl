@@ -39,9 +39,24 @@ export async function resolveBase(
         return local(reason ?? 'no open PR');
     }
     const label = `PR #${pr.number} → ${pr.baseRefName}`;
-    // A local merge-base against the actual target also handles rebases and unpushed commits.
+    // GitHub can't see a local merge or rebase until we push. Consider both known points
+    // on the target branch, so a stale tracking ref can't move the comparison backwards.
+    const fromHistory = (oid: string): ReviewBase => {
+        try {
+            const ref = execFileSync('git', ['merge-base', 'HEAD', oid, `refs/remotes/${fallback}`], {
+                cwd: root,
+                env: readOnlyGit,
+                encoding: 'utf8',
+                stdio: ['ignore', 'pipe', 'ignore'],
+            }).trim();
+            return { ref, label };
+        } catch {
+            // A checkout need not have a tracking ref for the PR's target.
+            return { ref: oid, label };
+        }
+    };
     if (isCommit(root, pr.baseRefOid)) {
-        return { ref: pr.baseRefOid, label };
+        return fromHistory(pr.baseRefOid);
     }
     if (!isCommit(root, pr.headRefOid, true)) {
         return local('PR head differs from local history, check the base');
@@ -67,5 +82,5 @@ export async function resolveBase(
         return local('PR merge base unavailable, check your local history');
     }
     comparisons.set(key, sha);
-    return { ref: sha, label };
+    return fromHistory(sha);
 }

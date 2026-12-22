@@ -7,7 +7,7 @@ import { test, TestContext } from 'node:test';
 import { fetchReviewState, findPullRequest, GhRunner, reviewPaths, TargetChanges, ViewedState } from '../githubSync';
 import { resolveBase } from '../reviewBase';
 import { compareNotebooks } from '../notebooks';
-import { reviewGroups, sectionOf, statusOf } from '../reviewGroups';
+import { needsReview, reviewFolders, reviewGroups, sectionOf, statusOf } from '../reviewGroups';
 import { ALL_RULE_IDS, buildReport, checkoutSignature, FileReport, readGitFile } from '../versionDiff';
 
 function repository(t: TestContext) {
@@ -145,6 +145,30 @@ test('a stale tracking branch, local commits and untracked edits need no fetch',
     assert.equal(git('show-ref'), refs);
     assert.equal(git('rev-parse', 'origin/master'), stale);
     assert.equal(fs.existsSync(path.join(root, '.git', 'FETCH_HEAD')), false);
+});
+
+test('merging the target locally before pushing keeps upstream files out of the review', async (t) => {
+    const { root, git, write, commit, stale } = repository(t);
+    write('topic.py', 'pushed');
+    const head = commit();
+    git('switch', '-qc', 'master', stale);
+    write('upstream.py', 'merged from master');
+    const target = commit();
+    git('update-ref', 'refs/remotes/origin/master', target);
+    git('switch', '-q', 'topic');
+    const pr = { id: 'id', number: 1, url: 'url', headRefOid: head, baseRefName: 'master', baseRefOid: stale };
+    const never: GhRunner = async () => assert.fail('unexpected request');
+    const scan = async () => {
+        const base = await resolveBase(root, 'origin/master', never, Promise.resolve({ pr }));
+        return buildReport(root, { baseRef: base.ref });
+    };
+    assert.equal((await scan()).mergeBase, stale);
+    git('merge', '-q', '--no-edit', 'origin/master');
+    write('local.py', 'untracked');
+    const report = await scan();
+    assert.deepEqual(report.files.map((file) => file.path), ['local.py', 'topic.py']);
+    assert.equal(report.mergeBase, target);
+    assert.equal(git('rev-parse', 'origin/master'), target);
 });
 
 test('the PR base can stay at the merge base while the live target changes both a file and a predecessor', async (t) => {
@@ -291,7 +315,7 @@ test('dated replacements keep their comparison status when the previous version 
     assert.equal(statusOf({ path: 'dag/food.yml', category: 'dag', gitStatus: 'M' }), 'Updated');
 });
 
-test('each section and status gets a separate row in review order', () => {
+test('the CLI lists each section and status in review order', () => {
     const garden = 'etl/steps/data/garden/wb/';
     const files: FileReport[] = [
         { path: 'dag/archive/agriculture.yml', category: 'dagArchive', gitStatus: 'A' },
@@ -308,7 +332,7 @@ test('each section and status gets a separate row in review order', () => {
     ];
     const groups = reviewGroups(files);
     assert.deepEqual(
-        groups.map((g) => [g.section, g.status, g.needsReview]),
+        groups.map((g) => [g.section, g.status, needsReview(g.files[0])]),
         [
             ['Snapshot', 'Trivial changes', false],
             ['Garden', 'Updated', true],
@@ -338,18 +362,32 @@ test('each section and status gets a separate row in review order', () => {
     assert.deepEqual(reviewGroups([]), []);
 });
 
-test('adding a different status keeps the existing group and its files at the same level', () => {
-    const folder = 'etl/steps/data/garden/wb/2025-01-01/';
-    const updates: FileReport[] = [
-        { path: folder + 'prices.py', category: 'meaningful' },
-        { path: folder + 'prices.meta.yml', category: 'meaningful' },
-    ];
-    const added: FileReport = { path: folder + 'sources.py', category: 'noPrevious' };
-    const [updated] = reviewGroups(updates);
-    const [onlyNew] = reviewGroups([added]);
-    assert.deepEqual(updated, { section: 'Garden', status: 'Updated', needsReview: true, files: updates });
-    assert.deepEqual(onlyNew, { section: 'Garden', status: 'New', needsReview: true, files: [added] });
-    assert.deepEqual(reviewGroups([added, ...updates]), [updated, onlyNew]);
+test('one channel combines statuses, compacting shared folder paths only up to the next fork', () => {
+    const garden = 'etl/steps/data/garden/wb/';
+    const updated: FileReport = { path: garden + '2025-01-01/prices.py', category: 'meaningful' };
+    const added: FileReport = { path: garden + '2025-01-01/more.py', category: 'noPrevious' };
+    const same: FileReport = { path: garden + '2025-01-01/same.py', category: 'identical' };
+    const dropped: FileReport = { path: garden + '2024-01-01/prices.meta.yml', category: 'missingInNew' };
+    const tool: FileReport = { path: 'scripts/test/helpers/prices.py', category: 'other' };
+    const root: FileReport = { path: 'Makefile', category: 'other' };
+    const current = [added, same, updated];
+    assert.deepEqual(reviewFolders(current), [
+        { section: 'Garden', folder: { name: 'wb/2025-01-01', folders: [], files: [updated, added, same] } },
+    ]);
+    const sections = reviewFolders([root, tool, dropped, ...current]);
+    assert.deepEqual(sections.map(({ section }) => section), ['Garden', 'Tools']);
+    assert.equal(sections[0].folder.name, 'wb');
+    assert.deepEqual(sections[0].folder.folders, [
+        { name: '2024-01-01', folders: [], files: [dropped] },
+        { name: '2025-01-01', folders: [], files: [updated, added, same] },
+    ]);
+    assert.deepEqual(sections[1].folder, {
+        name: '',
+        files: [root],
+        folders: [{ name: 'scripts/test/helpers', folders: [], files: [tool] }],
+    });
+    assert.deepEqual(sections[0].folder.folders.flatMap((f) => f.files.filter(needsReview)), [dropped, updated, added]);
+    assert.deepEqual(reviewFolders([]), []);
 });
 
 test('routine changes start collapsed, while warnings stay in the review queue', () => {
@@ -360,7 +398,7 @@ test('routine changes start collapsed, while warnings stay in the review queue',
         { path: 'legacy/analysis.ipynb', category: 'identical', warning: 'New notebooks belong in docs/analyses/.' },
     ]);
     assert.deepEqual(
-        groups.map((g) => [g.section, g.status, g.needsReview]),
+        groups.map((g) => [g.section, g.status, needsReview(g.files[0])]),
         [
             ['Snapshot', 'Trivial changes', false],
             ['Snapshot', 'Unchanged', false],

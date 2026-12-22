@@ -9,7 +9,7 @@ import * as crypto from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as vscode from 'vscode';
-import { ReviewGroup, reviewGroups, statusOf } from './reviewGroups';
+import { needsReview, ReviewFolder, reviewFolders, statusOf } from './reviewGroups';
 import { notebookLabel } from './notebooks';
 import { NotebookView } from './notebookView';
 import { resolveBase } from './reviewBase';
@@ -57,9 +57,15 @@ interface GitHubRecord {
     pending: Record<string, boolean>;
 }
 
-interface GroupNode extends ReviewGroup<FileNode> {
+interface GroupNode {
     kind: 'group';
     review: CheckoutReview;
+    parent?: GroupNode;
+    section: string;
+    name: string;
+    path: string;
+    children: (GroupNode | FileNode)[];
+    files: FileNode[]; // All descendants, in tree order, for checkboxes and navigation.
 }
 
 interface FileNode {
@@ -68,9 +74,21 @@ interface FileNode {
     parent: GroupNode;
 }
 
-function groupNode(group: ReviewGroup, review: CheckoutReview): GroupNode {
-    const node: GroupNode = { ...group, kind: 'group', review, files: [] };
-    node.files = group.files.map((file) => ({ kind: 'file', file, parent: node }));
+function groupNode(review: CheckoutReview, section: string, folder: ReviewFolder, parent?: GroupNode): GroupNode {
+    const node: GroupNode = {
+        kind: 'group',
+        review,
+        parent,
+        section,
+        name: parent ? folder.name : section,
+        path: parent?.path ? `${parent.path}/${folder.name}` : folder.name,
+        children: [],
+        files: [],
+    };
+    const folders = folder.folders.map((child) => groupNode(review, section, child, node));
+    const files = folder.files.map((file): FileNode => ({ kind: 'file', file, parent: node }));
+    node.children = [...folders, ...files];
+    node.files = [...folders.flatMap((child) => child.files), ...files];
     return node;
 }
 
@@ -285,7 +303,7 @@ class CheckoutReview {
             this.signature = 'scan failed';
             return;
         }
-        this.groups = reviewGroups(this.report.files).map((group) => groupNode(group, this));
+        this.groups = reviewFolders(this.report.files).map(({ section, folder }) => groupNode(this, section, folder));
         if (this.groups.length > 0) {
             void this.loadGitHub(this.generation);
         } else {
@@ -302,7 +320,7 @@ class CheckoutReview {
         if (this.merged) {
             return [];
         }
-        return this.groups.filter((group) => group.needsReview).flatMap((group) => group.files);
+        return this.groups.flatMap((group) => group.files).filter(({ file }) => needsReview(file));
     }
 
     /** A short summary, shown next to the checkout's name. */
@@ -859,7 +877,7 @@ class ReviewTree implements vscode.TreeDataProvider<Node>, vscode.TextDocumentCo
             case 'checkout':
                 return this.childrenOf(node);
             case 'group':
-                return node.files;
+                return node.children;
             default:
                 return [];
         }
@@ -887,6 +905,8 @@ class ReviewTree implements vscode.TreeDataProvider<Node>, vscode.TextDocumentCo
                 return undefined;
             case 'file':
                 return node.parent;
+            case 'group':
+                return node.parent ?? (this.flat ? undefined : node.review);
             default:
                 return this.flat ? undefined : node.review;
         }
@@ -916,18 +936,21 @@ class ReviewTree implements vscode.TreeDataProvider<Node>, vscode.TextDocumentCo
             return item;
         }
         if (node.kind === 'group') {
+            const expanded = node.files.some(({ file }) => needsReview(file));
             const item = new vscode.TreeItem(
-                node.section,
-                node.needsReview ? vscode.TreeItemCollapsibleState.Expanded : vscode.TreeItemCollapsibleState.Collapsed
+                node.name,
+                expanded ? vscode.TreeItemCollapsibleState.Expanded : vscode.TreeItemCollapsibleState.Collapsed
             );
             const total = node.files.length;
             const reviewed = node.files.filter((child) => node.review.isReviewed(child.file)).length;
             const all = reviewed === total;
             const progress = reviewed ? `${reviewed}/${total} reviewed` : total;
-            item.id = JSON.stringify([node.review.checkout.root, node.section, node.status]);
-            item.description = `· ${node.status} (${progress})`;
-            item.tooltip = `${node.section} · ${node.status} · ${reviewed} of ${total} reviewed`;
-            if (!node.needsReview) {
+            item.id = JSON.stringify([node.review.checkout.root, node.section, node.parent ? node.path : '']);
+            const suffix = !node.parent && node.path ? ` · ${node.path}` : '';
+            item.description = `(${progress})${suffix}`;
+            const location = node.path ? `${node.section} · ${node.path}` : node.section;
+            item.tooltip = `${location} · ${reviewed} of ${total} reviewed`;
+            if (!expanded) {
                 node.review.markOverlap(item, node.files);
             }
             item.contextValue = 'reviewGroup';
@@ -941,7 +964,7 @@ class ReviewTree implements vscode.TreeDataProvider<Node>, vscode.TextDocumentCo
         const { file } = node;
         const { review } = node.parent;
         const item = new vscode.TreeItem(path.basename(file.path));
-        item.description = describe(file);
+        item.description = file.warning ? `${statusOf(file)} · ${file.warning}` : statusOf(file);
         item.tooltip = tooltip(file);
         review.markOverlap(item, [node]);
         item.contextValue = `file-${file.category}`;
@@ -1061,19 +1084,6 @@ function encodeQuery(query: Record<string, string>): string {
 
 function decodeQuery(query: string): Record<string, string> {
     return JSON.parse(Buffer.from(query, 'base64url').toString('utf8'));
-}
-
-function describe(file: FileReport): string {
-    if (file.warning) {
-        return file.warning;
-    }
-    if (file.notebook) {
-        return notebookLabel(file.notebook);
-    }
-    if (file.hunks?.length) {
-        return `+${file.added} −${file.removed}`;
-    }
-    return file.previousVersion ? `from ${file.previousVersion}` : '';
 }
 
 function tooltip(file: FileReport): string {
