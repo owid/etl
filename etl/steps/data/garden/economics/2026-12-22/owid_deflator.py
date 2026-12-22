@@ -35,7 +35,8 @@ def sanity_check_outputs(tb: Table) -> None:
     assert ((ratio / ratio.median() - 1).abs() < 0.005).all(), error
 
     error = "The US consumer price index from BLS should be at least as up to date as the one from WDI."
-    assert tb_bls["year"].max() >= tb_us["year"].max(), error
+    tb_wdi_us = tb[tb["country"] == "United States"].dropna(subset=["cpi"])
+    assert tb_bls["year"].max() >= tb_wdi_us["year"].max(), error
 
 
 def run() -> None:
