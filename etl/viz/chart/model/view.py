@@ -106,7 +106,7 @@ class Indicator(MDIMBase):
 @pruned_json
 @dataclass
 class ViewIndicators(MDIMBase):
-    """Indicators in a MDIM/Explorer view."""
+    """Indicators in a MDIM view."""
 
     y: list[Indicator] | None = None
     x: Indicator | None = None
@@ -210,7 +210,7 @@ class ViewIndicators(MDIMBase):
 @pruned_json
 @dataclass
 class View(MDIMBase):
-    """MDIM/Explorer view configuration."""
+    """MDIM view configuration."""
 
     dimensions: dict[str, str]
     indicators: ViewIndicators

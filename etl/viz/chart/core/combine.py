@@ -418,8 +418,6 @@ def _update_choice_slugs_in_views(choice_slug_changes, charts_by_id) -> Mapping[
 
         # Get views as dataframe for easy processing
         df_views_dimensions = pd.DataFrame([view.dimensions for view in chart.views])
-
-        # FUTURE: this needs to change in order to support checkboxes
         df_views_dimensions = df_views_dimensions.astype("str")
 
         # Process views
@@ -446,7 +444,6 @@ def _build_df_choices(charts_by_id: Mapping[str, Chart]) -> tuple[pd.DataFrame, 
                         "chart_id": i,
                     }
                 )
-    # This needs to change to support checkboxes
     df_choices = pd.DataFrame(records).astype("str")
 
     # Get column names of fields from choice objects

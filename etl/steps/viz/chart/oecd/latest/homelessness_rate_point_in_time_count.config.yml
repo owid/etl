@@ -35,7 +35,7 @@ views:
       relatedQuestions:
         - url: "https://ourworldindata.org/grapher/homelessness-rate-flow-count"
           text: "Other countries collect homelessness figures over the course of an entire year."
-      hideRelativeToggle: false
+      hideRelativeToggle: true
       hideTotalValueLabel: true
       selectedEntityNames:
         - "United Kingdom"

@@ -131,7 +131,7 @@ description_short: |-
 
 **`description_key`** -- Free-form markdown text for the "About this data" panel: prose paragraphs, with markdown sub-lists only where a list genuinely helps. (A YAML list of bullet points is also accepted and renders as a markdown list, but prefer prose.)
 - Plain language (see `.claude/rules/plain-writing.md`). Expand acronyms on first use.
-- **Add concrete examples** for abstract scope descriptions (what countries are included, what events qualify)
+- **Make an abstract scope concrete** by saying what counts (which kinds of events qualify, how a group of countries is defined), not with a country, year or figure that the next release can make false (`.claude/rules/plain-writing.md`, "No examples that can go stale")
 - **Order and flow**: read each variable's rendered list top to bottom as one text. Most important first (what the indicator measures and covers), then methodology, then caveats; notes that only matter for some entities (regional or "unspecified" entities, gaps for specific countries) go near the end. Define every term in the bullet where it first appears or in an earlier one, never after a bullet already uses it, and check this per variable: each variable assembles its own list from shared definitions, so a bullet one list relies on can be missing or later in another.
 - **Right length**: give each bullet the words its point needs and no more. A shared definition shows up in every variable that references it, so a few extra sentences add up across a whole list; cut asides a reader doesn't need to understand the data.
 - Only describe data that actually exists in the indicator. State implications of limitations explicitly.
@@ -319,7 +319,7 @@ Reviewing marks each chart / MDim view / explorer view ✅ or ❌ with a note; t
 Items that are easy to miss (obvious rules like "set title" are omitted — see field guidelines above):
 
 - [ ] `description_short` adds value beyond the title — if it just repeats the title, delete it
-- [ ] `description_key` includes concrete examples where scope is abstract
+- [ ] `description_key` says what counts where the scope is abstract, without an example that can go stale
 - [ ] `description_key` only describes data that actually exists in the indicator
 - [ ] `description_processing` matches current code and doesn't reference internal dataset names
 - [ ] Important caveats surfaced in `description_short` or `description_key`, not buried in `description_processing`

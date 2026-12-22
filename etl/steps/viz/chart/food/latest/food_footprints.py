@@ -1,4 +1,4 @@
-"""Environmental impacts of food data explorer, as a multidim. It replaces the `viz://explorer/food/latest/food_footprints` step.
+"""Environmental impacts of food data explorer, as a multidim.
 
 Two upstream tables back the explorer:
 - Poore & Nemecek (2018) "environmental_impacts_of_food" (15 cols) — the **Commodity** half

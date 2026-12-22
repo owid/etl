@@ -473,12 +473,12 @@ steps:
         - snapshot://fbi/2025-11-21/summary_reporting_system_estimates.csv
 
   # OECD Official Development Assistance (ODA)
-  data://grapher/oecd/2026-12-15/official_development_assistance:
-    - data://garden/oecd/2026-12-15/official_development_assistance:
-      - data://meadow/oecd/2026-12-15/official_development_assistance:
-        - snapshot://oecd/2026-12-15/official_development_assistance_dac5.zip
-        - snapshot://oecd/2026-12-15/official_development_assistance_dac2a.zip
-        - snapshot://oecd/2026-12-15/official_development_assistance_dac1.zip
+  data://grapher/oecd/2026-12-18/official_development_assistance:
+    - data://garden/oecd/2026-12-18/official_development_assistance:
+      - data://meadow/oecd/2026-12-18/official_development_assistance:
+        - snapshot://oecd/2026-12-18/official_development_assistance_dac5.zip
+        - snapshot://oecd/2026-12-18/official_development_assistance_dac2a.zip
+        - snapshot://oecd/2026-12-18/official_development_assistance_dac1.zip
       - data://garden/demography/2024-07-15/population
       - data://garden/regions/2023-01-01/regions
       - data://garden/wb/2026-07-01/income_groups
@@ -628,7 +628,6 @@ steps:
         - snapshot://un/2026-07-31/un_sdg.feather
       - snapshot://un/2026-07-31/un_sdg_dimension.json
       - snapshot://un/2026-07-31/un_sdg_unit.csv
-
 include:
   - dag/cybersecurity.yml
   - dag/open_numbers.yml

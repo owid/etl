@@ -4,7 +4,9 @@ A full review runs as two lanes from the same dossier (`prepare.py`): the claims
 `lane_claims.result.md`, the values lane `lane_values.result.md`. This script merges them into
 `ai/adversarial-review-<short_name>-<date>.md`:
 
-  - findings from both lanes, numbered and ordered 🔴 → 🟡 → 🟢;
+  - findings from both lanes, numbered and ordered 🔴 → 🟡 → 🟢, after a one-line-each list of them for whoever has
+    to decide (the full findings run to many pages), where a finding that another lane seems to report too says so:
+    two lanes that grade one problem differently leave the caller to pick a severity before the report is used;
   - Part 0 from the claims lane; the cross-check appendix from the values lane;
   - the SKIPPED indicators copied from `ranking.csv`, so a truncated review never reads as complete;
   - when the targeted pass on Anomalist's candidates ran (`anomalist_candidates.py`), its `lane_anomalist.result.md`
@@ -25,6 +27,8 @@ import re
 import sys
 from pathlib import Path
 
+from rapidfuzz import fuzz
+
 SEVERITIES = ("🔴", "🟡", "🟢")
 REQUIRED = {
     "lane_claims.result.md": ["Part 0", "Findings", "Notes for the other lane"],
@@ -36,6 +40,8 @@ ANOMALIST = "lane_anomalist.result.md"
 ANOMALIST_BRIEF = "lane_anomalist.md"
 # What a lane writes under a heading when it has nothing to report there.
 EMPTY = re.compile(r"^\W*(none|no findings|nothing|n/a|no notes)\b", re.IGNORECASE)
+# What the report's first list says of a finding that another lane seems to report too.
+REPEATED = " — possibly the same as "
 FINDING_START = re.compile(r"^\s*(?:[-*]\s*)?(?:\d+[.)]\s*)?(🔴|🟡|🟢)")
 
 
@@ -73,6 +79,29 @@ def findings(body: str) -> list[tuple[str, str]]:
         elif blocks:
             blocks[-1].append(line)
     return [(block[0][0], "\n".join(block).rstrip()) for block in blocks]
+
+
+def headline(text: str) -> str:
+    """A finding's first line, without its severity mark and markdown emphasis."""
+    return re.sub(r"[*_]{1,2}", "", text.splitlines()[0]).lstrip("🔴🟡🟢 ").strip()
+
+
+def same_finding(a: str, b: str) -> bool:
+    """Whether two findings' headlines read as one problem: mostly the same words, or about half of them and a shared
+    name in backticks (an indicator, a field). A hint for the caller, who decides."""
+    names = set(re.findall(r"`([^`]+)`", a)) & set(re.findall(r"`([^`]+)`", b))
+    ratio = fuzz.token_set_ratio(headline(a).lower(), headline(b).lower())
+    return ratio >= 75 or (bool(names) and ratio >= 50)
+
+
+def repeated(merged: list[tuple[str, str, str]]) -> dict[int, list[int]]:
+    """{finding number: the numbers of findings from other lanes that seem to report the same problem}."""
+    found: dict[int, list[int]] = {}
+    for i, (_, text, lane) in enumerate(merged, start=1):
+        for j, (_, other, other_lane) in enumerate(merged, start=1):
+            if i != j and lane != other_lane and same_finding(text, other):
+                found.setdefault(i, []).append(j)
+    return found
 
 
 def skipped_indicators(dossier: Path) -> list[str]:
@@ -144,6 +173,16 @@ def assemble(dossier: Path, reconciled: bool, tldr: str | None, date: str) -> tu
         first = merged[0][1].splitlines()[0] if merged else ""
         tldr = f"{tally}. " + (f"Fix first: {first}" if merged else "No findings: the review came back clean.")
     out = [f"# Adversarial data review — {step}", "", f"Reviewed {date}.", "", "## TL;DR", "", tldr, ""]
+    twins = repeated(merged)
+    if merged:
+        out += ["## Findings at a glance", ""]
+        for number, (severity, text, lane) in enumerate(merged, start=1):
+            also = ""
+            if number in twins:
+                others = ", ".join(f"#{n} ({merged[n - 1][0]})" for n in twins[number])
+                also = f"{REPEATED}{others}: keep one, with one severity"
+            out += [f"{number}. {severity} {headline(text)} _({lane})_{also}"]
+        out += [""]
     out += ["## Part 0 — Source verification", "", section(claims, "Part 0") or "", ""]
     out += ["## Part 1 — Findings", ""]
     if not merged:
@@ -189,7 +228,13 @@ def main() -> None:
     report = dossier.parents[3] / f"adversarial-review-{dossier.name}-{args.date}.md"
     report.write_text(text)
     print(f"Report written: {report}")
+    repeated_findings = text.count(REPEATED)
     print("Findings: " + ", ".join(f"{count} {severity}" for severity, count in counts.items()))
+    if repeated_findings:
+        print(
+            f'{repeated_findings} finding(s) seem to be reported by two lanes ("possibly the same as" in the report\'s '
+            "first list): merge each pair in the lane results, with one severity, and run this again."
+        )
 
 
 if __name__ == "__main__":

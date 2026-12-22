@@ -5,13 +5,12 @@ redirect-specific consumer: it runs that sweep for N explorers, then resolves ea
 referencing URL through the redirect rules the mapping would create, so the report says not
 just *what* points at the explorer but *which view the reader ends up on*.
 
-Severity is derived from what actually breaks, not from the sweep's `kind`, because the
+Severity is derived from what readers see change, not from the sweep's `kind`, because the
 explorer timeline differs from the chart one in a way that matters:
 
-  RED   an embedded explorer. The renderer fetches the explorer page and parses its HTML, so
-        once the URL 302s to a grapher page the block renders nothing. It breaks the moment
-        the redirect is CREATED — not later at unpublish, as with charts — because the
-        explorer redirect is checked on every request, ahead of the page itself.
+  RED   an embedded explorer. Articles resolve a redirected explorer by slug alone, so once the
+        redirect is live the block shows the catch-all target (the MDIM's default view), not
+        the view the author picked. It happens when the redirect goes live, not later at unpublish.
   RED   a site redirect pointing at the explorer: a blocker. The admin endpoint refuses such
         a source as a chain, and it caches per-source checks, so one row fails every entry.
   YELLOW a prose link (the 302 carries it, but the href should skip the hop) or a homepage
@@ -49,6 +48,7 @@ from reference_report import (  # noqa: E402
     TAILSCALE_SUFFIX_RE,
     YELLOW,
     archie_component,
+    embed_url,
     cell,
     find_in_doc,
     page_deep_link,
@@ -66,9 +66,9 @@ REFERENCE_COLUMNS = [
 
 GDOC_SURFACES = ("gdoc", "gdoc (url link)", "data insight")
 
-# What each ArchieML component does with the explorer decides whether the redirect breaks it.
-# `chart`, `key-insights` and `front-matter` all resolve the explorer by fetching its page and
-# parsing the HTML, so they render nothing once the URL redirects. `explorer-tiles` is the one
+# What each ArchieML component does with the explorer decides whether the redirect changes what it shows.
+# `chart`, `key-insights` and `front-matter` all resolve the explorer by slug, so they show the
+# MDIM's default view once the URL redirects. `explorer-tiles` is the one
 # EMBED-kind component that only builds an <a href>, so it survives — hence a component-level
 # override rather than trusting `kind` alone.
 COMPONENT_LABELS = {
@@ -82,8 +82,8 @@ COMPONENT_ORDER = ("chart", "key-insights", "front-matter", "span-link", "explor
 SURVIVES_REDIRECT = ("explorer-tiles",)
 
 BREAKS_FIX = (
-    "replace the block with the MDIM view **before** the redirect is created — the embed "
-    "breaks the same instant, because it renders by fetching the explorer page"
+    "replace the block with the MDIM view **before** the redirect is created — otherwise the "
+    "article shows the MDIM's default view, not the one the author picked"
 )
 COMPONENT_FIXES = {
     "chart": BREAKS_FIX,
@@ -93,7 +93,7 @@ COMPONENT_FIXES = {
     "explorer-tiles": "re-point the tile at the MDIM: it keeps working, but advertises a retired explorer",
     "featured metric": (
         "add a featured metric for the MDIM view under the same tag and income group, then delete this "
-        "row — BEFORE the redirect is created, because a retired explorer can no longer be re-added"
+        "row — BEFORE the explorer is unpublished, which empties the slot"
     ),
 }
 REDIRECT_FIX = (
@@ -174,8 +174,7 @@ def severity_of(ref: dict, component: str) -> str:
         # Its kind is `render`, so the rule below would call it YELLOW, but a featured metric is
         # resolved only when Algolia indexes — matching pathname AND exact params against
         # published records, following no redirect. Once the explorer is retired the slot matches
-        # nothing and empties silently, and it cannot be re-added afterwards because creating a
-        # row validates that the slug resolves to something published. RED.
+        # nothing and empties silently. RED.
         return RED
     if not ref["published"]:
         return INFO
@@ -232,7 +231,8 @@ def build_rows(runs: dict[str, dict], raw: list[dict], host: str, admin: str) ->
                 "matched_target_mdim": resolved.rule.mdim if resolved.rule else "",
                 "stale_params": ", ".join(f"{k}={v}" for k, v in sorted(resolved.stale_params.items())),
                 "leftover_params": ", ".join(sorted(resolved.leftover_params)),
-                "replacement_url": resolved.url,
+                # An article's chart block embeds the view without the MDIM's dropdowns.
+                "replacement_url": embed_url(resolved.url) if component == "chart" and resolved.url else resolved.url,
                 "fix": fix,
             }
         )
@@ -323,7 +323,7 @@ def gdoc_table(group: list[dict]) -> list[str]:
 def rollup(runs: dict[str, dict], rows: list[dict]) -> list[str]:
     """Per-explorer go/no-go: is this one safe to redirect yet?"""
     lines = [
-        "| Explorer | refs | 🔴 breaks | 🟡 links | ⭐ FMs | → view | → catch-all | ⚠️ wrong view "
+        "| Explorer | refs | 🔴 embeds | 🟡 links | ⭐ FMs | → view | → catch-all | ⚠️ wrong view "
         "| inbound redirects | verdict |",
         "|---|---|---|---|---|---|---|---|---|---|",
     ]
@@ -370,12 +370,12 @@ def write_markdown(out: Path, runs: dict[str, dict], rows: list[dict], gaps: lis
     lines = [
         "# What references the explorers being redirected",
         "",
-        f"{len(runs)} explorer(s) · {len(rows)} reference(s). **{len(breaks)} break the moment the "
-        f"redirect exists**, {len(links)} are links the 302 covers, {len(wrong)} would land on the "
+        f"{len(runs)} explorer(s) · {len(rows)} reference(s). **{len(breaks)} lose their view once "
+        f"the redirect is live**, {len(links)} are links the 302 covers, {len(wrong)} would land on the "
         "wrong view."
         + (
             f" **{len(featured)} featured metric(s)** point at these explorers: those must be swapped "
-            "*before* the redirect, and cannot be recovered after it — see the ⭐ section."
+            "before the explorer is unpublished — see the ⭐ section."
             if featured
             else ""
         ),
@@ -384,8 +384,8 @@ def write_markdown(out: Path, runs: dict[str, dict], rows: list[dict], gaps: lis
         "> **Creating the redirect darkens a live explorer with the next deploy.** An explorer redirect is "
         "checked on *every* request to `/explorers/*`, before the explorer page is served — so it "
         "beats the baked explorer and any site redirect, and fires while the explorer is still "
-        "published. Everything that *embeds* the explorer breaks in that same instant, because "
-        "those embeds render by fetching the explorer page and parsing it. There is no staged "
+        "published. Every article that still *embeds* the explorer switches to the MDIM's default "
+        "view with that same deploy. There is no staged "
         "rollout, and removing redirects afterwards is one row at a time.",
         "",
     ]
@@ -410,8 +410,8 @@ def write_markdown(out: Path, runs: dict[str, dict], rows: list[dict], gaps: lis
             f"## 📝 Google Doc edits ({len(doc_rows)})",
             "",
             "Embedded explorers and text links are listed together — one editing pass per doc covers "
-            "both. 🔴 sections break when the redirect is created; 🟡 sections keep working behind the "
-            "302.",
+            "both. Make the swaps as suggestions in each Google Doc. 🔴 sections lose their view when the "
+            "redirect goes live; 🟡 sections keep working behind the 302.",
             "",
         ]
         by_comp: dict[str, list[dict]] = defaultdict(list)
@@ -438,19 +438,19 @@ def write_markdown(out: Path, runs: dict[str, dict], rows: list[dict], gaps: lis
             groups[(r["where"], (row or {}).get("incomeGroup", ""), r["replacement_url"])].append((r, row))
         collapsed = sum(1 for members in groups.values() if len(members) > 1)
         lines += [
-            f"## ⭐ Featured metrics ({len(featured)}) — swap these BEFORE the redirect",
+            f"## ⭐ Featured metrics ({len(featured)}) — swap these before the explorer is unpublished",
             "",
             "Editorial slots on a topic page and the top of that topic's search results. **The 302 "
             "does not cover them**, unlike every other link here: the row holds a URL, matched — "
             "pathname *and* exact params — only when Algolia indexes, against published records. "
             'Retiring the explorer empties the slot silently; the one signal is an *"Algolia Featured '
-            'Metric Indexing Failures"* post in Slack after the next index. And it cannot be recovered: '
-            "adding a row requires a *published* slug, so afterwards the old URL is refused and the "
-            "ranking is lost.",
+            'Metric Indexing Failures"* post in Slack after the next index. The old row stays in the admin '
+            "with its ranking, so a late swap still works, but don't delete it before adding the new one: "
+            "an unpublished explorer can't be added back.",
             "",
             "Per row: add the replacement under the **same tag and income group**, drag it to the old "
             "ranking, delete the old row, then re-apply *boost in search* if it was on (it does not "
-            "carry over). Full procedure: `docs/guides/data-work/redirect-to-mdims.md`.",
+            "carry over). Full procedure: https://docs.owid.io/projects/etl/guides/data-work/redirect-to-mdims/",
             "",
         ]
         if collapsed:
@@ -521,7 +521,7 @@ def write_markdown(out: Path, runs: dict[str, dict], rows: list[dict], gaps: lis
     if breaks:
         before_parts.append(f"{len(breaks)} embed(s) to migrate")
     if featured:
-        before_parts.append(f"{len(featured)} featured metric(s) to swap (irreversible once applied)")
+        before_parts.append(f"{len(featured)} featured metric(s) to swap")
     before_applying = (
         f"{', '.join(before_parts)} — all before anything is applied. Each names the surface and the replacement URL."
         if before_parts
@@ -621,7 +621,7 @@ def main() -> int:
     n_featured = sum(1 for r in rows if r["surface"] == "featured metric")
     print(
         f"\nreferences: {len(rows)}  (blockers: {blockers} | "
-        f"break on redirect: {counts[RED] - blockers - n_featured} | "
+        f"embeds to swap: {counts[RED] - blockers - n_featured} | "
         f"featured metrics to swap: {n_featured} | "
         f"links: {counts[YELLOW]} | drafts: {counts[INFO]})"
     )

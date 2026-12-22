@@ -466,7 +466,7 @@ const isInfo = r => r.how==="legacy copy" || r.how==="hidden related question" |
 const RA = D.refs.references, R = RA.filter(r=>!isInfo(r)), RI = RA.filter(isInfo);
 const breaks = R.filter(r=>r.breaks_on_redirect).length;
 const nDone = R.filter(r=>r.status==="done").length, pendBreak = R.filter(r=>r.status!=="done" && r.breaks_on_redirect).length;
-$("linkscope").innerHTML = `${R.length} reference${R.length===1?"":"s"}${R.some(r=>r.status)?`: <b>${nDone} swapped</b>, ${R.length-nDone} still to do${pendBreak?`, of which <b>${pendBreak} break the moment the redirects exist</b>`:""}`:`, ${breaks} of them break the moment the redirects exist (swap those first)`}. Scanned ${D.refs.scanned_columns} text and JSON columns in ${D.refs.scanned_tables.length} production tables, plus the ${D.refs.repos.join(" and ")} repo${D.refs.repos.length>1?"s":""}. Skipped history and analytics tables: <span class="mono">${D.refs.skipped_tables.join(", ")}</span>.${RI.length?` ${RI.length} more in WordPress need nothing from you (listed at the bottom).`:""}`;
+$("linkscope").innerHTML = `${R.length} reference${R.length===1?"":"s"}${R.some(r=>r.status)?`: <b>${nDone} swapped</b>, ${R.length-nDone} still to do${pendBreak?`, of which <b>${pendBreak} lose their view once the redirects are live</b>`:""}`:`, ${breaks} of them lose their view once the redirects are live (swap those first)`}. Scanned ${D.refs.scanned_columns} text and JSON columns in ${D.refs.scanned_tables.length} production tables, plus the ${D.refs.repos.join(" and ")} repo${D.refs.repos.length>1?"s":""}. Skipped history and analytics tables: <span class="mono">${D.refs.skipped_tables.join(", ")}</span>.${RI.length?` ${RI.length} more in WordPress need nothing from you (listed at the bottom).`:""}`;
 // Links open in a new tab, so old and new can be compared side by side. Relative links are on the site.
 const urlLink = u => { const h = /^https?:/.test(u) ? u : u.startsWith("/") ? "https://ourworldindata.org" + u.replace(/`$/,"") : ""; return h ? `<a href="${esc(h)}" target="_blank" rel="noopener">${esc(u)}</a>` : esc(u); };
 // What to search for in the doc: the linked words (or card title), and the text just before them.
@@ -476,7 +476,7 @@ const findCell = r => {
   return `${what}${r.context?`<div class="small">…${esc(r.context.trim())}</div>`:""}`;
 };
 const statusLabel = r => r.status==="done" ? '<span class="pill ok">✓ swapped</span> ' : r.status==="pending" ? '<span class="pill warn">to do</span> ' : r.status==="new" ? '<span class="pill bad">new since first scan</span> ' : "";
-const howLabel = r => r.breaks_on_redirect ? `<span class="pill bad">${esc(r.how)} · breaks</span>` : r.how==="docs example" ? `<span class="pill neutral">docs example</span>` : r.how==="legacy copy" ? `<span class="pill neutral">legacy copy · no reader sees it</span>` : r.how==="hidden related question" ? `<span class="pill neutral">related question · narrative charts never show it</span>` : `<span class="pill neutral">${esc(r.how)} · redirect covers it</span>`;
+const howLabel = r => r.breaks_on_redirect ? `<span class="pill bad">${esc(r.how)} · loses its view</span>` : r.how==="docs example" ? `<span class="pill neutral">docs example</span>` : r.how==="legacy copy" ? `<span class="pill neutral">legacy copy · no reader sees it</span>` : r.how==="hidden related question" ? `<span class="pill neutral">related question · narrative charts never show it</span>` : `<span class="pill neutral">${esc(r.how)} · redirect covers it</span>`;
 const renderGroups = (rows, empty) => {
 const groups = {};
 rows.forEach(r => { const k = r.surface + "|" + r.where.replace(/:\d+$/,""); (groups[k] = groups[k] || []).push(r); });
@@ -523,7 +523,7 @@ $("copyPayload").onclick = async e => { try{ await navigator.clipboard.writeText
 // Next steps.
 const NEXT = {
   review: ["Review the side by side and the checks above. If you're happy, merge the PR.", "After the merge, publish the multidim in the admin; I check /grapher/" + E.multidim.slug + " loads.", "Then swap the links listed above and republish the docs.", "I rebuild the redirects against production and run the pre-apply check; this page updates."],
-  links: ["Swap the links above that break on redirect, and the others while you're there. Republish each doc.", "Tell me when done: I rerun the scan, which must come back empty, and the pre-apply check."],
+  links: ["Swap the links above that lose their view, and the others while you're there. Republish each doc.", "Tell me when done: I rerun the scan, which must come back empty, and the pre-apply check."],
   redirects: ["Paste the JSON above. I check a few old URLs return 302 to the right views.", "Then unpublish the explorer; I open the retirement PR."],
   retire: ["Unpublish the explorer in the admin.", "Merge the retirement PR (explorer step and any orphaned dataset archived)."],
 }[D.stage] || [];

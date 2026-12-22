@@ -34,6 +34,10 @@ Read each sentence as if you were saying it to that friend. If you would never s
 - **Always use the Oxford comma.** In a list of three or more, put a comma before the final "and" or "or": "coal, oil, and gas", not "coal, oil and gas".
 - **Plain is not casual.** State the fact; don't tell the reader what to do ("be careful when comparing"). No chatty phrasing ("a bit", "pretty much", "basically"). Contractions are fine.
 
+## No examples that can go stale
+
+Describe the general case. Name a country, a year or a figure only when the text would be wrong or unclear without it, such as a note about a correction to one country's value. The next release can make an example false ("such as <country> before <year>"), and nobody notices. The evidence behind a sentence (which country, which year, how much) goes in the PR, not in the text. A date that is part of the definition ("since 2018, the producer reports…") isn't an example.
+
 ## Editing existing text
 
 Rewrite freely when a plainer version exists, within the rules above. When you work in a file, also list other stiff fields you notice nearby so the user can decide on them, rather than rewriting them silently.

@@ -134,6 +134,10 @@ definitions:
     $30 and $40
     <%- elif poverty_line == "1000 and 3000" %>
     $10 and $30
+    <%- elif poverty_line == "685 and 3000" %>
+    $6.85 and $30
+    <%- elif poverty_line == "830 and 3000" %>
+    $8.30 and $30
     <%- else %>
     <<poverty_line>>
     <%- endif %>
@@ -174,11 +178,11 @@ definitions:
     <% if poverty_line in poverty_line_ipl %>
     The World Bank defines extreme poverty as living on less than {definitions.poverty_line_per_day}. This threshold, known as the [“International Poverty Line”](#dod:international-poverty-line), is set so that poverty can be compared across countries. This indicator plays an important and successful role in focusing the world’s attention on the very poorest people. The UN uses this indicator to track progress toward [ending extreme poverty by 2030](https://ourworldindata.org/sdgs/no-poverty).
     <%- elif poverty_line in poverty_line_lmic %>
-    A poverty line of {definitions.poverty_line_per_day} represents definitions of national poverty lines in lower-middle-income countries.
+    {definitions.poverty_line_a_day} is the World Bank’s poverty line reflecting how [lower-middle-income countries](#dod:wb-income-groups) themselves define poverty. Each country sets its own poverty line, and richer countries tend to set higher ones. {definitions.poverty_line} is the median for this group: half of these countries set a higher line, and half a lower one. The World Bank added it to better capture poverty in middle-income countries, where most of the world’s population now lives and where the International Poverty Line of {definitions.ipl_for_societal_poverty_line} a day is very low.
     <%- elif poverty_line in poverty_line_umic %>
-    A poverty line of {definitions.poverty_line_per_day} represents definitions of national poverty lines in upper-middle-income countries.
+    {definitions.poverty_line_a_day} is the World Bank’s poverty line reflecting how [upper-middle-income countries](#dod:wb-income-groups) themselves define poverty. Each country sets its own poverty line, and richer countries tend to set higher ones. {definitions.poverty_line} is the median for this group: half of these countries set a higher line, and half a lower one. The World Bank added it to better capture poverty in middle-income countries, where most of the world’s population now lives and where the International Poverty Line of {definitions.ipl_for_societal_poverty_line} a day is very low.
     <%- elif poverty_line == "3000" %>
-    A poverty line of {definitions.poverty_line_per_day} represents definitions of national poverty lines in high-income countries.
+    {definitions.poverty_line_a_day} is roughly the poverty line in high-income countries. Each country sets its own poverty line, and in many rich countries it is [close to this level](https://ourworldindata.org/higher-poverty-global-line).
     <%- elif poverty_line in ["40% of the median", "50% of the median", "60% of the median"] %>
     This is a measure of _relative_ poverty — it captures the share of people whose income is low by the standards typical in their own country.
     <%- endif %>
@@ -214,11 +218,14 @@ definitions:
     <% if survey_comparability is defined and survey_comparability != "No spells" %>
     This chart shows income and consumption surveys as separate series. Where a country switches between the two over time, or has both available for some years, these appear as distinct lines.
     <%- elif welfare_type is defined and welfare_type == "income or consumption" %>
-    <% if table is defined and table == "Income or consumption intra/extrapolated" %>
-    For a small number of countries and years, the data source provides two estimates: one measuring households' income and one measuring consumption. To show a single series over time, we keep only one of these observations.
-    <%- else %>
-    For a small number of countries and years, the data source provides two estimates: one measuring households' income and one measuring consumption. To show a single series over time, we keep only one of these observations. You can see which measure each data point corresponds to by selecting the option to show breaks in the data.
+    For a small number of countries, the World Bank has both an income survey and a consumption survey for the same year. We show only one of them, so that each country has a single series over time, and we choose the one that keeps the series as comparable and as long as possible.{definitions.description_key_choose_show_breaks}
     <%- endif %>
+
+  # Sentence added to the bullet above for the indicators with a view that shows the breaks (see `has_breaks_view`).
+  description_key_choose_show_breaks: |-
+    {definitions.has_breaks_view}
+    <% if has_breaks_view %>
+     To see whether a data point is based on income or consumption, choose “Show” under “Breaks in data”.
     <%- endif %>
 
   description_key_surveys_past_decade: |-
@@ -362,6 +369,8 @@ definitions:
   ppp_adjustment_subtitle: This data is adjusted for inflation and differences in living costs between countries.
 
   ppp_adjustment_note: This data is expressed in [international-$](#dod:int_dollar_abbreviation) at <<ppp_version>> prices.
+
+  ppp_adjustment_note_short: Expressed in [international-$](#dod:int_dollar_abbreviation) at <<ppp_version>> prices.
 
   ppp_adjustment_note_longer: This data is measured in [international-$](#dod:int_dollar_abbreviation) at <<ppp_version>> prices to adjust for inflation and differences in living costs between countries.
 
@@ -518,7 +527,7 @@ definitions:
 
   note_ppp: |-
     <% if welfare_type == "income or consumption" or (survey_comparability is defined and survey_comparability != "No spells") %>
-    {definitions.ppp_adjustment_note} Depending on the country and year, it relates to income (measured after taxes and benefits) or to consumption, [per capita](#dod:per-capita).
+    {definitions.ppp_adjustment_note_short} Depending on the country and year, it relates to income (after taxes and benefits) or to consumption, [per capita](#dod:per-capita).{definitions.note_breaks}
     <%- elif welfare_type == "income" %>
     {definitions.ppp_adjustment_note} It relates to income measured after taxes and benefits [per capita](#dod:per-capita).
     <%- elif welfare_type == "consumption" %>
@@ -527,7 +536,7 @@ definitions:
 
   note_ppp_longer: |-
     <% if welfare_type == "income or consumption" or (survey_comparability is defined and survey_comparability != "No spells") %>
-    {definitions.ppp_adjustment_note_longer} Depending on the country and year, it relates to income (measured after taxes and benefits) or to consumption, [per capita](#dod:per-capita).
+    {definitions.ppp_adjustment_note_longer} Depending on the country and year, it relates to income (after taxes and benefits) or to consumption, [per capita](#dod:per-capita).{definitions.note_breaks}
     <%- elif welfare_type == "income" %>
     {definitions.ppp_adjustment_note_longer} It relates to income measured after taxes and benefits [per capita](#dod:per-capita).
     <%- elif welfare_type == "consumption" %>
@@ -543,9 +552,44 @@ definitions:
     The data relates to consumption [per capita](#dod:per-capita).
     <%- endif %>
 
+  # Sentence added to the note of the consolidated series, which shows one line per country without its breaks.
+  note_breaks: |-
+    <% if table is defined and table == "Income or consumption consolidated" %>
+     Country series contain {definitions.breaks_in_comparability}.
+    <%- endif %>
+
+  # Whether a multidimensional chart has a view that shows the breaks of an indicator. An indicator names its view by
+  # starting its note and its income/consumption bullet with `<% set breaks_view = "<its slug in the chart>" %>`.
+  # NOTE: Update the slugs, poverty lines and deciles here when the multidimensional charts change.
+  has_breaks_view: |-
+    <% set has_breaks_view = breaks_view is defined and table is defined and table == "Income or consumption consolidated" and (
+      breaks_view in ["gini", "palma_ratio"]
+      or (ppp_version is defined and ppp_version == 2021 and (
+        breaks_view in ["mean", "median"]
+        or (breaks_view in ["headcount_ratio", "headcount"] and poverty_line in ["100", "300", "420", "830", "1000", "2000", "3000", "4000"])
+        or (decile is defined and breaks_view == "thr" and decile in ["1", "5", "9"])
+        or (decile is defined and breaks_view in ["avg", "share"] and decile in ["1", "10"])
+      ))
+    ) %>
+
+  # The words link to the view that shows the breaks, where one exists.
+  breaks_in_comparability: |-
+    {definitions.has_breaks_view}
+    <% if not has_breaks_view %>
+    breaks in comparability
+    <%- elif breaks_view in ["headcount_ratio", "headcount"] %>
+    [breaks in comparability](https://ourworldindata.org/grapher/poverty?indicator=<<breaks_view>>&poverty_line=_<<poverty_line>>&survey_comparability=spells)
+    <%- elif breaks_view == "gini" %>
+    [breaks in comparability](https://ourworldindata.org/grapher/gini-coefficient-wb?survey_comparability=spells)
+    <%- elif breaks_view == "palma_ratio" %>
+    [breaks in comparability](https://ourworldindata.org/grapher/palma-ratio-wb?survey_comparability=spells)
+    <%- else %>
+    [breaks in comparability](https://ourworldindata.org/grapher/incomes-across-distribution-wb?indicator=<<breaks_view>>&decile=<% if decile is defined %>_<<decile>><% else %>nan<% endif %>&period=<% if period is defined %><<period>><% else %>nan<% endif %>&survey_comparability=spells)
+    <%- endif %>
+
   note_for_absolute_or_relative_poverty: |-
     <% if poverty_line in ["40% of the median", "50% of the median", "60% of the median"] %>
-    {definitions.note_without_ppp}
+    {definitions.note_without_ppp}{definitions.note_breaks}
     <%- else %>
     {definitions.note_ppp}
     <%- endif %>
@@ -768,7 +812,7 @@ tables:
           - "{definitions.description_key_source_world_bank}"
           - "{definitions.description_key_not_market_income}"
           - "{definitions.description_key_show_breaks}"
-          - "{definitions.description_key_income_consumption}"
+          - '<% set breaks_view = "headcount_ratio" %>{definitions.description_key_income_consumption}'
           - "{definitions.description_key_regional_global_estimates}"
           - "{definitions.description_key_ppp}"
         description_processing: |-
@@ -795,7 +839,9 @@ tables:
           grapher_config:
             title: "{definitions.headcount_ratio_title}"
             subtitle: "{definitions.poverty_line_subtitle}{definitions.spells_subtitle}"
-            note: "{definitions.note_for_absolute_or_relative_poverty}"
+            note: |-
+              <% set breaks_view = "headcount_ratio" %>
+              {definitions.note_for_absolute_or_relative_poverty}
             hasMapTab: "{definitions.hasmaptab}"
             tab: "{definitions.tab}"
             yAxis:
@@ -867,7 +913,7 @@ tables:
           - "{definitions.description_key_source_world_bank}"
           - "{definitions.description_key_not_market_income}"
           - "{definitions.description_key_show_breaks}"
-          - "{definitions.description_key_income_consumption}"
+          - '<% set breaks_view = "headcount" %>{definitions.description_key_income_consumption}'
           - "{definitions.description_key_regional_global_estimates}"
           - "{definitions.description_key_ppp}"
         description_processing: |-
@@ -896,7 +942,9 @@ tables:
           grapher_config:
             title: "{definitions.headcount_title}"
             subtitle: "{definitions.poverty_line_subtitle}{definitions.spells_subtitle}"
-            note: "{definitions.note_for_absolute_or_relative_poverty}"
+            note: |-
+              <% set breaks_view = "headcount" %>
+              {definitions.note_for_absolute_or_relative_poverty}
             hasMapTab: "{definitions.hasmaptab}"
             tab: "{definitions.tab}"
             yAxis:
@@ -1245,7 +1293,7 @@ tables:
           - "{definitions.description_key_source_world_bank}"
           - "{definitions.description_key_not_market_income}"
           - "{definitions.description_key_show_breaks}"
-          - "{definitions.description_key_income_consumption}"
+          - '<% set breaks_view = "gini" %>{definitions.description_key_income_consumption}'
         description_processing: |-
           {definitions.description_processing_main}
         description_from_producer: |-
@@ -1269,7 +1317,9 @@ tables:
           grapher_config:
             title: "Gini coefficient"
             subtitle: The [Gini coefficient](#dod:gini) measures inequality on a scale from 0 to 1. Higher values indicate higher inequality. {definitions.note_without_ppp}{definitions.spells_subtitle}
-            note: ""
+            note: |-
+              <% set breaks_view = "gini" %>
+              {definitions.note_breaks}
             hasMapTab: "{definitions.hasmaptab}"
             tab: "{definitions.tab}"
             yAxis:
@@ -1291,7 +1341,7 @@ tables:
           - "{definitions.description_key_source_world_bank}"
           - "{definitions.description_key_not_market_income}"
           - "{definitions.description_key_show_breaks}"
-          - "{definitions.description_key_income_consumption}"
+          - '<% set breaks_view = "palma_ratio" %>{definitions.description_key_income_consumption}'
         description_processing: |-
           {definitions.description_processing_main}
 
@@ -1316,7 +1366,9 @@ tables:
             title: "Palma ratio"
             subtitle: |-
               The Palma ratio is a measure of inequality that divides the share received by the richest 10% by the share of the poorest 40%. Higher values indicate higher inequality. {definitions.note_without_ppp}{definitions.spells_subtitle}
-            note: ""
+            note: |-
+              <% set breaks_view = "palma_ratio" %>
+              {definitions.note_breaks}
             hasMapTab: "{definitions.hasmaptab}"
             tab: "{definitions.tab}"
             yAxis:
@@ -1494,7 +1546,7 @@ tables:
             title: "Mean log deviation"
             subtitle: |-
               The mean log deviation (MLD) is a measure of inequality. An MLD of zero indicates perfect equality and it takes on larger positive values as incomes become more unequal.{definitions.spells_subtitle}
-            note: "{definitions.note_without_ppp}"
+            note: "{definitions.note_without_ppp}{definitions.note_breaks}"
             hasMapTab: "{definitions.hasmaptab}"
             tab: "{definitions.tab}"
             yAxis:
@@ -1685,7 +1737,7 @@ tables:
           - "{definitions.description_key_source_world_bank}"
           - "{definitions.description_key_not_market_income}"
           - "{definitions.description_key_show_breaks}"
-          - "{definitions.description_key_income_consumption}"
+          - '<% set breaks_view = "mean" %>{definitions.description_key_income_consumption}'
           - "{definitions.description_key_regional_global_estimates}"
           - "{definitions.description_key_ppp}"
         description_processing: |-
@@ -1714,7 +1766,9 @@ tables:
               Mean income or consumption {definitions.per_period}
               <%- endif %>
             subtitle: "{definitions.ppp_adjustment_subtitle}{definitions.spells_subtitle}"
-            note: "{definitions.note_ppp}"
+            note: |-
+              <% set breaks_view = "mean" %>
+              {definitions.note_ppp}
             hasMapTab: "{definitions.hasmaptab}"
             tab: "{definitions.tab}"
             hideRelativeToggle: false
@@ -1743,7 +1797,7 @@ tables:
           - "{definitions.description_key_source_world_bank}"
           - "{definitions.description_key_not_market_income}"
           - "{definitions.description_key_show_breaks}"
-          - "{definitions.description_key_income_consumption}"
+          - '<% set breaks_view = "median" %>{definitions.description_key_income_consumption}'
           - "{definitions.description_key_regional_global_estimates}"
           - "{definitions.description_key_ppp}"
         description_processing: |-
@@ -1774,7 +1828,9 @@ tables:
               Median income or consumption {definitions.per_period}
               <%- endif %>
             subtitle: "{definitions.ppp_adjustment_subtitle}{definitions.spells_subtitle}"
-            note: "{definitions.note_ppp}"
+            note: |-
+              <% set breaks_view = "median" %>
+              {definitions.note_ppp}
             hasMapTab: "{definitions.hasmaptab}"
             tab: "{definitions.tab}"
             hideRelativeToggle: false
@@ -1806,7 +1862,7 @@ tables:
           - "{definitions.description_key_source_world_bank}"
           - "{definitions.description_key_not_market_income}"
           - "{definitions.description_key_show_breaks}"
-          - "{definitions.description_key_income_consumption}"
+          - '<% set breaks_view = "avg" %>{definitions.description_key_income_consumption}'
           - "{definitions.description_key_ppp}"
         description_processing: |-
           {definitions.description_processing_avg}
@@ -1842,7 +1898,9 @@ tables:
               <%- else %>
               Mean income or consumption {definitions.per_period} within the <<percentiles_avg_share(decile) | lower>> (tenth of the population). {definitions.ppp_adjustment_subtitle}{definitions.spells_subtitle}
               <%- endif %>
-            note: "{definitions.note_ppp}"
+            note: |-
+              <% set breaks_view = "avg" %>
+              {definitions.note_ppp}
             hasMapTab: "{definitions.hasmaptab}"
             tab: "{definitions.tab}"
             hideRelativeToggle: false
@@ -1874,7 +1932,7 @@ tables:
           - "{definitions.description_key_source_world_bank}"
           - "{definitions.description_key_not_market_income}"
           - "{definitions.description_key_show_breaks}"
-          - "{definitions.description_key_income_consumption}"
+          - '<% set breaks_view = "share" %>{definitions.description_key_income_consumption}'
         description_processing: |-
           {definitions.description_processing_main}
         description_from_producer: |-
@@ -1910,7 +1968,9 @@ tables:
               <%- else %>
               Share of income or consumption received by the <<percentiles_avg_share(decile) | lower>> (tenth of the population).{definitions.spells_subtitle}
               <%- endif %>
-            note: "{definitions.note_without_ppp}"
+            note: |-
+              <% set breaks_view = "share" %>
+              {definitions.note_without_ppp}{definitions.note_breaks}
             hasMapTab: "{definitions.hasmaptab}"
             tab: "{definitions.tab}"
             yAxis:
@@ -1939,7 +1999,7 @@ tables:
           - "{definitions.description_key_source_world_bank}"
           - "{definitions.description_key_not_market_income}"
           - "{definitions.description_key_show_breaks}"
-          - "{definitions.description_key_income_consumption}"
+          - '<% set breaks_view = "thr" %>{definitions.description_key_income_consumption}'
           - "{definitions.description_key_regional_global_estimates}"
           - "{definitions.description_key_ppp}"
         description_processing: |-
@@ -1969,7 +2029,9 @@ tables:
               <%- else %>
               Level of income or consumption per person {definitions.per_period} below which <<decile>>0% of the population falls. {definitions.ppp_adjustment_subtitle}{definitions.spells_subtitle}
               <%- endif %>
-            note: "{definitions.note_ppp}"
+            note: |-
+              <% set breaks_view = "thr" %>
+              {definitions.note_ppp}
             hasMapTab: "{definitions.hasmaptab}"
             tab: "{definitions.tab}"
             hideRelativeToggle: false

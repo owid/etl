@@ -25,13 +25,13 @@ definitions:
 dimensions:
   - name: Breaks in data
     slug: survey_comparability
-    description: The data provider reports where trends in countries are affected by changes in methodology. These breaks can be shown in the chart.
+    description: The data provider reports where trends in countries are affected by changes in survey methods or by a switch between income and consumption data. These breaks can be shown in the chart.
     choices:
       - slug: No spells
         name: Don't show
-        description: Better for making broad comparisons across several countries
+        description: One line per country, better for making broad comparisons across several countries
       - slug: Spells
         name: Show
-        description: Better for understanding trends within individual countries
+        description: One line per comparable period, better for understanding trends within individual countries
 
 views: []

@@ -1,4 +1,4 @@
-"""Air pollution data explorer, as a multidim. It replaces the `viz://explorer/emissions/latest/air_pollution` step.
+"""Air pollution data explorer, as a multidim.
 
 Single upstream table backs it:
 - CEDS air pollutants (`grapher/emissions/2026-11-23/ceds_air_pollutants`) — 198 columns
