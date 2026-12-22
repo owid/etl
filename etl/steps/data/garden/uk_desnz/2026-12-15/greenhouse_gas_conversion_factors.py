@@ -32,7 +32,7 @@ MODES = {
     "Coach (bus)": ("Business travel- land", "Bus", "Coach", None, None, "passenger.km"),
     "National rail": ("Business travel- land", "Rail", "National rail", None, None, "passenger.km"),
     "Eurostar": ("Business travel- land", "Rail", "International rail", None, None, "passenger.km"),
-    "Tram": ("Business travel- land", "Rail", "Light rail and tram", None, None, "passenger.km"),
+    "Light rail and tram": ("Business travel- land", "Rail", "Light rail and tram", None, None, "passenger.km"),
     "London Underground": ("Business travel- land", "Rail", "London Underground", None, None, "passenger.km"),
     "Domestic flight": ("Business travel- air", "Flights", "Domestic, to/from UK", "Average passenger", "With RF", "passenger.km"),
     "Short-haul flight": ("Business travel- air", "Flights", "Short-haul, to/from UK", "Economy class", "With RF", "passenger.km"),
