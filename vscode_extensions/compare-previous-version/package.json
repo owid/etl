@@ -2,7 +2,7 @@
   "name": "compare-previous-version",
   "displayName": "Compare Previous Version",
   "description": "Review changes by ETL channel, compare files with their previous versions, and sync reviewed files with GitHub.",
-  "version": "0.6.3",
+  "version": "0.4.0",
   "publisher": "owid",
   "engines": {
     "vscode": "^1.93.0"
