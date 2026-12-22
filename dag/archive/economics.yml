@@ -1,0 +1,4 @@
+steps:
+  # archived; last active in 1a74255ef5ed on 2026-12-22
+  data://garden/economics/2026-08-21/owid_deflator:
+    - data://garden/wb/2026-08-21/wdi_prices
