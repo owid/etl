@@ -9,12 +9,16 @@ meta:
 
       A historic funding crisis is threatening to unravel decades of progress unless countries can make radical shifts to HIV programming and funding. The report highlights the impact that the sudden, large-scale funding cuts from international donors are having on countries most affected by HIV. Yet it also showcases some inspiring examples of resilience, with countries and communities stepping up in the face of adversity to protect the gains made and drive the HIV response forward.
     citation_full: |-
-      AIDS, crisis and the power to transform: UNAIDS Global AIDS Update 2025. Geneva: Joint United Nations Programme on HIV/AIDS; 2025. Full report: https://www.unaids.org/en/resources/documents/2025/2025-global-aids-update-summary
+      Ending AIDS starts with access: UNAIDS global AIDS update 2026. Geneva: Joint United Nations Programme on HIV/AIDS; 2026. Full report: https://www.unaids.org/en/resources/documents/2026/2026-WAD-report
     attribution_short: UNAIDS
     url_main: https://aidsinfo.unaids.org/dataset
-    url_download: https://aidsinfo.unaids.org/public/documents/Estimates_2025_en.zip
+    url_download: https://aidsinfo.unaids.org/public/documents/Estimates_2026_en.zip
     date_accessed: '2026-12-22'
-    date_published: '2026-01-15'
+    date_published: '2026-12-04'
     license:
-      name: CC BY 3.0
-      url: https://creativecommons.org/licenses/by-nc-sa/3.0/igo/
+      name: CC BY-NC-SA 3.0 IGO
+      url: https://www.unaids.org/sites/default/files/2026-11/2026-WAD-report_0.pdf
+outs:
+  - md5: 87479538eddfb7ea73228a670ae34713
+    size: 23290494
+    path: unaids_epi.zip

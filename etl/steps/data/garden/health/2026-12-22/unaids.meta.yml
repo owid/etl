@@ -57,6 +57,7 @@ definitions:
 
 dataset:
   title: "Global AIDS Update"
+  update_period_days: 365
   owners:
     - Lucas Rodés-Guirao
     - Fiona Spooner

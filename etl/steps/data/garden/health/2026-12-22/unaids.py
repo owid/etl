@@ -65,6 +65,8 @@ Collapses multiple indicators into one + dimension (GAM data only):
         pwid_hiv_prevalence:  {dimension: people who inject drugs}
 """
 
+import json
+
 import numpy as np
 import owid.catalog.processing as pr
 import pandas as pd
@@ -89,6 +91,22 @@ REGIONS_TO_ADD = [
     "High-income countries",
     # "World",
 ]
+# Countries that must have data for the total of their region to be meaningful.
+KEY_COUNTRIES = {
+    "Asia": ["China", "India"],
+    "North America": ["United States", "Canada", "Mexico"],
+    "Europe": ["Germany", "France", "United Kingdom", "Italy", "Spain"],
+    "Africa": ["Nigeria", "Ethiopia", "Kenya"],
+    "South America": ["Brazil", "Argentina", "Colombia"],
+    # Papua New Guinea has most of the people living with HIV in Oceania.
+    "Oceania": ["Australia", "Papua New Guinea"],
+    "High-income countries": ["United States", "Germany", "Japan", "United Kingdom", "France"],
+    "Upper-middle-income countries": ["China", "Brazil", "Mexico", "South Africa", "Indonesia"],
+    # NOTE: FY2027 (2025 GNI) moved the Philippines to upper-middle income; a "must-have" country
+    # that is no longer a member of its group nulls the whole aggregate, so it was removed here.
+    "Lower-middle-income countries": ["India", "Pakistan", "Bangladesh", "Nigeria", "Kenya"],
+    "Low-income countries": ["Ethiopia", "Uganda"],
+}
 DIMENSION_COLUMNS = ["sex", "age", "estimate"]
 with paths.side_file("unaids.indicator_renames.yml").open() as f:
     INDICATOR_SHORT_NAME_MAPPING = yaml.safe_load(f)
@@ -170,7 +188,16 @@ NEW_DIMS_IN_KPA = {
     "pwid_ost_coverage": {"TRANSGENDER"},
 }
 # When combining KPA with GAM, we detect that there are some overlaps. Overlaps are fine as long as they are just duplicates. Otherwise, they are tricky. Currently KPA presents some overlaps with values different to GAM. The variable below is the number of expected mismatches. If it changes, we should probably check with UNAIDS
-NUM_EXPECTED_MISMATCHES_KPA_GAM = 88
+NUM_EXPECTED_MISMATCHES_KPA_GAM = 9
+
+# Shares and per-person rates that the source labels as "Number" (some only in part of their rows).
+UNITS_TO_FIX = {
+    "condoms_distributed_pp": "Rate",
+    "per_tpt_art_cmplt": "Percent",
+    "prop_art_tpt_start": "Percent",
+    "prop_new_art_tpt_strt": "Percent",
+    "pwid_needles": "Rate",
+}
 
 
 def run() -> None:
@@ -196,7 +223,7 @@ def run() -> None:
     ##############################################################
     # EPI data
     ##############################################################
-    tb_epi = ds_meadow.read("epi")  ## 1,850,098 rows
+    tb_epi = ds_meadow.read("epi").drop(columns=["country_id"])  ## 1,850,098 rows
 
     # Create EPI table
     tb_epi = make_table_epi(tb_epi, dimensions, tb_art_old)  # 360,223 rows
@@ -214,19 +241,14 @@ def run() -> None:
     ##########################
     # Clean indicator names
     tb_kpa = clean_indicator_names(tb_kpa, "kpa")  ## 46,448 rows
+    # Drop places that share their name with a country
+    tb_kpa = drop_places_named_as_countries(tb_kpa, COUNTRIES_FILE["kpa"])
     # Harmonize country names
     tb_kpa = paths.regions.harmonize_names(
         tb=tb_kpa,
         countries_file=COUNTRIES_FILE["kpa"],
         excluded_countries_file=EXCLUDED_COUNTRIES_FILE["kpa"],
     )  ## 21,607 rows
-
-    # Clean (drop) unused dimensions
-    mask = tb_kpa["dimension_id"].str.contains("CATEGORY")
-    tb_cat = tb_kpa[mask]
-    assert len(tb_cat) == 3, "Unexpected number of rows with CATEGORY dimension!"
-    assert tb_cat["country"].unique() == ["Armenia"], "Unexpected countries with CATEGORY dimension!"
-    tb_kpa = tb_kpa[~mask]
 
     # Sanity check dimensions
     _check_dimensions(tb_kpa, dimensions, "kpa")
@@ -239,7 +261,7 @@ def run() -> None:
     ##############################################################
     # GAM data
     ##############################################################
-    tb_gam = ds_meadow.read("gam")  ## 124,570 rows
+    tb_gam = ds_meadow.read("gam").drop(columns=["country_id"])  ## 124,570 rows
 
     ##########################
     # SANITY CHECKS & CLEANING
@@ -252,6 +274,8 @@ def run() -> None:
         countries_file=COUNTRIES_FILE["gam"],
         excluded_countries_file=EXCLUDED_COUNTRIES_FILE["gam"],
     )  ## 119,780 rows
+
+    tb_gam = fix_swapped_tb_indicators(tb_gam)
 
     # Sanity check dimensions
     _check_dimensions(tb_gam, dimensions, "gam")
@@ -272,6 +296,12 @@ def run() -> None:
         dimensions,
         dimensions_collapse_gam=dimensions_collapse["gam"],
     )
+
+    # Fix units, so that shares and rates aren't summed in the regional aggregates.
+    for indicator, unit in UNITS_TO_FIX.items():
+        mask = tb["indicator"] == indicator
+        assert mask.any(), f"Indicator {indicator} not found."
+        tb.loc[mask, "unit"] = unit
 
     tb = tb.astype(
         {
@@ -401,11 +431,56 @@ def run() -> None:
         tb_epi,
         *tables_gam,
     ]
+    # Check the outputs.
+    sanity_check_outputs(tables)
+
     # Initialize a new garden dataset.
     ds_garden = paths.create_dataset(tables=tables, default_metadata=ds_meadow.metadata)
 
     # Save garden dataset.
     ds_garden.save()
+
+
+def sanity_check_outputs(tables):
+    """Check the estimates and the regional totals of the output tables."""
+    tables = {tb.metadata.short_name: tb.reset_index() for tb in tables}
+    tb = tables["epi"]
+    indicators = ["plwh", "new_infections", "aids_deaths"]
+
+    # Main estimates are positive, and within their uncertainty range.
+    index = ["country", "year", "age", "sex"]
+    for indicator in indicators:
+        assert tb[indicator].min() >= 0, f"Negative values in {indicator}"
+        tb_range = tb[tb["estimate"].isin(["low", "central", "high"])]
+        tb_range = tb_range.pivot(index=index, columns="estimate", values=indicator).dropna().astype(float)
+        # Allow for rounding.
+        mask = (tb_range["central"] < tb_range["low"] * 0.999 - 0.5) | (
+            tb_range["central"] > tb_range["high"] * 1.001 + 0.5
+        )
+        assert not mask.any(), f"{indicator}: {mask.sum()} estimates outside their range, e.g. {tb_range[mask].head()}"
+
+    # Global figures exist in every year up to the latest, and are of the expected size.
+    tb_total = tb[(tb["age"] == "total") & (tb["sex"] == "total") & (tb["estimate"] == "central")]
+    tb_world = tb_total[tb_total["country"] == "World"].set_index("year")[indicators]
+    assert set(tb_world.index) == set(range(1990, tb["year"].max() + 1)), "Missing years in global estimates"
+    limits = {"plwh": (35e6, 50e6), "new_infections": (0.8e6, 2e6), "aids_deaths": (0.3e6, 1e6)}
+    for indicator, (low, high) in limits.items():
+        value = tb_world[indicator].loc[tb["year"].max()]
+        assert low < value < high, f"Unexpected global {indicator} in the latest year: {value}"
+
+    # Regional totals are only given when all key countries have data.
+    for indicator in indicators:
+        tb_ind = tb_total.dropna(subset=[indicator])
+        years = {country: set(tb_y["year"]) for country, tb_y in tb_ind.groupby("country", observed=True)}
+        for region, countries in KEY_COUNTRIES.items():
+            for country in countries:
+                extra = years.get(region, set()) - years.get(country, set())
+                assert not extra, f"{indicator}: total of {region} without {country} in {sorted(extra)}"
+
+    # Shares of key populations are percentages.
+    tb = tables["gam_age_sex_group"]
+    columns = ["art_coverage", "condom_use", "hiv_prevalence", "hiv_status_awareness", "syphilis_prevalence"]
+    assert tb[columns].min().min() >= 0 and tb[columns].max().max() <= 100, "Shares outside 0-100%"
 
 
 # EPI
@@ -421,7 +496,6 @@ def make_table_epi(tb, dimensions, tb_aux):
     sources_expected = {
         "Global AIDS Monitoring (GAM) Online Reporting Tool",
         "Routine programme data",
-        "UNAIDS epidemiological estimates 2025",
         "UNAIDS_Estimates_",
     }
     assert set(tb["source"].unique()) == sources_expected, "Unexpected source!"
@@ -501,6 +575,11 @@ def add_old_art_averted_deaths_data(tb, tb_aux):
     assert set(tb_aux["estimate"].unique()) == set(estimates_renaming)
     tb_aux["estimate"] = tb_aux["estimate"].replace(estimates_renaming)
 
+    # Brazil's values before 2010 (353 in 2009) don't fit the current estimates, which start at 16,390 in 2010.
+    mask = (tb_aux["country"] == "Brazil") & (tb_aux["year"] < 2010)
+    assert tb_aux.loc[mask, metric].max() < 1000, "Older values for Brazil have changed: check if they can be used."
+    tb_aux = tb_aux[~mask]
+
     # Combine tables
     tb = tb.merge(tb_aux, on=["country", "year", "estimate", "sex", "age"], how="outer", suffixes=("", "__aux"))
     tb[metric] = tb[metric].fillna(pd.Series(tb[f"{metric}__aux"]))
@@ -514,6 +593,30 @@ def add_old_art_averted_deaths_data(tb, tb_aux):
 
 
 # GAM
+def fix_swapped_tb_indicators(tb):
+    """Swap two TB indicators in 2024, which the source has the wrong way round.
+
+    In 2024, the values of each one are those WHO reports for the other (`newrel_art` and `hiv_tbdetect` in its TB
+    notifications file). Earlier years are right.
+    """
+    art, diagnosis = "hiv_tb_patients_receiving_art", "hiv_tb_diagnosis"
+    values = tb[tb["indicator"].isin([art, diagnosis])].pivot(
+        index=["country", "year"], columns="indicator", values="value"
+    )
+    totals = values.astype(float).dropna().groupby("year").sum()
+    # More TB patients are on ART than people starting HIV care are found to have TB.
+    assert (totals.loc[2018:2021, art] > totals.loc[2018:2021, diagnosis]).all(), "Unexpected TB values before 2024."
+    assert totals.loc[2024, art] < totals.loc[2024, diagnosis], (
+        "TB indicators no longer swapped in 2024: remove this fix."
+    )
+
+    mask = tb["year"] == 2024
+    mask_art, mask_diagnosis = mask & (tb["indicator"] == art), mask & (tb["indicator"] == diagnosis)
+    tb.loc[mask_art, "indicator"] = diagnosis
+    tb.loc[mask_diagnosis, "indicator"] = art
+    return tb
+
+
 def handle_dimensions_clean_gam(tb, dimensions, dimensions_collapse_gam):
     """Process GAM dimensions: consolidate indicators and expand dimension IDs.
 
@@ -758,9 +861,10 @@ def extract_age_sex_table_gam(tb):
     mask = tb["indicator"].isin(indicators_no_group)
     tb_new = tb.loc[mask]
 
-    # Drop group with very few datapoints (<0.5%)
+    # Drop the few datapoints for transgender people (<2%), since this table has no group dimension.
+    # NOTE: Most are HIV test positivity, first reported in the 2026 release. Consider a table with groups if they grow.
     mask2 = (tb_new["group"] == "transgender").fillna(False)
-    assert len(tb_new.loc[mask2]) / len(tb_new) < 0.005, "Unexpected number of datapoints for transgender"
+    assert len(tb_new.loc[mask2]) / len(tb_new) < 0.02, "Unexpected number of datapoints for transgender"
     tb_new = tb_new.loc[~mask2]
 
     # Fill None values in `sex`
@@ -877,12 +981,6 @@ def extract_no_dim_table_gam(tb):
     assert (tb_new["sex"].unique() == "total").all()
     assert tb_new["dimension_0"].isna().all()
 
-    # Fix unit for pwid_needles
-    x = tb_new.groupby("indicator")["unit"].nunique()
-    assert set(x[x > 1].index) == {"pwid_needles"}
-    assert set(tb.loc[tb["indicator"] == "pwid_needles", "unit"].unique()) == {"Rate", "Number"}
-    tb_new.loc[(tb_new["indicator"] == "pwid_needles"), "unit"] = "Rate"
-
     # Drop columns
     tb_new = tb_new.drop(columns=["sex", "age", "group", "hepatitis", "estimate"])
 
@@ -906,6 +1004,7 @@ def extract_sex_group_table_gam(tb):
     assert set(tb_new["sex"]) == {
         "female",
         "male",
+        "total",
     }
     assert set(tb_new["age"].unique()) == {"total"}
 
@@ -914,7 +1013,14 @@ def extract_sex_group_table_gam(tb):
 
     # Add condoms distributed, total
     assert tb_new["indicator"].nunique() == 1
-    tb_new_total = tb_new.groupby(["country", "year", "indicator", "group"], as_index=False)[["value"]].sum()
+    ## From 2025, the source reports only the total, while before it reports male and female condoms, which we add up.
+    mask_total = tb_new["sex"] == "total"
+    country_years_total = set(zip(tb_new.loc[mask_total, "country"], tb_new.loc[mask_total, "year"]))
+    country_years_sex = set(zip(tb_new.loc[~mask_total, "country"], tb_new.loc[~mask_total, "year"]))
+    assert not country_years_total & country_years_sex, "Condoms reported both as a total and by sex"
+    tb_new_total = (
+        tb_new[~mask_total].groupby(["country", "year", "indicator", "group"], as_index=False)[["value"]].sum()
+    )
     tb_new_total["sex"] = "total"
     tb_new_total["unit"] = "Number"
     tb_new_total["source"] = "UNAIDS_GAM_"
@@ -964,18 +1070,6 @@ def extract_tbs(tb):
     ## Correction
     # counts = tb.groupby(["sex", "age", "group", "indicator", "country", "year"]).size()
     masks = [
-        # syphilis_prevalence
-        {
-            "mask": (
-                (tb["country"] == "China")
-                & (tb["year"] == 2021)
-                & (tb["indicator"] == "syphilis_prevalence")
-                & (tb["sex"] == "male")
-                & (tb["age"] == "total")
-                & (tb["group"] == "men who have sex with men")
-            ),
-            "mask_rm": (tb["dimension_id"] == "TOTAL"),
-        },
         # experience_stigma
         {
             "mask": (
@@ -1034,17 +1128,29 @@ def extract_tbs(tb):
             ),
             "mask_rm": (tb["dimension_id"] == "TRANSGENDER"),
         },
-        # hiv_prevalence
+        # hiv_prevalence: in 2025, some countries repeat the total for transgender people under "Females"
         {
             "mask": (
-                (tb["country"] == "Togo")
-                & (tb["year"] == 2021)
-                & (tb["indicator"] == "hiv_status_awareness")
-                & (tb["sex"] == "male")
+                tb["country"].isin(
+                    [
+                        "Cote d'Ivoire",
+                        "El Salvador",
+                        "Guatemala",
+                        "Honduras",
+                        "Laos",
+                        "Myanmar",
+                        "South Africa",
+                        "Venezuela",
+                    ]
+                )
+                & (tb["year"] == 2025)
+                & (tb["indicator"] == "hiv_prevalence")
+                & (tb["sex"] == "other")
                 & (tb["age"] == "total")
-                & (tb["group"] == "men who have sex with men")
+                & (tb["group"] == "transgender")
             ),
-            "mask_rm": (tb["dimension_id"] == "TOTAL"),
+            "matches": 16,
+            "mask_rm": (tb["dimension_id"] == "FEMALES"),
         },
         # experience_violence
         {
@@ -1059,10 +1165,10 @@ def extract_tbs(tb):
             "mask_rm": (tb["dimension_id"] == "FEMALES"),
         },
     ]
-    for i, m in enumerate(masks):
-        assert (num_matches := len(tb[m["mask"]])) == m.get("matches", 2), f"({i}) Not 2 matches, now {num_matches}"
-        # assert tb.loc[m["mask"], "value"].nunique() == 1
-
+    num_matches = {i: (m.get("matches", 2), int(m["mask"].sum())) for i, m in enumerate(masks)}
+    num_matches = {i: n for i, n in num_matches.items() if n[0] != n[1]}
+    assert not num_matches, f"Unexpected number of rows for known duplicates (expected, found): {num_matches}"
+    for m in masks:
         tb = tb.loc[~(m["mask"] & m["mask_rm"])]
 
     # Correction 2: For some reason, we may have entries with dimension)id ALL_AGES or TOTAL. These are the same. Let's collapse into one & drop duplicates.
@@ -1090,6 +1196,8 @@ def add_condoms_per_1k(tb_no_dim, tb_sex_group):
     tb_ = paths.regions.add_population(tb_)
     tb_["value"] = 1_000 * tb_["value"] / tb_["population"]
     tb_["indicator"] = "condoms_distributed_per_1k"
+    # So that the rates aren't summed in the regional aggregates.
+    tb_["unit"] = "Rate"
     tb_["sex"] = np.nan
     tb_["group"] = np.nan
     tb_ = tb_.drop(columns=["population"])
@@ -1323,11 +1431,13 @@ def handle_nulls_in_dimensions_gam(tb):
             "Transother",
             "Transwoman",
         },
+        "hiv_tests": {
+            "Transgender",
+        },
         "pwid_safety": {
             "Transgender",
         },
         "syphilis_prevalence": {
-            "All sexes",
             "Transgender",
             "Transman",
             "Transother",
@@ -1350,14 +1460,39 @@ def handle_nulls_in_dimensions_gam(tb):
             "< 25",
             "25+",
             "Females",
-            "Males",
         },
     }
 
     tb = safe_replace_NAs(tb, set_group_to_total, "group", "total")
 
     #  5/ Check that there is no NA/None rows
-    assert not tb.isna().any().any(), "Some NaNs were detected, but none were expected!"
+    rows_na = tb[tb.isna().any(axis=1)]
+    assert rows_na.empty, (
+        f"Unexpected missing values in {rows_na.columns[rows_na.isna().any()].tolist()}: "
+        f"{rows_na[['indicator', 'dimension']].drop_duplicates().to_dict('records')}"
+    )
+
+    return tb
+
+
+# KPA
+def drop_places_named_as_countries(tb, countries_file):
+    """Drop places within a country that share their name with a country, and the column with the country codes.
+
+    For example, "Niger" is both the country and a state in Nigeria, and "Armenia" is also a city in Colombia. Codes of
+    countries have three letters, and those of places within them are longer.
+    """
+    with open(countries_file) as f:
+        countries = set(json.load(f))
+    # These are mapped to entities of our own, but the source treats them as places within a country.
+    places_to_keep = {"UN Administered Province of Kosovo", "Zanzibar"}
+    mask = tb["country"].isin(countries - places_to_keep) & (tb["country_id"].astype("str").str.len() != 3)
+    paths.log.info(f"Dropping {mask.sum()} rows of places named as countries: {sorted(set(tb.loc[mask, 'country']))}")
+    tb = tb.loc[~mask].drop(columns=["country_id"])
+    tb_countries = tb[tb["country"].isin(countries)]
+    assert not tb_countries.duplicated(subset=["country", "year", "indicator", "dimension"]).any(), (
+        "Countries with more than one row for the same data"
+    )
 
     return tb
 
@@ -1446,7 +1581,7 @@ def add_kpa_to_gam(tb_gam, tb_kpa):
             # TODO: Review mismatches with UNAIDS source
             # mismatches.to_csv("mismatches_kpa_gam.csv", index=False)
             assert num_mismatches == NUM_EXPECTED_MISMATCHES_KPA_GAM, (
-                f"Expected 88 mismatches, found {num_mismatches}: {mismatches.head()}"
+                f"Expected {NUM_EXPECTED_MISMATCHES_KPA_GAM} mismatches, found {num_mismatches}: {mismatches.head()}"
             )
             paths.log.warning(
                 f"Found {num_mismatches} overlapping rows with different values "
@@ -1542,10 +1677,12 @@ def remove_anomalies(tb, anomalies):
 
 def add_regional_aggregates(tb, columns_agg):
     """
-    Adding regional aggregates for all tuberculosis variables.
-    """
-    from etl.data_helpers import geo
+    Add regional aggregates of the given columns.
 
+    A region gets no value for an indicator and year in which any of its key countries has none, since the total would
+    jump or drop just because of the countries reported. For example, the source gives people living with HIV in India
+    only for the latest year.
+    """
     COLUMNS_INDEX_BASE = [
         "country",
         "year",
@@ -1567,32 +1704,25 @@ def add_regional_aggregates(tb, columns_agg):
 
     # Create a table for each disaggregation value
     # Add region aggregates.
-    # print(index_columns)
-    # print([col for col in tb_agg.columns if col not in index_columns])
-    # print(tb_agg.dtypes)
-    tb_agg = geo.add_regions_to_table(
+    tb_agg = paths.regions.add_aggregates(
         tb=tb_agg,
-        ds_regions=paths.regions.ds_regions,
-        ds_income_groups=paths.regions.ds_income_groups,
         regions=REGIONS_TO_ADD,
         index_columns=index_columns,
         min_num_values_per_year=1,
         frac_allowed_nans_per_year=0.3,
-        countries_that_must_have_data={
-            "Asia": ["China", "India"],
-            "North America": ["United States", "Canada", "Mexico"],
-            "Europe": ["Germany", "France", "United Kingdom", "Italy", "Spain"],
-            "Africa": ["Nigeria", "Ethiopia", "Kenya"],
-            "South America": ["Brazil", "Argentina", "Colombia"],
-            "Oceania": ["Australia", "New Zealand"],
-            "High-income countries": ["United States", "Germany", "Japan", "United Kingdom", "France"],
-            "Upper-middle-income countries": ["China", "Brazil", "Mexico", "South Africa", "Indonesia"],
-            # NOTE: FY2027 (2025 GNI) moved the Philippines to upper-middle income; a "must-have" country
-            # that is no longer a member of its group nulls the whole aggregate, so it was removed here.
-            "Lower-middle-income countries": ["India", "Pakistan", "Bangladesh", "Nigeria", "Kenya"],
-            "Low-income countries": ["Ethiopia", "Uganda"],
-        },
     )
+
+    # Remove aggregates of regions where a key country has no data for that indicator.
+    # NOTE: `add_aggregates` can do this too (`countries_that_must_have_data`), but it takes minutes on this table.
+    index_no_country = [col for col in index_columns if col != "country"]
+    for region, countries in KEY_COUNTRIES.items():
+        mask = tb_agg["country"] == region
+        num_informed = (
+            tb_agg[tb_agg["country"].isin(countries)].groupby(index_no_country, observed=True)[columns_agg].count()
+        )
+        num_informed = num_informed.reindex(tb_agg.loc[mask].set_index(index_no_country).index, fill_value=0)
+        for col in columns_agg:
+            tb_agg.loc[mask, col] = tb_agg.loc[mask, col].where(num_informed[col].to_numpy() == len(countries))
 
     # Drop unnecessary rows
     tb_agg = tb_agg.dropna(subset=columns_agg, how="all")
@@ -1612,11 +1742,8 @@ def safe_replace_NAs(tb, set_map, dimension, value):
     tbx = tb.loc[mask, ["indicator", dimension, "dimension"]].drop_duplicates()
     tmp = tbx.loc[tbx[dimension].isna()].groupby("indicator").dimension.apply(set).to_dict()
     if tmp != set_map:
-        expected_not_found = set(set_map) - set(tmp)
-        unexpected_found = set(tmp) - set(set_map)
-        raise ValueError(
-            f"Expected and found values do not match!\nexpected (not found): {expected_not_found}\nfound (not expected): {unexpected_found}"
-        )
+        diff = {k: (set_map.get(k), tmp.get(k)) for k in set_map | tmp if set_map.get(k) != tmp.get(k)}
+        raise ValueError(f"Missing values of '{dimension}' differ from the expected ones (expected, found): {diff}")
     mask = tb["indicator"].isin(set_map.keys())
     tb.loc[mask, dimension] = tb.loc[mask, dimension].fillna(value)
 

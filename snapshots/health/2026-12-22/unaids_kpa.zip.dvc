@@ -13,12 +13,16 @@ meta:
 
       Data on stigma and discrimination, particularly in the health service sector, and the legal environment were extracted and mapped, for example, to better capture some of the structural challenges in mounting effective responses for key populations communities.
     citation_full: |-
-      AIDS, crisis and the power to transform: UNAIDS Global AIDS Update 2025. Geneva: Joint United Nations Programme on HIV/AIDS; 2025. Full report: https://www.unaids.org/en/resources/documents/2025/2025-global-aids-update-summary
+      Ending AIDS starts with access: UNAIDS global AIDS update 2026. Geneva: Joint United Nations Programme on HIV/AIDS; 2026. Full report: https://www.unaids.org/en/resources/documents/2026/2026-WAD-report
     attribution_short: UNAIDS
     url_main: https://aidsinfo.unaids.org/dataset
-    url_download: https://aidsinfo.unaids.org/documents/KPAtlasDB_2025_en.zip
+    url_download: https://aidsinfo.unaids.org/public/documents/KPAtlasDB_2026_en.zip
     date_accessed: '2026-12-22'
-    date_published: '2026-01-15'
+    date_published: '2026-12-10'
     license:
-      name: CC BY 3.0
-      url: https://creativecommons.org/licenses/by-nc-sa/3.0/igo/
+      name: CC BY-NC-SA 3.0 IGO
+      url: https://www.unaids.org/sites/default/files/2026-11/2026-WAD-report_0.pdf
+outs:
+  - md5: c4d1e412e3a36cbcdb66c08b5cc263c4
+    size: 935323
+    path: unaids_kpa.zip

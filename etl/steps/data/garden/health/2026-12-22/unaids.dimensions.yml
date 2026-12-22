@@ -419,13 +419,14 @@ epi:
   "MALES_50_AND_UP_LOW_ESTIMATE":
     age: 50+
     sex: male
-    estimate: high
+    estimate: low
 
   "MALES_50_AND_UP_HIGH_ESTIMATE":
     age: 50+
     sex: male
-    estimate: low
+    estimate: high
 
+# NOTE: The 2026 files have no "MALES" subgroup, though they keep "FEMALES". Add it back here, and in KPA, if it returns.
 gam:
   "DISTRIBUTED":
     sex: "total"
@@ -452,8 +453,6 @@ gam:
   # all
   "ALL_AGES":
     age: "total"
-  "ALL_SEXES":
-    sex: total
   "TOTAL":
     sex: "total"
     age: "total"
@@ -617,9 +616,6 @@ gam:
   # MALES
   ########################################
   # Males
-  "MALES":
-    sex: "male"
-    age: "total"
   "MALES_NO_ALL_QUESTIONS":
     sex: "male"
     age: "total"
@@ -772,8 +768,8 @@ gam:
     hepatitis: "C"
   ####
   # Healthcare
-  # "All healthcare services": # TODO: it is missing in the new snapshot data. why
-  #   group: "all healthcare"
+  "ALL_HEALTHCARE":
+    group: "all healthcare"
   "HIV_RELATED":
     group: "HIV-related"
   "FORMAL_HEALTHCARE":
@@ -830,9 +826,6 @@ kpa:
   # <25
   "LESS_25":
     age: "0-25"
-  "MALES":
-    sex: "male"
-    age: "total"
   "FEMALES":
     sex: "female"
     age: "total"

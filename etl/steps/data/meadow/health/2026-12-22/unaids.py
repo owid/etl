@@ -1,67 +1,74 @@
 """Load a snapshot and create a meadow dataset."""
 
+from owid.catalog import processing as pr
+
 from etl.helpers import PathFinder
 
 # Get paths and naming conventions for current step.
 paths = PathFinder(__file__)
 
-column_index = ["country", "year", "indicator", "dimension"]
+# The country code tells countries apart from places with the same name (e.g. Niger, and Niger State in Nigeria).
+column_index = ["country", "country_id", "year", "indicator", "dimension"]
 
 
+# Labels that UNAIDS gives instead of a number (categorical answers, and '...' for estimates it doesn't publish).
 VALUES_ROUNDED_EXPECTED_NAN_VALUES = {
-    "epi": ["..."],
-    "gam": [
-        "Death penalty",
-        "Laws penalizing same-sex sexual acts have been decriminalized or never existed",
-        "Imprisonment or no penalty specified",
-        "Any criminalization or punitive regulation of sex work",
-        "Sex work is not subject to punitive regulations or is not criminalized",
-        "Issue is determined/differs at subnational level",
-        "Possession of drugs for personal use or drug use or consumption are not punished by laws or regulations",
-        "Possession of drugs for personal use or drug use and/or consumption are specified as criminal offences",
-        "Possession of drugs for personal use or drug use and/or consumption are specified as non-criminal offences",
-        "Compulsory detention for drug offences",
-        "4-High-income",
+    "epi": {
+        "...",
+    },
+    "gam": {
         "1-Low-income",
         "2-Lower-middle-income",
         "3-Upper-middle-income",
-        "No",
-        "Yes",
-        "No but prosecutions exist based on general criminal laws",
-        "Yes for adolescents younger than 18 years",
-        "Yes for adolescents younger than 16 years",
-        "Yes for adolescents younger than 12 years",
-        "Deport prohibit short- and/or long-stay and require HIV testing or disclosure for some permits",
-        "Require HIV testing or disclosure for some permits",
-        "Prohibit short- and/or long-stay and require HIV testing or disclosure for some permits",
+        "4-High-income",
         "Asia and Pacific",
+        "Caribbean",
+        "Compulsory detention for drug offences",
+        "Death penalty",
+        "Deport, prohibit short- and/or long-stay and require HIV testing or disclosure for some permits",
         "East and Southern Africa",
         "Eastern Europe and Central Asia",
-        "Western and Central Europe and North America",
-        "Middle East and North Africa",
+        "Imprisonment or no penalty specified",
         "Latin America",
-        "Caribbean",
-        "West and Central Africa",
         "Latin America and the Caribbean",
-    ],
-    "kpa": [
-        "No",
-        "Yes",
-        "Yes imprisonment (up to 14 years)",
         "Laws penalizing same-sex sexual acts have been decriminalized or never existed",
-        "Yes death penalty",
-        "Yes imprisonment (14 years - life)",
-        "No specific legislation",
-        "Yes no penalty specified",
-        "Any criminalization or punitive regulation of sex work",
-        "Sex work is not subject to punitive regulations or is not criminalized",
-        "No but prosecutions exist based on general criminal laws",
-        "No restrictions",
-        "Deport prohibit short- and/or long-stay and require HIV testing or disclosure for some permits",
-        "Require HIV testing or disclosure for some permits",
+        "Middle East and North Africa",
+        "No",
+        "Possession of drugs for personal use or drug use and/or consumption are specified as criminal offences",
+        "Possession of drugs for personal use or drug use and/or consumption are specified as non-criminal offences",
+        "Possession of drugs for personal use or drug use or consumption are not punished by laws or regulations",
         "Prohibit short- and/or long-stay and require HIV testing or disclosure for some permits",
-    ],
+        "Require HIV testing or disclosure for some permits",
+        "West and Central Africa",
+        "Western and Central Europe and North America",
+        "Yes",
+        "Yes, for adolescents younger than 12 years",
+        "Yes, for adolescents younger than 16 years",
+        "Yes, for adolescents younger than 18 years",
+    },
+    "kpa": {
+        "Any criminalization or punitive regulation of sex work",
+        "Deport, prohibit short- and/or long-stay and require HIV testing or disclosure for some permits",
+        "Laws penalizing same-sex sexual acts have been decriminalized or never existed",
+        "No",
+        "No restrictions",
+        "No specific legislation",
+        "No, but prosecutions exist based on general criminal laws",
+        "Prohibit short- and/or long-stay and require HIV testing or disclosure for some permits",
+        "Require HIV testing or disclosure for some permits",
+        "Sex work is not subject to punitive regulations or is not criminalized",
+        "Yes",
+        "Yes, death penalty",
+        "Yes, imprisonment (14 years - life)",
+        "Yes, imprisonment (up to 14 years)",
+        "Yes, no penalty specified",
+    },
 }
+
+# Source of the estimates of the current round. Other sources of the epidemic indicators are left over from earlier rounds.
+SOURCE_CURRENT_ESTIMATES = "UNAIDS_Estimates_"
+# Source of the resource needs of the 2021-2026 strategy (US$29 billion in 2025). The file mixes them with an earlier series.
+SOURCE_RESOURCE_NEEDS = "UNAIDS_estimates2021"
 
 
 def run() -> None:
@@ -104,6 +111,23 @@ def run() -> None:
     ds_meadow.save()
 
 
+def fix_conflicting_rows_gam(tb):
+    """Choose between rows that give different values for the same data point, in no fixed order."""
+    # Condom use: the rows with a footnote starting with "Source:" disagree with the surveys they cite (checked against
+    # the DHS API), so sort them last.
+    mask = (tb["indicator_id"] == "CONDOM_USE") & tb["footnote"].astype("string").str.startswith("Source:").fillna(
+        False
+    )
+    assert mask.any(), "No condom use rows with a 'Source:' footnote. Check if this fix is still needed."
+    tb = pr.concat([tb[~mask], tb[mask]], ignore_index=True)
+
+    # Resource needs: keep a single series.
+    mask = tb["indicator_id"] == "RESOURCE_NEEDS_FT"
+    assert (tb.loc[mask, "source"] == SOURCE_RESOURCE_NEEDS).any(), "Series of resource needs not found."
+    tb = tb[~mask | (tb["source"] == SOURCE_RESOURCE_NEEDS)]
+    return tb
+
+
 def clean_table(tb, name):
     """Minor table cleaning."""
     paths.log.info(f"Formatting table {tb.m.short_name}")
@@ -116,7 +140,7 @@ def clean_table(tb, name):
         "Subgroup": "dimension",
         "Subgroup_Val_GId": "dimension_id",
         "Area": "country",
-        # "Area ID" : "",
+        "Area ID": "country_id",
         "Time Period": "year",
         "Source": "source",
         "Data value": "value",
@@ -126,21 +150,26 @@ def clean_table(tb, name):
     }
     tb = tb.rename(columns=columns)[columns.values()]
 
+    # Some codes come with a trailing line break.
+    tb["dimension_id"] = tb["dimension_id"].str.strip().copy_metadata(tb["dimension_id"])
+
     # Sanity check: only one code per indicator
     assert tb.groupby("indicator")["indicator_id"].nunique().max() == 1
     assert tb.groupby("indicator_id")["indicator"].nunique().max() == 1
 
-    # Drop duplicates
-    tb = tb.drop_duplicates(subset=["country", "year", "indicator", "dimension"], keep="first")
+    # Drop duplicates. The file repeats some rows with the values of earlier rounds, in no fixed order, so sort the
+    # current estimates first (also when they are missing: UNAIDS then no longer publishes that estimate).
+    tb = tb.sort_values("source", key=lambda s: s != SOURCE_CURRENT_ESTIMATES, kind="stable")
+    if name == "gam":
+        tb = fix_conflicting_rows_gam(tb)
+    tb = tb.drop_duplicates(subset=column_index, keep="first")
 
     # Check NaN values: Check that only expected indicators have NaNs
     # We do this check because we are dropping all NaN values.
     # Note: Some non-NaN values are categorical indicators, whose values are captured in value_rounded.
-    # Note 2: For some reason, there are some countries as indicators. Unclear why.
-    assert (
-        tb[tb["value"].isna()]["value_rounded"].dropna().unique() == VALUES_ROUNDED_EXPECTED_NAN_VALUES[name]
-    ).all(), "Unexpected indicators with NaN values"
-    # tb.loc[:, "value"] = tb["value"].replace("...", np.nan)
+    labels = set(tb.loc[tb["value"].isna(), "value_rounded"].dropna())
+    labels_unexpected = labels - VALUES_ROUNDED_EXPECTED_NAN_VALUES[name]
+    assert not labels_unexpected, f"Unexpected labels in rows without a value: {labels_unexpected}"
     tb = tb.dropna(subset=["value"])
 
     return tb

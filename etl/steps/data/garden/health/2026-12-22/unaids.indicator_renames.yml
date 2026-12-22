@@ -247,6 +247,14 @@ gam:
   "PLHIV_SEEK_RV": null
   "DENIED_SERVICES_HIV_STATUS": null
   "PRISONERS_OST": null #prisoners_ost
+
+  # New in the 2026 release, not used yet
+  "DOMESTIC_SPENDING_KP": null
+  "HEP_B_PREG_WOM_ANC": null
+  "PRISONERS_HEPATITIS": null
+  "PRISON_HAS_OST": null
+  "Q_A_67": null
+
 kpa:
   #######################
   # GAM

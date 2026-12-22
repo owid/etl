@@ -15,17 +15,17 @@ def run() -> None:
 
     # Read table from garden dataset.
     tables = [
-        ds_garden["epi"],
-        ds_garden["gam"],
-        ds_garden["gam_sex"],
-        ds_garden["gam_age"],
-        ds_garden["gam_group"],
-        ds_garden["gam_estimates"],
-        ds_garden["gam_hepatitis"],
-        ds_garden["gam_age_group"],
-        ds_garden["gam_sex_group"],
-        ds_garden["gam_age_sex"],
-        ds_garden["gam_age_sex_group"],
+        ds_garden.read("epi", reset_index=False),
+        ds_garden.read("gam", reset_index=False),
+        ds_garden.read("gam_sex", reset_index=False),
+        ds_garden.read("gam_age", reset_index=False),
+        ds_garden.read("gam_group", reset_index=False),
+        ds_garden.read("gam_estimates", reset_index=False),
+        ds_garden.read("gam_hepatitis", reset_index=False),
+        ds_garden.read("gam_age_group", reset_index=False),
+        ds_garden.read("gam_sex_group", reset_index=False),
+        ds_garden.read("gam_age_sex", reset_index=False),
+        ds_garden.read("gam_age_sex_group", reset_index=False),
     ]
 
     #
