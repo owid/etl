@@ -458,3 +458,11 @@ steps:
   # UN WPP demography JSON feed.
   viz://bespoke/un_wpp/latest/demography:
     - data://garden/un/2024-07-12/un_wpp
+
+  data://meadow/demography/2026-12-22/multiple_births:
+    - snapshot://demography/2026-12-22/multiple_births.7z
+  data://garden/demography/2026-12-22/multiple_births:
+    - data://meadow/demography/2026-12-22/multiple_births
+  # Multiple births
+  data://grapher/demography/2026-12-22/multiple_births:
+    - data://garden/demography/2026-12-22/multiple_births
