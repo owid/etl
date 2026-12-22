@@ -39,6 +39,8 @@ definitions:
     An energy sufficient diet provides enough of a starchy staple food for day-to-day subsistence, without either nutrient adequacy or adherence to dietary guidelines.
   description_key_international_dollars: &description_key_international_dollars |-
     The data is measured in international-$ at 2021 prices - this adjusts for inflation and for differences in the cost of living between countries.
+  description_key_population_weighted_averages: &description_key_population_weighted_averages |-
+    Values for the World, income groups, and World Bank regions are population-weighted averages, calculated by the World Bank.
 
   # Note shared by all three "$ per day" indicators surfaced by the food-prices explorer.
   ppp_2021_note: &ppp_2021_note |-
@@ -93,6 +95,7 @@ tables:
         description_key:
           - *description_energy_sufficient_diet
           - *description_key_international_dollars
+          - *description_key_population_weighted_averages
         display:
           numDecimalPlaces: 2
         presentation:
@@ -196,6 +199,7 @@ tables:
           Cost of purchasing the least expensive locally available foods to meet requirements for energy and food-based dietary guidelines, for a representative person within energy balance at 2,330 kcal/day. This data is adjusted for inflation and for differences in the cost of living between countries.
         description_key:
           - *description_healthy_diet
+          - *description_key_population_weighted_averages
         description_from_producer: *description_from_producer_healthy_diet
         display:
           numDecimalPlaces: 2
@@ -230,6 +234,7 @@ tables:
         description_key:
           - *description_healthy_diet
           - *description_key_international_dollars
+          - *description_key_population_weighted_averages
         display:
           numDecimalPlaces: 2
 
@@ -263,6 +268,7 @@ tables:
         description_key:
           - *description_healthy_diet
           - *description_key_international_dollars
+          - *description_key_population_weighted_averages
         display:
           numDecimalPlaces: 2
 
@@ -339,6 +345,7 @@ tables:
         description_key:
           - *description_healthy_diet
           - *description_key_international_dollars
+          - *description_key_population_weighted_averages
         display:
           numDecimalPlaces: 2
 
@@ -373,6 +380,7 @@ tables:
         description_key:
           - *description_healthy_diet
           - *description_key_international_dollars
+          - *description_key_population_weighted_averages
         display:
           numDecimalPlaces: 2
 
@@ -419,6 +427,7 @@ tables:
         description_key:
           - *description_healthy_diet
           - *description_key_international_dollars
+          - *description_key_population_weighted_averages
         display:
           numDecimalPlaces: 2
 
@@ -464,6 +473,7 @@ tables:
         description_key:
           - *description_healthy_diet
           - *description_key_international_dollars
+          - *description_key_population_weighted_averages
         display:
           numDecimalPlaces: 2
 
@@ -498,6 +508,7 @@ tables:
         description_key:
           - *description_nutrient_adequate_diet
           - *description_key_international_dollars
+          - *description_key_population_weighted_averages
         display:
           numDecimalPlaces: 2
         presentation:

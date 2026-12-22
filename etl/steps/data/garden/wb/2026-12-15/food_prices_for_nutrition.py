@@ -1,6 +1,6 @@
 """Load a meadow dataset and create a garden dataset."""
 
-from owid.catalog import Table
+from owid.catalog import Table, VariableMeta
 
 from etl.helpers import PathFinder
 
@@ -82,6 +82,8 @@ def adjust_cost_for_inflation(tb: Table, tb_cpi: Table) -> Table:
     tb_cpi = tb_cpi[["year", "all_items"]].rename(columns={"all_items": "cpi"}, errors="raise")
     cpi_base_value = tb_cpi[tb_cpi["year"] == PPP_YEAR]["cpi"].item()
     tb_cpi["cpi_adjustment_factor"] = cpi_base_value / tb_cpi["cpi"]
+    # Keep only the origin of the consumer price index, so that its descriptions do not end up in the cost indicators.
+    tb_cpi["cpi_adjustment_factor"].metadata = VariableMeta(origins=tb_cpi["cpi"].metadata.origins)
     tb = tb.merge(tb_cpi[["year", "cpi_adjustment_factor"]], on=["year"], how="left")
     error = "The US consumer price index does not cover all years of the cost of a healthy diet."
     assert tb["cpi_adjustment_factor"].notnull().all(), error
