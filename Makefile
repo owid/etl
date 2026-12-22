@@ -208,6 +208,7 @@ wizard: .venv
 	.venv/bin/etlwiz
 
 # Sync VS Code extensions: installs missing ones and upgrades outdated ones (version-aware)
+# Test edit for the ETL PR Review extension.
 vsce-sync:
 	@unset NODE_OPTIONS; \
 	if command -v code > /dev/null; then \
