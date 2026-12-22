@@ -31,7 +31,7 @@ MODES = {
     "Bus (local London)": ("Business travel- land", "Bus", "Local London bus", None, None, "passenger.km"),
     "Coach (bus)": ("Business travel- land", "Bus", "Coach", None, None, "passenger.km"),
     "National rail": ("Business travel- land", "Rail", "National rail", None, None, "passenger.km"),
-    "Eurostar (to Paris)": ("Business travel- land", "Rail", "International rail", None, None, "passenger.km"),
+    "Eurostar": ("Business travel- land", "Rail", "International rail", None, None, "passenger.km"),
     "Tram": ("Business travel- land", "Rail", "Light rail and tram", None, None, "passenger.km"),
     "London Underground": ("Business travel- land", "Rail", "London Underground", None, None, "passenger.km"),
     "Domestic flight": ("Business travel- air", "Flights", "Domestic, to/from UK", "Average passenger", "With RF", "passenger.km"),
@@ -42,13 +42,10 @@ MODES = {
 # fmt: on
 
 # The producer's factor for international rail (Eurostar) covers the whole route until the 2025 edition, and only the
-# section of the route inside the UK from the 2026 edition. They are different things, so we keep the whole-route
-# factor of the 2025 edition. It is the factor in kg CO2e of this row of the flat file of that edition:
-# "Business travel- land", "Rail", "International rail", "passenger.km".
-# https://assets.publishing.service.gov.uk/media/6846b6ea57f3515d9611f0dd/ghg-conversion-factors-2025-flat-format.xlsx
+# section of the route inside the UK from the 2026 edition. They are different things, so we take Eurostar from the
+# 2025 edition, and every other transport mode from the latest edition.
 # NOTE: At each update, check whether the producer's factor for international rail covers the whole route again.
 EUROSTAR_WHOLE_ROUTE_YEAR = 2025
-EUROSTAR_WHOLE_ROUTE_FACTOR = 0.00446
 
 
 def run() -> None:
@@ -83,14 +80,15 @@ def run() -> None:
 
     sanity_check_outputs(tb=tb, years=years)
 
-    # Replace the producer's factor for Eurostar, which covers only the section of the route inside the UK, with the
-    # whole-route factor of the 2025 edition.
-    is_eurostar = tb["country"] == "Eurostar (to Paris)"
-    # NOTE: The factor that we replace is 0.01135 in the 2026 edition. If it changes, check what the new one covers.
-    [uk_section_factor] = tb[is_eurostar]["transport_emissions_factor"]
+    # Keep the latest edition of each transport mode, except for Eurostar, whose latest edition covers only the section
+    # of the route inside the UK: keep its whole-route factor of the 2025 edition.
+    latest_year = max(years)
+    is_eurostar = tb["country"] == "Eurostar"
+    # NOTE: The factor that we leave out is 0.01135 in the 2026 edition. If it changes, check what the new one covers.
+    [uk_section_factor] = tb[is_eurostar & (tb["year"] == latest_year)]["transport_emissions_factor"]
     assert math.isclose(uk_section_factor, 0.01135, rel_tol=1e-6), "The factor for international rail changed."
-    tb.loc[is_eurostar, "year"] = EUROSTAR_WHOLE_ROUTE_YEAR
-    tb.loc[is_eurostar, "transport_emissions_factor"] = EUROSTAR_WHOLE_ROUTE_FACTOR
+    tb = tb[(is_eurostar & (tb["year"] == EUROSTAR_WHOLE_ROUTE_YEAR)) | (~is_eurostar & (tb["year"] == latest_year))]
+    assert sorted(tb["country"]) == sorted(MODES), "Each transport mode should be left with one row."
 
     # Improve table format.
     tb = tb.format(["country", "year"])
