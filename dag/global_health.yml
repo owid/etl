@@ -302,15 +302,15 @@ steps:
   viz://chart/who/latest/death_rate_from_diarrheal_diseases_who:
     - data://grapher/who/2024-07-30/ghe
   viz://chart/health/latest/share_of_the_population_infected_with_hiv:
-    - data://grapher/health/2026-01-19/unaids
+    - data://grapher/health/2026-12-22/unaids
   viz://chart/health/latest/incidence_of_hiv_the_share_of_new_infections_among_the_previously_uninfected_population_ages_15_49:
-    - data://grapher/health/2026-01-19/unaids
+    - data://grapher/health/2026-12-22/unaids
   viz://chart/who/latest/death_rate_from_hivaids_who:
     - data://grapher/who/2024-07-30/ghe
   viz://chart/who/latest/number_of_new_hivaids_infections_who:
     - data://grapher/who/2026-05-22/gho
   viz://chart/health/latest/deaths_from_aids_un:
-    - data://grapher/health/2026-01-19/unaids
+    - data://grapher/health/2026-12-22/unaids
   viz://chart/who/latest/number_of_deaths_from_hivaids_who:
     - data://grapher/who/2024-07-30/ghe
   viz://chart/worldbank_wdi/latest/incidence_of_malaria:
