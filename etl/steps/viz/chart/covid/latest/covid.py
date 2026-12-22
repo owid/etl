@@ -1,4 +1,4 @@
-"""COVID-19 data explorer, as a multidim. It replaces the `viz://explorer/covid/latest/covid` explorer."""
+"""COVID-19 data explorer, as a multidim."""
 
 from etl.helpers import PathFinder
 from etl.viz.chart.explorer_text import add_explorer_text

@@ -1,4 +1,4 @@
-# Democracy data explorer, ported from the explorer step (viz://explorer/democracy/latest/democracy).
+# Democracy data explorer, ported from the explorer step.
 # The views live in one `democracy.<source>.config.yml` per source dataset; democracy.py combines them.
 grapher_schema: "012"
 slug: democracy

@@ -16,7 +16,7 @@ Our World in Data's ETL system - a content-addressable data pipeline with DAG-ba
 - If not told otherwise, save outputs to `ai/` directory.
 - **Notebooks**: execute a notebook as soon as you create it, with `.venv/bin/jupyter nbconvert --to notebook --execute --inplace <path>`
 - **Skills**: When creating new skills in `.claude/skills/`, always include `metadata: { internal: true }` in the SKILL.md frontmatter unless the user explicitly asks for the skill to be public. This prevents external skill indexes from crawling and listing our internal skills. Write the `description` as a folded block scalar (`>-`) whenever it contains a `:` or a `#`: in a plain scalar a `: ` makes the **whole frontmatter block** fail to parse, and a ` #` silently truncates the value at that point. Claude Code's own loader is lenient enough to hide both, so verify by parsing the file and comparing the parsed `description` against the text you intended — not merely by checking that parsing didn't raise. Every skill also carries `metadata.owner`: the bare GitHub handle (no `@` — YAML reserves it as a first character) of the one person accountable for it. It goes under `metadata` because the Agent Skills spec defines no top-level `author`/`owner` field, and a non-spec key is dropped silently by Claude Code and rejected outright when a skill is packaged or uploaded elsewhere. Skills that are staff-only but not tied to this repo's code belong in `owid/skills-private` (installed here as the `owid-staff` plugin via `.claude/settings.json`), not in `.claude/skills/`.
-- **Shape a new or changed skill for how agents load it**, following `/owid-staff:create-skill` (owid/skills-private): `SKILL.md` routes and fits about 20,000 bytes, the part that comes back after a compaction; per-step detail goes in `reference/` files linked from the step; mechanical work goes in scripts, with tests in `tests/test_skill_*.py`. When an edit moves or rewords a skill's text, run `.venv/bin/python .claude/skills/create-static-viz/scripts/verify_docs.py --skill <name> --structure --against origin/master`: no line may be `LOST`, and the `REWORDED` lines go to the skill's owner. To restructure a whole skill, use `/owid-staff:optimize-skill`.
+- **Shape a new or changed skill for how agents load it**, following `/owid-staff:create-skill` (owid/skills-private): `SKILL.md` routes and fits about 20,000 bytes, the part that comes back after a compaction; per-step detail goes in `reference/` files linked from the step; mechanical work goes in scripts, with tests in `tests/test_skill_*.py`. Never rebuild in one skill what another skill owns: name that skill and say when to run it, and put a script it lacks in its own `scripts/` folder. When an edit moves or rewords a skill's text, run `.venv/bin/python .claude/skills/create-static-viz/scripts/verify_docs.py --skill <name> --structure --against origin/master`: no line may be `LOST`, and the `REWORDED` lines go to the skill's owner. To restructure a whole skill, use `/owid-staff:optimize-skill`.
 - **Write skills and this file as rules, not history.** When adding to or editing a skill or this CLAUDE.md, state the rule and the condition it applies to. Don't record anecdotes, incident notes, dates (except ones the skill uses, such as a "last verified" stamp), or which dataset prompted the rule.
 - **Adding a lesson to a skill or this file:** first look for text that already covers it and sharpen that in place. Add new text only if nothing covers it and it would change what a future run does, in one or two sentences; longer material (a procedure, a query) goes in a reference file next to the skill.
 
@@ -65,7 +65,7 @@ Use the handle of the human directing the work (usually the current git user; as
 
 Besides the bot-account case above, **the only exception** is a comment that is a bare mechanical token with *no prose* — a lone `@codex review` ping or a 👍. The moment your comment contains a sentence of explanation, it needs the line. When in doubt, include it.
 
-2. **Use exact handles** from the list below when tagging colleagues. Don't guess — a wrong tag pings a real person. If a name isn't on this list, write the plain name (e.g. "Bastian") instead of `@`-tagging, and ask the user for the handle.
+2. **Use exact handles** from the list below when tagging colleagues. Don't guess — a wrong tag pings a real person. If a name isn't on this list, write the plain name (e.g. "Bastian") instead of `@`-tagging, and ask the user for the handle. When a comment you post on an issue asks someone for a review or a decision, also add them to the issue's assignees, keeping the existing ones.
 
 Max Roser                @maxroser
 Esteban Ortiz-Ospina     @eoo-owid
@@ -95,6 +95,8 @@ Valerie Rogers Muigai    @ValRMuigai
 The disclosure rule does **not** apply to OWID-reader-facing artifacts (e.g. the `/latest` data-update post on ourworldindata.org) — those are authored by the named human, not by Claude.
 
 3. **This repo is public — keep internal context out of it.** PR descriptions, commit messages, and issue/review comments must never identify people who contact us (no names, roles, or employers — say "a reader pointed out ..." instead), and must not reference internal discussions (Slack threads, Notion docs) or who suggested what internally. Motivate changes using public facts only; internal context stays internal.
+
+4. **Upload a comment's images yourself; don't leave a placeholder for the user to fill.** `gh` can't upload images, but with the Chrome extension you can, once the user has said to post: see `.claude/docs/github-images.md`.
 
 ## Pipeline Overview
 
@@ -362,6 +364,7 @@ See `.claude/docs/` for:
 - `pipeline-stages.md` - Pipeline architecture details
 - `cloud-sandbox.md` - Claude Code on the web: what a cloud session can and can't do
 - `open-items.md` - What tends to be left open at the end of multi-step work
+- `github-images.md` - How to add images to a GitHub comment
 
 If you are running in a Claude Code cloud sandbox (`CLAUDE_CODE_REMOTE=true`), read
 `.claude/docs/cloud-sandbox.md` **before starting work** — it covers the pre-created

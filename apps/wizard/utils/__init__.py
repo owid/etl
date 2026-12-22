@@ -150,7 +150,7 @@ class classproperty(Generic[T]):
 class AppState:
     """Management of state variables shared across different apps."""
 
-    steps: list[str] = ["snapshot", "meadow", "garden", "grapher", "explorers", "express", "data", "chart"]
+    steps: list[str] = ["snapshot", "meadow", "garden", "grapher", "express", "data", "chart"]
     dataset_edit: dict[str, Dataset | None] = {
         "snapshot": None,
         "meadow": None,
@@ -304,7 +304,7 @@ class AppState:
         """
         if self._previous_step is None:
             self._check_step()
-            if self.step not in {"explorer", "express", "data"}:
+            if self.step not in {"express", "data"}:
                 idx = max(self.steps.index(self.step) - 1, 0)
                 self._previous_step = self.steps[idx]
             elif self.step in {"express", "data"}:

@@ -1,0 +1,70 @@
+# NOTE: NCHS does not say that day 1 covers only part of a day. We infer it from the data: since 2019, the later in the day
+# a child is born, the fewer deaths there are on day 1. Check whether NCHS documents it at the next update.
+# NOTE: The years below (2019 to 2024) and the 2019 change in how age is measured depend on the period the snapshot
+# combines. Check them whenever it changes.
+definitions:
+  common:
+    processing_level: minor
+    presentation:
+      topic_tags:
+        - Child & Infant Mortality
+      attribution_short: NCHS
+    description_key: |-
+      - This data covers children under one year old who died in the United States between 2019 and 2024, and whose mothers lived in the country.
+      - In this data, day 0 is the first 24 hours after birth, and day 364 is the last day of the first year of life. Later days appear to follow the calendar, so day 1 only runs from 24 hours after birth to the end of the next calendar day: about half a day on average. This is why it has fewer deaths than day 2.
+      - We combine six years because few infants die on any single day late in the first year. Over a single year, some days have fewer than 10 deaths, and the source hides numbers that small to protect privacy.
+      - The data starts in 2019 because the source changed how it calculates a child’s age at death that year. That year alone, the change moved 550 deaths from day 1 to day 0, so these two days are not fully comparable with earlier years.
+
+dataset:
+  update_period_days: 365
+  owners:
+    - Pablo Arriagada
+
+tables:
+  infant_deaths_by_day_of_life:
+    title: Infant deaths by day of life in the United States
+    variables:
+      deaths:
+        title: Infant deaths by day of life
+        description_short: Number of infants who died on each day of their first year of life.
+        unit: deaths
+        short_unit: ""
+        display:
+          name: Infant deaths
+          numDecimalPlaces: 0
+      births:
+        title: Live births
+        description_short: Number of live births in the years the data covers.
+        unit: births
+        short_unit: ""
+        display:
+          name: Live births
+          numDecimalPlaces: 0
+      death_rate:
+        title: Infant death rate by day of life
+        description_short: Number of infants who died on each day of their first year of life, per 1,000 live births.
+        unit: deaths per 1,000 live births
+        short_unit: ""
+        display:
+          name: Infant death rate
+          numDecimalPlaces: 3
+      cumulative_share_of_births:
+        title: Cumulative share of infants who have died, by day of life
+        description_short: Share of infants who died on or before each day of their first year of life.
+        description_processing: |-
+          We add up the deaths on each day since birth and divide them by the number of live births in the same years.
+        unit: "% of live births"
+        short_unit: "%"
+        display:
+          name: Cumulative share of infants who have died
+          numDecimalPlaces: 2
+      cumulative_share_of_infant_deaths:
+        title: Cumulative share of infant deaths, by day of life
+        description_short: Share of all deaths in the first year of life that happened on or before each day.
+        description_processing: |-
+          We add up the deaths on each day since birth and divide them by all deaths in the first year of life.
+        unit: "% of infant deaths"
+        short_unit: "%"
+        display:
+          name: Cumulative share of infant deaths
+          numDecimalPlaces: 1

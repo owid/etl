@@ -1,4 +1,4 @@
-# Mpox data explorer, ported from the explorer step (viz://explorer/who/latest/monkeypox).
+# Mpox data explorer, ported from the explorer step.
 grapher_schema: "012"
 slug: monkeypox
 title:

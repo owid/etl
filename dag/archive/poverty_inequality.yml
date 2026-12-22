@@ -681,3 +681,9 @@ steps:
     - snapshot://lis/2026-09-18/lis_percentiles.csv
     - snapshot://lis/2026-09-18/lis_inequality.csv
     - snapshot://lis/2026-09-18/lis_absolute_poverty.csv
+  # archived; last active in 698760a01dbf on 2026-12-17
+  data://garden/wb/2026-09-22/world_bank_pip_legacy:
+    - data://meadow/wb/2026-09-22/world_bank_pip
+  # archived; last active in 698760a01dbf on 2026-12-17
+  data://explorers/wb/latest/world_bank_pip:
+    - data://garden/wb/2026-09-22/world_bank_pip_legacy

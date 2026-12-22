@@ -39,6 +39,8 @@ fetch_docs = _load("fetch_docs")
 assemble_report = _load("assemble_report")
 prepare = _load("prepare")
 anomalist_candidates = _load("anomalist_candidates")
+published_dataset = _load("published_dataset")
+upgrade_detectors = _load("upgrade_detectors")
 
 
 # ----------------------------------------------------------------------------------------------------------------
@@ -760,7 +762,7 @@ def test_anomalist_stale_types_are_never_selected():
     text = anomalist_candidates.render("ns/v/thing", "ai/fact-check/ns/v/thing", rows, [], NO_FIRST_PASS, 0.3)
     assert "earlier build and are not selected" in text
     # A forced re-run that finds nothing keeps the stale record: the output says how to get out of that loop.
-    assert "still stale after a forced re-run" in text and "Upgrade-detector coverage" in text
+    assert "still stale after a forced re-run" in text and "A type that stays stale" in text
 
 
 def test_anomalist_old_values_come_from_the_version_being_replaced():
@@ -958,7 +960,7 @@ def test_refetched_dataset_page_drops_documents_it_no_longer_links(tmp_path, mon
         (docs_dir / entry["file"]).write_text("text")
     (docs_dir / "index.json").write_text(json.dumps(saved))
 
-    def fake_fetch(doc, docs_dir, number, now):
+    def fake_fetch(doc, docs_dir, number, now, archive=False):
         doc.status, doc.via, doc.links = "ok", "direct", [("Methodology", "https://x.org/new-method.pdf")]
         return doc
 
@@ -1062,7 +1064,7 @@ def test_linked_documents_are_reused_per_cached_page(tmp_path, monkeypatch):
         (docs_dir / entry["file"]).write_text("text")
     (docs_dir / "index.json").write_text(json.dumps(saved))
 
-    def fake_fetch(doc, docs_dir, number, now):
+    def fake_fetch(doc, docs_dir, number, now, archive=False):
         doc.status, doc.via, doc.links = "ok", "direct", []
         return doc
 
@@ -1203,3 +1205,316 @@ def test_production_metadata_carries_each_indicators_origins(monkeypatch, tmp_pa
     assert source.startswith("production")
     assert indicators[0]["origins"] == [{"producer": "Ember", "title": "Yearly data", "urlMain": "https://ember.org"}]
     assert prepare.unique_origins(indicators[0]["origins"])[0]["url_main"] == "https://ember.org"
+
+
+# ----------------------------------------------------------------------------------------------------------------
+# Cuts are ranked and said; known findings and repeated ones
+# ----------------------------------------------------------------------------------------------------------------
+
+
+def test_scan_lists_the_most_extreme_values_first_and_says_what_it_cut():
+    # 30 entities each with one jump; the one that jumps most is last in the alphabet.
+    frames = [_series(f"C{n:02d}", [10, 11, 10, 12, 11, 10, 11, 10 * (11 + n)]) for n in range(30)]
+    findings = anomaly_scan.scan_table(pd.concat(frames), "t", {})
+    breaks = [f for f in findings if f["kind"] == "BREAK"]
+    # The first 20 rows of the table would be C00 to C19, the mildest jumps: a cut must keep the largest.
+    assert len(breaks) == anomaly_scan.MAX_ROWS_PER_FLAG and breaks[0]["detail"].startswith("C29 ")
+    assert all(not f["detail"].startswith("C00 ") for f in breaks)
+    cut = [f["detail"] for f in findings if f["kind"] == "TRUNCATED"]
+    assert any(detail.startswith("BREAK: 10 more values than the 20 listed") for detail in cut)
+
+
+def _build(tmp_path, channel, tables):
+    """A built dataset with one table per item of `tables` (name: its value column), each with a jump to flag."""
+    from owid.catalog import Dataset, Table
+
+    path = tmp_path / "data" / channel / "ns" / "2026" / "aid"
+    ds = Dataset.create_empty(path)
+    ds.metadata.short_name = "aid"
+    for name, column in tables.items():
+        tb = Table({"country": ["A", "A"], "year": [2020, 2021], column: [1.0, 100.0]}).set_index(["country", "year"])
+        tb.metadata.short_name = name
+        ds.add(tb)
+    ds.save()
+    return path
+
+
+@pytest.fixture
+def grapher_step(tmp_path, monkeypatch):
+    """The code of the grapher step of the dataset that `_build` makes."""
+    from etl import paths
+
+    monkeypatch.setattr(paths, "STEP_DIR", tmp_path / "steps")
+    step = tmp_path / "steps" / "data" / "grapher" / "ns" / "2026" / "aid.py"
+    step.parent.mkdir(parents=True)
+    step.write_text('tb = ds_garden["totals"]')
+    return step
+
+
+def test_scan_skips_garden_tables_that_the_grapher_dataset_leaves_out(tmp_path, grapher_step):
+    garden = _build(tmp_path, "garden", {"totals": "x", "raw_flows": "x"})
+    # Without a grapher build nothing can be told, so every table is scanned.
+    findings, notes = anomaly_scan.scan_dataset(garden)
+    assert {f["table"] for f in findings} == {"totals", "raw_flows"}
+    _build(tmp_path, "grapher", {"totals": "x__sex_female"})  # a flattened dimension is still garden's `x`
+    findings, notes = anomaly_scan.scan_dataset(garden)
+    assert {f["table"] for f in findings} == {"totals"}
+    assert any("1 table(s) not scanned" in note and "`raw_flows`" in note for note in notes)
+    assert notes[0] == "1 numeric columns judged in 1 table(s)"
+    # A column asked for by name is judged wherever it is.
+    findings, _ = anomaly_scan.scan_dataset(garden, {"x"})
+    assert {f["table"] for f in findings} == {"totals", "raw_flows"}
+
+
+@pytest.mark.parametrize(
+    "grapher",
+    [
+        {"totals": "x", "flows": "y"},  # `raw_flows` renamed, or split into tables with other names
+        {"totals": "y"},  # its column merged into a table that keeps its name
+    ],
+)
+def test_scan_keeps_every_garden_table_when_the_grapher_step_renames_any(tmp_path, grapher_step, grapher):
+    garden = _build(tmp_path, "garden", {"totals": "x", "raw_flows": "y"})
+    _build(tmp_path, "grapher", grapher)
+    findings, notes = anomaly_scan.scan_dataset(garden)
+    assert {f["table"] for f in findings} == {"totals", "raw_flows"}
+    assert not any("not scanned" in note for note in notes)
+
+
+def test_scan_keeps_a_garden_table_published_under_the_name_of_another(tmp_path, grapher_step):
+    # `totals_original` becomes grapher's `totals`, which garden's own `totals` would explain by name and column.
+    garden = _build(tmp_path, "garden", {"totals": "x", "totals_original": "x", "raw_flows": "x"})
+    _build(tmp_path, "grapher", {"totals": "x"})
+    grapher_step.write_text('tb = ds_garden["totals_original"].update_metadata(short_name="totals")')
+    findings, _ = anomaly_scan.scan_dataset(garden)
+    assert {f["table"] for f in findings} == {"totals", "totals_original"}
+    # Without the step's code nothing can be told, so every table is scanned.
+    grapher_step.unlink()
+    findings, _ = anomaly_scan.scan_dataset(garden)
+    assert {f["table"] for f in findings} == {"totals", "totals_original", "raw_flows"}
+
+
+def test_anomalist_cap_counts_entity_years_not_rows():
+    stored = _stored(
+        [
+            ("time_change", 1, "Turkey", 2021, 0.9),
+            ("time_change", 2, "Turkey", 2021, 0.8),
+            ("upgrade_change", 1, "France", 2023, 0.7),
+            ("gp_outlier", 2, "Peru", 2020, 0.6),
+        ]
+    )
+    rows = anomalist_candidates.candidates(stored, INDICATORS, NO_FIRST_PASS, top=2)
+    # One bad entity-year flags many indicators: counted by row it would use the whole cap.
+    assert [(r["entity"], r["selected"]) for r in rows] == [
+        ("Turkey", True),
+        ("Turkey", True),
+        ("France", True),
+        ("Peru", False),
+    ]
+    assert rows[1]["why"] == "same entity and year as #1: one check for the group"
+    assert "past the cap of 2 new entity-years" in rows[3]["why"]
+
+
+def test_anomalist_says_to_run_the_upgrade_detectors_before_the_agent():
+    rows = anomalist_candidates.candidates(
+        _stored([("time_change", 1, "Chad", 2020, 0.5)]), INDICATORS, NO_FIRST_PASS, top=5
+    )
+    args = ("ns/v/thing", "ai/fact-check/ns/v/thing", rows, [], NO_FIRST_PASS, 0.3)
+    text = anomalist_candidates.render(*args, upgrade_missing=True)
+    assert text.index("run them first") < text.index("Start one background agent")
+    assert "run them first" not in anomalist_candidates.render(*args)
+
+
+def test_the_lane_briefs_carry_what_was_already_settled(tmp_path, monkeypatch):
+    monkeypatch.setattr(prepare.paths, "BASE_DIR", tmp_path)
+    dossier = tmp_path / "ai" / "fact-check" / "ns" / "v" / "thing"
+    dossier.mkdir(parents=True)
+    known = tmp_path / "workbench" / "thing" / "previous_update.md"
+    prepare.write_lane_briefs("update", dossier, "ns", "v", "thing", [], [], known)
+    for lane in ("lane_claims.md", "lane_values.md"):
+        text = (dossier / lane).read_text()
+        assert "workbench/thing/previous_update.md" in text and "is not a new finding" in text
+    prepare.write_lane_briefs("update", dossier, "ns", "v", "thing", [], [])
+    assert "Already settled" not in (dossier / "lane_claims.md").read_text()
+    assert "previous_update.md" in "\n".join(prepare.section_earlier("thing", dossier, known))
+
+
+def test_the_report_opens_with_every_finding_in_a_line_and_marks_the_repeated_ones(tmp_path):
+    claims = CLAIMS.replace(
+        '1. 🟡 [text-level] Title says "global" but the source covers 120 countries',
+        "1. 🔴 [text-level] The share of income in `aid_share` is in constant prices",
+    )
+    values = VALUES.replace(
+        "1. 🟢 [data-level] Chad 2019 could not be verified",
+        "1. 🟡 [data-level] `aid_share` is a share of income computed on constant prices",
+    )
+    text, problems, counts = assemble_report.assemble(
+        _dossier(tmp_path, claims=claims, values=values), False, None, "2026-11-16"
+    )
+    assert problems == [] and counts == {"🔴": 2, "🟡": 1, "🟢": 0}
+    glance = text.split("## Findings at a glance")[1].split("## Part 0")[0]
+    assert glance.count("\n") < 8  # one line per finding
+    # Two lanes that grade one problem differently leave the choice of severity to the caller.
+    assert "possibly the same as #3 (🟡): keep one, with one severity" in glance
+    assert "Laos 2024 is ten times" in glance and "possibly" not in glance.split("Laos")[1].splitlines()[0]
+
+
+# ----------------------------------------------------------------------------------------------------------------
+# Anomalist's old-vs-new detectors
+# ----------------------------------------------------------------------------------------------------------------
+
+
+def test_the_detectors_fetch_the_published_old_dataset_before_they_run(tmp_path, monkeypatch):
+    import types
+
+    ran = []
+
+    def fake_run(command, **kw):
+        ran.append((command, kw["env"]))
+        return types.SimpleNamespace(returncode=0, stdout="", stderr="")
+
+    monkeypatch.setattr(upgrade_detectors.subprocess, "run", fake_run)
+    monkeypatch.setattr(upgrade_detectors.published_dataset, "fetch", lambda path: ran.append(path))
+    helper = types.SimpleNamespace(load_variable_mapping=lambda new_ids, pairs: {1: 11, 2: 12})
+    monkeypatch.setitem(sys.modules, "apps.wizard.app_pages.anomalist.utils", helper)
+    args = (20, 10, "agency/2025/aid", "data-aid", tmp_path)
+
+    assert "Run with --apply" in upgrade_detectors.run(*args, apply=False) and not ran
+    report = upgrade_detectors.run(*args, apply=True)
+    # The detectors compare with the copy on disk: a local build from an earlier catalog makes them store changes that
+    # don't exist.
+    fetched, (anomalist, environ) = ran
+    assert fetched == "grapher/agency/2025/aid"
+    assert anomalist[1] == "anomalist" and anomalist[anomalist.index("--sample-n") + 1] == "0"
+    assert json.loads(anomalist[anomalist.index("--variable-mapping") + 1]) == {"1": 11, "2": 12}
+    assert environ["STAGING"] == "data-aid"
+    assert "2 old-new pairs" in report and "anomalist_candidates.py" in report
+
+
+@pytest.mark.parametrize("private", [False, True])
+def test_the_published_build_comes_from_the_bucket_that_holds_the_data(tmp_path, monkeypatch, private):
+    from owid.catalog import s3_utils
+
+    from etl import config
+
+    monkeypatch.setattr(config, "R2_BUCKET", "public")
+    monkeypatch.setattr(config, "R2_BUCKET_PRIVATE", "private")
+    holder = "private" if private else "public"
+    asked, failing = [], []
+    files = {"public": ["aid.meta.json", "index.json"], "private": []}
+    files[holder] = [*files[holder], "aid.feather"]
+
+    def listed(folder, client=None):
+        return [f"x/{name}" for name in files[folder.split("/")[2]]]
+
+    def download(folder, target, client=None, include=(), delete=False):
+        asked.append(folder)
+        target.mkdir(parents=True, exist_ok=True)
+        for name in listed(folder):
+            if any(p in name for p in include) and Path(name).name not in failing:
+                (target / Path(name).name).write_text("published")
+
+    monkeypatch.setattr(s3_utils, "connect_r2_cached", lambda: None)
+    monkeypatch.setattr(s3_utils, "list_s3_objects", listed)
+    monkeypatch.setattr(s3_utils, "download_s3_folder", download)
+    build = tmp_path / "grapher/agency/2025/aid"
+    build.mkdir(parents=True)
+    for name in ("aid.feather", "index.json", "left_over.feather"):
+        (build / name).write_text("local")
+    # `download_s3_folder` says nothing when a file fails: the local build must not pass for the published one.
+    failing.append("aid.feather")
+    with pytest.raises(SystemExit, match="Couldn't download aid.feather"):
+        published_dataset.fetch("grapher/agency/2025/aid", data_dir=tmp_path)
+    assert (build / "left_over.feather").read_text() == "local"
+
+    failing.clear()
+    target = published_dataset.fetch("grapher/agency/2025/aid", data_dir=tmp_path)
+    assert asked[0] == f"s3://{holder}/grapher/agency/2025/aid/" and target == build
+    assert {f.name: f.read_text() for f in build.iterdir()} == dict.fromkeys(
+        ["aid.feather", "aid.meta.json", "index.json"], "published"
+    )
+    assert [f.name for f in build.parent.iterdir()] == ["aid"]
+    # Never a silent fallback: a comparison must not run against another build.
+    monkeypatch.setattr(s3_utils, "list_s3_objects", lambda f, client=None: [])
+    with pytest.raises(SystemExit, match="isn't in the published catalog"):
+        published_dataset.fetch("grapher/agency/2024/aid", data_dir=tmp_path)
+
+
+def test_a_missing_mapping_table_falls_back_to_the_latest_older_version(monkeypatch):
+    import types
+
+    import etl.db
+
+    def read_sql(sql, engine, params=None):
+        if "wiz__variable_mapping" in sql:
+            # As pandas raises it: its own error, from the driver's.
+            orig = types.SimpleNamespace(args=(anomalist_candidates.NO_SUCH_TABLE, "doesn't exist"))
+            cause = RuntimeError("table missing")
+            cause.orig = orig  # ty: ignore
+            raise pd.errors.DatabaseError("Execution failed") from cause
+        return pd.DataFrame({"catalogPath": ["agency/2025/aid"]})
+
+    monkeypatch.setattr(etl.db, "read_sql", read_sql)
+    dataset = {"id": 1, "namespace": "agency", "shortName": "aid", "version": "2026"}
+    assert anomalist_candidates.old_dataset(None, dataset) == ("agency/2025/aid", {}, "")
+
+
+def test_an_archived_copy_is_to_confirm_and_a_browser_copy_replaces_it(tmp_path, monkeypatch):
+    long = "The group gives aid to every member. " * 30
+    monkeypatch.setattr(fetch_docs, "_get", lambda url: None)
+    monkeypatch.setattr(fetch_docs, "_wayback", lambda url: (long.encode(), "text/plain", "20261209"))
+    url = "https://agency.example/rules"
+    # The archive is read only when asked for: otherwise the page is reported as unread.
+    (doc,) = fetch_docs.fetch_all([(url, "url_main")], tmp_path)
+    assert doc.status == "unreachable" and "NOT READ LIVE (1)" in "\n".join(prepare.section_docs([doc], tmp_path))
+    (doc,) = fetch_docs.fetch_all([(url, "url_main")], tmp_path, archive=True)
+    assert doc.status == "archived" and "20261209" in doc.note
+    assert "NOT READ LIVE (1)" in "\n".join(prepare.section_docs([doc], tmp_path))
+
+    said = fetch_docs.save_live(tmp_path, url, long + "Countries about to join are now included.")
+    assert "1 sentence(s) new, 0 gone" in said and "+ Countries about to join are now included." in said
+    (again,) = fetch_docs.fetch_all([(url, "url_main")], tmp_path)
+    assert again.status == "ok" and again.via == "cache"
+
+
+def test_a_downloaded_codebook_joins_the_dossier_and_stays(tmp_path, monkeypatch):
+    """A workbook read with the browser is saved as text, and a later fetch of the links doesn't drop it."""
+    fetch_docs = _load("fetch_docs")
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs/index.json").write_text("[]")
+    book, url = tmp_path / "codebook.xlsx", "https://agency.example/codebook.xlsx"
+    pd.DataFrame([["Code", "Meaning"], ["1010", None], ["206", "Aid,\n net"]]).to_excel(
+        book, sheet_name="Types", header=False, index=False
+    )
+    text, _, _ = fetch_docs.to_text(book.read_bytes(), "", book.name)
+    assert text == "[sheet Types]\nCode | Meaning\n1010\n206 | Aid, net"
+
+    with pytest.raises(SystemExit, match="--add"):
+        fetch_docs.save_live(tmp_path, url, text)
+    fetch_docs.save_live(tmp_path, url, text, add=True)
+    (doc,) = fetch_docs.fetch_all([], tmp_path)  # `prepare.py` writes its report from what this returns
+    assert doc.url == url and doc.status == "thin"
+    (entry,) = json.loads((tmp_path / "docs/index.json").read_text())
+    assert entry["url"] == url and "206 | Aid, net" in (tmp_path / "docs" / entry["file"]).read_text()
+
+
+def test_a_snapshot_not_fetched_yet_is_not_called_by_hand():
+    rows = prepare.check_sources([
+        {"file": "a.dvc", "url_download": "https://agency.example/a.csv", "md5": ""},
+        {"file": "b.dvc", "md5": "x"},
+    ])  # fmt: skip
+    assert {r["file"]: r["status"] for r in rows} == {"a.dvc": "not-fetched-yet", "b.dvc": "by-hand"}
+
+
+def test_the_structure_of_a_published_table_is_read_from_its_metadata():
+    published = _load("published_dataset")
+    meta = {
+        "short_name": "aid", "title": "Aid", "primary_key": ["country", "year"],
+        "fields": {"country": {}, "year": None, "total": {"title": "Total aid", "unit": "US$"}, "share": {}},
+    }  # fmt: skip
+    assert published.table_structure(meta) == {
+        "table": "aid",
+        "title": "Aid",
+        "dimensions": ["country", "year"],
+        "indicators": [("total", "Total aid", "US$"), ("share", "", "")],
+    }

@@ -79,7 +79,8 @@ matplotlib.rcParams["svg.hashsalt"] = "owid-static-viz"  # deterministic ids, cl
   gaps. Keep the template's width, change the height by tens of pixels rather than hundreds, and say why
   in the layout's comment. Declare the height in both checks: `export_frame(..., template=<name>,
   height_px=<H>)`, which holds the figure to the template's width and scale at that height, and
-  `--size <stem>=<W>x<H>` for the verifier (SKILL.md Step 5).
+  `--size <stem>=<W>x<H>` for the verifier (SKILL.md Step 5). The Figma import cuts the frame to that
+  height by itself.
 - Emit both formats; `paths.export_fig` writes into the step's own directory, so **the PNG and SVG
   are committed next to the `.py`** — for every frame the step emits.
 
@@ -359,8 +360,9 @@ ax.yaxis.get_gridlines()[0].set_visible(False)   # the baseline already draws th
 opens on the data's minimum, with no solid line there: only zero gets one, and a log axis has no zero. A
 solid line at the bottom of a log panel reads as zero, above all beside a linear panel that has one. Use
 the dashed gridline or nothing. Label powers of 10 when the range covers several, and leave the bottom one
-unlabeled if it only marks the edge. Figma's restyle can turn that dashed line solid, so check it after
-each import.
+unlabeled if it only marks the edge. Figma's restyle keeps that line dashed when the panel has three or
+more gridlines named `<panel>__y-grid-<value>`, as `export_frame` names them. With fewer it makes the line
+solid, so check it after each import.
 
 **An axis that counts days, ages or weeks closes on its natural end** (day 365, not the last round tick at
 360), with the end labels inset as on a year axis. Inset the plot by half a dot, so the edge of the last
@@ -689,7 +691,9 @@ step's own render:
 - **Aim a curved arrow at the mark's center along its own curve.** Put the tip on the line from the last
   control point to the mark, not on the straight line from the tail, or the head points past the mark.
   Draw it from an explicit path (`FancyArrowPatch(path=...)`), and measure the gap from the tip to the
-  mark and from the curve to the neighboring marks.
+  mark and from the curve to the neighboring marks. Make the path one quadratic curve (`M … Q …`) and give
+  it the gid `annotation__arrow-<key>`: the Figma import draws a house arrow along it, every time. So move
+  an arrow in the step, not in Figma.
 
 ### Porting a designer's rework
 

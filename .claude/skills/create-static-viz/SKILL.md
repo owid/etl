@@ -65,6 +65,9 @@ say-so — same rule as `/owid-staff:create-figma-chart`.
 > **DI Chart Library** (`pltrHXyVLg2XaNq4AvxPaK`, **read-only**) — finished charts filed by chart
 > type (`GUIDELINES.md` keeps the current per-page counts), which is the closest thing to precedent for whatever you are about to draw.
 
+**Log problems with this skill in `lessons.md`**, beside the sketch or in `ai/static-viz-sketches/<slug>/`, as you hit
+them: what you expected, what happened, the rule.
+
 Two companions in this directory:
 
 - **[`TEMPLATES.md`](TEMPLATES.md)** — the static-chart template geometry, measured off the Charts
@@ -81,7 +84,7 @@ The step-by-step detail lives in [`reference/`](reference/) and is read *at* tha
 | [reference/FINALIZING.md](reference/FINALIZING.md) | Step 8b, and before any review request | The fact, style and Figma checks on the final texts of every frame. |
 | [reference/SKETCHING.md](reference/SKETCHING.md) | Sketch mode, instead of Steps 1–4 | Data pull, scaffold, render, verify, the Figma sketch handoff, iterating, finalizing into a step. |
 
-**Size budget, enforced by `--structure`: this spine under 40 KB, TEMPLATES.md under 25 KB.** Both are read on every
+**Size budget, enforced by `--structure`: this spine under 41 KB, TEMPLATES.md under 25 KB.** Both are read on every
 run, so a paragraph added here costs every future viz — new detail belongs in the reference file for
 its step. After editing any doc in this skill:
 
@@ -112,7 +115,7 @@ prefix from your own session's tool list rather than assuming one; skip that whe
 they are already loaded. Before the first file call, `create_session` (its UUID goes as `sessionId`
 on every later call) and load Figma's current `figma-use` with `get_figma_skill`, both in one message;
 a render you need right after a write goes inside that write as `node.screenshot()`.
-`/owid-staff:create-figma-chart` → **Round-trip budget** has the full rule and the list of what is
+`/owid-staff:create-figma-chart` → `reference/ROUND-TRIPS.md` has the full rule and the list of what is
 genuinely serial. It also says when to use subagents instead: when the time goes into the model's
 own writing or research rather than into waiting for Figma, as in Step 2's two sides.
 
@@ -147,7 +150,9 @@ rather than letting it pass as polish.
 >   version as readable as possible on mobile.
 
 The second line is why this skill exists: an `viz://static` step *is* the reproducibility
-requirement, met. The third is not optional — @mrwbkrm signs off on every one. The fourth means
+requirement, met. The third is not optional — @mrwbkrm signs off on every new viz, and on a refresh that
+changes the design (one that exceeds the scope rule). A data refresh that keeps the published design,
+with light tweaks only, needs no design review: say so in one line in the report and the PR. The fourth means
 every viz is proposed as a **desktop + mobile pair**, unless the chart would not survive at 540 wide,
 which you then say, with why; the rule, the shape read and the one late offer are
 `/owid-staff:create-figma-chart` → `reference/MOBILE-VERSION.md`.
@@ -412,9 +417,10 @@ fixes those without a confirmation step.
 **A desktop-only step: offer the mobile layout once before handing off**, with its shape, since here it is
 another `LAYOUTS` key and after the handoff a second import (WRITING-THE-STEP.md → *Keep the desktop
 and mobile versions paired*). Give it the local SVG path and say **full build**: this flow has already chosen it, so that skill skips
-its sketch-or-full-build question. That skill's Step 1/3 cover the local-file route: there is nothing to
+its sketch-or-full-build question. Its `figma_step.py local-svg --mode build` takes each frame's SVG in
+one call, then its gate runs; a change goes into the step and in again with `reimport`. There is nothing to
 export, and none of the `.metadata.json` text sourcing applies because the text is already in the
-file. Its `upload_assets` import is already file-based.
+file.
 
 The one adaptation: its Steps 7–8 look up grapher's node names (`connectors`,
 `horizontal-grid-lines`, `datapoints__<Entity>`). Ours are the `gid`s from Step 4 — hand over the
@@ -443,7 +449,7 @@ To make it exact rather than explained, reserve each block that opens or closes 
 (WRITING-THE-STEP.md → Anchor and baseline). The crop takes a text node's top and bottom from its ink
 too, so the frame's box then is the ink.
 
-**On a refresh whose geometry changed, re-import with the job's `inheritStyles: true`.** The script then
+**On a refresh whose geometry changed, `reimport` sets the job's `inheritStyles: true`.** The script then
 binds every colour to the style the existing frame bound it to, renamed and new nodes included, and
 refuses any colour the old frame never used. No hand-kept table of style ids is needed in the step's
 docstring. A step whose docstring gives its own repaint recipe follows that recipe instead.
@@ -538,7 +544,8 @@ not checks — from `#2459`'s workflow, with the parts this skill touches in bol
    an updated version at all is the author's call.
 4. Child issue opened (Bertha).
 5. **Pull the data, rebuild, import to Figma** — Steps 4–7 here.
-6. Review as needed (Bertha) → **design review with @mrwbkrm, mandatory** → final edits →
+6. Review as needed (Bertha) → **design review with @mrwbkrm, mandatory for a new viz or a changed
+   design** (a same-design refresh skips it: quality bar) → final edits →
    final review with @edomt. Each round's feedback goes through the Step 6 ledger. Ask for every
    round, the final one included, with the before-and-after comment template in
    [reference/PUBLISHING.md](reference/PUBLISHING.md) → *Ask for each review with the same template*,
@@ -569,3 +576,6 @@ skill's `metadata.owner`, who keeps the tracker current through their own flow. 
 reads or writes the tracker — it is a shared team database, the person running the refresh knows
 the state of their own queue, and a status is a claim about human intent that an automated flow
 should not be making.
+
+Last, when `lessons.md`, or the Figma run's, holds a lesson that would change a future run, say so in one sentence with
+its link and offer once to add it to the skill it is about. Don't edit the skill without a yes.

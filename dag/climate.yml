@@ -14,9 +14,6 @@ steps:
   data://grapher/climate/2018-01-01/economic_impacts_of_2c__pretis_et_al__2018:
     - data://garden/climate/2018-01-01/economic_impacts_of_2c__pretis_et_al__2018:
       - snapshot://climate/2018-01-01/economic_impacts_of_2c__pretis_et_al__2018.feather
-  data://grapher/climate/2018-01-01/ozone_depleting_emissions_since_1960__scientific_assessment__2014:
-    - data://garden/climate/2018-01-01/ozone_depleting_emissions_since_1960__scientific_assessment__2014:
-      - snapshot://climate/2018-01-01/ozone_depleting_emissions_since_1960__scientific_assessment__2014.feather
   data://grapher/climate/2018-03-21/economic_impacts_of_1_5c__pretis_et_al:
     - data://garden/climate/2018-03-21/economic_impacts_of_1_5c__pretis_et_al:
       - snapshot://climate/2018-03-21/economic_impacts_of_1_5c__pretis_et_al.feather
@@ -68,6 +65,13 @@ steps:
   data://garden/climate/2024-01-28/global_sea_level:
     - data://meadow/climate/2024-01-28/global_sea_level:
       - snapshot://climate/2024-01-28/global_sea_level.csv
+
+  # Twenty Questions and Answers About the Ozone Layer - Ozone-depleting substance emissions.
+  # Updated with each new edition of the report (every four years), not in the monthly climate update.
+  data://grapher/climate/2026-12-16/ozone_depleting_substance_emissions:
+    - data://garden/climate/2026-12-16/ozone_depleting_substance_emissions:
+      - data://meadow/climate/2026-12-16/ozone_depleting_substance_emissions:
+        - snapshot://climate/2026-12-16/ozone_depleting_substance_emissions.pdf
 
   ##########
   # UPDATEABLE

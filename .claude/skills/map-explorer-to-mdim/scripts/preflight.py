@@ -588,7 +588,7 @@ def compare_applied(rules, applied: list[dict], targets: dict[str, dict], admin:
 
 
 def reference_gate(out: Path, slugs: list[str]) -> tuple[str, str]:
-    """(status, message) from the audit's own report — the surfaces the redirect breaks.
+    """(status, message) from the audit's own report — the embeds that lose their view on redirect.
 
     A missing `references.csv` is a BLOCKER, not a pass: 'we never looked' and 'we looked and
     found nothing' must not produce the same verdict.
@@ -668,7 +668,7 @@ def audit_freshness(out: Path, slugs: list[str], runs: dict[str, dict]) -> tuple
         # A blocker, for the same reason a missing references.csv is one: this branch does not
         # run the sweep, so nothing at all has looked at the live site. Warning would let
         # `Ready` print while an embed added since that audit stays invisible — and creating the
-        # redirect breaks it on the next request.
+        # redirect changes what it shows.
         return (
             BLOCKER,
             f"UNVERIFIABLE AUDIT — no reference and mapping digest recorded for {stale_record}, so "
@@ -973,8 +973,8 @@ def main() -> int:
     blockers = [f for f in findings if f[0] == BLOCKER]
     print()
     print(
-        "> Creating an explorer redirect takes effect on the NEXT REQUEST, while the explorer is still "
-        "published, and everything embedding it breaks at that moment. There is no bulk undo."
+        "> Creating an explorer redirect takes effect with the NEXT DEPLOY, even while the explorer is still "
+        "published, and articles still embedding it switch to the MDIM's default view. There is no bulk undo."
     )
     if args.record:
         record = {"explorers": [{"slug": s, "payload": runs[s]["payload"]} for s in slugs]}

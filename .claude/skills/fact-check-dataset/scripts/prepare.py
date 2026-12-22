@@ -16,6 +16,7 @@ Options:
     --data <csv> / --strings <file>        a chart's displayed data and the strings to check (chart targets)
     --staging <branch>                     read a draft chart, or DoD text, from that branch's staging server
     --refresh                              fetch the producer's documentation again, ignoring saved copies
+    --archive                              read archived copies of the pages nobody could open, if the user agrees
 
 What it writes, under `ai/fact-check/<namespace>/<version>/<short_name>/` (a chart also gets
 `ai/fact-check/charts/<slug>/`):
@@ -81,7 +82,7 @@ FILE_TYPES = {
 MAX_SERIES_SHOWN = 30
 MAX_FLAGGED = 20
 MAX_TEXT_LINKS = 25
-ANOMALY_ORDER = ("UNIT", "SIGN", "WORLD_SUM", "COVERAGE", "EMPTY", "BREAK", "OUTLIER", "CONSTANT")
+ANOMALY_ORDER = ("UNIT", "SIGN", "WORLD_SUM", "COVERAGE", "EMPTY", "TRUNCATED", "BREAK", "OUTLIER", "CONSTANT")
 # Where each kind of text lives in a rendered indicator, in the order a reader meets it.
 META_FIELDS = (
     "title",
@@ -129,6 +130,16 @@ def main() -> None:
     parser.add_argument("--strings", type=Path, help="the strings to check, one per line")
     parser.add_argument("--staging", metavar="BRANCH", help="a branch's staging server (draft charts, DoD text)")
     parser.add_argument("--refresh", action="store_true", help="fetch the documentation again")
+    parser.add_argument(
+        "--archive",
+        action="store_true",
+        help="read the Wayback Machine's copy of a page that can't be read live: only once the user agrees to it",
+    )
+    parser.add_argument(
+        "--known",
+        type=Path,
+        help="what an earlier review or update already settled about this dataset (a file); both lanes read it first",
+    )
     args = parser.parse_args()
 
     if sum(bool(x) for x in (args.step, args.chart, args.brief)) != 1:
@@ -167,7 +178,7 @@ def prepare_dataset(args: argparse.Namespace) -> str:
     # Everything that waits on the network or on a large table runs at once.
     with ThreadPoolExecutor(max_workers=8) as pool:
         jobs: dict[str, Future] = {
-            "docs": pool.submit(fetch_docs.fetch_all, links, dossier, args.refresh),
+            "docs": pool.submit(fetch_docs.fetch_all, links, dossier, args.refresh, archive=args.archive),
             "freshness": pool.submit(check_sources, origins),
         }
         if context != "snapshot":
@@ -211,8 +222,8 @@ def prepare_dataset(args: argparse.Namespace) -> str:
         out += section_anomalies(findings, notes, dossier, {row["identity"] for row in selected})
     if context != "snapshot":
         out += section_dods(done["dods"], dossier)
-    out += section_earlier(short_name, dossier)
-    out += section_next(context, dossier, namespace, version, short_name, selected, origins)
+    out += section_earlier(short_name, dossier, args.known)
+    out += section_next(context, dossier, namespace, version, short_name, selected, origins, args.known)
 
     text = "\n".join(out)
     (dossier / "dossier.md").write_text(text)
@@ -352,8 +363,10 @@ def check_sources(origins: list[dict]) -> list[dict]:
     results += [
         {
             "file": o["file"],
-            "status": "by-hand",
-            "detail": "no `url_download`: the snapshot is fetched by a script or by hand",
+            "status": "by-hand" if not o.get("url_download") else "not-fetched-yet",
+            "detail": "no `url_download`: the snapshot is fetched by a script or by hand"
+            if not o.get("url_download")
+            else "the `.dvc` has a `url_download` but no file yet: run `etls` on it",
             "date_accessed": str(o.get("date_accessed", "")),
         }
         for o in skipped
@@ -734,7 +747,8 @@ def prepare_chart(args: argparse.Namespace) -> str:
         }
         carried = {key: [o for i in main if i.get("dataset") == key for o in i.get("origins", [])] for key in datasets}
         futures = {
-            key: pool.submit(dataset_sources, dag, key, args.refresh, texts[key], carried[key]) for key in datasets
+            key: pool.submit(dataset_sources, dag, key, args.refresh, texts[key], carried[key], args.archive)
+            for key in datasets
         }
         per_dataset = {key: outcome(job) for key, job in futures.items()}
 
@@ -933,7 +947,12 @@ def download_chart_data(slug: str, params: str, folder: Path) -> Path | None:
 
 
 def dataset_sources(
-    dag: dict, key: tuple[str, str, str], refresh: bool, first_texts: list[str], indicator_origins: list[dict]
+    dag: dict,
+    key: tuple[str, str, str],
+    refresh: bool,
+    first_texts: list[str],
+    indicator_origins: list[dict],
+    archive: bool = False,
 ) -> dict:
     """Pipeline, origins, documentation and source freshness of one dataset behind a chart."""
     namespace, version, short_name = key
@@ -966,7 +985,7 @@ def dataset_sources(
     dossier = dossier_dir(namespace, version, short_name)
     with ThreadPoolExecutor(max_workers=2) as pool:
         links = collect_links(origins, files["text"], first_texts)
-        docs = pool.submit(fetch_docs.fetch_all, links, dossier, refresh)
+        docs = pool.submit(fetch_docs.fetch_all, links, dossier, refresh, archive=archive)
         freshness = pool.submit(check_sources, origins)
         return {
             "chain": chain,
@@ -1196,9 +1215,17 @@ def section_docs(docs, dossier: Path) -> list[str]:
         out += [
             f"| {name} | {doc.role} | {doc.status} | {doc.via or '—'} | {doc.fetched_at or '—'} | {doc.chars:,} | {doc.url} |"
         ]
-    problems = [doc for doc in docs if doc.status in ("unreachable", "thin") or doc.via == "wayback"]
+    problems = [doc for doc in docs if doc.status in ("unreachable", "thin", fetch_docs.ARCHIVED)]
     if problems:
-        out += ["", "To handle:"]
+        out += [
+            "",
+            f"**NOT READ LIVE ({len(problems)}): tell the user now, with these links.** Open each in their Chrome, in one "
+            "batch, save each page's text to a file and run `.venv/bin/python "
+            ".claude/skills/fact-check-dataset/scripts/fetch_docs.py "
+            f"{rel(dossier)} <link> <text file>`, which says what differs from the archived copy. Give the user the "
+            "link of any that Chrome can't open, so they can download it. Until then, text that rests on one of them is "
+            "unconfirmed.",
+        ]
         out += [f"- {doc.url}: {doc.note}" for doc in problems]
     if capped:
         out += [
@@ -1415,11 +1442,13 @@ def section_dods(result, dossier: Path) -> list[str]:
     ]
 
 
-def section_earlier(short_name: str, dossier: Path) -> list[str]:
+def section_earlier(short_name: str, dossier: Path, known: Path | None = None) -> list[str]:
     reports = sorted((paths.BASE_DIR / "ai").glob(f"adversarial-review-*{short_name}*.md"))
     out = ["## Earlier reviews", ""]
+    if known:
+        out += [f"- Already settled, from the caller: `{rel(known)}`. A finding it records is known, not new.", ""]
     if not reports:
-        return out + ["None on disk.", ""]
+        return out + ["None on disk." if not known else "No earlier report on disk.", ""]
     out += [f"- `{rel(report)}`" for report in reports[-5:]]
     out += [
         "",
@@ -1437,12 +1466,13 @@ def section_next(
     short_name: str,
     selected: list[dict],
     origins: list[dict],
+    known: Path | None = None,
 ) -> list[str]:
     reference = ".claude/skills/fact-check-dataset/reference/dataset-review.md"
     out = ["## Next", ""]
     if context not in FULL_CONTEXTS:
         return out + [f"One agent, no lanes. Follow `{reference}` → *Claims lane*, limited to: {SCOPE[context]}.", ""]
-    write_lane_briefs(context, dossier, namespace, version, short_name, selected, origins)
+    write_lane_briefs(context, dossier, namespace, version, short_name, selected, origins, known)
     report = f"ai/adversarial-review-{short_name}-{dt.date.today().isoformat()}.md"
     out += [
         "Launch both lanes as background agents **in one message**, each with only this prompt: "
@@ -1471,9 +1501,19 @@ def write_lane_briefs(
     short_name: str,
     selected: list[dict],
     origins: list[dict],
+    known: Path | None = None,
 ) -> None:
     reference = ".claude/skills/fact-check-dataset/reference/dataset-review.md"
     step = f"{namespace}/{version}/{short_name}"
+    settled = (
+        f"""
+Already settled before this review: `{rel(known)}`. Read it first. A problem it records as known, accepted or left
+for someone else is not a new finding: say whether it still holds, and keep the severity it had unless the data or the
+text changed.
+"""
+        if known
+        else ""
+    )
     producers = ", ".join(sorted({str(o.get("producer")) for o in origins if o.get("producer")})) or "the producer"
     indicators = (
         "\n".join(f"- `{row['identity']}` ({row['why']})" for row in selected) or "- none selected: see the dossier"
@@ -1487,7 +1527,7 @@ Producer: {producers}.
 
 Indicators for the deep review:
 {indicators}
-
+{settled}
 Read-only: do not edit repo files, commit or post anywhere. Write scratch files in the dossier directory.
 """
     claims = f"""# Claims lane: `{step}`

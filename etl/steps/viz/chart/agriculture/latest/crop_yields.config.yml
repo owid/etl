@@ -1,4 +1,4 @@
-# Ported from the crop-yields explorer (viz://explorer/agriculture/latest/crop_yields).
+# Ported from the crop-yields explorer.
 # The explorer set map bins on each indicator's display; a multidim's display follows the grapher
 # schema, so each view carries them as map.colorScale instead.
 grapher_schema: "012"

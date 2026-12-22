@@ -32,6 +32,10 @@ routes to). The skill automates everything mechanical (pulling views, the join, 
 shared-target accounting, validation) and leaves only the per-explorer rules for you
 to write, seeded with auto-suggested matches.
 
+The team's guide to the whole migration is [Redirecting explorers and charts to MDIMs](https://docs.owid.io/projects/etl/guides/data-work/redirect-to-mdims/)
+(source: `docs/guides/data-work/redirect-to-mdims.md`): what people do by hand, in which order, and
+why. Give the user that link when you start. When a step changes here, change it there too.
+
 ## Inputs
 
 - **Explorer slug** — matches `explorers.slug` in the grapher DB (e.g. `natural-disasters`).
@@ -294,17 +298,25 @@ column of the production DB plus the ETL and owid-grapher repos, which finds wha
 index misses (unpublished drafts, chart notes, site code). See
 [reference/review-and-cut-over.md](reference/review-and-cut-over.md).
 
-**The timeline differs from the chart skill's, and this is the thing to say out loud:** an
-embedded explorer breaks the moment the redirect is **created**, not later at unpublish,
-because the embed renders by fetching the explorer page and parsing it. So the 🔴 rows are
-migrated *before* step 7, not after.
+**Say this out loud:** once the redirect is live, an article that embeds the explorer shows the
+catch-all target, the MDIM's **default view**, whichever view the author had picked: articles
+resolve a redirected explorer by slug alone (grapher's `resolveGdocLinkTargets`). So the 🔴 rows are
+swapped and republished *before* step 7, not after.
+
+**Every article reference gets swapped, links included, as suggestions in the Google Docs**, never
+as direct edits: the redirect is a safety net, not a reason to leave an old link. The procedure is
+in [reference/review-and-cut-over.md](reference/review-and-cut-over.md), "Cut over on production".
+
+**An embed shows the MDIM view without its dropdowns.** The replacement URL of a chart block
+ends in `hideControls=true` (`embed_url` in find-chart-references' `reference_report.py` adds it,
+replacing any other value, an old `hideControls=false` included). Text links and cards don't get it.
 
 The report also carries a **⭐ Featured metrics** section — the one surface where this skill's
 usual "a link survives the 302" reasoning inverts. A featured metric is a topic-page slot held by
 URL, resolved only when Algolia indexes, matching pathname *and* exact params against published
-records. So it does not survive: it empties silently. Hence step 5b.
+records. So it does not survive: it empties silently once the explorer is unpublished. Hence step 5b.
 
-### 5b. Swap the featured metrics (before the redirect — it cannot be undone after)
+### 5b. Swap the featured metrics (before the explorer is unpublished)
 
 Work the ⭐ section of `references.md`, by hand at `/admin/featured-metrics`. These are editorial
 slots, so ask whoever owns the topic before repointing their rail.
@@ -312,12 +324,12 @@ slots, so ask whoever owns the topic before repointing their rail.
 Per row — add the MDIM view under the **same tag and income group**, drag it to the old ranking,
 delete the old row, then re-apply *boost in search* if it was on. One explorer view can hold
 several rows: the key is (URL, tag, income group). Full procedure:
-`docs/guides/data-work/redirect-to-mdims.md`.
+[the guide](https://docs.owid.io/projects/etl/guides/data-work/redirect-to-mdims/#featured-metrics-swap-them-before-you-apply).
 
-**Why here and not after step 7:** creating the redirect darkens the explorer on the spot, and
-adding a featured metric requires a *published* slug. Once the redirect exists, no replacement is
-accepted and no record of the ranking survives. Unlike an embed, which breaks visibly, this fails
-quietly. The replacement is the **bare MDIM view**, not the redirect target — the admin strips
+**Why here and not after step 8:** from the first index after the explorer is unpublished, the topic
+page is missing the metric, and nothing on the page shows it. A late swap still works, since the old
+row stays in the admin with its ranking, but an unpublished explorer's row can't be added back once
+deleted. The replacement is the **bare MDIM view**, not the redirect target — the admin strips
 reader params on paste and never validates the dimension params.
 
 ### 6. Preflight (read-only, gated)
@@ -415,8 +427,7 @@ Paste each `mapping.json` into *Bulk-create redirects from JSON* at
 is the catch-all when present and index `i` is `redirects[i-1]`. Expect
 `created + skipped + errors == entries`.
 
-Then wait for that deploy to finish **plus ~2 minutes** (the redirect map is fetched with a 2-minute edge
-TTL) and verify:
+Then wait for that deploy to finish and verify:
 
 ```bash
 curl -sI "https://ourworldindata.org/explorers/<slug>?<one view's params>" | grep -i "^HTTP/\|^location:"
@@ -425,7 +436,8 @@ curl -sI "https://ourworldindata.org/explorers/<slug>?<one view's params>" | gre
 
 ### 8. Retire the explorer, then its ETL step
 
-**The explorer is unpublished or deleted BY HAND in the admin.** Removing the ETL step does
+**The explorer is unpublished BY HAND in the admin** (unpublish it rather than deleting it, so it can
+be brought back). Removing the ETL step does
 not unpublish it — the `explorers` row survives, so it keeps showing up in listings and
 search. Do not flip `isPublished` in the step's `.config.yml` and re-run hoping to achieve it;
 that is not the route (and no explorer config in the repo carries `isPublished: false`).
@@ -496,7 +508,6 @@ handoff, since the same operator pastes the payload.
   `mapping_proposal.csv`, the review HTML and `sourceViewId` key on. That is what
   `viewsFingerprint` detects; `configMd5` is only a secondary signal, since it flips on any
   FAUST edit and gating on it would force a needless re-review.
-- **Algolia keeps indexing the explorer** until the next index build, so it can still appear
-  in site search after the redirect exists.
-- **Retiring the explorer row itself is separate** from the redirect: deleting it makes
-  `linkedChart` unresolvable, so `Chart` blocks render nothing and tiles vanish.
+- **Algolia keeps indexing the explorer until it is unpublished** (the index reads published
+  explorers and ignores redirects), so it still appears in site search after the redirect exists.
+- **Retiring the explorer row itself is separate** from the redirect (step 8).

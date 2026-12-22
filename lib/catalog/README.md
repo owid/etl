@@ -88,6 +88,12 @@ Maintainer notes — how the version is bumped, how a release reaches PyPI, and 
 
 ## Changelog
 
+### `v1.7.2`
+- **Fix:** `s3_utils.download_s3_folder` raises an `UploadError` that names the files it could not download. It used to return as if the folder was complete, with a file missing or an older copy in its place
+
+### `v1.7.1`
+- **Fix:** `tb.groupby(...)[["a", "b"]].apply(func)` passes `func` only the selected columns again, as pandas does. Since `v1.2.8` it received every column of the table, so a function that looks at all the columns it gets (counting missing values, for example) returned wrong results without an error
+
 ### `v1.7.0`
 - **Removed `VariableMeta.licenses` and `DatasetMeta.licenses`** (and the `Indicator.licenses` and `Dataset.licenses` properties), along with `get_unique_licenses_from_indicators` and `get_unique_licenses_from_tables`. A license belongs to the origin it comes from: use `Origin.license`, or `VariableMeta.license` for the license of the indicator itself. Metadata files that still have a `licenses` key load without error, and the key is ignored
 

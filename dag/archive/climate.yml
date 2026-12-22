@@ -3672,3 +3672,9 @@ steps:
   # archived; last active in fff48be0b20e on 2026-12-10
   data://garden/climate/2026-11-11/surface_temperature:
     - data://meadow/climate/2026-11-11/surface_temperature
+  # archived; last active in f88c8cc4a4d5 on 2026-12-17
+  data://garden/climate/2018-01-01/ozone_depleting_emissions_since_1960__scientific_assessment__2014:
+    - snapshot://climate/2018-01-01/ozone_depleting_emissions_since_1960__scientific_assessment__2014.feather
+  # archived; last active in f88c8cc4a4d5 on 2026-12-17
+  data://grapher/climate/2018-01-01/ozone_depleting_emissions_since_1960__scientific_assessment__2014:
+    - data://garden/climate/2018-01-01/ozone_depleting_emissions_since_1960__scientific_assessment__2014

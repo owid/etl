@@ -1,5 +1,10 @@
+import os
+
 import httpx
 import pytest
+
+# Keep matplotlib from opening a Mac app, also in the scripts that tests run as subprocesses.
+os.environ.setdefault("MPLBACKEND", "Agg")
 
 
 @pytest.fixture
