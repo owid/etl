@@ -150,7 +150,9 @@ rather than letting it pass as polish.
 >   version as readable as possible on mobile.
 
 The second line is why this skill exists: an `viz://static` step *is* the reproducibility
-requirement, met. The third is not optional — @mrwbkrm signs off on every one. The fourth means
+requirement, met. The third is not optional — @mrwbkrm signs off on every new viz, and on a refresh that
+changes the design (one that exceeds the scope rule). A data refresh that keeps the published design,
+with light tweaks only, needs no design review: say so in one line in the report and the PR. The fourth means
 every viz is proposed as a **desktop + mobile pair**, unless the chart would not survive at 540 wide,
 which you then say, with why; the rule, the shape read and the one late offer are
 `/owid-staff:create-figma-chart` → `reference/MOBILE-VERSION.md`.
@@ -542,7 +544,8 @@ not checks — from `#2459`'s workflow, with the parts this skill touches in bol
    an updated version at all is the author's call.
 4. Child issue opened (Bertha).
 5. **Pull the data, rebuild, import to Figma** — Steps 4–7 here.
-6. Review as needed (Bertha) → **design review with @mrwbkrm, mandatory** → final edits →
+6. Review as needed (Bertha) → **design review with @mrwbkrm, mandatory for a new viz or a changed
+   design** (a same-design refresh skips it: quality bar) → final edits →
    final review with @edomt. Each round's feedback goes through the Step 6 ledger. Ask for every
    round, the final one included, with the before-and-after comment template in
    [reference/PUBLISHING.md](reference/PUBLISHING.md) → *Ask for each review with the same template*,

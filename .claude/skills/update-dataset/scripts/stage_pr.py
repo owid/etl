@@ -6,8 +6,9 @@ parts. It replaces the `etl-pr` subagent.
     update_step.py pr <short_name> commit -m "<message>" <paths>... --apply   # after it: commit and push together
     update_step.py pr <short_name> body [--apply]                  # mechanical sections into pr_body.md
 
-`open` on master composes `etl pr "Update <namespace>/<old_version>/<short_name>" data --work-branch <branch>` (the
-branch cut to 28 characters, the staging container's limit) and with `--apply` runs it. On any other branch (a
+`open` on master composes `etl pr "Update <dataset>" data --work-branch <branch>`, with the dataset's name as the admin
+shows it (the garden `dataset.title`, else the origin title; each dataset's in a group) and the branch cut to 28
+characters, the staging container's limit, and with `--apply` runs it. On any other branch (a
 worktree made for the update) it adopts that branch instead: `etl pr` can't, and cutting a new branch from it would
 make it the PR's base. Either way it then commits the update's files with `📊🤖 Update <namespace>/<short_name> to
 <new_version>`, adds the empty "Finish init" commit whose hash marks where the update's own changes start, pushes, opens
@@ -101,6 +102,32 @@ def dataset_names(run: dict) -> list[str]:
     return run.get("group") or [run["short_name"]]
 
 
+def dataset_title(run: dict, short_name: str) -> str:
+    """The dataset's name as the admin shows it, for the PR title: the garden `dataset.title`, else the origin title of
+    its snapshot (the one named like the dataset first), else the short name. The new version's files first, as `etl
+    update` has just copied them; a catalog path or a version says nothing to a reader of the PR list."""
+    namespace = run["namespace"]
+    versions = [run[key] for key in ("new_version", "old_version") if run.get(key)]
+    for version in versions:
+        base = ROOT / f"etl/steps/data/garden/{namespace}/{version}"
+        for meta in (base / f"{short_name}.meta.yml", base / short_name / f"{short_name}.meta.yml"):
+            if meta.exists():
+                dataset = (yaml.safe_load(meta.read_text()) or {}).get("dataset") or {}
+                if str(dataset.get("title") or "").strip():
+                    return " ".join(str(dataset["title"]).split())
+    # The snapshot URIs are the old version's; `etl update` copies each `.dvc` into the new version's folder.
+    files = [uri.partition("://")[2].split("/") for uri in run.get("snapshots", [])]
+    files.sort(key=lambda parts: parts[-1].split(".")[0] != short_name)
+    for ns, old_version, file in (parts for parts in files if len(parts) == 3):
+        for version in dict.fromkeys([*versions[:1], old_version]):
+            dvc = ROOT / f"snapshots/{ns}/{version}/{file}.dvc"
+            if dvc.exists():
+                origin = ((yaml.safe_load(dvc.read_text()) or {}).get("meta") or {}).get("origin") or {}
+                if str(origin.get("title") or "").strip():
+                    return " ".join(str(origin["title"]).split())
+    return short_name
+
+
 def open_pr_of(branch: str) -> dict | None:
     """The branch's open PR (`etl pr --worktree` opens one with the branch), or None. Stops when `gh` fails, before
     anything is committed."""
@@ -127,7 +154,7 @@ def open_pr(run: dict, args) -> int:
     current = git("branch", "--show-current")
     adopt = bool(current) and current != "master"
     branch = current if adopt else chosen_branch(run)
-    title = f"Update {namespace}/{old}/{', '.join(names)}"
+    title = f"Update {', '.join(dataset_title(run, name) for name in names)}"
     if len(branch) > BRANCH_LIMIT:
         print(f"Note: {branch} is over {BRANCH_LIMIT} characters, so its staging server's name is cut short.")
     command = [str(ROOT / ".venv/bin/etl"), "pr", title, "data", "--work-branch", branch]

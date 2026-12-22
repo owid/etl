@@ -41,6 +41,7 @@ Where the table says **mandatory**, the calling skill always runs it, in the bac
 | Context | `prepare.py` | Agents | Scope |
 |---|---|---|---|
 | `/update-dataset` § 6c-bis (**mandatory**) | `<step> --context update` | two lanes | New/changed metadata text + newly added data values (latest wave/year); deep review = top-N + anomalies |
+| `/update-dataset` § 6c-bis, reopened by later edits | `<step> --context claims --known <the earlier report>` | one | Only the factual sentences added or changed since, and any edit to `description_from_producer` or a definition it uses; changed values get a local check, and the values lane only when nothing else verified them |
 | `/update-dataset` § 7, Anomalist pass (**mandatory**) | none: `upgrade_detectors.py`, then `anomalist_candidates.py <step> --staging <branch>`, on the 6c-bis dossier | one | Only the Anomalist candidates the first pass did not cover; then `assemble_report.py` again |
 | `/create-dataset` Step 6b (**mandatory**) | `<step> --context create` | two lanes | All indicators if there are few; otherwise the main ones, with a few value cross-checks each |
 | Standalone | `<step>` | two lanes | Top-N + anomalies (or `--full`) |
@@ -87,6 +88,7 @@ Rounding, vintage/revision drift, and methodology gaps of a few percent are *not
 | Finding | Author flows (update/create/standalone) | Review flow |
 |---|---|---|
 | Metadata contradicts producer docs (unit/definition/scope; content in the wrong field per the `.dvc`-vs-`description_processing` split) | Edit `.meta.yml`/`.dvc`, re-run the step (`--grapher` for grapher channel) | 🔴/🟡 with quote + doc link |
+| A DoD contradicts the producer docs | Edit it on the PR's staging server (the production admin only when the user asks for that edit there) and list it in the PR body; the merge's chart sync carries it | 🔴/🟡 with quote + doc link |
 | Value wrong in our output but correct in the raw snapshot | Fix the step code — never corrections.yml, never mask | 🔴 |
 | Value confirmed wrong **at the source** (raw snapshot carries it; confirmed via route (a) or route (b) of the Tolerance gate — for (b), *with the erroneous term identified*) | Add `<short_name>.corrections.yml` next to the garden step + `tb = paths.apply_corrections(tb)` (format: `etl/data_corrections.py`); fill `reason`/`producer`/`status`, add an `expect` guard; tell the user to notify the producer and record the `reported:` date | 🔴 if confirmed and uncorrected |
 | Suspicious but unconfirmed (independent sources disagree with each other, or methodology plausibly explains the gap) | "Verify manually" item in the report — do **not** add a correction | 🟡 |

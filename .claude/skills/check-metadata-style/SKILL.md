@@ -122,7 +122,7 @@ The script prints each distinct text once, with the number of indicators that ca
 
 **Fields deliberately skipped:**
 
-- `description_from_producer` — verbatim text from the source, not OWID copy.
+- `description_from_producer` — verbatim text from the source, not OWID copy, and so is every definition it uses: leave them out of any find-and-replace across the file, then diff them against the last commit and restore any change.
 - `citation_full` — follows the producer's requested citation, so its wording and capitalization are theirs, not ours to restyle. (Dash typography is the one exception: a spaced hyphen separating producer from data product is an en dash everywhere, per the style guide.)
 - `processing_level`, internal names — not user-facing prose.
 - `description_long` — technical, de-prioritized (re-enable later if needed).

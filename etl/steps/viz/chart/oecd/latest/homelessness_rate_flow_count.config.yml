@@ -28,7 +28,7 @@ views:
       relatedQuestions:
         - url: "https://ourworldindata.org/grapher/homelessness-rate-point-in-time-count"
           text: "Other countries collect homelessness figures at a single point during the year."
-      hideRelativeToggle: false
+      hideRelativeToggle: true
       hideTotalValueLabel: true
       selectedEntityNames:
         - "Turkey"

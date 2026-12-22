@@ -1307,6 +1307,26 @@ def test_pr_open_adopts_a_branch_that_isnt_master_instead_of_cutting_a_new_one(m
     assert recorded == {"robots": shared, "automation": shared}
 
 
+def test_pr_open_titles_the_pr_with_the_dataset_name_the_admin_shows(monkeypatch, tmp_path):
+    monkeypatch.setattr(stage_pr, "ROOT", tmp_path)
+    run = {"namespace": "oecd", "old_version": "2026-10-01", "new_version": "2026-12-15", "short_name": "oda",
+           "snapshots": ["snapshot://oecd/2026-10-01/dac1.zip", "snapshot://oecd/2026-10-01/oda.zip"]}  # fmt: skip
+    # Nothing on disk: the short name, never a catalog path or a version.
+    assert stage_pr.dataset_title(run, "oda") == "oda"
+    # The origin title of the snapshot named like the dataset, from the new version's copy.
+    for version, name, title in [("2026-12-15", "dac1", "DAC1"), ("2026-12-15", "oda", "Official\n  aid")]:
+        (tmp_path / f"snapshots/oecd/{version}").mkdir(parents=True, exist_ok=True)
+        (tmp_path / f"snapshots/oecd/{version}/{name}.zip.dvc").write_text(
+            f"meta:\n  origin:\n    title: {json.dumps(title)}\n"
+        )
+    assert stage_pr.dataset_title(run, "oda") == "Official aid"
+    # The garden `dataset.title` wins over the origin's.
+    garden = tmp_path / "etl/steps/data/garden/oecd/2026-12-15"
+    garden.mkdir(parents=True)
+    (garden / "oda.meta.yml").write_text("dataset:\n  title: OECD Official Development Assistance (ODA)\n")
+    assert stage_pr.dataset_title(run, "oda") == "OECD Official Development Assistance (ODA)"
+
+
 def test_pr_open_commits_a_helper_imported_with_plain_import():
     run = {"namespace": "ai", "new_version": "2026", "short_name": "robots", "snapshots": []}
     changed = ["etl/steps/data/meadow/ai/2026/robots.py", "etl/steps/data/meadow/ai/2026/shared.py"]

@@ -13,6 +13,8 @@ Done when: checklist items `[commit]`, `[commit-final]`, `[pr-review]`, `[10]` a
 
 If remapping is needed after archiving, use step 7's database mapping. `etl indicator-upgrade auto` can miss a predecessor once it leaves the active DAG. Check `upsert` and `map`, resolve unmatched indicators and review the `map --apply` preview. Then run `upgrade --apply` and `verify` again. Show the user any charts whose content changed before approving them.
 
+A yes covers the edits it was given for: edits made after it stay uncommitted until the user says yes again, even when a stage would commit them.
+
 `pr <short_name> commit` without `--apply` lists what is ready and commits nothing: show the user that. The one commit to this PR made without asking is `pr open`'s, of the files `etl update` copied, so that every later edit shows as a change. When an answer during the review changes what a chart shows, refresh staging from the working tree (`STAGING=<branch> .venv/bin/etlr grapher://grapher/<namespace>/<new_version>/<short_name> --grapher`), so the user reviews the result; when that upload is refused (`AccessDenied`), ask for a yes to push.
 
 Split the changes into commits by what they do, and use descriptive commit messages with appropriate emojis (the one auto-prepended by `etl pr` for the chosen category + 🤖 for AI-written code).
@@ -24,6 +26,8 @@ Split the changes into commits by what they do, and use descriptive commit messa
 **Verify the branch immediately before every commit** (`git branch --show-current`). The session shares its checkout with the user's IDE — a branch switch there silently moves your shell too, and a commit then lands on whatever branch the IDE left behind. The failure is quiet: `git push -u origin <branch>` pushes the (empty) local PR branch, reports "Everything up-to-date", and the PR stays empty. Recover by cherry-picking the stray commit onto the right branch (don't force-move the other branch's pointer).
 
 Keep the PR-body draft under `workbench/<short_name>/` (or re-fetch it with `gh pr view <num> --json body --jq .body` before each edit) — not in the session scratchpad. The body gets re-edited throughout the update, and scratchpad files don't survive session resumes.
+
+**The PR title is `Update <dataset>`,** with the dataset's name as the admin shows it (the garden `dataset.title`, else the origin title), e.g. `📊🤖 Update OECD Official Development Assistance (ODA)`: no catalog path, date or version, since the body says which release it is. A grouped update names each dataset, with shorter names when the title gets long. `pr open` sets it; fix one it got wrong with `gh pr edit --title`.
 
 At the end of the workflow, update the PR description with:
 - A **tracking-issue link** as the first line of the Summary — e.g. `Tracks: [owid/owid-issues#NNNN](https://github.com/owid/owid-issues/issues/NNNN)`. Most data updates have a corresponding `owid-issues` ticket; try to find it by searching the title or `<short_name>` first, and **ask the user for the issue number if you can't locate one** rather than skipping the link silently. Record it as `source.tracking_issue` in `update-context.yml` (null when the update has none): the after-merge `progress.py check` reads it to confirm the issue was closed.
