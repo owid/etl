@@ -24,7 +24,7 @@ A custom `owidVersionDiff.baseRef` or disabled GitHub sync keeps base resolution
 
 ## ETL PR Review
 
-The view includes committed changes, local edits and untracked files. Each channel or repository area appears once. If all its files share a folder, the path appears beside the section name. Where paths split, the tree shows subfolders, combining single-child folders into one row.
+The view includes committed changes, local edits and untracked files. Each channel or repository area appears once. Within each section, files are grouped by change type, even when there is only one type of change. For example, **Garden** → **Updated** lists updated garden files across all namespaces and dates.
 
 | Section | Contents |
 |---------|----------|
@@ -37,7 +37,7 @@ The view includes committed changes, local edits and untracked files. Each chann
 | Tools | Apps, scripts, skills, extensions, project configuration and remaining files |
 | Docs | The rest of `docs/`, top-level Markdown and reStructuredText files, and the license |
 
-The file's status appears in muted text beside its name. Hover over the file for the full path and comparison details.
+Hover over a filename for the full path and comparison details.
 
 | Status | Meaning |
 |--------|---------|
@@ -48,7 +48,9 @@ The file's status appears in muted text beside its name. Hover over the file for
 | Unchanged | Byte-identical copies from a previous version |
 | Archived | Generated DAG history under `dag/archive/` |
 
-**Previous** and **Next** visit Updated, New and Deleted files in tree order. Sections and folders with only trivial, unchanged or archived files start collapsed. In a mixed folder, these files remain visible and the arrows skip them.
+**Updated** and **New** start expanded. **Deleted**, **Trivial changes**, **Unchanged** and **Archived** start collapsed. Sections with only trivial, unchanged or archived files also start collapsed.
+
+**Previous** and **Next** visit Updated, New and Deleted files in tree order, including files inside collapsed groups.
 
 A replacement appears once, even if the old file was deleted during archiving. It opens a diff against the previous version. A missing companion opens the old file. Edits in place compare against the merge base.
 
@@ -94,7 +96,7 @@ Pull requests are looked up again on those occasions at most every five minutes,
 
 ### Reviewed checkboxes
 
-Checking a section or folder marks all files under it as reviewed, including files in collapsed subfolders. Its count covers all those files, and its checkbox is ticked when they are all reviewed. The checkout summary counts only the files in the review queue.
+Checking a change type marks just its files as reviewed. Checking a section marks all its files, including those in collapsed groups. Each checkbox is ticked when all files beneath it are reviewed. The checkout summary counts only the files in the review queue.
 
 Without a pull request, the checkboxes are kept per workspace and checkout in VS Code, and a file unticks itself when its content (or its previous version's) changes.
 

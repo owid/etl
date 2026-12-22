@@ -41,7 +41,7 @@ export function changeLabel(file: FileReport): string {
     return file.category === 'identical' ? 'Unchanged' : 'Modified';
 }
 
-// Order within a folder and in the CLI. Only the first three statuses need review.
+// Order within a section and in the CLI. Only the first three statuses need review.
 const STATUSES = ['Updated', 'New', 'Deleted', 'Trivial changes', 'Unchanged', 'Archived'] as const;
 type Status = (typeof STATUSES)[number];
 
@@ -72,7 +72,14 @@ export function statusOf(file: FileReport): Status {
     }
 }
 
-function bySection(files: FileReport[]) {
+export interface ReviewSection {
+    section: Section;
+    expanded: boolean;
+    groups: { status: Status; expanded: boolean; files: FileReport[] }[];
+}
+
+/** Always show a change type under its section, even when it is the only one. */
+export function reviewSections(files: FileReport[]): ReviewSection[] {
     const sections = new Map<Section, FileReport[]>();
     for (const file of files) {
         const section = sectionOf(file.path);
@@ -82,56 +89,22 @@ function bySection(files: FileReport[]) {
     }
     return SECTIONS.flatMap((section) => {
         const members = sections.get(section);
-        return members ? [{ section, files: members }] : [];
-    });
-}
-
-/** Keep the CLI's flat headings and status order. */
-export function reviewGroups(files: FileReport[]) {
-    return bySection(files).flatMap(({ section, files }) =>
-        STATUSES.flatMap((status) => {
-            const members = files.filter((file) => statusOf(file) === status);
-            return members.length ? [{ section, status, files: members }] : [];
-        })
-    );
-}
-
-export interface ReviewFolder {
-    name: string;
-    folders: ReviewFolder[];
-    files: FileReport[];
-}
-
-/** Fold a chain of single-child directories into one path, stopping at files or a fork. */
-function compactFolder(files: FileReport[], offset: number): ReviewFolder {
-    const folder: ReviewFolder = { name: '', folders: [], files: [] };
-    const children = new Map<string, FileReport[]>();
-    for (const file of files) {
-        const slash = file.path.indexOf('/', offset);
-        if (slash < 0) {
-            folder.files.push(file);
-        } else {
-            const name = file.path.slice(offset, slash);
-            const members = children.get(name) ?? [];
-            members.push(file);
-            children.set(name, members);
+        if (!members) {
+            return [];
         }
-    }
-    for (const [name, members] of children) {
-        const child = compactFolder(members, offset + name.length + 1);
-        child.name = child.name ? `${name}/${child.name}` : name;
-        folder.folders.push(child);
-    }
-    if (!folder.files.length && folder.folders.length === 1) {
-        return folder.folders[0];
-    }
-    folder.files.sort((a, b) => STATUSES.indexOf(statusOf(a)) - STATUSES.indexOf(statusOf(b)));
-    return folder;
+        const groups = STATUSES.flatMap((status) => {
+            const files = members.filter((file) => statusOf(file) === status);
+            const expanded = status === 'Updated' || status === 'New';
+            return files.length ? [{ status, expanded, files }] : [];
+        });
+        // Deleted files stay in the review queue, but their subgroup starts collapsed.
+        return [{ section, expanded: members.some(needsReview), groups }];
+    });
 }
 
-export function reviewFolders(files: FileReport[]) {
-    return bySection(files).map(({ section, files }) => {
-        const prefix = section in CHANNELS ? CHANNELS[section as keyof typeof CHANNELS] : '';
-        return { section, folder: compactFolder(files, prefix.length) };
-    });
+/** Preserve the CLI's flat headings. */
+export function reviewGroups(files: FileReport[]) {
+    return reviewSections(files).flatMap(({ section, groups }) =>
+        groups.map(({ status, files }) => ({ section, status, files }))
+    );
 }
