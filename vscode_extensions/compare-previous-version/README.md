@@ -12,7 +12,7 @@ Each file finds its own previous version, even when the steps of one update come
 
 The old side comes from the Git commit where the branch and its target diverged (the merge base). The new side is the working file, including edits you haven't committed. You can delete superseded step files in the PR after archiving them. The old files open read-only from Git. A changed filename or namespace stays visible as separate changes.
 
-With GitHub sync enabled and the default base, the extension uses the open PR's target commit. If that commit is missing locally, it asks GitHub for the merge base and checks it against local history. It caches the result for that pair of commits. This never runs `git fetch` or moves Git refs. If GitHub is unavailable, the view identifies the local fallback. Check the base shown in the view or checkout tooltip if you see unexpected files. With incomplete history, fetch the missing history yourself and refresh.
+With GitHub sync enabled and the default base, the extension uses the base commit GitHub reports for the open PR. If that commit is missing locally, it asks GitHub for the merge base and checks it against local history. It caches the result for that pair of commits. This never runs `git fetch` or moves Git refs. If GitHub is unavailable, the view identifies the local fallback. Check the base shown in the view or checkout tooltip if you see unexpected files. With incomplete history, fetch the missing history yourself and refresh.
 
 A custom `owidVersionDiff.baseRef` or disabled GitHub sync keeps base resolution local. Outside a Git checkout the standalone shortcut can still compare files on disk.
 
@@ -61,7 +61,9 @@ With GitHub sync on, the view flags a merge conflict only when GitHub confirms o
 
 Hover for details. Groups that start collapsed also show the warning. These indicators leave the review queue and checkboxes alone.
 
-The check covers paths on the PR and their previous versions. It uses local Git when the target commit is available. Otherwise it makes one cached, read-only request for Git object IDs after the view loads. If the request fails or would cover more than 100 paths, the summary says the check was unavailable. The PR conflict indicator works independently.
+The check covers paths on the PR and their previous versions. The view reads the latest target commit alongside GitHub's Viewed states. Use **Refresh** to pick up changes on the target branch.
+
+The extension uses local Git when the target commit is available. Otherwise it makes one cached, read-only request for Git object IDs after the view loads. If the request fails or would cover more than 100 paths, the summary says the check was unavailable. The PR conflict indicator works independently.
 
 ### Reviewing notebooks
 

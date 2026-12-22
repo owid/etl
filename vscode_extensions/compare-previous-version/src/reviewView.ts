@@ -15,13 +15,14 @@ import { NotebookView } from './notebookView';
 import { resolveBase } from './reviewBase';
 import { branchLabel, Checkout, isClean, listCheckouts } from './checkouts';
 import {
-    fetchViewedStates,
+    fetchReviewState,
     findPullRequest,
     ghRunner,
     MergedPullRequest,
     PullRequest,
     PullRequestLookup,
     reviewPaths,
+    ReviewState,
     SetViewedResult,
     TargetChanges,
     ViewedState,
@@ -388,9 +389,9 @@ class CheckoutReview {
         }
         const pr = found.pr;
         const startedAt = Date.now();
-        let states: Map<string, ViewedState>;
+        let reviewState: ReviewState;
         try {
-            states = await fetchViewedStates(run, pr.id);
+            reviewState = await fetchReviewState(run, pr.id);
         } catch (error) {
             if (generation === this.generation) {
                 this.setGitHubOff(`could not read the Viewed state from GitHub (${errorMessage(error)})`, true);
@@ -401,6 +402,7 @@ class CheckoutReview {
             return;
         }
 
+        const { states } = reviewState;
         // Keep what this session sent to GitHub after the read started, since the read may not include it.
         const samePullRequest = this.pullRequest?.id === pr.id;
         if (samePullRequest) {
@@ -473,7 +475,7 @@ class CheckoutReview {
 
         // The review and its checkboxes are ready before the optional overlap check starts.
         if (settings.baseRef === 'origin/master' && generation === this.generation) {
-            const paths = await this.targetChanges.check(run, pr, this.report, states).catch(() => undefined);
+            const paths = await this.targetChanges.check(run, pr, this.report, reviewState).catch(() => undefined);
             if (generation === this.generation && (!paths || paths.size)) {
                 this.changedPaths = paths;
                 this.changed(this);

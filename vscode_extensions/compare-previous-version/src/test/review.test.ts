@@ -4,7 +4,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { test, TestContext } from 'node:test';
-import { findPullRequest, GhRunner, reviewPaths, TargetChanges, ViewedState } from '../githubSync';
+import { fetchReviewState, findPullRequest, GhRunner, reviewPaths, TargetChanges, ViewedState } from '../githubSync';
 import { resolveBase } from '../reviewBase';
 import { compareNotebooks } from '../notebooks';
 import { reviewGroups, sectionOf, statusOf } from '../reviewGroups';
@@ -147,6 +147,53 @@ test('a stale tracking branch, local commits and untracked edits need no fetch',
     assert.equal(fs.existsSync(path.join(root, '.git', 'FETCH_HEAD')), false);
 });
 
+test('the PR base can stay at the merge base while the live target changes both a file and a predecessor', async (t) => {
+    const { root, git, write, commit } = repository(t);
+    const previousPath = 'garden/2025-01-01/step.py';
+    const currentPath = 'garden/2026-01-01/step.py';
+    write(previousPath, 'old');
+    const base = commit();
+    write(currentPath, 'old');
+    write('readme', 'branch');
+    const head = commit();
+    git('switch', '-qc', 'master', base);
+    write(previousPath, 'upstream');
+    write('readme', 'upstream');
+    const target = commit();
+    git('switch', '-q', 'topic');
+    const run: GhRunner = async (args, input) => {
+        const pr = { id: 'id', state: 'OPEN', number: 1, headRefOid: head, baseRefName: 'master', baseRefOid: base };
+        if (args[0] === 'pr') {
+            return { code: 0, stdout: JSON.stringify(pr), stderr: '' };
+        }
+        const { query, variables } = JSON.parse(input!);
+        assert.equal(variables.id, pr.id);
+        assert.match(query, /baseRef\s*\{\s*target\s*\{\s*oid/);
+        assert.match(query, /viewerViewedState/);
+        const nodes = [currentPath, 'readme'].map((path) => ({ path, viewerViewedState: 'UNVIEWED' }));
+        const files = { nodes, pageInfo: { hasNextPage: false } };
+        const data = { node: { baseRef: { target: { oid: target } }, files } };
+        return { code: 0, stdout: JSON.stringify({ data }), stderr: '' };
+    };
+    const lookup = findPullRequest(run);
+    const resolved = await resolveBase(root, 'origin/master', run, lookup);
+    const report = buildReport(root, { baseRef: resolved.ref });
+    assert.equal(report.mergeBase, base);
+    const pr = (await lookup).pr!;
+    const state = await fetchReviewState(run, pr.id);
+    const changes = await new TargetChanges().check(run, pr, report, state);
+    assert.deepEqual(changes, new Set(['readme', previousPath]));
+});
+
+test('a failed live target lookup leaves Viewed sync available', async () => {
+    const files = { nodes: [{ path: 'example', viewerViewedState: 'VIEWED' }], pageInfo: { hasNextPage: false } };
+    const data = { node: { files, baseRef: null } };
+    const errors = [{ path: ['node', 'baseRef'], message: 'unavailable' }];
+    const state = await fetchReviewState(async () => ({ code: 1, stdout: JSON.stringify({ data, errors }), stderr: '' }), 'id');
+    assert.equal(state.states.get('example'), 'VIEWED');
+    assert.equal(state.targetOid, undefined);
+});
+
 test('overlap checks use local commits when possible and never include unrelated or unpushed paths', async (t) => {
     const { root, git, write, commit, stale } = repository(t);
     write('readme', 'master');
@@ -158,17 +205,17 @@ test('overlap checks use local commits when possible and never include unrelated
     write('local.py', 'untracked');
     const report = buildReport(root, { baseRef: target });
     const pr = { id: 'id', number: 1, url: 'url', headRefOid: stale, baseRefName: 'master', baseRefOid: target };
-    const pushed = new Map<string, ViewedState>([['readme', 'UNVIEWED']]);
+    const state = { states: new Map<string, ViewedState>([['readme', 'UNVIEWED']]), targetOid: target };
     const never: GhRunner = async () => assert.fail('unexpected request');
     const changes = new TargetChanges();
-    assert.deepEqual(await changes.check(never, pr, report, pushed), new Set(['readme']));
-    assert.equal((await changes.check(never, { ...pr, baseRefOid: stale }, report, pushed)).size, 0);
-    assert.equal((await changes.check(never, pr, { ...report, baseRef: 'origin/master' }, pushed)).size, 0);
+    assert.deepEqual(await changes.check(never, pr, report, state), new Set(['readme']));
+    assert.equal((await changes.check(never, pr, report, { ...state, targetOid: stale })).size, 0);
+    assert.equal((await changes.check(never, pr, { ...report, baseRef: 'origin/master' }, state)).size, 0);
 });
 
 test('remote checks distinguish a changed predecessor, additions, deletions and failed lookups', async (t) => {
     const { root, stale } = repository(t);
-    const pr = { id: 'id', number: 1, url: 'url', headRefOid: stale, baseRefName: 'master', baseRefOid: 'a'.repeat(40) };
+    const pr = { id: 'id', number: 1, url: 'url', headRefOid: stale, baseRefName: 'master', baseRefOid: stale };
     const report = buildReport(root, { baseRef: stale });
     report.files = [
         { path: 'a.py', previousPath: 'old.py', category: 'identical' },
@@ -176,39 +223,40 @@ test('remote checks distinguish a changed predecessor, additions, deletions and 
         { path: 'c.py', category: 'other' },
         { path: 'local.py', category: 'other' },
     ];
-    const pushed = new Map<string, ViewedState>([
+    const states = new Map<string, ViewedState>([
         ['a.py', 'VIEWED'],
         ['b.py', 'UNVIEWED'],
         ['c.py', 'UNVIEWED'],
     ]);
+    const state = { states, targetOid: 'a'.repeat(40) };
     const changes = new TargetChanges();
     const old = { oid: 'old' };
     const updated = { oid: 'updated' };
     const run: GhRunner = async (args, input) => {
         assert.deepEqual(args, ['api', 'graphql', '--input', '-']);
         const { query } = JSON.parse(input!);
-        assert.ok(query.includes(stale + ':old.py') && query.includes(pr.baseRefOid + ':old.py'));
+        assert.ok(query.includes(stale + ':old.py') && query.includes(state.targetOid + ':old.py'));
         assert.doesNotMatch(query, /local\.py|mutation/);
         const baseRepository = { b0: null, t0: null, b1: null, t1: updated, b2: old, t2: null, b3: old, t3: updated };
         return { code: 0, stdout: JSON.stringify({ data: { node: { baseRepository } } }), stderr: '' };
     };
     const expected = new Set(['b.py', 'c.py', 'old.py']);
-    assert.deepEqual(await changes.check(run, pr, report, pushed), expected);
+    assert.deepEqual(await changes.check(run, pr, report, state), expected);
     const never: GhRunner = async () => assert.fail('unexpected request');
-    assert.deepEqual(await changes.check(never, pr, report, pushed), expected);
-    pr.baseRefOid = 'b'.repeat(40);
+    assert.deepEqual(await changes.check(never, pr, report, state), expected);
+    state.targetOid = 'b'.repeat(40);
     const partial: GhRunner = async () => ({
         code: 0,
         stdout: '{"data":{"node":{"baseRepository":{"b0":null}}}}',
         stderr: '',
     });
-    await assert.rejects(changes.check(partial, pr, report, pushed), /incomplete/);
-    assert.deepEqual(await changes.check(run, pr, report, pushed), expected);
+    await assert.rejects(changes.check(partial, pr, report, state), /incomplete/);
+    assert.deepEqual(await changes.check(run, pr, report, state), expected);
     for (let i = 0; i < 97; i++) {
         report.files.push({ path: String(i), category: 'other' });
-        pushed.set(String(i), 'UNVIEWED');
+        states.set(String(i), 'UNVIEWED');
     }
-    await assert.rejects(changes.check(never, pr, report, pushed), /too many paths/);
+    await assert.rejects(changes.check(never, pr, report, state), /too many paths/);
 });
 
 test('offline, custom base, unavailable history and a diverged PR head', async (t) => {
