@@ -9,8 +9,7 @@ definitions:
       attribution_short: OECD
     display: &common_display
       tolerance: 5
-    # NOTE: Other annotations below replace these where "Multilateral organizations" only includes EU institutions, where
-    # EU institutions are left out, and for recipients.
+    # NOTE: Other annotations below replace these where the data has no multilateral organizations, and for recipients.
     annotations:
       - &annotation_dac
         entities: [DAC countries]
@@ -37,13 +36,12 @@ definitions:
   # (whose assertion fails loudly if the two drift apart from the source).
   inflation_year: 2024
 
-  # NOTE: These annotations only differ from the default ones on the definition of multilateral organizations.
-  annotations_eu_institutions: &annotations_eu_institutions
+  # NOTE: These annotations leave out multilateral organizations, because the step leaves them empty in the
+  # indicators that only come from DAC1, where EU institutions are the only multilateral donor.
+  annotations_dac1: &annotations_dac1
     - *annotation_dac
     - *annotation_non_dac
     - *annotation_g7
-    - entities: [Multilateral organizations]
-      text: EU institutions.
     - *annotation_official
     - *annotation_private
 
@@ -455,7 +453,7 @@ tables:
           name: Other official flows (OOF) by donor - Net disbursements
           numDecimalPlaces: 0
           <<: *common_display
-        annotations: *annotations_eu_institutions
+        annotations: *annotations_dac1
 
       iii_officially_supported_export_credits_net_disbursements:
         title: Officially supported export credits by donor - Net disbursements
@@ -477,7 +475,7 @@ tables:
           name: Officially supported export credits by donor - Net disbursements
           numDecimalPlaces: 0
           <<: *common_display
-        annotations: *annotations_eu_institutions
+        annotations: *annotations_dac1
 
       iv_private_flows_market_terms_net_disbursements:
         title: Private flows at market terms by donor - Net disbursements
@@ -498,7 +496,7 @@ tables:
           name: Private flows at market terms by donor - Net disbursements
           numDecimalPlaces: 0
           <<: *common_display
-        annotations: *annotations_eu_institutions
+        annotations: *annotations_dac1
 
       v_net_private_grants_net_disbursements:
         title: Net private grants by donor - Net disbursements
@@ -516,7 +514,7 @@ tables:
           name: Net private grants by donor - Net disbursements
           numDecimalPlaces: 0
           <<: *common_display
-        annotations: *annotations_eu_institutions
+        annotations: *annotations_dac1
 
       i_oda_net_disbursements_share_gni:
         title: ODA by donor (% of GNI) - Net disbursements
@@ -628,7 +626,7 @@ tables:
           name: Bilateral ODA by donor - Grant equivalents
           numDecimalPlaces: 0
           <<: *common_display
-        annotations: *annotations_eu_institutions
+        annotations: *annotations_dac1
 
       oda_multilateral_grant_equivalents:
         title: Multilateral ODA by donor - Grant equivalents
@@ -652,7 +650,7 @@ tables:
           name: Multilateral ODA by donor - Grant equivalents
           numDecimalPlaces: 0
           <<: *common_display
-        annotations: *annotations_eu_institutions
+        annotations: *annotations_dac1
 
       oda_bilateral_2_net_disbursements:
         title: Bilateral ODA by donor - Net disbursements
@@ -677,7 +675,7 @@ tables:
           name: Bilateral ODA by donor - Net disbursements
           numDecimalPlaces: 0
           <<: *common_display
-        annotations: *annotations_eu_institutions
+        annotations: *annotations_dac1
 
       oda_multilateral_2_net_disbursements:
         title: Multilateral ODA by donor - Net disbursements
@@ -701,7 +699,7 @@ tables:
           name: Multilateral ODA by donor - Net disbursements
           numDecimalPlaces: 0
           <<: *common_display
-        annotations: *annotations_eu_institutions
+        annotations: *annotations_dac1
 
       oda_grant_equivalents:
         title: Official development assistance (ODA) by donor - Grant equivalents
@@ -725,7 +723,7 @@ tables:
           name: Official development assistance (ODA) by donor - Grant equivalents
           numDecimalPlaces: 0
           <<: *common_display
-        annotations: *annotations_eu_institutions
+        annotations: *annotations_dac1
 
       flows_share_gni_net_disbursements:
         title: Official and private flows by donor (% of GNI) - Net disbursements
@@ -765,7 +763,7 @@ tables:
           name: Official and private flows by donor - Net disbursements
           numDecimalPlaces: 0
           <<: *common_display
-        annotations: *annotations_eu_institutions
+        annotations: *annotations_dac1
 
       flows_share_gni_grant_equivalents:
         title: Official and private flows by donor (% of GNI) - Grant equivalents
@@ -871,7 +869,7 @@ tables:
           name: ODA by donor - Budget support
           numDecimalPlaces: 0
           <<: *common_display
-        annotations: *annotations_eu_institutions
+        annotations: *annotations_dac1
 
       i_a_2_bilateral_core_contributions_pooled_programmes_funds_grant_equivalents:
         title: ODA by donor - Bilateral core contributions & pooled programs & funds - Grant equivalents
@@ -892,7 +890,7 @@ tables:
           name: ODA by donor - Bilateral core contributions & pooled programs & funds
           numDecimalPlaces: 0
           <<: *common_display
-        annotations: *annotations_eu_institutions
+        annotations: *annotations_dac1
 
       i_a_3_project_type_interventions_grant_equivalents:
         title: ODA by donor - Project-type interventions - Grant equivalents
@@ -916,7 +914,7 @@ tables:
           name: ODA by donor - Project-type interventions
           numDecimalPlaces: 0
           <<: *common_display
-        annotations: *annotations_eu_institutions
+        annotations: *annotations_dac1
 
       i_a_4_experts_other_technical_assistance_grant_equivalents:
         title: ODA by donor - Experts and other technical assistance - Grant equivalents
@@ -937,7 +935,7 @@ tables:
           name: ODA by donor - Experts and other technical assistance
           numDecimalPlaces: 0
           <<: *common_display
-        annotations: *annotations_eu_institutions
+        annotations: *annotations_dac1
 
       i_a_5_scholarships_student_costs_donor_countries_grant_equivalents:
         title: ODA by donor - Scholarships and student costs in donor countries - Grant equivalents
@@ -958,7 +956,7 @@ tables:
           name: ODA by donor - Scholarships and student costs in donor countries
           numDecimalPlaces: 0
           <<: *common_display
-        annotations: *annotations_eu_institutions
+        annotations: *annotations_dac1
 
       i_a_6_debt_relief_grant_equivalents:
         title: ODA by donor - Debt relief - Grant equivalents
@@ -979,7 +977,7 @@ tables:
           name: ODA by donor - Debt relief
           numDecimalPlaces: 0
           <<: *common_display
-        annotations: *annotations_eu_institutions
+        annotations: *annotations_dac1
 
       i_a_7_administrative_costs_not_included_elsewhere_grant_equivalents:
         title: ODA by donor - Administrative costs not included elsewhere - Grant equivalents
@@ -1003,7 +1001,7 @@ tables:
           name: ODA by donor - Administrative costs not included elsewhere
           numDecimalPlaces: 0
           <<: *common_display
-        annotations: *annotations_eu_institutions
+        annotations: *annotations_dac1
 
       i_a_8_other_in_donor_expenditures_grant_equivalents:
         title: ODA by donor - Other in-donor expenditures - Grant equivalents
@@ -1024,7 +1022,7 @@ tables:
           name: ODA by donor - Other in-donor expenditures
           numDecimalPlaces: 0
           <<: *common_display
-        annotations: *annotations_eu_institutions
+        annotations: *annotations_dac1
 
       i_a_8_1_development_awareness_grant_equivalents:
         title: ODA by donor - Development awareness - Grant equivalents
@@ -1045,7 +1043,7 @@ tables:
           name: ODA by donor - Development awareness
           numDecimalPlaces: 0
           <<: *common_display
-        annotations: *annotations_eu_institutions
+        annotations: *annotations_dac1
 
       i_a_8_2_refugees_in_donor_countries_grant_equivalents:
         title: ODA by donor - Refugees in donor countries - Grant equivalents
@@ -1066,7 +1064,7 @@ tables:
           name: ODA by donor - Refugees in donor countries
           numDecimalPlaces: 0
           <<: *common_display
-        annotations: *annotations_eu_institutions
+        annotations: *annotations_dac1
 
       # i_a_8_2_refugees_other_provider_countries_grant_equivalents:
       #   title: ODA by donor - Support to refugees and asylum seekers in other donor countries - Grant equivalents
@@ -1104,7 +1102,7 @@ tables:
           name: "ODA by donor - Recoveries on bilateral ODA grants / negative commitments"
           numDecimalPlaces: 0
           <<: *common_display
-        annotations: *annotations_eu_institutions
+        annotations: *annotations_dac1
 
       # i_a_10_other_loans_repayments_grant_equivalents:
       #   title: "ODA by donor - Other loan repayments - Grant equivalents"
@@ -1142,7 +1140,7 @@ tables:
           name: "ODA by donor - Private sector instruments"
           numDecimalPlaces: 0
           <<: *common_display
-        annotations: *annotations_eu_institutions
+        annotations: *annotations_dac1
 
       # i_a_12_other_oda_not_assigned_to_the_above_categories_historical_series_grant_equivalents:
       #   title: "ODA by donor - Other ODA not assigned to the above categories (historical series) - Grant equivalents"
@@ -1186,7 +1184,7 @@ tables:
           name: ODA by donor - In-donor aid
           numDecimalPlaces: 0
           <<: *common_display
-        annotations: *annotations_eu_institutions
+        annotations: *annotations_dac1
 
       oda_overseas_grant_equivalents:
         title: ODA by donor - Overseas aid - Grant equivalents
@@ -1213,7 +1211,7 @@ tables:
           name: ODA by donor - Overseas aid
           numDecimalPlaces: 0
           <<: *common_display
-        annotations: *annotations_eu_institutions
+        annotations: *annotations_dac1
 
       i_a_1_budget_support_net_disbursements:
         title: ODA by donor - Budget support - Net disbursements
@@ -1234,7 +1232,7 @@ tables:
           name: ODA by donor - Budget support
           numDecimalPlaces: 0
           <<: *common_display
-        annotations: *annotations_eu_institutions
+        annotations: *annotations_dac1
 
       i_a_2_bilateral_core_contributions_pooled_programmes_funds_net_disbursements:
         title: ODA by donor - Bilateral core contributions & pooled programs & funds - Net disbursements
@@ -1255,7 +1253,7 @@ tables:
           name: ODA by donor - Bilateral core contributions & pooled programs & funds
           numDecimalPlaces: 0
           <<: *common_display
-        annotations: *annotations_eu_institutions
+        annotations: *annotations_dac1
 
       i_a_3_project_type_interventions_net_disbursements:
         title: ODA by donor - Project-type interventions - Net disbursements
@@ -1279,7 +1277,7 @@ tables:
           name: ODA by donor - Project-type interventions
           numDecimalPlaces: 0
           <<: *common_display
-        annotations: *annotations_eu_institutions
+        annotations: *annotations_dac1
 
       i_a_4_experts_other_technical_assistance_net_disbursements:
         title: ODA by donor - Experts and other technical assistance - Net disbursements
@@ -1300,7 +1298,7 @@ tables:
           name: ODA by donor - Experts and other technical assistance
           numDecimalPlaces: 0
           <<: *common_display
-        annotations: *annotations_eu_institutions
+        annotations: *annotations_dac1
 
       i_a_5_scholarships_student_costs_donor_countries_net_disbursements:
         title: ODA by donor - Scholarships and student costs in donor countries - Net disbursements
@@ -1321,7 +1319,7 @@ tables:
           name: ODA by donor - Scholarships and student costs in donor countries
           numDecimalPlaces: 0
           <<: *common_display
-        annotations: *annotations_eu_institutions
+        annotations: *annotations_dac1
 
       i_a_6_debt_relief_net_disbursements:
         title: ODA by donor - Debt relief - Net disbursements
@@ -1342,7 +1340,7 @@ tables:
           name: ODA by donor - Debt relief
           numDecimalPlaces: 0
           <<: *common_display
-        annotations: *annotations_eu_institutions
+        annotations: *annotations_dac1
 
       i_a_7_administrative_costs_not_included_elsewhere_net_disbursements:
         title: ODA by donor - Administrative costs not included elsewhere - Net disbursements
@@ -1366,7 +1364,7 @@ tables:
           name: ODA by donor - Administrative costs not included elsewhere
           numDecimalPlaces: 0
           <<: *common_display
-        annotations: *annotations_eu_institutions
+        annotations: *annotations_dac1
 
       i_a_8_other_in_donor_expenditures_net_disbursements:
         title: ODA by donor - Other in-donor expenditures - Net disbursements
@@ -1387,7 +1385,7 @@ tables:
           name: ODA by donor - Other in-donor expenditures
           numDecimalPlaces: 0
           <<: *common_display
-        annotations: *annotations_eu_institutions
+        annotations: *annotations_dac1
 
       i_a_8_1_development_awareness_net_disbursements:
         title: ODA by donor - Development awareness - Net disbursements
@@ -1408,7 +1406,7 @@ tables:
           name: ODA by donor - Development awareness
           numDecimalPlaces: 0
           <<: *common_display
-        annotations: *annotations_eu_institutions
+        annotations: *annotations_dac1
 
       i_a_8_2_refugees_in_donor_countries_net_disbursements:
         title: ODA by donor - Refugees in donor countries - Net disbursements
@@ -1429,7 +1427,7 @@ tables:
           name: ODA by donor - Refugees in donor countries
           numDecimalPlaces: 0
           <<: *common_display
-        annotations: *annotations_eu_institutions
+        annotations: *annotations_dac1
 
       i_a_8_2_refugees_other_provider_countries_net_disbursements:
         title: ODA by donor - Support to refugees and asylum seekers in other donor countries - Net disbursements
@@ -1450,7 +1448,7 @@ tables:
           name: ODA by donor - Support to refugees and asylum seekers in other donor countries
           numDecimalPlaces: 0
           <<: *common_display
-        annotations: *annotations_eu_institutions
+        annotations: *annotations_dac1
 
       i_a_9_recoveries_bilateral_oda_grants_negative_commitments_net_disbursements:
         title: "ODA by donor - Recoveries on bilateral ODA grants / negative commitments - Net disbursements"
@@ -1471,7 +1469,7 @@ tables:
           name: "ODA by donor - Recoveries on bilateral ODA grants / negative commitments"
           numDecimalPlaces: 0
           <<: *common_display
-        annotations: *annotations_eu_institutions
+        annotations: *annotations_dac1
 
       i_a_10_other_loans_repayments_net_disbursements:
         title: "ODA by donor - Other loan repayments - Net disbursements"
@@ -1492,7 +1490,7 @@ tables:
           name: "ODA by donor - Other loan repayments"
           numDecimalPlaces: 0
           <<: *common_display
-        annotations: *annotations_eu_institutions
+        annotations: *annotations_dac1
 
       i_a_11_private_sector_instruments_net_disbursements:
         title: "ODA by donor - Private sector instruments - Net disbursements"
@@ -1513,7 +1511,7 @@ tables:
           name: "ODA by donor - Private sector instruments"
           numDecimalPlaces: 0
           <<: *common_display
-        annotations: *annotations_eu_institutions
+        annotations: *annotations_dac1
 
       i_a_12_other_oda_not_assigned_to_the_above_categories_historical_series_net_disbursements:
         title: "ODA by donor - Other ODA not assigned to the above categories (historical series) - Net disbursements"
@@ -1534,7 +1532,7 @@ tables:
           name: "ODA by donor - Other ODA not assigned to the above categories (historical series)"
           numDecimalPlaces: 0
           <<: *common_display
-        annotations: *annotations_eu_institutions
+        annotations: *annotations_dac1
 
       oda_indonor_net_disbursements:
         title: ODA by donor - In-donor aid - Net disbursements
@@ -1561,7 +1559,7 @@ tables:
           name: ODA by donor - In-donor aid
           numDecimalPlaces: 0
           <<: *common_display
-        annotations: *annotations_eu_institutions
+        annotations: *annotations_dac1
 
       oda_overseas_net_disbursements:
         title: ODA by donor - Overseas aid - Net disbursements
@@ -1588,7 +1586,7 @@ tables:
           name: ODA by donor - Overseas aid
           numDecimalPlaces: 0
           <<: *common_display
-        annotations: *annotations_eu_institutions
+        annotations: *annotations_dac1
 
       i_a_5_scholarships_student_costs_donor_countries_grant_equivalents_share_oda:
         title: ODA by donor - Scholarships and student costs in donor countries (% of ODA) - Grant equivalents
@@ -1609,7 +1607,7 @@ tables:
           name: ODA by donor - Scholarships and student costs in donor countries (% of ODA)
           numDecimalPlaces: 1
           <<: *common_display
-        annotations: *annotations_eu_institutions
+        annotations: *annotations_dac1
 
       i_a_7_administrative_costs_not_included_elsewhere_grant_equivalents_share_oda:
         title: ODA by donor - Administrative costs not included elsewhere (% of ODA) - Grant equivalents
@@ -1632,7 +1630,7 @@ tables:
           name: ODA by donor - Administrative costs not included elsewhere (% of ODA)
           numDecimalPlaces: 1
           <<: *common_display
-        annotations: *annotations_eu_institutions
+        annotations: *annotations_dac1
 
       i_a_8_1_development_awareness_grant_equivalents_share_oda:
         title: ODA by donor - Development awareness (% of ODA) - Grant equivalents
@@ -1653,7 +1651,7 @@ tables:
           name: ODA by donor - Development awareness (% of ODA)
           numDecimalPlaces: 1
           <<: *common_display
-        annotations: *annotations_eu_institutions
+        annotations: *annotations_dac1
 
       i_a_8_2_refugees_in_donor_countries_grant_equivalents_share_oda:
         title: ODA by donor - Refugees in donor countries (% of ODA) - Grant equivalents
@@ -1674,7 +1672,7 @@ tables:
           name: ODA by donor - Refugees in donor countries (% of ODA)
           numDecimalPlaces: 1
           <<: *common_display
-        annotations: *annotations_eu_institutions
+        annotations: *annotations_dac1
 
       oda_indonor_grant_equivalents_share_oda:
         title: ODA by donor - In-donor aid (% of ODA) - Grant equivalents
@@ -1698,7 +1696,7 @@ tables:
           name: ODA by donor - In-donor aid (% of ODA)
           numDecimalPlaces: 1
           <<: *common_display
-        annotations: *annotations_eu_institutions
+        annotations: *annotations_dac1
 
       oda_overseas_grant_equivalents_share_oda:
         title: ODA by donor - Overseas aid (% of ODA) - Grant equivalents
@@ -1722,7 +1720,7 @@ tables:
           name: ODA by donor - Overseas aid (% of ODA)
           numDecimalPlaces: 1
           <<: *common_display
-        annotations: *annotations_eu_institutions
+        annotations: *annotations_dac1
 
       i_a_5_scholarships_student_costs_donor_countries_net_disbursements_share_oda:
         title: ODA by donor - Scholarships and student costs in donor countries (% of ODA) - Net disbursements
@@ -1743,7 +1741,7 @@ tables:
           name: ODA by donor - Scholarships and student costs in donor countries (% of ODA)
           numDecimalPlaces: 1
           <<: *common_display
-        annotations: *annotations_eu_institutions
+        annotations: *annotations_dac1
 
       i_a_7_administrative_costs_not_included_elsewhere_net_disbursements_share_oda:
         title: ODA by donor - Administrative costs not included elsewhere (% of ODA) - Net disbursements
@@ -1766,7 +1764,7 @@ tables:
           name: ODA by donor - Administrative costs not included elsewhere (% of ODA)
           numDecimalPlaces: 1
           <<: *common_display
-        annotations: *annotations_eu_institutions
+        annotations: *annotations_dac1
 
       i_a_8_1_development_awareness_net_disbursements_share_oda:
         title: ODA by donor - Development awareness (% of ODA) - Net disbursements
@@ -1787,7 +1785,7 @@ tables:
           name: ODA by donor - Development awareness (% of ODA)
           numDecimalPlaces: 1
           <<: *common_display
-        annotations: *annotations_eu_institutions
+        annotations: *annotations_dac1
 
       i_a_8_2_refugees_in_donor_countries_net_disbursements_share_oda:
         title: ODA by donor - Refugees in donor countries (% of ODA) - Net disbursements
@@ -1808,7 +1806,7 @@ tables:
           name: ODA by donor - Refugees in donor countries (% of ODA)
           numDecimalPlaces: 1
           <<: *common_display
-        annotations: *annotations_eu_institutions
+        annotations: *annotations_dac1
 
       oda_indonor_net_disbursements_share_oda:
         title: ODA by donor - In-donor aid (% of ODA) - Net disbursements
@@ -1832,7 +1830,7 @@ tables:
           name: ODA by donor - In-donor aid (% of ODA)
           numDecimalPlaces: 1
           <<: *common_display
-        annotations: *annotations_eu_institutions
+        annotations: *annotations_dac1
 
       oda_overseas_net_disbursements_share_oda:
         title: ODA by donor - Overseas aid (% of ODA) - Net disbursements
@@ -1856,7 +1854,7 @@ tables:
           name: ODA by donor - Overseas aid (% of ODA)
           numDecimalPlaces: 1
           <<: *common_display
-        annotations: *annotations_eu_institutions
+        annotations: *annotations_dac1
 
       # From DAC2A dataset, but "inverted" to show data by donor
       grants:
