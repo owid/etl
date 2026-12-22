@@ -22,7 +22,7 @@ steps:
     - data://garden/wb/2026-12-15/food_prices_for_nutrition:
       - data://meadow/wb/2026-12-15/food_prices_for_nutrition:
         - snapshot://wb/2026-12-15/food_prices_for_nutrition.csv
-      - data://garden/bls/2026-03-20/us_consumer_prices
+      - data://garden/economics/2026-12-22/owid_deflator
 
   # Lobell Lab: Crop productivity in southern Africa
   # NOTE: Not updateable.

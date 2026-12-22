@@ -1,6 +1,6 @@
 """Load a meadow dataset and create a garden dataset."""
 
-from owid.catalog import Table, VariableMeta
+from owid.catalog import Table
 
 from etl.helpers import PathFinder
 
@@ -76,20 +76,17 @@ def use_population_weighted_averages(tb: Table) -> Table:
     return tb
 
 
-def adjust_cost_for_inflation(tb: Table, tb_cpi: Table) -> Table:
+def adjust_cost_for_inflation(tb: Table, tb_deflator: Table) -> Table:
     # An international-$ of a given year is worth one US dollar of that year, so the inflation left in the cost is US inflation.
     # Multiply the cost of each year by CPI(PPP_YEAR) / CPI(year), where CPI is the US consumer price index.
-    tb_cpi = tb_cpi[["year", "all_items"]].rename(columns={"all_items": "cpi"}, errors="raise")
-    cpi_base_value = tb_cpi[tb_cpi["year"] == PPP_YEAR]["cpi"].item()
-    tb_cpi["cpi_adjustment_factor"] = cpi_base_value / tb_cpi["cpi"]
-    # Keep only the origin of the consumer price index, so that its descriptions do not end up in the cost indicators.
-    tb_cpi["cpi_adjustment_factor"].metadata = VariableMeta(origins=tb_cpi["cpi"].metadata.origins)
-    tb = tb.merge(tb_cpi[["year", "cpi_adjustment_factor"]], on=["year"], how="left")
+    tb_cpi = tb_deflator[tb_deflator["country"] == "United States"].dropna(subset=["cpi_bls"])
+    # Plain floats, so that the deflator's metadata does not propagate to the indicators.
+    cpi = {int(year): float(value) for year, value in zip(tb_cpi["year"], tb_cpi["cpi_bls"])}
     error = "The US consumer price index does not cover all years of the cost of a healthy diet."
-    assert tb["cpi_adjustment_factor"].notnull().all(), error
+    assert set(tb["year"]) <= set(cpi), error
+    cpi_adjustment_factor = [cpi[PPP_YEAR] / cpi[year] for year in tb["year"]]
     for column in ["cost_of_a_healthy_diet_in_ppp_dollars", "simple_average_cost_of_a_healthy_diet_in_ppp_dollars"]:
-        tb[column] *= tb["cpi_adjustment_factor"]
-    tb = tb.drop(columns=["cpi_adjustment_factor"], errors="raise")
+        tb[column] *= cpi_adjustment_factor
 
     return tb
 
@@ -159,9 +156,9 @@ def run() -> None:
     ds_meadow = paths.load_dataset("food_prices_for_nutrition")
     tb = ds_meadow.read("food_prices_for_nutrition")
 
-    # Load the US consumer price index, used to adjust the cost of a healthy diet for inflation.
-    ds_cpi = paths.load_dataset("us_consumer_prices")
-    tb_cpi = ds_cpi.read("us_consumer_prices")
+    # Load the OWID deflator dataset, used to adjust the cost of a healthy diet for inflation.
+    ds_deflator = paths.load_dataset("owid_deflator")
+    tb_deflator = ds_deflator.read("owid_deflator")
 
     #
     # Process data.
@@ -193,7 +190,7 @@ def run() -> None:
     tb = use_population_weighted_averages(tb=tb)
 
     # Adjust the cost of a healthy diet for inflation.
-    tb = adjust_cost_for_inflation(tb=tb, tb_cpi=tb_cpi)
+    tb = adjust_cost_for_inflation(tb=tb, tb_deflator=tb_deflator)
 
     # Change attributions for share and number of people who cannot afford a healthy diet.
     tb = change_attribution(

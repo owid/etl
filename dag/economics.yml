@@ -26,10 +26,12 @@ steps:
         - snapshot://wb/2025-08-29/wdi_cpi.zip
         - snapshot://wb/2025-08-29/wdi_gdp.zip
         - snapshot://wb/2025-08-29/wdi_gdp_linked.zip
-  data://garden/economics/2026-08-21/owid_deflator:
+  data://garden/economics/2026-12-22/owid_deflator:
     # World Bank - WDI (specifically indicators used for inflation adjustments).
     - data://garden/wb/2026-08-21/wdi_prices:
       - data://meadow/wb/2026-08-21/wdi_prices:
         - snapshot://wb/2026-08-21/wdi_cpi.zip
         - snapshot://wb/2026-08-21/wdi_gdp.zip
         - snapshot://wb/2026-08-21/wdi_gdp_linked.zip
+    # U.S. Bureau of Labor Statistics - US consumer prices.
+    - data://garden/bls/2026-03-20/us_consumer_prices
