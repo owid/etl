@@ -430,6 +430,7 @@ def run() -> None:
     tb = tb.replace([float("inf"), float("-inf")], None)
 
     sanity_check_outputs(tb=tb, subcomponent_list=INDONOR_SUBCOMPONENTS)
+    sanity_check_multilateral_not_only_eu(tb=tb)
     names_not_assigned = sanity_check_not_assigned(tb=tb)
 
     tb = tb.format(["country", "year", "donor", "sector"], short_name=paths.short_name)
@@ -697,6 +698,17 @@ def add_donor_data_from_recipient_dataset(tb_donor: Table, tb_recipient: Table) 
     # Years without DAC2a data (e.g. the preliminary latest year) are left empty rather than showing only EU institutions.
     is_multilateral = tb["country"] == MULTILATERAL_DONORS
     tb.loc[is_multilateral, "i_oda_net_disbursements"] = tb.loc[is_multilateral, "oda"]
+
+    # Leave the other DAC1 indicators empty for the group, so that it doesn't repeat EU institutions under a wider name.
+    columns_only_dac1 = [col for col in tb_donor.columns if col not in ["country", "year", "i_oda_net_disbursements"]]
+    multilateral_dac1, eu_institutions_dac1 = [
+        tb_donor[tb_donor["country"] == name].set_index("year")[columns_only_dac1].dropna(how="all").sort_index()
+        for name in (MULTILATERAL_DONORS, EU_INSTITUTIONS)
+    ]
+    assert multilateral_dac1.equals(eu_institutions_dac1), (
+        "DAC1 has more multilateral organizations than EU institutions: check whether to show the group's DAC1 data."
+    )
+    tb.loc[is_multilateral, columns_only_dac1] = None
     sanity_check_multilateral_donors(tb=tb)
 
     # When i_oda_net_disbursements is missing, fill with oda
@@ -1110,23 +1122,23 @@ def sanity_check_not_assigned(tb: Table) -> list[str]:
     return names_not_assigned
 
 
-def sanity_check_annotations(tb: Table, names_not_assigned: list[str]) -> None:
-    """Check that the annotations in the metadata match the data."""
-    # "Multilateral organizations" must be annotated as EU institutions where they are the only ones in the data.
-    tb_donors = tb.reset_index()
-    tb_donors = tb_donors[tb_donors["donor"].isna() & tb_donors["sector"].isna()]
-    columns_dac1 = [column for column in tb.columns if column.startswith(("i_a_", "oda_indonor_", "oda_overseas_"))]
-    for column in columns_dac1:
+def sanity_check_multilateral_not_only_eu(tb: Table) -> None:
+    """No indicator by donor can show EU institutions under the name of all multilateral organizations."""
+    tb_donors = tb[tb["donor"].isna() & tb["sector"].isna()]
+    # Capital subscriptions come from DAC2a, which covers all multilateral organizations, but only EU institutions report them.
+    not_checked = ["country", "year", "donor", "sector", "capital_subscriptions_deposits"]
+    for column in tb.columns.difference(not_checked):
         multilateral, eu_institutions = [
             tb_donors[(tb_donors["country"] == name) & tb_donors[column].notna()].set_index("year")[column]
             for name in (MULTILATERAL_DONORS, EU_INSTITUTIONS)
         ]
-        texts = [a.text for a in tb[column].metadata.annotations if MULTILATERAL_DONORS in a.entities]
-        only_eu = len(multilateral) > 0 and multilateral.equals(eu_institutions)
-        assert not (only_eu and texts != ["EU institutions."]), (
-            f"{column} only includes EU institutions in {MULTILATERAL_DONORS}, but its annotation says {texts}."
+        assert multilateral.empty or not multilateral.equals(eu_institutions), (
+            f"{column} only includes EU institutions in {MULTILATERAL_DONORS}."
         )
 
+
+def sanity_check_annotations(tb: Table, names_not_assigned: list[str]) -> None:
+    """Check that the annotations in the metadata match the data."""
     # Every recipient whose aid is not assigned to a single country must have its annotation.
     annotated = tb["oda_recipient"].metadata.annotations[0].entities
     assert set(annotated) == set(names_not_assigned), (

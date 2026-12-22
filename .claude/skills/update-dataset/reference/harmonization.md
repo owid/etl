@@ -55,6 +55,8 @@ Two things the audit does so that its verdict means something:
 
 7. **Surface in PR.** If any section was populated, add a collapsed "Harmonization audit" section to the PR description (after the per-step sections) **with the same listings**, not just a summary (`pr body` does, leaving the carried-over lists as their count). Empty sections can be omitted.
 
+**When a source's entity names or codes change** (a new channel, a renamed list), match each old entity to its new code by its values (yearly sums within about 1%), not by name or by the producer's correspondence table, which can miss entities or map one to another. Before excluding a new code that matched nothing, compare its values with every entity the old version published: an unfamiliar name can be an old entity renamed. Assert in meadow that no two codes share a name.
+
 **When you report progress to the user during the workflow, never just give a count — always include the list (or grouped categories) so they can judge in one glance.**
 
 **Checkpoint summary:**

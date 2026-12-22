@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="388.8pt" height="388.8pt" viewBox="0 0 388.8 388.8" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:format>image/svg+xml</dc:format>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 388.8 
+L 388.8 388.8 
+L 388.8 0 
+L 0 0 
+L 0 388.8 
+z
+" style="fill: none"/>
+  </g>
+  <g id="bar__governments">
+   <path d="M 46.44 282.96 
+L 145.8 282.96 
+L 145.8 111.6 
+L 46.44 111.6 
+z
+" style="fill: #883039"/>
+  </g>
+  <g id="bar__private-donors">
+   <path d="M 243.72 282.96 
+L 343.08 282.96 
+L 343.08 274.159914 
+L 243.72 274.159914 
+z
+" style="fill: #bc8e5a"/>
+  </g>
+  <g id="annotation__arrow-private-donors">
+   <path d="M 303.84 213.84 
+Q 286.56 236.917953 286.56 255.012767 
+" style="fill: none; stroke: #5b5b5b; stroke-width: 0.72; stroke-linecap: round"/>
+   <path d="M 289.08 250.112767 
+L 286.56 255.012767 
+L 284.04 250.112767 
+z
+" style="fill: #5b5b5b; stroke: #5b5b5b; stroke-width: 0.72; stroke-linecap: round"/>
+  </g>
+  <g id="axis__baseline">
+   <path d="M 11.52 282.96 
+L 377.28 282.96 
+" style="fill: none; stroke: #999999; stroke-width: 0.72"/>
+  </g>
+  <g id="title-0-0">
+   <text style="font-size: 15.84px; font-family: 'Lato', 'Arial', 'Helvetica', 'Liberation Sans', sans-serif; text-anchor: start; fill: #2d2e2d" x="11.52" y="24.48" transform="rotate(-0 11.52 24.48)">More than 95% of foreign aid comes from</text>
+  </g>
+  <g id="title-1-0">
+   <text style="font-size: 15.84px; font-family: 'Lato', 'Arial', 'Helvetica', 'Liberation Sans', sans-serif; text-anchor: start; fill: #883039" x="11.52" y="43.2" transform="rotate(-0 11.52 43.2)">governments</text>
+  </g>
+  <g id="title-1-1">
+   <text style="font-size: 15.84px; font-family: 'Lato', 'Arial', 'Helvetica', 'Liberation Sans', sans-serif; text-anchor: start; fill: #2d2e2d" x="104.032716" y="43.2" transform="rotate(-0 104.032716 43.2)">, rather than</text>
+  </g>
+  <g id="title-1-2">
+   <text style="font-size: 15.84px; font-family: 'Lato', 'Arial', 'Helvetica', 'Liberation Sans', sans-serif; text-anchor: start; fill: #996d39" x="193.985353" y="43.2" transform="rotate(-0 193.985353 43.2)">private donors</text>
+  </g>
+  <g id="subtitle">
+   <text style="font-size: 10.8px; font-family: 'Lato', 'Arial', 'Helvetica', 'Liberation Sans', sans-serif; text-anchor: start; fill: #5b5b5b" x="11.52" y="59.76" transform="rotate(-0 11.52 59.76)">Aid from governments is in the form of net official development assistance.</text>
+  </g>
+  <g id="subtitle-line1">
+   <text style="font-size: 10.8px; font-family: 'Lato', 'Arial', 'Helvetica', 'Liberation Sans', sans-serif; text-anchor: start; fill: #5b5b5b" x="11.52" y="72.72" transform="rotate(-0 11.52 72.72)">From private donors, it’s in the form of grants.</text>
+  </g>
+  <g id="label__governments-value">
+   <text style="font-size: 11.52px; font-family: 'Lato', 'Arial', 'Helvetica', 'Liberation Sans', sans-serif; text-anchor: middle; fill: #5b5b5b" x="96.12" y="105.12" transform="rotate(-0 96.12 105.12)">$250 billion</text>
+  </g>
+  <g id="label__governments-category">
+   <text style="font-weight: 700; font-size: 11.52px; font-family: 'Lato', 'Arial', 'Helvetica', 'Liberation Sans', sans-serif; text-anchor: middle; fill: #555555" x="96.12" y="300.24" transform="rotate(-0 96.12 300.24)">Foreign aid from</text>
+  </g>
+  <g id="label__governments-category-line1">
+   <text style="font-weight: 700; font-size: 11.52px; font-family: 'Lato', 'Arial', 'Helvetica', 'Liberation Sans', sans-serif; text-anchor: middle; fill: #883039" x="96.12" y="314.64" transform="rotate(-0 96.12 314.64)">governments</text>
+  </g>
+  <g id="label__private-donors-value">
+   <text style="font-size: 11.52px; font-family: 'Lato', 'Arial', 'Helvetica', 'Liberation Sans', sans-serif; text-anchor: middle; fill: #5b5b5b" x="293.4" y="267.679914" transform="rotate(-0 293.4 267.679914)">$13 billion</text>
+  </g>
+  <g id="label__private-donors-category">
+   <text style="font-weight: 700; font-size: 11.52px; font-family: 'Lato', 'Arial', 'Helvetica', 'Liberation Sans', sans-serif; text-anchor: middle; fill: #555555" x="293.4" y="300.24" transform="rotate(-0 293.4 300.24)">Foreign aid from</text>
+  </g>
+  <g id="label__private-donors-category-line1">
+   <text style="font-weight: 700; font-size: 11.52px; font-family: 'Lato', 'Arial', 'Helvetica', 'Liberation Sans', sans-serif; text-anchor: middle; fill: #996d39" x="293.4" y="314.64" transform="rotate(-0 293.4 314.64)">private donors</text>
+  </g>
+  <g id="annotation__private-share-0">
+   <text style="font-weight: 700; font-size: 11.52px; font-family: 'Lato', 'Arial', 'Helvetica', 'Liberation Sans', sans-serif; text-anchor: start; fill: #555555" x="216.737325" y="181.44" transform="rotate(-0 216.737325 181.44)">4.9%</text>
+  </g>
+  <g id="annotation__private-share-1">
+   <text style="font-size: 11.52px; font-family: 'Lato', 'Arial', 'Helvetica', 'Liberation Sans', sans-serif; text-anchor: start; fill: #555555" x="246.97125" y="181.44" transform="rotate(-0 246.97125 181.44)">of foreign aid came from</text>
+  </g>
+  <g id="annotation__private-share-line1-0">
+   <text style="font-weight: 700; font-size: 11.52px; font-family: 'Lato', 'Arial', 'Helvetica', 'Liberation Sans', sans-serif; text-anchor: start; fill: #555555" x="215.982788" y="194.4" transform="rotate(-0 215.982788 194.4)">private philanthropic donors</text>
+  </g>
+  <g id="annotation__private-share-line2-0">
+   <text style="font-size: 11.52px; font-family: 'Lato', 'Arial', 'Helvetica', 'Liberation Sans', sans-serif; text-anchor: start; fill: #555555" x="275.14665" y="207.36" transform="rotate(-0 275.14665 207.36)">in 2023</text>
+  </g>
+  <g id="note-0-0">
+   <text style="font-weight: 700; font-size: 10.08px; font-family: 'Lato', 'Arial', 'Helvetica', 'Liberation Sans', sans-serif; text-anchor: start; fill: #858585" x="11.52" y="349.2225" transform="rotate(-0 11.52 349.2225)">Note:</text>
+  </g>
+  <g id="note-0-1">
+   <text style="font-size: 10.08px; font-family: 'Lato', 'Arial', 'Helvetica', 'Liberation Sans', sans-serif; text-anchor: start; fill: #858585" x="40.194844" y="349.2225" transform="rotate(-0 40.194844 349.2225)">“Private donors” means philanthropic foundations that report to the OECD;</text>
+  </g>
+  <g id="note-1-0">
+   <text style="font-size: 10.08px; font-family: 'Lato', 'Arial', 'Helvetica', 'Liberation Sans', sans-serif; text-anchor: start; fill: #858585" x="11.52" y="360.7425" transform="rotate(-0 11.52 360.7425)">it doesn’t include many individual charity donations. Data in constant 2024 US$.</text>
+  </g>
+  <g id="data-source-0">
+   <text style="font-weight: 700; font-size: 10.08px; font-family: 'Lato', 'Arial', 'Helvetica', 'Liberation Sans', sans-serif; text-anchor: start; fill: #858585" x="11.52" y="375.1425" transform="rotate(-0 11.52 375.1425)">Data source:</text>
+  </g>
+  <g id="data-source-1">
+   <text style="font-size: 10.08px; font-family: 'Lato', 'Arial', 'Helvetica', 'Liberation Sans', sans-serif; text-anchor: start; fill: #858585" x="75.518353" y="375.1425" transform="rotate(-0 75.518353 375.1425)">OECD (2026)</text>
+  </g>
+  <g id="license">
+   <text style="font-size: 10.08px; font-family: 'Lato', 'Arial', 'Helvetica', 'Liberation Sans', sans-serif; text-anchor: end; fill: #858585" x="377.28" y="375.1425" transform="rotate(-0 377.28 375.1425)">CC BY</text>
+  </g>
+ </g>
+</svg>
