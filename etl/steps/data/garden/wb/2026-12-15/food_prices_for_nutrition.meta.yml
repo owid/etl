@@ -190,7 +190,7 @@ tables:
         unit: international-$ in 2021 prices per person per day
         short_unit: $
         processing_level: major
-        description_processing: |-
+        description_processing: &description_processing_inflation |-
           - Costs have been adjusted for inflation by multiplying the cost for a given year by CPI(BASE_YEAR) / CPI(year), where CPI is the United States' Consumer Price Index and the base year is 2021.
         description_short: |-
           Cost of purchasing the least expensive locally available foods to meet requirements for energy and food-based dietary guidelines, for a representative person within energy balance at 2,330 kcal/day. This data is adjusted for inflation and for differences in the cost of living between countries.
@@ -598,3 +598,62 @@ tables:
           Total population is based on the de facto definition of population, which counts all residents regardless of legal status or citizenship. The values shown are midyear estimates.
         display:
           numDecimalPlaces: 0
+
+      # Simple averages of each cost across countries, which the producer gives for regions, income groups, and the World.
+      # The cost indicators above show the producer's population-weighted averages for those groups instead.
+      simple_average_cost_of_an_energy_sufficient_diet_in_ppp_dollars:
+        title: Cost of an energy sufficient diet (simple average of countries)
+        unit: international-$ in 2021 prices per person per day
+        short_unit: $
+        display:
+          numDecimalPlaces: 2
+      simple_average_cost_of_a_nutrient_adequate_diet_in_ppp_dollars:
+        title: Cost of a nutrient adequate diet (simple average of countries)
+        unit: international-$ in 2021 prices per person per day
+        short_unit: $
+        display:
+          numDecimalPlaces: 2
+      simple_average_cost_of_a_healthy_diet_in_ppp_dollars:
+        title: Cost of a healthy diet (simple average of countries)
+        unit: international-$ in 2021 prices per person per day
+        short_unit: $
+        processing_level: major
+        description_processing: *description_processing_inflation
+        display:
+          numDecimalPlaces: 2
+      simple_average_cost_of_starchy_staples_in_ppp_dollars:
+        title: Cost of starchy staples (simple average of countries)
+        unit: international-$ in 2021 prices per person per day
+        short_unit: $
+        display:
+          numDecimalPlaces: 2
+      simple_average_cost_of_animal_source_foods_in_ppp_dollars:
+        title: Cost of animal-source foods (simple average of countries)
+        unit: international-$ in 2021 prices per person per day
+        short_unit: $
+        display:
+          numDecimalPlaces: 2
+      simple_average_cost_of_legumes__nuts_and_seeds_in_ppp_dollars:
+        title: Cost of legumes, nuts and seeds (simple average of countries)
+        unit: international-$ in 2021 prices per person per day
+        short_unit: $
+        display:
+          numDecimalPlaces: 2
+      simple_average_cost_of_vegetables_in_ppp_dollars:
+        title: Cost of vegetables (simple average of countries)
+        unit: international-$ in 2021 prices per person per day
+        short_unit: $
+        display:
+          numDecimalPlaces: 2
+      simple_average_cost_of_fruits_in_ppp_dollars:
+        title: Cost of fruits (simple average of countries)
+        unit: international-$ in 2021 prices per person per day
+        short_unit: $
+        display:
+          numDecimalPlaces: 2
+      simple_average_cost_of_fats_and_oils_in_ppp_dollars:
+        title: Cost of oils and fats (simple average of countries)
+        unit: international-$ in 2021 prices per person per day
+        short_unit: $
+        display:
+          numDecimalPlaces: 2

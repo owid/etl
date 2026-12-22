@@ -41,6 +41,41 @@ def adapt_units(tb: Table) -> Table:
     return tb
 
 
+def use_population_weighted_averages(tb: Table) -> Table:
+    # For regions, income groups, and the World, the producer gives two averages of each cost across countries:
+    # a simple average, and (since the 2026 update) a population-weighted average.
+    # Use the population-weighted average in the cost indicators, and keep the simple average in separate indicators.
+    groups_expected = {
+        "World",
+        "High-income countries",
+        "Upper-middle-income countries",
+        "Lower-middle-income countries",
+        "Low-income countries",
+        "East Asia and Pacific (WB)",
+        "Europe and Central Asia (WB)",
+        "Latin America and Caribbean (WB)",
+        "Middle East, North Africa, Afghanistan and Pakistan (WB)",
+        "North America (WB)",
+        "South Asia (WB)",
+        "Sub-Saharan Africa (WB)",
+    }
+    is_group = tb["country"].isin(groups_expected)
+    columns_weighted = [column for column in tb.columns if column.startswith("population_weighted_")]
+    assert len(columns_weighted) > 0, "Population-weighted costs not found."
+    for column_weighted in columns_weighted:
+        column = column_weighted.replace("population_weighted_", "")
+        is_weighted = tb[column_weighted].notnull()
+        error = f"Expected a simple and a population-weighted average of {column} for the same groups and years."
+        assert set(tb[is_weighted]["country"]) == groups_expected, error
+        assert (tb[is_group][column].notnull() == is_weighted[is_group]).all(), error
+        tb[f"simple_average_{column}"] = tb[column].copy()
+        tb.loc[~is_weighted, f"simple_average_{column}"] = None
+        tb.loc[is_weighted, column] = tb.loc[is_weighted, column_weighted]
+        tb = tb.drop(columns=[column_weighted], errors="raise")
+
+    return tb
+
+
 def adjust_cost_for_inflation(tb: Table, tb_cpi: Table) -> Table:
     # An international-$ of a given year is worth one US dollar of that year, so the inflation left in the cost is US inflation.
     # Multiply the cost of each year by CPI(PPP_YEAR) / CPI(year), where CPI is the US consumer price index.
@@ -50,7 +85,8 @@ def adjust_cost_for_inflation(tb: Table, tb_cpi: Table) -> Table:
     tb = tb.merge(tb_cpi[["year", "cpi_adjustment_factor"]], on=["year"], how="left")
     error = "The US consumer price index does not cover all years of the cost of a healthy diet."
     assert tb["cpi_adjustment_factor"].notnull().all(), error
-    tb["cost_of_a_healthy_diet_in_ppp_dollars"] *= tb["cpi_adjustment_factor"]
+    for column in ["cost_of_a_healthy_diet_in_ppp_dollars", "simple_average_cost_of_a_healthy_diet_in_ppp_dollars"]:
+        tb[column] *= tb["cpi_adjustment_factor"]
     tb = tb.drop(columns=["cpi_adjustment_factor"], errors="raise")
 
     return tb
@@ -151,6 +187,9 @@ def run() -> None:
     # Sanity check inputs.
     sanity_check_inputs(tb=tb)
 
+    # Use the population-weighted averages of costs for regions, income groups, and the World.
+    tb = use_population_weighted_averages(tb=tb)
+
     # Adjust the cost of a healthy diet for inflation.
     tb = adjust_cost_for_inflation(tb=tb, tb_cpi=tb_cpi)
 
@@ -188,12 +227,10 @@ def run() -> None:
     ]
     tb = tb.drop(columns=columns_to_drop, errors="raise")
 
-    # Since the 2026 update, the original data also includes population-weighted costs (given only for regions and income groups), and GDP and GNI per capita (which are empty).
-    # We are not using any of them, so remove them.
+    # Since the 2026 update, the original data also includes GDP and GNI per capita, which are empty. Remove them.
     columns_empty = [column for column in tb.columns if column.startswith(("gdp_per_capita", "gni_per_capita"))]
     assert tb[columns_empty].isna().all().all(), "GDP and GNI per capita were expected to be empty."
-    columns_to_drop = columns_empty + [column for column in tb.columns if column.startswith("population_weighted_")]
-    tb = tb.drop(columns=columns_to_drop, errors="raise")
+    tb = tb.drop(columns=columns_empty, errors="raise")
 
     #
     # Save outputs.
