@@ -392,3 +392,12 @@ steps:
   # archived; last active in b6b4f22ce58f on 2026-12-09
   data://grapher/demography/2023-03-31/population:
     - data://garden/demography/2023-03-31/population
+  # archived; last active in 3239da818348 on 2026-12-22
+  data://grapher/demography/2024-11-26/multiple_births:
+    - data://garden/demography/2024-11-26/multiple_births
+  # archived; last active in 3239da818348 on 2026-12-22
+  data://meadow/demography/2024-11-26/multiple_births:
+    - snapshot://demography/2024-11-26/multiple_births.7z
+  # archived; last active in 3239da818348 on 2026-12-22
+  data://garden/demography/2024-11-26/multiple_births:
+    - data://meadow/demography/2024-11-26/multiple_births

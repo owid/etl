@@ -283,12 +283,6 @@ steps:
   viz://chart/hmd/latest/women_who_have_next_birth_parity_progression_ratio:
     - data://grapher/hmd/2026-10-22/hfd
 
-  # Multiple births
-  data://grapher/demography/2024-11-26/multiple_births:
-    - data://garden/demography/2024-11-26/multiple_births:
-      - data://meadow/demography/2024-11-26/multiple_births:
-        - snapshot://demography/2024-11-26/multiple_births.7z
-
   # OMM: Fertility Rate -- HFD + UN WPP
   data://grapher/demography/2025-10-22/fertility_rate:
     - data://garden/demography/2025-10-22/fertility_rate:
@@ -458,3 +452,11 @@ steps:
   # UN WPP demography JSON feed.
   viz://bespoke/un_wpp/latest/demography:
     - data://garden/un/2024-07-12/un_wpp
+
+  data://meadow/demography/2026-12-22/multiple_births:
+    - snapshot://demography/2026-12-22/multiple_births.7z
+  data://garden/demography/2026-12-22/multiple_births:
+    - data://meadow/demography/2026-12-22/multiple_births
+  # Multiple births
+  data://grapher/demography/2026-12-22/multiple_births:
+    - data://garden/demography/2026-12-22/multiple_births
