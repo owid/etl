@@ -22,8 +22,8 @@ KEY_COLUMNS = ["level_1", "level_2", "level_3", "level_4", "column_text", "uom"]
 MODES = {
     "Diesel car": ("Business travel- land", "Cars (by size)", "Average car", None, "Diesel", "km"),
     "Petrol car": ("Business travel- land", "Cars (by size)", "Average car", None, "Petrol", "km"),
-    "Electric car": ("UK electricity for EVs", "Cars (by size)", "Average car", None, "Battery Electric Vehicle", "km"),
-    "Plug-in hybrid": ("Passenger vehicles", "Cars (by size)", "Average car", None, "Plug-in Hybrid Electric Vehicle", "km"),
+    "Electric car": ("Business travel- land", "Cars (by size)", "Average car", None, "Battery Electric Vehicle", "km"),
+    "Plug-in hybrid": ("Business travel- land", "Cars (by size)", "Average car", None, "Plug-in Hybrid Electric Vehicle", "km"),
     "Motorbike": ("Business travel- land", "Motorbike", "Average", None, None, "km"),
     "Bus (average)": ("Business travel- land", "Bus", "Average local bus", None, None, "passenger.km"),
     "Bus (local London)": ("Business travel- land", "Bus", "Local London bus", None, None, "passenger.km"),
@@ -59,6 +59,8 @@ def run() -> None:
     # Keep the total factor of each row, in kilograms of CO2 equivalents (other rows give one gas at a time).
     tb = tb[tb["ghg_unit"] == "kg CO2e"]
 
+    sanity_check_inputs(tb=tb)
+
     # Select the row of each transport mode. Empty cells in the key columns match each other.
     tb_modes = pr.read_from_records(
         [(mode, *cells) for mode, cells in MODES.items()], columns=["country"] + KEY_COLUMNS
@@ -88,6 +90,23 @@ def run() -> None:
 
     # Save garden dataset.
     ds_garden.save()
+
+
+def sanity_check_inputs(tb: Table) -> None:
+    # For electric and plug-in hybrid cars, the source gives the emissions of the fuel burned, of the electricity
+    # used, and of the electricity lost in transmission and distribution, each in its own table. The factor that we
+    # use ("Business travel- land") is their total.
+    tb_cars = tb[
+        (tb["level_2"] == "Cars (by size)")
+        & (tb["level_3"] == "Average car")
+        & (tb["column_text"].isin(["Battery Electric Vehicle", "Plug-in Hybrid Electric Vehicle"]))
+        & (tb["uom"] == "km")
+    ]
+    factors = tb_cars.pivot(index=["column_text", "year"], columns="level_1", values="ghg_conversion_factor")
+    parts = ["Passenger vehicles", "UK electricity for EVs", "UK electricity T&D for EVs"]
+    # The source rounds each factor to five decimals, so the parts can differ from the total by a few 1e-5.
+    difference = (factors[parts].sum(axis=1) - factors["Business travel- land"]).abs()
+    assert (difference < 5e-5).all(), "For electric or plug-in hybrid cars, the total is not the sum of its parts."
 
 
 def sanity_check_outputs(tb: Table, years: set[int]) -> None:
