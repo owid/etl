@@ -39,8 +39,6 @@ views:
         - "Petrol car"
         - "Domestic flight"
         - "Long-haul flight"
-      selectedEntityColors:
-        Domestic flight: "#4c6a9c"
       # The chart shows one edition of the producer's factors, so its timeline is hidden.
       hideTimeline: true
       minTime: "latest"
