@@ -78,15 +78,18 @@ def run() -> None:
         columns={"ghg_conversion_factor": "transport_emissions_factor"}, errors="raise"
     )
 
+    # Convert kilograms to grams, the unit that our chart shows.
+    tb["transport_emissions_factor"] *= 1000
+
     sanity_check_outputs(tb=tb, years=years)
 
     # Keep the latest edition of each transport mode, except for Eurostar, whose latest edition covers only the section
     # of the route inside the UK: keep its whole-route factor of the 2025 edition.
     latest_year = max(years)
     is_eurostar = tb["country"] == "Eurostar"
-    # NOTE: The factor that we leave out is 0.01135 in the 2026 edition. If it changes, check what the new one covers.
+    # NOTE: The factor that we leave out is 11.35 grams in the 2026 edition. If it changes, check what the new one covers.
     [uk_section_factor] = tb[is_eurostar & (tb["year"] == latest_year)]["transport_emissions_factor"]
-    assert math.isclose(uk_section_factor, 0.01135, rel_tol=1e-6), "The factor for international rail changed."
+    assert math.isclose(uk_section_factor, 11.35, rel_tol=1e-6), "The factor for international rail changed."
     tb = tb[(is_eurostar & (tb["year"] == EUROSTAR_WHOLE_ROUTE_YEAR)) | (~is_eurostar & (tb["year"] == latest_year))]
     assert sorted(tb["country"]) == sorted(MODES), "Each transport mode should be left with one row."
 
@@ -127,7 +130,7 @@ def sanity_check_outputs(tb: Table, years: set[int]) -> None:
     assert not missing, f"Transport modes without a row in the source: {sorted(missing)}"
     assert tb["transport_emissions_factor"].notna().all(), "A transport mode has no factor."
 
-    # Factors are in kilograms of CO2 equivalents per kilometer. The largest (a domestic flight) is below 0.3, so a
-    # factor above 1 would mean that the source changed its unit.
-    assert (tb["transport_emissions_factor"] > 0).all(), "A factor is zero or negative."
-    assert (tb["transport_emissions_factor"] < 1).all(), "A factor is above 1 kg per kilometer."
+    # Factors are in grams of CO2 equivalents per kilometer. The smallest (Eurostar) is above 4 and the largest (a
+    # domestic flight) is below 300, so a factor outside 1 to 1000 would mean that the unit is wrong.
+    assert (tb["transport_emissions_factor"] > 1).all(), "A factor is below 1 gram per kilometer."
+    assert (tb["transport_emissions_factor"] < 1000).all(), "A factor is above 1 kilogram per kilometer."
