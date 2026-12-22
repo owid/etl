@@ -3,7 +3,7 @@
  * the user's own gh login. No VS Code dependency, so that it can be tested on its own.
  */
 import { spawn } from 'child_process';
-import type { FileReport } from './versionDiff';
+import { changedOnTarget, FileReport, ReviewReport } from './versionDiff';
 
 /** GitHub can represent one replacement as a rename, or as a deletion plus an addition. */
 export function reviewPaths(file: FileReport, states?: Map<string, ViewedState>): string[] {
@@ -17,6 +17,7 @@ export function reviewPaths(file: FileReport, states?: Map<string, ViewedState>)
 export type ViewedState = 'VIEWED' | 'UNVIEWED' | 'DISMISSED';
 
 export interface PullRequest {
+    mergeable?: 'MERGEABLE' | 'CONFLICTING' | 'UNKNOWN';
     baseRefName: string;
     baseRefOid: string;
     headRefOid: string;
@@ -77,7 +78,7 @@ export async function findPullRequest(run: GhRunner, detachedHead?: string): Pro
     try {
         result = detachedHead
             ? await run(['pr', 'list', '--state', 'merged', '--search', detachedHead, '--json', 'number,url,headRefOid'])
-            : await run(['pr', 'view', '--json', 'id,number,url,state,headRefOid,baseRefName,baseRefOid']);
+            : await run(['pr', 'view', '--json', 'id,number,url,state,headRefOid,baseRefName,baseRefOid,mergeable']);
     } catch (error) {
         const code = (error as NodeJS.ErrnoException).code;
         return { reason: code === 'ENOENT' ? 'the GitHub CLI (gh) was not found' : `gh failed (${error})` };
@@ -121,6 +122,56 @@ async function graphql(run: GhRunner, query: string, variables: Record<string, u
         return JSON.parse(result.stdout) as GraphqlResponse;
     } catch {
         throw new Error(result.stderr.trim() || `gh exited with code ${result.code}`);
+    }
+}
+
+/** Check only pushed files and their historical counterparts. Keep one result per checkout across rescans. */
+export class TargetChanges {
+    private last?: { key: string; changed: Set<string> };
+
+    async check(run: GhRunner, pr: PullRequest, report: ReviewReport, pushed: Map<string, ViewedState>): Promise<Set<string>> {
+        const { baseRef, mergeBase, files } = report;
+        const target = pr.baseRefOid;
+        if (target === mergeBase || (baseRef !== target && baseRef !== mergeBase)) {
+            return new Set();
+        }
+        const paths = files
+            .filter((file) => pushed.has(file.path))
+            .flatMap(({ path, previousPath }) => (previousPath ? [path, previousPath] : [path]));
+        if (!paths.length) {
+            return new Set();
+        }
+        if (baseRef === target) {
+            const changed = await changedOnTarget(report.root, mergeBase, target);
+            return new Set(paths.filter((path) => changed.has(path)));
+        }
+
+        // The target isn't local. One bounded read of object IDs avoids the compare API's 300-file limit.
+        const names = [...new Set(paths)].sort();
+        if (names.length > 100) {
+            throw new Error('too many paths for one remote check');
+        }
+        const key = JSON.stringify([mergeBase, target, names]);
+        if (this.last?.key === key) {
+            return this.last.changed;
+        }
+        const fields = names.map(
+            (path, i) => `b${i}: object(expression: ${JSON.stringify(mergeBase + ':' + path)}) { oid }
+                          t${i}: object(expression: ${JSON.stringify(target + ':' + path)}) { oid }`
+        );
+        const query = `query($id: ID!) {
+            node(id: $id) { ... on PullRequest { baseRepository { ${fields.join('\n')} } } }
+        }`;
+        const response = await graphql(run, query, { id: pr.id });
+        type Objects = Record<string, { oid: string } | null>;
+        const objects = (response.data?.node as { baseRepository?: Objects } | null)?.baseRepository;
+        // A null object means the path is absent. A missing field or a failed lookup proves nothing.
+        if (response.errors?.length || !objects || Object.keys(objects).length !== names.length * 2) {
+            throw new Error('incomplete target file check');
+        }
+        const changed = new Set(names.filter((_, i) => objects[`b${i}`]?.oid !== objects[`t${i}`]?.oid));
+        this.last = { key, changed };
+        return changed;
     }
 }
 

@@ -23,6 +23,7 @@ import {
     PullRequestLookup,
     reviewPaths,
     SetViewedResult,
+    TargetChanges,
     ViewedState,
     ViewedSync,
 } from './githubSync';
@@ -139,6 +140,10 @@ class CheckoutReview {
     private githubReason = '';
     private pullRequest: PullRequest | undefined;
     private sync: ViewedSync | undefined;
+    private readonly targetChanges = new TargetChanges();
+    // Undefined if the optional file check failed.
+    private changedPaths: ReadonlySet<string> | undefined = new Set();
+    conflict?: string;
     private remote = new Map<string, ViewedState>();
     private lastWrite = new Map<string, number>();
     private record: GitHubRecord | undefined;
@@ -178,6 +183,7 @@ class CheckoutReview {
         this.scanned = false;
         this.scanning = undefined;
         this.fingerprints.clear();
+        this.changedPaths = new Set();
         this.report = null;
         this.groups = [];
         this.error = undefined;
@@ -190,6 +196,7 @@ class CheckoutReview {
         if (!settings.githubSync) {
             this.lookup = Promise.resolve({ reason: 'GitHub sync is turned off in the settings' });
             this.merged = undefined;
+            this.conflict = undefined;
             return;
         }
         const { root, branch, head } = this.checkout;
@@ -216,7 +223,12 @@ class CheckoutReview {
             if (found.pr?.id !== synced && !loading && !merged && this.scanned && this.groups.length > 0) {
                 void this.loadGitHub(this.generation);
             }
-            if (merged?.number !== this.merged?.number) {
+            const conflict =
+                found.pr?.mergeable === 'CONFLICTING'
+                    ? `PR #${found.pr.number} has merge conflicts with ${found.pr.baseRefName} on GitHub.`
+                    : undefined;
+            if (merged?.number !== this.merged?.number || conflict !== this.conflict) {
+                this.conflict = conflict;
                 this.merged = merged;
                 this.changed(this);
             }
@@ -310,6 +322,11 @@ class CheckoutReview {
 
     /** What the scan found, or undefined before it. */
     summary(): string | undefined {
+        const summary = this.scanSummary();
+        return this.conflict ? [`⛔ ${this.conflict}`, summary].filter(Boolean).join('\n') : summary;
+    }
+
+    private scanSummary(): string | undefined {
         if (this.merged) {
             return (
                 `PR #${this.merged.number} was merged and this checkout has nothing after it, so there is nothing ` +
@@ -343,7 +360,8 @@ class CheckoutReview {
         if (unchanged) {
             totals.push(`${unchanged} unchanged`);
         }
-        return `${totals.join(' · ')}. Base: ${this.baseLabel}. ${github}`;
+        const note = this.changedPaths ? '' : ' Could not check for overlapping files on the target branch.';
+        return `${totals.join(' · ')}. Base: ${this.baseLabel}. ${github}${note}`;
     }
 
     // GitHub sync.
@@ -451,6 +469,35 @@ class CheckoutReview {
         this.changed(this);
         if (this.undecided.size > 0) {
             void this.askAboutUndecided(generation, pr);
+        }
+
+        // The review and its checkboxes are ready before the optional overlap check starts.
+        if (settings.baseRef === 'origin/master' && generation === this.generation) {
+            const paths = await this.targetChanges.check(run, pr, this.report, states).catch(() => undefined);
+            if (generation === this.generation && (!paths || paths.size)) {
+                this.changedPaths = paths;
+                this.changed(this);
+            }
+        }
+    }
+
+    /** Carry the most important file warning up to groups that start collapsed. */
+    markOverlap(item: vscode.TreeItem, files: FileNode[]): void {
+        const changed = this.changedPaths;
+        if (!changed?.size) {
+            return;
+        }
+        const target = this.pullRequest!.baseRefName;
+        const direct = files.find(({ file }) => changed.has(file.path));
+        const previous = files.find(({ file }) => file.previousPath && changed.has(file.previousPath));
+        if (direct) {
+            item.iconPath = new vscode.ThemeIcon('warning', new vscode.ThemeColor('editorWarning.foreground'));
+            const subject = files.length > 1 ? direct.file.path : 'This file';
+            item.tooltip += `\n${subject} changed on ${target}. Review the latest changes before merging.`;
+        } else if (previous) {
+            item.iconPath = new vscode.ThemeIcon('question');
+            const subject = files.length > 1 ? previous.file.previousPath : 'The previous version';
+            item.tooltip += `\n${subject} changed on ${target}. Check whether to carry those edits forward.`;
         }
     }
 
@@ -851,7 +898,9 @@ class ReviewTree implements vscode.TreeDataProvider<Node>, vscode.TextDocumentCo
                 isOpenFolder ? vscode.TreeItemCollapsibleState.Expanded : vscode.TreeItemCollapsibleState.Collapsed
             );
             item.id = node.checkout.root;
-            item.iconPath = new vscode.ThemeIcon(node.merged ? 'git-merge' : isOpenFolder ? 'repo' : 'git-branch');
+            item.iconPath = node.conflict
+                ? new vscode.ThemeIcon('error', new vscode.ThemeColor('errorForeground'))
+                : new vscode.ThemeIcon(node.merged ? 'git-merge' : isOpenFolder ? 'repo' : 'git-branch');
             item.description = node.shortSummary();
             item.tooltip = [node.checkout.root, `Branch: ${branchLabel(node.checkout)}`, node.summary()]
                 .filter((line) => line !== undefined)
@@ -876,6 +925,9 @@ class ReviewTree implements vscode.TreeDataProvider<Node>, vscode.TextDocumentCo
             item.id = JSON.stringify([node.review.checkout.root, node.section, node.status]);
             item.description = `· ${node.status} (${progress})`;
             item.tooltip = `${node.section} · ${node.status} · ${reviewed} of ${total} reviewed`;
+            if (!node.needsReview) {
+                node.review.markOverlap(item, node.files);
+            }
             item.contextValue = 'reviewGroup';
             item.checkboxState = {
                 state: all ? vscode.TreeItemCheckboxState.Checked : vscode.TreeItemCheckboxState.Unchecked,
@@ -889,6 +941,7 @@ class ReviewTree implements vscode.TreeDataProvider<Node>, vscode.TextDocumentCo
         const item = new vscode.TreeItem(path.basename(file.path));
         item.description = describe(file);
         item.tooltip = tooltip(file);
+        review.markOverlap(item, [node]);
         item.contextValue = `file-${file.category}`;
         item.command = { command: 'owidVersionDiff.openDiff', title: 'Open Diff', arguments: [node] };
         item.checkboxState = review.isReviewed(file)

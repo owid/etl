@@ -52,6 +52,17 @@ The sidebar shows the change type and file count in smaller text beside the sect
 
 A replacement appears once, even if the old file was deleted during archiving. It opens a diff against the previous version. A missing companion opens the old file. Edits in place compare against the merge base.
 
+### Changes on the target branch
+
+With GitHub sync on, the view flags a merge conflict only when GitHub confirms one for the pushed PR. With the default base, the view also checks for overlapping edits since the merge base.
+
+- **⚠** means the same path changed on the target branch. Both edits may still merge cleanly.
+- **?** means the previous version of a dated file changed there. Check whether those edits belong in the new version.
+
+Hover for details. Groups that start collapsed also show the warning. These indicators leave the review queue and checkboxes alone.
+
+The check covers paths on the PR and their previous versions. It uses local Git when the target commit is available. Otherwise it makes one cached, read-only request for Git object IDs after the view loads. If the request fails or would cover more than 100 paths, the summary says the check was unavailable. The PR conflict indicator works independently.
+
 ### Reviewing notebooks
 
 Opening a changed notebook from the panel shows a read-only comparison of code, Markdown and saved outputs in VS Code's notebook editor. Mixed changes have execution details filtered out. The extension never executes cells or rewrites the notebook. Reopen the comparison after editing to see the latest saved version.

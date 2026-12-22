@@ -121,6 +121,12 @@ function gitAsync(root: string, args: string[]): Promise<string> {
     });
 }
 
+/** Files changed on the PR target since the branch split, when both commits are available locally. */
+export async function changedOnTarget(root: string, mergeBase: string, target: string): Promise<Set<string>> {
+    const names = await gitAsync(root, ['diff', '--name-only', '--no-renames', '-z', mergeBase, target, '--']);
+    return new Set(names.split('\0').filter(Boolean));
+}
+
 // The git commands that list the files changed in the working tree since the merge base: tracked and untracked.
 const CHANGED_ARGS = (mergeBase: string) => ['diff', '-z', '--name-status', '--no-renames', mergeBase, '--'];
 const UNTRACKED_ARGS = ['ls-files', '-z', '--others', '--exclude-standard'];
