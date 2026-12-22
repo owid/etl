@@ -61,8 +61,8 @@ definitions:
 dataset:
   update_period_days: 365
   owners:
-    - Pablo Rosado
     - Tuna Acisu
+    - Pablo Rosado
 tables:
   ceds_air_pollutants:
     dimensions:
