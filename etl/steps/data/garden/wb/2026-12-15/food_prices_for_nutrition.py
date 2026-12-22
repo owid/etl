@@ -13,11 +13,11 @@ EXPECTED_CLASSIFICATIONS = ["FPN 5.0"]
 # Classification to adopt (by default, the latest one).
 CLASSIFICATION = EXPECTED_CLASSIFICATIONS[-1]
 
-# Since the 2025 update, all prices are given in both local currency unit and "ppp dollars".
-# It's not specified whether the latter mean constant 2021 PPP$, or current PPP$.
-# Previous updates were reported in current PPP$, but we confirmed that they are now constant PPP$.
-# This clarification is relevant specifically for the cost of a healthy diet (since all other diets are informed for just a single year).
-# Year assumed for constant PPP$.
+# All costs are given in local currency units and in "PPP dollars".
+# The producer reports the latter in current PPP$ (international-$ of each year), so they are not adjusted for inflation.
+# This only matters for the cost of a healthy diet, since all other costs are given for just a single year.
+# We adjust the cost of a healthy diet for inflation with the US consumer price index, to express it in constant PPP$ of PPP_YEAR.
+# NOTE: If a future release reports the cost of a healthy diet in constant PPP$, remove this adjustment.
 PPP_YEAR = 2021
 
 # Alternative attribution for share and number who cannot afford a healthy diet.
@@ -39,6 +39,31 @@ def adapt_units(tb: Table) -> Table:
         tb[column] *= 100
 
     return tb
+
+
+def adjust_cost_for_inflation(tb: Table, tb_cpi: Table) -> Table:
+    # An international-$ of a given year is worth one US dollar of that year, so the inflation left in the cost is US inflation.
+    # Multiply the cost of each year by CPI(PPP_YEAR) / CPI(year), where CPI is the US consumer price index.
+    tb_cpi = tb_cpi[["year", "all_items"]].rename(columns={"all_items": "cpi"}, errors="raise")
+    cpi_base_value = tb_cpi[tb_cpi["year"] == PPP_YEAR]["cpi"].item()
+    tb_cpi["cpi_adjustment_factor"] = cpi_base_value / tb_cpi["cpi"]
+    tb = tb.merge(tb_cpi[["year", "cpi_adjustment_factor"]], on=["year"], how="left")
+    error = "The US consumer price index does not cover all years of the cost of a healthy diet."
+    assert tb["cpi_adjustment_factor"].notnull().all(), error
+    tb["cost_of_a_healthy_diet_in_ppp_dollars"] *= tb["cpi_adjustment_factor"]
+    tb = tb.drop(columns=["cpi_adjustment_factor"], errors="raise")
+
+    return tb
+
+
+def sanity_check_inputs(tb: Table) -> None:
+    # In the United States, one international-$ of a given year is one US dollar of that year.
+    # So the cost in PPP$ equals the cost in local currency only while the producer reports current PPP$.
+    tb_us = tb[tb["country"] == "United States"].dropna(subset=["cost_of_a_healthy_diet_in_ppp_dollars"])
+    error = "The cost of a healthy diet is no longer given in current PPP$, so it should not be adjusted for inflation."
+    assert len(tb_us) > 1, error
+    difference = tb_us["cost_of_a_healthy_diet_in_ppp_dollars"] - tb_us["cost_of_a_healthy_diet_in_local_currency_unit"]
+    assert (difference.abs() < 0.005).all(), error
 
 
 def sanity_check_outputs(tb: Table) -> None:
@@ -75,7 +100,7 @@ def sanity_check_outputs(tb: Table) -> None:
     check["pct_change"] = abs(check.groupby("country")[column].pct_change())
     abrupt_changes = check[check["pct_change"].abs() > 0.3]
     error = "Abrupt variation in the cost of a healthy diet in unexpected countries."
-    assert set(abrupt_changes["country"]) == {"British Virgin Islands", "Lebanon", "Syria"}, error
+    assert set(abrupt_changes["country"]) == {"Lebanon", "Syria"}, error
 
 
 def change_attribution(tb: Table, columns: list[str], attribution_text: str) -> Table:
@@ -95,6 +120,10 @@ def run() -> None:
     # Load meadow dataset and read its main table.
     ds_meadow = paths.load_dataset("food_prices_for_nutrition")
     tb = ds_meadow.read("food_prices_for_nutrition")
+
+    # Load the US consumer price index, used to adjust the cost of a healthy diet for inflation.
+    ds_cpi = paths.load_dataset("us_consumer_prices")
+    tb_cpi = ds_cpi.read("us_consumer_prices")
 
     #
     # Process data.
@@ -118,6 +147,12 @@ def run() -> None:
 
     # Adapt units.
     tb = adapt_units(tb=tb)
+
+    # Sanity check inputs.
+    sanity_check_inputs(tb=tb)
+
+    # Adjust the cost of a healthy diet for inflation.
+    tb = adjust_cost_for_inflation(tb=tb, tb_cpi=tb_cpi)
 
     # Change attributions for share and number of people who cannot afford a healthy diet.
     tb = change_attribution(
@@ -144,8 +179,8 @@ def run() -> None:
     # Set an appropriate index and sort conveniently.
     tb = tb.format()
 
-    # The costs in the original data (since the 2025 update) was given in local currency unit, and in constant PPP$.
-    # For simplicity, since we are only using costs in constant PPP$, remove local currency unit.
+    # The costs in the original data (since the 2025 update) are given in local currency unit, and in PPP$.
+    # For simplicity, since we are only using costs in PPP$, remove local currency unit.
     columns_to_drop = [
         column
         for column in tb.columns
