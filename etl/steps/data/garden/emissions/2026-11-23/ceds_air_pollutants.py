@@ -4,7 +4,6 @@ import owid.catalog.processing as pr
 from owid.catalog import Table
 from owid.datautils.dataframes import map_series
 
-from etl.data_helpers import geo
 from etl.helpers import PathFinder
 
 # Get paths and naming conventions for current step.
@@ -17,8 +16,8 @@ SUBSECTOR_INTERNATIONAL_SHIPPING = "1A3di_International-shipping"
 SUBSECTOR_DOMESTIC_AVIATION = "1A3aii_Domestic-aviation"
 SUBSECTOR_OIL_TANKER_LOADING = "1A3di_Oil_Tanker_Loading"
 
-# This mapping can be found on page 12 of their version comparison document:
-# https://github.com/JGCRI/CEDS/blob/master/documentation/Version_comparison_figures_v_2024_07_08_vs_v_2021_04_20.pdf
+# This mapping can be found in Table S1 (page 12) of their version comparison document:
+# https://github.com/JGCRI/CEDS/blob/master/documentation/Version_comparison_figures_v_2025_03_18_vs_v_2024_07_08.pdf
 SECTOR_MAPPING = {
     # Sector originally called "Agriculture (AGR)".
     "Agriculture": [
@@ -103,8 +102,8 @@ SECTOR_MAPPING = {
         "2C3_Aluminum-production",
         "2C4_Non-Ferrous-other-metals",
         "2H_Pulp-and-paper-food-beverage-wood",
-        # In the document, there was "2L_Other-process-emissions", but it does not appear in the data
-        # "2L_Other-process-emissions",
+        # This subsector is in the document; it appears in the data since v_2025_03_18.
+        "2L_Other-process-emissions",
         # NOTE: The following were found in the data, but not in the mapping. I'm assuming they belong here (because of their similarity with other subsectors and because of the context).
         "2B2_Chemicals-Nitric-acid",
         "2B3_Chemicals-Adipic-acid",
@@ -174,6 +173,7 @@ SUBSECTOR_TITLES = {
     "2H_Pulp-and-paper-food-beverage-wood": "pulp and paper, food, beverage, and wood processing (2H)",
     "2B2_Chemicals-Nitric-acid": "nitric acid production (2B2)",
     "2B3_Chemicals-Adipic-acid": "adipic acid production (2B3)",
+    "2L_Other-process-emissions": "other industrial process emissions (2L)",
     "2D_Degreasing-Cleaning": "degreasing and cleaning (2D)",
     "2D_Paint-application": "paint application (2D)",
     "2D_Chemical-products-manufacture-processing": "chemical products manufacture and processing (2D)",
@@ -281,15 +281,15 @@ def sanity_check_inputs(tb_detailed: Table, tb_bunkers: Table) -> None:
         "fuel",
         "units",
     ], error
-    assert set([int(column.replace("x", "")) for column in data_columns]) <= set(range(1750, 2023)), error
+    assert set([int(column.replace("x", "")) for column in data_columns]) <= set(range(1750, 2024)), error
     error = "Columns in bunkers table have changed."
     assert [column for column in tb_bunkers.columns if column not in data_columns] == [
         "em",
-        "iso",
+        "country",
         "sector",
         "units",
     ], error
-    assert set([int(column.replace("x", "")) for column in data_columns]) <= set(range(1750, 2023)), error
+    assert set([int(column.replace("x", "")) for column in data_columns]) <= set(range(1750, 2024)), error
 
     # Check that sectors are as expected.
     error = "List of subsectors in the detailed table has changed."
@@ -300,6 +300,11 @@ def sanity_check_inputs(tb_detailed: Table, tb_bunkers: Table) -> None:
     assert set(BUNKERS_SECTORS) < set(all_subsectors), error
     error = "The list of subsectors in the mapping does not coincide with the list of human-readable subsector titles."
     assert set(sum(list(SECTOR_MAPPING.values()), [])) == set(SUBSECTOR_TITLES.keys()), error
+
+    # Subsector 6B ("Other-not-in-total") is, by its name, not part of the producer's total, but we map it into "Waste".
+    # It is zero in v_2025_03_18; if it becomes nonzero, decide whether to keep including it.
+    error = "Subsector 6B_Other-not-in-total is no longer zero. Check whether it should be included in the totals."
+    assert tb_detailed[tb_detailed["sector"] == "6B_Other-not-in-total"][data_columns].sum().sum() == 0, error
 
     # Check that units are as expected.
     error = "Each pollutant was expected to have just one unit."
@@ -317,9 +322,9 @@ def sanity_check_inputs(tb_detailed: Table, tb_bunkers: Table) -> None:
 
     # Check that countries are as expected.
     error = "Detailed table was expected to have all countries in the bunkers table. This has changed (not important, simply check it and redefine this assertion)."
-    assert set(tb_detailed["country"]) - set(tb_bunkers["iso"]) == set(), error
+    assert set(tb_detailed["country"]) - set(tb_bunkers["country"]) == set(), error
     error = "Bunkers table was expected to have all countries in the detailed table, except Palestine. This has changed (not important, simply check it redefine this assertion)."
-    assert set(tb_bunkers["iso"]) - set(tb_detailed["country"]) == set(["pse"]), error
+    assert set(tb_bunkers["country"]) - set(tb_detailed["country"]) == set(["pse"]), error
 
     # Check that in the detailed table, domestic aviation emissions for "global" are exactly zero.
     error = (
@@ -334,7 +339,7 @@ def sanity_check_inputs(tb_detailed: Table, tb_bunkers: Table) -> None:
         == 0
     ), error
     assert (
-        tb_bunkers[(tb_bunkers["sector"] == SUBSECTOR_DOMESTIC_AVIATION) & (tb_bunkers["iso"] == "global")][
+        tb_bunkers[(tb_bunkers["sector"] == SUBSECTOR_DOMESTIC_AVIATION) & (tb_bunkers["country"] == "global")][
             data_columns
         ]
         .sum()
@@ -354,8 +359,7 @@ def sanity_check_inputs(tb_detailed: Table, tb_bunkers: Table) -> None:
         .reset_index(drop=True)
     )
     bunkers_domestic_aviation = (
-        tb_bunkers[(tb_bunkers["sector"] == SUBSECTOR_DOMESTIC_AVIATION) & (~tb_bunkers["iso"].isin(["pse"]))]
-        .rename(columns={"iso": "country"})
+        tb_bunkers[(tb_bunkers["sector"] == SUBSECTOR_DOMESTIC_AVIATION) & (~tb_bunkers["country"].isin(["pse"]))]
         .sort_values(["em", "country", "sector", "units"])
         .reset_index(drop=True)
     )
@@ -381,7 +385,9 @@ def sanity_check_inputs(tb_detailed: Table, tb_bunkers: Table) -> None:
     # Check that the only nonzero "global" information in the bunkers table is for international shipping (representing "Other" emissions that cannot be allocated to any country).
     error = "Expected 'global' in the bunkers table to be nonzero only for international shipping."
     assert set(
-        tb_bunkers[(tb_bunkers["iso"] == "global") & (tb_bunkers[[c for c in data_columns]].sum(axis=1) > 0)]["sector"]
+        tb_bunkers[(tb_bunkers["country"] == "global") & (tb_bunkers[[c for c in data_columns]].sum(axis=1) > 0)][
+            "sector"
+        ]
     ) == set([SUBSECTOR_INTERNATIONAL_SHIPPING]), error
     # -> We can rename "global" emissions in the bunkers table as "Other" for international shipping, and remove all other "global" emissions (which are zero, namely for domestic and international aviation).
 
@@ -389,7 +395,7 @@ def sanity_check_inputs(tb_detailed: Table, tb_bunkers: Table) -> None:
     # NOTE: Here, the sum in bunkers international shipping will include the "global" component (which will be renamed "Other", as it corresponds to unallocated emissions).
     bunkers_international_transport = (
         tb_bunkers[tb_bunkers["sector"].isin([SUBSECTOR_INTERNATIONAL_AVIATION, SUBSECTOR_INTERNATIONAL_SHIPPING])]
-        .drop(columns=["iso"])
+        .drop(columns=["country"])
         .groupby(["em", "sector", "units"])
         .sum()
     )
@@ -464,13 +470,111 @@ def sanity_check_inputs(tb_detailed: Table, tb_bunkers: Table) -> None:
         (tb_detailed["sector"] == SUBSECTOR_OIL_TANKER_LOADING) & (tb_detailed[data_columns] > 0).any(axis=1)
     ][["em", "country", "fuel"]].drop_duplicates()
     error = "Nonzero data for oil tanker loading has changed. Adapt this sanity check."
+    # NOTE: Until v_2024_07_08, oil tanker loading was also nonzero for the US (BC and OC). Since v_2025_03_18, those exact values are given under "2L_Other-process-emissions" instead (so they move from "International shipping" to "Industry").
     assert oil_tanker.values.tolist() == [
-        ["BC", "usa", "process"],
         ["NMVOC", "global", "process"],
-        ["OC", "usa", "process"],
     ], error
-    # Oil tanker loading is zero for most countries-pollutants. It's only nonzero for the US (BC and OC) and for "global" (NMVOC). It doesn't make sense to have zero NMVOC from all countries, and yet have a "global" nonzero contribution. So it seems safe to consider this "global" contribution also as "Other".
+    # Oil tanker loading is zero for all countries-pollutants except "global" (NMVOC). It doesn't make sense to have zero NMVOC from all countries, and yet have a "global" nonzero contribution. So it seems safe to consider this "global" contribution also as "Other".
     # -> Rename all remaining "global" data in the detailed table as "Other".
+
+
+def sanity_check_outputs(tb: Table) -> None:
+    # Emissions are always informed and never negative.
+    error = "Emissions should be non-negative and never empty."
+    assert tb["emissions"].notnull().all() and (tb["emissions"] >= 0).all(), error
+
+    # Coverage should not shrink with a new release.
+    error = "Fewer countries and regions than in v_2025_03_18 (234). Check for a parsing or harmonization regression."
+    assert tb["country"].nunique() >= 234, error
+    error = "Global data for all sectors should reach the latest year for every pollutant."
+    tb_world = tb[(tb["country"] == "World") & (tb["sector"] == "All sectors")]
+    assert (tb_world.groupby("pollutant", observed=True)["year"].max() == tb["year"].max()).all(), error
+
+    # Magnitude check, to catch a lost unit conversion (kilotonnes to tonnes).
+    # In v_2025_03_18, global SO₂ emissions in 2023 are about 69 million tonnes.
+    error = "Global SO₂ emissions in the latest year are outside the plausible range (30-150 million tonnes)."
+    so2_world = tb_world[(tb_world["pollutant"] == "SO₂") & (tb_world["year"] == tb["year"].max())]["emissions"].item()
+    assert 30e6 < so2_world < 150e6, error
+
+    # The global total should equal the sum of all countries plus unallocated emissions ("Other").
+    regions = [region for region in REGIONS if region != "World"]
+    tb_countries = tb[~tb["country"].isin(regions + ["World"])]
+    world_from_countries = tb_countries.groupby(["year", "pollutant", "sector"], observed=True)["emissions"].sum()
+    world = tb[tb["country"] == "World"].set_index(["year", "pollutant", "sector"])["emissions"]
+    compared = world_from_countries.to_frame("countries").join(world.to_frame("world"), how="outer")
+    error = "Global emissions differ from the sum of countries and 'Other'."
+    _both = compared.dropna()
+    assert (abs(_both["world"] - _both["countries"]) <= 1e-6 * _both["world"].abs() + 1e-3).all(), error
+    # The only global data without country data should be the global extension of CH₄ and N₂O (before 1970).
+    error = "Unexpected global data without country data (only CH₄ and N₂O before 1970 were expected)."
+    _world_only = compared[compared["countries"].isnull()].reset_index()
+    assert set(_world_only["pollutant"]) <= {"CH₄", "N₂O"} and (_world_only["year"] < 1970).all(), error
+    error = "Unexpected country data without global data."
+    assert compared["world"].notnull().all(), error
+
+
+def add_global_extension(tb: Table, tb_extension: Table) -> Table:
+    """Extend global CH₄ and N₂O emissions back to 1750, using the producer's global extension.
+
+    The main CEDS files give CH₄ and N₂O by country from 1970 only. The producer also publishes global estimates
+    (without country data) from 1750, which coincide with the global total of the main files from 1970 onwards.
+    So we add those global estimates, by sector, for the years before the main data starts.
+    """
+    # Sanity checks.
+    error = "Expected the global extension to be given in kilotonnes."
+    assert set(tb_extension["units"]) == {"kt"}, error
+    error = "Subsectors in the global extension are not in the sector mapping."
+    all_subsectors = sum(list(SECTOR_MAPPING.values()), [])
+    assert set(tb_extension["sector"]) <= set(all_subsectors), error
+
+    # Map pollutants and subsectors into broader sectors (as done for the main data).
+    tb_extension = tb_extension.drop(columns=["units"], errors="raise").rename(columns={"em": "pollutant"})
+    tb_extension["pollutant"] = map_series(
+        tb_extension["pollutant"],
+        mapping={"CH4_Extension": "CH₄", "N2O_Extension": "N₂O"},
+        warn_on_missing_mappings=True,
+    )
+    subsector_to_sector = {
+        subsector: sector for sector, subsectors in SECTOR_MAPPING.items() for subsector in subsectors
+    }
+    tb_extension["sector"] = map_series(tb_extension["sector"], mapping=subsector_to_sector)
+    tb_extension = tb_extension.groupby(["pollutant", "sector"], as_index=False, observed=True).sum(min_count=1)
+
+    # Restructure the table to have year as a column, and add an "All sectors" aggregate.
+    tb_extension = tb_extension.rename(
+        columns={column: int(column[1:]) for column in tb_extension.columns if column.startswith("x")}
+    )
+    tb_extension = tb_extension.melt(id_vars=["pollutant", "sector"], var_name="year", value_name="emissions")
+    tb_extension = pr.concat(
+        [
+            tb_extension,
+            tb_extension.groupby(["pollutant", "year"], as_index=False, observed=True)
+            .agg({"emissions": "sum"})
+            .assign(**{"sector": "All sectors"}),
+        ]
+    )
+    tb_extension["country"] = "World"
+
+    # Check that the global extension coincides with the global data of the main files, where both exist.
+    tb_world = tb[(tb["country"] == "World") & (tb["pollutant"].isin(["CH₄", "N₂O"]))]
+    compared = tb_world.merge(
+        tb_extension, on=["country", "year", "pollutant", "sector"], how="inner", suffixes=("", "_extension")
+    )
+    error = "Global extension of CH₄ and N₂O does not cover all sectors and years of the main data."
+    assert len(compared) == len(tb_world), error
+    error = "Global extension of CH₄ and N₂O differs from the global data of the main files (from 1970 onwards)."
+    assert (
+        abs(compared["emissions_extension"] - compared["emissions"]) <= 1e-5 * compared["emissions"].abs() + 1e-3
+    ).all(), error
+
+    # Keep only the years before the main data starts, and add them to the main table.
+    first_year = tb_world.groupby("pollutant", observed=True)["year"].min().to_dict()
+    error = "Expected CH₄ and N₂O data in the main files to start in 1970."
+    assert first_year == {"CH₄": 1970, "N₂O": 1970}, error
+    tb_extension = tb_extension[tb_extension["year"] < tb_extension["pollutant"].map(first_year)]
+    tb = pr.concat([tb, tb_extension], ignore_index=True)
+
+    return tb
 
 
 def combine_detailed_and_bunkers_tables(tb_detailed: Table, tb_bunkers: Table) -> Table:
@@ -485,9 +589,6 @@ def combine_detailed_and_bunkers_tables(tb_detailed: Table, tb_bunkers: Table) -
         .groupby(["em", "country", "sector", "units"], as_index=False, observed=True)
         .sum(min_count=1)
     )
-
-    # Rename bunkers table consistently with the detailed table.
-    tb_bunkers = tb_bunkers.rename(columns={"iso": "country"}, errors="raise")
 
     # The main source of confusion between both tables is related to (domestic and international) aviation and international shipping.
     # We concluded that this data can safely be removed from the detailed table, since
@@ -579,16 +680,14 @@ def run() -> None:
     # Load meadow dataset.
     ds_meadow = paths.load_dataset("ceds_air_pollutants")
 
-    # Load auxiliary dataset of regions, income groups, and population.
-    ds_regions = paths.load_dataset("regions")
-    ds_income_groups = paths.load_dataset("income_groups")
-
     # Read tables from meadow dataset.
     # The "detailed" table contains emissions for each pollutant, country, sector, fuel, and year (a column for each year). There is an additional column for units, but they are always the same for each pollutant.
     # The "bunkers" table contains only data on international aviation and shipping, and domestic aviation, at the country level.
     # NOTE: We keep the optimal types (which includes categoricals) for better performance, given the tables sizes.
     tb_detailed = ds_meadow.read("ceds_air_pollutants__detailed", safe_types=False)
     tb_bunkers = ds_meadow.read("ceds_air_pollutants__bunkers", safe_types=False)
+    # The "extension" table contains global CH₄ and N₂O emissions by sector from 1750 (with no country data).
+    tb_extension = ds_meadow.read("ceds_air_pollutants__extension")
 
     #
     # Process data.
@@ -610,7 +709,7 @@ def run() -> None:
     tb = tb.dropna(subset=["emissions"]).reset_index(drop=True)
 
     # Harmonize country names.
-    tb = geo.harmonize_countries(df=tb, countries_file=paths.country_mapping_path)
+    tb = paths.regions.harmonize_names(tb)
 
     ####################################################################################################################
     # Fix data issues.
@@ -677,7 +776,7 @@ def run() -> None:
             & (tb["country"] == "Other")
         ]["emissions"].item()
     ) > 3, error
-    error = "Expected NMVOC emissions from international shippin prior to 1960 to be smaller than 1% of all NMVOC emissions."
+    error = "Expected NMVOC emissions from international shipping prior to 1960 to be smaller than 1% of all NMVOC emissions."
     assert (
         100
         * tb[(tb["sector"] == "International shipping") & (tb["year"] < 1960) & (tb["pollutant"] == "NMVOC")][
@@ -704,14 +803,15 @@ def run() -> None:
     )
 
     # Add region aggregates.
-    tb = geo.add_regions_to_table(
+    tb = paths.regions.add_aggregates(
         tb=tb,
         regions=REGIONS,
-        ds_regions=ds_regions,
-        ds_income_groups=ds_income_groups,
         index_columns=["country", "year", "pollutant", "sector"],
         min_num_values_per_year=1,
     )
+
+    # Extend global CH₄ and N₂O data back to 1750 (for countries and other regions, data starts in 1970).
+    tb = add_global_extension(tb=tb, tb_extension=tb_extension)
 
     # Add per capita variables.
     tb = paths.regions.add_population(tb=tb, warn_on_missing_countries=False)
@@ -724,6 +824,9 @@ def run() -> None:
     # Convert per capita emissions units from kilotonnes to kilograms.
     tb["emissions_per_capita"] *= 1e6
 
+    # Sanity check outputs.
+    sanity_check_outputs(tb=tb)
+
     # Improve table format.
     tb = tb.format(["country", "year", "pollutant", "sector"])
 
@@ -733,7 +836,9 @@ def run() -> None:
         for sector, subsectors in sorted(SECTOR_MAPPING.items())
     )
     description_processing = (
-        f"Subsectors have been mapped into broader sectors as follows (using CEDS codes):\n{mapping_codes}"
+        f"Subsectors have been mapped into broader sectors as follows (using CEDS codes):\n{mapping_codes}\n\n"
+        "We remove NMVOC emissions from international shipping before 1960, because the source has no emissions from oil tanker loading before that year. "
+        "World totals include emissions that cannot be assigned to any country."
     )
     for column in ["emissions", "emissions_per_capita"]:
         tb[column].metadata.description_processing = description_processing
