@@ -1,0 +1,280 @@
+# Learn more about the available fields:
+# http://docs.owid.io/projects/etl/architecture/metadata/reference/
+definitions:
+  common:
+    processing_level: minor
+    # Most indicators are shares; the means override these.
+    unit: "%"
+    short_unit: "%"
+    presentation:
+      topic_tags:
+        - Obesity
+        - Hunger & Undernourishment
+        - Human Height
+        - Burden of Disease
+        - Cardiovascular Diseases
+    display:
+      numDecimalPlaces: 1
+  adults: <% if sex == "female" %>women<% else %>men<% endif %>
+  children: <% if sex == "female" %>girls<% else %>boys<% endif %>
+  age_standardized: |-
+    To allow for comparisons between countries and over time, this metric is [age-standardized](#dod:age_standardized). NCD-RisC weights its estimates for each age group by the WHO standard population.
+  modeled: |-
+    NCD-RisC estimates this from population-based studies that measured people directly, pooled in a statistical model. Where a country or year has little or no data, the model draws on data from other years and from similar countries, so these estimates are more uncertain.
+  bmi: |-
+    Body-mass index (BMI) is a person's weight in kilograms divided by the square of their height in meters. It is a commonly used indicator to assess whether an individual has a healthy body weight for their height.
+  bmi_children: |-
+    Because children are still growing, their weight categories don't use fixed BMI cutoffs. Instead, NCD-RisC compares each child's BMI with the median of the WHO growth reference for children of the same age and sex, and measures the difference in standard deviations (SD).
+  diabetes: |-
+    In this data, a person counts as having diabetes if their fasting blood glucose is 7.0 mmol/L or higher, their HbA1c (a measure of average blood sugar over the past few months) is 6.5% or higher, or they take medication for diabetes.
+  diabetes_rationale: |-
+    Diabetes is a chronic condition characterized by high levels of glucose (sugar) in the blood. If it is not properly treated, it can lead to serious health complications, including cardiovascular disease, kidney damage, nerve damage, and vision problems.
+  hypertension: |-
+    In this data, a person counts as having hypertension if their systolic blood pressure is 140 mmHg or higher, their diastolic blood pressure is 90 mmHg or higher, or they take medication for hypertension.
+  hypertension_medication: |-
+    There are several kinds of medication that can lower blood pressure, and they are widely used, safe, effective and often available as cheap generics. Three groups are recommended by the WHO as first-line treatment: diuretics, which help the kidneys remove extra salt and water from the body; ACE inhibitors and angiotensin receptor blockers, which block a hormone that narrows blood vessels; and calcium channel blockers, which relax the muscles in the walls of blood vessels.
+  hypertension_ages: |-
+    NCD-RisC limits this data to people aged 30 to 79, because hypertension is relatively uncommon before 30 and guidelines for older people differ.
+  hypertension_rates_denominator: |-
+    This share is out of all people with hypertension, including those who don't know they have it. People count as diagnosed if they say a doctor or other health worker has told them they have high blood pressure, and as treated if they say they currently take medication for it.
+  hypertension_rates: |-
+    When NCD-RisC age-standardizes this share, it also weights each age group by how common hypertension is in it, because the share only counts people with hypertension.
+  cholesterol: |-
+    Cholesterol is a fatty substance carried in the blood. Total cholesterol is made up of HDL (high-density lipoprotein) cholesterol and non-HDL cholesterol.
+  cholesterol_hdl_non: |-
+    HDL is often called "good" cholesterol: it transports cholesterol from the arteries to the liver, where it can be removed. Non-HDL cholesterol is sometimes called "bad" cholesterol because it tends to accumulate in the arteries and can cause plaque buildup. This in turn can narrow the arteries and increases the risk of heart disease and stroke.
+
+
+dataset:
+  title: Risk factors for noncommunicable diseases (NCD-RisC)
+  update_period_days: 365
+  owners:
+    - Tuna Acisu
+
+tables:
+  bmi_adults:
+    variables:
+      share_underweight:
+        title: Share of {definitions.adults} who are underweight
+        description_short: Estimated share of {definitions.adults} aged 20 and older with a [body-mass index (BMI)](#dod:bmi) below 18.5, which counts as underweight.
+        description_key: &bmi_adults_key
+          - "{definitions.bmi}"
+          - "{definitions.modeled}"
+          - "{definitions.age_standardized}"
+      share_bmi_18_5_to_20:
+        title: Share of {definitions.adults} with a BMI from 18.5 to below 20
+        description_short: Estimated share of {definitions.adults} aged 20 and older with a [body-mass index (BMI)](#dod:bmi) from 18.5 to below 20. This range is a normal, but slightly low weight.
+        description_key: *bmi_adults_key
+      share_bmi_20_to_25:
+        title: Share of {definitions.adults} with a BMI from 20 to below 25
+        description_short: Estimated share of {definitions.adults} aged 20 and older with a [body-mass index (BMI)](#dod:bmi) from 20 to below 25. This range is considered normal weight.
+        description_key: *bmi_adults_key
+      share_healthy_weight:
+        title: Share of {definitions.adults} with a healthy weight
+        description_short: Estimated share of {definitions.adults} aged 20 and older with a [body-mass index (BMI)](#dod:bmi) from 18.5 to below 25, which counts as a healthy weight.
+        description_key: *bmi_adults_key
+        processing_level: major
+        description_processing: We add up the shares with a BMI from 18.5 to below 20 and from 20 to below 25.
+      share_overweight_not_obese:
+        title: Share of {definitions.adults} who are overweight but not obese
+        description_short: Estimated share of {definitions.adults} aged 20 and older with a [body-mass index (BMI)](#dod:bmi) from 25 to below 30, which counts as overweight but not obese.
+        description_key: *bmi_adults_key
+      share_overweight_or_obese:
+        title: Share of {definitions.adults} who are overweight or obese
+        description_short: Estimated share of {definitions.adults} aged 20 and older with a [body-mass index (BMI)](#dod:bmi) of 25 or higher, which counts as overweight or obese.
+        description_key: *bmi_adults_key
+        processing_level: major
+        description_processing: We add up the shares with a BMI from 25 to below 30 and of 30 or higher.
+      share_obese:
+        title: Share of {definitions.adults} who are obese
+        description_short: Estimated share of {definitions.adults} aged 20 and older with a [body-mass index (BMI)](#dod:bmi) of 30 or higher, which counts as obese.
+        description_key: *bmi_adults_key
+      share_bmi_30_to_35:
+        title: Share of {definitions.adults} with a BMI from 30 to below 35
+        description_short: Estimated share of {definitions.adults} aged 20 and older with a [body-mass index (BMI)](#dod:bmi) from 30 to below 35, which counts as obese.
+        description_key: *bmi_adults_key
+      share_bmi_35_to_40:
+        title: Share of {definitions.adults} with a BMI from 35 to below 40
+        description_short: Estimated share of {definitions.adults} aged 20 and older with a [body-mass index (BMI)](#dod:bmi) from 35 to below 40, which counts as obese.
+        description_key: *bmi_adults_key
+      share_morbidly_obese:
+        title: Share of {definitions.adults} who are morbidly obese
+        description_short: Estimated share of {definitions.adults} aged 20 and older with a [body-mass index (BMI)](#dod:bmi) of 40 or higher, which counts as morbidly obese.
+        description_key: *bmi_adults_key
+
+  bmi_children_and_adolescents:
+    variables:
+      share_thin:
+        title: Share of school-aged {definitions.children} who are thin
+        description_short: A child aged 5 to 19 is thin if their body-mass index (BMI) is more than 2 standard deviations below the median for their age and sex. This low weight can indicate undernutrition and impair healthy growth and development.
+        description_key: &bmi_children_key
+          - "{definitions.bmi}"
+          - "{definitions.bmi_children}"
+          - The WHO counts children and adolescents aged 5 to 19 as overweight if their BMI is more than 1 standard deviation above the median, as obese if it is more than 2 above, and as thin if it is more than 2 below.
+          - "{definitions.modeled}"
+          - "{definitions.age_standardized}"
+      share_bmi_minus_2_to_minus_1_sd:
+        title: Share of school-aged {definitions.children} with a BMI from 2 to 1 standard deviations below the median
+        description_short: Estimated share of {definitions.children} aged 5 to 19 whose body-mass index (BMI) is from 2 to 1 standard deviations below the median for their age and sex.
+        description_key: *bmi_children_key
+      share_bmi_minus_1_to_1_sd:
+        title: Share of school-aged {definitions.children} with a BMI within 1 standard deviation of the median
+        description_short: Estimated share of {definitions.children} aged 5 to 19 whose body-mass index (BMI) is within 1 standard deviation of the median for their age and sex. This range is considered normal weight.
+        description_key: *bmi_children_key
+      share_bmi_1_to_2_sd:
+        title: Share of school-aged {definitions.children} with a BMI from 1 to 2 standard deviations above the median
+        description_short: Estimated share of {definitions.children} aged 5 to 19 whose body-mass index (BMI) is from 1 to 2 standard deviations above the median for their age and sex. The WHO counts this range as overweight.
+        description_key: *bmi_children_key
+      share_obese:
+        title: Share of school-aged {definitions.children} who are obese
+        description_short: A child aged 5 to 19 is counted as obese if their body-mass index (BMI) is more than 2 [standard deviations](#dod:standard-deviation) above the median for their age and sex. Obesity in children can increase the risk of various health problems, including type 2 diabetes and cardiovascular disease.
+        description_key: *bmi_children_key
+
+  height_children_and_adolescents:
+    variables:
+      mean_height:
+        title: Mean height of << age >>-year-old {definitions.children}
+        unit: centimeters
+        short_unit: cm
+        description_short: Estimated average height of {definitions.children} aged << age >>, in centimeters.
+        description_key:
+          - NCD-RisC estimates height for each year of age from 5 to 19. Height at age 19 is close to adult height, because most people stop growing by then.
+          - "{definitions.modeled}"
+
+  diabetes:
+    variables:
+      share_diabetes:
+        title: Share of {definitions.adults} who have diabetes
+        description_short: Estimated share of {definitions.adults} aged 18 and older who have diabetes.
+        description_key: &diabetes_key
+          - "{definitions.diabetes_rationale}"
+          - "{definitions.diabetes}"
+          - "{definitions.modeled}"
+          - "{definitions.age_standardized}"
+      share_diabetes_treated:
+        title: Share of {definitions.adults} with diabetes who are treated
+        description_short: Estimated share of {definitions.adults} aged 30 and older with diabetes who take medication for it. This can either be pills that lower blood sugar or insulin.
+        description_key:
+          - "{definitions.diabetes_rationale}"
+          - "{definitions.diabetes}"
+          - "{definitions.modeled}"
+          - "{definitions.age_standardized}"
+          - When NCD-RisC age-standardizes this share, it also weights each age group by how common diabetes is in it, because the share only counts people with diabetes.
+
+  blood_pressure:
+    variables:
+      mean_systolic_blood_pressure:
+        title: Mean systolic blood pressure of {definitions.adults}
+        unit: millimeters of mercury
+        short_unit: mmHg
+        description_short: Estimated average systolic blood pressure of {definitions.adults} aged 18 and older. Systolic pressure is the pressure in the arteries when the heart beats.
+        description_key: &blood_pressure_key
+          - "{definitions.modeled}"
+          - "{definitions.age_standardized}"
+      mean_diastolic_blood_pressure:
+        title: Mean diastolic blood pressure of {definitions.adults}
+        unit: millimeters of mercury
+        short_unit: mmHg
+        description_short: Estimated average diastolic blood pressure of {definitions.adults} aged 18 and older. Diastolic pressure is the pressure in the arteries between heartbeats.
+        description_key: *blood_pressure_key
+      share_raised_blood_pressure:
+        title: Share of {definitions.adults} with raised blood pressure
+        description_short: Estimated share of {definitions.adults} aged 18 and older with raised blood pressure.
+        description_key:
+          - In this data, a person counts as having raised blood pressure if their systolic blood pressure is 140 mmHg or higher, or their diastolic blood pressure is 90 mmHg or higher. Unlike hypertension, this doesn't count people whose blood pressure is below these levels because they take medication.
+          - "{definitions.modeled}"
+          - "{definitions.age_standardized}"
+
+  hypertension:
+    variables:
+      share_hypertension:
+        title: Share of {definitions.adults} who have hypertension
+        description_short: Estimated share of {definitions.adults} aged 30 to 79 who have [high blood pressure](#dod:hypertension), also called hypertension. This includes both people who are treating their hypertension with medication and those who are not.
+        description_key:
+          - "{definitions.hypertension}"
+          - "{definitions.hypertension_ages}"
+          - "{definitions.hypertension_medication}"
+          - "{definitions.modeled}"
+          - "{definitions.age_standardized}"
+      share_hypertension_diagnosed:
+        title: Share of {definitions.adults} with hypertension who have been diagnosed
+        description_short: Estimated share of {definitions.adults} aged 30 to 79 with [high blood pressure](#dod:hypertension) who have been diagnosed by a medical professional.
+        description_key:
+          - "{definitions.hypertension}"
+          - "{definitions.hypertension_ages}"
+          - "{definitions.hypertension_rates_denominator}"
+          - "{definitions.modeled}"
+          - "{definitions.age_standardized}"
+          - "{definitions.hypertension_rates}"
+      share_hypertension_treated:
+        title: Share of {definitions.adults} with hypertension who are treated
+        description_short: Estimated share of {definitions.adults} aged 30 to 79 with [high blood pressure](#dod:hypertension) who take medication for it.
+        description_key: &hypertension_rates_key
+          - "{definitions.hypertension}"
+          - "{definitions.hypertension_ages}"
+          - "{definitions.hypertension_medication}"
+          - "{definitions.hypertension_rates_denominator}"
+          - "{definitions.modeled}"
+          - "{definitions.age_standardized}"
+          - "{definitions.hypertension_rates}"
+      share_hypertension_controlled:
+        title: Share of {definitions.adults} with hypertension whose blood pressure is under control
+        description_short: Estimated share of {definitions.adults} aged 30 to 79 with [high blood pressure](#dod:hypertension) who take medication for it and have brought their blood pressure below 140/90 mmHg.
+        description_key: *hypertension_rates_key
+      share_hypertension_untreated_stage_2:
+        title: Share of {definitions.adults} with hypertension who have untreated stage 2 hypertension
+        description_short: Estimated share of {definitions.adults} aged 30 to 79 with [high blood pressure](#dod:hypertension) who aren't taking medication for it and have a blood pressure of 160/100 mmHg or higher.
+        description_key:
+          - "{definitions.hypertension}"
+          - "{definitions.hypertension_ages}"
+          - "{definitions.hypertension_medication}"
+          - This share counts people with hypertension who are undiagnosed or untreated and have a systolic blood pressure of 160 mmHg or higher, or a diastolic blood pressure of 100 mmHg or higher.
+          - "{definitions.hypertension_rates_denominator}"
+          - "{definitions.modeled}"
+          - "{definitions.age_standardized}"
+          - "{definitions.hypertension_rates}"
+
+  cholesterol:
+    variables:
+      mean_total_cholesterol:
+        title: Mean total cholesterol of {definitions.adults}
+        unit: millimoles per liter
+        short_unit: mmol/L
+        description_short: Estimated average level of total [cholesterol](#dod:cholesterol) in the blood of {definitions.adults} aged 18 and older.
+        description_key:
+          - "{definitions.cholesterol}"
+          - "{definitions.cholesterol_hdl_non}"
+          - This is the total cholesterol level in the blood, which includes both HDL and non-HDL cholesterol.
+          - "{definitions.modeled}"
+          - "{definitions.age_standardized}"
+          - For healthy adults total cholesterol levels should typically be below 5.5 mmol/L.
+        display:
+          numDecimalPlaces: 2
+      mean_non_hdl_cholesterol:
+        title: Mean non-HDL cholesterol of {definitions.adults}
+        unit: millimoles per liter
+        short_unit: mmol/L
+        description_short: Estimated average level of non-HDL [cholesterol](#dod:cholesterol) in the blood of {definitions.adults} aged 18 and older.
+        description_key:
+          - "{definitions.cholesterol}"
+          - "{definitions.cholesterol_hdl_non}"
+          - Higher levels of non-HDL cholesterol are linked to a higher risk of heart disease and stroke.
+          - For healthy adults non-HDL cholesterol levels should typically be below 3.4 mmol/L.
+          - "{definitions.modeled}"
+          - "{definitions.age_standardized}"
+        display:
+          numDecimalPlaces: 2
+      mean_hdl_cholesterol:
+        title: Mean HDL cholesterol of {definitions.adults}
+        unit: millimoles per liter
+        short_unit: mmol/L
+        description_short: Estimated average level of HDL [cholesterol](#dod:cholesterol) in the blood of {definitions.adults} aged 18 and older.
+        description_key:
+          - "{definitions.cholesterol}"
+          - "{definitions.cholesterol_hdl_non}"
+          - Higher levels of HDL cholesterol are linked to a lower risk of heart disease and stroke.
+          - For healthy adults HDL cholesterol levels should typically be above 1.0 mmol/L for men and 1.3 mmol/L for women.
+          - "{definitions.modeled}"
+          - "{definitions.age_standardized}"
+        display:
+          numDecimalPlaces: 2

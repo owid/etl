@@ -1,0 +1,31 @@
+# Learn more at:
+# http://docs.owid.io/projects/etl/architecture/metadata/reference/
+meta:
+  origin:
+    # Data product / Snapshot
+    title: Height and body-mass index trajectories of school-aged children and adolescents
+    title_snapshot: Height and body-mass index trajectories of school-aged children and adolescents – World
+    description: |-
+      Global estimates of the mean height of school-aged children and adolescents, for boys and girls, from 1985 to 2019. Heights are given in centimeters for each single year of age from 5 to 19, with 95% uncertainty intervals.
+
+      The estimates are modeled from population-based studies that measured people's height.
+    date_published: "2020"
+
+    # Citation
+    producer: NCD Risk Factor Collaboration
+    citation_full: |-
+      NCD Risk Factor Collaboration (NCD-RisC). Height and body-mass index trajectories of school-aged children and adolescents from 1985 to 2019 in 200 countries and territories: a pooled analysis of 2181 population-based studies with 65 million participants. Lancet 396, 1511–1524 (2020). https://doi.org/10.1016/S0140-6736(20)31859-6
+
+    # Files
+    url_main: https://www.ncdrisc.org/data-downloads-height.html
+    url_download: https://www.ncdrisc.org/downloads/bmi-height-2020/height/global/NCD_RisC_Lancet_2020_height_child_adolescent_global.csv
+    date_accessed: 2026-12-07
+
+    # License
+    license:
+      name: CC BY 4.0
+      url: https://doi.org/10.1016/S0140-6736(20)31859-6
+outs:
+  - md5: b1f903682b506ac454f8e2e79ae3376e
+    size: 89348
+    path: height_children_and_adolescents_world.csv
