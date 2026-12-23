@@ -597,6 +597,15 @@ def add_old_art_averted_deaths_data(tb, tb_aux):
     assert tb_aux.loc[mask, metric].max() < 1000, "Older values for Brazil have changed: check if they can be used."
     tb_aux = tb_aux[~mask]
 
+    # Drop countries for which the current release has no estimates. UNAIDS leaves out estimates that a country doesn't
+    # accept, or that it finds methodologically indefensible, so older values shouldn't stand in for them.
+    countries_current = set(tb.loc[tb[metric].notna(), "country"])
+    mask = ~tb_aux["country"].isin(countries_current)
+    countries_dropped = set(tb_aux.loc[mask & tb_aux[metric].notna(), "country"])
+    assert "Cote d'Ivoire" in countries_dropped, "Cote d'Ivoire has estimates again: check the countries dropped here."
+    assert len(countries_dropped) < 20, f"Too many countries without current estimates: {sorted(countries_dropped)}"
+    tb_aux = tb_aux[~mask]
+
     # Combine tables
     tb = tb.merge(tb_aux, on=["country", "year", "estimate", "sex", "age"], how="outer", suffixes=("", "__aux"))
     tb[metric] = tb[metric].fillna(pd.Series(tb[f"{metric}__aux"]))
