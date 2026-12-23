@@ -7,9 +7,9 @@ from typing import Any
 
 import git
 import pandas as pd
-from sqlalchemy import select, text
+from sqlalchemy import bindparam, select, text
 from sqlalchemy.engine.base import Engine
-from sqlalchemy.exc import NoResultFound
+from sqlalchemy.exc import MultipleResultsFound, NoResultFound
 from sqlalchemy.orm import Session
 from structlog import get_logger
 
@@ -185,15 +185,20 @@ def _is_cross_env_twin(source_chart: gm.Chart, target_chart: gm.Chart | None) ->
     )
 
 
-def _target_version_for_review(source_chart: gm.Chart, target_chart: gm.Chart | None) -> gm.TargetVersion | None:
+def _target_version_for_review(
+    source_chart: gm.Chart, target_chart: gm.Chart | None, edited_at: dt.datetime | None = None
+) -> gm.TargetVersion | None:
     """Target version that approvals/conflicts are checked against (see `gm.review_still_holds`).
 
     Cross-environment twins did not exist in production when the staging chart
     was reviewed, so their approvals were recorded with targetUpdatedAt=NULL.
+
+    `edited_at` overrides the target's `lastEditedAt` when its own ETL wrote to it in a way that doesn't
+    count as an edit (see `ChartDiff._get_target_edited_at`).
     """
     if target_chart is None or _is_cross_env_twin(source_chart, target_chart):
         return None
-    return gm.TargetVersion(updated_at=target_chart.updatedAt, edited_at=target_chart.lastEditedAt)
+    return gm.TargetVersion(updated_at=target_chart.updatedAt, edited_at=edited_at or target_chart.lastEditedAt)
 
 
 class ChartDiff:
@@ -224,6 +229,7 @@ class ChartDiff:
         article_refs: list[ArticleRef] | None = None,
         staging_created_at: dt.datetime | None = None,
         masked_etl_edits: list[str] | None = None,
+        target_edited_at: dt.datetime | None = None,
     ):
         """Constructor of ChartDiff.
 
@@ -246,6 +252,8 @@ class ChartDiff:
         self.masked_etl_edits = masked_etl_edits or []
         # Creation time of the staging server (used to detect edits in production)
         self._staging_created_at = staging_created_at
+        # When the target was last edited, if not its `lastEditedAt` (see `ChartDiff._get_target_edited_at`)
+        self._target_edited_at = target_edited_at
 
         # Analytics, anomalies and other scores
         self.article_refs = article_refs if article_refs else []
@@ -319,9 +327,14 @@ class ChartDiff:
             raise ValueError("This method is only implemented if self.edited_in_staging is defined.")
 
     @property
+    def publication_edited(self) -> bool:
+        """Whether the chart is published in one environment and a draft in the other."""
+        return self.target_chart is not None and bool(self.source_chart.published) != bool(self.target_chart.published)
+
+    @property
     def is_draft(self) -> bool:
         """Check if the chart is a draft."""
-        return (self.source_chart.publishedAt is None) or (self.source_chart.config.get("isPublished") is False)
+        return not self.source_chart.published
 
     @property
     def latest_update(self) -> dt.datetime:
@@ -364,10 +377,10 @@ class ChartDiff:
                 # Fallback for ChartDiff objects created outside of `from_charts_df`.
                 with Session(OWID_ENV.engine) as session:
                     staging_created_at = get_staging_creation_time(session)
-            # `lastEditedAt`, not `updatedAt`: rebuilding the config from its indicators isn't an edit
-            chart_edited_in_prod = self.target_chart.lastEditedAt > staging_created_at
-            if _is_cross_env_twin(self.source_chart, self.target_chart):
-                chart_edited_in_prod = False
+            # `lastEditedAt`, not `updatedAt`: rebuilding the config from its indicators isn't an edit.
+            # Cross-environment twins have no target version and so are never edited in production.
+            target = _target_version_for_review(self.source_chart, self.target_chart, self._target_edited_at)
+            chart_edited_in_prod = target is not None and target.edited_at > staging_created_at
 
             # If edited, check if conflict was resolved
             if chart_edited_in_prod:
@@ -404,7 +417,11 @@ class ChartDiff:
                         self._change_types.append("metadata")
                 # NOTE: configs might differ and edited_in_staging is False if the chart had just
                 #   data / metadata changes
-                if self.edited_in_staging and self.target_chart and not self.configs_are_equal():
+                if (
+                    self.edited_in_staging
+                    and self.target_chart
+                    and (not self.configs_are_equal() or self.publication_edited)
+                ):
                     self._change_types.append("config")
                 # Check for tag changes
                 if self.tags_edited:
@@ -449,11 +466,20 @@ class ChartDiff:
         # Get charts from TARGET db
         target_charts = cls._get_target_charts(target_session, source_charts)
 
+        # Get the target versions that reviews are checked against
+        target_edited_at = cls._get_target_edited_at(
+            source_session, target_session, source_charts, target_charts, staging_created_at
+        )
+        target_versions = [
+            _target_version_for_review(source_charts[i], target_charts.get(i), target_edited_at.get(i))
+            for i in chart_ids
+        ]
+
         # Get approval status
-        approvals = cls._get_approvals(source_session, chart_ids, source_charts, target_charts, ignore_conflicts)
+        approvals = cls._get_approvals(source_session, chart_ids, source_charts, target_versions, ignore_conflicts)
 
         # Get conflicts
-        conflicts = cls._get_conflicts(source_session, chart_ids, source_charts, target_charts)
+        conflicts = cls._get_conflicts(source_session, chart_ids, target_versions)
 
         # Get checksums
         checksums_diff = cls._get_checksums(source_session, target_session, chart_ids)
@@ -561,6 +587,7 @@ class ChartDiff:
                 article_refs=article_refs,
                 staging_created_at=staging_created_at,
                 masked_etl_edits=masked_edits.get(chart_id),
+                target_edited_at=target_edited_at.get(chart_id),
             )
 
             chart_diffs.append(chart_diff)
@@ -627,6 +654,8 @@ class ChartDiff:
             # Must match the lookup in `_get_approvals`: catalog-path twins
             # key on a NULL target timestamp (prod minted its own row), so
             # record the same NULL here rather than the twin's timestamp.
+            # The raw `lastEditedAt` is recorded, not `_target_edited_at`: the lookup's value is never later,
+            # so the review holds either way, and a later lookup without the override still matches.
             target = _target_version_for_review(self.source_chart, self.target_chart)
             approval = gm.ChartDiffApprovals(
                 chartId=self.chart_id,
@@ -662,7 +691,7 @@ class ChartDiff:
         self._in_conflict = False
 
     def configs_are_equal(self) -> bool:
-        """Compare two chart configs, ignoring version, id and isPublished."""
+        """Compare two chart configs, ignoring version, id and the other keys in `CONFIG_KEYS_IGNORE`."""
         assert self.target_chart is not None, "Target chart is None!"
         return configs_are_equal(self.source_chart.config, self.target_chart.config, verbose=False)
 
@@ -762,7 +791,7 @@ class ChartDiff:
 
     @staticmethod
     def _get_approvals(
-        source_session, chart_ids, source_charts, target_charts, ignore_conflicts=False
+        source_session, chart_ids, source_charts, target_versions, ignore_conflicts=False
     ) -> dict[int, gm.ChartDiffApprovals | None]:
         if ignore_conflicts:
             # If ignore_conflicts is True, get the latest approval state of each chart, without timestamp matching
@@ -779,23 +808,91 @@ class ChartDiff:
                 source_session,
                 chart_ids,
                 [source_charts[chart_id].updatedAt for chart_id in chart_ids],
-                [_target_version_for_review(source_charts[i], target_charts.get(i)) for i in chart_ids],
+                target_versions,
             )
 
         approvals = dict(zip(chart_ids, approvals))
         return approvals
 
     @staticmethod
-    def _get_conflicts(
-        source_session, chart_ids, source_charts, target_charts
-    ) -> dict[int, gm.ChartDiffConflicts | None]:
-        conflicts = gm.ChartDiffConflicts.get_conflict_batch(
-            source_session,
-            chart_ids,
-            [_target_version_for_review(source_charts[i], target_charts.get(i)) for i in chart_ids],
-        )
+    def _get_conflicts(source_session, chart_ids, target_versions) -> dict[int, gm.ChartDiffConflicts | None]:
+        conflicts = gm.ChartDiffConflicts.get_conflict_batch(source_session, chart_ids, target_versions)
         conflicts = dict(zip(chart_ids, conflicts))
         return conflicts
+
+    @staticmethod
+    def _get_target_edited_at(
+        source_session: Session,
+        target_session: Session,
+        source_charts: dict[int, gm.Chart],
+        target_charts: dict[int, gm.Chart | None],
+        staging_created_at: dt.datetime,
+    ) -> dict[int, dt.datetime]:
+        """When each target chart was last edited, for charts whose `lastEditedAt` overstates it.
+
+        The production deploy runs the ETL before chart-sync, and a `viz://chart` step pushing its ETL layer
+        moves the chart's `lastEditedAt`. Counted as an edit, that push expires the approval of every chart
+        whose step the branch changed and whose admin layer the branch also edited, so chart-sync skips the
+        edit. When the target's ETL layer is now the one staging has, the push only brought the target to what
+        was reviewed, so it doesn't count: the chart's last edit is then its last admin save (a revision) or tag
+        change, which an ETL push records neither of. Charts left out use their `lastEditedAt` as it is.
+        """
+        candidates = {
+            chart_id: target
+            for chart_id, target in target_charts.items()
+            if target is not None
+            # An edit from before the staging server existed is older than any review on it
+            and target.lastEditedAt > staging_created_at
+            and target.patchConfigIdETL is not None
+            and source_charts[chart_id].patchConfigIdETL is not None
+            and not _is_cross_env_twin(source_charts[chart_id], target)
+        }
+
+        pushed = []
+        for chart_id, target in candidates.items():
+            try:
+                staging_etl = source_charts[chart_id].migrate_etl_config(source_session, target_session)
+            except ValueError:
+                # The layer plots an indicator the target doesn't have, so it can't be what the target pushed
+                continue
+            except MultipleResultsFound:
+                # An indicator without a catalog path matches several in the target, so the layers can't be
+                # compared; the chart keeps its `lastEditedAt` instead of failing the whole list
+                continue
+            if staging_etl == target.load_etl_config(target_session):
+                pushed.append(chart_id)
+        if not pushed:
+            return {}
+
+        # `setChartTags` rewrites all of a chart's tag rows, so their timestamps give its last tag change.
+        # Grapher dates an admin save's revision with a second clock read after the one for `lastEditedAt`, and both
+        # are rounded to whole seconds, so the revision can be a second later than the `lastEditedAt` a review
+        # recorded (about 8% of production saves); the second subtracted from the revision absorbs that. Tag rows
+        # don't have that skew, so a tag change a second after the review still expires it.
+        q = text("""
+        select
+            c.id,
+            greatest(
+                c.createdAt,
+                coalesce(
+                    (select max(r.createdAt) - interval 1 second from chart_revisions r where r.chartId = c.id),
+                    c.createdAt
+                ),
+                (select max(greatest(t.createdAt, coalesce(t.updatedAt, t.createdAt))) from chart_tags t
+                 where t.chartId = c.id)
+            ) as lastAdminEdit
+        from charts c
+        where c.id in :chart_ids
+        """).bindparams(bindparam("chart_ids", expanding=True))
+        last_admin_edit = dict(target_session.execute(q, {"chart_ids": pushed}).tuples().all())
+
+        # A chart without tag rows (NULL above) may just have lost its last tag, which leaves no trace, so it keeps
+        # its `lastEditedAt`. Never later than `lastEditedAt`, so this only ever keeps a review it alone would expire.
+        return {
+            chart_id: min(candidates[chart_id].lastEditedAt, last_admin_edit[chart_id])
+            for chart_id in pushed
+            if last_admin_edit[chart_id] is not None
+        }
 
     @staticmethod
     def _get_dead_selected_entities(
@@ -1112,7 +1209,8 @@ def _modified_chart_configs_on_staging(
         c.id as chartId,
         MD5(CONCAT(cc.config, IFNULL(isInheritanceEnabled, 0))) as chartChecksum,
         cc.config as chartConfig,
-        isInheritanceEnabled
+        isInheritanceEnabled,
+        c.published
     from charts as c
     join chart_configs as cc on c.configId = cc.id
     where
@@ -1171,8 +1269,17 @@ def _modified_chart_configs_on_staging(
         if configs_are_equal(source_config, target_config):
             equal_configs.append(chart_id)
 
+    # Publication state is not part of the config comparison (`isPublished` is ignored, and grapher is
+    # removing it from configs), so compare `charts.published` on its own. Without this, a chart whose
+    # only difference is its publication state is never listed, so a publish or unpublish made on
+    # staging, or one chart-sync failed to apply after saving the config, would never be synced.
+    published_edited = target_df["published"].notnull() & (
+        source_df["published"].astype(float) != target_df["published"].astype(float)
+    )
+    diff.loc[published_edited, "configEdited"] = True
+
     # Exclude configs that have different chartChecksum, but are actually the same (e.g. have just different version)
-    diff = diff[~diff.index.isin(equal_configs)]
+    diff = diff[~diff.index.isin(equal_configs) | published_edited]
 
     # Add flag 'edited in staging'
     diff["chartEditedInStaging"] = True

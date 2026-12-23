@@ -1,4 +1,4 @@
-# COVID-19 data explorer, ported from the explorer step (viz://explorer/covid/latest/covid).
+# COVID-19 data explorer, ported from the explorer step.
 grapher_schema: '012'
 slug: covid
 title:

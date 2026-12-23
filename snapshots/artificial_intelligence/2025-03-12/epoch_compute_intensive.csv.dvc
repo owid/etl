@@ -20,13 +20,13 @@ meta:
     # Files
     url_main: https://epoch.ai/data/ai-models
     url_download: https://epoch.ai/data/epochdb/large_scale_ai_models.csv
-    date_accessed: '2026-11-26'
+    date_accessed: '2026-12-21'
 
     # License
     license:
       name: CC BY 4.0
       url: https://epoch.ai/data/ai-models
 outs:
-  - md5: 7a93a2c7587244b5db3521d7a63dad12
-    size: 1117151
+  - md5: a56f71ac020d1900e8c44263c666c51c
+    size: 1123461
     path: epoch_compute_intensive.csv

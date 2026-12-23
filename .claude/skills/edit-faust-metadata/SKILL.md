@@ -60,7 +60,7 @@ Accepted references:
 | Bare slug | `life-expectancy` | chart or mdim |
 | Chart id | `104` | chart |
 | Indicator catalogPath | `grapher/wb/2026-03-24/world_bank_pip/incomes#mean__...` | indicator |
-| Explorer URL | `.../explorers/poverty-explorer` | out of scope → point to `/create-explorer` |
+| Explorer URL | `.../explorers/poverty-explorer` | out of scope: explorers are not authored in ETL |
 
 The resolver needs the branch's staging DB for slug/id lookups (`--no-db` does parse-only identification, useful before the staging server exists). It reports: kind, chart id/slug/published state, `isInheritanceEnabled`, which top-level keys are in the chart's `patch`, the variables on the chart (with whether each has an ETL grapher config), matched MDim view + its overrides, the candidate ETL files to edit, and ready-made staging/admin URLs.
 
@@ -107,7 +107,7 @@ Three routes:
 
 **Target = indicator:** → **route (a)**; blast radius on its variable ids.
 
-**Narrative charts** (rare): their config is a patch over the parent chart. Edit via `AdminAPI(OWIDEnv.from_staging(branch)).get_narrative_chart(id)` / `update_narrative_chart(id, cfg)` — and audit `configFull`, never the bare `patch` (it lacks every inherited field). Note `configFull` **is** the stored rendered config (the materialized parent+patch merge, not a live one): it goes stale when the parent is edited without the child being re-saved — see the narrative-children section below for the re-save that fixes that. When a narrative chart is affected *indirectly* — because you edited its parent's FAUST — follow [Narrative-chart children of an edited FAUST field](#narrative-chart-children-of-an-edited-faust-field).
+**Narrative charts** (rare): their config is a patch over the parent chart. Edit with `scripts/update_narrative_chart.py` (guarded, staging-only; see [The narrative-chart editor](#the-narrative-chart-editor)) — and audit `configFull`, never the bare `patch` (it lacks every inherited field). Note `configFull` **is** the stored rendered config (the materialized parent+patch merge, not a live one): it goes stale when the parent is edited without the child being re-saved — see the narrative-children section below for the re-save that fixes that. When a narrative chart is affected *indirectly* — because you edited its parent's FAUST — follow [Narrative-chart children of an edited FAUST field](#narrative-chart-children-of-an-edited-faust-field).
 
 ## Writing new text into a garden `.meta.yml` (route a)
 
@@ -199,9 +199,9 @@ If the beyond-target count is zero, skip the ask and proceed. When the report li
 
 Changing a chart's title/subtitle/note — whether via the indicator's ETL metadata (route a) or the chart's patch (route c) — also reaches its narrative-chart children. Check them with the same logic as `/update-dataset` step 7's stale-FAUST pass. For every child the blast radius lists (`narrative_charts.parentChartId`, plus `parentMultiDimXChartConfigId` when the parent is an MDim view):
 
-1. **Child inherits the field** (key absent from its patch — blast radius lists it as affected): the child will pick up the parent's new text, but **not immediately** — its rendered config (which is also what `get_narrative_chart(id)["configFull"]` returns) is rematerialized only when the child itself is saved, so the stored config *and* the render keep serving the old text until then. Force re-derivation by re-saving the child's **stored patch** unchanged — `AdminAPI(OWIDEnv.from_staging(branch)).update_narrative_chart(id, patch)`; never re-PUT the fetched `configFull`, which submits the stale full and pins the old text into the child's patch as an override (mechanics in `/update-dataset` step 7's narrative-chart notes). Then verify with a fresh `get_narrative_chart(id)["configFull"]` read and list the child at the checkpoint so the user can eyeball the new text in the narrative framing.
+1. **Child inherits the field** (key absent from its patch — blast radius lists it as affected): the child will pick up the parent's new text, but **not immediately** — its rendered config (which is also what `get_narrative_chart(id)["configFull"]` returns) is rematerialized only when the child itself is saved, so the stored config *and* the render keep serving the old text until then. Force re-derivation by re-saving the child's **stored patch** unchanged — `update_narrative_chart.py --id <id> --refresh`; never re-PUT the fetched `configFull`, which submits the stale full and pins the old text into the child's patch as an override (mechanics in `/update-dataset` step 7's narrative-chart notes). Then verify with a fresh `get_narrative_chart(id)["configFull"]` read and list the child at the checkpoint so the user can eyeball the new text in the narrative framing.
 2. **Child overrides the field** (blast radius marks it shielded): compare its override against the parent's **pre-edit** text using `_find_stale_faust_overrides(child_patch, pre_edit_parent_config)` from `apps/indicator_upgrade/upgrade.py` (near-identical after markdown-link stripping = stale; substantially different = intentional). The pre-edit parent config MUST be the snapshot taken in workflow step 6, **before** the edit was applied — comparing against the already-updated parent makes a child that froze the old wording look "substantially different" and misclassifies the stale copy as an intentional rewrite:
-   - **Stale copy** — the child froze the parent's old text at creation time and no longer tracks it. Propose setting the child's field to the parent's **new exact text**, which drops the key out of the patch and restores inheritance. **Always ask the user before changing it** — narrative-chart text is reader-facing editorial content; never fold the child fix silently into the parent edit. Apply via `AdminAPI.update_narrative_chart` on staging.
+   - **Stale copy** — the child froze the parent's old text at creation time and no longer tracks it. Propose setting the child's field to the parent's **new exact text**, which drops the key out of the patch and restores inheritance. **Always ask the user before changing it** — narrative-chart text is reader-facing editorial content; never fold the child fix silently into the parent edit. Apply with `update_narrative_chart.py --id <id> --reset <field>`.
    - **Intentional rewrite** — leave it, but flag it at the checkpoint if the parent's new text now contradicts the child's framing (e.g. the parent's subtitle changed a definition the child's rewrite still states the old way).
    - Leave numeric display overrides (`tolerance`, `numDecimalPlaces`, …) alone unless asked — they may be intentional.
 
@@ -254,6 +254,10 @@ Two things leave the fast path for the full workflow below: indicator text (a `m
 
 **The check suite** is also defined there (see "Metadata quality checks" in that SKILL — the canonical list, mirroring `/update-dataset` §6b/§6c): typos (`/check-metadata-typos`), Jinja spacing and style guide (`/check-metadata-style`), the manual clarity checklist, link + `#dod:` verification, the dimension sweep, and adversarial claims verification (`/fact-check-dataset`).
 
+**Before rewording a repeated term.** A term used across many indicators or charts is often a decision, not an oversight:
+- Look for that decision first: `git log -S"<term>" -- "*.meta.yml"` on the dataset's files, every version, and the topic's issue in owid-issues (`gh issue list -R owid/owid-issues --state all --search "<topic>"`, comments included). When there is one, quote it in the proposal instead of undoing it silently.
+- Check which indicator each chart uses before applying one fix to "every chart with this wording": the same words can be right on a chart that shows something else.
+
 Scoping rules specific to this skill:
 
 - **Adversarial claims verification is MANDATORY here, but only on the metadata being added or edited — never on the data.** Run `/fact-check-dataset` scoped to the new/changed text (start with `.venv/bin/python .claude/skills/fact-check-dataset/scripts/prepare.py <ns>/<version>/<short_name> --context claims`, which saves the producer's documentation as text and lists the DoDs): treat every added or edited sentence as a claim and verify it against the producer's documentation (fetch what's behind the links in the edited text and the dataset's snapshot `.dvc` — the link check only proves URLs resolve; this reads what they say). Skip the skill's data-value cross-checks, anomaly scans, and indicator prioritization entirely — no data changed. Unedited metadata is out of scope too. This keeps the pass cheap (a handful of web calls) while catching the failure mode nothing else covers: text that is well-formed, well-styled, and factually wrong (stale methodology attributions, scope overclaims, misread units in prose).
@@ -298,6 +302,19 @@ End the checkpoint and the final hand-off by saying what's still open — a line
 - Hard-coded staging guard: refuses master/main, asserts the resolved env is staging, prints the target host before writing. There is no production escape hatch — by design.
 - It GETs the chart's **patch** config, applies `--set` (dot-paths, string values), `--set-json` (typed values/arrays), `--unset` (deletes the key — the server re-derives inheritance on PUT, so unsetting restores the inherited value), prints the JSON diff, and PUTs back. `--dry-run` stops after the diff.
 - Run `--dry-run` first, show the user the diff, then apply.
+
+## The narrative-chart editor
+
+```
+.venv/bin/python .claude/skills/edit-faust-metadata/scripts/update_narrative_chart.py \
+    --branch <b> --id <id> \
+    [--refresh] [--reset subtitle] [--remap <old variable id>=<new>] \
+    [--set title='New title'] [--set-json maxTime=2024] [--dry-run]
+```
+
+- With no option it shows what the chart pins and what is stale, with the option that fixes each: `--refresh` when it still shows the parent's old text, `--reset` for a pinned copy of that text, `--remap` for an indicator the parent no longer uses. While it has one of those, its data is old too, so `--refresh`, `--reset` and any other save that would bring in the parent's newer text are refused: `--remap` updates the data and the text together.
+- Every option can change what readers see, `--refresh` too: the parent's new text may not fit the narrative chart's framing (a title that says "the last 15 years"). Run `--dry-run`, show the user, then apply. `--refresh` takes several `--id`.
+- It saves the stored patch, reads the chart back and fails when the result isn't the expected one. The edit reaches production only along with a parent chart that has a change of its own in the PR, with its Chart Diff approved. Otherwise (an unchanged parent, or a multidim one), repeat it in the production admin after the merge.
 
 ## Dump + compare mode (explicit request only)
 

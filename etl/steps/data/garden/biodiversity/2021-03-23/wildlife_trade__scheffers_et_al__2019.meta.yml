@@ -32,7 +32,7 @@ tables:
         short_unit: '%'
         display:
           name: Share of species that are traded
-        description: Share of species that are traded locally, nationally or internationally.
+        description_short: Share of species that are traded locally, nationally or internationally.
       species_traded_as_pets__pct:
         title: Species traded as pets (%)
         unit: '%'

@@ -37,9 +37,6 @@ meta:
     2024: https://www.cartercenter.org/resources/gallery/images/highres/guinea-worm-current-case-count-chart.pdf
 
     Global totals are calculated yearly as the sum of the number of reported cases in each country.
-  license:
-    name: CC BY-NC-SA 3.0 IGO
-    url: https://www.who.int/about/policies/publishing/copyright
 outs:
   - md5: 28f028affdf33fa4e9f96fdd5ea6754e
     size: 13518

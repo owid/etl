@@ -445,7 +445,7 @@ class VersionTracker:
             path_to_script = paths.STEP_DIR / step_type / channel / namespace / version / name  # ty: ignore
         elif channel == "snapshot":
             path_to_script = paths.SNAPSHOTS_DIR / namespace / version / name  # ty: ignore
-        elif channel in ["meadow", "garden", "grapher", "explorers", "open_numbers", "examples", "external"]:
+        elif channel in ["meadow", "garden", "grapher", "open_numbers", "examples", "external"]:
             path_to_script = paths.STEP_DIR / "data" / channel / namespace / version / name  # ty: ignore
         elif channel in ["backport", "etag"]:
             # Ignore these channels, for which there is never a script.
@@ -543,9 +543,9 @@ class VersionTracker:
             )
             for dependencies in steps_active_df["all_active_dependencies"]
         ]
-        # Add a column with the number of dependencies from the explorer(s) and external channels.
+        # Add a column with the usages from the external channel.
         steps_active_df["external_usages"] = [
-            [usage for usage in usages if steps_dict[usage]["channel"] in ["explorers", "explorer", "external"]]
+            [usage for usage in usages if steps_dict[usage]["channel"] == "external"]
             for usages in steps_active_df["all_active_usages"]
         ]
         # Add a column with the total number of external usages.
@@ -583,10 +583,8 @@ class VersionTracker:
             "update_state",
         ] = UpdateState.UNUSED.value
 
-        # All explorer and external steps should be considered up to date.
-        steps_active_df.loc[steps_active_df["channel"].isin(["explorers", "explorer", "external"]), "update_state"] = (
-            UpdateState.UP_TO_DATE.value
-        )
+        # All external steps should be considered up to date.
+        steps_active_df.loc[steps_active_df["channel"] == "external", "update_state"] = UpdateState.UP_TO_DATE.value
 
         # Concatenate active and inactive steps.
         steps_df = pd.concat([steps_active_df, steps_inactive_df], ignore_index=True)

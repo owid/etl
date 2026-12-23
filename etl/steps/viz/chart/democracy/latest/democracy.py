@@ -1,4 +1,4 @@
-"""Democracy data explorer, as a multidim. It replaces the `viz://explorer/democracy/latest/democracy` step.
+"""Democracy data explorer, as a multidim.
 
 Each per-source `democracy.<source>.config.yml` carries the `metric` and `sub_metric` dimensions
 and the views of one source dataset. `combine_charts` adds the `dataset` dimension: each source's

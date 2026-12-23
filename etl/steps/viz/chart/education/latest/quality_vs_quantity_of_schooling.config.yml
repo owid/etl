@@ -1,0 +1,24 @@
+chart_config_id: 0191b6c7-55f6-7893-bda9-0dab1e382b2b
+grapher_schema: "012"
+slug: quality-vs-quantity-of-schooling
+topic_tags:
+  - "Global Education"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      title: "Quality vs. quantity of schooling"
+      minTime: "latest"
+      subtitle: "Quality of schooling is measured with [harmonized learning scores](#dod:harmonized-scores), divided by the highest score in the data, across all countries, years, and both sexes."
+      originUrl: "/global-education"
+      chartTypes:
+        - "ScatterPlot"
+    indicators:
+      y:
+        - "harmonized_scores/harmonized_scores#normalized_hci__sex_all_students"
+      x:
+        catalogPath: "undp_hdr/undp_hdr_sex#eys__sex_total"
+        display:
+          name: "Expected years of schooling"
+      size: "population/population#population"
+      color: "regions/regions#wb_region"

@@ -38,7 +38,7 @@ tables:
           conversionFactor: 1000000000
           name: Consumption-based (trade-adjusted) energy use per person
           numDecimalPlaces: 0
-        description: |-
+        description_short: |-
           Consumption-based (trade-adjusted) energy use measures domestic energy use minus energy used to produce exported goods, plus energy used to produce imported goods.
       energy_exported_goods:
         title: energy_exported_goods
@@ -65,7 +65,7 @@ tables:
         display:
           name: Net energy embedded in traded goods
           numDecimalPlaces: 0
-        description: |-
+        description_short: |-
           Net energy embedded in traded goods is the net difference in energy embedded in exported goods, and imported goods. A positive value indicates that a country is a net importer; a negative value indicates that a country is a net exporter.
       net_energy_traded_goods_pct_domestic:
         title: net_energy_traded_goods_pct_domestic

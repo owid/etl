@@ -1367,29 +1367,38 @@ def test_too_many_draft_mdims_reports_a_ceiling_instead_of_a_truncated_count():
     assert "ceiling" not in format_metadata_diff(Summary(n_draft_mdims=3))
 
 
-@pytest.mark.skip(
-    reason="Its fixture, the retired WASH explorer recipes, was deleted; rewrite with a synthetic retired recipe."
-)
-def test_a_retired_export_recipe_does_not_claim_the_live_product():
+def test_a_retired_export_recipe_does_not_claim_the_live_product(tmp_path, monkeypatch):
     """A recipe file left in the tree after its DAG entry moved on publishes nothing — and must vouch for nothing.
 
-    `etl/steps/viz/explorer/wash/2024-02-15/water_and_sanitation.py` is in no DAG; only
-    `viz://explorer/wash/latest/water_and_sanitation` is. The derived URI still reads like the live
-    product, because the scope names are taken from the recipe's own source, so editing the retired file put
-    `water-and-sanitation` in scope and filed the live explorer's baseline lag as this branch's work — the
-    one bucket a reviewer will not search for their own edit in.
+    The scope names are taken from the recipe's own source, so a retired
+    `<namespace>/<old version>/<short>.py` in no DAG still reads like the live product. Editing it would
+    put that product in scope and file its baseline lag as this branch's work — the one bucket a reviewer
+    will not search for their own edit in.
 
     Erring narrow is right on the export side: `covers_export` has no second gate, and a dropped URI is
     still reported under "other differences" rather than lost.
     """
-    from apps.wizard.app_pages.metadata_diff.discovery import _active_export_uris, _export_scope_names
+    from apps.wizard.app_pages.metadata_diff import discovery
 
-    active = _active_export_uris()
-    assert "viz://explorer/wash/latest/water_and_sanitation" in active
-    retired = "viz://explorer/wash/2024-02-15/water_and_sanitation"
-    assert retired not in active
-    # The retired recipe really does still answer to the live explorer's name — hence the filter.
-    assert "water-and-sanitation" in _export_scope_names(retired)
+    # Two versions of one recipe publish the same MDim; the DAG only builds `latest`.
+    live_file = "etl/steps/viz/chart/example/latest/sanitation.py"
+    retired_file = "etl/steps/viz/chart/example/2024-02-15/sanitation.py"
+    for recipe_file in (live_file, retired_file):
+        (tmp_path / recipe_file).parent.mkdir(parents=True)
+        (tmp_path / recipe_file).write_text('paths.create_collection(short_name="water-and-sanitation")\n')
+    monkeypatch.setattr(discovery, "BASE_DIR", tmp_path)
+    monkeypatch.setattr(discovery, "STEP_DIR", tmp_path / "etl" / "steps")
+    monkeypatch.setattr("etl.dag_helpers.load_dag", lambda: {"viz://chart/example/latest/sanitation": set()})
+
+    def scope_after_editing(recipe_file: str) -> BranchScope:
+        monkeypatch.setattr(discovery, "get_changed_files", lambda: {recipe_file: {"status": "M"}})
+        return discovery.branch_scope()
+
+    # The retired recipe really does still answer to the live product's name — hence the filter.
+    assert "water-and-sanitation" in discovery._export_scope_names("viz://chart/example/2024-02-15/sanitation")
+
+    assert scope_after_editing(live_file).covers_export(MDIM_EXPORT_KIND, "water-and-sanitation")
+    assert not scope_after_editing(retired_file).export_products
 
 
 def test_filtering_to_active_export_recipes_drops_no_real_recipe():

@@ -9,7 +9,6 @@ meta:
     date_accessed: '2025-11-18'
   name: Religiosity in the United States (Gallup)
   description: Trends in religiosity, and participation in public services in the United States.
-  license: {}
 outs:
   - md5: b5bb97516febbaee910afa8a0a1292c7
     size: 1121

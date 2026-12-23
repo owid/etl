@@ -1,0 +1,29 @@
+# Learn more at:
+# http://docs.owid.io/projects/etl/architecture/metadata/reference/
+meta:
+  origin:
+    # Data product / Snapshot
+    title: "Breach Portal: Breaches Affecting 500 or More Individuals"
+    description: |-
+      Under the breach notification rule of the Health Insurance Portability and Accountability Act (HIPAA), US healthcare providers and health insurers must report breaches of people’s unsecured health information to the US Department of Health and Human Services, including breaches at the companies that handle health data for them, which can also file the report on their behalf. The department’s Office for Civil Rights publishes every reported breach that affected 500 or more people.
+
+      Each report lists the organization, its state, the type of organization, the number of people affected, the date the breach was reported, the type of breach (such as hacking or an IT incident, theft, or loss), and where the information was kept. Breaches reported in the last 24 months that are still under investigation are listed separately from the rest, which are kept in an archive.
+    date_published: "2026-12-08"
+
+    # Citation
+    producer: "Office for Civil Rights, US Department of Health and Human Services"
+    citation_full: |-
+      US Department of Health and Human Services, Office for Civil Rights. Breach Portal: Notice to the Secretary of HHS Breach of Unsecured Protected Health Information. https://ocrportal.hhs.gov/ocr/breach/breach_report.jsf
+    attribution_short: "HHS"
+
+    # Files
+    url_main: https://ocrportal.hhs.gov/ocr/breach/breach_report.jsf
+    date_accessed: 2026-12-08
+
+    # License
+    license:
+      name: "Public domain"
+outs:
+  - md5: 3fc16f396b89973be848f443f86583ae
+    size: 5630536
+    path: us_health_data_breaches.csv

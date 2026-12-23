@@ -1,4 +1,6 @@
-from owid.catalog import Annotation, VariableMeta
+from unittest.mock import MagicMock
+
+from owid.catalog import Annotation, DatasetMeta, VariableMeta
 
 from etl.grapher import model as gm
 
@@ -114,3 +116,39 @@ def test_variable_from_metadata_writes_annotations_in_camel_case():
         dimensions=None,
     )
     assert variable.annotations == [{"text": "Note.", "entities": ["France"], "time": 2003, "timeEnd": 2017}]
+
+
+def test_repushing_a_dataset_credits_the_edit_but_keeps_its_creator():
+    meta = DatasetMeta(short_name="energy", version="2026-01-01", title="Energy")
+    existing = gm.Dataset.from_dataset_metadata(meta, namespace="energy", user_id=47, table_names=["energy"])
+    pushed = gm.Dataset.from_dataset_metadata(meta, namespace="energy", user_id=62, table_names=["energy"])
+
+    ds = pushed.upsert(MagicMock(**{"scalar.return_value": existing}))
+
+    assert ds is existing
+    assert (ds.createdByUserId, ds.dataEditedByUserId, ds.metadataEditedByUserId) == (47, 62, 62)
+
+
+def test_origin_upsert_saves_a_new_origin_when_only_its_license_changes():
+    from owid.catalog import License, Origin
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import Session
+
+    engine = create_engine("sqlite://")
+    gm.Origin.__table__.create(engine)  # ty: ignore
+
+    def upsert(license):
+        return gm.Origin.from_origin(Origin(producer="P", title="T", license=license)).upsert(session)
+
+    with Session(engine) as session:
+        saved = upsert(License(name="CC BY 4.0"))
+        session.flush()
+        # Compare against licenses read back from the database, not the objects in the session.
+        session.expire_all()
+
+        assert upsert(License(name="CC BY 4.0")).id == saved.id
+        fixed = upsert(License(name="CC BY 4.0", url="https://p.org/terms"))
+        session.flush()
+        session.expire_all()
+        assert fixed.id != saved.id
+        assert fixed.license == {"name": "CC BY 4.0", "url": "https://p.org/terms"}

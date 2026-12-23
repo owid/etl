@@ -8,9 +8,12 @@ description: >-
   on) plus the featured metrics pointing at it, preflights every validation the endpoint
   performs — including site redirects that would block it — and covers retiring the
   explorer's ETL step afterwards.
+  Also covers the review page that checks every explorer view against the MDIM view replacing
+  it, the exhaustive list of links to swap (with Google Docs suggestions), and the order of the
+  production cut-over.
   Use when an explorer is being retired in favor of MDIMs that already exist and its views need
   mapping or redirecting to theirs, or when someone needs to review or sign off such a mapping.
-  To build the replacement MDIM from an ETL explorer, use migrate-explorer-to-chart.
+  To build the replacement MDIM itself, use create-chart.
 metadata:
   internal: true
   owner: paarriagadap
@@ -28,6 +31,10 @@ to MDIM dimension slugs, and — when there are multiple MDIMs — which MDIM ea
 routes to). The skill automates everything mechanical (pulling views, the join, the
 shared-target accounting, validation) and leaves only the per-explorer rules for you
 to write, seeded with auto-suggested matches.
+
+The team's guide to the whole migration is [Redirecting explorers and charts to MDIMs](https://docs.owid.io/projects/etl/guides/data-work/redirect-to-mdims/)
+(source: `docs/guides/data-work/redirect-to-mdims.md`): what people do by hand, in which order, and
+why. Give the user that link when you start. When a step changes here, change it there too.
 
 ## Inputs
 
@@ -214,6 +221,11 @@ didn't resolve to a real MDIM view (fix the rules and re-run until there are no 
 
 ### 4. Review
 
+When one multidim takes over the whole explorer and should show the same thing, use the review page
+in [reference/review-and-cut-over.md](reference/review-and-cut-over.md) instead: it checks every
+view pair (indicators, data, config, rendered page), lists every link to swap and carries the
+redirect JSON. The page below is for a topic owner approving a mapping pair by pair.
+
 Sanity-check the flagged rows and the judgment calls (approximate type matches, aggregate
 collapses, MDIM choices with no explorer source). For a topic owner's sign-off, build the
 side-by-side review page: each explorer view on the left, the MDIM view it will redirect to on
@@ -281,17 +293,30 @@ the reader lands on — and separates *the link had no params* from *the link na
 explorer has since dropped*, which lands on the MDIM's default view and needs authoring
 attention rather than a URL swap.
 
-**The timeline differs from the chart skill's, and this is the thing to say out loud:** an
-embedded explorer breaks the moment the redirect is **created**, not later at unpublish,
-because the embed renders by fetching the explorer page and parsing it. So the 🔴 rows are
-migrated *before* step 7, not after.
+`scripts/scan_references.py` is the wider sweep, for the links to swap by hand: every text/JSON
+column of the production DB plus the ETL and owid-grapher repos, which finds what the gdoc link
+index misses (unpublished drafts, chart notes, site code). See
+[reference/review-and-cut-over.md](reference/review-and-cut-over.md).
+
+**Say this out loud:** once the redirect is live, an article that embeds the explorer shows the
+catch-all target, the MDIM's **default view**, whichever view the author had picked: articles
+resolve a redirected explorer by slug alone (grapher's `resolveGdocLinkTargets`). So the 🔴 rows are
+swapped and republished *before* step 7, not after.
+
+**Every article reference gets swapped, links included, as suggestions in the Google Docs**, never
+as direct edits: the redirect is a safety net, not a reason to leave an old link. The procedure is
+in [reference/review-and-cut-over.md](reference/review-and-cut-over.md), "Cut over on production".
+
+**An embed shows the MDIM view without its dropdowns.** The replacement URL of a chart block
+ends in `hideControls=true` (`embed_url` in find-chart-references' `reference_report.py` adds it,
+replacing any other value, an old `hideControls=false` included). Text links and cards don't get it.
 
 The report also carries a **⭐ Featured metrics** section — the one surface where this skill's
 usual "a link survives the 302" reasoning inverts. A featured metric is a topic-page slot held by
 URL, resolved only when Algolia indexes, matching pathname *and* exact params against published
-records. So it does not survive: it empties silently. Hence step 5b.
+records. So it does not survive: it empties silently once the explorer is unpublished. Hence step 5b.
 
-### 5b. Swap the featured metrics (before the redirect — it cannot be undone after)
+### 5b. Swap the featured metrics (before the explorer is unpublished)
 
 Work the ⭐ section of `references.md`, by hand at `/admin/featured-metrics`. These are editorial
 slots, so ask whoever owns the topic before repointing their rail.
@@ -299,12 +324,12 @@ slots, so ask whoever owns the topic before repointing their rail.
 Per row — add the MDIM view under the **same tag and income group**, drag it to the old ranking,
 delete the old row, then re-apply *boost in search* if it was on. One explorer view can hold
 several rows: the key is (URL, tag, income group). Full procedure:
-`docs/guides/data-work/redirect-to-mdims.md`.
+[the guide](https://docs.owid.io/projects/etl/guides/data-work/redirect-to-mdims/#featured-metrics-swap-them-before-you-apply).
 
-**Why here and not after step 7:** creating the redirect darkens the explorer on the spot, and
-adding a featured metric requires a *published* slug. Once the redirect exists, no replacement is
-accepted and no record of the ranking survives. Unlike an embed, which breaks visibly, this fails
-quietly. The replacement is the **bare MDIM view**, not the redirect target — the admin strips
+**Why here and not after step 8:** from the first index after the explorer is unpublished, the topic
+page is missing the metric, and nothing on the page shows it. A late swap still works, since the old
+row stays in the admin with its ranking, but an unpublished explorer's row can't be added back once
+deleted. The replacement is the **bare MDIM view**, not the redirect target — the admin strips
 reader params on paste and never validates the dimension params.
 
 ### 6. Preflight (read-only, gated)
@@ -382,6 +407,9 @@ Non-zero exit means **do not post anything**.
 
 ### 7. Apply — the admin bulk endpoint (GATED, production)
 
+The order of the whole cut-over (link swaps as Google Docs suggestions, site redirects, this paste,
+external embeds) is in [reference/review-and-cut-over.md](reference/review-and-cut-over.md).
+
 > [!WARNING]
 > **Creating the redirect darkens the explorer as soon as the deploy it queues goes out.** The
 > paste queues a deploy (admin *Deploys*) that bakes the redirect map; from then on the redirect is
@@ -399,8 +427,7 @@ Paste each `mapping.json` into *Bulk-create redirects from JSON* at
 is the catch-all when present and index `i` is `redirects[i-1]`. Expect
 `created + skipped + errors == entries`.
 
-Then wait for that deploy to finish **plus ~2 minutes** (the redirect map is fetched with a 2-minute edge
-TTL) and verify:
+Then wait for that deploy to finish and verify:
 
 ```bash
 curl -sI "https://ourworldindata.org/explorers/<slug>?<one view's params>" | grep -i "^HTTP/\|^location:"
@@ -409,7 +436,8 @@ curl -sI "https://ourworldindata.org/explorers/<slug>?<one view's params>" | gre
 
 ### 8. Retire the explorer, then its ETL step
 
-**The explorer is unpublished or deleted BY HAND in the admin.** Removing the ETL step does
+**The explorer is unpublished BY HAND in the admin** (unpublish it rather than deleting it, so it can
+be brought back). Removing the ETL step does
 not unpublish it — the `explorers` row survives, so it keeps showing up in listings and
 search. Do not flip `isPublished` in the step's `.config.yml` and re-run hoping to achieve it;
 that is not the route (and no explorer config in the repo carries `isPublished: false`).
@@ -447,6 +475,7 @@ handoff, since the same operator pastes the payload.
 | `references.csv` / `references.md` | audit | combined across explorers, in `--out` |
 | `bulk_redirects.json` | preflight `--record` | combined record; **not postable** |
 | `ai/<slug>_view_review.html` | review | self-contained side-by-side HTML with approve/flag controls, for the topic owner |
+| `ai/<slug>-review/` | `compare_views.py`, `scan_references.py`, `build_review_page.py` | the review page of [reference/review-and-cut-over.md](reference/review-and-cut-over.md): view checks, screenshots, `references_full.json`, `index.html` |
 
 ## Notes & gotchas
 
@@ -479,7 +508,6 @@ handoff, since the same operator pastes the payload.
   `mapping_proposal.csv`, the review HTML and `sourceViewId` key on. That is what
   `viewsFingerprint` detects; `configMd5` is only a secondary signal, since it flips on any
   FAUST edit and gating on it would force a needless re-review.
-- **Algolia keeps indexing the explorer** until the next index build, so it can still appear
-  in site search after the redirect exists.
-- **Retiring the explorer row itself is separate** from the redirect: deleting it makes
-  `linkedChart` unresolvable, so `Chart` blocks render nothing and tiles vanish.
+- **Algolia keeps indexing the explorer until it is unpublished** (the index reads published
+  explorers and ignores redirects), so it still appears in site search after the redirect exists.
+- **Retiring the explorer row itself is separate** from the redirect (step 8).

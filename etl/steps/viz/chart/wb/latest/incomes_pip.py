@@ -1,5 +1,7 @@
 """Load a meadow dataset and create a garden dataset."""
 
+import re
+
 from etl.helpers import PathFinder
 from etl.viz import filter_columns_by_dimension_choices
 
@@ -22,6 +24,11 @@ DIMENSIONS_CONFIG = {
 
 PPP_ADJUSTMENT_SUBTITLE = "This data is adjusted for inflation and differences in living costs between countries."
 
+# Settings every view gets, grouped ones included (they are created after `common_views` would apply).
+ALL_VIEWS_CONFIG = {
+    "originUrl": "ourworldindata.org/economic-inequality",
+}
+
 # Set x (population) and color (region) indicators needed by the Marimekko tab.
 # Given in short form (`table#column`); `Chart.save` resolves them against the step's
 # dependencies, so the dataset versions are not hardcoded here.
@@ -31,14 +38,19 @@ REGION_PATH = "regions#owid_region"
 # Grouped views (all deciles, P10/P50/P90, richer/poorer groups) exist only in the "No spells"
 # variant — they expose no "show breaks in the data" toggle. So the two breaks-dependent garden
 # bullets are edited: the show-breaks bullet is dropped entirely, and the income/consumption
-# bullet loses its "you can see the original points via breaks" tail. The share bullet is also
-# swapped in the richer/poorer-groups view, whose groups are not deciles. The OLD_* constants
+# bullet loses its last sentence, on how to show them. The share bullet is also
+# swapped in the richer/poorer-groups view, whose groups are not deciles. These constants
 # mirror the garden texts verbatim; the assertions below catch drift in the source.
-OLD_SHOW_BREAKS = "The exact surveys that countries run can change over time, creating breaks across which data points are less comparable. The World Bank provides an indicator of where these breaks occur, and this chart gives the option to show the breaks."
-OLD_INCOME_CONSUMPTION = "For a small number of countries and years, the data source provides two estimates: one measuring households' income and one measuring consumption. To show a single series over time, we keep only one of these observations. You can see which measure each data point corresponds to by selecting the option to show breaks in the data."
-NEW_INCOME_CONSUMPTION_NO_BREAKS = "For a small number of countries and years, the data source provides two estimates: one measuring households' income and one measuring consumption. To show a single series over time, we keep only one of these observations."
+SHOW_BREAKS = "The exact surveys that countries run can change over time, creating breaks across which data points are less comparable. The World Bank provides an indicator of where these breaks occur, and this chart gives the option to show the breaks."
+CHOOSE_SHOW_BREAKS = (
+    " To see whether a data point is based on income or consumption, choose “Show” under “Breaks in data”."
+)
 OLD_SHARE_DECILE = "This data shows the share of total income or consumption received by each decile — a tenth of the population, ranked from poorest to richest. We discuss this measure and the data in more detail on our page on [economic inequality](https://ourworldindata.org/economic-inequality)."
 NEW_SHARE_GROUPS = "This data shows the share of total income or consumption received by different groups of the population, ranked from poorest to richest. We discuss this measure and the data in more detail on our page on [economic inequality](https://ourworldindata.org/economic-inequality)."
+
+# The garden note links "breaks in comparability" to the view that shows the breaks of the same indicator. Grouped
+# views have no such view, so their note keeps the words without the link.
+BREAKS_LINK = re.compile(r"\[(breaks in comparability)\]\([^)]*\)")
 
 
 def run() -> None:
@@ -67,7 +79,9 @@ def run() -> None:
     for col in tb.columns:
         if tb[col].metadata.dimensions and "survey_comparability" in tb[col].metadata.dimensions:
             survey_comp_values.add(tb[col].metadata.dimensions["survey_comparability"])
-    survey_comp_spells = [v for v in survey_comp_values if v != "No spells"]
+    survey_comp_spells = sorted(
+        (v for v in survey_comp_values if v != "No spells"), key=lambda v: (len(str(v)), str(v))
+    )
 
     #
     # Create chart object
@@ -248,8 +262,8 @@ def run() -> None:
         if view.matches(decile=["all", "p10_p50_p90", "10_40_50"]) and view.indicators.y:
             col_name = view.indicators.y[0].catalogPath.split("#")[-1]
             source_bullets = _description_key_bullets(tb, col_name)
-            assert OLD_SHOW_BREAKS in source_bullets and OLD_INCOME_CONSUMPTION in source_bullets, (
-                f"Breaks bullets not found in {col_name}.description_key — garden text changed, update OLD_SHOW_BREAKS/OLD_INCOME_CONSUMPTION."
+            assert SHOW_BREAKS in source_bullets, (
+                f"Breaks bullet not found in {col_name}.description_key — garden text changed, update SHOW_BREAKS."
             )
             # The richer/poorer-groups view mixes richest 10% / middle 40% / poorest 50% — not deciles.
             swap_share = view.matches(decile="10_40_50")
@@ -259,16 +273,31 @@ def run() -> None:
                 )
             new_bullets = []
             for bullet in source_bullets:
-                if bullet == OLD_SHOW_BREAKS:
+                if bullet == SHOW_BREAKS:
                     continue
-                if bullet == OLD_INCOME_CONSUMPTION:
-                    new_bullets.append(NEW_INCOME_CONSUMPTION_NO_BREAKS)
-                elif swap_share and bullet == OLD_SHARE_DECILE:
+                if swap_share and bullet == OLD_SHARE_DECILE:
                     new_bullets.append(NEW_SHARE_GROUPS)
                 else:
-                    new_bullets.append(bullet)
+                    new_bullets.append(bullet.removesuffix(CHOOSE_SHOW_BREAKS))
+            assert not any("Breaks in data" in bullet for bullet in new_bullets), (
+                f"{col_name}.description_key still mentions the breaks option — garden text changed, update CHOOSE_SHOW_BREAKS."
+            )
             view.metadata = view.metadata or {}
             view.metadata["description_key"] = new_bullets
+
+    # Grouped views inherit the note of their first indicator, which links to that decile's breaks view: drop the link.
+    for view in c.views:
+        if view.matches(decile=["all", "p10_p50_p90"]) and view.indicators.y:
+            col_name = view.indicators.y[0].catalogPath.split("#")[-1]
+            note = tb[col_name].metadata.presentation.grapher_config["note"]
+            note_unlinked, n_links = BREAKS_LINK.subn(r"\1", note)
+            assert n_links == 1, f"Expected one breaks link in the note of {col_name} — garden text changed, review it."
+            view.config = view.config or {}
+            view.config["note"] = note_unlinked
+
+    # Add the settings shared by all views.
+    for view in c.views:
+        view.config = {**ALL_VIEWS_CONFIG, **(view.config or {})}
 
     #
     # Save garden dataset.

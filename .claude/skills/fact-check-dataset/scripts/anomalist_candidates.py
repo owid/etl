@@ -50,6 +50,8 @@ NEW = "new"
 CHECKED = "checked in the first pass"
 FLAGGED = "flagged by the first pass's scan"
 STALE = "stale: ran on an earlier build of the dataset (re-run Anomalist, then this script)"
+# Rows selected per entity-year: enough to show the pattern across indicators.
+GROUP_ROWS = 5
 COLUMNS = [
     "rank",
     "selected",
@@ -75,7 +77,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("step", help="<namespace>/<version>/<short_name> of the new version")
     parser.add_argument("--staging", required=True, metavar="BRANCH", help="the branch whose staging DB to read")
-    parser.add_argument("--top", type=int, default=30, help="new candidates to select for the agent")
+    parser.add_argument("--top", type=int, default=30, help="new entity-years to select for the agent")
     parser.add_argument("--min-score", type=float, default=0.3, help="drop candidates below this relevance (0-1)")
     args = parser.parse_args()
 
@@ -125,7 +127,10 @@ def run(step: str, top: int, min_score: float) -> str:
     )
     write_csv(rows, dossier / "anomalist.csv")
     coverage = coverage_notes(stored, indicators, dataset, notes) + set_aside
-    text = render(step, rel, rows, coverage, first_pass, min_score, replaced=report_is_stale(dossier))
+    text = render(
+        step, rel, rows, coverage, first_pass, min_score,
+        replaced=report_is_stale(dossier), upgrade_missing=any(t not in notes["types"] for t in UPGRADE_TYPES),
+    )  # fmt: skip
     (dossier / "anomalist.md").write_text(text)
     # The brief exists only when there is something to check: `assemble_report.py` waits for the result of a brief.
     if any(r["selected"] for r in rows):
@@ -209,9 +214,12 @@ def old_dataset(engine, dataset: dict) -> tuple[str | None, dict[int, str], str]
             engine,
             params={"d": int(dataset["id"])},
         )
-    except DBAPIError as error:
-        if not is_missing_table(error):
-            reason = f"unavailable: the variable mapping could not be read ({type(error.orig).__name__}: {error.orig})"
+    except (DBAPIError, pd.errors.DatabaseError) as error:
+        # pandas raises its own error from the driver's.
+        cause = error if isinstance(error, DBAPIError) else error.__cause__ or error
+        if not is_missing_table(cause):
+            orig = getattr(cause, "orig", cause)
+            reason = f"unavailable: the variable mapping could not be read ({type(orig).__name__}: {orig})"
             return None, {}, reason[:240]
         mapping = pd.DataFrame()
     if not mapping.empty:
@@ -393,8 +401,12 @@ def stale_types(notes: dict, dataset: dict) -> list[str]:
 def candidates(
     stored: pd.DataFrame, indicators: pd.DataFrame, first_pass: dict, top: int, stale: tuple | list = ()
 ) -> list[dict]:
-    """One row per stored anomaly, most relevant first; the top `top` new ones are selected, the rest say why not.
+    """One row per stored anomaly, most relevant first; the new ones of the top `top` entity-years are selected, the
+    rest say why not.
 
+    The cap counts entity-years, not rows: one bad entity-year flags many indicators at once (a wrong population, a
+    unit slip in one country's year), and counted by row it would fill the cap with one cause. Up to `GROUP_ROWS` rows
+    of an entity-year are selected, so the agent sees the pattern and settles it once.
     A row of a `stale` type describes an earlier build, so it is never selected: re-run Anomalist on this one.
     """
     if stored.empty:
@@ -421,18 +433,26 @@ def candidates(
                 "status": status_of(identity, entity, year, first_pass),
             }
         )
-    selected = 0
+    groups: dict[tuple[str, str], list[int]] = {}  # (entity, year) -> ranks of its selected rows
     for rank, row in enumerate(rows, start=1):
         row["rank"] = rank
+        group = (row["entity"], row["year"])
         if row["type"] in stale:
             row["selected"], row["why"] = False, STALE
         elif row["status"] != NEW:
             row["selected"], row["why"] = False, row["status"]
-        elif selected < top:
+        elif group in groups:
+            first = groups[group][0]
+            if len(groups[group]) < GROUP_ROWS:
+                row["selected"], row["why"] = True, f"same entity and year as #{first}: one check for the group"
+                groups[group].append(rank)
+            else:
+                row["selected"], row["why"] = False, f"same entity and year as #{first}, which stands for the group"
+        elif len(groups) < top:
             row["selected"], row["why"] = True, "new candidate"
-            selected += 1
+            groups[group] = [rank]
         else:
-            row["selected"], row["why"] = False, f"past the cap of {top} new candidates (raise --top)"
+            row["selected"], row["why"] = False, f"past the cap of {top} new entity-years (raise --top)"
     return rows
 
 
@@ -561,7 +581,7 @@ def coverage_notes(stored: pd.DataFrame, indicators: pd.DataFrame, dataset: dict
     if any(t in missing for t in UPGRADE_TYPES):
         out.append(
             "The old-vs-new detectors are missing: they run only with a variable mapping and the old grapher "
-            "dataset on disk. See `/update-dataset` step 7 for the full-mapping re-run."
+            "dataset on disk. Run `upgrade_detectors.py` (reference/anomalist-pass.md)."
         )
     stale = stale_types(notes, dataset)
     if stale:
@@ -608,8 +628,10 @@ def render(
     first_pass: dict,
     min_score: float,
     replaced: bool = False,
+    upgrade_missing: bool = False,
 ) -> str:
-    """`anomalist.md`. `replaced`: an earlier run's result was set aside, so the assembled report is stale."""
+    """`anomalist.md`. `replaced`: an earlier run's result was set aside, so the assembled report is stale.
+    `upgrade_missing`: the old-vs-new detectors stored nothing, so an agent started now can't check them."""
     selected = [r for r in rows if r["selected"]]
     counts = pd.Series([r["why"] for r in rows]).value_counts().to_dict() if rows else {}
     out = [f"# Anomalist candidates: `{step}`", ""]
@@ -637,8 +659,15 @@ def render(
             f"{held_back:,} candidates come from Anomalist results of an earlier build and are not selected. Wait for "
             "the staging build of your latest push (or re-run `etl anomalist` with `--force`), then run this "
             "script again before closing the Anomalist pass. A type still stale after a forced re-run found no "
-            "anomaly on this build, and its old record stays: delete it as `/update-dataset` step 7 says "
-            '("Upgrade-detector coverage").',
+            "anomaly on this build, and its old record stays: delete it as reference/anomalist-pass.md says "
+            '("A type that stays stale").',
+            "",
+        ]
+    if selected and upgrade_missing:
+        out += [
+            "The old-vs-new detectors have nothing stored. If they haven't run on this build, run them first and then "
+            "this script again (`upgrade_detectors.py`, reference/anomalist-pass.md): an agent started before "
+            'them reports the comparison with the old version as "no results".',
             "",
         ]
     if selected:
@@ -663,8 +692,9 @@ sections of `.claude/skills/fact-check-dataset/reference/dataset-review.md` (the
 `{rel}/anomalist.md` and the dossier `{rel}/dossier.md`. The first pass's results are in the same directory: do
 not redo what they established.
 
-Your job: the {selected} candidates with `selected` = True in `{rel}/anomalist.csv`, and nothing else. Triage each
-one (a stated reason for every discard), compare the survivors with the producer's own figures and the two raw
+Your job: the {selected} candidates with `selected` = True in `{rel}/anomalist.csv`, and nothing else. Rows that
+share an entity and year (their `why` says so) usually share one cause: find it once and apply it to the group. Triage
+each one (a stated reason for every discard), compare the survivors with the producer's own figures and the two raw
 snapshots, cross-check what is left against independent sources, and attribute every bad value to the source or to
 our processing.
 

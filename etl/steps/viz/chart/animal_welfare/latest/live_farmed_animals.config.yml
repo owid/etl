@@ -1,0 +1,101 @@
+grapher_schema: "012"
+
+title:
+  title: Live farmed animals
+  title_variant: ""
+slug: live-farmed-animals
+presentation:
+  page_type: data-explorer
+  explorer_subtitle: Explore how many farmed land animals are alive at any one time, by species and country.
+topic_tags:
+  - Animal Welfare
+default_selection:
+  - World
+  - United States
+  - China
+  - India
+  - Brazil
+  - United Kingdom
+  - Spain
+default_dimensions:
+  animal: land_animals_stacked
+  per_capita: "false"
+
+# The step creates the views.
+dimensions:
+  - slug: animal
+    name: Animal
+    presentation:
+      type: dropdown-with-search
+    choices:
+      - slug: land_animals
+        name: Land animals
+        group: Aggregates
+      - slug: land_animals_stacked
+        name: Land animals, by species
+        group: Aggregates
+      - slug: buffaloes
+        name: Buffaloes
+        group: Land animals
+      - slug: camels
+        name: Camels
+        group: Land animals
+      - slug: cattle
+        name: Cattle (all)
+        group: Land animals
+      - slug: dairy_cows
+        name: Cattle (dairy cows)
+        group: Land animals
+      - slug: chickens
+        name: Chickens (all)
+        group: Land animals
+      - slug: laying_hens
+        name: Chickens (laying hens)
+        group: Land animals
+      - slug: donkeys
+        name: Donkeys
+        group: Land animals
+      - slug: ducks
+        name: Ducks
+        group: Land animals
+      - slug: geese
+        name: Geese
+        group: Land animals
+      - slug: goats
+        name: Goats
+        group: Land animals
+      - slug: horses
+        name: Horses
+        group: Land animals
+      - slug: other_camelids
+        name: Llamas and alpacas
+        group: Land animals
+      - slug: mules
+        name: Mules
+        group: Land animals
+      - slug: pigs
+        name: Pigs
+        group: Land animals
+      - slug: rabbits
+        name: Rabbits
+        group: Land animals
+      - slug: other_rodents
+        name: Rodents
+        group: Land animals
+      - slug: sheep
+        name: Sheep
+        group: Land animals
+      - slug: turkeys
+        name: Turkeys
+        group: Land animals
+  - slug: per_capita
+    name: Per capita
+    presentation:
+      type: toggle-buttons
+    choices:
+      - slug: "false"
+        name: Total
+      - slug: "true"
+        name: Per person
+
+views: []

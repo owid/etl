@@ -62,3 +62,13 @@ def test_upstream_members_cross_version_chain_and_siblings():
         "snapshot://example/2001-01-03/extra.csv",
     }
     assert sorted(members, key=po.stage_order)[0].startswith("snapshot://")
+
+
+def test_step_files_lists_the_sibling_helpers_a_step_imports(tmp_path, monkeypatch):
+    folder = tmp_path / "meadow/ai/2026"
+    folder.mkdir(parents=True)
+    (folder / "robots.py").write_text("import shared\nfrom owid.catalog import Table\n")
+    (folder / "shared.py").write_text("def renormalize(): ...\n")
+    monkeypatch.setattr(po.paths, "STEPS_DATA_DIR", tmp_path)
+    names = [p.name for p in po.step_files("data://meadow/ai/2026/robots")]
+    assert names == ["robots.py", "shared.py"]

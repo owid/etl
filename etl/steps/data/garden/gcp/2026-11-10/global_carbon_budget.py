@@ -367,6 +367,53 @@ def sanity_checks_on_output_data(tb_combined: Table) -> None:
     ), error
 
     error = (
+        "Land-use change data should start in 1850 for every country, as the subtitles of cumulative emissions "
+        "including land-use change say."
+    )
+    first_land_use_year = (
+        tb_combined.dropna(subset=["emissions_from_land_use_change"]).groupby("country", observed=True)["year"].min()
+    )
+    assert (first_land_use_year == 1850).all(), error
+
+    error = (
+        "Cumulative emissions including land-use change should equal cumulative fossil emissions since land-use "
+        "change data starts, plus cumulative land-use change emissions."
+    )
+    fossil_before_1850 = (
+        tb_combined[tb_combined["year"] < 1850].groupby("country", observed=True)["emissions_total"].sum()
+    )
+    fossil_before_1850.index = fossil_before_1850.index.astype(str)
+    tb_check = tb_combined.dropna(subset=["cumulative_emissions_total_including_land_use_change"])
+    assert np.allclose(
+        tb_check["cumulative_emissions_total_including_land_use_change"],
+        tb_check["cumulative_emissions_total"].fillna(0)
+        - tb_check["country"].astype(str).map(fossil_before_1850).fillna(0)
+        + tb_check["cumulative_emissions_from_land_use_change"],
+        rtol=1e-6,
+    ), error
+
+    error = (
+        "Cumulative emissions including land-use change should count fossil emissions as zero in every year with "
+        "land-use change data before a country's first fossil value, and only in those years."
+    )
+    first_fossil_year = tb_combined.dropna(subset=["emissions_total"]).groupby("country", observed=True)["year"].min()
+    first_fossil_year.index = first_fossil_year.index.astype(str)
+    before_fossil = tb_combined["year"] < tb_combined["country"].astype(str).map(first_fossil_year)
+    has_land_use = tb_combined["cumulative_emissions_from_land_use_change"].notnull()
+    filled = (
+        tb_combined["cumulative_emissions_total"].isnull()
+        & tb_combined["cumulative_emissions_total_including_land_use_change"].notnull()
+    )
+    assert (filled == (before_fossil & has_land_use)).all(), error
+
+    error = "Countries' shares of global cumulative emissions including land-use change should add up to at most 100%."
+    tb_countries = tb_combined[~tb_combined["country"].isin(list(REGIONS) + ["World"])]
+    share_sums = tb_countries.groupby("year")[
+        "cumulative_emissions_total_including_land_use_change_as_share_of_global"
+    ].sum()
+    assert (share_sums <= 100.001).all(), error
+
+    error = (
         "Production emissions as a share of global production emissions for the World should always be 100% "
         "(or larger than 98%, given small discrepancies)."
     )
@@ -808,16 +855,18 @@ def combine_data_and_add_variables(
     # Add land-use change emissions to main table.
     tb_co2_with_regions = pr.merge(tb_co2_with_regions, tb_land_use, on=["country", "year"], how="outer")
 
-    # Add total emissions (including land-use change) for each country.
-    tb_co2_with_regions["emissions_total_including_land_use_change"] = (
-        tb_co2_with_regions["emissions_total"] + tb_co2_with_regions["emissions_from_land_use_change"]
-    )
-
     # Add region aggregates.
     # Aggregate not only emissions data, but also population, gdp and total energy supply.
     # This way we ensure that custom regions (e.g. "North America (excl. USA)") will have all required data.
     tb_co2_with_regions = paths.regions.add_aggregates(
         tb=tb_co2_with_regions, regions=REGIONS, min_num_values_per_year=1
+    )
+
+    # Add total emissions (including land-use change).
+    # This is done after aggregating, so that a region's total is the sum of its two aggregated parts, and members that
+    # lack one of the two parts (e.g. Taiwan has no land-use change data) are not left out of the region's total.
+    tb_co2_with_regions["emissions_total_including_land_use_change"] = (
+        tb_co2_with_regions["emissions_total"] + tb_co2_with_regions["emissions_from_land_use_change"]
     )
 
     # Fix consumption emissions for Africa.
@@ -833,9 +882,6 @@ def combine_data_and_add_variables(
     # This is done simply to be able to consider "consumption_emissions" as just another type of emission
     # when creating additional variables.
     tb_co2_with_regions["global_consumption_emissions"] = tb_co2_with_regions["global_emissions_total"].copy()
-    tb_co2_with_regions["global_cumulative_consumption_emissions"] = tb_co2_with_regions[
-        "global_cumulative_emissions_total"
-    ].copy()
 
     # Ensure main table is sorted (so that cumulative emissions are properly calculated).
     tb_co2_with_regions = tb_co2_with_regions.sort_values(["country", "year"]).reset_index(drop=True)
@@ -849,17 +895,42 @@ def combine_data_and_add_variables(
         # Add per-capita variables.
         tb_co2_with_regions = paths.regions.add_per_capita(tb=tb_co2_with_regions, columns=[column])
 
+        # Add share of global emissions.
+        tb_co2_with_regions[f"{column}_as_share_of_global"] = (
+            100 * tb_co2_with_regions[column] / tb_co2_with_regions[f"global_{column}"]
+        )
+
+        # Consumption-based data starts in 1990, so we don't add cumulative indicators for it.
+        if column == "consumption_emissions":
+            continue
+
         # Add columns for cumulative emissions.
         # Rows that had nan emissions will have nan cumulative emissions.
         # But nans will not be propagated in the sum.
         # This means that countries with some (not all) nans will have the cumulative sum of the informed emissions
         # (treating nans as zeros), but will have nan on those rows that were not informed.
-        tb_co2_with_regions[f"cumulative_{column}"] = tb_co2_with_regions.groupby(["country"])[column].cumsum()
-
-        # Add share of global emissions.
-        tb_co2_with_regions[f"{column}_as_share_of_global"] = (
-            100 * tb_co2_with_regions[column] / tb_co2_with_regions[f"global_{column}"]
-        )
+        if column == "emissions_total_including_land_use_change":
+            # Sum the two cumulative parts, both counted from 1850, when land-use change data starts.
+            # A running sum of the annual total would only count years with both.
+            # Fossil emissions count as zero before a country's first fossil value. Gaps after that first value stay empty.
+            fossil_started = (
+                tb_co2_with_regions["emissions_total"].notnull().groupby(tb_co2_with_regions["country"]).cummax()
+            )
+            has_fossil = tb_co2_with_regions.groupby("country")["emissions_total"].transform(
+                lambda s: s.notnull().any()
+            )
+            cumulative_fossil = (
+                tb_co2_with_regions["emissions_total"]
+                .where(tb_co2_with_regions["year"] >= 1850)
+                .groupby(tb_co2_with_regions["country"])
+                .cumsum()
+            )
+            cumulative_fossil[has_fossil & ~fossil_started] = 0
+            tb_co2_with_regions[f"cumulative_{column}"] = (
+                cumulative_fossil + tb_co2_with_regions["cumulative_emissions_from_land_use_change"]
+            )
+        else:
+            tb_co2_with_regions[f"cumulative_{column}"] = tb_co2_with_regions.groupby(["country"])[column].cumsum()
 
         # Add share of global cumulative emissions.
         tb_co2_with_regions[f"cumulative_{column}_as_share_of_global"] = (

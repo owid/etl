@@ -78,11 +78,16 @@ class GithubRepo:
 
     @property
     def latest_sha(self) -> str:
-        master_file = self.cache_dir / ".git/refs/heads/master"
-        with open(master_file) as f:
-            sha = f.read().strip()
+        """SHA of master in the local clone, or on GitHub when the repo isn't cloned yet.
 
-        return sha
+        A step that depends on this repo needs the SHA for its checksum even when the repo itself
+        won't be cloned, e.g. `etlr <step> --only` on a fresh machine.
+        """
+        master_file = self.cache_dir / ".git/refs/heads/master"
+        if not master_file.is_file():
+            return self.latest_remote_sha()
+
+        return master_file.read_text().strip()
 
     def _git(self, *args: str, **kwargs: Any) -> str:
         "Execute a git command in the context of this repo."

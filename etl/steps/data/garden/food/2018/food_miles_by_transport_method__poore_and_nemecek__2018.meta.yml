@@ -25,7 +25,7 @@ tables:
         short_unit: '%'
         display:
           name: Share of food miles by transport method
-        description: Each transport method's share of total food miles (as measured in tonne kilometers).
+        description_short: Each transport method's share of total food miles (as measured in tonne kilometers).
     dimensions:
       - name: year
         slug: year

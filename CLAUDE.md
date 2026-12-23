@@ -16,6 +16,7 @@ Our World in Data's ETL system - a content-addressable data pipeline with DAG-ba
 - If not told otherwise, save outputs to `ai/` directory.
 - **Notebooks**: execute a notebook as soon as you create it, with `.venv/bin/jupyter nbconvert --to notebook --execute --inplace <path>`
 - **Skills**: When creating new skills in `.claude/skills/`, always include `metadata: { internal: true }` in the SKILL.md frontmatter unless the user explicitly asks for the skill to be public. This prevents external skill indexes from crawling and listing our internal skills. Write the `description` as a folded block scalar (`>-`) whenever it contains a `:` or a `#`: in a plain scalar a `: ` makes the **whole frontmatter block** fail to parse, and a ` #` silently truncates the value at that point. Claude Code's own loader is lenient enough to hide both, so verify by parsing the file and comparing the parsed `description` against the text you intended — not merely by checking that parsing didn't raise. Every skill also carries `metadata.owner`: the bare GitHub handle (no `@` — YAML reserves it as a first character) of the one person accountable for it. It goes under `metadata` because the Agent Skills spec defines no top-level `author`/`owner` field, and a non-spec key is dropped silently by Claude Code and rejected outright when a skill is packaged or uploaded elsewhere. Skills that are staff-only but not tied to this repo's code belong in `owid/skills-private` (installed here as the `owid-staff` plugin via `.claude/settings.json`), not in `.claude/skills/`.
+- **Shape a new or changed skill for how agents load it**, following `/owid-staff:create-skill` (owid/skills-private): `SKILL.md` routes and fits about 20,000 bytes, the part that comes back after a compaction; per-step detail goes in `reference/` files linked from the step; mechanical work goes in scripts, with tests in `tests/test_skill_*.py`. Never rebuild in one skill what another skill owns: name that skill and say when to run it, and put a script it lacks in its own `scripts/` folder. When an edit moves or rewords a skill's text, run `.venv/bin/python .claude/skills/create-static-viz/scripts/verify_docs.py --skill <name> --structure --against origin/master`: no line may be `LOST`, and the `REWORDED` lines go to the skill's owner. To restructure a whole skill, use `/owid-staff:optimize-skill`.
 - **Write skills and this file as rules, not history.** When adding to or editing a skill or this CLAUDE.md, state the rule and the condition it applies to. Don't record anecdotes, incident notes, dates (except ones the skill uses, such as a "last verified" stamp), or which dataset prompted the rule.
 - **Adding a lesson to a skill or this file:** first look for text that already covers it and sharpen that in place. Add new text only if nothing covers it and it would change what a future run does, in one or two sentences; longer material (a procedure, a query) goes in a reference file next to the skill.
 
@@ -31,7 +32,7 @@ Most recurring work here has a skill that runs it end to end. Reach for it **bef
 | Scaffold meadow/garden/grapher steps for a snapshot that already exists | `/create-etl-steps` — the primitive `/create-dataset` calls; don't run it standalone unless scaffolding really is all you need |
 | Change user-facing chart/indicator text — title, subtitle, footnote, units, `description_short`, WYSK/`description_key`, entity selection | `/edit-faust-metadata` |
 | Check that text against the Writing and Style Guide | `/check-metadata-style` |
-| Build a chart from ETL (a single chart or a multidim), or an explorer | `/create-chart`, `/create-explorer` |
+| Build a chart from ETL (a single chart or a multidim, including one shown as a data explorer) | `/create-chart` |
 | Sketch a small MDim visually, with the real Grapher, and take it to a live MDim (for non-ETL users) | `/sketch-mdim` — uses `/create-chart` for the step itself |
 | Bring admin edits of an ETL-authored chart back into ETL (the admin's "ETL" badge shows it drifted) | `/pull-chart` — wraps `etl chart-pull` |
 | Review a dataset-update PR | `/review-data-pr` |
@@ -64,7 +65,7 @@ Use the handle of the human directing the work (usually the current git user; as
 
 Besides the bot-account case above, **the only exception** is a comment that is a bare mechanical token with *no prose* — a lone `@codex review` ping or a 👍. The moment your comment contains a sentence of explanation, it needs the line. When in doubt, include it.
 
-2. **Use exact handles** from the list below when tagging colleagues. Don't guess — a wrong tag pings a real person. If a name isn't on this list, write the plain name (e.g. "Bastian") instead of `@`-tagging, and ask the user for the handle.
+2. **Use exact handles** from the list below when tagging colleagues. Don't guess — a wrong tag pings a real person. If a name isn't on this list, write the plain name (e.g. "Bastian") instead of `@`-tagging, and ask the user for the handle. When a comment you post on an issue asks someone for a review or a decision, also add them to the issue's assignees, keeping the existing ones.
 
 Max Roser                @maxroser
 Esteban Ortiz-Ospina     @eoo-owid
@@ -95,6 +96,8 @@ The disclosure rule does **not** apply to OWID-reader-facing artifacts (e.g. the
 
 3. **This repo is public — keep internal context out of it.** PR descriptions, commit messages, and issue/review comments must never identify people who contact us (no names, roles, or employers — say "a reader pointed out ..." instead), and must not reference internal discussions (Slack threads, Notion docs) or who suggested what internally. Motivate changes using public facts only; internal context stays internal.
 
+4. **Upload a comment's images yourself; don't leave a placeholder for the user to fill.** `gh` can't upload images, but with the Chrome extension you can, once the user has said to post: see `.claude/docs/github-images.md`.
+
 ## Pipeline Overview
 
 **snapshot** → **meadow** → **garden** → **grapher** → **viz** / **export**
@@ -105,7 +108,7 @@ The disclosure rule does **not** apply to OWID-reader-facing artifacts (e.g. the
 | meadow | `etl/steps/data/meadow/` | Basic cleaning |
 | garden | `etl/steps/data/garden/` | Business logic, harmonization |
 | grapher | `etl/steps/data/grapher/` | MySQL ingestion |
-| viz | `etl/steps/viz/` | Visualizations: charts and MDIMs (`viz://chart`), explorers (`viz://explorer`), static images (`viz://static`), bespoke interactive visualizations (`viz://bespoke`) |
+| viz | `etl/steps/viz/` | Visualizations: charts and MDIMs (`viz://chart`), static images (`viz://static`), bespoke interactive visualizations (`viz://bespoke`) |
 | export | `etl/steps/export/` | Files shipped to external destinations (R2, GitHub) |
 
 **Snapshot is raw passthrough only.** It downloads the source files and writes them out using the source's own row labels, column labels, and period labels. That's it. The following all belong in **garden**, not in the snapshot script:
@@ -125,7 +128,7 @@ Internal terms that recur across this guide, the skills, and the codebase:
 - **Grapher:** OWID's charting tool / database for interactive visualizations
 - **OMM:** OWID-Maintained Metric — a curated indicator for a topic
 - **MDim / Multi-dimensional indicator:** interactive chart with toggleable views (e.g. total vs per capita)
-- **Explorer:** a more complex interactive tool than a single chart, with multiple tabs/views
+- **Explorer:** a more complex interactive tool than a single chart, with multiple tabs/views. No longer authored in ETL: a new data explorer is an MDim shown as one
 - **FAUST:** chart text (Footnote, Axis title, Unit, Subtitle, Title)
 - **WYSK:** "What You Should Know" — metadata/description attached to a dataset or chart
 - **Topic page:** an evergreen page on a topic (modular or linear)
@@ -137,7 +140,7 @@ Internal terms that recur across this guide, the skills, and the codebase:
 ```bash
 .venv/bin/etlr namespace/version/dataset                # Run step (private steps included by default)
 .venv/bin/etlr namespace/version/dataset --grapher      # Build and upsert to grapher
-.venv/bin/etlr viz://chart/.../name --grapher            # Run a viz step (chart/MDIM, explorer, static, bespoke) and publish it
+.venv/bin/etlr viz://chart/.../name --grapher            # Run a viz step (chart/MDIM, static, bespoke) and publish it
 .venv/bin/etlr viz://chart/.../name                      # Same, but only build the config locally (no DB write)
 .venv/bin/etlr export://.../name --export                 # Run an export:// step and push to R2/GitHub (without --export: build only)
 .venv/bin/etlr namespace/version/dataset --dry-run      # Preview
@@ -164,7 +167,7 @@ catalog. `✅ No differences found` is itself a result worth reporting.
 
 **Important:**
 - **Snapshot scripts need no `__main__` guard and no `click` decorators** — the `etls` CLI imports the module and calls its `run()` function itself, so don't add `if __name__ == "__main__":` boilerplate or `@click.command()` / `@click.option(...)`. New scripts should match the shape the wizard's cookiecutter emits: a plain `def run(upload: bool = True) -> None:`. Most existing scripts still carry both — they keep working, because `etl/snapshot_command.py` also accepts a click command — but don't copy them.
-- **Avoid `--force`** — `etlr` has built-in change detection and re-runs steps whose **code, dag entries, or data** changed. Editing a step's `.py`/`.yml` or its dag dependency line is enough to trigger a rebuild — don't add `--force`. Reserve `--force --only` for the narrow case where nothing in the repo changed but you still need to re-run (e.g., upstream data was patched out-of-band). Never use `--force` alone.
+- **Avoid `--force`** — `etlr` has built-in change detection and re-runs steps whose **code, dag entries, or data** changed. Editing a step's `.py`/`.yml` or its dag dependency line is enough to trigger a rebuild — don't add `--force`. Reserve `--force --only` for the narrow case where nothing in the repo changed but you still need to re-run locally (e.g., upstream data was patched out-of-band); for the rebuild to reach production too, add an entry in `etl/steps/rebuilds.yml`. Never use `--force` alone.
 - **`--only` requires deps on disk.** It skips dep resolution and won't download missing deps — even with `PREFER_DOWNLOAD=1`. If you hit a `FileNotFoundError` on a dep's `index.json`, drop `--only` and let etlr resolve the chain. The exception is a `viz://chart` step defined only by its `.config.yml`: it reads the table names of a grapher dataset that isn't on disk from the grapher DB (see `/create-chart`).
 - **`PREFER_DOWNLOAD=1` — default it on any run that verifies your own edit**, so only the steps you touched rebuild and published upstream deps are fetched from the catalog. Steps missing from the catalog or whose checksum changed just build locally, so it is always safe to leave on.
 - For `grapher://` steps, always add `--grapher` flag
@@ -198,7 +201,7 @@ git push
 gh pr edit <number> --body "..."
 ```
 
-**Merging reruns the pipeline.** Merging to master triggers the production ETL run (a Buildkite pipeline), which rebuilds every step whose checksum changed and performs the `grapher://` upserts. You do **not** need to re-run steps for a change to take effect, and it isn't an open item worth reporting — editing a step's code or metadata is enough, because `etlr`'s change detection picks it up on that run. Run steps locally to *verify* output before merge, not to publish it. The exceptions still worth flagging: a `--force` case where no checksum changed (upstream data patched out-of-band), and ghost-variable remapping after a version bump.
+**Merging reruns the pipeline.** Merging to master triggers the production ETL run (a Buildkite pipeline), which rebuilds every step whose checksum changed and performs the `grapher://` upserts. You do **not** need to re-run steps for a change to take effect, and it isn't an open item worth reporting — editing a step's code or metadata is enough, because `etlr`'s change detection picks it up on that run. Run steps locally to *verify* output before merge, not to publish it. The exceptions still worth flagging: a change no step's checksum sees (a fix to framework code such as `etl/helpers.py`, upstream data patched out-of-band), which needs a new entry in `etl/steps/rebuilds.yml` listing the steps to rebuild once (deleting an entry rebuilds its steps again, so delete only entries whose steps are all archived, or all of them when `ETL_EPOCH` is bumped), and ghost-variable remapping after a version bump.
 
 **Cleaning up after merge**: `etl pr-clean` lists local branches whose PR was merged or closed (it checks the GitHub PR state, so squash-merges are detected), then deletes the selected branch(es). For branches created in a worktree (`etl pr "..." --worktree`), it also removes the worktree and copies that worktree's Claude sessions back into the main repo's `~/.claude/projects/` dir so they stay resumable.
 
@@ -249,9 +252,9 @@ Label each stage of `run()` with a short comment, so a reader can follow the ste
 - **Delete an empty `.excluded_countries.json`** (`[]`, as the step templates create it). `paths.regions.harmonize_names` loads the file only when it exists, so an empty one does nothing. A step that passes `excluded_countries_file=paths.excluded_countries_path` explicitly (older `geo.harmonize_countries` calls) loads it unconditionally and fails with `FileNotFoundError` once it is gone: drop that argument (or move to `paths.regions.harmonize_names`) in the same change.
 - **Attach population with `paths.regions.add_population(tb, population_col=...)`** — never read population columns directly (`historical.population_historical`, `population_original.population`). Only the `population` table's `population` column carries the single collapsed *"Various sources"* origin; the other tables carry disaggregated HYDE/Gapminder/UN WPP origins that then leak onto your indicators. Add `data://garden/demography/<version>/population` as a dep.
 - **`Table.format(keys, short_name=paths.short_name)`** sets the index, sorts, verifies integrity, and sets `short_name` in one call — use it in data steps. It takes an explicit key list; if `keys` is None (default) it uses `country` + `year`, but it is not limited to those. For a year-only table use `tb.format(["year"], short_name=paths.short_name)`. Don't hand-roll `set_index` + `tb.metadata.short_name`.
-- **`*.meta.yml`**: the `dataset:` block carries only `update_period_days` and `owners` (plus `changelog` for the few datasets that keep release notes, and `title` when the inherited one doesn't fit: a dataset combining several sources, or one that must be told apart from a sibling dataset) — everything else is inherited from origin. Always make sure `owners` is set (new dataset: the user; update: append the user if missing) — first entry is the accountable owner; canonical names per the `schemas/dataset-schema.json` enum, resolved via `etl.owners.resolve_owner`.
+- **`*.meta.yml`**: the `dataset:` block carries only `update_period_days` and `owners` (plus `changelog` for the few datasets that keep release notes, and `title` when the inherited one doesn't fit: a dataset combining several sources, or one that must be told apart from a sibling dataset) — everything else is inherited from origin. Always make sure `owners` is set, since the grapher upsert fails without it. The first entry is the accountable owner and contact person, normally whoever created the dataset (new dataset: the user; update: append the user if missing). If they have left OWID, put a current colleague first and keep them after. Canonical names per the `schemas/dataset-schema.json` enum, resolved via `etl.owners.resolve_owner`.
 - **`grapher_config`: omit `$schema:`** — pinning a specific schema version ages badly. The default in `etl/config.py:DEFAULT_GRAPHER_SCHEMA` is stamped automatically by `AdminAPI.put_grapher_config` on upsert.
-- **`description_key` is a list *or* a markdown string — check, never assume.** A YAML list survives garden so per-item Jinja can render, and is joined into markdown by `update_variable_metadata`, which runs when a step renders dimensions (`_yield_wide_table` / `_metadata_for_dimensions`) and again at the DB write (`etl/grapher/to_db.py`). A `data://grapher/...` dataset on disk therefore holds a string for some datasets and a list for others — MySQL is string-only, the grapher channel is not. Steps reading one — chart and explorer `viz://` steps especially — must handle both and pass the value through rather than rebuild it. Never `list()` it: that yields one bullet *per character*. The string form is an `owid.catalog.core.meta.Markdown` — a `str` that raises `TypeError` on iteration, so the mistake fails on the line that writes it.
+- **`description_key` is a list *or* a markdown string — check, never assume.** A YAML list survives garden so per-item Jinja can render, and is joined into markdown by `update_variable_metadata`, which runs when a step renders dimensions (`_yield_wide_table` / `_metadata_for_dimensions`) and again at the DB write (`etl/grapher/to_db.py`). A `data://grapher/...` dataset on disk therefore holds a string for some datasets and a list for others — MySQL is string-only, the grapher channel is not. Steps reading one — `viz://chart` steps especially — must handle both and pass the value through rather than rebuild it. Never `list()` it: that yields one bullet *per character*. The string form is an `owid.catalog.core.meta.Markdown` — a `str` that raises `TypeError` on iteration, so the mistake fails on the line that writes it.
 
 ### Performance
 
@@ -307,7 +310,7 @@ with open(file_path, 'w') as f:
 
 Mistakes the reference already covers but that keep happening:
 
-- **License goes under `origin`, not at the top level.** In a snapshot `.dvc`, the license is `meta.origin.license` (4-space, inside `origin`) — never the top-level `meta.license` (2-space). Both parse (they differ only by indentation), but the top-level form is a deprecated `SnapshotMeta` field that doesn't travel with the origin, so the license is dropped from Grapher's per-origin metadata (which matters for multi-origin datasets). The wizard cookiecutter already does this correctly; a schema `not`-constraint + `test_snapshot_license_lives_under_origin` enforce it. Each origin in a multi-origin `.dvc` needs its own `license`.
+- **License goes under `origin`, not at the top level.** In a snapshot `.dvc`, the license is `meta.origin.license` (4-space, inside `origin`) — never the top-level `meta.license` (2-space). Both parse (they differ only by indentation), but `SnapshotMeta` ignores the top-level form, so a license written there is silently dropped. The wizard cookiecutter already does this correctly; a schema `not`-constraint + `test_snapshot_license_lives_under_origin` enforce it. Each origin in a multi-origin `.dvc` needs its own `license`.
 - **`license.url` points to the producer's own license statement** — the page or PDF download link where the producer states the terms (often the same landing page as `url_main`). Never a `creativecommons.org` deed or other generic license page. If the producer states no license anywhere, leave `url` empty (don't fall back to the dataset's main page).
 - **`title_snapshot` / `description_snapshot`**: default to omitting both. Only use them when several snapshots are created from the same data product and need disambiguation. If a data product maps to a single snapshot — even one that is a subset of the product — describe that subset in `description` instead.
 - **`attribution`**: omit — grapher builds `producer (year)` automatically. Only set it when that automatic format is genuinely uninformative (e.g. a well-known data product title should be cited alongside the producer).
@@ -329,7 +332,7 @@ Write everything the public reads (chart text, indicator metadata, `.dvc` origin
 
 ### Two rules for every subtitle you write
 
-These apply to `description_short` and `presentation.grapher_config.subtitle` alike — both feed a chart's subtitle through grapher inheritance (`grapher_config.subtitle` wins; `description_short` is the fallback) — and to `subtitle` in MDim and explorer configs:
+These apply to `description_short` and `presentation.grapher_config.subtitle` alike — both feed a chart's subtitle through grapher inheritance (`grapher_config.subtitle` wins; `description_short` is the fallback) — and to `subtitle` in MDim configs:
 
 - **Don't open with "The" when the next word works just as well.** ❌ `The estimated number of deaths from drowning among children under 5.` ✅ `Estimated number of deaths from drowning among children under 5.` Keep "The" only when dropping it breaks the grammar — the text is a sentence whose subject is that noun phrase (`The Gini coefficient measures inequality…`, `The Augmented Human Development Index (AHDI) is a summary measure…`) — or when it's part of a proper name (`The Gambia`, `The Internet`).
 - **Always end with punctuation, normally a period.** ❌ `Estimated number of deaths from drowning among children under 5` ✅ `Estimated number of deaths from drowning among children under 5.`
@@ -361,6 +364,7 @@ See `.claude/docs/` for:
 - `pipeline-stages.md` - Pipeline architecture details
 - `cloud-sandbox.md` - Claude Code on the web: what a cloud session can and can't do
 - `open-items.md` - What tends to be left open at the end of multi-step work
+- `github-images.md` - How to add images to a GitHub comment
 
 If you are running in a Claude Code cloud sandbox (`CLAUDE_CODE_REMOTE=true`), read
 `.claude/docs/cloud-sandbox.md` **before starting work** — it covers the pre-created

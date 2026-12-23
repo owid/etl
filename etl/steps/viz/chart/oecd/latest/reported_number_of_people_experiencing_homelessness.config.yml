@@ -1,0 +1,11 @@
+chart_config_id: 01a23d18-eb1a-7225-819b-d86aef91b7bf
+grapher_schema: "012"
+slug: reported-number-of-people-experiencing-homelessness
+topic_tags:
+  - Homelessness
+dimensions: []
+views:
+  - dimensions: {}
+    indicators:
+      y:
+        - catalogPath: homelessness#number_comparable

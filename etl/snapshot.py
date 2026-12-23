@@ -17,7 +17,6 @@ from deprecated import deprecated
 from owid.catalog import Table, s3_utils
 from owid.catalog.core.meta import (
     DatasetMeta,
-    License,
     MetaBase,
     Origin,
     TableMeta,
@@ -468,10 +467,15 @@ class Snapshot:
             # Ensure destination folder exists.
             self.path.parent.mkdir(exist_ok=True, parents=True)
 
-            # Copy local data file to snapshots data folder.
-            self.path.write_bytes(Path(filename).read_bytes())
+            # Copy local data file to snapshots data folder. Unlink first, so that the copy is a new file rather than
+            # an in-place overwrite: in a worktree whose data/ is hardlinked to the main checkout's
+            # (`DATA_CLONE=hardlink make setup.worktree`), an overwrite would change the main checkout's file too.
+            content = Path(filename).read_bytes()
+            self.path.unlink(missing_ok=True)
+            self.path.write_bytes(content)
         elif data is not None:
-            # Copy dataframe to snapshots data folder.
+            # Copy dataframe to snapshots data folder (as a new file, see above).
+            self.path.unlink(missing_ok=True)
             df_to_file(data, file_path=self.path)
         elif self.metadata.origin and self.metadata.origin.url_download:
             # Create snapshot by downloading data from a URL with retry logic.
@@ -783,13 +787,6 @@ class SnapshotMeta(MetaBase):
     name: str | None = None
     description: str | None = None
 
-    # DEPRECATED top-level license. The license belongs under `origin.license` so it travels with
-    # the origin (and reaches Grapher's per-origin metadata). This field only exists for backward
-    # compatibility; new snapshots must set `meta.origin.license`, not `meta.license`. Enforced by
-    # `tests/test_metadata_schemas.py::test_snapshot_license_lives_under_origin` and the `not`
-    # constraint in `schemas/snapshot-schema.json`.
-    license: License | None = None
-
     access_notes: str | None = None
 
     is_public: bool | None = True
@@ -944,13 +941,6 @@ class SnapshotMeta(MetaBase):
 
             assert meta.get("origin"), '"origin" must be set'
 
-            if "license" not in meta:
-                if "license_name" in meta or "license_url" in meta:
-                    meta["license"] = License(
-                        name=meta.pop("license_name", None),
-                        url=meta.pop("license_url", None),
-                    )
-
             snap_meta = cls.from_dict(dict(**meta, outs=yml.get("outs", [])))
 
             return snap_meta
@@ -976,7 +966,6 @@ class SnapshotMeta(MetaBase):
                         "short_name": self.short_name,
                         "title": self.origin.title,
                         "description": self.origin.description,
-                        "licenses": [self.license] if self.license else [],
                         "is_public": self.is_public,
                         "version": self.version,
                     }

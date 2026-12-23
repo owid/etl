@@ -7,7 +7,6 @@ meta:
     date_accessed: '2026-07-01'
   name: DRAFT France wealth distribution share top 1
   description: ''
-  license: {}
   is_public: false
 outs:
   - md5: cb53b1a1e7b5dab9d8d0ad200cc39e10

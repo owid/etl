@@ -9,8 +9,9 @@ how the surface holds the object, which is what decides whether a fix is needed:
   render  the surface resolves the object and draws it (a chart on an indicator, an
           MDIM view, an explorer view). Changing the object changes what readers see.
   embed   the surface embeds it by id/slug and renders its config directly (article
-          chart blocks, data insights, static viz, explorers). A URL redirect does
-          NOT fix these. A narrative chart counts only when its parent is an MDIM
+          chart blocks, data insights, static viz, explorers). Swap these by hand: with
+          a redirect to an MDIM, an article block switches to the target unreviewed, and
+          a surface that holds the object by id keeps the old one. A narrative chart counts only when its parent is an MDIM
           view — one parented to a chart carries a copy of the config and so is a
           `link`.
   link    a hyperlink. A redirect covers it; the href is still worth updating.
@@ -31,20 +32,35 @@ default — it multiplies the sweep on widely-charted datasets. It does nothing 
 `--mdim` or `--explorer` subject: an MDIM's own references are all direct, and the
 indirect hop from its views' indicators is `--variable-ids`/`--dataset-id` work.
 
+`--text-mentions [TERMS]`, for indicator subjects too, lists the documents that write about the topic
+and link none of the objects found: a figure typed in a sentence, or a static image, leaves no
+reference to follow. It searches the topic names of the charts found, plus any comma-separated TERMS
+(the dataset's usual name in prose, an abbreviation), and ranks documents by the sentences that hold
+a term and a digit. They are candidates to read, not references: they go in their own file
+(`--mentions-json`) and section of the report, never among the findings.
+
 Usage:
     ENV_FILE=<creds> DATA_API_ENV=production .venv/bin/python \
         .claude/skills/find-chart-references/scripts/find_references.py \
         --chart-slugs life-expectancy --json out.json
+
+Without production DB credentials, `--datasette` reads production from the internal Datasette
+instead (Tailscale only): published charts only, a few days behind, and without the surfaces
+in `DatasetteEnv.MISSING_TABLES`, which the run reports as coverage gaps.
 """
 
 import argparse
 import csv
 import json
+import numbers
 import re
 from collections import defaultdict
 from pathlib import Path
 from urllib.parse import parse_qs, quote, urlencode, urlsplit
 
+import pandas as pd
+
+from etl.analytics.datasette import read_owid_datasette
 from etl.config import OWID_ENV
 
 RENDER, EMBED, LINK = "render", "embed", "link"
@@ -96,6 +112,72 @@ def gap(message: str) -> None:
     COVERAGE_GAPS.append(message)
     print(f"  COVERAGE GAP: {message}")
 
+
+class DatasetteEnv:
+    """Stands in for `OWID_ENV` under `--datasette`: the same queries, read from the internal Datasette.
+
+    For someone without production DB credentials, who still has Tailscale. The copy holds published
+    charts only and lags production by a few days, and it lacks a few tables (`MISSING_TABLES`):
+    the sweeps reading those come back empty and record a coverage gap rather than failing the run.
+    """
+
+    name = "production, via the internal Datasette"
+    site = "https://ourworldindata.org"
+    admin_site = "https://admin.owid.io/admin"
+    MISSING_TABLES = {"static_viz", "featured_metrics", "multi_dim_redirects"}
+    MAX_LIST_CHARS = 2000
+    MISSING_TABLE_RE = re.compile(r"\b(?:FROM|JOIN)\s+(" + "|".join(sorted(MISSING_TABLES)) + r")\b", re.IGNORECASE)
+
+    def __init__(self):
+        self._gapped: set[str] = set()
+
+    @staticmethod
+    def _literal(value) -> str:
+        if isinstance(value, (list, tuple, set)):
+            return "(" + ", ".join(DatasetteEnv._literal(v) for v in value) + ")"
+        if value is None:
+            return "NULL"
+        if isinstance(value, bool):
+            return "TRUE" if value else "FALSE"
+        # `numbers.Real` also covers the numpy integers and floats a value read back from a frame can be.
+        if isinstance(value, numbers.Real):
+            return str(value)
+        return "'" + str(value).replace("'", "''") + "'"
+
+    def read_sql(self, sql: str, params: dict | None = None) -> pd.DataFrame:
+        missing = self.MISSING_TABLE_RE.search(sql)
+        if missing:
+            table = missing.group(1)
+            if table not in self._gapped:
+                self._gapped.add(table)
+                gap(f"`{table}` is not in the internal Datasette, so the surfaces read from it were not searched "
+                    "(rerun with production DB credentials to cover them)")  # fmt: skip
+            return pd.DataFrame()
+        # The copy names the live-state column `isPublished`; MySQL's `charts` calls it `published`. Renamed before the
+        # params go in, so a value can't be rewritten.
+        sql = re.sub(r"\bc\.published\b", "c.isPublished", sql)
+        # The driver fills `%(name)s` placeholders only when params are given (so a bare `%` then stays literal); same here.
+        if not params:
+            return read_owid_datasette(sql)
+        # The SQL travels in a GET URL, which the server refuses past ~8 KB (HTTP 414), so a long list (an indicator's
+        # hundreds of charts) is sent in chunks. Only the longest list is split: a row can then match in two chunks only
+        # where a query ORs two uses of it, and the one such query's caller keys its rows by id. Order holds per chunk.
+        key = max(params, key=lambda k: len(self._literal(params[k])))
+        values = params[key]
+        if isinstance(values, (list, tuple, set)) and len(self._literal(values)) > self.MAX_LIST_CHARS:
+            chunks, chunk = [], []
+            for value in sorted(values) if isinstance(values, set) else values:
+                if chunk and len(self._literal([*chunk, value])) > self.MAX_LIST_CHARS:
+                    chunks.append(chunk)
+                    chunk = []
+                chunk.append(value)
+            chunks.append(chunk)
+            return pd.concat([self.read_sql(sql, {**params, key: tuple(c)}) for c in chunks], ignore_index=True)
+        return read_owid_datasette(sql % {k: self._literal(v) for k, v in params.items()})
+
+
+# Tags that name no topic, so their words would match any article.
+GENERIC_TAGS = {"Unlisted", "Uncategorized", "Other"}
 
 COLUMNS = [
     "subject_type", "subject", "subject_label", "subject_id", "surface", "kind",
@@ -391,16 +473,24 @@ def url_query(target: str, fallback: str = "") -> str:
 def sweep_gdoc_url_links(by_slug: dict[str, dict]) -> list[dict]:
     """Raw URL links (linkType='url') pointing at a live grapher page."""
     slugs = tuple(by_slug)
-    clauses = " OR ".join(f"pgl.target LIKE %(t{i})s" for i in range(len(slugs)))
-    params: dict[str, str] = {f"t{i}": f"%/grapher/{s}%" for i, s in enumerate(slugs)}
-    params["wrap"] = WRAPPER_LIKE
-    df = OWID_ENV.read_sql(
-        "SELECT pg.id AS gdoc_id, pg.slug AS post_slug, pg.type AS post_type, pg.published, "
-        "       pgl.target, pgl.queryString, pgl.componentType, pgl.text "
-        f"FROM posts_gdocs_links pgl JOIN posts_gdocs pg ON pg.id = pgl.sourceId "
-        f"WHERE pgl.linkType = 'url' AND ({clauses} OR pgl.target LIKE %(wrap)s)",
-        params=params,
-    )
+    # In batches, since `--datasette` sends the SQL in a GET URL that the server refuses past ~8 KB; a link matching
+    # in two batches (the wrapper pattern, or one slug prefixing another) is kept once, by its id.
+    frames = []
+    for start in range(0, len(slugs), 40):
+        batch = slugs[start : start + 40]
+        clauses = " OR ".join(f"pgl.target LIKE %(t{i})s" for i in range(len(batch)))
+        params: dict[str, str] = {f"t{i}": f"%/grapher/{s}%" for i, s in enumerate(batch)}
+        params["wrap"] = WRAPPER_LIKE
+        frames.append(
+            OWID_ENV.read_sql(
+                "SELECT pgl.id AS link_id, pg.id AS gdoc_id, pg.slug AS post_slug, pg.type AS post_type, "
+                "       pg.published, pgl.target, pgl.queryString, pgl.componentType, pgl.text "
+                f"FROM posts_gdocs_links pgl JOIN posts_gdocs pg ON pg.id = pgl.sourceId "
+                f"WHERE pgl.linkType = 'url' AND ({clauses} OR pgl.target LIKE %(wrap)s)",
+                params=params,
+            )
+        )
+    df = pd.concat(frames, ignore_index=True).drop_duplicates("link_id") if frames else pd.DataFrame()
     out = []
     for r in df.to_dict("records"):
         target = unwrap_redirect(r["target"])
@@ -502,25 +592,25 @@ def sweep_narrative_charts_of_charts(by_slug: dict[str, dict]) -> list[dict]:
 
 def sweep_data_insights(by_slug: dict[str, dict]) -> list[dict]:
     """Data insights store the chart in content->>'$."grapher-url"', not in posts_gdocs_links."""
-    slugs = tuple(by_slug)
+    # The slug is cut out of the URL in Python, so the query also runs on the Datasette copy (DuckDB has no
+    # SUBSTRING_INDEX). Every data insight with a grapher-url comes back: a few thousand rows at most.
     df = OWID_ENV.read_sql(
-        "SELECT gdoc_id, post_slug, published, grapher_url, slug FROM ("
-        "  SELECT pg.id AS gdoc_id, pg.slug AS post_slug, pg.published,"
-        "         pg.content->>'$.\"grapher-url\"' AS grapher_url,"
-        "         SUBSTRING_INDEX(SUBSTRING_INDEX(pg.content->>'$.\"grapher-url\"', '/grapher/', -1), '?', 1) AS slug"
-        "  FROM posts_gdocs pg WHERE pg.type = 'data-insight'"
-        "    AND pg.content->>'$.\"grapher-url\"' IS NOT NULL"
-        ") t WHERE slug IN %(s)s",
-        params={"s": slugs},
+        "SELECT pg.id AS gdoc_id, pg.slug AS post_slug, pg.published,"
+        "       pg.content->>'$.\"grapher-url\"' AS grapher_url"
+        " FROM posts_gdocs pg WHERE pg.type = 'data-insight'"
+        "   AND pg.content->>'$.\"grapher-url\"' IS NOT NULL"
     )
     out = []
     for r in df.to_dict("records"):
         url = r["grapher_url"] or ""
+        slug = url.rsplit("/grapher/", 1)[-1].split("?", 1)[0]
+        if slug not in by_slug:
+            continue
         out.append(
             rec(
                 "chart",
-                r["slug"],
-                by_slug[r["slug"]]["id"],
+                slug,
+                by_slug[slug]["id"],
                 "data insight",
                 EMBED,
                 r["post_slug"],
@@ -701,7 +791,7 @@ def sweep_fragment_data_pages(image_rows: list[dict]) -> list[dict]:
     A fragment gdoc holds many FAQs (`parsedFaqs`, keyed by fragment id); only the ones whose
     content names the image matter. A data page shows an FAQ through
     `posts_gdocs_variables_faqs`, on every published chart that plots one of its variables
-    (live state from the config's `isPublished`, as in `sweep_charts_of_indicators`).
+    (live state from `charts.published`, as in `sweep_charts_of_indicators`).
     """
     out = []
     for f in [r for r in image_rows if r["surface"] == "gdoc fragment"]:
@@ -722,7 +812,7 @@ def sweep_fragment_data_pages(image_rows: list[dict]) -> list[dict]:
                 "JOIN chart_dimensions cd ON cd.variableId = faq.variableId JOIN charts c ON c.id = cd.chartId "
                 "JOIN chart_configs cc ON cc.id = c.configId "
                 "WHERE faq.gdocId = %(g)s AND faq.fragmentId IN %(fr)s "
-                "AND COALESCE(cc.config->>'$.isPublished', 'false') = 'true' ORDER BY cc.slug",
+                "AND c.published ORDER BY cc.slug",
                 params={"g": f["surface_id"], "fr": tuple(frags)},
             )
             if frags
@@ -805,9 +895,9 @@ def sweep_featured_metrics(subject_type: str, by_pathname: dict[str, tuple]) -> 
     An editorial slot on a topic page, so `render` like a key chart — but held by URL rather
     than an id, and **a redirect does not rescue it**. The row is resolved only when Algolia
     indexes, by exact pathname AND exact query-param map, against published records. Retiring
-    what it names therefore empties the slot silently, and re-adding the old URL is then
-    refused (creating a row validates that the slug resolves to something *published*), so it
-    must be swapped by hand before the migration.
+    what it names therefore empties the slot silently until someone swaps the row, so swap it by
+    hand before the migration. The old row keeps its ranking, but once deleted it can't be added
+    back (creating a row validates that the slug resolves to something *published*).
 
     Matching is on pathname alone for the same reason: for an MDIM or explorer the row's query
     string IS the view, so a params-equal test would drop the rows a migration most needs to
@@ -882,11 +972,11 @@ def sweep_charts_of_indicators(variable_ids: list[int]) -> list[dict]:
 
     `charts.publishedAt` is the first-publish timestamp and survives an unpublish, so it
     would report already-retired charts as live and have their references graded for
-    reader impact. The live state is `isPublished` in the config.
+    reader impact. The live state is `charts.published`.
     """
     df = OWID_ENV.read_sql(
         "SELECT DISTINCT cd.variableId, c.id AS chart_id, cc.id AS config_id, cc.slug, "
-        "       COALESCE(cc.config->>'$.isPublished', 'false') = 'true' AS published, "
+        "       c.published = 1 AS published, "
         "       c.isInheritanceEnabled AS inheritance "
         "FROM chart_dimensions cd JOIN charts c ON c.id = cd.chartId "
         "JOIN chart_configs cc ON cc.id = c.configId WHERE cd.variableId IN %(ids)s ORDER BY cc.slug",
@@ -1454,6 +1544,100 @@ def sweep_containers_for_articles(mdim_rows: list[dict], explorer_rows: list[dic
 # ----- Reporting -------------------------------------------------------------------
 
 
+def topic_names(findings: list[dict]) -> list[str]:
+    """The names of the topic tags on the charts found, the words an article on the subject is likely to use."""
+    ids = sorted({int(f["surface_id"]) for f in findings if f["surface"] == "chart" and f["surface_id"]})
+    if not ids:
+        return []
+    df = OWID_ENV.read_sql(
+        "SELECT DISTINCT t.name FROM chart_tags ct JOIN tags t ON t.id = ct.tagId WHERE ct.chartId IN %(c)s ORDER BY t.name",
+        params={"c": tuple(ids)},
+    )
+    return [n for n in df["name"] if n not in GENERIC_TAGS]
+
+
+def sweep_text_mentions(terms: list[str], linked: set[str]) -> list[dict]:
+    """Documents whose text holds one of the terms next to a figure and that no finding already names, most such
+    sentences first. The text comes from `content`, since `markdown` leaves out callouts and chart stories."""
+    if not terms:
+        return []
+    rows: dict[str, dict] = {}
+    for term in dict.fromkeys(t.lower() for t in terms):
+        pattern = "%" + term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+        df = OWID_ENV.read_sql(
+            "SELECT pg.id AS gdoc_id, pg.slug, pg.type, pg.published, pg.content FROM posts_gdocs pg "
+            "WHERE LOWER(pg.content) LIKE %(p)s AND pg.type <> 'fragment'",
+            params={"p": pattern},
+        )
+        rows |= {str(r["gdoc_id"]): r for r in df.to_dict("records")}
+    out = []
+    for gdoc_id, r in rows.items():
+        if gdoc_id in linked:
+            continue
+        sentences = sentences_with_figures(gdoc_text(parse_json_obj(r["content"])), terms)
+        if sentences:
+            out.append({
+                "surface_id": gdoc_id, "slug": r["slug"], "type": r["type"], "published": bool(r["published"]),
+                "doc": f"https://docs.google.com/document/d/{gdoc_id}/edit", "sentences": sentences,
+            })  # fmt: skip
+    out.sort(key=lambda m: (not m["published"], -len(m["sentences"]), m["slug"] or ""))
+    print(f"  text mentions: {len(out)} document(s) write about {', '.join(terms)} with figures and link none of the above")
+    return out
+
+
+def gdoc_text(content) -> str:
+    """A document's prose: its title and every paragraph, whatever block holds it, with the spans of a paragraph joined."""
+    parts: list[str] = []
+
+    def spans(node) -> str:
+        if isinstance(node, list):
+            return "".join(spans(n) for n in node)
+        if isinstance(node, dict):
+            return str(node.get("text") or "") + spans(node.get("children") or [])
+        return ""
+
+    def walk(node) -> None:
+        if isinstance(node, list):
+            if node and all(isinstance(n, dict) and "spanType" in n for n in node):
+                parts.append(spans(node))
+                return
+            for n in node:
+                walk(n)
+        elif isinstance(node, dict):
+            for key, value in node.items():
+                if key in ("title", "subtitle", "excerpt") and isinstance(value, str):
+                    parts.append(value)
+                else:
+                    walk(value)
+
+    walk(content)
+    return "\n".join(parts)
+
+
+def sentences_with_figures(text: str, terms: list[str]) -> list[str]:
+    """The distinct sentences that hold one of the terms and a digit, or that follow one with the term and hold a
+    figure themselves ("It gave $62 billion")."""
+    term = re.compile(r"\b(?:" + "|".join(re.escape(t) for t in terms) + r")", re.IGNORECASE)
+    found = []
+    for paragraph in text.splitlines():
+        about = False
+        for sentence in re.split(r"(?<=[.!?])\s+", paragraph):
+            about = about or bool(term.search(sentence))
+            if about and re.search(r"\d", sentence):
+                found.append(" ".join(sentence.split()))
+    return list(dict.fromkeys(found))
+
+
+def mentions_markdown(mentions: list[dict]) -> str:
+    lines = ["", "## Documents that write about the topic without linking it", "",
+             "Candidates to read, not references: figures typed in a sentence or drawn in a static image.", ""]  # fmt: skip
+    for m in mentions:
+        state = "" if m["published"] else ", not published"
+        lines.append(f"- [{m['slug'] or m['surface_id']}]({m['doc']}) ({m['type']}{state}): {len(m['sentences'])} sentence(s) "
+                     f"with a figure, e.g. \"{m['sentences'][0][:200]}\"")  # fmt: skip
+    return "\n".join(lines) + "\n"
+
+
 def summarize(findings: list[dict]) -> None:
     by_kind: dict[str, int] = defaultdict(int)
     by_surface: dict[str, int] = defaultdict(int)
@@ -1672,7 +1856,7 @@ def write_markdown(findings: list[dict], path: str, host: str, admin: str, cavea
         "",
     ]
     for kind, blurb in [
-        (EMBED, "Renders the object's own config — a redirect or rename does **not** fix these."),
+        (EMBED, "Shows the object inside another page. Swap these by hand: a redirect changes them unreviewed, or not at all."),
         (RENDER, "Resolves and draws the object; changing it changes what readers see."),
         (LINK, "Hyperlinks. A redirect covers them, but the href is worth updating."),
     ]:
@@ -1767,6 +1951,7 @@ def write_markdown(findings: list[dict], path: str, host: str, admin: str, cavea
 
 
 def main() -> int:
+    global OWID_ENV
     ap = argparse.ArgumentParser(description="Find every surface that references a chart, indicator, MDIM or explorer.")
     ap.add_argument("--chart-ids", help="comma-separated chart ids")
     ap.add_argument("--chart-slugs", help="comma-separated chart slugs")
@@ -1779,6 +1964,9 @@ def main() -> int:
                     help="keep topic pages' auto-generated 'All charts' entries (excluded by default)")  # fmt: skip
     ap.add_argument("--transitive", action="store_true",
                     help="indicator subjects only: also sweep the articles referencing the charts found")  # fmt: skip
+    ap.add_argument("--text-mentions", nargs="?", const="", metavar="TERMS",
+                    help="indicator subjects only: also list documents that write about the topic without linking it")  # fmt: skip
+    ap.add_argument("--mentions-json", dest="mentions_out", help="write the text mentions as JSON to this path")
     ap.add_argument("--json", dest="json_out", help="write findings as JSON to this path")
     ap.add_argument("--csv", dest="csv_out", help="write findings as CSV to this path")
     ap.add_argument("--markdown", dest="md_out",
@@ -1786,7 +1974,11 @@ def main() -> int:
     ap.add_argument("--gaps-json", dest="gaps_out",
                     help="write the surfaces this run could not sweep as JSON to this path")  # fmt: skip
     ap.add_argument("--host", default=None, help="site for links (default: the DB environment's site)")
+    ap.add_argument("--datasette", action="store_true",
+                    help="read production from the internal Datasette (Tailscale, no DB credentials) instead of OWID_ENV")  # fmt: skip
     args = ap.parse_args()
+    if args.datasette:
+        OWID_ENV = DatasetteEnv()  # type: ignore[assignment]
 
     def ints(value: str | None) -> list[int]:
         return [int(x) for x in value.split(",") if x.strip()] if value else []
@@ -1806,6 +1998,11 @@ def main() -> int:
     # Coverage limits specific to this invocation, carried into the report so it can never
     # present a partial sweep as a full one.
     caveats: list[str] = []
+    if args.datasette:
+        caveats.append(
+            "Read from the internal Datasette's copy of production: it holds published charts only and can lag "
+            "production by a few days, so a reference added or a chart published since then is not in this report."
+        )
 
     by_slug = resolve_chart_subjects(chart_ids, chart_slugs)
     if (chart_ids or chart_slugs) and not by_slug:
@@ -1905,6 +2102,17 @@ def main() -> int:
     # same admin/preview links as every other row.
     findings += sweep_articles_placing_narrative_charts(findings)
 
+    mentions: list[dict] = []
+    if variable_ids:
+        if args.text_mentions is None:
+            gap("documents that state this data's figures without linking a chart (a number in a sentence, a static "
+                "image) were NOT searched: pass --text-mentions")  # fmt: skip
+        else:
+            terms = topic_names(findings) + strs(args.text_mentions)
+            mentions = sweep_text_mentions(terms, {str(f["surface_id"]) for f in findings})
+            gap("documents that state this data's figures without linking a chart are found by their words only, so one "
+                f"that uses none of these is missed: {', '.join(terms) or 'no term to search'}")  # fmt: skip
+
     label_indicator_subjects(findings)
     add_admin_urls(findings)
     add_preview_urls(findings, (args.host or OWID_ENV.site or "https://ourworldindata.org").rstrip("/"))
@@ -1933,7 +2141,13 @@ def main() -> int:
             admin_base(),
             caveats,
         )
+        if mentions:
+            with open(args.md_out, "a") as f:
+                f.write(mentions_markdown(mentions))
         print(f"-> {args.md_out}")
+    if args.mentions_out:
+        Path(args.mentions_out).write_text(json.dumps(mentions, indent=2, ensure_ascii=False) + "\n")
+        print(f"-> {args.mentions_out}")
     if args.gaps_out:
         Path(args.gaps_out).write_text(json.dumps(COVERAGE_GAPS, indent=2) + "\n")
         print(f"-> {args.gaps_out}")

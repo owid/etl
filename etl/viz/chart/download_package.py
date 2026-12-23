@@ -1,4 +1,4 @@
-"""Build the "complete dataset" download package for a Chart (MDIM/Explorer).
+"""Build the "complete dataset" download package for a Chart (MDIM).
 
 Prototype for the mdim-downloads project (see owid-projects/mdim-downloads).
 

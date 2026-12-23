@@ -9,7 +9,6 @@ meta:
     date_accessed: '2026-01-22'
   name: Residential electricity consumption (IEA)
   description: Estimates of electricity consumption in the residential sector only.
-  license: {}
 outs:
   - md5: f200fbfdaef35c7ad575dac2a3260e33
     size: 6870

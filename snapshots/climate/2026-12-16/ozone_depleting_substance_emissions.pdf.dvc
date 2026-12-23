@@ -1,0 +1,33 @@
+# Learn more at:
+# http://docs.owid.io/projects/etl/architecture/metadata/reference/
+meta:
+  origin:
+    # Data product / Snapshot
+    title: "Twenty Questions and Answers About the Ozone Layer"
+    description: |-
+      The graph at the bottom of Figure Q0-1 shows the history and near future of annual total emissions of ozone-depleting substances (ODSs) combined with natural emissions of halogen source gases. The emissions are weighted by their Ozone Depletion Potential (ODP), and measured in megatonnes of CFC-11-equivalent per year. The graph separates values based on atmospheric observations or industry data from future projections, and shows natural emissions as a separate line.
+
+      Twenty Questions and Answers About the Ozone Layer is a component of the Scientific Assessment of Ozone Depletion, which the Scientific Assessment Panel of the Montreal Protocol prepares every four years.
+    date_published: "2023"
+    version_producer: "2022 Update"
+
+    # Citation
+    producer: "Salawitch et al."
+    citation_full: |-
+      Ross J. Salawitch (Lead Author), Laura A. McBride, Chelsea R. Thompson, Eric L. Fleming, Richard L. McKenzie, Karen H. Rosenlof, Sarah J. Doherty, David W. Fahey, Twenty Questions and Answers About the Ozone Layer: 2022 Update, Scientific Assessment of Ozone Depletion: 2022, 75 pp., World Meteorological Organization, Geneva, Switzerland, 2023.
+
+    # Files
+    url_main: https://csl.noaa.gov/assessments/ozone/2022/twentyquestions/
+    # NOTE: This file is the Introduction section of the report, and Figure Q0-1 is on its page 3 (it is on page 8 of the full report,
+    # downloads/twentyquestions.pdf). The producer publishes no data file for this figure, only PDF and PNG versions of it.
+    url_download: https://csl.noaa.gov/assessments/ozone/2022/downloads/twentyquestions/introduction.pdf
+    date_accessed: 2026-12-16
+
+    # License
+    license:
+      name: "Public domain"
+      url: https://csl.noaa.gov/assessments/ozone/2022/downloads/twentyquestions/
+outs:
+  - md5: cbe15bd801184f38e923dda18b76b416
+    size: 147957
+    path: ozone_depleting_substance_emissions.pdf

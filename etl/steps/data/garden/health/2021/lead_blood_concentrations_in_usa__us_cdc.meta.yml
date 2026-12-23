@@ -11,7 +11,7 @@ tables:
         short_unit: µg/dL
         display:
           name: Lead blood concentrations in children
-        description: This measures the median and 95th percentile of lead blood concentrations in 1-5 year olds in the United States.
+        description_short: This measures the median and 95th percentile of lead blood concentrations in 1-5 year olds in the United States.
     dimensions:
       - name: year
         slug: year

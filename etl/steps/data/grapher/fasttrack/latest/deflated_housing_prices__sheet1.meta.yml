@@ -1,6 +1,8 @@
 dataset:
   title: DRAFT deflated housing prices - Sheet1
   description: ''
+  owners:
+    - Pablo Arriagada
 tables:
   deflated_housing_prices__sheet1:
     variables:

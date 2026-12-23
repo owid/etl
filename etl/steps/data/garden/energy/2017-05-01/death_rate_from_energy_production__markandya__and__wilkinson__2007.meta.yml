@@ -22,7 +22,7 @@ tables:
           name: Hypothetical number of deaths from energy production
           numDecimalPlaces: 0
           unit: deaths
-        description: |-
+        description_short: |-
           Hypothetical number of deaths if global energy in 2014 was derived from a single source. This was calculated by multiplying the death rate per energy source (from Markandya & Wilkinson (2007)) by the IEA's estimate of global energy production in 2014 of 159,000TWh.
     dimensions:
       - name: year

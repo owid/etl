@@ -10,6 +10,17 @@
   percentile, not the 1st; reading it as "1st" is wrong by a wide margin at the tails. Reproduce
   every published column from the source's own parameters and assert agreement before using any of
   it.
+- **On a refresh, reproduce the published chart's numbers before updating them.** Run the old query or
+  script on the old period and compare. Read the query parameters saved with the old extract too (a
+  footer, a notes column): they can contradict the years in the chart's title. If the old numbers don't
+  reproduce, find out why first, since the page text repeats them.
+- **A source that hides small counts biases every total built from its rows.** Compare the sum of the rows
+  shown with the source's own total. Missing rows move a cumulative share or an "X% by day N" claim,
+  and leave gaps that read as zeros. Request the pooled period in one query, so the source adds up the
+  counts before hiding any. Never add up yearly tables that were each suppressed.
+- **Check for changes of definition before pooling years.** Read the producer's guide for changes in
+  how a category is measured, and compare the categories year by year: a sudden shift between neighbors
+  with a stable sum is a reclassification. If the period has to change, ask the user.
 - **Discontinuities in source data get footnoted, never smoothed** — and asserted. "Exactly two
   backward steps, at exactly these positions, within tolerance" catches a botched splice
   immediately; a plausible-looking curve does not.

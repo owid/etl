@@ -1,8 +1,6 @@
 dataset:
   title: Deforestation by commodity (Singh et al, 2026)
   description: ''
-  licenses:
-    - {}
   owners:
     - Hannah Ritchie  # fasttrack
 tables:

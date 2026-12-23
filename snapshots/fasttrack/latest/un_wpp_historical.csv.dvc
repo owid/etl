@@ -17,7 +17,6 @@ meta:
       url: http://creativecommons.org/licenses/by/3.0/igo/
   name: Historical World Population Prospects
   description: ""
-  license: {}
 outs:
   - md5: ba29a58ec015fd3048b4a4ecf57033e5
     size: 2536

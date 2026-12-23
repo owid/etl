@@ -198,7 +198,7 @@ The rhythm reproduces both templates exactly, which is the check that matters:
 | One-line title, one-line subtitle | `12 + 29 + 4 + 19` | **64** ✓ |
 
 > **The header is a flat auto-layout of `[title, subtitle]` with the logo as a SIBLING**, not a child
-> of a title row (`/owid-staff:create-figma-chart`'s SKILL.md → node map). A sibling contributes nothing to the
+> of a title row (`/owid-staff:create-figma-chart`'s `reference/NODE-MAP.md`). A sibling contributes nothing to the
 > header's height, so `logo_px` is 0, the `max(…, logo_px)` cap does not apply, a one-line title *does*
 > shrink the header by a line, and there is no logo surplus to land between the title and the subtitle.
 > The logo constrains **width** instead: the title node is sized narrower than the content box to clear

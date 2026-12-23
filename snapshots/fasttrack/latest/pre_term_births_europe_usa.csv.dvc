@@ -10,7 +10,6 @@ meta:
     date_accessed: '2025-03-03'
   name: Pre-term births (Eurostat and US CDC)
   description: ''
-  license: {}
 outs:
   - md5: dff222e2f477c6b07d8e954f131f57c7
     size: 546

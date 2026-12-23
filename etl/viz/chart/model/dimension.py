@@ -17,20 +17,11 @@ class DimensionChoice(MDIMBase):
 
 @dataclass(frozen=True)
 class DimensionPresentationUIType:
-    """Control types a dimension can request.
-
-    MDims accept `dropdown`, `dropdown-with-search` and `toggle-buttons` (enforced by
-    `schemas/multidim-schema.json`). Explorers accept `dropdown`, `radio` and `checkbox`.
-    """
+    """Control types a dimension can request: the ones `schemas/multidim-schema.json` accepts."""
 
     DROPDOWN: ClassVar[str] = "dropdown"
-    # MDim only.
     DROPDOWN_WITH_SEARCH: ClassVar[str] = "dropdown-with-search"
     TOGGLE_BUTTONS: ClassVar[str] = "toggle-buttons"
-    # Explorer only.
-    CHECKBOX: ClassVar[str] = "checkbox"
-    RADIO: ClassVar[str] = "radio"
-    TEXT_AREA: ClassVar[str] = "text_area"  # Adding a new type automatically works!
 
     # Compute the list once at class definition time
     ALL: ClassVar[list[str]] = [
@@ -46,21 +37,16 @@ class DimensionPresentationUIType:
 @dataclass
 class DimensionPresentation(MDIMBase):
     type: str
-    choice_slug_true: str | None = None
 
     def __post_init__(self):
         if not DimensionPresentationUIType.is_valid(self.type):
             raise ValueError(f"Invalid type: {self.type}. Accepted values: {DimensionPresentationUIType.ALL}")
-        if (self.type == DimensionPresentationUIType.CHECKBOX) and (self.choice_slug_true is None):
-            raise ValueError(
-                f"`choice_slug_true` slug must be provided for '{DimensionPresentationUIType.CHECKBOX}' type."
-            )
 
 
 @pruned_json
 @dataclass
 class Dimension(MDIMBase):
-    """MDIM/Explorer dimension configuration."""
+    """MDIM dimension configuration."""
 
     slug: str
     name: str
@@ -70,21 +56,6 @@ class Dimension(MDIMBase):
 
     def __post_init__(self):
         """Validations."""
-
-        # Checks when presentation is checkbox
-        if self.ui_type == DimensionPresentationUIType.CHECKBOX:
-            assert self.presentation is not None, "Presentation must be provided for 'checkbox' type."
-
-            # Choices must be exactly two
-            if (num_choices := len(self.choice_slugs)) != 2:
-                raise ValueError(
-                    f"Dimension choices for '{DimensionPresentationUIType.CHECKBOX}' must have exactly two choices. Instead, found {num_choices} choices."
-                )
-
-            # True slug must be provided, and must be a valid choice
-            # assert self.presentation.choice_slug_true is not None
-            if self.presentation.choice_slug_true not in self.choice_slugs:
-                raise ValueError(f"True slug '{self.presentation.choice_slug_true}' must be one of the choices.")
 
         # Grapher's admin rejects toggle buttons on a dimension whose choices are grouped.
         if self.ui_type == DimensionPresentationUIType.TOGGLE_BUTTONS and any(c.group for c in self.choices):

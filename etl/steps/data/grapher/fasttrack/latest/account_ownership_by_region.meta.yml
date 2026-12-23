@@ -1,6 +1,8 @@
 dataset:
   title: DRAFT account_ownership_by_region
   description: ''
+  owners:
+    - Pablo Arriagada
 tables:
   account_ownership_by_region:
     variables:

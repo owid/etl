@@ -19,21 +19,21 @@ tables:
         short_unit: deaths
         display:
           name: Child deaths from rotavirus
-        description: |-
+        description_short: |-
           Estimated number of deaths of children under five years old from rotavirus (one of the leading forms of diarrheal disease).
       child_mortality_from_rotavirus_per_100_000__ihme__2018:
         title: Child mortality from rotavirus per 100,000 (IHME, 2018)
         unit: deaths per 100,000
         display:
           name: Child mortality rate from rotavirus
-        description: |-
+        description_short: |-
           Estimated child mortality rate from rotavirus (one of the leading forms of diarrheal disease). This is measured as the number of deaths in children under 5 years old per 100,000 in this demographic.
       deaths_averted_from_rotavirus_vaccine__troeger__2018:
         title: Deaths averted from rotavirus vaccine (Troeger, 2018)
         unit: averted deaths
         display:
           name: Averted deaths from rotavirus vaccine
-        description: Estimated number of averted deaths from the rotavirus vaccine.
+        description_short: Estimated number of averted deaths from the rotavirus vaccine.
       rotavirus_cases_in_children__ihme__2018:
         title: Rotavirus cases in children (IHME, 2018)
         unit: cases

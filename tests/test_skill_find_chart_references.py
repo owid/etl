@@ -20,6 +20,7 @@ import importlib.util
 import re
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -349,7 +350,7 @@ def test_image_subject_reports_pages_fragments_and_their_data_pages(mod, monkeyp
             return pd.DataFrame([{"faqs": faqs}])
         if "posts_gdocs_variables_faqs" in sql:
             # Live state: publishedAt survives an unpublish.
-            assert "isPublished" in sql and "publishedAt" not in sql
+            assert "c.published" in sql and "publishedAt" not in sql
             if params["fr"] == ("measurement",):
                 return pd.DataFrame([{"fragmentId": "measurement", "slug": "height-measured", "chart_id": 43}])
             assert params["fr"] == ("stunting",)
@@ -417,4 +418,86 @@ def test_slugless_chart_is_labelled_by_id_and_is_a_transitive_gap(mod, monkeypat
     assert draft["where"] == "(chart 11, no slug)" and draft["where_path"] == ""
 
     assert mod.main() == 0
-    assert len(mod.COVERAGE_GAPS) == 1 and "chart id(s) [11]" in mod.COVERAGE_GAPS[0]
+    assert len(mod.COVERAGE_GAPS) == 2 and "chart id(s) [11]" in mod.COVERAGE_GAPS[0]
+    # A document that links no chart can't be found by following links, so the run says it wasn't looked for.
+    assert "--text-mentions" in mod.COVERAGE_GAPS[1]
+
+
+def test_data_insight_slug_is_cut_from_its_grapher_url(mod, monkeypatch):
+    """The slug comes from the last `/grapher/` segment up to the query string, matched exactly."""
+    rows = [
+        {"gdoc_id": "g1", "post_slug": "one", "published": 1, "grapher_url": "https://ourworldindata.org/grapher/a-chart?tab=map"},
+        {"gdoc_id": "g2", "post_slug": "two", "published": 1, "grapher_url": "https://ourworldindata.org/grapher/a-chart-2"},
+    ]  # fmt: skip
+    monkeypatch.setattr(mod.OWID_ENV, "read_sql", lambda sql, params=None: pd.DataFrame(rows))
+    refs = mod.sweep_data_insights({"a-chart": {"id": 1}})
+    assert [(r["where"], r["subject"], r["query_string"]) for r in refs] == [("one", "a-chart", "tab=map")]
+
+
+def test_datasette_env_fills_params_and_translates_the_published_column(mod, monkeypatch):
+    """Params are inlined as quoted literals, and MySQL's `c.published` becomes the copy's `c.isPublished`."""
+    env = mod.DatasetteEnv()
+    seen = []
+    monkeypatch.setattr(mod, "read_owid_datasette", lambda sql: seen.append(sql) or pd.DataFrame())
+    env.read_sql(
+        "SELECT 1 FROM charts c WHERE c.published AND cc.slug IN %(s)s AND c.id = %(i)s",
+        params={"s": ("it's", "b"), "i": np.int64(3)},
+    )
+    assert seen == ["SELECT 1 FROM charts c WHERE c.isPublished AND cc.slug IN ('it''s', 'b') AND c.id = 3"]
+
+
+def test_datasette_env_sends_a_long_list_in_chunks(mod, monkeypatch):
+    """A list too long for one GET URL is split into queries that each stay under the limit, and their rows combined."""
+    env = mod.DatasetteEnv()
+    seen = []
+    monkeypatch.setattr(mod, "read_owid_datasette", lambda sql: seen.append(sql) or pd.DataFrame({"n": [len(seen)]}))
+    slugs = tuple(f"a-fairly-long-chart-slug-{i}" for i in range(300))
+    df = env.read_sql("SELECT 1 FROM t WHERE x = %(y)s AND (a IN %(s)s OR b IN %(s)s)", params={"s": slugs, "y": "z"})
+    assert len(seen) > 1 and df["n"].tolist() == list(range(1, len(seen) + 1))
+    assert all(len(sql) < 2 * env.MAX_LIST_CHARS + 100 and "x = 'z'" in sql for sql in seen)
+    assert sorted(s for sql in seen for s in re.findall(r"'(a-fairly[^']*)'", sql)) == sorted(slugs * 2)
+
+
+def test_datasette_env_reports_a_missing_table_as_one_coverage_gap(mod, monkeypatch):
+    """A table the copy lacks returns no rows and records one gap, without querying Datasette."""
+    env = mod.DatasetteEnv()
+    monkeypatch.setattr(mod, "read_owid_datasette", lambda sql: pytest.fail(f"queried Datasette: {sql}"))
+    monkeypatch.setattr(mod, "COVERAGE_GAPS", [])
+    for _ in range(2):
+        assert env.read_sql("SELECT sv.id FROM static_viz sv WHERE sv.grapherSlug IN %(s)s", params={"s": ("a",)}).empty
+    assert len(mod.COVERAGE_GAPS) == 1 and "`static_viz`" in mod.COVERAGE_GAPS[0]
+
+
+def test_text_mentions_find_the_article_that_links_no_chart(mod, monkeypatch):
+    paragraph = lambda *texts: [{"spanType": "span-simple-text", "text": t} for t in texts]  # noqa: E731
+    docs = [
+        {"gdoc_id": "linked", "slug": "a", "type": "article", "published": 1,
+         "content": {"body": [{"type": "text", "value": paragraph("Foreign aid reached $5 billion.")}]}},
+        {"gdoc_id": "typed", "slug": "b", "type": "article", "published": 1,
+         "content": {"title": "Who gives?", "body": [{"type": "callout", "text": [{"value": paragraph(
+             "One country was the largest foreign ", "aid donor. It gave $62 billion.")}]}]}},
+        {"gdoc_id": "no-figure", "slug": "c", "type": "article", "published": 1,
+         "content": {"body": [{"type": "text", "value": paragraph("Foreign aid matters.")}]}},
+    ]  # fmt: skip
+    env = type("Env", (), {"read_sql": lambda self, sql, params=None: pd.DataFrame(docs)})()
+    monkeypatch.setattr(mod, "OWID_ENV", env)
+    found = mod.sweep_text_mentions(["Foreign Aid"], {"linked"})
+    assert [m["surface_id"] for m in found] == ["typed"]
+    # The figure sits in the sentence after the one that names the topic.
+    assert found[0]["sentences"] == ["It gave $62 billion."]
+    assert mod.sweep_text_mentions([], set()) == []
+
+
+def test_embed_url_hides_the_controls_and_keeps_the_view():
+    spec = importlib.util.spec_from_file_location("reference_report", SCRIPT.with_name("reference_report.py"))
+    assert spec and spec.loader
+    report = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(report)
+    url = "https://ourworldindata.org/grapher/poverty?hideControls=false&country=China+%28rural%29~IND&indicator=a"
+    assert report.embed_url(url) == (
+        "https://ourworldindata.org/grapher/poverty?country=China+%28rural%29~IND&indicator=a&hideControls=true"
+    )
+    # A profile template's `$entityCode` must stay unencoded, or it is never replaced.
+    assert report.embed_url("https://ourworldindata.org/grapher/x?country=$entityCode").endswith(
+        "country=$entityCode&hideControls=true"
+    )
