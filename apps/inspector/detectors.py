@@ -26,7 +26,7 @@ from apps.inspector.config import (
     MAX_PROMPT_TOKENS,
     VARIABLE_FIELDS_TO_CHECK,
 )
-from apps.inspector.db import build_explorer_url, parse_chart_config, parse_dimensions
+from apps.inspector.db import build_multidim_url, parse_chart_config, parse_dimensions
 from apps.inspector.utils import (
     call_claude,
     extract_chart_fields,
@@ -109,12 +109,12 @@ def check_typos(views: list[dict[str, Any]], progress_callback: Any = None) -> d
                 if markdown:
                     texts_to_check.append(("markdown", markdown))
             else:
-                # Handle chart_config - it's already a dict for chart views, but a JSON string for explorer views
+                # Handle chart_config - it's already a dict for chart views, but a JSON string for multidim views
                 chart_config = parse_chart_config(view.get("chart_config"))
 
                 # For chart views, dimensions come from chart_config, not from view directly
                 if view.get("view_type") == "chart":
-                    dimensions = []  # Chart views don't have variable dimensions like explorers
+                    dimensions = []  # Chart views don't have variable dimensions like multidims
                 else:
                     dimensions = parse_dimensions(view["dimensions"])
 
@@ -270,22 +270,26 @@ def check_typos(views: list[dict[str, Any]], progress_callback: Any = None) -> d
             # Handle config pseudo-views differently from regular views
             if isinstance(view_id, str) and view_id.startswith("config_"):
                 # This is a collection config pseudo-view
-                explorer_slug = view_id.replace("config_", "")
-                # Find any view from this explorer to get basic info
-                sample_view = next((v for v in views if v.get("explorerSlug") == explorer_slug), None)
+                collection_slug = view_id.replace("config_", "")
+                # Find any view from this multidim to get basic info
+                sample_view = next((v for v in views if v.get("collectionSlug") == collection_slug), None)
                 if not sample_view:
                     if progress_callback:
                         progress_callback(advance=1)
                     continue
 
-                view_title = f"Collection Config ({explorer_slug})"
-                base_url = config.OWID_ENV.site
-                view_url = f"{base_url}/explorers/{explorer_slug}"
-                view_type = sample_view.get("view_type", "explorer")
+                view_title = f"Collection Config ({collection_slug})"
+                view_url = build_multidim_url(
+                    collection_slug,
+                    {},  # No dimensions for config view
+                    bool(sample_view.get("mdim_published", True)),
+                    sample_view.get("mdim_catalog_path"),
+                )
+                view_type = sample_view.get("view_type", "multidim")
 
                 issue = {
                     "id": view_id,
-                    "slug": explorer_slug,
+                    "slug": collection_slug,
                     "type": view_type,
                     "view_title": view_title,
                     "view_url": view_url,
@@ -325,16 +329,15 @@ def check_typos(views: list[dict[str, Any]], progress_callback: Any = None) -> d
                     base_url = config.OWID_ENV.site
                     view_url = f"{base_url}/grapher/{chart_slug}" if chart_slug else ""
                 else:
-                    # Explorer/multidim handling
+                    # Multidim handling
                     chart_config = parse_chart_config(view.get("chart_config"))
                     dimensions = parse_dimensions(view.get("dimensions"))
                     view_title = chart_config.get("title", "")
                     mdim_published = bool(view.get("mdim_published", True))
                     mdim_catalog_path = view.get("mdim_catalog_path")
-                    view_url = build_explorer_url(
-                        view.get("explorerSlug", view.get("slug", "")),
+                    view_url = build_multidim_url(
+                        view.get("collectionSlug", view.get("slug", "")),
                         dimensions,
-                        view.get("view_type", "explorer"),
                         mdim_published,
                         mdim_catalog_path,
                     )
@@ -343,8 +346,8 @@ def check_typos(views: list[dict[str, Any]], progress_callback: Any = None) -> d
                     "id": view_id,
                     "slug": view.get("slug")
                     if view.get("view_type") in ["chart", "post"]
-                    else view.get("explorerSlug", ""),
-                    "type": view.get("view_type", "explorer"),
+                    else view.get("collectionSlug", ""),
+                    "type": view.get("view_type", "multidim"),
                     "view_title": view_title,
                     "view_url": view_url,
                     "issue_type": "typo",
@@ -416,7 +419,7 @@ async def check_view_async(
         # Extract fields from chart config using helper function
         fields_to_check = extract_chart_fields(chart_config)
 
-        # Add variable metadata fields (same as explorer views)
+        # Add variable metadata fields (same as multidim views)
         for field_name in VARIABLE_FIELDS_TO_CHECK:
             values = view.get(field_name, [])
             if isinstance(values, list):
@@ -459,7 +462,7 @@ async def check_view_async(
                         # If parsing fails, skip this display value
                         pass
     else:
-        # Regular explorer view handling
+        # Regular multidim view handling
         chart_config = parse_chart_config(view.get("chart_config"))
 
         # Build field list for prompt (only include non-empty fields)
@@ -681,7 +684,7 @@ Here is the metadata to check:"""
         # Get view title for display
         if view.get("is_config_view"):
             # For config pseudo-views, use a descriptive title
-            view_title = f"Collection Config ({view['explorerSlug']})"
+            view_title = f"Collection Config ({view['collectionSlug']})"
         elif view.get("view_type") == "post":
             # For posts (articles, data insights, topic pages), use the slug as title
             post_slug = view.get("slug", "")
@@ -699,12 +702,12 @@ Here is the metadata to check:"""
         # Enrich each issue with view metadata
         for issue in view_issues:
             issue["id"] = view["id"]
-            # For charts and posts, use 'slug'; for explorers/multidims use 'explorerSlug'
+            # For charts and posts, use 'slug'; for multidims use 'collectionSlug'
             if view.get("view_type") in ["chart", "post"]:
                 issue["slug"] = view.get("slug")
             else:
-                issue["slug"] = view.get("explorerSlug")
-            issue["type"] = view.get("view_type", "explorer")
+                issue["slug"] = view.get("collectionSlug")
+            issue["type"] = view.get("view_type", "multidim")
             issue["view_title"] = view_title
             issue["source"] = "ai"  # Mark as AI-detected
 
@@ -726,27 +729,24 @@ Here is the metadata to check:"""
                 issue["view_url"] = f"{base_url}/grapher/{chart_slug}" if chart_slug else ""
             elif view.get("is_config_view"):
                 # For config pseudo-views, build base URL without dimension parameters
-                view_type = view.get("view_type", "explorer")
                 mdim_published = bool(view.get("mdim_published", True))
                 mdim_catalog_path = view.get("mdim_catalog_path")
 
-                issue["view_url"] = build_explorer_url(
-                    view.get("explorerSlug", ""),
+                issue["view_url"] = build_multidim_url(
+                    view.get("collectionSlug", ""),
                     {},  # No dimensions for config view
-                    view_type,
                     mdim_published,
                     mdim_catalog_path,
                 )
             else:
-                # Regular explorer views
+                # Regular multidim views
                 dimensions = parse_dimensions(view.get("dimensions"))
                 mdim_published = bool(view.get("mdim_published", True))
                 mdim_catalog_path = view.get("mdim_catalog_path")
 
-                issue["view_url"] = build_explorer_url(
-                    view.get("explorerSlug", ""),
+                issue["view_url"] = build_multidim_url(
+                    view.get("collectionSlug", ""),
                     dimensions,
-                    view.get("view_type", "explorer"),
                     mdim_published,
                     mdim_catalog_path,
                 )

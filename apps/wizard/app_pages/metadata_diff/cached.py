@@ -15,7 +15,6 @@ import threading
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
-from urllib.parse import urlencode
 
 import pandas as pd
 import streamlit as st
@@ -116,7 +115,7 @@ def shared_facts(_source_engine: Engine, cache_key: str = "") -> tuple[Any, set[
 def summary(_source_engine: Engine, _target_engine: Engine, cache_key: str = "") -> discovery.Summary:
     """Counts behind the section badges (and the same numbers owidbot reports).
 
-    Built from the same cache entries the three sections read, so a cold page computes each surface once
+    Built from the same cache entries the sections read, so a cold page computes each surface once
     instead of twice — the sections' own calls are hits afterwards. A surface that fails is passed as
     None, which leaves `summarize` to hit the same failure inside its own try/except and report it as the
     warning it always did.
@@ -130,12 +129,11 @@ def summary(_source_engine: Engine, _target_engine: Engine, cache_key: str = "")
             log.warning("metadata_diff.prefetch_failed", fn=getattr(fn, "__name__", "?"), error=str(e))
             return None
 
-    charts, mdims, explorers = _in_parallel(
+    charts, mdims = _in_parallel(
         lambda: read(lambda: indicator_changes(_source_engine, _target_engine, cache_key=cache_key)),
         lambda: read(lambda: mdim_changes(_source_engine, _target_engine, cache_key=cache_key)),
-        lambda: read(lambda: explorer_changes(_source_engine, _target_engine, cache_key=cache_key)),
     )
-    # Attribution needs the changed paths, so it follows the three reads rather than joining them — but
+    # Attribution needs the changed paths, so it follows the two reads rather than joining them — but
     # it is the same cache entry the Charts section captions from, so it is computed once either way.
     origins = (
         read(lambda: indicator_attribution(_source_engine, _target_engine, tuple(charts.paths), cache_key=cache_key))
@@ -148,7 +146,6 @@ def summary(_source_engine: Engine, _target_engine: Engine, cache_key: str = "")
         master_engine(),
         changed=charts,
         df_mdims=mdims,
-        explorers=explorers,
         facts=scope_and_built,
         attribution=origins,
     )
@@ -301,24 +298,6 @@ def item_index(
         for surface in mdim_surfaces:
             totals.pop(surface, None)
 
-    # --- Explorer views ---
-    try:
-        branch = explorer_changes(_source_engine, _target_engine, cache_key=cache_key).branch_views()
-    except Exception:  # noqa: BLE001
-        branch = {}
-    for explorer_slug, diffs in branch.items():
-        surface = surface_key("item", f"explorer:{explorer_slug}")
-        changed = [d for d in diffs if d.changed]
-        totals[surface] = len(changed)
-        for view in changed:
-            key, content_hash = item_identity(surface, dims_str(view.dimensions), view.fields)
-            label = " · ".join(str(v) for v in view.dimensions.values()) or "(view)"
-            index[key] = {
-                "name": f"{explorer_slug} — {label}",
-                "url": f"{SOURCE.site}/explorers/{explorer_slug}?{urlencode(view.dimensions)}",
-                "hash": content_hash,
-            }
-
     # --- Charts ---
     surface = surface_key("item", "chart")
     try:
@@ -327,7 +306,7 @@ def item_index(
         counts = {}
     totals[surface] = len(counts)
     # The same fields the chart's own page hashes its verdict on, so a chart verdict goes stale exactly
-    # as an MDim or explorer one does. An enumeration that fails leaves the hash out rather than guessing
+    # as an MDim one does. An enumeration that fails leaves the hash out rather than guessing
     # at it: without a hash a verdict is reported as recorded, which is what it was before; with a wrong
     # one every chart verdict would read as reopened forever.
     try:
@@ -355,7 +334,7 @@ def item_index(
         facts = None
     if facts is not None:
         wizard = SOURCE.wizard_url.rstrip("/")
-        for section in ("charts", "mdims", "explorers"):
+        for section in ("charts", "mdims"):
             surface = surface_key("item", f"edit:{section}")
             edits = discovery.edits_for(facts, section)
             totals[surface] = len(edits)
@@ -423,13 +402,6 @@ def changed_charts(_source_engine: Engine, _target_engine: Engine, cache_key: st
     return counts
 
 
-@_read_cache(show_spinner="Finding explorer views whose text changed…")
-def explorer_changes(_source_engine: Engine, _target_engine: Engine, cache_key: str = "") -> discovery.ExplorerChanges:
-    """Published explorers whose view text changed, split into this branch's and baseline lag."""
-    scope, built = shared_facts(_source_engine, cache_key=cache_key)
-    return discovery.changed_explorer_views(_source_engine, _target_engine, scope, built)
-
-
 # Not a `_read_cache`, and so not dropped by Re-read: this reads the analytics warehouse, whose numbers
 # do not move when somebody rebuilds a step, and re-fetching ~3s of traffic history on every refresh
 # would slow the one button whose job is to be quick.
@@ -464,12 +436,6 @@ def mdim_redirected_charts(_source_engine: Engine, cache_key: str = "") -> dict[
     except Exception as e:  # noqa: BLE001 — an older server may not have the table; list the charts then
         log.warning("metadata_diff.mdim_redirects_unavailable", error=str(e))
         return {}
-
-
-@_read_cache(show_spinner=False)
-def explorer_titles(_source_engine: Engine, cache_key: str = "") -> dict[str, str]:
-    """Published explorers' reader-facing names, by slug."""
-    return data.fetch_explorer_titles(_source_engine)
 
 
 @_read_cache(show_spinner="Finding affected charts and MDims…")

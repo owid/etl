@@ -29,10 +29,8 @@ from apps.wizard.app_pages.metadata_diff.core import (
 )
 from apps.wizard.app_pages.metadata_diff.datapage import ordered_slots
 from apps.wizard.app_pages.metadata_diff.discovery import (
-    EXPLORER_EXPORT_KIND,
     MDIM_EXPORT_KIND,
     BranchScope,
-    ExplorerChanges,
     Summary,
     _config_file_collection_name,
     _count_fields,
@@ -41,7 +39,6 @@ from apps.wizard.app_pages.metadata_diff.discovery import (
     _export_kind,
     _export_namespace,
     charts_reached,
-    compare_explorer_views,
     compare_indicator_texts,
     mdim_in_branch,
     mdim_namespace,
@@ -413,34 +410,6 @@ def test_narrow_to_branch_keeps_only_this_branch_datasets():
     assert applied is False
 
 
-def _explorer_row(dims, title="T", subtitle="S", note=None):
-    return {"dimensions": dims, "title": title, "subtitle": subtitle, "note": note}
-
-
-def test_explorer_views_compared_per_view_id():
-    """Explorer views are matched on (slug, viewId) — the key that is stable across environments."""
-    source = {
-        ("co2", "v1"): _explorer_row({"Metric": "Total"}, title="New title"),
-        ("co2", "v2"): _explorer_row({"Metric": "Per capita"}),
-    }
-    target = {
-        ("co2", "v1"): _explorer_row({"Metric": "Total"}, title="Old title"),
-        ("co2", "v2"): _explorer_row({"Metric": "Per capita"}),
-    }
-    changed = compare_explorer_views(source, target)
-    # Only the view whose text moved is reported; the identical one is not.
-    assert list(changed) == ["co2"]
-    assert len(changed["co2"]) == 1
-    assert changed["co2"][0].fields["chart.title"] == {"old": "Old title", "new": "New title"}
-    assert changed["co2"][0].dimensions == {"Metric": "Total"}
-
-
-def test_explorer_view_missing_in_baseline_is_new():
-    source = {("co2", "v1"): _explorer_row({"Metric": "Total"})}
-    changed = compare_explorer_views(source, {})
-    assert changed["co2"][0].is_new is True
-
-
 def test_summary_field_counts_group_identical_changes():
     """The owidbot line counts *distinct* changes, so one reworded bullet on 50 indicators counts once."""
     diffs = [
@@ -487,7 +456,6 @@ def test_list_review_surfaces_cannot_collide_with_sign_off():
     """
     assert surface_key("mdim", "grapher/ns/latest/ds") == "list:mdim:grapher/ns/latest/ds"
     assert surface_key("chart", "daily-mean-income") != "chart:daily-mean-income"
-    assert surface_key("explorer", "co2").startswith("list:")
 
 
 def test_review_mark_is_bound_to_the_text():
@@ -524,7 +492,7 @@ def test_brief_decision_routes_from_the_card_tick():
 
 
 def test_branch_scope_separates_data_steps_from_export_recipes():
-    """`export://` URIs identify a changed MDim/explorer recipe; everything else is a dataset path."""
+    """`export://` URIs identify a changed MDim recipe; everything else is a dataset path."""
     scope = BranchScope(
         dataset_paths={"garden/wid/2026-06-18/world_inequality_database"},
         export_products={(MDIM_EXPORT_KIND, "incomes_wid")},
@@ -536,18 +504,17 @@ def test_branch_scope_separates_data_steps_from_export_recipes():
 
 
 def test_export_scope_is_per_kind_not_per_name():
-    """A recipe name is only unique within its kind, and `migration_flows` exists in both.
+    """A recipe name is only unique within its kind.
 
-    `viz/chart/migration/latest/migration_flows.py` and
-    `viz/explorer/migration/latest/migration_flows.py` both exist, so a name-only scope would let an
-    edit to the MDim recipe vouch for every differing view of the unrelated explorer.
+    A `viz/chart/` and a `viz/static/` recipe can share a name, so a name-only scope would let an edit
+    to the static image's recipe vouch for every differing view of the unrelated MDim.
     """
     assert _export_kind("viz://chart/migration/latest/migration_flows") == MDIM_EXPORT_KIND
-    assert _export_kind("viz://explorer/migration/latest/migration_flows") == EXPLORER_EXPORT_KIND
+    assert _export_kind("viz://static/migration/latest/migration_flows") == "static"
 
-    scope = BranchScope(export_products={(MDIM_EXPORT_KIND, "migration_flows")})
-    assert scope.covers_export(MDIM_EXPORT_KIND, "migration_flows")
-    assert not scope.covers_export(EXPLORER_EXPORT_KIND, "migration_flows")
+    scope = BranchScope(export_products={("static", "migration_flows")})
+    assert scope.covers_export("static", "migration_flows")
+    assert not scope.covers_export(MDIM_EXPORT_KIND, "migration_flows")
 
 
 def test_mdim_short_name_from_catalog_path():
@@ -588,31 +555,16 @@ def test_split_mdim_groups_reports_everything_when_git_is_unavailable():
     assert other == []
 
 
-def test_explorer_changes_split_branch_from_lag():
-    """The section shows this branch's explorers; the rest stay visible but separate."""
-    changes = ExplorerChanges(
-        views={"mine": [ViewDiff(dimensions={})], "theirs": [ViewDiff(dimensions={})]},
-        in_branch={"mine"},
-    )
-    assert list(changes.branch_views()) == ["mine"]
-    assert list(changes.other_views()) == ["theirs"]
-
-    # Without narrowing, nothing is claimed as lag.
-    unnarrowed = ExplorerChanges(views={"a": [ViewDiff(dimensions={})]}, in_branch=set(), narrowed=False)
-    assert list(unnarrowed.branch_views()) == ["a"]
-    assert unnarrowed.other_views() == {}
-
-
 def test_export_recipe_scope_reads_the_name_it_publishes():
     """A recipe's file name is not always the collection it publishes, and the slug is what we match on.
 
-    An explorer step `ipcc_scenarios.py` can publish `ipcc-scenarios`; `multidim/un/latest/
+    A step `ipcc_scenarios.py` can publish `ipcc-scenarios`; `multidim/un/latest/
     un_wpp.py` publishes `population-and-demography`. Matching the file name alone would file a recipe
     edit of either as baseline lag and drop it from the review.
     """
-    assert _emitted_collection_names(
-        'explorer = paths.create_collection(config=config, short_name="ipcc-scenarios", explorer=True)'
-    ) == {"ipcc-scenarios"}
+    assert _emitted_collection_names('c = paths.create_chart(config=config, short_name="ipcc-scenarios")') == {
+        "ipcc-scenarios"
+    }
     assert _emitted_collection_names('    collection_name="population-and-demography",') == {
         "population-and-demography"
     }
@@ -623,12 +575,12 @@ def test_export_recipe_scope_reads_the_name_it_publishes():
     scope = BranchScope(
         dataset_paths=set(),
         export_products={
-            (EXPLORER_EXPORT_KIND, "ipcc_scenarios"),
-            (EXPLORER_EXPORT_KIND, "ipcc-scenarios"),
+            (MDIM_EXPORT_KIND, "ipcc_scenarios"),
+            (MDIM_EXPORT_KIND, "ipcc-scenarios"),
         },
     )
-    assert scope.covers_export(EXPLORER_EXPORT_KIND, "ipcc-scenarios")
-    assert scope.covers_export(EXPLORER_EXPORT_KIND, "ipcc_scenarios")
+    assert scope.covers_export(MDIM_EXPORT_KIND, "ipcc-scenarios")
+    assert scope.covers_export(MDIM_EXPORT_KIND, "ipcc_scenarios")
 
 
 def test_multi_collection_recipe_names_come_from_its_config_files():
@@ -800,23 +752,6 @@ def test_new_mdim_needs_a_branch_signal_too():
     # An indicator-layer change is already branch-narrowed, so it stands on its own.
     df["indicator_changed"] = [False, True]
     assert list(mdim_in_branch(df, own_recipe)) == [True, True]
-
-
-def test_explorer_attribution_is_per_view_not_per_slug():
-    """One qualifying view must not vouch for the rest of a lagging explorer's views.
-
-    A master rebuild moves every view of an explorer. If a single view of it renders an indicator this
-    branch edited, only that view is this branch's — the others are lag, and are reported as such.
-    """
-    ours, lag = ViewDiff(dimensions={"v": "1"}), ViewDiff(dimensions={"v": "2"})
-    changes = ExplorerChanges(
-        views={"mixed": [ours, lag]},
-        in_branch={"mixed"},
-        branch_view_diffs={"mixed": [ours]},
-        other_view_diffs={"mixed": [lag]},
-    )
-    assert changes.branch_views() == {"mixed": [ours]}
-    assert changes.other_views() == {"mixed": [lag]}
 
 
 def test_summary_counts_new_indicators_as_something_to_review():
@@ -1003,7 +938,7 @@ def test_prominence_is_labelled_rather_than_deducted():
 def test_export_products_only_covers_recipes_the_branch_edited():
     """A data-step edit expands into every export downstream of it, none of whose configs we wrote.
 
-    `covers_export` is what lets config-level MDim and explorer text count as this branch's work. Fed
+    `covers_export` is what lets config-level MDim text count as this branch's work. Fed
     the whole downstream subgraph, one garden metadata edit would vouch for every MDim built on that
     dataset, and `split_mdim_groups` would hand the reviewer a wholesale config diff nobody authored —
     the exact failure that split exists to prevent.
@@ -1037,7 +972,6 @@ def test_a_change_with_no_visible_chart_reach_still_counts_as_a_change():
     assert Summary(n_charts=3).has_changes
     assert Summary(n_new_indicators=2).has_changes
     assert Summary(n_mdims=1).has_changes
-    assert Summary(n_explorers=1).has_changes
 
 
 def test_shared_metadata_file_credits_its_sibling_steps():
@@ -1179,10 +1113,8 @@ def test_export_scope_is_per_namespace_not_just_per_name():
     # A different name is no match either way.
     assert not scope.covers_mdim("grapher/emissions/latest/ceds#ceds")
 
-    # An explorer slug carries no namespace, so it keeps matching on kind and name alone.
-    assert BranchScope(export_products={(EXPLORER_EXPORT_KIND, "ipcc-scenarios")}).covers_export(
-        EXPLORER_EXPORT_KIND, "ipcc-scenarios"
-    )
+    # A product with no namespace of its own keeps matching on kind and name alone.
+    assert scope.covers_export(MDIM_EXPORT_KIND, "air_pollution")
 
 
 def test_shared_export_helper_credits_its_sibling_recipes():
@@ -1547,7 +1479,7 @@ def test_a_section_badge_is_just_its_name():
         assert label.endswith("Charts"), label
         assert not any(mark in label for mark in ("(", "🟡", "✅", "10")), label
 
-    assert _section_label("explorers", {"explorers": (0, 0)}).endswith("Explorers")
+    assert _section_label("mdims", {"mdims": (0, 0)}).endswith("MDims")
 
 
 def test_a_tick_only_counts_while_the_text_it_was_made_against_stands(monkeypatch):
@@ -1780,14 +1712,14 @@ def test_coerce_section_recovers_a_section_from_its_label():
     assert coerce_section("mdims") == "mdims"
 
     # Every label this page can render maps back to the section it names, whatever the counts say.
-    for section in ("charts", "mdims", "explorers"):
+    for section in ("charts", "mdims"):
         for progress in ({}, {section: (0, 4)}, {section: (2, 10)}, {section: (10, 10)}):
             assert coerce_section(section_label(section, progress)) == section
 
     # Anything else is the caller's fallback: a deselected control, a hand-edited URL, junk.
     assert coerce_section(None) == "blast", "the page's landing section is the fallback"
     assert coerce_section(None, "mdims") == "mdims"
-    assert coerce_section("", "explorers") == "explorers"
+    assert coerce_section("", "charts") == "charts"
     assert coerce_section("charts-and-mdims", "mdims") == "mdims"
     assert coerce_section(3, "mdims") == "mdims"
 
@@ -1942,7 +1874,6 @@ def _reach_fixture():
             {"catalogPath": "grapher/ns/latest/live", "n_views": 16, "is_draft": False},
             {"catalogPath": "grapher/ns/latest/hidden", "n_views": 4, "is_draft": True},
         ],
-        explorers=[{"slug": "an-explorer", "n_views": 3}],
     )
     subtitle = ChangeReach(
         field="descriptionShort",
@@ -1957,8 +1888,8 @@ def test_reach_separates_who_can_see_it_from_who_cannot():
     """The headline number is reader-facing places; drafts and unpublished views are counted apart."""
     shared, subtitle = _reach_fixture()
 
-    # 2 published charts + 16 views of the published MDim + 3 explorer views.
-    assert shared.n_reader_facing == 21
+    # 2 published charts + 16 views of the published MDim.
+    assert shared.n_reader_facing == 18
     # 1 draft chart + 4 views of the unpublished MDim.
     assert shared.n_hidden == 5
     assert subtitle.n_reader_facing == 1
@@ -1984,7 +1915,6 @@ def test_reach_by_surface_collapses_a_page_carrying_two_changes():
     assert by_name["wip"]["published"] is False
     assert by_name["grapher/ns/latest/hidden"]["published"] is False
     assert by_name["grapher/ns/latest/live"]["detail"] == "16 views"
-    assert by_name["an-explorer"]["detail"] == "3 views"
 
     # Published charts lead and drafts come last, so the reader-facing rows are read first.
     kinds = [r["kind"] for r in rows]
@@ -2535,25 +2465,27 @@ def test_empty_sections_are_greyed_not_removed():
     """A section with nothing in it stays on the bar, showing its zero."""
     from apps.wizard.app_pages.metadata_diff.core import empty_sections
 
-    progress = {"charts": (0, 12), "mdims": (0, 0), "explorers": (0, 0)}
-    assert empty_sections(progress) == ["mdims", "explorers"], "in bar order, and never Blast radius"
+    assert empty_sections({"charts": (0, 12), "mdims": (0, 0)}) == ["mdims"]
+    assert empty_sections({"charts": (0, 0), "mdims": (0, 0)}) == ["charts", "mdims"], (
+        "in bar order, and never Blast radius"
+    )
     # Everything populated: nothing greyed.
-    assert empty_sections({"charts": (1, 2), "mdims": (0, 3), "explorers": (2, 2)}) == []
+    assert empty_sections({"charts": (1, 2), "mdims": (0, 3)}) == []
     # A section the summary never mentioned counts as empty, same as an explicit zero.
-    assert empty_sections({}) == ["charts", "mdims", "explorers"]
+    assert empty_sections({}) == ["charts", "mdims"]
 
 
 def test_a_zero_we_cannot_vouch_for_stays_clickable():
     """Greying a section because its lookup failed would hide the tool's own blind spot."""
     from apps.wizard.app_pages.metadata_diff.core import COUNTED_SECTIONS, empty_sections
 
-    nothing = {"charts": (0, 0), "mdims": (0, 0), "explorers": (0, 0)}
+    nothing = {"charts": (0, 0), "mdims": (0, 0)}
     # A warning anywhere: nothing is greyed, because a failed surface reads exactly like an empty one.
     assert empty_sections(nothing, COUNTED_SECTIONS) == []
-    # One unresolved surface stays live; the others are honestly empty.
-    assert empty_sections(nothing, {"mdims"}) == ["charts", "explorers"]
+    # One unresolved surface stays live; the other is honestly empty.
+    assert empty_sections(nothing, {"mdims"}) == ["charts"]
     # New indicators are not reviewable changes, so Charts counts zero while holding something to read.
-    assert empty_sections(nothing, {"charts"}) == ["mdims", "explorers"]
+    assert empty_sections(nothing, {"charts"}) == ["mdims"]
 
 
 def test_dead_section_css_targets_the_right_buttons():
@@ -2561,56 +2493,19 @@ def test_dead_section_css_targets_the_right_buttons():
     from apps.wizard.app_pages.metadata_diff.core import SECTIONS
     from apps.wizard.app_pages.metadata_diff.render import _dead_section_css
 
-    options = list(SECTIONS)  # blast, charts, mdims, explorers
-    css = _dead_section_css(options, {"mdims", "explorers"})
-    # nth-child is 1-based: mdims is the 3rd button, explorers the 4th.
-    assert "button:nth-child(3)" in css and "button:nth-child(4)" in css
-    assert "button:nth-child(1)" not in css and "button:nth-child(2)" not in css
+    options = list(SECTIONS)  # blast, charts, mdims, review
+    css = _dead_section_css(options, {"charts", "mdims"})
+    # nth-child is 1-based: charts is the 2nd button, mdims the 3rd.
+    assert "button:nth-child(2)" in css and "button:nth-child(3)" in css
+    assert "button:nth-child(1)" not in css and "button:nth-child(4)" not in css
     assert "pointer-events: none" in css
 
     # Nothing to grey: no style block at all, rather than an empty rule.
     assert _dead_section_css(options, set()) == ""
 
 
-def test_explorer_reach_is_counted_and_named():
-    """An explorer view is a page a reader can open, so an edit landing on one has to say so."""
-    from apps.wizard.app_pages.metadata_diff.blast_section import _explorer_branch, _explorer_totals
-    from apps.wizard.app_pages.metadata_diff.discovery import ChangeReach, group_by_edit
-
-    added = "Values are rounded."
-    reach = [
-        ChangeReach(
-            field="descriptionKey",
-            old="Energy data.",
-            new=f"Energy data. {added}",
-            explorers=[{"slug": "energy", "n_views": 12}, {"slug": "poverty-explorer", "n_views": 3}],
-        ),
-        ChangeReach(
-            field="descriptionKey",
-            old="Emissions data.",
-            new=f"Emissions data. {added}",
-            explorers=[{"slug": "energy", "n_views": 5}],
-        ),
-    ]
-    group = group_by_edit(reach)[0]
-    # Widest first; the explorer both texts land on is reconciled to one row, not 12 + 5.
-    assert _explorer_totals(group) == [("energy", 12), ("poverty-explorer", 3)]
-
-    branch = _explorer_branch(reach)
-    assert branch is not None
-    assert branch["id"] == "explorers"
-    labels = [leaf["label"] for leaf in branch["groups"][0]["leaves"]]
-    assert labels == ["energy · 12 views", "poverty-explorer · 3 views"]
-    assert branch["groups"][0]["leaves"][1]["href"].endswith("/explorers/poverty-explorer")
-    # The caveat that makes an explorer different from a chart is carried on the group.
-    assert "no data page" in branch["groups"][0]["note"]
-
-    # No explorers reached: no branch at all, rather than an empty heading.
-    assert _explorer_branch([ChangeReach(field="subtitle", old="a", new="b")]) is None
-
-
 def test_tree_draws_a_branch_per_flat_surface():
-    """Charts and explorers are siblings of the MDim grid — each drawn only when it has leaves."""
+    """Flat surfaces are siblings of the MDim grid — each drawn only when it has leaves."""
     from apps.wizard.app_pages.metadata_diff.tree import render_multi_tree_html
 
     def branch(bid, label, leaves):
@@ -2621,13 +2516,13 @@ def test_tree_draws_a_branch_per_flat_surface():
         [],
         branches=[
             branch("charts", "Charts", [leaf]),
-            branch("explorers", "Explorers", [{**leaf, "label": "energy · 3 views"}]),
+            branch("drafts", "Drafts", [{**leaf, "label": "a-draft"}]),
             branch("nothing", "Nothing", []),
         ],
     )
     assert 'id="mdd-section-charts"' in html_out
-    assert 'id="mdd-section-explorers"' in html_out
-    assert "energy · 3 views" in html_out
+    assert 'id="mdd-section-drafts"' in html_out
+    assert "a-draft" in html_out
     # An empty branch is not drawn, and does not appear in the jump index either.
     assert 'id="mdd-section-nothing"' not in html_out and "Nothing" not in html_out
     assert html_out.count('data-target="mdd-section-') == 2
@@ -2670,40 +2565,6 @@ def test_a_flat_branch_of_the_grid_opens_expanded_in_columns_and_is_sized_for_it
     per_row = (height - empty_height) / 11
     assert per_row < 38, f"the estimate is still one row per leaf ({per_row:.0f}px each)"
     assert LEAF_COLUMNS > 1
-
-
-def test_explorer_grid_columns_are_inferred_narrowest_first():
-    """An explorer publishes no dimension list, so the grid's columns come from the views themselves.
-
-    Narrowest dimension first: a leaf is named by the last dimension's value, so leaving a two-choice
-    toggle there labels every leaf "true" or "false".
-
-    Also pins the crash this shipped with for one page load — the sort key called `order.index`, and
-    `list.sort` empties the list while it runs, so the first comparison raised
-    `ValueError: list.index(x): x not in list` and took the whole Blast radius down.
-    """
-    from apps.wizard.app_pages.metadata_diff.blast_section import _explorer_dimensions
-    from apps.wizard.app_pages.metadata_diff.core import ViewDiff
-
-    views = [
-        ViewDiff(dimensions={"Equivalized": "true", "Decile": d, "Period": p})
-        for d in ("1-poorest", "5", "10-richest")
-        for p in ("Day", "Month")
-    ] + [ViewDiff(dimensions={"Equivalized": "false", "Decile": "1-poorest", "Period": "Day"})]
-
-    dims = _explorer_dimensions(views)
-    assert [d["slug"] for d in dims] == ["Equivalized", "Period", "Decile"], "narrowest first, widest last"
-    assert [c["slug"] for c in dims[-1]["choices"]] == ["1-poorest", "5", "10-richest"], "first-seen order"
-    assert dims[0]["name"] == "Equivalized"
-
-    # Ties keep the order the views listed them in, rather than an arbitrary one.
-    tied = [ViewDiff(dimensions={"B": "1", "A": "1"}), ViewDiff(dimensions={"B": "2", "A": "2"})]
-    assert [d["slug"] for d in _explorer_dimensions(tied)] == ["B", "A"]
-
-    # Tidying dashes into spaces must not tidy a label away: "-" means this view has no decile, and it
-    # rendered as a single space, leaving four hundred leaves labelled with nothing.
-    dashed = _explorer_dimensions([ViewDiff(dimensions={"Decile": "-"}), ViewDiff(dimensions={"Decile": "1-poorest"})])
-    assert [c["name"] for c in dashed[0]["choices"]] == ["-", "1 poorest"]
 
 
 def test_a_chart_link_beats_the_blank_left_by_the_lookup_box():
@@ -2855,7 +2716,7 @@ def test_an_mdim_overflow_leaves_the_section_reachable_either_way():
     # A summary that resolved everything still greys a section with nothing in it.
     assert "mdims" in empty_sections({"mdims": (0, 0)}, keep_sections(Summary()))
     # And a warning anywhere keeps every counted section reachable, because its zero means "we could not look".
-    assert keep_sections(Summary(warnings=["Chart discovery failed"])) == {"charts", "mdims", "explorers"}
+    assert keep_sections(Summary(warnings=["Chart discovery failed"])) == {"charts", "mdims"}
 
 
 def test_the_bot_comment_reports_a_chart_config_only_change():
@@ -2921,7 +2782,7 @@ def test_chart_text_looks_for_variables_in_the_channel_variables_live_in(monkeyp
 
 
 def test_by_edit_is_one_card_per_authored_edit_however_many_texts_word_it():
-    """One reworded subtitle reached 348 explorer views, each wording it a little differently: 348 cards.
+    """One reworded subtitle reached 348 views, each wording it a little differently: 348 cards.
 
     Cards keyed on the exact text repeat the same decision once per wording. Grouping by the words that
     moved makes it one card — and scoping to the section first means an edit landing on both a chart and
@@ -2934,7 +2795,14 @@ def test_by_edit_is_one_card_per_authored_edit_however_many_texts_word_it():
             field="descriptionShort",
             old=f"Mean income per {unit}.",
             new=f"Mean income per {unit}. Measured in 2021 prices.",
-            explorers=[{"slug": "lis", "n_views": 1, "views": [{"unit": unit}]}],
+            mdims=[
+                {
+                    "catalogPath": "grapher/lis/latest/lis#lis",
+                    "n_views": 1,
+                    "is_draft": False,
+                    "views": [{"unit": unit}],
+                }
+            ],
             catalog_paths={"grapher/lis/latest/lis#mean"},
         )
         for unit in ("day", "month", "year")
@@ -2948,11 +2816,11 @@ def test_by_edit_is_one_card_per_authored_edit_however_many_texts_word_it():
     )
     summary = Summary(reach=wordings + [both])
 
-    explorers = edits_for(summary, "explorers")
-    assert [e.n_texts for e in explorers] == [3], "three wordings of one edit are one card"
-    assert len({edit_key(e) for e in explorers}) == 1
+    reworded = [e for e in edits_for(summary, "mdims") if e.field == "descriptionShort"]
+    assert [e.n_texts for e in reworded] == [3], "three wordings of one edit are one card"
+    assert len({edit_key(e) for e in reworded}) == 1
     assert [e.field for e in edits_for(summary, "charts")] == ["titlePublic"]
-    assert [e.field for e in edits_for(summary, "mdims")] == ["titlePublic"]
+    assert sorted(e.field for e in edits_for(summary, "mdims")) == ["descriptionShort", "titlePublic"]
 
 
 def test_an_edit_tick_outlives_a_new_text_but_not_a_rewording():
@@ -2991,17 +2859,13 @@ def test_a_view_link_from_an_edit_card_opens_the_view_by_view_page_on_that_view(
     The keys are the ones the browsers read, and the catalogPath's `#` is encoded — a bare one would be a
     fragment, dropping every parameter after it and truncating the path.
     """
-    from apps.wizard.app_pages.metadata_diff import explorers_section, mdims_section, view_nav
+    from apps.wizard.app_pages.metadata_diff import mdims_section, view_nav
 
     link = view_nav.mdim_view_link("grapher/wb/latest/incomes_pip#incomes_pip", {"metric": "mean", "period": "day"})
     assert link.startswith("?diff-type=mdims&")
     assert "#" not in link and "%23incomes_pip" in link
     assert f"&{mdims_section.DIM_PARAM_PREFIX}metric=mean&{mdims_section.DIM_PARAM_PREFIX}period=day" in link
     assert f"{mdims_section.VIEWS_KEY}=" in link
-
-    link = view_nav.explorer_view_link("incomes-across-distribution-lis", {"Indicator": "Mean income"})
-    assert f"{explorers_section.EXPLORER_KEY}=incomes-across-distribution-lis" in link
-    assert f"{explorers_section.DIM_PARAM_PREFIX}Indicator=Mean+income" in link
 
 
 def test_the_coverage_line_says_how_much_of_the_mdim_an_edit_reaches():
@@ -3027,9 +2891,6 @@ def test_the_coverage_line_says_how_much_of_the_mdim_an_edit_reaches():
         {"metric": "mean", "period": "month", "welfare": "income"},
     ]
     assert coverage_line(views, dimensions) == "Metric: Mean, Median (2 of 3) · Period: all 2 · Welfare: Income"
-    # An explorer's dimensions are inferred from the affected views, so a total would always equal the count.
-    inferred = [{"slug": "metric", "name": "metric", "choices": [{"slug": "mean", "name": "mean"}]}]
-    assert coverage_line(views[:1], inferred, known_universe=False) == "metric: mean (1)"
 
 
 def test_a_blast_radius_link_focuses_one_edit_and_greys_the_rest():
@@ -3422,7 +3283,6 @@ def test_refusing_one_surface_asks_for_an_override_not_a_revert():
     # The file stays as it is, and the lever named is the MDim one.
     assert "leave `etl/steps/data/garden/wb/2026-06-26/world_bank_pip.meta.yml` as it is" in doc
     assert "to keep it off MDims:" in doc and "view.metadata" in doc
-    assert "etl/steps/viz/explorer/" not in doc, "only the refused surface's lever is named"
     assert "Fine on the charts, too long for a view." in doc
 
 
@@ -4002,27 +3862,26 @@ def test_a_version_bump_does_not_leave_a_charts_text_credited_to_nothing(monkeyp
 def test_the_bot_comment_counts_edits_and_not_rendered_texts():
     """It said "384 text changes" for six authored edits — sixty times the work, in the PR comment.
 
-    One reworded subtitle reaches 348 explorer views, each wording it a little differently. Those are 348
+    One reworded subtitle reaches 348 MDim views, each wording it a little differently. Those are 348
     rendered texts and one thing to judge, which is the whole reason the page groups by edit; the comment
     has to count the same way or it reads as a branch nobody could review.
     """
     from apps.owidbot.metadata_diff import format_metadata_diff
     from apps.wizard.app_pages.metadata_diff.discovery import ChangeReach
 
-    # One authored edit, rendered into three differently-worded texts on one explorer.
+    # One authored edit, rendered into three differently-worded texts on one MDim.
     reach = [
         ChangeReach(
             field="chart.subtitle",
             old=f"Mean income per {unit}.",
             new=f"Mean income per {unit}. In 2021 prices.",
-            explorers=[{"slug": "lis", "n_views": 1, "views": [{"period": unit}]}],
+            mdims=[{"catalogPath": "lis", "n_views": 1, "is_draft": False, "views": [{"period": unit}]}],
         )
         for unit in ("day", "month", "year")
     ]
     summary = Summary(
         reach=reach,
-        n_explorers=1,
-        n_explorer_views=3,
+        n_mdims=1,
         n_distinct_changes=3,
         fields={"Chart subtitle": 3},
     )
@@ -4030,17 +3889,17 @@ def test_the_bot_comment_counts_edits_and_not_rendered_texts():
     assert "<b>1 edit</b>" in body, body
     assert "3 text changes" not in body
     # Three differently-worded texts on three views: three pages, one edit.
-    assert "3 explorer views" in body
+    assert "3 MDim views" in body
 
     # Without reach — a summary built from counts alone — the per-field tally stands in rather than zero.
     assert "2 edits" in format_metadata_diff(Summary(n_charts=5, fields={"WYSK": 2}))
 
 
 def test_the_bot_comment_counts_pages_in_one_unit():
-    """Charts, MDim views and explorer views — the same unit, each counted once.
+    """Charts and MDim views — the same unit, each counted once.
 
     The Summary's own numbers cannot be added: `n_charts` and `n_charts_own_text` are overlapping sets of
-    charts, and MDims were counted as MDims while explorers were counted as views. Deduping from the reach
+    charts, and MDims were counted as MDims and not as views. Deduping from the reach
     gives one honest count per kind, and drops the "16 charts via their own config" clause that read as
     arithmetic nobody could do.
     """
@@ -4057,7 +3916,6 @@ def test_the_bot_comment_counts_pages_in_one_unit():
             charts=[chart],
             draft_charts=[{"chartId": 9, "slug": "wip"}],
             mdims=[{"catalogPath": "m", "n_views": 2, "is_draft": False, "views": [{"v": "1"}, {"v": "2"}]}],
-            explorers=[{"slug": "lis", "n_views": 3, "views": [{"v": "1"}, {"v": "2"}, {"v": "3"}]}],
         ),
         ChangeReach(
             field="chart.subtitle",
@@ -4074,11 +3932,10 @@ def test_the_bot_comment_counts_pages_in_one_unit():
     pages = affected_pages(reach)
     assert pages["charts"] == 1, "the same chart under two edits is one page"
     assert pages["mdim_views"] == 2, "the repeated view is not counted twice"
-    assert pages["explorer_views"] == 3
     assert pages["draft_charts"] == 1 and pages["draft_mdim_views"] == 4
 
     body = format_metadata_diff(Summary(reach=reach, fields={"WYSK": 1, "Chart subtitle": 1}))
-    assert "1 chart, 2 MDim views, 3 explorer views" in body
+    assert "1 chart, 2 MDim views" in body
     assert "via their own config" not in body, "one honest chart count, not two overlapping ones"
     # Drafts are counted (asserted above) but not reported: no reader can open them, so they do not bear
     # on this block's one job. The published counts exclude them, so their absence understates nothing.
@@ -4126,27 +3983,27 @@ def test_a_section_is_done_along_whichever_layout_the_reviewer_took():
         surface_key("item", "edit:mdims"): 1,
         surface_key("item", "chart"): 2,
         surface_key("item", "edit:charts"): 1,
-        surface_key("item", "explorer:lis"): 400,
-        surface_key("item", "edit:explorers"): 1,
     }
     ticked = {
         surface_key("item", "mdim:grapher/a/latest/x#x"): 3,  # view by view, complete
         surface_key("item", "edit:charts"): 1,  # by edit, complete
-        surface_key("item", "explorer:lis"): 10,  # view by view, barely started
     }
     progress = section_progress(ticked, totals)
     assert progress["mdims"] == (3, 3)
     assert progress["charts"] == (1, 1)
-    assert progress["explorers"] == (10, 400), "the layout with more progress stands for the section"
-    assert section_progress({}, totals)["explorers"] == (0, 400), "untouched, the longer list is the one to do"
+
+    long = {surface_key("item", "mdim:grapher/a/latest/x#x"): 400, surface_key("item", "edit:mdims"): 1}
+    started = {surface_key("item", "mdim:grapher/a/latest/x#x"): 10}  # view by view, barely started
+    assert section_progress(started, long)["mdims"] == (10, 400), "the layout with more progress stands for the section"
+    assert section_progress({}, long)["mdims"] == (0, 400), "untouched, the longer list is the one to do"
 
 
 def test_a_layout_label_never_survives_as_a_value():
     """A section's own wording for the layout must never reach `?layout=` as a value.
 
     `st.segmented_control` sends and receives the *formatted* label, and hands the raw label back when it
-    matches no current option. The three sections word the item option differently — "🔍 View by view" on
-    MDims and Explorers, "🔍 Chart by chart" on Charts — under one shared key, so moving between sections
+    matches no current option. The sections word the item option differently — "🔍 View by view" on
+    MDims, "🔍 Chart by chart" on Charts — under one shared key, so moving between sections
     produced exactly that, `url_persist` wrote the label into the URL, and the next load raised
 
         ValueError: Please review the URL query. Value 🔍 Chart by chart not in options ['items', 'changes'].
@@ -4243,9 +4100,7 @@ def test_the_grid_only_offers_a_filter_for_surfaces_the_branch_reaches():
         field="titlePublic", old="a", new="b", charts=[{"chartId": 1, "slug": "gdp", "has_data_page": True}]
     )
     on_draft = ChangeReach(field="titlePublic", old="a", new="b", draft_charts=[{"chartId": 2, "slug": "wip"}])
-    on_explorer = ChangeReach(field="chart.subtitle", old="a", new="b", explorers=[{"slug": "lis", "n_views": 3}])
 
-    assert surface_options([on_mdim, on_chart, on_explorer]) == ["all", "mdims", "explorers", "charts"]
     assert surface_options([on_mdim, on_chart]) == ["all", "mdims", "charts"]
     # One surface reached: no second thing to choose, so the caller draws nothing.
     assert surface_options([on_mdim]) == ["all", "mdims"]
@@ -4253,7 +4108,7 @@ def test_the_grid_only_offers_a_filter_for_surfaces_the_branch_reaches():
     # A draft-only chart still counts as a chart surface: it is listed on the branch, badged unpublished.
     assert surface_options([on_draft]) == ["all", "charts"]
     # Every option the control can show has a label, or `format_func` would raise on it.
-    assert set(SURFACE_LABELS) >= set(surface_options([on_mdim, on_chart, on_explorer]))
+    assert set(SURFACE_LABELS) >= set(surface_options([on_mdim, on_chart]))
 
     # The charts branch is built only when charts are wanted and there is one to draw.
     # The engine is only touched for the lookups a drawn branch needs, so None is safe where none is.
@@ -4296,11 +4151,11 @@ def test_a_section_with_nothing_in_it_carries_no_mark():
     """
     from apps.wizard.app_pages.metadata_diff.core import empty_sections, section_label
 
-    assert section_label("explorers", {"explorers": (0, 0)}, {"explorers": "todo"}).endswith("Explorers")
-    assert section_label("explorers", {"explorers": (0, 4)}, {"explorers": "todo"}).endswith("⏳")
+    assert section_label("mdims", {"mdims": (0, 0)}, {"mdims": "todo"}).endswith("MDims")
+    assert section_label("mdims", {"mdims": (0, 4)}, {"mdims": "todo"}).endswith("⏳")
     # Same total, so a marked section and a greyed one can never be the same button.
-    assert "explorers" in empty_sections({"explorers": (0, 0)})
-    assert "explorers" not in empty_sections({"explorers": (0, 4)})
+    assert "mdims" in empty_sections({"mdims": (0, 0)})
+    assert "mdims" not in empty_sections({"mdims": (0, 4)})
 
 
 def test_the_bar_explains_its_marks_on_hover():
@@ -4433,7 +4288,6 @@ def test_item_index_gives_a_changed_chart_a_current_hash(monkeypatch):
         raise RuntimeError("not part of this test")
 
     monkeypatch.setattr(cached, "mdim_changes", unavailable)
-    monkeypatch.setattr(cached, "explorer_changes", unavailable)
     monkeypatch.setattr(cached, "summary", unavailable)
     monkeypatch.setattr(cached, "changed_charts", lambda *_a, **_k: {"some-chart": 1})
     monkeypatch.setattr(cached, "chart_diff_fields", lambda *_a, **_k: {"some-chart": fields})
@@ -4486,7 +4340,6 @@ def test_one_unread_mdim_takes_the_whole_view_by_view_denominator_with_it(monkey
     monkeypatch.setattr(cached, "mdim_changes", lambda *_a, **_k: df)
     monkeypatch.setattr(cached, "mdim_view_diffs", view_diffs)
     monkeypatch.setattr(cached, "changed_charts", unavailable)
-    monkeypatch.setattr(cached, "explorer_changes", unavailable)
     monkeypatch.setattr(cached, "summary", unavailable)
 
     cached.item_index.clear()
@@ -4512,7 +4365,6 @@ def test_item_index_omits_the_hash_it_could_not_compute(monkeypatch):
         raise RuntimeError("not part of this test")
 
     monkeypatch.setattr(cached, "mdim_changes", unavailable)
-    monkeypatch.setattr(cached, "explorer_changes", unavailable)
     monkeypatch.setattr(cached, "summary", unavailable)
     monkeypatch.setattr(cached, "changed_charts", lambda *_a, **_k: {"some-chart": 1})
     monkeypatch.setattr(cached, "chart_diff_fields", unavailable)
@@ -4673,10 +4525,10 @@ def test_an_unresolvable_pin_does_not_compare_two_different_indicators(monkeypat
 
 
 def test_a_version_bump_alone_does_not_make_an_indicator_read_as_changed(monkeypatch):
-    """`diffs | new_paths` is read as "what this branch moved" by the MDim flag and the explorer attribution.
+    """`diffs | new_paths` is read as "what this branch moved" by the MDim flag.
 
     Without the version pairing, a dataset update puts every indicator of the bumped dataset in
-    `new_paths` — so every MDim and every explorer view rendering that dataset is credited to the branch,
+    `new_paths` — so every MDim rendering that dataset is credited to the branch,
     whether its text moved or not, and master's lag is filed as this branch's work.
     """
     from apps.wizard.app_pages.metadata_diff import discovery
@@ -4737,9 +4589,9 @@ def test_the_review_notes_document_does_not_count_a_reopened_verdict():
 
 
 def test_a_section_with_nothing_in_it_is_not_counted_as_unfinished():
-    """A branch that only touches charts has nothing to review in MDims or Explorers.
+    """A branch that only touches charts has nothing to review in MDims.
 
-    Counting those made a finished review read "1 of 3 sections finished" for ever, and put the success
+    Counting those made a finished review read "1 of 2 sections finished" for ever, and put the success
     line out of reach on the commonest shape of branch there is — over work that does not exist.
     """
     from apps.wizard.app_pages.metadata_diff.core import section_progress, surface_key
@@ -4751,7 +4603,7 @@ def test_a_section_with_nothing_in_it_is_not_counted_as_unfinished():
 
     with_items = [of for _done, of in charts_only.values() if of]
     finished = [1 for done, of in charts_only.values() if of and done >= of]
-    assert len(with_items) == 1, "the other two sections hold nothing"
+    assert len(with_items) == 1, "the other section holds nothing"
     assert len(finished) == len(with_items), "and the one that does is finished"
 
 
@@ -4919,37 +4771,6 @@ def test_the_same_wysk_bullets_are_not_a_change_in_either_storage_form():
     assert "descriptionKey" in moved.fields
 
 
-def test_a_wysk_only_edit_does_not_claim_an_explorer_views_text():
-    """An explorer view's stored text is a chart config, and explorers render no data page.
-
-    So an indicator edit confined to the fields only a data page lays out cannot account for a view's
-    title, subtitle or footnote differing — but it still put every lagging view rendering that indicator
-    in the branch bucket, on a branch whose one change was a WYSK bullet the section says no explorer
-    reader ever sees.
-    """
-    from apps.wizard.app_pages.metadata_diff import discovery
-    from apps.wizard.app_pages.metadata_diff.core import ViewDiff
-
-    wysk = ViewDiff(dimensions={}, fields={"descriptionKey": {"old": ["a"], "new": ["a", "b"]}})
-    subtitle = ViewDiff(dimensions={}, fields={"descriptionShort": {"old": "a", "new": "b"}})
-    both = ViewDiff(
-        dimensions={},
-        fields={"descriptionKey": {"old": ["a"], "new": []}, "titlePublic": {"old": "A", "new": "B"}},
-    )
-
-    assert discovery._chart_text_reached(wysk) == set(), "no reader of an explorer view sees a WYSK bullet"
-    assert discovery._chart_text_reached(subtitle) == {"subtitle"}, "grapher falls back to it for a subtitle"
-    assert discovery._chart_text_reached(both) == {"title"}, "the WYSK half reaches nothing on its own"
-
-    # And which text it could move is the question, not merely whether it could move one: an edit to the
-    # public title explains a view whose title differs, and nothing about one whose footnote lags.
-    title_differs = ViewDiff(dimensions={}, fields={"chart.title": {"old": "A", "new": "B"}})
-    note_differs = ViewDiff(dimensions={}, fields={"chart.note": {"old": "a", "new": "b"}})
-    assert discovery._accounts_for(title_differs, {"title"})
-    assert not discovery._accounts_for(note_differs, {"title"})
-    assert discovery._accounts_for(ViewDiff(dimensions={}, is_new=True), {"title"}), "a new view is not ruled out"
-
-
 def test_every_edit_card_keeps_its_verdict_however_many_there_are():
     """The By-edit denominator counts every edit, so no card can be dropped.
 
@@ -4972,8 +4793,7 @@ def test_an_mdim_sees_the_chart_text_its_garden_step_authored(monkeypatch):
     So the MDim's indicator signal — which read only that row — stayed false for a branch whose whole
     change was a chart title, subtitle or note. A staging server rebuilds master's MDims too, so the
     MDim's own config differs anyway; with the recipe untouched by this PR, that difference was filed as
-    somebody else's, and the MDim's views left the review and the blast radius entirely. The explorer
-    attribution has always read both layers.
+    somebody else's, and the MDim's views left the review and the blast radius entirely.
     """
     from apps.wizard.app_pages.metadata_diff import discovery
 
@@ -5014,95 +4834,6 @@ def test_an_mdim_sees_the_chart_text_its_garden_step_authored(monkeypatch):
     df = discovery.mdim_changes_df("source", "target")
     assert not bool(df.loc[mdim, "indicator_changed"])
     assert not bool(df.loc[mdim, "in_branch"]) and bool(df.loc[mdim, "has_changes"])
-
-
-def test_a_config_edit_vouches_only_for_the_explorer_text_it_moved(monkeypatch):
-    """`presentation.grapher_config` names the field it changed, so granting all three over-claims.
-
-    A subtitle edit and a footnote master rebuilt land on the same explorer view often enough: the view
-    differs in the footnote, the branch's edit could not have moved it, and answering "yes, something
-    changed on this indicator" handed the reviewer master's rebuild as their own work. The `variables`
-    side already answers this per field (`_chart_text_reached`); the config side did not.
-    """
-    from apps.wizard.app_pages.metadata_diff import discovery
-
-    path = "grapher/ns/2026-01-01/ds/tb#indicator"
-    rows = {
-        "source": {
-            ("an-explorer", "v1"): {"dimensions": {"metric": "a"}, "indicator_ids": {1}, "subtitle": "New wording"},
-            ("an-explorer", "v2"): {"dimensions": {"metric": "b"}, "indicator_ids": {1}, "note": "Rebuilt footnote"},
-        },
-        "target": {
-            ("an-explorer", "v1"): {"dimensions": {"metric": "a"}, "indicator_ids": {1}, "subtitle": "Old wording"},
-            ("an-explorer", "v2"): {"dimensions": {"metric": "b"}, "indicator_ids": {1}, "note": "Old footnote"},
-        },
-    }
-
-    monkeypatch.setattr(discovery, "explorer_view_hashes", lambda engine: {key: engine for key in rows["source"]})
-    monkeypatch.setattr(discovery, "explorer_view_rows", lambda engine, keys: rows[engine])
-    monkeypatch.setattr(discovery, "fetch_variable_paths", lambda engine, ids: {1: path})
-    monkeypatch.setattr(discovery, "candidate_paths", lambda engine, paths, scope, built: (list(paths), True))
-    # Nothing on the `variables` layer moved: the edit is written straight into the chart config.
-    monkeypatch.setattr(
-        discovery, "compare_indicators_across_versions", lambda s, t, paths: discovery.IndicatorChanges()
-    )
-    monkeypatch.setattr(discovery, "changed_indicator_config_fields", lambda s, t, paths: {path: {"subtitle"}})
-    # The coarser question this used to ask, answered too, so the test tells the two answers apart rather
-    # than an answer from a missing call: "this indicator's config moved" is true of both views' sole
-    # indicator, and on its own it vouches for the lagging footnote as readily as for the subtitle.
-    monkeypatch.setattr(discovery, "changed_indicator_configs", lambda s, t, paths: {path})
-    # This test is about attributing views whose *stored* text differs. The separate pass that finds views
-    # whose stored text does not differ has its own test below; switched off here so it reaches no DB.
-    monkeypatch.setattr(discovery, "indicator_paths_of_datasets", lambda engine, datasets: {})
-
-    scope = BranchScope(dataset_paths={"grapher/ns/2026-01-01/ds"}, available=True)
-    out = discovery.changed_explorer_views("source", "target", scope, {"ns/2026-01-01/ds"})
-
-    assert [d.dimensions for d in out.branch_views()["an-explorer"]] == [{"metric": "a"}], "the subtitle view"
-    assert [d.dimensions for d in out.other_views()["an-explorer"]] == [{"metric": "b"}], "the footnote lags"
-
-
-def test_a_garden_config_edit_reaches_an_explorer_view_whose_stored_text_never_moved(monkeypatch):
-    """The edit that reached every surface except this one.
-
-    A garden step rewords `presentation.grapher_config.note`; the indicator's own config row moves and not
-    one explorer view rendering it does, because an explorer stores the wording baked in at its last
-    export. Both environments then hold byte-identical view configs, the hash join names no candidate, and
-    the whole edit was reported as reaching no explorer view at all. Confirmed against a staging server
-    before this existed: the indicator's config carried the new text, its explorer views did not, and
-    re-running the explorer's export step did not refresh them.
-    """
-    from apps.wizard.app_pages.metadata_diff import discovery
-
-    path = "grapher/ns/2026-01-01/ds/tb#indicator"
-    view = ("an-explorer", "v1")
-
-    # The view's stored text is identical in both environments — nothing for the hash join to find.
-    monkeypatch.setattr(discovery, "explorer_view_hashes", lambda engine: {view: "same-hash"})
-    monkeypatch.setattr(
-        discovery,
-        "explorer_view_rows",
-        lambda engine, keys=None: {view: {"dimensions": {"metric": "a"}, "indicator_ids": {1}, "note": "Stored"}},
-    )
-    monkeypatch.setattr(discovery, "indicator_paths_of_datasets", lambda engine, datasets: {path: 1})
-    monkeypatch.setattr(discovery, "explorer_views_by_indicator", lambda engine: {1: {view}})
-    monkeypatch.setattr(discovery, "changed_indicator_config_fields", lambda s, t, paths: {path: {"note"}})
-    monkeypatch.setattr(
-        discovery,
-        "fetch_indicator_config_texts",
-        lambda engine, paths: {path: {"note": "New footnote." if engine == "source" else "Old footnote."}},
-    )
-
-    scope = BranchScope(dataset_paths={"grapher/ns/2026-01-01/ds"}, available=True)
-    out = discovery.changed_explorer_views("source", "target", scope, {"ns/2026-01-01/ds"})
-
-    branch = out.branch_views()
-    assert "an-explorer" in branch, "the view its edit renders into has to be reported"
-    diff = branch["an-explorer"][0]
-    assert diff.fields == {"chart.note": {"old": "Old footnote.", "new": "New footnote."}}
-    # And it is the branch's by construction: an indicator it rebuilt moved its own authored text, so
-    # there is no stored difference for the attribution pass to weigh, and none is asked for.
-    assert not out.other_views().get("an-explorer")
 
 
 def test_a_chart_text_master_already_says_is_not_this_branchs(monkeypatch):
@@ -5237,7 +4968,6 @@ def test_the_dimension_tree_draws_the_charts_when_no_mdim_is_reached(monkeypatch
     source = SimpleNamespace(**vars(_stub_source()), wizard_url="http://wizard")
     monkeypatch.setattr(blast_section, "SOURCE", source)
     monkeypatch.setattr(blast_section, "_st_surface_filter", lambda reach: "all")
-    monkeypatch.setattr(blast_section, "_explorer_hierarchy", lambda *a, **k: None)
     monkeypatch.setattr(blast_section.cached, "chart_views", lambda ids: {327: 8008})
     monkeypatch.setattr(blast_section.cached, "mdim_redirected_charts", lambda engine: {})
     monkeypatch.setattr(blast_section.st, "caption", lambda text, *a, **k: captions.append(text))

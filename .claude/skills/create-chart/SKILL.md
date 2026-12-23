@@ -287,7 +287,7 @@ Key fields:
   `isPublished`. So put its FAUST (`title`, `subtitle`, `note`) and its settings (`originUrl`, `hasMapTab`,
   `tab`, `chartTypes`, `map` with its `colorScale`, `yAxis`, `selectedEntityNames`, `selectedFacetStrategy`,
   `addCountryMode`…) there, and leave `views[0].config` empty. These become the indicator's defaults, so any
-  other chart, multidim or explorer on it gets them too: if the indicator is already shown elsewhere and a
+  other chart or multidim on it gets them too: if the indicator is already shown elsewhere and a
   setting is only for this chart, keep that setting in `views[0].config`. Later edits to an existing chart go
   through `edit-faust-metadata`, which reports the other surfaces first.
   - Put settings shared by all indicators, such as `originUrl`, once in

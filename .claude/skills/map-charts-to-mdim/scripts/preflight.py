@@ -531,8 +531,7 @@ def embed_references(redirects: list[dict]) -> dict[int, str]:
     it. Not free, though — the slot empties and cannot be re-created afterwards — which is why
     the audit gives it its own section and says to swap it *before* the CLI runs.
     """
-    ids = tuple(r["chart"]["id"] for r in redirects)
-    if not ids:
+    if not redirects:
         return {}
     by_slug = {r["chart"]["slug"]: r["chart"]["id"] for r in redirects}
     for r in redirects:
@@ -541,24 +540,11 @@ def embed_references(redirects: list[dict]) -> dict[int, str]:
     slugs = tuple(by_slug)
     counts: dict[int, dict[str, int]] = defaultdict(dict)
 
-    def add_by_id(surface: str, df) -> None:
-        for row in df.to_dict("records"):
-            counts[int(row["chart_id"])][surface] = counts[int(row["chart_id"])].get(surface, 0) + int(row["n"])
-
     def add_by_slug(surface: str, df) -> None:
         for row in df.to_dict("records"):
             cid = by_slug[row["slug"]]
             counts[cid][surface] = counts[cid].get(surface, 0) + int(row["n"])
 
-    add_by_id(
-        "explorers",
-        OWID_ENV.read_sql(
-            "SELECT ec.chartId AS chart_id, COUNT(DISTINCT ec.explorerSlug) AS n FROM explorer_charts ec "
-            "JOIN explorers e ON e.slug = ec.explorerSlug "
-            "WHERE ec.chartId IN %(ids)s AND e.isPublished = 1 GROUP BY ec.chartId",
-            params={"ids": ids},
-        ),
-    )
     add_by_slug(
         "staticViz",
         OWID_ENV.read_sql(

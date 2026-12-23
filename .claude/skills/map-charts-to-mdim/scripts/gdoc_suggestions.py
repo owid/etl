@@ -1,8 +1,7 @@
-"""Build the Google Docs suggestions that swap a doc's explorer or chart links for their multidim links.
+"""Build the Google Docs suggestions that swap a doc's chart links for their multidim links.
 
 Reads a doc as `documents.get` JSON (what the Google Docs connector's `read_doc` returns) and the
-references to swap (the explorer review's `references_full.json`, or the `references.csv` that
-`map-charts-to-mdim` writes), and writes the `documents.batchUpdate` requests to send with
+references to swap (the `references.csv` that `audit_references.py` writes), and writes the `documents.batchUpdate` requests to send with
 `writeControl.writeMode: "SUGGEST"`, so every change lands as a suggestion the doc's owner accepts
 or rejects. Nothing here writes to the doc.
 
@@ -24,7 +23,7 @@ What it can't swap it reports, so nothing is left behind silently:
 - SKIPPED: an occurrence inside an open suggestion, left to the doc's owner;
 - ALL CHARTS: a chart in a topic page's All charts block, which lists published charts only, so it
   drops out by itself and needs no swap;
-- UNMATCHED: an explorer or chart link in the doc with no swap in the references (e.g. a tab the site's copy
+- UNMATCHED: a chart link in the doc with no swap in the references (e.g. a tab the site's copy
   doesn't have, a URL split across differently formatted runs, or a chart link whose params collide
   with the multidim's dimensions). Swap these by hand.
 
@@ -32,7 +31,7 @@ Its output also carries a `summary` per doc; `suggestions_table.py` turns those 
 changes to show the user.
 
 Usage:
-    gdoc_suggestions.py --doc <read_doc output> --references <references_full.json or references.csv> --out <requests.json>
+    gdoc_suggestions.py --doc <read_doc output> --references <references.csv> --out <requests.json>
 """
 
 import argparse
@@ -43,7 +42,7 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit, urlunsplit
 
 # Characters that can continue a URL: an occurrence followed by one of them is a longer URL
-# (e.g. the bare explorer URL inside a URL with params), not this one.
+# (e.g. a bare chart URL inside a URL with params), not this one.
 URL_CHARS = set("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._~:/?#[]@!$&'*+,;=%")
 # URL characters that, followed by a space or the end of the text, close a sentence instead.
 TRAILING_PUNCTUATION = set(".,;:!?'")
@@ -119,7 +118,7 @@ def is_boundary(text: str, i: int) -> bool:
     after = text[i : i + 1]
     if not after or after not in URL_CHARS:
         return True
-    # A full stop or comma closing a sentence: "see ourworldindata.org/explorers/x."
+    # A full stop or comma closing a sentence: "see ourworldindata.org/grapher/x."
     following = text[i + 1 : i + 2]
     return after in TRAILING_PUNCTUATION and (not following or following not in URL_CHARS)
 
@@ -252,24 +251,21 @@ def source_paths(urls) -> set[str]:
 
 
 def load_references(path: Path) -> list[dict]:
-    """The Google Doc references as {edit_url, old_url, new_url}, from either skill's file.
+    """The Google Doc references as {edit_url, old_url, new_url}, from the audit's `references.csv`.
 
     `new_url` is None for a chart link whose params collide with the multidim's dimensions: they
     would pick another view, so it is left for a hand swap.
     """
-    if path.suffix == ".csv":
-        with path.open(newline="", encoding="utf-8") as f:
-            return [
-                {
-                    "edit_url": r["doc_edit_url"],
-                    "old_url": r["old_url"],
-                    "new_url": None if r["param_collisions"] else r["replacement_url"],
-                }
-                for r in csv.DictReader(f)
-                if r["doc_edit_url"]
-            ]
-    refs = json.loads(path.read_text())["references"]
-    return [r for r in refs if r["surface"].startswith("Google Doc") and r.get("edit_url")]
+    with path.open(newline="", encoding="utf-8") as f:
+        return [
+            {
+                "edit_url": r["doc_edit_url"],
+                "old_url": r["old_url"],
+                "new_url": None if r["param_collisions"] else r["replacement_url"],
+            }
+            for r in csv.DictReader(f)
+            if r["doc_edit_url"]
+        ]
 
 
 def build_requests(doc: dict, swaps: dict[str, str], sources: set[str] | None = None) -> tuple[list[dict], list[dict]]:
@@ -340,7 +336,7 @@ def kinds_of(log: list[dict], kind: str) -> list[dict]:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--doc", required=True, type=Path, help="read_doc output (JSON)")
-    ap.add_argument("--references", required=True, type=Path, help="references_full.json, or references.csv from map-charts-to-mdim")
+    ap.add_argument("--references", required=True, type=Path, help="references.csv from audit_references.py")
     ap.add_argument("--out", required=True, type=Path, help="where to write the requests")
     args = ap.parse_args()
 

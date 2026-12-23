@@ -101,12 +101,11 @@ Y_SCALE_LOG = "yScale=log"
 # narrativeCharts is deliberately not here: one parented to a chart owns a materialized full
 # config and keeps rendering after the parent is unpublished, and its only parent-slug link is
 # the "Explore the data" href, which the redirect covers. They are reported, never gated on.
-MANUAL_REF_KEYS = ["explorers", "dataInsights", "staticViz"]
+MANUAL_REF_KEYS = ["dataInsights", "staticViz"]
 ALL_REF_KEYS = ["postsWordpress", "postsGdocs", "narrativeCharts", *MANUAL_REF_KEYS]
 REF_LABEL = {
     "postsWordpress": "wp",
     "postsGdocs": "gdoc",
-    "explorers": "expl",
     "narrativeCharts": "narr",
     "dataInsights": "ins",
     "staticViz": "sviz",
@@ -326,8 +325,8 @@ def key_chart_slots(src_ids: Iterable[int]) -> dict[int, list[str]]:
 def featured_metric_slots(slugs: Iterable[str]) -> dict[str, list[str]]:
     """Topic-page featured-metric slots holding each source slug, keyed by slug.
 
-    The other param-less surface, and the harsher one: a featured metric names a chart, an MDIM
-    view or an explorer view — never a chart's *tab* — so the scatter view cannot be featured at
+    The other param-less surface, and the harsher one: a featured metric names a chart or an MDIM
+    view — never a chart's *tab* — so the scatter view cannot be featured at
     all (see "Featured metrics" in SKILL.md). A lossy retirement whose source is featured is
     therefore the case where the loss is not merely unrecoverable by URL but unrecoverable
     outright, which is exactly what the RECONSIDER block exists to surface.
@@ -866,7 +865,7 @@ def main() -> int:
     parser.add_argument(
         "--allow-manual-refs",
         action="store_true",
-        help="apply rows whose source is referenced by an explorer / data insight / static viz. Only "
+        help="apply rows whose source is referenced by a data insight / static viz. Only "
         "after those references have been re-pointed: the unpublish breaks them and no redirect covers them.",
     )
     parser.add_argument("--allow-production", action="store_true", help="required to --apply against production")
@@ -963,7 +962,7 @@ def main() -> int:
     # MANUAL_REF_KEYS says these BLOCK the row, so make that true rather than leaving it to the
     # operator to notice the audit column and re-run: the apply loop gates purely on `status`, so a
     # MANUAL row left at CREATE/UPDATE/EXISTS gets applied and the unpublish breaks the very
-    # explorer / data-insight / static-viz references the audit just flagged. Those surfaces embed
+    # data-insight / static-viz references the audit just flagged. Those surfaces embed
     # the old chart's own config, so no redirect can save them.
     for rec in audited:
         if rec.get("manual") and rec["status"] in ACTIONABLE:
@@ -977,7 +976,7 @@ def main() -> int:
                     f"then pass --allow-manual-refs",
                 }
 
-    print("\n  manual = a redirect alone won't fix it: explorers / dataInsights / staticViz reference the old")
+    print("\n  manual = a redirect alone won't fix it: dataInsights / staticViz reference the old")
     print("           chart directly. Those rows are BLOCKED; re-point them, then --allow-manual-refs.")
     print("  narr   = narrative charts. NOT a blocker (see the table below), but they need replacing.")
     print("  lossy  = the migrated scatter will not look like the chart it replaces (see RECONSIDER below).")

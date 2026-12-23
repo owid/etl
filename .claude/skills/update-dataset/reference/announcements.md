@@ -38,7 +38,6 @@ Contents:
   charts:
     published_count: <published chart count>
     size_qualifier: <handful|moderate|large|massive>
-    explorers: <list of published explorer slugs using this data, or []>
     mdims: <list of MDim slugs using this data, with published flag, or []>
     selected_views:
       - title: <chart title>
@@ -64,9 +63,9 @@ Contents:
   ```
 - Query the staging DB for **published** charts using the new dataset (filter on `c.published`: `publishedAt` is the first-publish date and stays set after a chart is unpublished). Draft/unlisted charts must not be counted in the announcement:
   `.venv/bin/python .claude/skills/update-dataset/scripts/update_step.py handoff <short_name> context` counts them (and `--apply` writes the counts, the size qualifier, the coverage and the release facts into `update-context.yml`).
-- **Charts are not the only surface — also count the explorers and MDims that use this data.** Many datasets feed published OWID explorers and multi-dimensional collections, which the grapher-`charts` query above misses entirely. Run the viz steps first (step 7) so these point at the new variables, then query both:
-  The `handoff ... context` stage runs both queries.
-  Chart-based explorers can also attach via `explorer_charts.chartId` (join through `chart_dimensions`) rather than `explorer_variables` — check that table too if the variable-based query comes up empty but the DAG shows an explorer step. Record published explorers/MDims under `charts.explorers` / `charts.mdims` in `update-context.yml`, and fold them into the "How many charts did this update affect?" answer (e.g. "10 published charts, 3 explorers, plus 3 draft MDims"). **Only count published surfaces** (`isPublished=1` / `published=1`) toward the public announcement; note unpublished ones for QA.
+- **Charts are not the only surface — also count the MDims that use this data.** Many datasets feed multi-dimensional collections, which the grapher-`charts` query above misses entirely. Run the viz steps first (step 7) so these point at the new variables, then query them:
+  the `handoff ... context` stage runs the query.
+  Record MDims under `charts.mdims` in `update-context.yml`, and fold the published ones into the "How many charts did this update affect?" answer (e.g. "10 published charts, plus 3 MDims"). **Only count published surfaces** (`published=1`) toward the public announcement; note unpublished ones for QA.
 - Map the published **chart** count to `size_qualifier`: 1–9 = `handful`, 10–49 = `moderate`, 50–199 = `large`, 200+ = `massive`.
 - Pick 1–3 `selected_views` using these criteria (in order of preference):
   - **Map views** — immediately visual, readers can find their own country

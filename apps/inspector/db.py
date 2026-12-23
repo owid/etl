@@ -13,116 +13,6 @@ from etl.db import read_sql
 log = get_logger()
 
 
-def fetch_explorer_data(explorer_slugs: list[str] | None = None) -> pd.DataFrame:
-    """Fetch all explorer views with their metadata from the database.
-
-    Args:
-        explorer_slugs: Optional list of explorer slugs to filter by
-
-    Returns:
-        DataFrame with columns: id, explorerSlug, dimensions, chartConfigId,
-                                chart_config, and multiple variable_* columns
-    """
-    where_clause = "WHERE ev.error IS NULL"
-    if explorer_slugs:
-        slugs_str = "', '".join(explorer_slugs)
-        where_clause += f" AND ev.explorerSlug IN ('{slugs_str}')"
-
-    # Fetch views without configs first
-    query = f"""
-        SELECT
-            ev.id,
-            'explorer' as view_type,
-            ev.explorerSlug,
-            ev.dimensions,
-            ev.chartConfigId,
-            cc.config as chart_config,
-            v.id as variable_id,
-            v.name as variable_name,
-            v.unit as variable_unit,
-            v.description as variable_description,
-            v.shortUnit as variable_short_unit,
-            v.shortName as variable_short_name,
-            v.display as variable_display,
-            v.titlePublic as variable_title_public,
-            v.titleVariant as variable_title_variant,
-            v.descriptionShort as variable_description_short,
-            v.descriptionFromProducer as variable_description_from_producer,
-            v.descriptionKey as variable_description_key,
-            v.descriptionProcessing as variable_description_processing,
-            v.attribution as variable_attribution,
-            v.attributionShort as variable_attribution_short
-        FROM explorer_views ev
-        LEFT JOIN chart_configs cc ON ev.chartConfigId = cc.id
-        LEFT JOIN JSON_TABLE(
-            cc.config,
-            '$.dimensions[*]' COLUMNS(
-                variableId INT PATH '$.variableId'
-            )
-        ) jt ON TRUE
-        LEFT JOIN variables v ON jt.variableId = v.id
-        {where_clause}
-        ORDER BY ev.explorerSlug, ev.id
-    """
-
-    log.info("Fetching explorer data from database...")
-    df = read_sql(query)
-    log.info(f"Fetched {len(df)} explorer view records (views x variables, which will be aggregated)")
-
-    # Fetch explorer configs separately (much more efficient)
-    config_where = ""
-    if explorer_slugs:
-        slugs_str = "', '".join(explorer_slugs)
-        config_where = f"WHERE slug IN ('{slugs_str}')"
-
-    config_query = f"""
-        SELECT slug, config
-        FROM explorers
-        {config_where}
-    """
-    log.info("Fetching explorer configs...")
-    configs_df = read_sql(config_query)
-    log.info(f"Fetched {len(configs_df)} explorer config(s)")
-
-    # Deduplicate configs by slug (keep first occurrence)
-    # This prevents cartesian product issues with NULL slugs during merge
-    configs_df = configs_df.drop_duplicates(subset=["slug"], keep="first")
-
-    # Merge configs with views
-    df = df.merge(
-        configs_df.rename(columns={"slug": "explorerSlug", "config": "explorer_config"}), on="explorerSlug", how="left"
-    )
-
-    return df
-
-
-def aggregate_explorer_views(df: pd.DataFrame) -> pd.DataFrame:
-    """Aggregate explorer views by grouping variables for each view.
-
-    Args:
-        df: Raw dataframe from fetch_explorer_data
-
-    Returns:
-        Aggregated dataframe with one row per explorer view
-    """
-    # Build aggregation dict for all variable columns
-    var_cols = [c for c in df.columns if c.startswith("variable_")]
-    agg_dict = {col: lambda x: list(x.dropna()) for col in var_cols}
-
-    # Group by explorer view and aggregate variable metadata
-    # Use dropna=False to preserve rows with NULL explorerSlug (if any)
-    agg_df = (
-        df.groupby(
-            ["id", "view_type", "explorerSlug", "dimensions", "chartConfigId", "chart_config", "explorer_config"],
-            dropna=False,
-        )
-        .agg(agg_dict)
-        .reset_index()
-    )
-
-    return agg_df
-
-
 def _multidim_filter_clause(slug_filters: list[str] | None, table_alias: str = "md") -> tuple[str, list[str]]:
     """Build a WHERE clause that matches a multidim by published slug, by short_name
     (the part after ``#`` in catalogPath), or by namespace path segment.
@@ -175,20 +65,20 @@ def fetch_multidim_data(slug_filters: list[str] | None = None) -> pd.DataFrame:
             can target drafts by short_name and whole namespaces by name.
 
     Returns:
-        DataFrame with columns matching explorer structure: id, explorerSlug, dimensions,
-                                chartConfigId, chart_config, and variable_* columns
+        DataFrame with columns: id, collectionSlug, dimensions, chartConfigId,
+                                chart_config, and variable_* columns
     """
     where_clause, where_params = _multidim_filter_clause(slug_filters, table_alias="md")
     # For drafts, ``slug`` is NULL — fall back to the catalogPath's short_name so
     # downstream code (grouping, display) has a stable identifier per collection.
-    explorer_slug_expr = "COALESCE(md.slug, SUBSTRING_INDEX(md.catalogPath, '#', -1))"
+    collection_slug_expr = "COALESCE(md.slug, SUBSTRING_INDEX(md.catalogPath, '#', -1))"
 
     # Fetch views without configs first
     query = f"""
         SELECT
             mx.id as id,
             'multidim' as view_type,
-            {explorer_slug_expr} as explorerSlug,
+            {collection_slug_expr} as collectionSlug,
             mx.viewId as dimensions,
             md.published as mdim_published,
             md.catalogPath as mdim_catalog_path,
@@ -214,7 +104,7 @@ def fetch_multidim_data(slug_filters: list[str] | None = None) -> pd.DataFrame:
         LEFT JOIN chart_configs cc ON mx.chartConfigId = cc.id
         LEFT JOIN variables v ON mx.variableId = v.id
         {where_clause}
-        ORDER BY {explorer_slug_expr}, mx.viewId
+        ORDER BY {collection_slug_expr}, mx.viewId
     """
 
     log.info("Fetching multidimensional indicator data from database...")
@@ -225,7 +115,7 @@ def fetch_multidim_data(slug_filters: list[str] | None = None) -> pd.DataFrame:
     # and same COALESCE so configs join cleanly to drafts on the synthetic slug.
     config_where, config_params = _multidim_filter_clause(slug_filters, table_alias="multi_dim_data_pages")
     config_query = f"""
-        SELECT {explorer_slug_expr.replace("md.", "multi_dim_data_pages.")} as slug, config
+        SELECT {collection_slug_expr.replace("md.", "multi_dim_data_pages.")} as slug, config
         FROM multi_dim_data_pages
         {config_where}
     """
@@ -238,7 +128,9 @@ def fetch_multidim_data(slug_filters: list[str] | None = None) -> pd.DataFrame:
 
     # Merge configs with views
     df = df.merge(
-        configs_df.rename(columns={"slug": "explorerSlug", "config": "explorer_config"}), on="explorerSlug", how="left"
+        configs_df.rename(columns={"slug": "collectionSlug", "config": "collection_config"}),
+        on="collectionSlug",
+        how="left",
     )
 
     return df
@@ -257,20 +149,20 @@ def aggregate_multidim_views(df: pd.DataFrame) -> pd.DataFrame:
     var_cols = [c for c in df.columns if c.startswith("variable_")]
     agg_dict = {col: lambda x: list(x.dropna()) for col in var_cols}
 
-    # Group by multidim view and aggregate variable metadata (same as explorers)
-    # Use dropna=False to preserve rows with NULL explorerSlug
+    # Group by multidim view and aggregate variable metadata
+    # Use dropna=False to preserve rows with NULL collectionSlug
     agg_df = (
         df.groupby(
             [
                 "id",
                 "view_type",
-                "explorerSlug",
+                "collectionSlug",
                 "dimensions",
                 "mdim_published",
                 "mdim_catalog_path",
                 "chartConfigId",
                 "chart_config",
-                "explorer_config",
+                "collection_config",
             ],
             dropna=False,
         )
@@ -340,10 +232,9 @@ def fetch_chart_configs(chart_slugs: list[str] | None = None) -> list[dict[str, 
         where_clause = f"WHERE cc.slug IN ('{slugs_str}')"
     else:
         # By default, only get published charts with slugs
-        # Note: Explorer views use unpublished charts (without slugs), so there's no duplication
         where_clause = "WHERE cc.slug IS NOT NULL"
 
-    # Fetch charts with their variable metadata (similar to explorer views)
+    # Fetch charts with their variable metadata (similar to multidim views)
     query = f"""
         SELECT
             c.id,
@@ -432,7 +323,7 @@ def extract_human_readable_text(config_json: str) -> str:
     """Extract only human-readable fields from config JSON and strip template variables.
 
     Args:
-        config_json: JSON string of explorer/multidim config
+        config_json: JSON string of multidim config
 
     Returns:
         Cleaned text with only human-readable content and templates removed
@@ -463,9 +354,7 @@ def extract_human_readable_text(config_json: str) -> str:
                     "tooltip",
                     "name",  # Dimension/choice names
                     "group",  # Choice groups
-                    "explorerTitle",
-                    "explorerSubtitle",
-                    "relatedQuestionText",  # Explorer schema
+                    "explorerSubtitle",  # Multidim shown as a data explorer
                     "sourceName",  # Display metadata
                     "sourceDesc",  # Source description (grapher config)
                     "additionalInfo",  # Display metadata
@@ -491,21 +380,16 @@ def load_views(
     """Load views from database and aggregate by view ID.
 
     Args:
-        slug_list: List of slugs to filter by (works for explorers, multidims, charts, and posts)
+        slug_list: List of slugs to filter by (works for multidims, charts, and posts)
         limit: Maximum number of views to return
-        content_type: Optional filter by content type(s) ('explorer', 'multidim', 'chart', or 'post').
+        content_type: Optional filter by content type(s) ('multidim', 'chart', or 'post').
                      Can be a tuple of multiple types to include.
 
     Returns:
-        List of view dictionaries (explorers, multidims, charts, and posts)
+        List of view dictionaries (multidims, charts, and posts)
     """
     # Fetch data from sources based on content_type filter (or all sources if no filter)
     # When slug_list is provided, all queries filter by the same slugs
-    if not content_type or "explorer" in content_type:
-        df_explorers = fetch_explorer_data(explorer_slugs=slug_list)
-    else:
-        df_explorers = pd.DataFrame()
-
     if not content_type or "multidim" in content_type:
         df_mdims = fetch_multidim_data(slug_filters=slug_list)
     else:
@@ -522,23 +406,21 @@ def load_views(
         posts = []
 
     # Check if we got any results
-    if df_explorers.empty and df_mdims.empty and not chart_configs and not posts:
+    if df_mdims.empty and not chart_configs and not posts:
         if slug_list:
             slugs_str = ", ".join(slug_list)
             rprint(f"[red]Error: No views found for slug(s) '{slugs_str}'[/red]")
         else:
-            rprint("[red]Error: No explorer, multidim, chart, or post views found in database[/red]")
+            rprint("[red]Error: No multidim, chart, or post views found in database[/red]")
         return []
 
     # Aggregate views
-    agg_df_explorers = aggregate_explorer_views(df_explorers) if not df_explorers.empty else pd.DataFrame()
-    agg_df_mdims = aggregate_multidim_views(df_mdims) if not df_mdims.empty else pd.DataFrame()
-    agg_df = pd.concat([agg_df_explorers, agg_df_mdims], ignore_index=True)
+    agg_df = aggregate_multidim_views(df_mdims) if not df_mdims.empty else pd.DataFrame()
 
-    # Sort by explorerSlug to group views from same collection together
+    # Sort by collectionSlug to group views from same collection together
     # This ensures batches don't mix different collections, which would confuse Claude
     if not agg_df.empty:
-        agg_df = agg_df.sort_values("explorerSlug").reset_index(drop=True)
+        agg_df = agg_df.sort_values("collectionSlug").reset_index(drop=True)
 
     views: list[dict[str, Any]] = agg_df.to_dict("records")  # ty: ignore
 
@@ -567,15 +449,15 @@ def load_views(
     # These will be checked alongside regular views
     configs_by_slug = {}
     for view in views:
-        slug = view.get("explorerSlug")
-        config = view.get("explorer_config")
-        view_type = view.get("view_type", "explorer")
+        slug = view.get("collectionSlug")
+        config = view.get("collection_config")
+        view_type = view.get("view_type", "multidim")
         if slug and config and slug not in configs_by_slug:
             # Create a pseudo-view for this collection's config
             config_view = {
                 "id": f"config_{slug}",
                 "view_type": view_type,
-                "explorerSlug": slug,
+                "collectionSlug": slug,
                 "config_text": extract_human_readable_text(config),
                 "is_config_view": True,
                 # Copy multidim-specific fields for URL building
@@ -603,7 +485,7 @@ def load_views(
     chart_count = len([v for v in views if v.get("view_type") == "chart"])
     post_count = len([v for v in views if v.get("view_type") == "post"])
 
-    breakdown = f"{len(agg_df_explorers)} explorer views + {config_count} configs + {len(agg_df_mdims)} multidims"
+    breakdown = f"{len(agg_df)} multidim views + {config_count} configs"
     if chart_count > 0:
         breakdown += f" + {chart_count} charts"
     if post_count > 0:
@@ -659,7 +541,7 @@ def parse_multidim_view_id(view_id: str, mdim_config: str | None) -> dict[str, s
 
 
 def parse_chart_config(chart_config_raw: Any) -> dict[str, Any]:
-    """Parse chart_config field which can be a dict (chart views) or JSON string (explorer views).
+    """Parse chart_config field which can be a dict (chart views) or JSON string (multidim views).
 
     Args:
         chart_config_raw: Raw chart_config value - can be dict or JSON string
@@ -678,7 +560,7 @@ def parse_chart_config(chart_config_raw: Any) -> dict[str, Any]:
 
 
 def parse_dimensions(dimensions_raw: Any, mdim_config: str | None = None) -> dict[str, Any]:
-    """Parse dimensions field which can be JSON (explorers) or just a viewId (mdims).
+    """Parse dimensions field which can be a dict, JSON or a multidim viewId.
 
     Args:
         dimensions_raw: Raw dimensions value from database
@@ -693,25 +575,22 @@ def parse_dimensions(dimensions_raw: Any, mdim_config: str | None = None) -> dic
         # Already parsed
         return dimensions_raw
     if isinstance(dimensions_raw, str) and dimensions_raw.startswith("{"):
-        # Explorer: dimensions is a JSON string
         return json.loads(dimensions_raw)
     # Mdim: dimensions is a viewId - parse it with the config
     return parse_multidim_view_id(str(dimensions_raw), mdim_config)
 
 
-def build_explorer_url(
-    explorer_slug: str,
+def build_multidim_url(
+    slug: str,
     dimensions: dict[str, Any],
-    view_type: str = "explorer",
     mdim_published: bool = True,
     mdim_catalog_path: str | None = None,
 ) -> str:
-    """Build URL for explorer or multidim view with dimensions.
+    """Build URL for a multidim view with dimensions.
 
     Args:
-        explorer_slug: Explorer slug (e.g., 'air-pollution')
+        slug: Multidim slug (e.g., 'air-pollution')
         dimensions: Dictionary of dimension key-value pairs
-        view_type: Type of view ('explorer' or 'multidim')
         mdim_published: Whether the multidim is published
         mdim_catalog_path: Catalog path for unpublished multidims
 
@@ -722,33 +601,14 @@ def build_explorer_url(
 
     base_url = config.OWID_ENV.site
 
-    is_mdim = view_type == "multidim"
+    params = {k: v for k, v in dimensions.items() if v}
+    query = f"?{urlencode(params)}" if params else ""
 
-    if is_mdim:
-        if mdim_published:
-            # Published multidim: /grapher/{slug}?dimensions
-            url = f"{base_url}/grapher/{explorer_slug}"
-            if dimensions:
-                params = {k: v for k, v in dimensions.items() if v}
-                if params:
-                    url += "?" + urlencode(params)
-        else:
-            # Unpublished multidim: /admin/grapher/{catalogPath}?dimensions#{slug}
-            # Ensure catalog_path is a string before quoting
-            catalog_path_str = str(mdim_catalog_path) if mdim_catalog_path is not None else ""
-            catalog_path = quote(catalog_path_str, safe="")
-            url = f"{base_url}/admin/grapher/{catalog_path}"
-            if dimensions:
-                params = {k: v for k, v in dimensions.items() if v}
-                if params:
-                    url += "?" + urlencode(params)
-            url += f"#{explorer_slug}"
-    else:
-        # Regular explorer: /explorers/{slug}?dimensions
-        url = f"{base_url}/explorers/{explorer_slug}"
-        if dimensions:
-            params = {k: v for k, v in dimensions.items() if v}
-            if params:
-                url += "?" + urlencode(params)
+    if mdim_published:
+        # Published multidim: /grapher/{slug}?dimensions
+        return f"{base_url}/grapher/{slug}{query}"
 
-    return url
+    # Unpublished multidim: /admin/grapher/{catalogPath}?dimensions#{slug}
+    # Ensure catalog_path is a string before quoting
+    catalog_path = quote(str(mdim_catalog_path) if mdim_catalog_path is not None else "", safe="")
+    return f"{base_url}/admin/grapher/{catalog_path}{query}#{slug}"

@@ -1,6 +1,6 @@
-"""Blast radius: everywhere this branch's metadata edits land, across all three surfaces.
+"""Blast radius: everywhere this branch's metadata edits land, across both surfaces.
 
-The three review sections each keep to their own surface — a chart change is not repeated on an MDim card
+The two review sections each keep to their own surface — a chart change is not repeated on an MDim card
 and vice versa, because a reviewer working through one surface should not be counting the same edit twice.
 This section is the deliberate exception: it is the one place where crossing surfaces is the point, so an
 author can see what one edit costs before deciding how careful to be with it.
@@ -13,8 +13,8 @@ question ("which of them moved?") rather than sitting between the other two impl
 
 Two readings of the same data:
 
-- **dimension tree** — every affected MDim's views on their own dimension grids, with the charts and
-  explorer views beside them. Not how many views changed but *which*, and what sits next to them.
+- **dimension tree** — every affected MDim's views on their own dimension grids, with the charts
+  beside them. Not how many views changed but *which*, and what sits next to them.
 - **by edit** — edit → text → page. How far does one authored edit actually go?
 
 By-edit reads the cached summary the section badges already use, so it costs no queries. The grid diffs
@@ -24,7 +24,7 @@ each MDim's views, which is why it stops at `MAX_TREE_MDIMS`.
 import html
 from dataclasses import replace
 from typing import Any
-from urllib.parse import quote, urlencode
+from urllib.parse import quote
 
 import streamlit as st
 import streamlit.components.v1 as components
@@ -72,16 +72,12 @@ SURFACE_KEY = "blast-surface"
 SURFACE_LABELS = {
     "all": "Everything",
     "mdims": "MDims only",
-    "explorers": "Explorers only",
     "charts": "Charts only",
 }
 MAX_ROWS = 60
 # MDims drawn on the grid at once. Each costs a view diff against the baseline, and past a handful the
 # canvas is unreadable anyway; the rest are named rather than silently dropped.
 MAX_TREE_MDIMS = 6
-# Explorer grids drawn at once. Their views come from one comparison already made for the badges, so the
-# cost is layout rather than queries — but a page of folded grids nobody opens is still a page.
-MAX_TREE_EXPLORERS = 4
 
 
 def st_show_blast_radius(source_engine: Engine, target_engine: Engine) -> None:
@@ -95,8 +91,8 @@ def st_show_blast_radius(source_engine: Engine, target_engine: Engine) -> None:
         st.success(f"**No metadata text changes** on this server against `{BASELINE_NAME}`.")
         st.caption(
             "This view traces where an edit lands — every affected MDim view on its dimension grid, with "
-            "the charts and explorer views beside it. With no changed text there is nothing to trace, and "
-            "the three review sections are empty for the same reason."
+            "the charts beside it. With no changed text there is nothing to trace, and "
+            "the two review sections are empty for the same reason."
         )
         return
 
@@ -121,7 +117,7 @@ def st_show_blast_radius(source_engine: Engine, target_engine: Engine) -> None:
     pages = affected_pages(reach)
     surfaces = [
         f"{pages[key]} {label}{'' if pages[key] == 1 else 's'}"
-        for key, label in (("charts", "chart"), ("mdim_views", "MDim view"), ("explorer_views", "explorer view"))
+        for key, label in (("charts", "chart"), ("mdim_views", "MDim view"))
         if pages[key]
     ]
     head = f"✏️ **{n_edits} edit{'s' if n_edits != 1 else ''}**"
@@ -144,9 +140,9 @@ def st_show_blast_radius(source_engine: Engine, target_engine: Engine) -> None:
             "same ceiling the MDims badge reports."
         )
 
-    # The tree leads whenever it has anything to draw — MDim grids, explorer grids or the charts branch.
+    # The tree leads whenever it has anything to draw — MDim grids or the charts branch.
     # Both names are unchanged, so existing `?blast-group=` links still resolve.
-    has_tree = any(r.mdims or r.explorers or r.charts or r.draft_charts for r in reach)
+    has_tree = any(r.mdims or r.charts or r.draft_charts for r in reach)
     options = ["dimensions", "change"]
     # A link written before "By surface" was dropped would otherwise reach url_persist's strict check and
     # raise on every load. Sanitize it here rather than let a stale bookmark break the page.
@@ -218,18 +214,11 @@ def _edit_detail(group: EditGroup) -> None:
     on_page = [c for c in charts.values() if c.get("has_data_page", True)]
     drawer = [c for c in charts.values() if not c.get("has_data_page", True)]
 
-    explorers = _explorer_totals(group)
     live_mdims = [e for e in mdims if not e["is_draft"]]
     draft_mdims = [e for e in mdims if e["is_draft"]]
 
-    if live_mdims or charts or explorers:
+    if live_mdims or charts:
         lines = _mdim_lines(live_mdims)
-        for slug, n_views in explorers:
-            # Explorer views have no data page, so a WYSK edit reaches the view and shows nobody anything.
-            invisible = (
-                " — but not in the view itself, which has no data page" if group.field == "descriptionKey" else ""
-            )
-            lines.append(f"- **{n_views} view{'s' if n_views != 1 else ''}** in the explorer *{slug}*{invisible}")
         if charts:
             where = []
             if on_page:
@@ -247,27 +236,8 @@ def _edit_detail(group: EditGroup) -> None:
         st.markdown("**Not published, so no reader can see it yet**")
         st.markdown("\n".join(lines))
 
-    if not mdims and not charts and not drafts and not explorers:
-        st.caption("Nothing renders this text yet — no MDim view, chart or explorer view.")
-
-
-def _explorer_totals(group: EditGroup) -> list[tuple[str, int]]:
-    """One row per explorer this edit reaches, widest first.
-
-    Explorer reach carries a view count and no view identities, so texts landing on the same explorer are
-    reconciled by taking the largest count rather than a union — the same lower bound `_mdim_totals` falls
-    back to, and exact whenever the texts land on the same views. Only published explorers are compared
-    upstream, so there is no unpublished split to make here.
-    """
-    views: dict[str, set] = {}
-    counted: dict[str, int] = {}
-    for change in group.changes:
-        for explorer in change.explorers:
-            slug = str(explorer["slug"])
-            views.setdefault(slug, set()).update(tuple(sorted(v.items())) for v in explorer.get("views") or [])
-            counted[slug] = max(counted.get(slug, 0), int(explorer.get("n_views") or 0))
-    totals = [(slug, len(seen) or counted[slug]) for slug, seen in views.items()]
-    return sorted(totals, key=lambda kv: (-kv[1], kv[0]))
+    if not mdims and not charts and not drafts:
+        st.caption("Nothing renders this text yet — no MDim view or chart.")
 
 
 def _mdim_totals(group: EditGroup) -> list[dict[str, Any]]:
@@ -315,8 +285,6 @@ def _surface_summary(group: EditGroup) -> str:
         bits.append(f"{len(s['charts'])} chart(s)")
     if s["mdims"]:
         bits.append(f"{len(s['mdims'])} MDim(s)")
-    if s["explorers"]:
-        bits.append(f"{len(s['explorers'])} explorer(s)")
     if s["draft_charts"]:
         bits.append(f"{len(s['draft_charts'])} draft chart(s)")
     return "Reaches " + ", ".join(bits) if bits else "Reaches nothing a reader or an editor can open yet"
@@ -373,11 +341,6 @@ def _dimension_tree(
     """
     surface = _st_surface_filter(reach)
     focus_mdims = _view_keys(reach, "mdims", "catalogPath") if focused else None
-    explorer_hierarchy = (
-        _explorer_hierarchy(source_engine, target_engine, _view_keys(reach, "explorers", "slug") if focused else None)
-        if _wants(surface, "explorers")
-        else None
-    )
     affected = (
         _requested_first(sorted({str(m["catalogPath"]) for r in reach for m in r.mdims}))
         if _wants(surface, "mdims")
@@ -387,12 +350,8 @@ def _dimension_tree(
         # No MDim on this branch: the tree is drawn from what it does reach, the same way it is drawn
         # beside MDims. Nothing is said about the missing MDims — the tree shows what is there, and a
         # caption about what is not read as the headline of a section about where edits land.
-        hierarchies = [explorer_hierarchy] if explorer_hierarchy else []
         branches = _chart_branches(source_engine, reach, surface)
-        if explorer_hierarchy is None and _wants(surface, "explorers"):
-            # Explorers whose views could not be laid out on a grid still get their flat branch.
-            branches += [b for b in (_explorer_branch(reach),) if b]
-        if not hierarchies and not branches:
+        if not branches:
             # Filtered to a surface these edits do not reach at all. Said plainly, rather than drawn as an
             # empty shell — and only reachable by choosing it, since a surface with nothing on it is not
             # offered in the first place.
@@ -401,7 +360,6 @@ def _dimension_tree(
         tree_html, height = render_multi_tree_html(
             [],
             branches=branches,
-            hierarchies=hierarchies,
             self_url=f"{SOURCE.wizard_url.rstrip('/')}/metadata-diff",
         )
         components.html(tree_html, height=height, scrolling=False)
@@ -449,7 +407,6 @@ def _dimension_tree(
         st.warning("The affected MDims have no views to draw.")
         if surface == "all":
             _chart_reach(reach, badged=set())
-            _explorer_reach(reach)
         return
 
     if dropped:
@@ -461,8 +418,7 @@ def _dimension_tree(
     tree_html, height = render_multi_tree_html(
         [],
         branches=_chart_branches(source_engine, reach, surface),
-        # The explorers are a hierarchy of grids now, not a flat branch: their views have dimensions.
-        hierarchies=[h for h in ({"id": "mdims", "label": "MDims", "sections": sections}, explorer_hierarchy) if h],
+        hierarchies=[{"id": "mdims", "label": "MDims", "sections": sections}],
         self_url=f"{SOURCE.wizard_url.rstrip('/')}/metadata-diff",
     )
     # NOTE: nothing may be rendered below this — the component resizes itself to its content, and
@@ -507,8 +463,6 @@ def surface_options(reach: list[ChangeReach]) -> list[str]:
     options = ["all"]
     if any(r.mdims for r in reach):
         options.append("mdims")
-    if any(r.explorers for r in reach):
-        options.append("explorers")
     if any(r.charts or r.draft_charts for r in reach):
         options.append("charts")
     return options
@@ -518,7 +472,7 @@ def _st_surface_filter(reach: list[ChangeReach]) -> str:
     """Draw everything, or one surface alone. Kept in the URL, so a narrowed grid is a link.
 
     Sanitized before the widget exists, the way the grouping control above it is: `url_persist` checks its
-    held value against the options strictly, so a link written when the branch reached an explorer would
+    held value against the options strictly, so a link written when the branch reached an MDim would
     otherwise raise on a branch that reaches none. A deselecting click returns None, which is not a
     third state — it means everything.
     """
@@ -544,147 +498,6 @@ def _st_surface_filter(reach: list[ChangeReach]) -> str:
         help="Narrow the grid to one kind of surface. Only the surfaces this branch reaches are offered.",
     )
     return picked if picked in options else "all"
-
-
-def _explorer_hierarchy(
-    source_engine: Engine, target_engine: Engine, focus: dict[str, set[tuple]] | None = None
-) -> dict[str, Any] | None:
-    """The affected explorers as dimension grids, a hierarchy beside the MDims — or nothing, when none are.
-
-    An explorer view is addressed by dimensions exactly as an MDim view is, so the same grid answers the
-    same question: not how many views changed but *which*, and what sits next to them.
-
-    Drawn like the MDim grids in every respect — expanded, titled with the explorer's own name and its
-    slug beneath — so the two hierarchies read the same way. That does mean an explorer whose every view
-    changed draws every one of them: a shared subtitle edit reached 402 views of one LIS explorer. The
-    section's own "Show all views" filter and its collapsible branches are what keep that navigable.
-    """
-    changes = cached.explorer_changes(source_engine, target_engine)
-    branch = changes.branch_views()
-    if not branch:
-        return None
-
-    titles = cached.explorer_titles(source_engine)
-    sections = []
-    # Focused on one edit, only the explorers it reaches are drawn, and only the views it lands on: an
-    # explorer grid has no unchanged views to grey, so the views of other edits are left out instead.
-    slugs = sorted(branch) if focus is None else sorted(s for s in branch if s in focus)
-    for slug in slugs[:MAX_TREE_EXPLORERS]:
-        diffs = [d for d in branch[slug] if d.changed] or branch[slug]
-        if focus is not None:
-            diffs = [d for d in diffs if _key(d.dimensions) in focus[slug]]
-            if not diffs:
-                continue
-        dimensions = _explorer_dimensions(diffs)
-        if not dimensions:
-            continue
-        sections.append(
-            {
-                # Titled the way an MDim section is: the name a reader sees, with the slug beneath it.
-                "title": titles.get(slug, slug),
-                "subtitle": slug,
-                "dimensions": dimensions,
-                "view_diffs": diffs,
-                "leaf_hrefs": [f"{SOURCE.site}/explorers/{slug}?{urlencode(v.dimensions)}" for v in diffs],
-            }
-        )
-    if not sections:
-        return None
-
-    dropped = slugs[MAX_TREE_EXPLORERS:]
-    label = f"{len(sections)} explorer{'s' if len(sections) != 1 else ''}"
-    if dropped:
-        label += f" · not drawn: {', '.join(dropped)}"
-    return {"id": "explorers", "label": "Explorers", "count_label": label, "sections": sections}
-
-
-def _explorer_dimensions(diffs: list[ViewDiff]) -> list[dict[str, Any]]:
-    """The grid's columns, inferred from the views themselves.
-
-    An explorer publishes no dimension list the tool can read — there is no `dimensions` block like an
-    MDim config's — so the columns are the keys its views carry, with each key's values in first-seen
-    order. The slugs are the labels because that is all there is, and an explorer's are already written
-    for people ("1-poorest", "After tax").
-
-    Narrowest dimension first, widest last, which is a guess but a better one than the order the views
-    happen to list. A leaf is named by the last dimension's value, so leaving a two-choice toggle there
-    labels four hundred leaves "true" and "false"; putting the widest dimension last names them by the
-    thing that actually distinguishes them, and the toggle becomes the branch you open to get there.
-    """
-    order: list[str] = []
-    choices: dict[str, list[str]] = {}
-    for diff in diffs:
-        for key, value in diff.dimensions.items():
-            if key not in choices:
-                order.append(key)
-                choices[key] = []
-            if value not in choices[key]:
-                choices[key].append(value)
-    # Positions captured first: `list.sort` empties the list while it runs, so a key function calling
-    # `order.index` raises ValueError on the very first comparison.
-    seen_at = {key: i for i, key in enumerate(order)}
-    order.sort(key=lambda key: (len(choices[key]), seen_at[key]))
-
-    def pretty(text: str) -> str:
-        # Tidied, but never tidied away: a dimension value of "-" (this view has no decile) turned into a
-        # single space and left four hundred leaves labelled with nothing at all.
-        return text.replace("-", " ").replace("_", " ").strip() or text
-
-    return [
-        {
-            "slug": key,
-            "name": pretty(key),
-            "choices": [{"slug": value, "name": pretty(value)} for value in choices[key]],
-        }
-        for key in order
-    ]
-
-
-def _explorer_branch(reach: list[ChangeReach]) -> dict[str, Any] | None:
-    """The explorers these edits reach, as a branch beside the charts — or nothing, when none are.
-
-    One leaf per explorer rather than per view: the reach carries a view count, not view identities, and
-    an explorer's views are not addressable the way an MDim's dimensions are. The count rides on the
-    label so the branch's total and the header's page count can still be reconciled.
-    """
-    seen_views: dict[str, set] = {}
-    counted: dict[str, int] = {}
-    first_change: dict[str, ChangeReach] = {}
-    for r in reach:
-        for e in r.explorers:
-            slug = str(e["slug"])
-            seen_views.setdefault(slug, set()).update(tuple(sorted(v.items())) for v in e.get("views") or [])
-            counted[slug] = max(counted.get(slug, 0), int(e.get("n_views") or 0))
-            first_change.setdefault(slug, r)
-    if not seen_views:
-        return None
-
-    leaves = []
-    for slug in sorted(seen_views):
-        # Distinct views across every text of every edit — a view carrying two of them is one view.
-        n_views = len(seen_views[slug]) or counted[slug]
-        change = first_change[slug]
-        leaves.append(
-            {
-                "label": f"{slug} · {n_views} view{'s' if n_views != 1 else ''}",
-                "href": f"{SOURCE.site}/explorers/{slug}",
-                "preview": (
-                    f'<p class="mdd-impact-line">{html.escape(field_label(change.field))} changed</p>'
-                    f'<div class="mdd-diff">{_preview(change)}</div>'
-                ),
-            }
-        )
-    return {
-        "id": "explorers",
-        "label": "Explorers",
-        "groups": [
-            {
-                "name": "Published explorers",
-                "note": "An explorer view renders no data page, so a WYSK edit is not visible in one.",
-                "leaves": leaves,
-            }
-        ],
-    }
 
 
 def _chart_branch(
@@ -787,20 +600,6 @@ def _chart_branch(
     }
 
 
-def _explorer_reach(reach: list[ChangeReach]) -> None:
-    """The explorer views these edits reach, for the paths with no grid to hang a branch off.
-
-    Silent when nothing is reached: an "Explorers (0)" heading in a page about what changed is noise.
-    """
-    branch = _explorer_branch(reach)
-    if branch is None:
-        return
-    leaves = branch["groups"][0]["leaves"]
-    st.markdown(f"**{len(leaves)} explorer{'s' if len(leaves) != 1 else ''} affected**")
-    st.caption(branch["groups"][0]["note"])
-    st.markdown("\n".join(f"- [`{leaf['label']}`]({leaf['href']})" for leaf in leaves))
-
-
 def _chart_reach(reach: list[ChangeReach], badged: set) -> None:
     """Every chart these edits reach — the fallback for when there is no grid to hang them off.
 
@@ -888,7 +687,7 @@ def _key(dims: dict[str, str]) -> tuple:
 
 
 def _view_keys(reach: list[ChangeReach], kind: str, name: str) -> dict[str, set[tuple]]:
-    """Per MDim (or explorer), the dimension keys of every view these texts land on."""
+    """Per MDim, the dimension keys of every view these texts land on."""
     out: dict[str, set[tuple]] = {}
     for r in reach:
         for entry in getattr(r, kind):
@@ -907,7 +706,7 @@ def _only_these_views(view_diffs: list[ViewDiff], keep: set[tuple]) -> list[View
 
 def _truncation_note(total: int) -> None:
     if total > MAX_ROWS:
-        st.caption(f"Showing the first {MAX_ROWS} of {total}. The three sections list them all, per surface.")
+        st.caption(f"Showing the first {MAX_ROWS} of {total}. The two sections list them all, per surface.")
 
 
 def _preview(r: ChangeReach) -> str:

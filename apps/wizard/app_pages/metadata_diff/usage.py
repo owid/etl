@@ -4,8 +4,7 @@ When an MDIM view's text changes because the underlying indicator metadata chang
 an MDIM override), that same change surfaces on every standalone chart and every other MDIM that
 uses the indicator. This module answers "who else uses indicator X?" for those two surfaces.
 
-Everything is keyed by the *staging* (source) variable id, and read-only. Explorers are being
-phased out, so they are intentionally not covered here.
+Everything is keyed by the *staging* (source) variable id, and read-only.
 """
 
 import json

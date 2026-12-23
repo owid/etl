@@ -338,30 +338,13 @@ def fetch_variable_paths(engine: Engine, variable_ids: list[int]) -> dict[int, s
     return {int(record["id"]): str(record["catalogPath"]) for record in _fetch_chunks(fetch, sorted(set(variable_ids)))}
 
 
-def fetch_explorer_titles(engine: Engine) -> dict[str, str]:
-    """Each published explorer's reader-facing name, by slug.
-
-    Deliberately unordered. `config` is a large JSON blob, and an `order by` over rows carrying it
-    overruns MySQL's sort buffer even when only a scalar is selected out of it.
-    """
-    df = read_sql(
-        """
-        select slug, config ->> '$.explorerTitle' as title
-        from explorers
-        where isPublished = 1
-        """,
-        engine=engine,
-    )
-    return {str(r["slug"]): str(r["title"]) for r in df.to_dict("records") if r.get("title")}
-
-
 def fetch_indicator_config_texts(engine: Engine, catalog_paths: list[str]) -> dict[str, dict[str, Any]]:
     """The chart text a garden step authors for an indicator, by catalogPath.
 
     `presentation.grapher_config`'s title / subtitle / note do not live in the `variables` row — they are a
     config of their own, reached through `variables.patchConfigIdETL`. So none of the columns
-    `fetch_variable_rows_by_path` reads move when a garden step rewords a subtitle, while every chart, MDim
-    view and explorer view rendering that indicator does.
+    `fetch_variable_rows_by_path` reads move when a garden step rewords a subtitle, while every chart and
+    MDim view rendering that indicator does.
     """
     if not catalog_paths:
         return {}
@@ -786,8 +769,7 @@ def fetch_mdim_redirected_charts(engine: Engine) -> dict[str, str]:
     redirects, every one of them unconditional.
 
     Only unconditional redirects count. A row carrying `sourceQueryParams` redirects one parameterised URL
-    and leaves the plain one serving the chart — that is how the explorer view redirects are written (981
-    of them), and treating one as "this chart is gone" would hide a page readers can still open.
+    and leaves the plain one serving the chart, and treating one as "this chart is gone" would hide a page readers can still open.
     """
     df = read_sql(
         """
