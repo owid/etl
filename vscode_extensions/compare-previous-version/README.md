@@ -1,14 +1,20 @@
 # Compare Previous Version Extension
 
-This VSCode extension compares files in date-versioned folders (`YYYY-MM-DD`) with their previous version. It has two parts:
+This VS Code extension compares files across date-versioned folders (`YYYY-MM-DD`) and helps you review a branch.
 
-- **Compare Previous Version** (`Cmd+Shift+D`): diff the open file against its previous version.
-- **ETL PR Review** (its own icon in the Activity Bar): review a whole branch, such as a dataset update, file by file against the previous versions, with the files whose only changes are dates and hashes set apart, and the reviewed files synced with GitHub's "Viewed" state.
+- **Compare Previous Version** (`Cmd+Shift+D`) opens a diff of the active file against its previous version.
+- **ETL PR Review** in the Activity Bar groups changes by pipeline channel or repository area and syncs reviewed files with GitHub's "Viewed" state.
 
 ## How the previous version is found
 
 For a file like `etl/steps/data/garden/faostat/2026-11-23/faostat_qcl.py`, the extension looks at the other date folders in `etl/steps/data/garden/faostat/`, and takes the most recent one older than `2026-11-23` that has a file with the same name (e.g. `2026-02-25/faostat_qcl.py`).
-So each file finds its own previous version, even when the steps of one update come from different older folders.
+Each file finds its own previous version, even when the steps of one update come from different older folders.
+
+The old side comes from the Git commit where the branch and its target diverged (the merge base). The new side is the working file, including edits you haven't committed. You can delete superseded step files in the PR after archiving them. The old files open read-only from Git. A changed filename or namespace stays visible as separate changes.
+
+With GitHub sync enabled and the default base, the extension checks both the PR base reported by GitHub and the local tracking branch (usually `origin/master`). It uses the newest target commit already in your branch, so merging or rebasing locally keeps upstream changes out of the review even before you push. If the PR base is missing locally, the extension asks GitHub for the merge base, checks it against local history and caches the result for that pair of commits. This never runs `git fetch` or moves Git refs. If GitHub is unavailable, the view identifies the local fallback. Check the base shown in the view or checkout tooltip if you see unexpected files. With incomplete history, fetch the missing history yourself and refresh.
+
+A custom `owidVersionDiff.baseRef` or disabled GitHub sync keeps base resolution local. Outside a Git checkout the standalone shortcut can still compare files on disk.
 
 ## Compare Previous Version
 
@@ -18,21 +24,54 @@ So each file finds its own previous version, even when the steps of one update c
 
 ## ETL PR Review
 
-A dataset update copies each step folder to a new version folder, so git (and GitHub) show the new files as entirely new.
-This view lists the files changed in the current branch (committed or not) since it left `origin/master`, and puts each in one group:
+The view includes committed changes, local edits and untracked files. Each channel or repository area appears once. Within each section, files are grouped by change type, even when there is only one type of change. For example, **Garden** → **Updated** lists updated garden files across all namespaces and dates.
 
-| Group | What it means | Clicking it opens |
-|-------|---------------|-------------------|
-| Meaningful changes | A new-version file that differs from its previous version in more than dates and hashes (see below). | The diff against the previous version. |
-| In previous version, missing in new version | A file of an updated step (same name before the first dot) that is in the previous folder but not in the new one, such as a dropped `.countries.json` or `.corrections.yml`. | The old file. |
-| New files, with no previous version | A file added in a version folder with no older counterpart. | The file. |
-| DAG | The active DAG files (`dag/*.yml`). | The diff against the branch's merge base. |
-| Other changed files | Other files without a date folder (scripts, docs), and dated files edited in place. | The diff against the branch's merge base. |
-| Only date and hash changes | A snapshot file that differs from its previous version only in the dates and hashes listed below. | The diff against the previous version, to check it. |
-| Identical to previous version | Byte-identical copies. | The diff (no changes). |
-| DAG archive | `dag/archive/*.yml`, which `etl archive-dag` generates (collapsed). | The diff against the branch's merge base. |
+| Section | Contents |
+|---------|----------|
+| Snapshot | Scripts and data references in `snapshots/` |
+| Meadow, Garden, Grapher, External, Open Numbers | One section for each channel in `etl/steps/data/` |
+| Viz, Export | Steps in `etl/steps/viz/` and `etl/steps/export/` |
+| DAG | Active DAG files and generated history in `dag/archive/` |
+| Analyses | Notebooks, scripts and supporting files in `docs/analyses/` |
+| ETL core | Framework code, libraries, tests, schemas and API search |
+| Tools | Apps, scripts, skills, extensions, project configuration and remaining files |
+| Docs | The rest of `docs/`, top-level Markdown and reStructuredText files, and the license |
 
-The buttons at the top of the view step to the previous or next file to review (the first five groups), and rescan.
+Hover over a filename for the full path and comparison details.
+
+| Status | Meaning |
+|--------|---------|
+| Updated | Edits in place and new dated versions with substantive changes |
+| New | Files without a previous counterpart |
+| Deleted | Removed files and companions omitted from the new version, such as a dropped `.countries.json` |
+| Trivial changes | Files whose differences are limited to the enabled rules below |
+| Unchanged | Byte-identical copies from a previous version |
+| Archived | Generated DAG history under `dag/archive/` |
+
+**Updated** and **New** start expanded. **Deleted**, **Trivial changes**, **Unchanged** and **Archived** start collapsed. Sections with only trivial, unchanged or archived files also start collapsed.
+
+**Previous** and **Next** visit Updated, New and Deleted files in tree order, including files inside collapsed groups.
+
+A replacement appears once, even if the old file was deleted during archiving. It opens a diff against the previous version. A missing companion opens the old file. Edits in place compare against the merge base.
+
+### Changes on the target branch
+
+With GitHub sync on, the view flags a merge conflict only when GitHub confirms one for the pushed PR. With the default base, the view also checks for overlapping edits since the merge base.
+
+- **⚠** means the same path changed on the target branch. Both edits may still merge cleanly.
+- **?** means the previous version of a dated file changed there. Check whether those edits belong in the new version.
+
+Hover for details. Groups that start collapsed also show the warning. These indicators leave the review queue and checkboxes alone.
+
+The check covers paths on the PR and their previous versions. The view reads the latest target commit alongside GitHub's Viewed states. Use **Refresh** to pick up changes on the target branch.
+
+The extension uses local Git when the target commit is available. Otherwise it makes one cached, read-only request for Git object IDs after the view loads. If the request fails or would cover more than 100 paths, the summary says the check was unavailable. The PR conflict indicator works independently.
+
+### Reviewing notebooks
+
+Opening a changed notebook from the panel shows a read-only comparison of code, Markdown and saved outputs in VS Code's notebook editor. Mixed changes have execution details filtered out. The extension never executes cells or rewrites the notebook. Reopen the comparison after editing to see the latest saved version.
+
+For changes limited to run details, metadata or formatting, the panel opens a JSON diff so you can inspect those fields. A notebook that fails to parse stays in the review queue with a warning and a raw diff. New notebooks outside `docs/analyses/` also get a warning. Existing notebooks stay in their own section.
 
 ### Worktrees
 
@@ -42,7 +81,7 @@ What the view lists depends on the folder open in the window (the first one, if 
 - **A worktree:** only the files of that worktree.
 - **A repository without worktrees:** only its files.
 
-In the list of checkouts, next to each name are its branch and, once it has been expanded, how many of the files to review (the first five groups) are reviewed, and its pull request. The tooltip has the details.
+In the list of checkouts, next to each name are its branch and, once it has been expanded, how many files in the review queue are reviewed, and its pull request. The tooltip has the details.
 
 - A checkout is scanned when you expand it.
 - A checkout whose pull request was merged, with no commit or change after it, shows "PR #N merged · nothing to review" (with a merge icon) and lists no files, since its changes are all in `origin/master` and its worktree can be removed. A detached HEAD counts as merged when its commit is in a merged pull request. This needs `gh`, like the GitHub sync below.
@@ -57,26 +96,26 @@ Pull requests are looked up again on those occasions at most every five minutes,
 
 ### Reviewed checkboxes
 
-Each file has a "reviewed" checkbox, and each group has one that ticks or unticks all its files (it shows as ticked when all of them are).
+Checking a change type marks just its files as reviewed. Checking a section marks all its files, including those in collapsed groups. Each checkbox is ticked when all files beneath it are reviewed. The checkout summary counts only the files in the review queue.
 
 Without a pull request, the checkboxes are kept per workspace and checkout in VS Code, and a file unticks itself when its content (or its previous version's) changes.
 
 When the branch has an open pull request, and the GitHub CLI (`gh`) is installed and logged in, the checkboxes are synced with GitHub's "Viewed" state on that pull request, for your own GitHub user:
 
+- A replacement has one checkbox. When GitHub lists a deletion and an addition separately, it controls both paths and is checked when both are viewed. For a rename, it controls the single path GitHub lists.
 - Ticking a file marks it as viewed on GitHub, and unticking it unmarks it. Changes are sent in batches (at most 20 files every 4 seconds), so ticking a large group takes a few seconds; the status bar shows the progress.
 - Every refresh reads the "Viewed" state of all the pull request's files, and GitHub's state wins: a file viewed or unviewed in the browser shows up here, and so does GitHub's own reset after a new push changes a file ("Viewed" becomes dismissed, which counts as not reviewed).
 - If GitHub rejects a change, the file keeps the state you gave it here, a warning offers to retry, and the change is sent again at the next refresh. The message at the top of the view (in the list of checkouts, the tooltip of each one) counts the changes that have not reached GitHub yet.
 - A file that was ticked here but never reached GitHub (ticked before the pull request existed, or while `gh` was not working) is not unticked silently: the next refresh asks whether to mark those files as viewed on GitHub or to untick them here. Unticks made while GitHub was unreachable are not kept: GitHub's state wins for those.
-- Files that are not in the pull request (not pushed yet, or the old files of "In previous version, missing in new version") keep the local state only.
+- Files absent from the GitHub diff (such as unpushed files) keep the local state only.
 - GitHub only knows the pushed content, so editing a file locally does not untick it while it is viewed on GitHub.
 
 If there is no open pull request, or `gh` is missing or not logged in, the view says so at the top, and once in a notification (in the list of checkouts, in the tooltip of each one), and the checkboxes stay local.
 `owidVersionDiff.githubSync` turns the sync off (and with it the detection of merged pull requests), and `owidVersionDiff.ghPath` sets where `gh` is (by default it is looked up on the PATH, then in `/opt/homebrew/bin` and `/usr/local/bin`).
 
-### What counts as a date and hash change
+### What counts as a trivial change
 
-These are the changes that every snapshot update makes, in `.dvc` files only. A file goes to "Only date and hash changes" when each of its changed lines becomes equal to its counterpart after rewriting the parts below; any other change puts it in "Meaningful changes".
-The diffs always show every change, including these.
+The same rules apply to dated copies and edits in place. A file is marked **Trivial changes** only when the enabled rules account for all differences. Snapshot diffs still show all lines. Notebook comparisons preserve edits to code, Markdown, figures, output data and unrelated metadata.
 
 | Rule (`owidVersionDiff.noiseRules`) | What is rewritten |
 |-------------------------------------|-------------------|
@@ -84,8 +123,10 @@ The diffs always show every change, including these.
 | `dvc-date-accessed` | The value of `date_accessed`. |
 | `dvc-date-published` | The value of `date_published`. |
 | `dvc-citation-dates` | Years, and the date right after "accessed", in `attribution` and `citation_full` (one-line or block values). |
+| `notebook-execution-count` | `execution_count` on code cells and their `execute_result` outputs. |
+| `notebook-execution-time` | Known Jupyter timestamps in code cell metadata under `execution` and `ExecuteTime`. |
 
-To treat one of these as a meaningful change (for example, so that a changed `date_published` puts the file among the meaningful changes), remove its rule from `owidVersionDiff.noiseRules`.
+To include a particular kind of change in the review queue, remove its rule from `owidVersionDiff.noiseRules`.
 `owidVersionDiff.baseRef` (default `origin/master`) sets what the branch is compared with.
 
 ### Command line
@@ -93,10 +134,10 @@ To treat one of these as a meaningful change (for example, so that a changed `da
 The same classification runs in a terminal, which is handy outside VS Code or for an agent reviewing a PR (`dist/` is built by `make vsce-compile EXT=compare-previous-version`, and also ships inside the installed extension, in `~/.vscode/extensions/owid.compare-previous-version-<version>/dist/cli.js`):
 
 ```bash
-node vscode_extensions/compare-previous-version/dist/cli.js [repo dir] [--base origin/master] [--hunks] [--noise] [--all] [--json]
+node vscode_extensions/compare-previous-version/dist/cli.js [repo dir] [--base origin/master] [--offline] [--hunks] [--noise] [--all] [--json]
 ```
 
-`--hunks` prints the meaningful hunks, `--noise` the line pairs whose only change is a date or hash, `--all` also lists identical files, and `--json` everything as JSON.
+`--offline` skips GitHub and uses local `origin/master`. An explicit `--base <ref>` also skips GitHub. `--hunks` prints the meaningful hunks, `--noise` the line pairs whose only change is a date or hash, `--all` also lists identical files, and `--json` includes the section, review status (the existing `subgroup` field), change type and notebook summary for each applicable file. Notebook summaries report changes to cells and outputs. The CLI omits notebook JSON hunks.
 
 ## Installation
 

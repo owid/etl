@@ -1,0 +1,3 @@
+src/test/**
+dist/review.test.js
+install/**

@@ -2159,7 +2159,8 @@ def test_codex_and_the_final_commit_come_after_the_sign_off():
     ids = [progress.item_id(text) for text in items]
     handoff, merge = checkpoints["handoff"], checkpoints["merge"]
     assert max(ids.index(i) for i in ("7-anomalist", "7-prose", "6c-bis", "approve")) < handoff
-    assert handoff <= ids.index("qa") < ids.index("commit-final") < ids.index("archive") < ids.index("10") < merge
+    assert handoff <= ids.index("qa") < ids.index("commit-final") < ids.index("archive")
+    assert ids.index("archive") < ids.index("pr-review") < ids.index("10") < merge
     assert ids.index("articles") >= merge
 
 

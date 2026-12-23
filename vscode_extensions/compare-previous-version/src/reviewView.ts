@@ -1,6 +1,6 @@
 /**
  * "ETL PR Review" view (its own Activity Bar container): lists the files changed in the branch, grouped
- * by how they differ from their previous version, and opens each one as a diff against that version. The
+ * by pipeline channel or repository area, and opens each one as a diff against that version. The
  * "reviewed" checkboxes are synced with GitHub's "Viewed" state on the branch's pull request, when there is one.
  * When the main checkout is open and the repository has git worktrees, the list has one entry per checkout, scanned
  * when it is expanded. When a worktree is open, the list has only its files.
@@ -9,15 +9,22 @@ import * as crypto from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as vscode from 'vscode';
+import { needsReview, ReviewSection, reviewSections, statusOf } from './reviewGroups';
+import { notebookLabel } from './notebooks';
+import { NotebookView } from './notebookView';
+import { resolveBase } from './reviewBase';
 import { branchLabel, Checkout, isClean, listCheckouts } from './checkouts';
 import {
-    fetchViewedStates,
+    fetchReviewState,
     findPullRequest,
     ghRunner,
     MergedPullRequest,
     PullRequest,
     PullRequestLookup,
+    reviewPaths,
+    ReviewState,
     SetViewedResult,
+    TargetChanges,
     ViewedState,
     ViewedSync,
 } from './githubSync';
@@ -25,8 +32,6 @@ import {
     ALL_RULE_IDS,
     buildReport,
     Category,
-    CATEGORY_LABELS,
-    CATEGORY_ORDER,
     checkoutSignature,
     FileReport,
     gitRoot,
@@ -38,11 +43,6 @@ const SCHEME = 'owid-version-diff';
 const VIEW_ID = 'owidVersionDiff';
 const REVIEWED_KEY = 'owidVersionDiff.reviewed';
 const GITHUB_KEY = 'owidVersionDiff.github';
-// Categories stepped through by "next" and "previous", in this order.
-const TO_REVIEW: Category[] = ['meaningful', 'missingInNew', 'noPrevious', 'dag', 'other'];
-const COLLAPSED: Category[] = ['noiseOnly', 'identical', 'dagArchive'];
-// Categories diffed against the branch's merge base instead of a previous version.
-const BASE_DIFF: Category[] = ['dag', 'dagArchive', 'other'];
 // How often the pull requests of all checkouts are looked up again, to notice the ones merged on GitHub.
 const LOOKUP_INTERVAL_MS = 5 * 60 * 1000;
 // How long to wait after a change in the repository before looking for what it changed in the view.
@@ -59,15 +59,29 @@ interface GitHubRecord {
 
 interface GroupNode {
     kind: 'group';
-    category: Category;
-    children: FileNode[];
     review: CheckoutReview;
+    parent?: GroupNode;
+    name: string;
+    expanded: boolean;
+    groups?: GroupNode[];
+    files: FileNode[]; // All descendants, in tree order, for checkboxes and navigation.
 }
 
 interface FileNode {
     kind: 'file';
     file: FileReport;
     parent: GroupNode;
+}
+
+function sectionNode(review: CheckoutReview, { section, expanded, groups }: ReviewSection): GroupNode {
+    const node: GroupNode = { kind: 'group', review, name: section, expanded, files: [] };
+    node.groups = groups.map(({ status, expanded, files }) => {
+        const group: GroupNode = { kind: 'group', review, parent: node, name: status, expanded, files: [] };
+        group.files = files.map((file) => ({ kind: 'file', file, parent: group }));
+        return group;
+    });
+    node.files = node.groups.flatMap((group) => group.files);
+    return node;
 }
 
 // A line of text under a checkout that has no files to show.
@@ -137,14 +151,21 @@ class CheckoutReview {
     private githubReason = '';
     private pullRequest: PullRequest | undefined;
     private sync: ViewedSync | undefined;
+    private readonly targetChanges = new TargetChanges();
+    // Undefined if the optional file check failed.
+    private changedPaths: ReadonlySet<string> | undefined = new Set();
+    conflict?: string;
     private remote = new Map<string, ViewedState>();
     private lastWrite = new Map<string, number>();
     private record: GitHubRecord | undefined;
     // Files ticked here before GitHub knew about them, until the user says whether to send those ticks to GitHub.
     private undecided = new Set<string>();
-    // The pull request lookup, shared by the label and the GitHub sync.
+    // Share one lookup across the label, base resolution and GitHub sync.
     private lookup: Promise<PullRequestLookup> | undefined;
     private lookupGeneration = 0;
+    private lookupKey?: string;
+    private scanning?: Promise<void>;
+    private baseLabel?: string;
     // The merged pull request, when the checkout has no commit or change after it: nothing is left to review.
     merged: MergedPullRequest | undefined;
     // What the last scan depended on (see checkoutSignature).
@@ -171,7 +192,9 @@ class CheckoutReview {
     invalidate(): void {
         this.generation++;
         this.scanned = false;
+        this.scanning = undefined;
         this.fingerprints.clear();
+        this.changedPaths = new Set();
         this.report = null;
         this.groups = [];
         this.error = undefined;
@@ -184,6 +207,7 @@ class CheckoutReview {
         if (!settings.githubSync) {
             this.lookup = Promise.resolve({ reason: 'GitHub sync is turned off in the settings' });
             this.merged = undefined;
+            this.conflict = undefined;
             return;
         }
         const { root, branch, head } = this.checkout;
@@ -196,6 +220,13 @@ class CheckoutReview {
             if (generation !== this.lookupGeneration) {
                 return;
             }
+            const key = found.pr ? [found.pr.id, found.pr.baseRefOid, found.pr.headRefOid].join('/') : '';
+            const baseChanged = this.lookupKey !== undefined && this.lookupKey !== key;
+            this.lookupKey = key;
+            if (baseChanged && (this.scanned || this.scanning)) {
+                this.invalidate();
+                this.changed(this);
+            }
             // A scanned checkout whose open pull request appeared, changed or went away syncs with the new state (unless
             // a sync is being set up already, which reads this same lookup).
             const synced = this.githubState === 'on' ? this.pullRequest?.id : undefined;
@@ -203,7 +234,12 @@ class CheckoutReview {
             if (found.pr?.id !== synced && !loading && !merged && this.scanned && this.groups.length > 0) {
                 void this.loadGitHub(this.generation);
             }
-            if (merged?.number !== this.merged?.number) {
+            const conflict =
+                found.pr?.mergeable === 'CONFLICTING'
+                    ? `PR #${found.pr.number} has merge conflicts with ${found.pr.baseRefName} on GitHub.`
+                    : undefined;
+            if (merged?.number !== this.merged?.number || conflict !== this.conflict) {
+                this.conflict = conflict;
                 this.merged = merged;
                 this.changed(this);
             }
@@ -226,26 +262,40 @@ class CheckoutReview {
         });
     }
 
-    scan(): void {
-        this.invalidate();
-        this.scanned = true;
-        const { baseRef, rules } = config();
+    scan(): Promise<void> {
+        return this.scanning ??= this.scanCheckout();
+    }
+
+    private async scanCheckout(): Promise<void> {
+        const generation = this.generation;
+        const { baseRef, rules, githubSync, ghPath } = config();
+        const root = this.checkout.root;
         try {
-            this.report = buildReport(this.checkout.root, { baseRef, rules });
+            const run = githubSync ? ghRunner(root, resolveGh(ghPath)) : undefined;
+            const base = await resolveBase(root, baseRef, run, this.lookup);
+            if (generation !== this.generation) {
+                return;
+            }
+            if (this.merged) {
+                // Scan again if the merged mark is dropped later.
+                this.scanning = undefined;
+                return;
+            }
+            this.scanned = true;
+            this.baseLabel = base.label;
+            this.report = buildReport(root, { baseRef: base.ref, rules });
             this.signature = this.report.signature;
         } catch (error) {
+            if (generation !== this.generation) {
+                return;
+            }
+            this.scanned = true;
             this.error = `Could not compare with ${baseRef}: ${errorMessage(error)}`;
             // Matches no fingerprint, so the next check scans it again (a failing scan fails fast).
             this.signature = 'scan failed';
             return;
         }
-        this.groups = CATEGORY_ORDER.map((category) => {
-            const group: GroupNode = { kind: 'group', category, children: [], review: this };
-            group.children = this.report!.files
-                .filter((file) => file.category === category)
-                .map((file) => ({ kind: 'file', file, parent: group }));
-            return group;
-        }).filter((group) => group.children.length > 0);
+        this.groups = reviewSections(this.report.files).map((section) => sectionNode(this, section));
         if (this.groups.length > 0) {
             void this.loadGitHub(this.generation);
         } else {
@@ -262,7 +312,7 @@ class CheckoutReview {
         if (this.merged) {
             return [];
         }
-        return this.groups.filter((group) => TO_REVIEW.includes(group.category)).flatMap((group) => group.children);
+        return this.groups.flatMap((group) => group.files).filter(({ file }) => needsReview(file));
     }
 
     /** A short summary, shown next to the checkout's name. */
@@ -283,6 +333,11 @@ class CheckoutReview {
 
     /** What the scan found, or undefined before it. */
     summary(): string | undefined {
+        const summary = this.scanSummary();
+        return this.conflict ? [`⛔ ${this.conflict}`, summary].filter(Boolean).join('\n') : summary;
+    }
+
+    private scanSummary(): string | undefined {
         if (this.merged) {
             return (
                 `PR #${this.merged.number} was merged and this checkout has nothing after it, so there is nothing ` +
@@ -290,13 +345,15 @@ class CheckoutReview {
             );
         }
         if (!this.report) {
-            return this.error;
+            return this.error ?? (this.scanning ? 'Checking the comparison base…' : undefined);
         }
         if (this.report.files.length === 0) {
-            return `No changes since ${this.report.baseRef}.`;
+            return `No changes since ${this.baseLabel}.`;
         }
-        const count = (category: Category) => this.report!.files.filter((file) => file.category === category).length;
-        const compared = count('meaningful') + count('noiseOnly') + count('identical');
+        const count = (category: Category) =>
+            this.report!.files.filter((file) => !file.warning && file.category === category).length;
+        const queue = this.filesToReview();
+        const reviewed = queue.filter(({ file }) => this.isReviewed(file)).length;
         const pending = Object.keys(this.record?.pending ?? {}).length;
         const github =
             this.githubState === 'loading'
@@ -305,12 +362,17 @@ class CheckoutReview {
                   ? `Checkboxes are synced with "Viewed" on PR #${this.pullRequest!.number}` +
                     (pending > 0 ? ` (${plural(pending, 'change')} not on GitHub yet).` : '.')
                   : `Checkboxes are kept only in VS Code: ${this.githubReason}.`;
-        return (
-            `${compared} files compared with their previous version: ${count('meaningful')} with meaningful changes, ` +
-            `${count('noiseOnly')} with only date and hash changes, ${count('identical')} identical. ` +
-            `Base: ${this.report.baseRef}. ` +
-            github
-        );
+        const totals = [queue.length ? `${reviewed} of ${queue.length} reviewed` : 'No files need review'];
+        const trivial = count('noiseOnly');
+        const unchanged = count('identical');
+        if (trivial) {
+            totals.push(`${trivial} trivial`);
+        }
+        if (unchanged) {
+            totals.push(`${unchanged} unchanged`);
+        }
+        const note = this.changedPaths ? '' : ' Could not check for overlapping files on the target branch.';
+        return `${totals.join(' · ')}. Base: ${this.baseLabel}. ${github}${note}`;
     }
 
     // GitHub sync.
@@ -337,9 +399,9 @@ class CheckoutReview {
         }
         const pr = found.pr;
         const startedAt = Date.now();
-        let states: Map<string, ViewedState>;
+        let reviewState: ReviewState;
         try {
-            states = await fetchViewedStates(run, pr.id);
+            reviewState = await fetchReviewState(run, pr.id);
         } catch (error) {
             if (generation === this.generation) {
                 this.setGitHubOff(`could not read the Viewed state from GitHub (${errorMessage(error)})`, true);
@@ -350,6 +412,7 @@ class CheckoutReview {
             return;
         }
 
+        const { states } = reviewState;
         // Keep what this session sent to GitHub after the read started, since the read may not include it.
         const samePullRequest = this.pullRequest?.id === pr.id;
         if (samePullRequest) {
@@ -383,36 +446,70 @@ class CheckoutReview {
 
         this.undecided.clear();
         for (const file of this.report.files) {
-            const state = states.get(file.path);
-            if (state === undefined) {
-                // Not in the pull request (not pushed yet, or an old file): the local state is all there is.
-                delete record.pending[file.path];
-                continue;
-            }
-            const pending = record.pending[file.path];
-            if (pending !== undefined) {
-                if ((state === 'VIEWED') === pending) {
-                    delete record.pending[file.path];
-                    record.seen[file.path] = state;
-                } else {
-                    this.sync!.enqueue(file.path, pending);
+            const paths = reviewPaths(file, states);
+            for (const p of reviewPaths(file)) {
+                if (!paths.includes(p)) {
+                    delete record.pending[p];
                 }
+            }
+            if (!paths.length) {
                 continue;
             }
-            // A tick made here that never reached GitHub (made before the pull request existed, or while GitHub
-            // was unreachable): ask before sending it.
-            if (state !== 'VIEWED' && record.seen[file.path] !== 'VIEWED' && this.isLocallyReviewed(file)) {
+            let wasViewed = true;
+            let hasPending = false;
+            for (const p of paths) {
+                const state = states.get(p)!;
+                wasViewed &&= record.seen[p] === 'VIEWED';
+                const pending = record.pending[p];
+                if (pending !== undefined && (state === 'VIEWED') !== pending) {
+                    hasPending = true;
+                    this.sync!.enqueue(p, pending);
+                } else {
+                    delete record.pending[p];
+                    record.seen[p] = state;
+                }
+            }
+            const viewed = paths.every((p) => record.pending[p] ?? states.get(p) === 'VIEWED');
+            if (!viewed && !wasViewed && !hasPending && this.isLocallyReviewed(file)) {
                 this.undecided.add(file.path);
                 continue;
             }
-            record.seen[file.path] = state;
-            this.setLocal(file, state === 'VIEWED');
+            this.setLocal(file, viewed);
         }
         this.githubState = 'on';
         await this.persist();
         this.changed(this);
         if (this.undecided.size > 0) {
             void this.askAboutUndecided(generation, pr);
+        }
+
+        // The review and its checkboxes are ready before the optional overlap check starts.
+        if (settings.baseRef === 'origin/master' && generation === this.generation) {
+            const paths = await this.targetChanges.check(run, pr, this.report, reviewState).catch(() => undefined);
+            if (generation === this.generation && (!paths || paths.size)) {
+                this.changedPaths = paths;
+                this.changed(this);
+            }
+        }
+    }
+
+    /** Carry the most important file warning up to groups that start collapsed. */
+    markOverlap(item: vscode.TreeItem, files: FileNode[]): void {
+        const changed = this.changedPaths;
+        if (!changed?.size) {
+            return;
+        }
+        const target = this.pullRequest!.baseRefName;
+        const direct = files.find(({ file }) => changed.has(file.path));
+        const previous = files.find(({ file }) => file.previousPath && changed.has(file.previousPath));
+        if (direct) {
+            item.iconPath = new vscode.ThemeIcon('warning', new vscode.ThemeColor('editorWarning.foreground'));
+            const subject = files.length > 1 ? direct.file.path : 'This file';
+            item.tooltip += `\n${subject} changed on ${target}. Review the latest changes before merging.`;
+        } else if (previous) {
+            item.iconPath = new vscode.ThemeIcon('question');
+            const subject = files.length > 1 ? previous.file.previousPath : 'The previous version';
+            item.tooltip += `\n${subject} changed on ${target}. Check whether to carry those edits forward.`;
         }
     }
 
@@ -443,10 +540,8 @@ class CheckoutReview {
                 continue;
             }
             if (choice === mark) {
-                this.record.pending[filePath] = true;
-                this.sync!.enqueue(filePath, true);
+                this.syncReviewed(file, true);
             } else {
-                this.record.seen[filePath] = this.remote.get(filePath)!;
                 this.setLocal(file, false);
             }
         }
@@ -516,11 +611,13 @@ class CheckoutReview {
             return fs.existsSync(absolutePath) ? fs.readFileSync(absolutePath) : Buffer.alloc(0);
         };
         const hash = crypto.createHash('sha1');
-        hash.update(read(file.path));
+        if (file.category !== 'missingInNew') {
+            hash.update(read(file.path));
+        }
         hash.update('\0');
-        if (file.previousPath) {
-            hash.update(read(file.previousPath));
-        } else if (BASE_DIFF.includes(file.category)) {
+        if (file.previousBlob) {
+            hash.update(file.previousBlob);
+        } else if (file.gitStatus && file.gitStatus !== 'A') {
             hash.update(readGitFile(root, this.report!.mergeBase, file.path));
         }
         const fingerprint = hash.digest('hex');
@@ -542,29 +639,40 @@ class CheckoutReview {
     }
 
     isReviewed(file: FileReport): boolean {
-        if (this.githubState === 'on' && this.remote.has(file.path) && !this.undecided.has(file.path)) {
-            return this.record?.pending[file.path] ?? this.remote.get(file.path) === 'VIEWED';
+        const paths = reviewPaths(file, this.remote);
+        if (this.githubState === 'on' && paths.length && !this.undecided.has(file.path)) {
+            return paths.every((p) => this.record?.pending[p] ?? this.remote.get(p) === 'VIEWED');
         }
         return this.isLocallyReviewed(file);
+    }
+
+    private syncReviewed(file: FileReport, reviewed: boolean): void {
+        if (!this.record) {
+            return;
+        }
+        if (this.githubState === 'loading') {
+            for (const p of reviewPaths(file)) {
+                this.record.pending[p] = reviewed;
+            }
+        } else if (this.githubState === 'on' && this.sync) {
+            for (const p of reviewPaths(file, this.remote)) {
+                const remote = this.remote.get(p)!;
+                if ((remote === 'VIEWED') === reviewed && !this.sync.isBusyWith(p)) {
+                    delete this.record.pending[p];
+                    this.record.seen[p] = remote;
+                } else {
+                    this.record.pending[p] = reviewed;
+                    this.sync.enqueue(p, reviewed);
+                }
+            }
+        }
     }
 
     async setReviewed(nodes: FileNode[], reviewed: boolean): Promise<void> {
         for (const { file } of nodes) {
             this.setLocal(file, reviewed);
             this.undecided.delete(file.path);
-            const remote = this.remote.get(file.path);
-            if (this.githubState === 'on' && remote !== undefined && this.record && this.sync) {
-                if ((remote === 'VIEWED') === reviewed && !this.sync.isBusyWith(file.path)) {
-                    delete this.record.pending[file.path];
-                    this.record.seen[file.path] = remote;
-                } else {
-                    this.record.pending[file.path] = reviewed;
-                    this.sync.enqueue(file.path, reviewed);
-                }
-            } else if (this.githubState === 'loading' && this.record) {
-                // Sent once the state is read (and dropped if the file turns out not to be in the pull request).
-                this.record.pending[file.path] = reviewed;
-            }
+            this.syncReviewed(file, reviewed);
         }
         await this.persist();
         this.changed(this);
@@ -574,6 +682,7 @@ class CheckoutReview {
 /** The view: the files of the open folder, or one entry per checkout when it is the main one and there are worktrees. */
 class ReviewTree implements vscode.TreeDataProvider<Node>, vscode.TextDocumentContentProvider {
     view: vscode.TreeView<Node> | undefined;
+    private readonly notebooks: NotebookView;
     // The open folder's checkout first, then the other ones by name.
     private reviews: CheckoutReview[] = [];
     private listed = false;
@@ -585,7 +694,9 @@ class ReviewTree implements vscode.TreeDataProvider<Node>, vscode.TextDocumentCo
     private readonly treeChanged = new vscode.EventEmitter<Node | undefined>();
     readonly onDidChangeTreeData = this.treeChanged.event;
 
-    constructor(private readonly context: vscode.ExtensionContext) {}
+    constructor(private readonly context: vscode.ExtensionContext) {
+        this.notebooks = new NotebookView(context);
+    }
 
     // With a single checkout, its files are listed directly.
     private get flat(): boolean {
@@ -691,7 +802,7 @@ class ReviewTree implements vscode.TreeDataProvider<Node>, vscode.TextDocumentCo
             } else if (review.scanned && review.signature) {
                 const before = review.signature;
                 comparisons.push(
-                    checkoutSignature(checkout.root, baseRef).then((now) => {
+                    checkoutSignature(checkout.root, review.report?.baseRef ?? baseRef).then((now) => {
                         // Skip a checkout scanned again meanwhile: its new scan is already up to date.
                         if (now !== before && review.signature === before && review.scanned && this.reviews.includes(review)) {
                             review.invalidate();
@@ -747,7 +858,7 @@ class ReviewTree implements vscode.TreeDataProvider<Node>, vscode.TextDocumentCo
 
     // Tree.
 
-    getChildren(node?: Node): Node[] {
+    async getChildren(node?: Node): Promise<Node[]> {
         if (!node) {
             if (!this.listed) {
                 this.listReviews();
@@ -758,19 +869,19 @@ class ReviewTree implements vscode.TreeDataProvider<Node>, vscode.TextDocumentCo
             case 'checkout':
                 return this.childrenOf(node);
             case 'group':
-                return node.children;
+                return node.groups ?? node.files;
             default:
                 return [];
         }
     }
 
-    private childrenOf(review: CheckoutReview): Node[] {
+    private async childrenOf(review: CheckoutReview): Promise<Node[]> {
         if (review.merged) {
             // The view's message says so when the checkout's files are listed directly.
             return this.flat ? [] : [{ kind: 'info', text: review.summary() ?? '', review }];
         }
         if (!review.scanned) {
-            review.scan();
+            await review.scan();
             // The summary changes with the scan, and VS Code already asked for it.
             setImmediate(() => this.reviewChanged(review));
         }
@@ -786,6 +897,8 @@ class ReviewTree implements vscode.TreeDataProvider<Node>, vscode.TextDocumentCo
                 return undefined;
             case 'file':
                 return node.parent;
+            case 'group':
+                return node.parent ?? (this.flat ? undefined : node.review);
             default:
                 return this.flat ? undefined : node.review;
         }
@@ -799,7 +912,9 @@ class ReviewTree implements vscode.TreeDataProvider<Node>, vscode.TextDocumentCo
                 isOpenFolder ? vscode.TreeItemCollapsibleState.Expanded : vscode.TreeItemCollapsibleState.Collapsed
             );
             item.id = node.checkout.root;
-            item.iconPath = new vscode.ThemeIcon(node.merged ? 'git-merge' : isOpenFolder ? 'repo' : 'git-branch');
+            item.iconPath = node.conflict
+                ? new vscode.ThemeIcon('error', new vscode.ThemeColor('errorForeground'))
+                : new vscode.ThemeIcon(node.merged ? 'git-merge' : isOpenFolder ? 'repo' : 'git-branch');
             item.description = node.shortSummary();
             item.tooltip = [node.checkout.root, `Branch: ${branchLabel(node.checkout)}`, node.summary()]
                 .filter((line) => line !== undefined)
@@ -814,15 +929,21 @@ class ReviewTree implements vscode.TreeDataProvider<Node>, vscode.TextDocumentCo
         }
         if (node.kind === 'group') {
             const item = new vscode.TreeItem(
-                CATEGORY_LABELS[node.category],
-                COLLAPSED.includes(node.category)
-                    ? vscode.TreeItemCollapsibleState.Collapsed
-                    : vscode.TreeItemCollapsibleState.Expanded
+                node.name,
+                node.expanded ? vscode.TreeItemCollapsibleState.Expanded : vscode.TreeItemCollapsibleState.Collapsed
             );
-            const reviewed = node.children.filter((child) => node.review.isReviewed(child.file)).length;
-            const all = reviewed === node.children.length;
-            item.description = `${node.children.length} (${reviewed} reviewed)`;
-            item.contextValue = `group-${node.category}`;
+            const total = node.files.length;
+            const reviewed = node.files.filter((child) => node.review.isReviewed(child.file)).length;
+            const all = reviewed === total;
+            const progress = reviewed ? `${reviewed}/${total} reviewed` : total;
+            const labels = node.parent ? [node.parent.name, node.name] : [node.name];
+            item.id = JSON.stringify([node.review.checkout.root, ...labels]);
+            item.description = `(${progress})`;
+            item.tooltip = `${labels.join(' · ')} · ${reviewed} of ${total} reviewed`;
+            if (!node.expanded) {
+                node.review.markOverlap(item, node.files);
+            }
+            item.contextValue = 'reviewGroup';
             item.checkboxState = {
                 state: all ? vscode.TreeItemCheckboxState.Checked : vscode.TreeItemCheckboxState.Unchecked,
                 tooltip: all ? 'Untick all files of this group' : 'Tick all files of this group as reviewed',
@@ -832,11 +953,10 @@ class ReviewTree implements vscode.TreeDataProvider<Node>, vscode.TextDocumentCo
 
         const { file } = node;
         const { review } = node.parent;
-        const absolutePath = path.join(review.checkout.root, file.path);
         const item = new vscode.TreeItem(path.basename(file.path));
-        item.resourceUri = vscode.Uri.file(absolutePath);
-        item.description = describe(file);
+        item.description = file.warning;
         item.tooltip = tooltip(file);
+        review.markOverlap(item, [node]);
         item.contextValue = `file-${file.category}`;
         item.command = { command: 'owidVersionDiff.openDiff', title: 'Open Diff', arguments: [node] };
         item.checkboxState = review.isReviewed(file)
@@ -871,26 +991,31 @@ class ReviewTree implements vscode.TreeDataProvider<Node>, vscode.TextDocumentCo
         review.lastOpenedPath = file.path;
         this.lastReview = review;
 
-        if (file.category === 'noPrevious' || file.category === 'missingInNew') {
+        if (/\.ipynb$/i.test(file.path)) {
+            return this.notebooks.open(report, file, new Set(config().rules));
+        }
+        if (file.category === 'missingInNew') {
+            await vscode.commands.executeCommand('vscode.open', gitUri(report.root, report.mergeBase, file.path));
+            return;
+        }
+        if (file.category === 'noPrevious') {
             await vscode.commands.executeCommand('vscode.open', vscode.Uri.file(absolutePath));
             return;
         }
-        if (BASE_DIFF.includes(file.category)) {
-            const left = vscode.Uri.from({
-                scheme: SCHEME,
-                path: absolutePath,
-                query: encodeQuery({ kind: 'git', root: report.root, ref: report.mergeBase, path: file.path }),
-            });
+        if (!file.previousPath) {
+            const left = file.gitStatus === 'A'
+                ? vscode.Uri.from({ scheme: SCHEME, path: absolutePath, query: encodeQuery({ kind: 'empty' }) })
+                : gitUri(report.root, report.mergeBase, file.path);
             const right = fs.existsSync(absolutePath)
                 ? vscode.Uri.file(absolutePath)
                 : vscode.Uri.from({ scheme: SCHEME, path: absolutePath, query: encodeQuery({ kind: 'empty' }) });
-            const title = `${name}: ${report.baseRef} ↔ working tree`;
+            const title = `${name}: ${report.mergeBase.slice(0, 10)} ↔ working tree`;
             await vscode.commands.executeCommand('vscode.diff', left, right, title);
             return;
         }
 
-        const left = vscode.Uri.file(path.join(report.root, file.previousPath!));
-        const suffix = file.category === 'noiseOnly' ? ' (only date and hash changes)' : '';
+        const left = gitUri(report.root, report.mergeBase, file.previousPath);
+        const suffix = file.category === 'noiseOnly' ? ' (trivial changes)' : '';
         const title = `${name}: ${file.previousVersion} ↔ ${file.currentVersion}${suffix}`;
         await vscode.commands.executeCommand('vscode.diff', left, vscode.Uri.file(absolutePath), title);
     }
@@ -902,7 +1027,7 @@ class ReviewTree implements vscode.TreeDataProvider<Node>, vscode.TextDocumentCo
             return;
         }
         if (!review.scanned) {
-            review.scan();
+            await review.scan();
             this.reviewChanged(review);
         }
         const nodes = review.filesToReview();
@@ -929,6 +1054,19 @@ class ReviewTree implements vscode.TreeDataProvider<Node>, vscode.TextDocumentCo
     }
 }
 
+export function gitUri(root: string, ref: string, file: string): vscode.Uri {
+    return vscode.Uri.from({
+        scheme: SCHEME,
+        path: vscode.Uri.file(path.join(root, file)).path,
+        query: encodeQuery({ kind: 'git', root, ref, path: file }),
+    });
+}
+
+export async function shortcutBase(root: string) {
+    const { githubSync, ghPath, baseRef } = config();
+    return resolveBase(root, baseRef, githubSync ? ghRunner(root, resolveGh(ghPath)) : undefined);
+}
+
 // The query of the virtual documents, in base64url so that it survives any URI encoding and decoding.
 function encodeQuery(query: Record<string, string>): string {
     return Buffer.from(JSON.stringify(query)).toString('base64url');
@@ -938,41 +1076,18 @@ function decodeQuery(query: string): Record<string, string> {
     return JSON.parse(Buffer.from(query, 'base64url').toString('utf8'));
 }
 
-function shortFolder(relativePath: string): string {
-    return path
-        .dirname(relativePath)
-        .replace(/^etl\/steps\/data\//, '')
-        .replace(/^etl\/steps\//, '')
-        .split('/')
-        .filter((part) => !/^\d{4}-\d{2}-\d{2}$/.test(part))
-        .join('/');
-}
-
-function describe(file: FileReport): string {
-    const folder = shortFolder(file.path);
-    switch (file.category) {
-        case 'meaningful':
-            return `${folder} · +${file.added} −${file.removed} · from ${file.previousVersion}`;
-        case 'noiseOnly':
-            return `${folder} · ${file.noiseLines} date and hash lines · from ${file.previousVersion}`;
-        case 'identical':
-            return `${folder} · from ${file.previousVersion}`;
-        case 'missingInNew':
-            return `${folder} · ${file.previousVersion}, not in ${file.currentVersion}`;
-        default:
-            return `${file.gitStatus} · ${path.dirname(file.path)}`;
-    }
-}
-
 function tooltip(file: FileReport): string {
-    const lines = [file.path];
+    const lines = [file.path, statusOf(file)];
+    if (file.warning) {
+        lines.push(file.warning);
+    }
     if (file.previousPath) {
         lines.push(`Previous version: ${file.previousPath}`);
     }
-    if (file.category === 'meaningful') {
-        lines.push(
-            `${file.hunks!.length} meaningful hunks (+${file.added} −${file.removed}); ${file.noiseLines} date and hash lines.`
-        );
+    if (file.notebook) {
+        lines.push(notebookLabel(file.notebook));
+    } else if (file.hunks) {
+        lines.push(`+${file.added} −${file.removed} · ${file.noiseLines} date and hash lines`);
     }
     if (file.category === 'missingInNew') {
         lines.push(`This file is in version ${file.previousVersion} but not in ${file.currentVersion}.`);
@@ -1005,7 +1120,7 @@ export function registerReviewView(context: vscode.ExtensionContext): void {
             for (const [node, state] of event.items) {
                 const checked = state === vscode.TreeItemCheckboxState.Checked;
                 if (node.kind === 'group') {
-                    await node.review.setReviewed(node.children, checked);
+                    await node.review.setReviewed(node.files, checked);
                 } else if (node.kind === 'file') {
                     await node.parent.review.setReviewed([node], checked);
                 }
