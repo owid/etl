@@ -1062,7 +1062,7 @@ tables:
           <%- else %>
           In-country spending on HIV programs and services categorized, from source '<<group>>'.
           <% endif %>
-        unit: constant 2019 US$
+        unit: current US$
         short_unit: "$"
         description_key:
           - "This indicator captures in-country HIV program expenditures from various financing sources (e.g., domestic, international, etc.), ensuring standardized tracking of how much is spent and where."
