@@ -485,13 +485,14 @@ def sanity_check_outputs(tables):
     tb_oceania = tb_total[tb_total["country"] == "Oceania"].dropna(subset=["plwh"])
     assert set(range(2010, tb["year"].max() + 1)) <= set(tb_oceania["year"]), "Missing years in the total of Oceania"
 
-    # HIV tests by age and sex aren't all zero when the country's total is positive.
+    # HIV tests by age and sex aren't all zero, unless the country's total is zero.
     tb = tables["gam_age_sex_group"]
     tb = tb[tb["group"] == "total"].dropna(subset=["hiv_tests"])
     is_total = (tb["age"] == "total") & (tb["sex"] == "total")
     tb_max = tb[~is_total].groupby(["country", "year"], observed=True)[["hiv_tests"]].max()
-    tb_max = tb_max.join(tb[is_total].set_index(["country", "year"])["hiv_tests"].rename("total"), how="inner")
-    assert not ((tb_max["hiv_tests"] == 0) & (tb_max["total"] > 0)).any(), "False zeros in HIV tests by age and sex"
+    tb_max = tb_max.join(tb[is_total].set_index(["country", "year"])["hiv_tests"].rename("total"), how="left")
+    is_false_zero = (tb_max["hiv_tests"] == 0) & (tb_max["total"].fillna(1) != 0)
+    assert not is_false_zero.any(), "False zeros in HIV tests by age and sex"
 
     # Shares of key populations are percentages.
     tb = tables["gam_age_sex_group"]
@@ -634,10 +635,10 @@ def fix_swapped_tb_indicators(tb):
 
 
 def remove_false_zeros_hiv_tests(tb):
-    """Remove zeros in HIV tests by age and sex when the country's total shows that they are missing values.
+    """Remove zeros in HIV tests by age and sex that are missing values.
 
-    For example, the source gives 12.7 million tests in Nigeria in 2023, but 0 for women, men and children. Regional
-    totals would add up these zeros.
+    For example, the source gives 12.7 million tests in Nigeria in 2023, but 0 for women, men and children. For
+    Brazil and China it gives the zeros without a total. Regional totals would add up these zeros.
     """
     mask_tests = (tb["indicator"] == "hiv_tests") & (tb["group"] == "total")
     tb_tests = tb.loc[mask_tests, ["country", "year", "age", "sex", "value"]].copy()
@@ -647,10 +648,10 @@ def remove_false_zeros_hiv_tests(tb):
     keys = ["country", "year"]
     totals = tb_tests[is_total].groupby(keys, observed=True)["value"].sum()
     parts = tb_tests[~is_total].groupby(keys, observed=True)["value"].agg(["sum", "count"])
-    parts = parts.join(totals.rename("total"), how="inner")
-    # All three parts are given (women, men and children) but don't add up to the total, or they are all zero.
-    incomplete = (parts["total"] > 0) & (
-        (parts["sum"] == 0) | ((parts["count"] == 3) & (parts["sum"] < 0.9 * parts["total"]))
+    parts = parts.join(totals.rename("total"), how="left")
+    # All parts are zero while the total isn't, or the three parts (women, men and children) don't add up to the total.
+    incomplete = ((parts["sum"] == 0) & (parts["total"] != 0)) | (
+        (parts["count"] == 3) & (parts["sum"] < 0.9 * parts["total"])
     )
     incomplete = incomplete[incomplete].index
 
