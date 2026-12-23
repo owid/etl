@@ -1,0 +1,49 @@
+# Spurious zeros in CEDS v_2025_03_18. See etl/data_corrections.py for the format.
+#
+# If a new release has data for these countries, the `expect` guards fail. Then remove the entry, and update the
+# minimum number of countries in sanity_check_outputs and the processing description.
+- indicator: emissions
+  entity: Palestine
+  years: all
+  action: drop
+  expect: {eq: 0}
+  reason: >-
+    Emissions are exactly zero for all pollutants and years, and only given for aviation and international shipping.
+  producer: CEDS
+  status: open
+- indicator: emissions
+  entity: Guam
+  years: {from: 1960}
+  action: drop
+  expect: {eq: 0}
+  reason: Emissions are exactly zero for all pollutants and sectors from 1960 onwards.
+  producer: CEDS
+  status: open
+# Not all of these values are zero, but on their own they are only a partial series.
+- indicator: emissions
+  entity: Guam
+  years: {before: 1960}
+  action: drop
+  reason: >-
+    Emissions are only nonzero for buildings, and drop to exactly zero in 1960. We remove Guam entirely, instead of
+    showing a series that ends in 1959.
+  producer: CEDS
+  status: open
+- indicator: emissions
+  entity: Greenland
+  years: {from: 1960}
+  match: {pollutant: BC}
+  action: drop
+  expect: {eq: 0}
+  reason: Black carbon emissions are exactly zero in all sectors from 1960 onwards, unlike other pollutants.
+  producer: CEDS
+  status: open
+- indicator: emissions
+  entity: Greenland
+  years: {from: 1960}
+  match: {pollutant: OC}
+  action: drop
+  expect: {eq: 0}
+  reason: Organic carbon emissions are exactly zero in all sectors from 1960 onwards, unlike other pollutants.
+  producer: CEDS
+  status: open
