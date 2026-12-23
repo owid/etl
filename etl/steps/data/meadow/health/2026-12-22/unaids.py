@@ -69,6 +69,17 @@ VALUES_ROUNDED_EXPECTED_NAN_VALUES = {
 SOURCE_CURRENT_ESTIMATES = "UNAIDS_Estimates_"
 # Source of the resource needs of the 2021-2026 strategy (US$29 billion in 2025). The file mixes them with an earlier series.
 SOURCE_RESOURCE_NEEDS = "UNAIDS_estimates2021"
+# Condom use at last high-risk sex in Uganda in 2011, from the DHS.
+CONDOM_USE_UGANDA_DHS_2011 = {
+    "FEMALES_15_19": 54.3,
+    "FEMALES_20_24": 51.6,
+    "FEMALES_15_24": 53.2,
+    "FEMALES_15_49": 47.4,
+    "MALES_15_19": 58.1,
+    "MALES_20_24": 69.6,
+    "MALES_15_24": 64.2,
+    "MALES_15_49": 64.0,
+}
 
 
 def run() -> None:
@@ -120,6 +131,16 @@ def fix_conflicting_rows_gam(tb):
     )
     assert mask.any(), "No condom use rows with a 'Source:' footnote. Check if this fix is still needed."
     tb = pr.concat([tb[~mask], tb[mask]], ignore_index=True)
+
+    # Condom use in Uganda in 2011: the file labels two surveys as "2011 DHS" (the DHS and the AIDS Indicator Survey).
+    # Keep the values of the DHS (checked against the DHS API).
+    mask = (tb["indicator_id"] == "CONDOM_USE") & (tb["country"] == "Uganda") & (tb["year"].astype(int) == 2011)
+    for dimension_id, value in CONDOM_USE_UGANDA_DHS_2011.items():
+        mask_dimension = mask & (tb["dimension_id"] == dimension_id)
+        mask_dhs = mask_dimension & ((tb["value"].astype(float) - value).abs() < 0.01)
+        assert mask_dhs.sum() == 1, f"Expected one DHS value of condom use in Uganda in 2011 for {dimension_id}"
+        tb = tb[~mask_dimension | mask_dhs]
+        mask = mask.loc[tb.index]
 
     # Resource needs: keep a single series.
     mask = tb["indicator_id"] == "RESOURCE_NEEDS_FT"

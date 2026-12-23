@@ -91,6 +91,8 @@ REGIONS_TO_ADD = [
     "High-income countries",
     # "World",
 ]
+# Largest share of countries without data that is allowed in a regional total.
+MAX_FRAC_MISSING = 0.3
 # Countries that must have data for the total of their region to be meaningful.
 KEY_COUNTRIES = {
     "Asia": ["China", "India"],
@@ -351,6 +353,8 @@ def run() -> None:
     # Condoms per capita
     tb_no_dim = add_condoms_per_1k(tb_no_dim, tb_sex_group)
 
+    tb = remove_false_zeros_hiv_tests(tb)
+
     # RESHAPE (and check)
     paths.log.info("GAM: Format (and check)")
     tb = pivot_and_format(
@@ -476,6 +480,18 @@ def sanity_check_outputs(tables):
             for country in countries:
                 extra = years.get(region, set()) - years.get(country, set())
                 assert not extra, f"{indicator}: total of {region} without {country} in {sorted(extra)}"
+
+    # Regional totals don't have gaps due to rows of other indicators.
+    tb_oceania = tb_total[tb_total["country"] == "Oceania"].dropna(subset=["plwh"])
+    assert set(range(2010, tb["year"].max() + 1)) <= set(tb_oceania["year"]), "Missing years in the total of Oceania"
+
+    # HIV tests by age and sex aren't all zero when the country's total is positive.
+    tb = tables["gam_age_sex_group"]
+    tb = tb[tb["group"] == "total"].dropna(subset=["hiv_tests"])
+    is_total = (tb["age"] == "total") & (tb["sex"] == "total")
+    tb_max = tb[~is_total].groupby(["country", "year"], observed=True)[["hiv_tests"]].max()
+    tb_max = tb_max.join(tb[is_total].set_index(["country", "year"])["hiv_tests"].rename("total"), how="inner")
+    assert not ((tb_max["hiv_tests"] == 0) & (tb_max["total"] > 0)).any(), "False zeros in HIV tests by age and sex"
 
     # Shares of key populations are percentages.
     tb = tables["gam_age_sex_group"]
@@ -615,6 +631,33 @@ def fix_swapped_tb_indicators(tb):
     tb.loc[mask_art, "indicator"] = diagnosis
     tb.loc[mask_diagnosis, "indicator"] = art
     return tb
+
+
+def remove_false_zeros_hiv_tests(tb):
+    """Remove zeros in HIV tests by age and sex when the country's total shows that they are missing values.
+
+    For example, the source gives 12.7 million tests in Nigeria in 2023, but 0 for women, men and children. Regional
+    totals would add up these zeros.
+    """
+    mask_tests = (tb["indicator"] == "hiv_tests") & (tb["group"] == "total")
+    tb_tests = tb.loc[mask_tests, ["country", "year", "age", "sex", "value"]].copy()
+    tb_tests["value"] = pr.to_numeric(tb_tests["value"]).astype(float)
+    is_total = (tb_tests["age"] == "total") & (tb_tests["sex"] == "total")
+
+    keys = ["country", "year"]
+    totals = tb_tests[is_total].groupby(keys, observed=True)["value"].sum()
+    parts = tb_tests[~is_total].groupby(keys, observed=True)["value"].agg(["sum", "count"])
+    parts = parts.join(totals.rename("total"), how="inner")
+    # All three parts are given (women, men and children) but don't add up to the total, or they are all zero.
+    incomplete = (parts["total"] > 0) & (
+        (parts["sum"] == 0) | ((parts["count"] == 3) & (parts["sum"] < 0.9 * parts["total"]))
+    )
+    incomplete = incomplete[incomplete].index
+
+    in_incomplete = tb_tests.set_index(keys).index.isin(incomplete)
+    mask_drop = ~is_total & in_incomplete & (tb_tests["value"] == 0)
+    assert 100 < mask_drop.sum() < 150, f"Unexpected number of false zeros in HIV tests: {mask_drop.sum()}"
+    return tb.drop(index=tb_tests[mask_drop].index)
 
 
 def handle_dimensions_clean_gam(tb, dimensions, dimensions_collapse_gam):
@@ -1681,7 +1724,8 @@ def add_regional_aggregates(tb, columns_agg):
 
     A region gets no value for an indicator and year in which any of its key countries has none, since the total would
     jump or drop just because of the countries reported. For example, the source gives people living with HIV in India
-    only for the latest year.
+    only for the latest year. The same goes when more than `MAX_FRAC_MISSING` of the countries that ever report the
+    indicator have no value that year.
     """
     COLUMNS_INDEX_BASE = [
         "country",
@@ -1709,12 +1753,27 @@ def add_regional_aggregates(tb, columns_agg):
         regions=REGIONS_TO_ADD,
         index_columns=index_columns,
         min_num_values_per_year=1,
-        frac_allowed_nans_per_year=0.3,
     )
+
+    # Remove aggregates of regions where too many countries have no data for that indicator.
+    # NOTE: `add_aggregates` can do this too (`frac_allowed_nans_per_year`), but it counts every country with a row in
+    # the table, so a total would come and go with the rows of unrelated indicators.
+    index_no_country = [col for col in index_columns if col != "country"]
+    dimensions = [col for col in index_no_country if col != "year"]
+    for region in REGIONS_TO_ADD:
+        mask = tb_agg["country"] == region
+        tb_members = tb_agg[tb_agg["country"].isin(paths.regions.get_region(region)["members"])]
+        index_region = tb_agg.loc[mask].set_index(index_no_country).index
+        for col in columns_agg:
+            # Countries that report the indicator in any year.
+            informed = tb_members[col].notna().groupby([tb_members[c] for c in ["country"] + dimensions], observed=True)
+            tb_reporting = tb_members[informed.transform("any")]
+            frac_missing = tb_reporting[col].isna().groupby([tb_reporting[c] for c in index_no_country], observed=True)
+            frac_missing = frac_missing.mean().reindex(index_region, fill_value=1)
+            tb_agg.loc[mask, col] = tb_agg.loc[mask, col].where(frac_missing.to_numpy() <= MAX_FRAC_MISSING)
 
     # Remove aggregates of regions where a key country has no data for that indicator.
     # NOTE: `add_aggregates` can do this too (`countries_that_must_have_data`), but it takes minutes on this table.
-    index_no_country = [col for col in index_columns if col != "country"]
     for region, countries in KEY_COUNTRIES.items():
         mask = tb_agg["country"] == region
         num_informed = (
