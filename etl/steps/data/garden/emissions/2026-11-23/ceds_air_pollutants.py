@@ -484,8 +484,9 @@ def sanity_check_outputs(tb: Table) -> None:
     assert tb["emissions"].notnull().all() and (tb["emissions"] >= 0).all(), error
 
     # Coverage should not shrink with a new release.
-    error = "Fewer countries and regions than in v_2025_03_18 (234). Check for a parsing or harmonization regression."
-    assert tb["country"].nunique() >= 234, error
+    # NOTE: v_2025_03_18 has 234, including Palestine and Guam, which we remove (see the .corrections.yml file).
+    error = "Fewer countries and regions than in v_2025_03_18 (232). Check for a parsing or harmonization regression."
+    assert tb["country"].nunique() >= 232, error
     error = "Global data for all sectors should reach the latest year for every pollutant."
     tb_world = tb[(tb["country"] == "World") & (tb["sector"] == "All sectors")]
     assert (tb_world.groupby("pollutant", observed=True)["year"].max() == tb["year"].max()).all(), error
@@ -711,6 +712,9 @@ def run() -> None:
     # Harmonize country names.
     tb = paths.regions.harmonize_names(tb)
 
+    # Remove spurious zeros for Palestine, Guam and Greenland (see the .corrections.yml file), before creating aggregates.
+    tb = paths.apply_corrections(tb)
+
     ####################################################################################################################
     # Fix data issues.
     # * BC emissions from waste become constant from 2014 onwards.
@@ -838,6 +842,7 @@ def run() -> None:
     description_processing = (
         f"Subsectors have been mapped into broader sectors as follows (using CEDS codes):\n{mapping_codes}\n\n"
         "We remove NMVOC emissions from international shipping before 1960, because the source has no emissions from oil tanker loading before that year. "
+        "We remove data for Palestine and Guam, and for black carbon and organic carbon in Greenland since 1960. The source gives emissions of exactly zero for these (in Guam, since 1960), which most likely means that data is missing. "
         "World totals include emissions that cannot be assigned to any country."
     )
     for column in ["emissions", "emissions_per_capita"]:
