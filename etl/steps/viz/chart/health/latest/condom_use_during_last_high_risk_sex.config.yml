@@ -1,0 +1,54 @@
+chart_config_id: 0191b6c7-3fac-7fa2-b51d-9c60b721a0d8
+grapher_schema: "013"
+slug: condom-use-during-last-high-risk-sex
+topic_tags:
+  - "HIV/AIDS"
+  - "Sexual & Reproductive Health"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          customNumericValues:
+            - 0
+      title: "Condom use during last high-risk sex, by sex and age"
+      yAxis:
+        max: 100
+        min: 0
+      sortBy: "custom"
+      subtitle: "Among males and females in different age groups who had sex with a non-marital, non-cohabiting partner in the past 12 months, the share who reported using a condom the last time they had sex with such a partner."
+      originUrl: "/hiv-aids"
+      sortOrder: "asc"
+      chartTypes:
+        - "DiscreteBar"
+      hideTimeline: true
+      addCountryMode: "change-country"
+      selectedEntityNames:
+        - "Zimbabwe"
+    indicators:
+      y:
+        - catalogPath: "gam_age_sex_group#condom_use__age_15_19__sex_male__group_high_risk_sex"
+          display:
+            name: "Men, 15-19"
+            color: "#6d3e91"
+        - catalogPath: "gam_age_sex_group#condom_use__age_15_19__sex_female__group_high_risk_sex"
+          display:
+            name: "Women, 15-19"
+            color: "#c05917"
+        - catalogPath: "gam_age_sex_group#condom_use__age_20_24__sex_male__group_high_risk_sex"
+          display:
+            name: "Men, 20-24"
+            color: "#6d3e91"
+        - catalogPath: "gam_age_sex_group#condom_use__age_20_24__sex_female__group_high_risk_sex"
+          display:
+            name: "Women, 20-24"
+            color: "#c05917"
+        - catalogPath: "gam_age_sex_group#condom_use__age_25_49__sex_male__group_high_risk_sex"
+          display:
+            name: "Men, 25-49"
+            color: "#6d3e91"
+        - catalogPath: "gam_age_sex_group#condom_use__age_25_49__sex_female__group_high_risk_sex"
+          display:
+            name: "Women, 25-49"
+            color: "#c05917"

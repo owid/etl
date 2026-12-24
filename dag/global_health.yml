@@ -321,6 +321,41 @@ steps:
     - data://grapher/health/2026-12-22/unaids
   viz://chart/health/latest/tb_patients_tested_positive_for_hiv:
     - data://grapher/health/2026-12-22/unaids
+  viz://chart/health/latest/prevalence_of_hiv_unaids_vs_ihme_estimates:
+    - data://grapher/health/2026-12-22/unaids
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_prevalence
+    - data://grapher/demography/2024-07-15/population
+    - data://grapher/regions/2023-01-01/regions
+  viz://chart/health/latest/hiv_funding_by_region:
+    - data://grapher/health/2026-12-22/unaids
+  viz://chart/health/latest/hiv_funding_and_future_requirements:
+    - data://grapher/health/2026-12-22/unaids
+  viz://chart/health/latest/hiv_expenditure:
+    - data://grapher/health/2026-12-22/unaids
+  viz://chart/health/latest/hivaids_funding_by_source:
+    - data://grapher/health/2026-12-22/unaids
+  viz://chart/health/latest/new_hiv_infections_averted_due_to_pmtct:
+    - data://grapher/health/2026-12-22/unaids
+  viz://chart/health/latest/condom_use_between_men:
+    - data://grapher/health/2026-12-22/unaids
+  viz://chart/health/latest/condom_use_during_last_high_risk_sex:
+    - data://grapher/health/2026-12-22/unaids
+  viz://chart/health/latest/condom_use_at_last_high_risk_sex:
+    - data://grapher/health/2026-12-22/unaids
+  viz://chart/health/latest/tb_patients_living_with_hiv_receiving_art:
+    - data://grapher/health/2026-12-22/unaids
+  viz://chart/health/latest/discriminatory_attitudes_towards_people_living_with_hiv:
+    - data://grapher/health/2026-12-22/unaids
+  viz://chart/health/latest/new_cases_of_hiv_unaids_vs_ihme:
+    - data://grapher/health/2026-12-22/unaids
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_incidence
+    - data://grapher/demography/2024-07-15/population
+    - data://grapher/regions/2023-01-01/regions
+  viz://chart/health/latest/number_of_new_hiv_child_infections_vs_number_of_infections_averted_due_to_pmtct:
+    - data://grapher/health/2026-12-22/unaids
+  viz://chart/health/latest/incidence_of_hiv_by_age:
+    - data://grapher/health/2026-12-22/unaids
+    - data://grapher/un/2026-07-31/un_sdg
   viz://chart/worldbank_wdi/latest/incidence_of_malaria:
     - data://grapher/worldbank_wdi/2026-07-27/wdi
   viz://chart/who/latest/death_rate_from_malaria:

@@ -1,0 +1,49 @@
+chart_config_id: 0191b6c7-3fba-7b87-a889-d3db7e7ca84f
+grapher_schema: "013"
+slug: discriminatory-attitudes-towards-people-living-with-hiv
+topic_tags:
+  - "HIV/AIDS"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "Oranges"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 10
+            - 20
+            - 30
+            - 40
+            - 50
+            - 60
+            - 70
+            - 80
+            - 90
+            - 100
+        timeTolerance: 5
+      tab: "map"
+      title: "Discriminatory attitudes towards people living with HIV"
+      yAxis:
+        min: 0
+      subtitle: "Share of people aged 15–49 who hold discriminatory attitudes towards people living with [HIV](#dod:hiv). This is measured as those who answer \"no\" to the question: \"Would you buy fresh vegetables from a shopkeeper or vendor if you knew that this person had HIV?\". This share is based only on those who had previously heard of HIV."
+      hasMapTab: true
+      originUrl: "/hiv-aids"
+      chartTypes:
+        - "DiscreteBar"
+      hideTimeline: true
+      baseColorScheme: "SingleColorDustyCoral"
+      selectedEntityNames:
+        - "South Africa"
+        - "India"
+        - "Indonesia"
+        - "Ukraine"
+        - "Colombia"
+    indicators:
+      y:
+        - catalogPath: "gam_age_sex_group#discriminatory_attitudes__age_total__sex_total__group_question_1"
+          display:
+            tolerance: 5
+            numDecimalPlaces: 1
