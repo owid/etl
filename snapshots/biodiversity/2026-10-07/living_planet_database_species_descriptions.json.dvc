@@ -1,0 +1,27 @@
+# Learn more at:
+# http://docs.owid.io/projects/etl/architecture/metadata/reference/
+meta:
+  origin:
+    # Data product / Snapshot
+    title: "Wikipedia articles on species in the Living Planet Database"
+    description: |-
+      Short descriptions of the species in the 2026 Living Planet Report, taken from the lead section of each species' English Wikipedia article. Species were matched to articles through Wikidata and iNaturalist, by scientific name rather than common name, and unclear matches were reviewed by hand. Each description is usually the first paragraph of the lead, with brackets removed from its first sentence. Species without a matching article have no description.
+    date_published: "2026-11-27"
+
+    # Citation
+    producer: "Wikipedia contributors"
+    citation_full: |-
+      Wikipedia contributors (2026). Wikipedia, The Free Encyclopedia. Articles on species in the Living Planet Database, retrieved on 2026-11-27. https://en.wikipedia.org
+
+    # Files
+    url_main: https://en.wikipedia.org
+    date_accessed: 2026-11-27
+
+    # License
+    license:
+      name: "CC BY-SA 4.0"
+      url: https://en.wikipedia.org/wiki/Wikipedia:Copyrights
+outs:
+  - md5: 39a0dd30af0b06ffb3c85537623cff48
+    size: 2017434
+    path: living_planet_database_species_descriptions.json

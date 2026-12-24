@@ -1,0 +1,32 @@
+# Learn more at:
+# http://docs.owid.io/projects/etl/architecture/metadata/reference/
+meta:
+  origin:
+    # Data product / Snapshot
+    title: "Living Planet Database"
+    description: |-
+      The Living Planet Database is a collection of tens of thousands of time series of vertebrate population abundance from around the world, maintained by ZSL and WWF. Each record is one monitored population of a single species or subspecies, with yearly counts, densities or proxies of abundance (such as nest counts) as reported in the original source, together with its taxonomy, location, system (terrestrial, freshwater or marine), biome, units and source citation. Most data come from scientific literature and from data-holding organizations, such as the North American Breeding Bird Survey. A time series is included if it has estimates for at least two years after 1970, uses a consistent method, and has a traceable source.
+
+      This is the public version of the database: confidential records are removed, though they are still used to calculate the Living Planet Index. Records flagged as replicates overlap other records in time and space and are left out of the global index. A separate flag marks the populations included in the 2026 Living Planet Report.
+    date_published: "2026-10-07"
+    version_producer: "2026.1"
+
+    # Citation
+    producer: "Zoological Society of London and World Wildlife Fund"
+    citation_full: |-
+      ZSL/WWF 2026. Living Planet Database 2026.1, https://www.livingplanetindex.org/data_portal. Downloaded on November 3, 2026.
+    attribution_short: "ZSL/WWF"
+
+    # Files
+    url_main: https://www.livingplanetindex.org/data_portal
+    date_accessed: 2026-11-03
+
+    # License
+    license:
+      name: "© ZSL/WWF (2026)"
+      url: https://www.livingplanetindex.org/documents/LPI_Data_Use_Policy_2026.pdf
+  is_public: false
+outs:
+  - md5: f5ed9e8e078361e9826a8af541068283
+    size: 33759947
+    path: living_planet_database.csv
