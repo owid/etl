@@ -2,6 +2,9 @@ definitions:
   art_description: |-
     Antiretroviral therapy (ART) has proven effective in lowering HIV-related illness and death rates among people living with HIV, as well as preventing the virus's transmission. Research indicates that starting treatment early, irrespective of an individual's CD4 cell count, maximizes benefits and saves lives. The World Health Organization (WHO) now advises ART for everyone diagnosed with HIV.
 
+  new_infections_target: |-
+    The [United Nations target](https://www.unaids.org/en/resources/presscentre/featurestories/2026/june/20260629_HLM_PD) is to reduce the number of new HIV infections per year by 90% between 2010 and 2030. Monitoring the rate of new infections over time is essential to assess progress towards this target.
+
   people_dimension: |-
     <<sex+' ' if sex != 'total' else ''>>people<<' aged ' + age if age != 'total' else ''>>
   people_gender_term: |-
@@ -91,7 +94,7 @@ tables:
 
           Countries should preferably report a modeled estimate rather than one derived from their vital registration system unless this system has been recently evaluated as one of high quality. Users can now opt to use their Spectrum estimate or enter nationally representative population-level data. If Spectrum estimates are chosen, the values will be pulled directly from the software once the national file is finalized.
         description_key:
-          - AIDS-related deaths are estimated using multiple methods, including vital registration systems, surveys with verbal autopsies, and mathematical modeling tools like Spectrum.
+          - AIDS-related deaths are estimated with mathematical models, mostly using software called Spectrum. In some countries, deaths recorded in vital registration systems are one of the inputs to these models.
           - Mathematical models integrate various data sources, such as demographic data, HIV prevalence, antiretroviral therapy coverage, and survival assumptions, sometimes incorporating adjustments for misreporting.
         display:
           numDecimalPlaces: 0
@@ -122,9 +125,9 @@ tables:
             An orphan is defined as a child under 18 years old who has lost at least one parent:
               - A child who has lost their mother is called a maternal orphan, while a child who has lost their father is referred to as a paternal orphan.
               - A child who has lost both parents is known as a double orphan.
-          - "**Scale of the crisis:** Sub-Saharan Africa faces the gravest orphan crisis, with an estimate of 10 million children (0-17) losing one or both parents due to AIDS by 2023."
-          - "**Vulnerability and impact:** Orphaned children often experience extreme poverty, disruption in schooling, and psychosocial distress, exposing them to heightened risks of exploitation and abuse."
-          - "**Preferred family-based care:** Emphasis is placed on keeping these children within a family environment—often headed by surviving parents, grandparents, or relatives—rather than resorting to institutional orphanages."
+          - "Most children orphaned by AIDS live in sub-Saharan Africa."
+          - "Orphaned children often experience extreme poverty, disruption in schooling, and psychosocial distress, exposing them to heightened risks of exploitation and abuse."
+          - "Emphasis is placed on keeping these children within a family environment—often headed by surviving parents, grandparents, or relatives—rather than resorting to institutional orphanages."
         display:
           numDecimalPlaces: 0
         presentation:
@@ -304,7 +307,8 @@ tables:
         title: "Deaths averted due to antiretroviral therapy - <<estimate.title()>> estimate"
         unit: deaths
         description_short: |-
-          Number of deaths prevented as a direct result of Antiretroviral Therapy (ART) among people living with HIV. It is calculated by comparing the observed mortality rates in individuals receiving ART to the estimated mortality rates in the absence of such treatment. This is the <<estimate.lower() >> estimate.
+          Estimated number of deaths prevented by antiretroviral therapy (ART) among people living with HIV. This is the <<estimate.lower() >> estimate.
+        description_processing: UNAIDS publishes these estimates from 2010. For earlier years, we use older estimates that UNAIDS shared with us directly. We leave out Brazil before 2010, because its older estimates don’t fit with the current ones.
         description_key:
           - "{definitions.art_description}"
           - Antiretroviral therapy (ART) has significantly reduced the number of AIDS-related deaths since its introduction in 1996.
@@ -335,7 +339,7 @@ tables:
         title: "Share of people living with HIV receiving ART - Age: <<age>> - Sex: <<sex>> - <<estimate.title()>> estimate"
         unit: "%"
         description_short: |-
-          Percentage of individuals diagnosed with HIV who are currently receiving antiretroviral therapy. This is the <<estimate.lower() >> estimate.
+          Percentage of people living with HIV who are currently receiving antiretroviral therapy. This is the <<estimate.lower() >> estimate.
         description_key:
           - "{definitions.art_description}"
         presentation:
@@ -440,7 +444,7 @@ tables:
           Number of {definitions.people_dimension} newly infected with HIV in the last year per 1,000 uninfected people. This is the <<estimate.lower() >> estimate.
         description_key:
           - HIV incidence measures progress towards ending the AIDS epidemic and is a crucial metric in the [WHO 2022 Consolidated guidelines](https://web.archive.org/web/20250201130605/https://www.who.int/publications/i/item/9789240055315) on person-centered HIV strategic information.
-          - According to the WHO 2022 Consolidated guidelines, the main goal of the global AIDS response is to reduce new HIV infections to below 200,000 by 2030. Monitoring the rate of new infections over time is essential to assess progress towards this target.
+          - "{definitions.new_infections_target}"
         description_from_producer: |-
           Method of measurement:
           Methods for monitoring incidence can vary depending on the epidemic setting and are typically categorized either as direct or indirect measures. Direct measurement at a population level is preferred but can often be difficult to obtain. As a result, most if not all countries rely on indirect measures or triangulate direct and indirect methods.
@@ -461,9 +465,9 @@ tables:
         unit: "%"
         short_unit: "%"
         description_short: |-
-          Share of {definitions.people_dimension} who test positive for HIV at a given time. This is the <<estimate.lower()>> estimate.
+          Estimated share of {definitions.people_dimension} living with HIV at a given time. This is the <<estimate.lower()>> estimate.
         description_key:
-          - Known as "HIV prevalence", it is estimated by dividing the number of people in a given group who tested positive for HIV by all the people who were tested.
+          - Known as "HIV prevalence", it is estimated with models that, depending on the country, use household surveys, HIV tests of pregnant women, case reports, and death records. It includes people who don't know they are living with HIV.
         presentation:
           title_public: "Share of the population living with HIV"
 
@@ -473,8 +477,8 @@ tables:
         description_short: |-
           Number of {definitions.people_dimension} newly infected with HIV in the last 12 months. This is the <<estimate.lower() >> estimate.
         description_key:
-          - Also known as "HIV incidence", help health organizations assess whether prevention efforts are successfully reducing HIV transmission rates or if emerging challenges are creating new infection pathways.
-          - According to the [WHO 2022 Consolidated guidelines](https://web.archive.org/web/20250201130605/https://www.who.int/publications/i/item/9789240055315), the main goal of the global AIDS response is to reduce new HIV infections to below 200,000 by 2030. Monitoring the rate of new infections over time is essential to assess progress towards this target.
+          - The number of new HIV infections helps health organizations assess whether prevention efforts are successfully reducing HIV transmission rates or if emerging challenges are creating new infection pathways.
+          - "{definitions.new_infections_target}"
         display:
           numDecimalPlaces: 0
           numSignificantFigures: 3
@@ -702,6 +706,7 @@ tables:
         title: TB patients living with HIV receiving ART
         unit: patients
         description_short: "Number of tuberculosis patients who are living with HIV and receiving antiretroviral therapy."
+        description_processing: In the source’s file, the 2024 values of this indicator are swapped with those for people starting HIV treatment who were diagnosed with tuberculosis. We swap them back.
         display:
           numDecimalPlaces: 0
       share_hiv_tb_patients_receiving_art:
@@ -784,7 +789,7 @@ tables:
         short_unit: "$"
         unit: "constant 2019 US$"
         description_short: "Estimated resource needs for HIV in low- and middle-income countries in constant 2019 USD."
-        description_processing: Source data is given in millions.
+        description_processing: The source gives this data in millions of dollars. We convert it to dollars.
         display:
           name: Estimated resource needs to meet HIV targets
           numDecimalPlaces: 0
@@ -902,11 +907,12 @@ tables:
       tb_patients_tested_positive_hiv:
         title: TB patients tested positive for HIV
         unit: patients
-        description_short: "Estimated number of tuberculosis (new and relapsed) patients that tested positive for HIV."
+        description_short: "Number of tuberculosis (new and relapsed) patients that tested positive for HIV."
         description_key:
           - "People with tuberculosis (TB) are strongly advised to be tested for HIV because HIV weakens the immune system, increasing vulnerability to TB and complicating treatment outcomes."
           - "The proportion of TB patients testing positive for HIV reflects how well HIV-TB coinfection is being identified in clinical settings, guiding coordinated treatment and prevention."
           - "Early detection of HIV in TB patients enables timely antiretroviral therapy and TB treatment, which can significantly lower the risk of severe illness and death."
+          - "UNAIDS takes this data from the World Health Organization. It counts patients recorded as HIV-positive, so it misses those who weren't tested."
         display:
           numDecimalPlaces: 0
         presentation:
@@ -1099,9 +1105,9 @@ tables:
           <%- endif %>
         unit: constant 2019 US$
         short_unit: "$"
-        description_processing: Source data is given in millions.
+        description_processing: The source gives this data in millions of dollars. We convert it to dollars.
         presentation:
-          title_public: Availability HIV resources for low- and middle-income countries
+          title_public: Availability of HIV resources for low- and middle-income countries
           title_variant: |-
             <<"origin: " + group if group != "total">>
           grapher_config:
