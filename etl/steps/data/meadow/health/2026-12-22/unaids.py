@@ -67,6 +67,8 @@ VALUES_ROUNDED_EXPECTED_NAN_VALUES = {
 
 # Source of the estimates of the current round. Other sources of the epidemic indicators are left over from earlier rounds.
 SOURCE_CURRENT_ESTIMATES = "UNAIDS_Estimates_"
+# Indicators where the file mixes UNAIDS estimates with figures reported by countries, which aren't comparable.
+INDICATORS_ONLY_ESTIMATES = ["COVERAGE_MOTHERS_RECEIVING_ARV", "MOTHERS_NEEDING_ARV_FOR_PMTCT", "MTCT_RATE"]
 # Source of the resource needs of the 2021-2026 strategy (US$29 billion in 2025). The file mixes them with an earlier series.
 SOURCE_RESOURCE_NEEDS = "UNAIDS_estimates2021"
 # Condom use at last high-risk sex in Uganda in 2011, from the DHS.
@@ -122,6 +124,16 @@ def run() -> None:
     ds_meadow.save()
 
 
+def keep_only_estimates(tb):
+    """Remove the figures reported by countries from the indicators that mix them with UNAIDS estimates."""
+    mask_estimates = tb["source"] == SOURCE_CURRENT_ESTIMATES
+    for indicator_id in INDICATORS_ONLY_ESTIMATES:
+        mask = tb["indicator_id"] == indicator_id
+        assert (mask & mask_estimates).any(), f"No UNAIDS estimates found for {indicator_id}."
+        assert (mask & ~mask_estimates).any(), f"{indicator_id} has only UNAIDS estimates. Is this fix still needed?"
+    return tb[~tb["indicator_id"].isin(INDICATORS_ONLY_ESTIMATES) | mask_estimates]
+
+
 def fix_conflicting_rows_gam(tb):
     """Choose between rows that give different values for the same data point, in no fixed order."""
     # Condom use: the rows with a footnote starting with "Source:" disagree with the surveys they cite (checked against
@@ -146,6 +158,16 @@ def fix_conflicting_rows_gam(tb):
     mask = tb["indicator_id"] == "RESOURCE_NEEDS_FT"
     assert (tb.loc[mask, "source"] == SOURCE_RESOURCE_NEEDS).any(), "Series of resource needs not found."
     tb = tb[~mask | (tb["source"] == SOURCE_RESOURCE_NEEDS)]
+
+    # People on ART who started TB preventive treatment: in 2024 the file mixes up to three measures under this name
+    # (people on ART, those who started the treatment, and those who started it among people new to ART). Remove 2024.
+    mask_2024 = (tb["indicator_id"] == "NUM_ART_INIT_TPT") & (tb["year"].astype(int) == 2024)
+    columns = ["country_id", "year", "dimension_id"]
+    assert tb.loc[mask_2024, columns].duplicated().any(), "NUM_ART_INIT_TPT has one value per country in 2024. Keep it?"
+    tb = tb[~mask_2024]
+    assert not tb.loc[tb["indicator_id"] == "NUM_ART_INIT_TPT", columns].duplicated().any(), (
+        "NUM_ART_INIT_TPT has several values per country in other years."
+    )
     return tb
 
 
@@ -181,6 +203,8 @@ def clean_table(tb, name):
     # Drop duplicates. The file repeats some rows with the values of earlier rounds, in no fixed order, so sort the
     # current estimates first (also when they are missing: UNAIDS then no longer publishes that estimate).
     tb = tb.sort_values("source", key=lambda s: s != SOURCE_CURRENT_ESTIMATES, kind="stable")
+    if name == "epi":
+        tb = keep_only_estimates(tb)
     if name == "gam":
         tb = fix_conflicting_rows_gam(tb)
     tb = tb.drop_duplicates(subset=column_index, keep="first")

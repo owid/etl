@@ -78,37 +78,6 @@ from etl.helpers import PathFinder
 paths = PathFinder(__file__)
 
 
-REGIONS_TO_ADD = [
-    "North America",
-    "South America",
-    "Europe",
-    "Africa",
-    "Asia",
-    "Oceania",
-    "Low-income countries",
-    "Upper-middle-income countries",
-    "Lower-middle-income countries",
-    "High-income countries",
-    # "World",
-]
-# Largest share of countries without data that is allowed in a regional total.
-MAX_FRAC_MISSING = 0.3
-# Countries that must have data for the total of their region to be meaningful.
-KEY_COUNTRIES = {
-    "Asia": ["China", "India"],
-    "North America": ["United States", "Canada", "Mexico"],
-    "Europe": ["Germany", "France", "United Kingdom", "Italy", "Spain"],
-    "Africa": ["Nigeria", "Ethiopia", "Kenya"],
-    "South America": ["Brazil", "Argentina", "Colombia"],
-    # Papua New Guinea has most of the people living with HIV in Oceania.
-    "Oceania": ["Australia", "Papua New Guinea"],
-    "High-income countries": ["United States", "Germany", "Japan", "United Kingdom", "France"],
-    "Upper-middle-income countries": ["China", "Brazil", "Mexico", "South Africa", "Indonesia"],
-    # NOTE: FY2027 (2025 GNI) moved the Philippines to upper-middle income; a "must-have" country
-    # that is no longer a member of its group nulls the whole aggregate, so it was removed here.
-    "Lower-middle-income countries": ["India", "Pakistan", "Bangladesh", "Nigeria", "Kenya"],
-    "Low-income countries": ["Ethiopia", "Uganda"],
-}
 DIMENSION_COLUMNS = ["sex", "age", "estimate"]
 with paths.side_file("unaids.indicator_renames.yml").open() as f:
     INDICATOR_SHORT_NAME_MAPPING = yaml.safe_load(f)
@@ -299,7 +268,7 @@ def run() -> None:
         dimensions_collapse_gam=dimensions_collapse["gam"],
     )
 
-    # Fix units, so that shares and rates aren't summed in the regional aggregates.
+    # Fix units, so that each indicator has a single one.
     for indicator, unit in UNITS_TO_FIX.items():
         mask = tb["indicator"] == indicator
         assert mask.any(), f"Indicator {indicator} not found."
@@ -446,7 +415,7 @@ def run() -> None:
 
 
 def sanity_check_outputs(tables):
-    """Check the estimates and the regional totals of the output tables."""
+    """Check the estimates of the output tables."""
     tables = {tb.metadata.short_name: tb.reset_index() for tb in tables}
     tb = tables["epi"]
     indicators = ["plwh", "new_infections", "aids_deaths"]
@@ -472,18 +441,13 @@ def sanity_check_outputs(tables):
         value = tb_world[indicator].loc[tb["year"].max()]
         assert low < value < high, f"Unexpected global {indicator} in the latest year: {value}"
 
-    # Regional totals are only given when all key countries have data.
-    for indicator in indicators:
-        tb_ind = tb_total.dropna(subset=[indicator])
-        years = {country: set(tb_y["year"]) for country, tb_y in tb_ind.groupby("country", observed=True)}
-        for region, countries in KEY_COUNTRIES.items():
-            for country in countries:
-                extra = years.get(region, set()) - years.get(country, set())
-                assert not extra, f"{indicator}: total of {region} without {country} in {sorted(extra)}"
-
-    # Regional totals don't have gaps due to rows of other indicators.
-    tb_oceania = tb_total[tb_total["country"] == "Oceania"].dropna(subset=["plwh"])
-    assert set(range(2010, tb["year"].max() + 1)) <= set(tb_oceania["year"]), "Missing years in the total of Oceania"
+    # The only regions are those of UNAIDS. We don't add up countries, since UNAIDS withholds the estimates of some.
+    regions = {"Africa", "Asia", "Europe", "North America", "South America", "Oceania"}
+    for name, tb_region in tables.items():
+        entities = set(tb_region["country"])
+        extra = (regions & entities) | {entity for entity in entities if entity.endswith("-income countries")}
+        assert not extra, f"{name}: unexpected regions {sorted(extra)}"
+    assert tb_total["country"].astype(str).str.endswith("(UNAIDS)").any(), "UNAIDS regions not found"
 
     # HIV tests by age and sex aren't all zero, unless the country's total is zero.
     tb = tables["gam_age_sex_group"]
@@ -511,17 +475,15 @@ def make_table_epi(tb, dimensions, tb_aux):
     _check_dimensions(tb, dimensions, "epi")
     # Sanity check source
     sources_expected = {
-        "Global AIDS Monitoring (GAM) Online Reporting Tool",
         "Routine programme data",
         "UNAIDS_Estimates_",
     }
     assert set(tb["source"].unique()) == sources_expected, "Unexpected source!"
     ## Sanity check value (no NaNs)
     assert not tb["value"].isna().any(), "Some NaNs were detected, but none were expected!"
-    # Check unit (fix wrong unit type for mtct_rate)
+    # Check unit of mtct_rate
     assert tb[tb["indicator"] == "mtct_rate"].groupby(["country", "year", "dimension"]).size().max() == 1
-    assert set(tb.loc[tb["indicator"] == "mtct_rate", "unit"].unique()) == {"Rate", "Percent"}
-    tb.loc[tb["indicator"] == "mtct_rate", "unit"] = "Rate"
+    assert set(tb.loc[tb["indicator"] == "mtct_rate", "unit"].unique()) == {"Rate"}
     # Save unit info
     tb_units = tb[["indicator", "unit"]].drop_duplicates()
     assert not tb_units["indicator"].duplicated().any(), "Multiple descriptions or units for a single indicator!"
@@ -543,7 +505,7 @@ def make_table_epi(tb, dimensions, tb_aux):
 
     ################################################################
     # Process data
-    # Old ART data, remove anomalies, region aggregates
+    # Old ART data, remove anomalies
     ################################################################
     # Add older ART-prevented deaths data
     tb = add_old_art_averted_deaths_data(tb, tb_aux)
@@ -553,14 +515,6 @@ def make_table_epi(tb, dimensions, tb_aux):
         paths.log.info("Removing anomalies from table: 'epi'")
         anomalies = ANOMALIES["epi"]
         tb = remove_anomalies(tb, anomalies)
-
-    # Add regional data
-    columns_agg = tb_units.loc[tb_units["unit"] == "Number", "indicator"].tolist()
-    if columns_agg != []:
-        tb = add_regional_aggregates(
-            tb,
-            columns_agg=columns_agg,
-        )
 
     return tb
 
@@ -647,7 +601,7 @@ def remove_false_zeros_hiv_tests(tb):
     """Remove zeros in HIV tests by age and sex that are missing values.
 
     For example, the source gives 12.7 million tests in Nigeria in 2023, but 0 for women, men and children. For
-    Brazil and China it gives the zeros without a total. Regional totals would add up these zeros.
+    Brazil and China it gives the zeros without a total.
     """
     mask_tests = (tb["indicator"] == "hiv_tests") & (tb["group"] == "total")
     tb_tests = tb.loc[mask_tests, ["country", "year", "age", "sex", "value"]].copy()
@@ -1249,7 +1203,6 @@ def add_condoms_per_1k(tb_no_dim, tb_sex_group):
     tb_ = paths.regions.add_population(tb_)
     tb_["value"] = 1_000 * tb_["value"] / tb_["population"]
     tb_["indicator"] = "condoms_distributed_per_1k"
-    # So that the rates aren't summed in the regional aggregates.
     tb_["unit"] = "Rate"
     tb_["sex"] = np.nan
     tb_["group"] = np.nan
@@ -1259,7 +1212,7 @@ def add_condoms_per_1k(tb_no_dim, tb_sex_group):
     return tb_no_dim
 
 
-def pivot_and_format(tb, columns, short_name, regions_agg=True):
+def pivot_and_format(tb, columns, short_name):
     # 1/ Save some fields (this might be useful later)
     tb_units = tb[["indicator", "unit"]].drop_duplicates()
 
@@ -1283,18 +1236,7 @@ def pivot_and_format(tb, columns, short_name, regions_agg=True):
     # Save unit info
     assert not tb_units["indicator"].duplicated().any(), "Multiple units or units for a single indicator!"
 
-    # 4/ (OPTIONAL) Add regional aggregates
-    # if columns_agg is not None:
-    if regions_agg:
-        columns_agg = tb_units.loc[tb_units["unit"] == "Number", "indicator"].tolist()
-        # columns_agg = []
-        if columns_agg != []:
-            tb = add_regional_aggregates(
-                tb,
-                columns_agg=columns_agg,
-            )
-
-    # 5/ Format
+    # 4/ Format
     tb = tb.format(columns, short_name=short_name)
 
     return tb
@@ -1652,18 +1594,6 @@ def add_kpa_to_gam(tb_gam, tb_kpa):
     return tb
 
 
-def get_all_countries():
-    countries_all = []
-    for region in REGIONS_TO_ADD:
-        members = paths.regions.get_region(
-            region,
-            exclude_historical_countries=True,
-        )["members"]
-        countries_all.extend(members)
-    countries_all = set(countries_all)
-    return list(countries_all)
-
-
 def expand_raw_dimension(tb, dimensions, dimension_names=None, drop=True, check_na: bool = False):
     """Add sex, age, estimate dimensions.
 
@@ -1724,80 +1654,6 @@ def remove_anomalies(tb, anomalies):
 
     # Drop all NaN rows
     tb = tb.dropna(how="all")
-
-    return tb
-
-
-def add_regional_aggregates(tb, columns_agg):
-    """
-    Add regional aggregates of the given columns.
-
-    A region gets no value for an indicator and year in which any of its key countries has none, since the total would
-    jump or drop just because of the countries reported. For example, the source gives people living with HIV in India
-    only for the latest year. The same goes when more than `MAX_FRAC_MISSING` of the countries that ever report the
-    indicator have no value that year.
-    """
-    COLUMNS_INDEX_BASE = [
-        "country",
-        "year",
-        "sex",
-        "age",
-        "group",
-        "hepatitis",
-        "estimate",
-    ]
-    index_columns = list(tb.columns.intersection(COLUMNS_INDEX_BASE))
-
-    # Split table into 'agg' and 'no_agg'
-    tb_agg = tb[index_columns + columns_agg]
-    tb_no_agg = tb.drop(columns=columns_agg)
-
-    # Removing existing aggregates
-    tb_agg = tb_agg[~tb_agg["country"].isin(REGIONS_TO_ADD)]
-    tb_agg = tb_agg.dropna(subset=columns_agg, how="all")
-
-    # Create a table for each disaggregation value
-    # Add region aggregates.
-    tb_agg = paths.regions.add_aggregates(
-        tb=tb_agg,
-        regions=REGIONS_TO_ADD,
-        index_columns=index_columns,
-        min_num_values_per_year=1,
-    )
-
-    # Remove aggregates of regions where too many countries have no data for that indicator.
-    # NOTE: `add_aggregates` can do this too (`frac_allowed_nans_per_year`), but it counts every country with a row in
-    # the table, so a total would come and go with the rows of unrelated indicators.
-    index_no_country = [col for col in index_columns if col != "country"]
-    dimensions = [col for col in index_no_country if col != "year"]
-    for region in REGIONS_TO_ADD:
-        mask = tb_agg["country"] == region
-        tb_members = tb_agg[tb_agg["country"].isin(paths.regions.get_region(region)["members"])]
-        index_region = tb_agg.loc[mask].set_index(index_no_country).index
-        for col in columns_agg:
-            # Countries that report the indicator in any year.
-            informed = tb_members[col].notna().groupby([tb_members[c] for c in ["country"] + dimensions], observed=True)
-            tb_reporting = tb_members[informed.transform("any")]
-            frac_missing = tb_reporting[col].isna().groupby([tb_reporting[c] for c in index_no_country], observed=True)
-            frac_missing = frac_missing.mean().reindex(index_region, fill_value=1)
-            tb_agg.loc[mask, col] = tb_agg.loc[mask, col].where(frac_missing.to_numpy() <= MAX_FRAC_MISSING)
-
-    # Remove aggregates of regions where a key country has no data for that indicator.
-    # NOTE: `add_aggregates` can do this too (`countries_that_must_have_data`), but it takes minutes on this table.
-    for region, countries in KEY_COUNTRIES.items():
-        mask = tb_agg["country"] == region
-        num_informed = (
-            tb_agg[tb_agg["country"].isin(countries)].groupby(index_no_country, observed=True)[columns_agg].count()
-        )
-        num_informed = num_informed.reindex(tb_agg.loc[mask].set_index(index_no_country).index, fill_value=0)
-        for col in columns_agg:
-            tb_agg.loc[mask, col] = tb_agg.loc[mask, col].where(num_informed[col].to_numpy() == len(countries))
-
-    # Drop unnecessary rows
-    tb_agg = tb_agg.dropna(subset=columns_agg, how="all")
-
-    # Merge with table without aggregates
-    tb = pr.merge(tb_no_agg, tb_agg, on=index_columns, how="outer").reset_index(drop=True)
 
     return tb
 
