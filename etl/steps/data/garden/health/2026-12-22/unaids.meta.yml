@@ -103,9 +103,9 @@ tables:
 
       aids_mortality_1000_pop:
         title: "AIDS mortality - Sex: <<sex>> - <<estimate.title()>> estimate"
-        unit: "deaths per 100,000 people"
+        unit: "deaths per 1,000 people"
         description_short: |-
-          Total number of <<sex+' ' if sex != 'total' else ''>>people <<'aged ' + age + ' ' if age != 'total' else ''>>who have died from AIDS-related causes, per 100 000 people. This is the <<estimate.lower() >> estimate.
+          Total number of <<sex+' ' if sex != 'total' else ''>>people <<'aged ' + age + ' ' if age != 'total' else ''>>who have died from AIDS-related causes, per 1,000 people. This is the <<estimate.lower() >> estimate.
         description_from_producer: |-
           The number of people dying from AIDS-related causes can be obtained using a variety of measures, including through a vital registration system adjusted for misreporting, as part of a facility- or population-based survey that may include verbal autopsy and through mathematical modeling using such tools as Spectrum. Modeling tools typically use demographic data, HIV prevalence from survey and surveillance, the number of people receiving antiretroviral therapy, HIV incidence and assumptions around survival patterns to estimate the number of people dying. In some instances, data from vital reporting systems and estimates of underreporting and misclassification also may be incorporated into these models to derive estimates of the number of AIDS-related deaths.
 
@@ -113,7 +113,7 @@ tables:
           - Consolidated guidelines on person-centred HIV strategic information: strengthening routine data for impact. Geneva: World Health Organization; 2022 (https://web.archive.org/web/20250201130605/https://www.who.int/publications/i/item/9789240055315)
           - Spectrum software. Glastonbury (CT): Avenir Health; 2024 (http://www.avenirhealth.org/software-spectrum.php).
         presentation:
-          title_public: "AIDS mortality per 100,000 people"
+          title_public: "AIDS mortality per 1,000 people"
 
       aids_orphans:
         title: "Children (0-17) orphaned due to AIDS deaths - <<estimate.title()>> estimate"
@@ -137,7 +137,7 @@ tables:
         title: "Deaths among people living with HIV (all causes) - <<estimate.title()>> estimate"
         unit: "deaths"
         description_short: |-
-          Deaths occurring among individuals diagnosed with HIV, regardless of the direct cause. It encompasses all-cause mortality within the HIV-positive population, providing a comprehensive view of the mortality burden in this group. This is the <<estimate.lower() >> estimate.
+          Deaths occurring among people living with HIV, regardless of the direct cause. It encompasses all-cause mortality within the HIV-positive population, providing a comprehensive view of the mortality burden in this group. This is the <<estimate.lower() >> estimate.
         description_key:
           - Reflects the overall mortality burden within the HIV-positive population.
           - Includes deaths from all causes, not limited to AIDS-related illnesses.
@@ -393,7 +393,7 @@ tables:
         title: "Coverage of pregnant women who receive ARV for preventing MTCT - <<estimate.title()>> estimate"
         unit: "%"
         description_short: |-
-          Share of pregnant women who received antiretroviral for preventing mother-to-child transmission. This is the <<estimate.lower() >> estimate.
+          Share of pregnant women living with HIV who received antiretroviral medicines to prevent passing HIV to their child. This is the <<estimate.lower() >> estimate.
         description_key:
           - "{definitions.art_description}"
         presentation:
@@ -401,9 +401,10 @@ tables:
 
       mtct_rate:
         title: "Mother-to-child HIV transmission rate - <<estimate.title()>> estimate"
-        unit: "infected children per 1,000 children"
+        unit: "%"
+        short_unit: "%"
         description_short: |-
-          Number of children born to HIV-positive mothers who acquire HIV during pregnancy, labor, delivery, or breastfeeding, per 1,000 children. This is the <<estimate.lower() >> estimate.
+          Estimated number of children who acquire HIV from their mother during pregnancy, labor, delivery, or breastfeeding, as a share of the pregnant women living with HIV that year. This is the <<estimate.lower() >> estimate.
         description_from_producer: |-
           The mother-to-child transmission probability differs with the antiretroviral drug regimen received and infant-feeding practices. The transmission can be calculated by using the Spectrum model.
 
@@ -503,7 +504,7 @@ tables:
         title: "HIV incidence-to-mortality ratio - <<estimate.title()>> estimate"
         unit: ""
         description_short: |-
-          Ratio of new HIV infections to AIDS-related deaths within a specific time frame. This is the <<estimate.lower() >> estimate.
+          Ratio of new HIV infections to deaths from any cause among people living with HIV in the same year. This is the <<estimate.lower() >> estimate.
         description_key:
           - An Incidence-to-Mortality Ratio (IMR) below 1.0 indicates that the number of new HIV infections is less than the number of deaths among people living with HIV, suggesting a declining epidemic.
           - The IMR is used to assess the progress towards controlling the HIV epidemic and is considered alongside other metrics such as the incidence-prevalence ratio.
@@ -513,7 +514,8 @@ tables:
 
       ipr:
         title: "HIV incidence-to-prevalence ratio - <<estimate.title()>> estimate"
-        unit: ""
+        unit: "%"
+        short_unit: "%"
         description_short: |-
           Ratio of new HIV infections (incidence) to the total number of people living with HIV (prevalence) within a specific time frame. This is the <<estimate.lower() >> estimate.
         description_key:
@@ -533,7 +535,7 @@ tables:
 
           More details: https://indicatorregistry.unaids.org/indicator/people-living-hiv-who-know-their-status
         description_key:
-          - "This measure is the first 95 of the UNAIDS 95-95-95 target: that 95% of the people living with HIV know their HIV status by 2025."
+          - "This measure is the first of the UNAIDS [95–95–95 targets](https://www.unaids.org/en/resources/documents/2024/progress-towards-95-95-95): that 95% of the people living with HIV know their HIV status by 2030."
           - This indicator is pivotal in the HIV response strategy. Knowing one's HIV status is more than just a medical statistic—it's a transformative moment that opens doors to comprehensive care and personal health management.
           - "The gap between total HIV infections and diagnosed cases represents a significant challenge in global health. Many individuals may be unaware of their status due to various barriers, including: Limited access to testing facilities, stigma and discrimination, lack of awareness, financial constraints, cultural or personal hesitation about testing, etc."
         display:
@@ -550,12 +552,12 @@ tables:
           title_public: "{definitions.people_term} (%) living with HIV who know their status"
 
       percent_know_status_on_art:
-        title: "Share of people living with HIV and on ART who know their status - Age: <<age>> - Sex: <<sex>> - <<estimate.title()>> estimate"
+        title: "Share of people who know they have HIV who are on ART - Age: <<age>> - Sex: <<sex>> - <<estimate.title()>> estimate"
         unit: "%"
         description_short: |-
-          Share of {definitions.people_dimension} living with HIV and on ART who know their HIV status at the end of the reporting period.
+          Share of {definitions.people_dimension} who know they are living with HIV who are receiving antiretroviral therapy (ART) at the end of the reporting period.
         presentation:
-          title_public: "{definitions.people_term} (%) living with HIV and on ART who know their status"
+          title_public: "{definitions.people_term} (%) who know they have HIV who are on ART"
 
       # VIRAL LOAD
       number_viral_suppression:
@@ -579,7 +581,12 @@ tables:
         title: "Share of adults (15+) with unsuppressed viral load - Sex: <<sex>>"
         unit: "%"
         description_short: |-
-          Share of {definitions.people_dimension} living with HIV whose viral load remains detectable above the suppression threshold, indicating ongoing challenges in maintaining effective HIV treatment and potential risks of disease progression and transmission. This is the <<estimate.lower() >> estimate.
+          Share of all {definitions.people_dimension}, with or without HIV, who are living with HIV and have an unsuppressed viral load. This is the <<estimate.lower() >> estimate.
+        description_key:
+          - This is a share of all {definitions.people_dimension}, not only of those living with HIV. That is why the values are much lower than the share of people living with HIV whose viral load is not suppressed.
+          - Viral load is the amount of HIV in a person’s blood. UNAIDS considers it suppressed when there are fewer than 1,000 copies of the virus per milliliter.
+          - The indicator includes everyone living with HIV whose viral load is not suppressed, including people who have not been diagnosed and people who are not on treatment.
+          - When the viral load is not suppressed, the disease can progress and the virus is more likely to be passed on to others.
         presentation:
           title_public: "Share of adults with unsuppressed viral load"
 
@@ -589,9 +596,9 @@ tables:
         description_short: |-
           Share of {definitions.people_dimension} living with HIV who have achieved viral suppression, representing the proportion of patients successfully managing their HIV through effective antiretroviral therapy. This is the <<estimate.lower() >> estimate.
         description_key:
-          - Viral suppression represents the third and final 90 of the global target, aiming to ensure that patients on ART achieve and maintain viral suppression. This minimizes their risk of disease progression and HIV transmission. Achieving viral suppression is crucial for service quality, as an unsuppressed viral load may indicate suboptimal treatment adherence and the potential for developing and spreading drug resistance.
+          - "Viral suppression is the third of the global [95–95–95 targets](https://www.unaids.org/en/resources/documents/2024/progress-towards-95-95-95): 95% of people on ART should have a suppressed viral load. This indicator covers all people living with HIV, not only those on ART, so its values are lower. A suppressed viral load minimizes the risk of disease progression and HIV transmission. Achieving viral suppression is crucial for service quality, as an unsuppressed viral load may indicate suboptimal treatment adherence and the potential for developing and spreading drug resistance."
         presentation:
-          title_public: "Share of {definitions.people_term} living with HIV who have suppressed viral loads"
+          title_public: "Share of {definitions.people_term_lower} living with HIV who have suppressed viral loads"
 
       percent_art_vl_suppressed:
         title: "Share of people on ART who achieve viral suppression - Age: <<age>> - Sex: <<sex>> - <<estimate.title()>> estimate"
@@ -599,7 +606,7 @@ tables:
         description_short: |-
           Share of {definitions.people_dimension} receiving antiretroviral therapy (ART) who successfully achieve viral suppression, measuring the clinical efficacy of HIV treatment at the individual patient level. This is the <<estimate.lower() >> estimate.
         presentation:
-          title_public: "Share of {definitions.people_term} on ART who achieve viral suppression"
+          title_public: "Share of {definitions.people_term_lower} on ART who achieve viral suppression"
 
       # COMPARISON WITH 2010
       pct_change_aids_deaths_2010:
@@ -615,9 +622,9 @@ tables:
         title: Change (%) in new HIV infections since 2010
         unit: "%"
         description_short: |-
-          A comparative measurement of the change in the number of AIDS-related infections between the current reporting period and the baseline year of 2010, expressed as a percentage.
+          A comparative measurement of the change in the number of new HIV infections between the current reporting period and the baseline year of 2010, expressed as a percentage.
         presentation:
-          title_public: "Change (%) in AIDS-related infections since 2010"
+          title_public: "Change (%) in new HIV infections since 2010"
           title_variant: ""
 
   gam:
@@ -664,16 +671,14 @@ tables:
           numDecimalPlaces: 0
       plhiv_in_care_with_active_tb:
         title: Proportion of people living with HIV newly enrolled in HIV treatment with active tuberculosis (TB) disease
-        unit: people
-        description_short: "Number of people living with HIV newly enrolled in HIV treatment who have active tuberculosis disease."
-        display:
-          numDecimalPlaces: 0
+        unit: "%"
+        short_unit: "%"
+        description_short: "Share of people living with HIV newly enrolled in HIV treatment who have active tuberculosis disease."
       plhiv_receiving_tb_preventive_therapy:
         title: Proportion of people living with HIV newly enrolled in HIV treatment started on TB preventive therapy
-        unit: people
-        description_short: "Number of people living with HIV newly enrolled in HIV treatment who started tuberculosis preventive therapy."
-        display:
-          numDecimalPlaces: 0
+        unit: "%"
+        short_unit: "%"
+        description_short: "Share of people living with HIV newly enrolled in HIV treatment who started tuberculosis preventive therapy."
 
       # Currently enrolled to HIV treatment
       plhiv_current_enrolled:
@@ -800,7 +805,7 @@ tables:
 
       tb_expenditure:
         title: Total TB expenditure
-        unit: constant 2019 US$
+        unit: US$
         short_unit: "$"
         description_short: "Expenditure in TB prevention and care."
         description_from_producer: ""
@@ -820,10 +825,9 @@ tables:
       #     numDecimalPlaces: 0
       prisoners_tb:
         title: Tuberculosis (TB) infection among prisoners
-        unit: people
-        description_short: "Number of prisoners diagnosed with tuberculosis infection."
-        display:
-          numDecimalPlaces: 0
+        unit: "%"
+        short_unit: "%"
+        description_short: "Share of prisoners diagnosed with tuberculosis infection."
 
       people_on_prep:
         title: People receiving pre-exposure prophylaxis (PrEP)
@@ -848,7 +852,7 @@ tables:
 
       # Needles
       pwid_needles:
-        title: Needles and syringes distributed per person who inject drugs
+        title: Needles and syringes distributed per person who injects drugs
         unit: needles per person
         description_short: |-
           Number of needles and syringes distributed per person who injects drugs per year by needle-syringe programs.
@@ -1304,7 +1308,7 @@ tables:
           <%- else %>
            Self-test kits distributed refers to the total number of individual self-test kits handed out in a year. This figure does not represent the total number of people who self-tested or the total number of people who received a self-test, as individuals may obtain more than one kit within a year.
           <%- endif %>
-        unit: "self-tests kits"
+        unit: "self-test kits"
         presentation:
           title_public: "Number of <<group>> HIV self-tests"
         display:
@@ -1374,7 +1378,7 @@ tables:
         title: "Attitudes towards violence against women - Age: <<age>> - Sex: <<sex>>"
         unit: "%"
         description_short: |-
-          Percentage of << "women" if sex == "female" else "men" if sex == "male" else "men and women" >> aged <<age if age != "total" else "15-49">> years who believe that a husband is justified in hitting or beating his wife for.
+          Percentage of << "women" if sex == "female" else "men" if sex == "male" else "men and women" >> aged <<age if age != "total" else "15-49">> years who believe that a husband is justified in hitting or beating his wife for at least one of five reasons, such as going out without telling him.
         description_from_producer: |-
           Gender inequality continues to stand in the way of global goals to end AIDS by 2030. Inequitable gender norms that confine women and men to specific roles in society - together with gender disparities in education and employment - greatly limit HIV prevention strategies among women, girls, and gender and sexual minorities. Fear, experiences of violence and power imbalances in relationships also increase vulnerability to HIV among these groups, limiting their access to HIV services and reducing their adherence to HIV prevention or treatment technologies. This leaves them disproportionately affected by HIV. Scaling up programs to increase gender equity and intensifying efforts to achieve gender equality is therefore critical for ending AIDS as a global public health threat by 2030.
 
@@ -1409,7 +1413,7 @@ tables:
           <% if age == "15-49" %>
           Percentage of women of reproductive age (15-49) who have their demand for family planning satisfied with modern methods.
           <%- else %>
-          Percentage of women of aged <<age>> years old who have their demand for family planning satisfied with modern methods.
+          Percentage of women aged <<age>> who have their demand for family planning satisfied with modern methods.
           <%- endif %>
         description_from_producer: |-
           This indicator assesses progress towards increasing the capacity of women and adolescent girls to access sexual and reproductive health services and being able to exercise their right to control and freely decide on matters related to their sexuality and sexual and reproductive health. It reflects the right of women and adolescent girls to decide whether and when to have children and having the methods to implement this decision.
@@ -1891,11 +1895,11 @@ tables:
 
           3. Was the result of your last test: a. Positive; b. Negative
 
-          Calculated as ((1b->2a->* + 1b->2b->* + 1b->2c->3a) / 1b)
+          Calculated as ((1b->2a->* + 1b->2b->* + 1b->2c->3a) / (1a + 1b))
 
           More details: https://indicatorregistry.unaids.org/indicator/knowledge-hiv-status-among-key-populations-d
         presentation:
-          title_public: Share of people who tested for HIV who know their status
+          title_public: Share of people who know their HIV status
           title_variant: |-
             <<group>>
             <%- if (sex not in ["other", "total"]) and (group != "men who have sex with men")%>
@@ -1906,7 +1910,7 @@ tables:
             <%- endif %>
           grapher_config:
             title: |-
-              Share of people who tested for HIV who know their status, <<group>>
+              Share of people who know their HIV status, <<group>>
               <%- if (sex not in ["other", "total"]) and (group != "men who have sex with men")%>
               , <<sex>>s
               <%- endif %>
