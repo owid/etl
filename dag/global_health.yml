@@ -313,6 +313,10 @@ steps:
     - data://grapher/health/2026-12-22/unaids
   viz://chart/who/latest/number_of_deaths_from_hivaids_who:
     - data://grapher/who/2024-07-30/ghe
+  viz://chart/health/latest/gap_to_reaching_the_target_of_art:
+    - data://grapher/health/2026-12-22/unaids
+  viz://chart/health/latest/tb_patients_tested_positive_for_hiv:
+    - data://grapher/health/2026-12-22/unaids
   viz://chart/worldbank_wdi/latest/incidence_of_malaria:
     - data://grapher/worldbank_wdi/2026-07-27/wdi
   viz://chart/who/latest/death_rate_from_malaria:

@@ -1715,7 +1715,7 @@ tables:
           <%- endif %>
         unit: "%"
         description_short: |-
-          Percentage of <<"people" if sex == "total" else "men" if sex == "male" else "women">><<" aged " + age if age != "total">> who responded NO to
+          Percentage of <<"people" if sex == "total" else "men" if sex == "male" else "women">><<" aged " + age if age != "total">> who have heard of HIV and responded "no" to
           <%- if group == "question 1" %>
            "Would you buy fresh vegetables from a shopkeeper or vendor if you knew that this person had HIV?"
           <%- elif group == "question 2" %>

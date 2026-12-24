@@ -319,9 +319,6 @@ def run() -> None:
 
     tb, tb_sex_group = extract_tbs(tb)
 
-    # Condoms per capita
-    tb_no_dim = add_condoms_per_1k(tb_no_dim, tb_sex_group)
-
     tb = remove_positivity_without_tests(tb)
     tb = remove_false_zeros_hiv_tests(tb)
 
@@ -354,6 +351,9 @@ def run() -> None:
         ["country", "year"],
         "gam",
     )
+
+    # Condoms per capita
+    tb_no_dim = add_condoms_per_1k(tb_no_dim, tb_sex_group)
 
     # SCALING
     tb_no_dim["resource_needs_ft"] *= 1e6
@@ -1212,22 +1212,20 @@ def extract_tbs(tb):
 
 
 def add_condoms_per_1k(tb_no_dim, tb_sex_group):
-    tb_ = tb_sex_group.loc[
-        (tb_sex_group["indicator"] == "condoms_distributed")
-        & (tb_sex_group["sex"] == "total")
-        & (tb_sex_group["group"] == "total")
-    ]
-    assert not tb_.empty, "Empty datafame!"
-    tb_ = paths.regions.add_population(tb_)
-    tb_["value"] = 1_000 * tb_["value"] / tb_["population"]
-    tb_["indicator"] = "condoms_distributed_per_1k"
-    tb_["unit"] = "Rate"
-    tb_["sex"] = np.nan
-    tb_["group"] = np.nan
-    tb_ = tb_.drop(columns=["population"])
+    """Add condoms distributed per 1,000 people.
 
-    tb_no_dim = pr.concat([tb_no_dim, tb_], ignore_index=True)
-    return tb_no_dim
+    This runs on the wide tables, where each indicator has its own column, so that only this one credits population.
+    """
+    tb_ = tb_sex_group.reset_index()
+    tb_ = tb_.loc[(tb_["sex"] == "total") & (tb_["group"] == "total"), ["country", "year", "condoms_distributed"]]
+    tb_ = tb_.dropna(subset=["condoms_distributed"])
+    assert not tb_.empty, "Empty table!"
+    tb_ = paths.regions.add_population(tb_)
+    tb_["condoms_distributed_per_1k"] = 1_000 * tb_["condoms_distributed"] / tb_["population"]
+    tb_ = tb_[["country", "year", "condoms_distributed_per_1k"]]
+
+    tb_no_dim = pr.merge(tb_no_dim.reset_index(), tb_, on=["country", "year"], how="outer", validate="one_to_one")
+    return tb_no_dim.format(["country", "year"], short_name="gam")
 
 
 def pivot_and_format(tb, columns, short_name):
