@@ -1,0 +1,42 @@
+chart_config_id: 0191b6c7-3f9a-78f2-8622-833019f1ed29
+grapher_schema: "013"
+slug: hiv-deaths-averted-from-antiretroviral-therapy-art
+topic_tags:
+  - "HIV/AIDS"
+dimensions: []
+views:
+  - dimensions: {}
+    indicators:
+      y:
+        - catalogPath: "epi#deaths_averted_art__age_total__sex_total__estimate_central"
+          display:
+            name: "Deaths averted due to antiretroviral therapy"
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "Blues"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 1000
+            - 3000
+            - 10000
+            - 30000
+            - 100000
+            - 300000
+            - 1
+        timeTolerance: 2
+      tab: "map"
+      title: "HIV/AIDS deaths averted by antiretroviral therapy"
+      yAxis:
+        max: 0
+        min: 0
+      subtitle: "Estimated annual number of deaths from [HIV/AIDS](#dod:hiv_aids) averted by [antiretroviral therapy](#dod:antiretroviral_therapy) (ART)."
+      hasMapTab: true
+      originUrl: "/hiv-aids"
+      selectedEntityNames:
+        - "World"
+        - "South Africa"
+        - "India"
+        - "Botswana"
+        - "Namibia"

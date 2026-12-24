@@ -922,7 +922,7 @@ tables:
         title: Condoms distributed and sold per 1,000 population
         unit: "condoms per 1,000 people"
         description_short: |-
-          Number of condoms distributed and sold per 1,000 people in a given year, including free public-sector distribution, subsidized from non-governmental organizations, and commercial sales.
+          Number of condoms distributed and sold per 1,000 people in a given year, including condoms given out for free, sold at subsidized prices by non-governmental organizations, and sold commercially.
         display:
           numDecimalPlaces: 0
         description_from_producer: |-
@@ -939,7 +939,7 @@ tables:
           - |-
             Condoms are counted only once, even if they pass between distribution channels (for example, from public sector warehouses to NGOs or community workers).
         description_processing: |-
-          We calculate the number of condoms distributed and sold per 1,000 people by dividing the total number of condoms by population, using our [long-term population estimates](https://ourworldindata.org/population-sources). Population estimates from 2024 onwards are projections released by the UN.
+          We calculate the number of condoms distributed and sold per 1,000 people by dividing the total number of condoms by population, using our [long-term population estimates](https://ourworldindata.org/population-sources). Population estimates from 2024 onwards are projections released by the UN. For 2024, the source reports only male condoms, so female condoms are missing that year.
         presentation:
           title_public: "Condoms distributed and sold per 1,000 population"
 
@@ -1066,7 +1066,7 @@ tables:
           <% if group == "total" %>
           Total in-country spending on HIV programs and services.
           <%- else %>
-          In-country spending on HIV programs and services categorized, from source '<<group>>'.
+          In-country spending on HIV programs and services, from source '<<group>>'.
           <% endif %>
         unit: current US$
         short_unit: "$"
@@ -1209,7 +1209,7 @@ tables:
       tb_related_deaths:
         title: Tuberculosis-related deaths among people living with HIV - <<estimate.title()>> estimate
         unit: deaths
-        description_short: <<estimate.title()>> estimate of the number of deaths from people living with HIV that are related to tuberculosis.
+        description_short: <<estimate.title()>> estimate of the number of tuberculosis-related deaths among people living with HIV.
         display:
           numDecimalPlaces: 0
         # ([GLOBAL AIDS STRATEGY 2021-2026](https://www.unaids.org/en/resources/documents/2021/2021-2026-global-AIDS-strategy))

@@ -315,6 +315,8 @@ steps:
     - data://grapher/who/2024-07-30/ghe
   viz://chart/health/latest/gap_to_reaching_the_target_of_art:
     - data://grapher/health/2026-12-22/unaids
+  viz://chart/health/latest/hiv_deaths_averted_from_antiretroviral_therapy_art:
+    - data://grapher/health/2026-12-22/unaids
   viz://chart/health/latest/tb_patients_tested_positive_for_hiv:
     - data://grapher/health/2026-12-22/unaids
   viz://chart/worldbank_wdi/latest/incidence_of_malaria:
