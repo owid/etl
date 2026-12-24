@@ -145,6 +145,7 @@ gam:
   "PWID_HEPATITIS": "pwid_hepatitis"
   ##
   "PRISONERS_HEPATITIS_C": "prisoners_hepatitis_c"
+  "PRISONERS_HEPATITIS": "prisoners_hepatitis"
   #######################
   # GAM AGE GROUP
   #######################
@@ -251,7 +252,6 @@ gam:
   # New in the 2026 release, not used yet
   "DOMESTIC_SPENDING_KP": null
   "HEP_B_PREG_WOM_ANC": null
-  "PRISONERS_HEPATITIS": null
   "PRISON_HAS_OST": null
   "Q_A_67": null
 
@@ -288,6 +288,7 @@ kpa:
   "PWID_HEPATITIS": "pwid_hepatitis"
   ##
   "PRISONERS_HEPATITIS_C": "prisoners_hepatitis_c"
+  "PRISONERS_HEPATITIS": "prisoners_hepatitis"
   #######################
   # GAM SEX GROUP
   #######################
@@ -366,7 +367,6 @@ kpa:
   "PRISON_HAS_NSP": null
   "EMIS_CONDOMLESS": null
   "Q_A_68": null
-  "PRISONERS_HEPATITIS": null
   "EMIS_HIV_STI_INFO": null
   "EMIS_GONOR": null
   "EMIS_STI_TEST": null

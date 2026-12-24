@@ -37,6 +37,8 @@ gam:
         dimension: sex workers
       pwid_hepatitis:
         dimension: people who inject drugs
+      prisoners_hepatitis:
+        dimension: prisoners
 
   - name: population
     long_name: Population size

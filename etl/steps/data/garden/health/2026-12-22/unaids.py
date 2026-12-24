@@ -322,6 +322,7 @@ def run() -> None:
     # Condoms per capita
     tb_no_dim = add_condoms_per_1k(tb_no_dim, tb_sex_group)
 
+    tb = remove_positivity_without_tests(tb)
     tb = remove_false_zeros_hiv_tests(tb)
 
     # RESHAPE (and check)
@@ -366,6 +367,7 @@ def run() -> None:
         "discriminatory_attitudes",
         "experience_stigma",
         "experience_violence",  #
+        "hiv_pos_rate",
         "hiv_prevalence",
         "hiv_programmes_coverage",
         "hiv_status_awareness",
@@ -460,7 +462,8 @@ def sanity_check_outputs(tables):
 
     # Shares of key populations are percentages.
     tb = tables["gam_age_sex_group"]
-    columns = ["art_coverage", "condom_use", "hiv_prevalence", "hiv_status_awareness", "syphilis_prevalence"]
+    columns = ["art_coverage", "condom_use", "hiv_pos_rate", "hiv_prevalence", "hiv_status_awareness"]
+    columns += ["syphilis_prevalence"]
     assert tb[columns].min().min() >= 0 and tb[columns].max().max() <= 100, "Shares outside 0-100%"
 
 
@@ -597,6 +600,19 @@ def fix_swapped_tb_indicators(tb):
     return tb
 
 
+def remove_positivity_without_tests(tb):
+    """Remove HIV positivity rates of 0% where the source reports 0 tests, since there is no rate without tests.
+
+    For example, in Thailand in 2025 the source gives 0 tests of transgender people, and 0% positive.
+    """
+    keys = ["country", "year", "age", "sex", "group"]
+    tests = tb.loc[(tb["indicator"] == "hiv_tests") & (tb["value"] == 0), keys]
+    mask = (tb["indicator"] == "hiv_pos_rate") & tb.set_index(keys).index.isin(tests.set_index(keys).index)
+    assert (tb.loc[mask, "value"] == 0).all(), "Positive HIV tests where no tests were reported"
+    assert 15 < mask.sum() < 30, f"Unexpected number of positivity rates without tests: {mask.sum()}"
+    return tb.loc[~mask]
+
+
 def remove_false_zeros_hiv_tests(tb):
     """Remove zeros in HIV tests by age and sex that are missing values.
 
@@ -688,6 +704,11 @@ def handle_dimensions_clean_gam(tb, dimensions, dimensions_collapse_gam):
     # HEPATITIS FIX
     ## Drop group 'Transgender'. We don't have aggregate groups, all are either Hepatitis C or Hepatitis B.
     mask = (tb["indicator"] == "viral_hepatitis") & (tb["dimension_id"] == "TRANSGENDER")
+    tb = tb.loc[~mask]
+    ## Hepatitis C in prisons comes in two indicators that disagree in 2016. Keep `prisoners_hepatitis_c`, which has data
+    ## for more countries and years, and use the other one only for hepatitis B.
+    mask = (tb["indicator"] == "viral_hepatitis") & (tb["dimension_0"] == "prisoners") & (tb["hepatitis"] == "C")
+    assert set(tb.loc[mask, "year"]) == {2016}, "New years of hepatitis C in prisons: check which indicator to use."
     tb = tb.loc[~mask]
 
     return tb
@@ -861,7 +882,6 @@ def extract_age_sex_table_gam(tb):
     indicators_no_group = {
         "att_tow_wife_beating",
         "demand_family_planning",
-        "hiv_pos_rate",
         "prevalence_ipv",
         "pwid_ost_coverage",
     }
@@ -869,7 +889,6 @@ def extract_age_sex_table_gam(tb):
     tb_new = tb.loc[mask]
 
     # Drop the few datapoints for transgender people (<2%), since this table has no group dimension.
-    # NOTE: Most are HIV test positivity, first reported in the 2026 release. Consider a table with groups if they grow.
     mask2 = (tb_new["group"] == "transgender").fillna(False)
     assert len(tb_new.loc[mask2]) / len(tb_new) < 0.02, "Unexpected number of datapoints for transgender"
     tb_new = tb_new.loc[~mask2]
@@ -880,7 +899,6 @@ def extract_age_sex_table_gam(tb):
     tb_new = safe_replace_NAs(
         tb=tb_new,
         set_map={
-            "hiv_pos_rate": {"Children (0-14)"},
             "att_tow_wife_beating": {"All ages"},
             "pwid_ost_coverage": {"< 25", "25+"},
         },
@@ -1359,6 +1377,9 @@ def handle_nulls_in_dimensions_gam(tb):
             "< 25",
             "25+",
         },
+        "hiv_pos_rate": {
+            "Children (0-14)",
+        },
         "hiv_tests": {
             "Children (0-14)",
         },
@@ -1426,6 +1447,9 @@ def handle_nulls_in_dimensions_gam(tb):
             "Transother",
             "Transwoman",
         },
+        "hiv_pos_rate": {
+            "Transgender",
+        },
         "hiv_tests": {
             "Transgender",
         },
@@ -1446,6 +1470,11 @@ def handle_nulls_in_dimensions_gam(tb):
     # _debug_highlight_none(tb, "pwid_safety", "group")
     # sorted(tb.loc[tb.group.isna(), "indicator"].unique())
     set_group_to_total = {
+        "hiv_pos_rate": {
+            "Children (0-14)",
+            "Females Adults (15+)",
+            "Males Adults (15+)",
+        },
         "hiv_tests": {
             "Children (0-14)",
             "Females Adults (15+)",

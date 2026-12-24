@@ -1219,11 +1219,23 @@ tables:
   gam_hepatitis:
     variables:
       viral_hepatitis:
-        title: "Prevalence of hepatitis <<hepatitis>> and HIV - Key population: <<group>> - Sex: <<sex>> - Age: <<age>>"
+        title: "Prevalence of hepatitis <<hepatitis>><<' and HIV' if group != 'prisoners'>> - Key population: <<group>> - Sex: <<sex>> - Age: <<age>>"
         description_short: |-
+          <% if group == "prisoners" %>
+          Share of prisoners who have hepatitis <<hepatitis>>.
+          <%- else %>
           Share of tested people with hepatitis <<hepatitis>> and HIV coinfection among <<group>><<", " + sex + "s" if sex not in ["total", "both"] else "">><<", aged " + age if age != "total" else "">>.
+          <%- endif %>
         unit: "%"
+        description_key:
+          - |-
+            <% if group == "prisoners" and hepatitis == "C" %>
+            According to the source's notes, about half of these figures count all prisoners with hepatitis C, and some only those who also have HIV. For about a third of them, the source doesn't say which. This makes countries and years harder to compare.
+            <%- elif group == "prisoners" %>
+            The source doesn't say if these figures count all prisoners with hepatitis B, or only those who also have HIV.
+            <%- endif %>
         description_from_producer: |-
+          <% if group != "prisoners" %>
           Appreciation of hepatitis and HIV coinfection has improved recently. Many people living with HIV receiving antiretroviral therapy are dying from liver disease resulting from untreated viral hepatitis. HIV treatment regimens can be adjusted to treat chronic hepatitis B infection as well. New, highly effective hepatitis C treatment is available and has a high rate of virus clearance regardless of hepatitis C virus subtype. Measuring the hepatitis burden among key populations living with HIV can help national planners determine the resources needed to address the syndemic.
 
           Calculation: Numerator / Denominator, where:
@@ -1236,11 +1248,12 @@ tables:
           Probability-based estimates of coinfection with HIV and hepatitis C virus or HIV and hepatitis B virus among key populations are generally unavailable, although several biobehavioural surveys have conducted hepatitis antibody testing. Improving knowledge about coinfection will help to improve treatment programs and help to maximize the survival of the affected populations. The numbers of people coinfected are likely to be small, with the possible exception of people who inject drugs, so the confidence intervals will be large.
 
           More details: https://indicatorregistry.unaids.org/indicator/viral-hepatitis-among-key-populations
+          <%- endif %>
         presentation:
-          title_public: "Prevalence of hepatitis <<hepatitis>> and HIV"
+          title_public: "Prevalence of hepatitis <<hepatitis>><<' and HIV' if group != 'prisoners'>>"
           title_variant: <<group>><<", " + sex + "s" if sex not in ["total", "other"] else "">><<", aged " + age if age != "total" else "">>
           grapher_config:
-            title: Prevalence of hepatitis <<hepatitis>> and HIV in <<group>><<", " + sex + "s" if sex not in ["total", "other"] else "">><<", aged " + age if age != "total" else "">>
+            title: Prevalence of hepatitis <<hepatitis>><<" and HIV" if group != "prisoners">> in <<group>><<", " + sex + "s" if sex not in ["total", "other"] else "">><<", aged " + age if age != "total" else "">>
             hasMapTab: true
             tab: map
 
@@ -1451,17 +1464,6 @@ tables:
           grapher_config:
             title: |-
               Share of <<sex + " " if sex != "total">>people <<"aged " + age + " " if age != "total">>who inject drugs receiving opioid agonist therapy
-
-      hiv_pos_rate:
-        title: "HIV positivity rate - Sex: <<sex>> - Age: <<age>>"
-        unit: "%"
-        description_short: "Percentage of HIV tests that return positive results among tested individuals."
-        description_from_producer: ""
-        presentation:
-          title_public: HIV positivity rate
-          title_variant: <<sex + "s, " if sex != "total">>aged <<age>>
-          grapher_config:
-            title: HIV positivity rate, <<sex + "s, " if sex != "total">>aged <<age>>
 
   gam_age_sex_group:
     common:
@@ -1905,6 +1907,31 @@ tables:
               <%- if age != "total" %>
               , aged <<age>>
               <%- endif %>
+
+      hiv_pos_rate:
+        title: "HIV positivity rate - Sex: <<sex>> - Age: <<age>> - Group: <<group>>"
+        unit: "%"
+        description_short: |-
+          Percentage of HIV tests that return positive results among <<"transgender people aged 15 and over" if group == "transgender" else "tested individuals">>.
+        description_from_producer: ""
+        presentation:
+          title_public: HIV positivity rate
+          title_variant: |-
+            <% if group == "transgender" %>
+            transgender people
+            <%- elif age != "total" %>
+            <<sex + "s, " if sex != "total">>aged <<age>>
+            <%- endif %>
+          grapher_config:
+            title: |-
+              HIV positivity rate
+              <%- if group == "transgender" %>
+              , transgender people
+              <%- elif age != "total" %>
+              , <<sex + "s, " if sex != "total">>aged <<age>>
+              <%- endif %>
+            map:
+              timeTolerance: 3
 
       hiv_tests:
         title: HIV tests
