@@ -313,6 +313,8 @@ steps:
     - data://grapher/health/2026-12-22/unaids
   viz://chart/who/latest/number_of_deaths_from_hivaids_who:
     - data://grapher/who/2024-07-30/ghe
+  viz://chart/health/latest/annual_condoms_distributed_and_sold_per_1000_people:
+    - data://grapher/health/2026-12-22/unaids
   viz://chart/health/latest/gap_to_reaching_the_target_of_art:
     - data://grapher/health/2026-12-22/unaids
   viz://chart/health/latest/hiv_deaths_averted_from_antiretroviral_therapy_art:

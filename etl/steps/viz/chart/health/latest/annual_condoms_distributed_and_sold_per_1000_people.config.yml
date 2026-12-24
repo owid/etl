@@ -1,0 +1,22 @@
+chart_config_id: 019be603-a461-7bfa-83f8-6ad1b428c024
+grapher_schema: "013"
+slug: annual-condoms-distributed-and-sold-per-1000-people
+topic_tags:
+  - "Sexual & Reproductive Health"
+dimensions: []
+views:
+  - dimensions: {}
+    indicators:
+      y:
+        - catalogPath: "gam#condoms_distributed_per_1k"
+          display:
+            roundingMode: "significantFigures"
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "YlGnBu"
+      title: "Annual condoms distributed and sold per 1,000 people"
+      subtitle: "This includes condoms distributed for free, those sold at subsidized rates through social marketing and condoms sold through the commercial sector."
+      originUrl: "/sexual-reproductive-health"
+      selectedEntityNames:
+        - "Democratic Republic of Congo"

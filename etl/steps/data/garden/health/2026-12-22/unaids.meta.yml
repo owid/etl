@@ -32,13 +32,28 @@ definitions:
     adults
     <%- endif %>
 
+  # Readable names for the groups of people in the source.
+  group_name: |-
+    <% if group == "transgender" %>
+    transgender people
+    <%- elif group == "transwoman" %>
+    transgender women
+    <%- elif group == "transman" %>
+    transgender men
+    <%- elif group == "transother" %>
+    other transgender people
+    <%- else %>
+    <<group.replace("transgender, ", "transgender ")>>
+    <%- endif %>
+
   gam_groups:
     msm: "men<<' aged ' + age if age != 'total'>> who have sex with men"
     pwid: "<<sex + 's' if sex != 'total' else 'people'>> who inject drugs<<' aged ' + age if age != 'total'>>"
     sw: "<<sex + ' ' if sex != 'total'>>sex workers<<' aged ' + age if age != 'total'>>"
     trans: |-
-      <<group>><<" people" if group == "transgender">><<" aged " + age if age != "total">>
-    other: <<sex + ' ' if sex not in ['total', 'other']>><<group>><<" aged " + age if age != "total">>
+      {definitions.group_name}<<" aged " + age if age != "total">>
+    other: |-
+      <<sex + ' ' if sex not in ['total', 'other']>>{definitions.group_name}<<" aged " + age if age != "total">>
     variable: |-
       <% if group == "men who have sex with men" %>
       {definitions.gam_groups.msm}
@@ -1009,7 +1024,7 @@ tables:
             aged <<age>>
             <%- endif %>
           grapher_config:
-            title: Annual number of males<<" aged " + age if age != "total" else " ">> voluntarily circumcised
+            title: Annual number of males<<" aged " + age if age != "total" else "">> voluntarily circumcised
             hasMapTab: true
             tab: map
             map:
@@ -1141,7 +1156,7 @@ tables:
       population:
         title: Population of <<group>>
         unit: people
-        description_short: "Estimates of the size of the population of <<group>>."
+        description_short: "Estimates of the size of the population of {definitions.group_name}."
         description_from_producer: |-
           Program planning for key populations can be more efficient if the size of these populations can be accurately estimated. The figures enable national AIDS programs, health ministries, donors and not-for-profit and multilateral organizations to efficiently allocate resources to adequately meet the prevention needs of specific populations at higher risk. Size estimates are also important for modeling the HIV epidemic.
 
@@ -1157,7 +1172,7 @@ tables:
 
           More details: https://indicatorregistry.unaids.org/indicator/size-estimations-key-populations
         presentation:
-          title_public: Population of <<group>>
+          title_public: Population of {definitions.group_name}
           grapher_config:
             hasMapTab: true
             tab: map
@@ -1234,7 +1249,7 @@ tables:
           <% if group == "prisoners" %>
           Share of prisoners who have hepatitis <<hepatitis>>.
           <%- else %>
-          Share of tested people with hepatitis <<hepatitis>> and HIV coinfection among <<group>><<", " + sex + "s" if sex not in ["total", "both"] else "">><<", aged " + age if age != "total" else "">>.
+          Share of tested people with hepatitis <<hepatitis>> and HIV coinfection among {definitions.group_name}<<", " + sex + "s" if sex not in ["total", "both", "other"] and group != "men who have sex with men" else "">><<", aged " + age if age != "total" else "">>.
           <%- endif %>
         unit: "%"
         description_key:
@@ -1261,9 +1276,9 @@ tables:
           <%- endif %>
         presentation:
           title_public: "Prevalence of hepatitis <<hepatitis>><<' and HIV' if group != 'prisoners'>>"
-          title_variant: <<group>><<", " + sex + "s" if sex not in ["total", "other"] else "">><<", aged " + age if age != "total" else "">>
+          title_variant: '{definitions.group_name}<<", " + sex + "s" if sex not in ["total", "other"] and group != "men who have sex with men" else "">><<", aged " + age if age != "total" else "">>'
           grapher_config:
-            title: Prevalence of hepatitis <<hepatitis>><<" and HIV" if group != "prisoners">> in <<group>><<", " + sex + "s" if sex not in ["total", "other"] else "">><<", aged " + age if age != "total" else "">>
+            title: Prevalence of hepatitis <<hepatitis>><<" and HIV" if group != "prisoners">> in {definitions.group_name}<<", " + sex + "s" if sex not in ["total", "other"] and group != "men who have sex with men" else "">><<", aged " + age if age != "total" else "">>
             hasMapTab: true
             tab: map
 
@@ -1507,11 +1522,11 @@ tables:
           More details: https://indicatorregistry.unaids.org/indicator/antiretroviral-therapy-coverage-among-people-living-hiv-key-populations-e
         presentation:
           title_public: Share of people living with HIV receiving antiretroviral therapy
-          title_variant: <<group>><<", " + sex if sex not in ["total", "other"]>><<", aged " + age if age != "total" >>
+          title_variant: '{definitions.group_name}<<", " + sex if (sex not in ["total", "other"]) and (group != "men who have sex with men")>><<", aged " + age if age != "total" >>'
           grapher_config:
             title: |-
-              Share of people living with HIV receiving antiretroviral therapy, <<group>>
-              <%- if sex not in ["other", "total"] %>
+              Share of people living with HIV receiving antiretroviral therapy, {definitions.group_name}
+              <%- if (sex not in ["other", "total"]) and (group != "men who have sex with men") %>
               , <<sex>>s
               <%- endif %>
               <%- if age != "total" %>
@@ -1541,9 +1556,9 @@ tables:
 
           More details: https://indicatorregistry.unaids.org/indicator/avoidance-hiv-services-because-stigma-and-discrimination-among-key-populations-d
         presentation:
-          title_public: Share of <<group>> avoiding health care due to stigma and discrimination
+          title_public: Share of {definitions.group_name} avoiding health care due to stigma and discrimination
           title_variant: |-
-            <%- if sex not in ["other", "total"] %>
+            <%- if (sex not in ["other", "total"]) and (group != "men who have sex with men") %>
             <<sex>>s<<", " if age != "total">>
             <%- endif %>
             <%- if age != "total" %>
@@ -1551,8 +1566,8 @@ tables:
             <%- endif %>
           grapher_config:
             title: |-
-              Share of <<group>> avoiding health care due to stigma and discrimination
-              <%- if sex not in ["other", "total"] %>
+              Share of {definitions.group_name} avoiding health care due to stigma and discrimination
+              <%- if (sex not in ["other", "total"]) and (group != "men who have sex with men") %>
               , <<sex>>s
               <%- endif %>
               <%- if age != "total" %>
@@ -1565,7 +1580,7 @@ tables:
         description_short: |-
           <% if group == "men who have sex with men" %>
           Share of {definitions.gam_groups.msm} reporting using a condom the last time they had anal sex with a male partner.
-          <%- elif (("transgender" in group) or ("transwoman" in group) or ("transman" in group)) %>
+          <%- elif "trans" in group %>
           Share of {definitions.gam_groups.trans} reporting using a condom during their most recent sexual intercourse or anal sex.
           <%- elif group == "people who inject drugs" %>
           Share of {definitions.gam_groups.pwid} reporting using a condom the last time they had sexual intercourse.
@@ -1578,7 +1593,7 @@ tables:
           - |-
             <% if group == "men who have sex with men" %>
             Consistent and correct condom use is critical for men who have sex with men, as it significantly reduces HIV transmission risk—particularly for anal intercourse, which carries a high transmission probability.
-            <%- elif (("transgender" in group) or ("transwoman" in group) or ("transman" in group)) %>
+            <%- elif "trans" in group %>
             Regular and proper condom use is critical for transgender individuals (especially trans women) to lower HIV transmission risks, particularly during anal sex.
             <%- elif group == "people who inject drugs" %>
             People who inject drugs can transmit HIV both through shared injecting equipment and through unprotected sex, making safer injecting and consistent condom use essential.
@@ -1590,7 +1605,7 @@ tables:
           - |-
             <% if group == "men who have sex with men" %>
             Some men who have sex with men may also have female partners, so regular condom use helps prevent potential HIV spread to them as well.
-            <%- elif (("transgender" in group) or ("transwoman" in group) or ("transman" in group)) %>
+            <%- elif "trans" in group %>
             Condom use with one's most recent partner (whether vaginal or anal penetration) provides a practical proxy for assessing longer-term protective practices.
             <%- elif group == "people who inject drugs" %>
             Respondents who have injected in the past month and had sex in the same timeframe are asked about condom use during their last sexual encounter to gauge protective behavior.
@@ -1602,7 +1617,7 @@ tables:
           - |-
             <% if group == "men who have sex with men" %>
             Reporting condom use during last anal sex is often used as a proxy measure for habitual condom use, and data collection should be done confidentially, preferably in collaboration with trusted community organizations.
-            <%- elif (("transgender" in group) or ("transwoman" in group) or ("transman" in group)) %>
+            <%- elif "trans" in group %>
             Surveys and data collection should involve trusted civil society partners and ensure that respondent identity and information remain confidential.
             <%- elif group == "people who inject drugs" %>
             Gathering information should involve civil society partners, ensuring confidentiality and trust within this high-risk population.
@@ -1627,7 +1642,7 @@ tables:
           Access to gay men and other men who have sex with men and the data collected from them must remain confidential and secure.
 
           More details: https://indicatorregistry.unaids.org/indicator/men-who-have-sex-men-condom-use
-          <%- elif (("transgender" in group) or ("transwoman" in group) or ("transman" in group)) %>
+          <%- elif "trans" in group %>
           Condoms can substantially reduce the risk of sexually transmitting HIV. Consistently and correctly using condoms is therefore important for transgender people, particularly trans-women, because of the high risk of HIV transmission during unprotected anal sex. Condom use with the most recent penetrative sex partner is considered a reliable indicator of longer-term behavior.
 
           Method of measurement: Behavioral surveillance or other special surveys
@@ -1684,7 +1699,7 @@ tables:
             <% if group == "high-risk sex" %>
             Share of people using a condom at last high-risk sex
             <%- else %>
-            Condom use among <<group>>
+            Condom use among {definitions.group_name}
             <%- endif %>
           title_variant: |-
             <%- if (sex not in ["other", "total"]) and (group != "men who have sex with men") %>
@@ -1698,9 +1713,9 @@ tables:
               <% if group == "high-risk sex" %>
               Share of people using a condom at last high-risk sex
               <%- else %>
-              Share of <<group>> using a condom
+              Share of {definitions.group_name} using a condom
               <%- endif %>
-              <%- if sex not in ["other", "total"] %>
+              <%- if (sex not in ["other", "total"]) and (group != "men who have sex with men") %>
               , <<sex>>s
               <%- endif %>
               <%- if age != "total" %>
@@ -1789,7 +1804,7 @@ tables:
         presentation:
           title_public: Experience of stigma and discrimination
           title_variant: |-
-            <<group>>
+            {definitions.group_name}
             <%- if (sex not in ["other", "total"]) and (group != "men who have sex with men")%>
             , <<sex>>s
             <%- endif %>
@@ -1815,7 +1830,7 @@ tables:
         presentation:
           title_public: "Share of the population living with HIV"
           title_variant: |-
-            <<group>>
+            {definitions.group_name}
             <%- if (sex not in ["other", "total"]) and (group != "men who have sex with men")%>
             , <<sex>>s
             <%- endif %>
@@ -1824,7 +1839,7 @@ tables:
             <%- endif %>
           grapher_config:
             title: |-
-              HIV Prevalence, <<group>>
+              HIV Prevalence, {definitions.group_name}
               <%- if (sex not in ["other", "total"]) and (group != "men who have sex with men")%>
               , <<sex>>s
               <%- endif %>
@@ -1860,7 +1875,7 @@ tables:
         presentation:
           title_public: Share of people in HIV prevention programs
           title_variant: |-
-            <<group>>
+            {definitions.group_name}
             <%- if (sex not in ["other", "total"]) and (group != "men who have sex with men")%>
             , <<sex>>s
             <%- endif %>
@@ -1869,7 +1884,7 @@ tables:
             <%- endif %>
           grapher_config:
             title: |-
-              Share of people in HIV prevention programs, <<group>>
+              Share of people in HIV prevention programs, {definitions.group_name}
               <%- if (sex not in ["other", "total"]) and (group != "men who have sex with men")%>
               , <<sex>>s
               <%- endif %>
@@ -1901,7 +1916,7 @@ tables:
         presentation:
           title_public: Share of people who know their HIV status
           title_variant: |-
-            <<group>>
+            {definitions.group_name}
             <%- if (sex not in ["other", "total"]) and (group != "men who have sex with men")%>
             , <<sex>>s
             <%- endif %>
@@ -1910,7 +1925,7 @@ tables:
             <%- endif %>
           grapher_config:
             title: |-
-              Share of people who know their HIV status, <<group>>
+              Share of people who know their HIV status, {definitions.group_name}
               <%- if (sex not in ["other", "total"]) and (group != "men who have sex with men")%>
               , <<sex>>s
               <%- endif %>
@@ -2009,9 +2024,9 @@ tables:
           <% if group == "people who inject drugs" %>
           Percentage of {definitions.people_dimension} who inject drugs that report having experienced physical and/or sexual violence in the last 12 months.
           <%- elif 'trans' in group %>
-          Percentage of <<group>><<' aged ' + age if age != 'total' else ''>> who report having experienced physical and/or sexual violence in the last 12 months.
+          Percentage of {definitions.group_name}<<' aged ' + age if age != 'total' else ''>> who report having experienced physical and/or sexual violence in the last 12 months.
           <%- else %>
-          Percentage of <<sex if sex != "total" else "">> <<group>><<' aged ' + age if age != 'total' else ''>> who report having experienced physical and/or sexual violence in the last 12 months.
+          Percentage of <<sex + " " if sex != "total" and group != "men who have sex with men" else "">>{definitions.group_name}<<' aged ' + age if age != 'total' else ''>> who report having experienced physical and/or sexual violence in the last 12 months.
           <% endif %>
         description_from_producer: |-
           Globally, high rates of HIV infection among key populations - including sex workers, gay men and other men who have sex with men, people who inject drugs and transgender people - have brought into sharp focus the problem of gender-based violence. There is growing recognition that deep-rooted, pervasive gender inequalities, reflected in gender-based violence, shape their risk of and vulnerability to HIV infection.
@@ -2039,9 +2054,9 @@ tables:
             <% if group == "people who inject drugs" %>
             Share of {definitions.people_dimension} who inject drugs who experienced physical and/or sexual violence
             <%- elif 'trans' in group %>
-            Share of <<group>><<' aged ' + age if age != 'total' else ''>> who experienced physical and/or sexual violence
+            Share of {definitions.group_name}<<' aged ' + age if age != 'total' else ''>> who experienced physical and/or sexual violence
             <%- else %>
-            Share of <<sex + " " if sex != "total" else "">> <<group>><<' aged ' + age if age != 'total' else ''>> who experienced physical and/or sexual violence
+            Share of <<sex + " " if sex != "total" and group != "men who have sex with men" else "">>{definitions.group_name}<<' aged ' + age if age != 'total' else ''>> who experienced physical and/or sexual violence
             <% endif %>
 
       syphilis_prevalence:
@@ -2051,7 +2066,7 @@ tables:
           <% if group == "transgender, sex workers" %>
           Share of sex workers<<' aged ' + age if age != 'total' else ''>> who are transgender with syphilis.
           <% else %>
-          Share of <<sex + " " if ((sex not in ["total", "other"]) and (group != "men who have sex with men"))>><<group>><<' aged ' + age if age != 'total' else ''>> with syphilis.
+          Share of <<sex + " " if ((sex not in ["total", "other"]) and (group != "men who have sex with men"))>>{definitions.group_name}<<' aged ' + age if age != 'total' else ''>> with syphilis.
           <% endif %>
         description_from_producer: |-
           The prevalence of syphilis is typically much higher in key populations than in the general population. Reducing the prevalence of syphilis among key populations is important for the health of the population and also a critical measure of the national-level response to syphilis.
@@ -2073,4 +2088,4 @@ tables:
 
           More details: https://indicatorregistry.unaids.org/indicator/syphilis-prevalence-among-key-populations-b-d
         presentation:
-          title_public: Prevalence of syphilis among <<sex + " " if ((sex not in ["total", "other"]) and (group != "men who have sex with men"))>><<group>><<' aged ' + age if age != 'total' else ''>>
+          title_public: Prevalence of syphilis among <<sex + " " if ((sex not in ["total", "other"]) and (group != "men who have sex with men"))>>{definitions.group_name}<<' aged ' + age if age != 'total' else ''>>
