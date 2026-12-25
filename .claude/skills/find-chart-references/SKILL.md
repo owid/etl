@@ -1,8 +1,8 @@
 ---
 name: find-chart-references
 description: >-
-  Find every OWID surface that references a chart, indicator, MDIM, explorer, or
-  library image — articles (links vs embeds), explorers, narrative charts, data
+  Find every OWID surface that references a chart, indicator, MDIM, retired explorer, or
+  library image — articles (links vs embeds), narrative charts, data
   insights, static viz, key-chart slots, MDIM views, data-page FAQs. Answers "what breaks or goes stale if
   this changes or goes away", and distinguishes surfaces a URL redirect fixes from
   surfaces that render the object themselves. Read-only, pure SQL. Use when someone
@@ -14,7 +14,7 @@ metadata:
   owner: paarriagadap
 ---
 
-# Find what references a chart, indicator, MDIM, or explorer
+# Find what references a chart, indicator, MDIM, or retired explorer
 
 One question — *what would break, go stale, or need editing if this object changed
 or went away?* — asked the same way for every grapher object, so each skill that
@@ -29,8 +29,8 @@ Every finding carries a `kind` that decides what a fix costs:
 
 | kind | meaning | does a URL redirect fix it? |
 |---|---|---|
-| `render` | the surface resolves the object and draws it — a chart on an indicator, an MDIM view, an explorer view, a key-chart slot | n/a — the object *is* the content |
-| `embed` | the surface holds it by id/slug and renders its config directly — article chart blocks, data insights, static viz, explorers, narrative charts pinned to an MDIM view | **Not reliably**, so swap it by hand. With a redirect to an MDIM, an article block switches to the target by itself at the next deploy, unreviewed: for a chart, the matching view; for an explorer, the MDIM's default view. A surface that holds the object by id keeps the old one |
+| `render` | the surface resolves the object and draws it — a chart on an indicator, an MDIM view, a key-chart slot | n/a — the object *is* the content |
+| `embed` | the surface holds it by id/slug and renders its config directly — article chart blocks, data insights, static viz, narrative charts pinned to an MDIM view | **Not reliably**, so swap it by hand. With a redirect to an MDIM, an article block switches to the target by itself at the next deploy, unreviewed: for a chart, the matching view; for a retired explorer, the MDIM's default view. A surface that holds the object by id keeps the old one |
 | `link` | a hyperlink in prose or a raw URL | Yes — but the href is still worth updating |
 
 The discriminator for articles is `posts_gdocs_links.componentType`: a `span-*`
@@ -39,7 +39,7 @@ that renders the chart. Skills that only count rows in `posts_gdocs_links` canno
 tell these apart, and will report an embed as if it were a link.
 
 Swap article references as **suggestions in the Google Docs**, links included, even where a redirect
-covers them: see [the guide to redirecting explorers and charts](https://docs.owid.io/projects/etl/guides/data-work/redirect-to-mdims/#references-in-articles-suggest-the-new-links-in-the-google-docs).
+covers them: see [the guide to redirecting charts](https://docs.owid.io/projects/etl/guides/data-work/redirect-to-mdims/#references-in-articles-suggest-the-new-links-in-the-google-docs).
 
 ## Usage
 
@@ -53,7 +53,7 @@ ENV_FILE=<creds> DATA_API_ENV=production .venv/bin/python \
 **Without production DB credentials**, pass `--datasette` instead of the env vars: it reads the internal Datasette's copy of production (Tailscale only), which has published objects only, lags a few days and lacks `static_viz`, `featured_metrics` and `multi_dim_redirects`. The run reports those as coverage gaps: pass them on with where to check by hand in the admin (`/admin/featured-metrics`, `/admin/static-viz`, an MDim's own page for its redirects).
 
 Subjects (combinable): `--chart-ids` · `--chart-slugs` · `--variable-ids` ·
-`--dataset-id` · `--mdim <slug|catalogPath>` · `--explorer <slug>` ·
+`--dataset-id` · `--mdim <slug|catalogPath>` · `--explorer <slug>` (a retired explorer) ·
 `--image-filenames <a.png,b.png>` (an image in the admin library, such as a static viz
 being replaced).
 
@@ -69,15 +69,13 @@ surface_id, config_id, context, query_string, text, published, preview_url, admi
 Two fields carry the weight for callers:
 
 - **`config_id`** — the surface's `chart_configs.id`, present for every
-  config-bearing surface (charts, MDim views, explorer views, narrative charts). This
+  config-bearing surface (charts, MDim views, narrative charts). This
   is what lets a caller inspect configs without re-deriving any joins: a single
-  `SELECT ... FROM chart_configs WHERE id IN (...)` covers charts, MDim views and
-  explorer views alike. **One exception:** for a narrative chart read
+  `SELECT ... FROM chart_configs WHERE id IN (...)` covers charts and MDim
+  views alike. **One exception:** for a narrative chart read
   `AdminAPI.get_narrative_chart(id)["configFull"]` instead — the stored row lags a
   parent edit until the child is re-saved. A row with an empty `config_id` has no
-  config to read: the `explorer` surface (as opposed to `explorer view`) is the
-  fallback for an indicator registered on an explorer whose view configs never name
-  it, and article, static-viz and key-chart rows never had one.
+  config to read: article, static-viz and key-chart rows never had one.
 - **`query_string`** — the reference's own URL params (`country=`, `time=`, `tab=`),
   where article-level pins live and what makes a replacement URL reconstructable.
 
@@ -88,7 +86,7 @@ noise). MDim views deliberately have none: they are not editable in the admin, a
 their fix belongs in the ETL YAML.
 
 `surface_id` identifies the surface object itself (chart id,
-`multi_dim_x_chart_configs.id`, narrative chart id, explorer slug, tag id), for when
+`multi_dim_x_chart_configs.id`, narrative chart id, tag id), for when
 you need to edit it rather than read it. **For any gdoc-backed surface (articles,
 data insights) it is the Google Doc id** — `posts_gdocs.id` is literally the Doc id,
 so `https://docs.google.com/document/d/<surface_id>/edit` opens the source document.
@@ -129,7 +127,6 @@ references written before a rename point at the old one):
 | surface | source | kind |
 |---|---|---|
 | articles | `posts_gdocs_links` (`grapher`, `guided-chart`) + `linkType='url'` scan | `embed` or `link` by `componentType` |
-| explorers | `explorer_charts` (by chart id) | `embed` |
 | narrative charts | `narrative_charts.parentChartId` | `link` (renders its own config) |
 | ↳ its placements | `posts_gdocs_links` where `linkType='narrative-chart'`, `target` = the name; plus data insights whose front matter names it (`posts_gdocs.content->>'$."narrative-chart"'`), which write no link row | `embed`, surface `gdoc (narrative chart)` |
 | data insights | `posts_gdocs.content->>'$."grapher-url"'` | `embed` |
@@ -157,12 +154,7 @@ of those slugs exists as a published gdoc — they are a dead mirror, not migrat
 
 **Indicator subjects**: charts (`chart_dimensions`), MDIM views
 (`multi_dim_x_chart_configs` **plus** a config scan — that column records only the
-first y indicator, so multi-indicator views are invisible to the join alone),
-explorer views (`explorer_variables` narrows to the explorers involved, then each
-one's `explorer_views` → `chart_configs` says which of its views actually render the
-indicator). Explorer views are emitted **one row per view**, so a dataset powering a
-large explorer yields hundreds of rows — that is the price of every row carrying a
-`config_id`. Under `--transitive`, also the narrative charts parented to any chart
+first y indicator, so multi-indicator views are invisible to the join alone). Under `--transitive`, also the narrative charts parented to any chart
 **or MDIM view** that renders the indicators (`parentMultiDimXChartConfigId`): a
 narrative chart holds its own config, so skipping that hop leaves it unaudited —
 and the featured metrics held by those charts, which no other hop reaches.
@@ -178,21 +170,20 @@ catalog path is not silently skipped.
 an MDIM's rows sit under `/grapher/<slug>`, the same namespace as a chart's, because
 multi-dims are served from `/grapher/`. A row with no query string names the default view.
 
-**Explorer subjects**: article links/embeds (`linkType='explorer'`) **plus a
+**Explorer subjects** (retired: their URLs only work through redirects, and there is no list
+to check a slug against, so a run that finds nothing records a gap): article links/embeds (`linkType='explorer'`) **plus a
 `linkType='url'` scan**, as for charts and MDIMs — an article that pastes
 `/explorers/<slug>?…` produces a url-typed row, and only that row carries the
 `country=`/`time=` pins the downstream audits grade. Also featured metrics, under
-`/explorers/<slug>`; an explorer's row always carries a query string, since the admin
-refuses one without it. A link whose params name a choice the explorer no longer has is
-not necessarily broken: the explorer swaps an invalid choice for the closest valid one and
-keeps the rest, so open the link and read the view it lands on before reporting it stale.
+`/explorers/<slug>`; an explorer's row always carries a query string. Open a
+link and read the MDIM view it lands on before reporting it stale.
 
 **Image subjects**: every gdoc that places the image from the library
 (`posts_gdocs_x_images`, so an `{.image}` block, a featured image or an image inside a
 fragment), and every static viz built on it. A fragment has no page of its own, so its row
 names the FAQ entry holding the image (`parsedFaqs`) and the published data pages that show
 that FAQ (`posts_gdocs_variables_faqs` → the charts plotting its variables), or says that none
-does. An image reached by a hard-coded URL, or set in a chart or explorer config, is not
+does. An image reached by a hard-coded URL, or set in a chart config, is not
 searched, and the report says so.
 
 Raw-URL targets are un-wrapped before matching: a link pasted through Google Docs can
@@ -239,17 +230,12 @@ references it".
   charts and any words you add (`--text-mentions "<the data's usual name, its abbreviation>"`), into
   `--mentions-json` and a section of the report. They are candidates to read, not references. The run always records
   this as a gap: without the flag nothing was searched, and with it a document that uses none of the words is missed.
-- Non-ETL explorers whose config lives in the `explorers` TSV are not parsed.
-- **Legacy CSV-backed explorers** (`data://explorers/...` wide tables — e.g. the
-  poverty explorer) appear in no DB table: their data and selections live in the
-  explorer TSV, outside grapher configs. Report them as a coverage caveat rather
-  than letting them pass silently.
 - `linkType='url'` rows pointing at `archive.ourworldindata.org` are dropped as
   frozen by design. Url-typed grapher rows have tended to be archive snapshots —
   don't bet an audit on that classification holding.
 - Indicator-level `presentation.grapher_config` lives in garden/grapher
   `.meta.yml`, not the DB. It is invisible here and needs a repo grep, and it fans
-  out to every thin MDim/explorer view that inherits it.
+  out to every thin MDim view that inherits it.
 - Data insights are matched on `grapher-url` (charts) and `narrative-chart` (narrative
   charts) in their front matter; one storing the reference elsewhere is missed.
 - A data insight's `narrative-chart` front matter may hold the admin edit URL instead of the
@@ -300,8 +286,8 @@ references it".
   view — not the redirect target a mapping skill computes, which carries the source's pins.
   Procedure: [the guide](https://docs.owid.io/projects/etl/guides/data-work/redirect-to-mdims/#featured-metrics-swap-them-before-you-apply).
 - **Adding a surface invalidates every recorded reference digest.** `REFERENCE_DIGEST_FIELDS`
-  in `reference_report.py` hashes the findings and `map-explorer-to-mdim`'s preflight gates on
-  it, so an audit predating a surface reads as drifted and blocks until re-run. That is correct
+  in `reference_report.py` hashes the findings for a preflight to gate on,
+  so an audit predating a surface reads as drifted and blocks until re-run. That is correct
   — it really is stale — but say so, or it looks like a bug.
 - **Cost control**: keep sweeps subject-scoped rather than site-wide, prefer the
   aggregate counts this script already returns over per-view rows, and treat a

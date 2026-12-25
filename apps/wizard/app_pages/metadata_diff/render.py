@@ -1,6 +1,6 @@
 """Shared rendering for the Metadata Diff app: text diffs, blast-radius banners, Markdown outputs.
 
-Lives in its own module so the three section lists, the MDim pages and the chart flow can all use the
+Lives in its own module so the two section lists, the MDim pages and the chart flow can all use the
 same rendering without importing the page entrypoint.
 
 The baseline is the one the rest of the wizard's diffs use — production when this server has production
@@ -176,7 +176,7 @@ def _keep_layout_selected() -> None:
 def st_layout_switcher(items_label: str, items_help: str) -> str:
     """The per-section "items or changes" control, with its choice kept in the URL.
 
-    One key across the three sections on purpose: whichever section you switch, the others follow, because
+    One key across the two sections on purpose: whichever section you switch, the other follows, because
     the choice is about how you are reading this branch rather than about one surface. That shared key is
     also what made the labels unstable — each section words the item option differently — so both the URL
     and the held value are read back through `coerce_layout` *before* the widget exists. Without that,
@@ -700,7 +700,7 @@ def _dead_section_css(options: list[str], dead: set[str]) -> str:
 def st_section_switcher(
     progress: dict[str, tuple[int, int]], empty: Iterable[str] = (), marks: dict[str, str] | None = None
 ) -> str:
-    """The Charts / MDims / Explorers control, with its selection kept in the URL.
+    """The Charts / MDims control, with its selection kept in the URL.
 
     `empty` names the sections with nothing in them (see `empty_sections`): they stay on the bar, showing
     their `(0)`, but go grey and stop taking clicks. A section is never greyed while it is the one being
@@ -748,9 +748,9 @@ def st_section_switcher(
             )
 
     st.caption(
-        "Left to right: **Blast radius** for how far this branch's edits reach, then **Charts**, **MDims** "
-        "and **Explorers** to read and tick off, then **Summary** to collect what you wrote down. Each of "
-        "those three reads two ways — **view by view**, one page at a time, or **by edit**, one authored "
+        "Left to right: **Blast radius** for how far this branch's edits reach, then **Charts** and "
+        "**MDims** to read and tick off, then **Summary** to collect what you wrote down. Each of "
+        "those two reads two ways — **view by view**, one page at a time, or **by edit**, one authored "
         "change with everywhere it lands — and working through either one finishes the section."
     )
     # After the caption, so the zero-height frame lands outside the sticky bar rather than inside it.

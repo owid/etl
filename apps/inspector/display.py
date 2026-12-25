@@ -14,7 +14,7 @@ console = Console()
 
 def display_issues(
     issues: list[dict[str, Any]],
-    all_explorers: list[str],
+    all_slugs: list[str],
     mdim_slugs: set[str],
     chart_slugs: set[str],
     post_slugs: set[str],
@@ -23,7 +23,7 @@ def display_issues(
 
     Args:
         issues: List of already-grouped issue dictionaries
-        all_explorers: List of all explorer slugs that were analyzed
+        all_slugs: List of all collection slugs that were analyzed
         mdim_slugs: Set of slugs that are multidimensional indicators
         chart_slugs: Set of slugs that are charts
         post_slugs: Set of slugs that are posts (articles, data insights, topic pages)
@@ -36,8 +36,8 @@ def display_issues(
         slug = issue.get("slug", "unknown")
         # Convert slug to string to avoid TypeError when sorting mixed types
         slug = str(slug) if slug is not None else "unknown"
-        content_type = issue.get("type", "explorer")
-        # Group by (slug, type) tuple to separate e.g. explorer:foo from post:foo
+        content_type = issue.get("type", "multidim")
+        # Group by (slug, type) tuple to separate e.g. multidim:foo from post:foo
         issues_by_collection[(slug, content_type)].append(issue)
 
     # Deduplicate codespell typos within each collection by (typo, correction) pair
@@ -75,9 +75,9 @@ def display_issues(
             f"\n[bold]Found {total_original} total issues ({total_unique} unique) across {num_collections} collection(s)[/bold]"
         )
 
-    # Sort collections by type first (explorer, multidim, chart, post), then by slug
-    # This ensures explorers appear before posts when same slug exists in both
-    type_order = {"explorer": 0, "multidim": 1, "chart": 2, "post": 3}
+    # Sort collections by type first (multidim, chart, post), then by slug
+    # This ensures multidims appear before posts when same slug exists in both
+    type_order = {"multidim": 0, "chart": 1, "post": 2}
 
     def sort_key(collection_tuple):
         slug, content_type = collection_tuple
@@ -94,12 +94,9 @@ def display_issues(
         elif content_type == "chart":
             label = "Chart"
             color = "yellow"
-        elif content_type == "multidim":
+        else:
             label = "Multidim"
             color = "magenta"
-        else:
-            label = "Explorer"
-            color = "cyan"
 
         rprint(f"\n[bold {color}]{'=' * 80}[/bold {color}]")
         rprint(f"[bold {color}]{label}: {slug}[/bold {color}]")
@@ -158,42 +155,35 @@ def display_issues(
             if context:
                 rprint(f"   [yellow]Context:[/yellow] {context}")
 
-    # Show clean explorers/mdims/charts/posts if we have the full list
-    if all_explorers and mdim_slugs is not None and chart_slugs is not None and post_slugs is not None:
+    # Show clean mdims/charts/posts if we have the full list
+    if all_slugs and mdim_slugs is not None and chart_slugs is not None and post_slugs is not None:
         # Extract just the slugs from (slug, content_type) tuples
-        explorers_with_issues = {slug for slug, _ in issues_by_collection.keys()}
+        slugs_with_issues = {slug for slug, _ in issues_by_collection.keys()}
         # Filter out NaN values (from NULL slugs) before sorting
-        all_explorers_valid = {e for e in all_explorers if isinstance(e, str)}
-        explorers_with_issues_valid = {e for e in explorers_with_issues if isinstance(e, str)}
-        all_clean = sorted(all_explorers_valid - explorers_with_issues_valid)
+        all_slugs_valid = {s for s in all_slugs if isinstance(s, str)}
+        slugs_with_issues_valid = {s for s in slugs_with_issues if isinstance(s, str)}
+        all_clean = sorted(all_slugs_valid - slugs_with_issues_valid)
 
-        # Separate into explorers, mdims, charts, and posts
-        clean_explorers = [e for e in all_clean if e not in mdim_slugs and e not in chart_slugs and e not in post_slugs]
+        # Separate into mdims, charts, and posts
         clean_mdims = [e for e in all_clean if e in mdim_slugs]
         clean_charts = [e for e in all_clean if e in chart_slugs]
         clean_posts = [e for e in all_clean if e in post_slugs]
 
-        if clean_explorers or clean_mdims or clean_charts or clean_posts:
+        if clean_mdims or clean_charts or clean_posts:
             rprint(f"\n[bold green]{'=' * 80}[/bold green]")
 
-            if clean_explorers:
-                rprint(f"[bold cyan]✓ No issues found in {len(clean_explorers)} explorer(s):[/bold cyan]")
-                rprint(f"[cyan]{', '.join(clean_explorers)}[/cyan]")
-
             if clean_mdims:
-                if clean_explorers:
-                    rprint()  # Add spacing between the lists
                 rprint(f"[bold magenta]✓ No issues found in {len(clean_mdims)} multidim(s):[/bold magenta]")
                 rprint(f"[magenta]{', '.join(clean_mdims)}[/magenta]")
 
             if clean_charts:
-                if clean_explorers or clean_mdims:
+                if clean_mdims:
                     rprint()  # Add spacing between the lists
                 rprint(f"[bold yellow]✓ No issues found in {len(clean_charts)} chart(s):[/bold yellow]")
                 rprint(f"[yellow]{', '.join(clean_charts)}[/yellow]")
 
             if clean_posts:
-                if clean_explorers or clean_mdims or clean_charts:
+                if clean_mdims or clean_charts:
                     rprint()  # Add spacing between the lists
                 rprint(f"[bold green]✓ No issues found in {len(clean_posts)} post(s):[/bold green]")
                 rprint(f"[green]{', '.join(clean_posts)}[/green]")
@@ -218,18 +208,17 @@ def display_results(
         model: Model name used for detection (defaults to CLAUDE_MODEL)
     """
     # Extract unique slugs and identify types
-    # Charts and posts use 'slug', explorers/multidims use 'explorerSlug'
+    # Charts and posts use 'slug', multidims use 'collectionSlug'
     all_slugs = []
     for view in views:
         if view.get("view_type") in ["chart", "post"]:
             slug = view.get("slug")
         else:
-            slug = view.get("explorerSlug")
+            slug = view.get("collectionSlug")
         if slug:
             all_slugs.append(slug)
-    all_explorers_analyzed = list(set(all_slugs))
 
-    mdim_slugs_list = [view.get("explorerSlug") for view in views if view.get("view_type") == "multidim"]
+    mdim_slugs_list = [view.get("collectionSlug") for view in views if view.get("view_type") == "multidim"]
     mdim_slugs = set(s for s in mdim_slugs_list if s is not None)
 
     chart_slugs_list = [view.get("slug") for view in views if view.get("view_type") == "chart"]
@@ -239,7 +228,7 @@ def display_results(
     post_slugs = set(s for s in post_slugs_list if s is not None)
 
     # Display grouped issues
-    display_issues(grouped_issues, all_explorers_analyzed, mdim_slugs, chart_slugs, post_slugs)
+    display_issues(grouped_issues, list(set(all_slugs)), mdim_slugs, chart_slugs, post_slugs)
 
     # Display API usage and cost
     if total_input_tokens > 0 or total_output_tokens > 0 or grouping_tokens > 0:

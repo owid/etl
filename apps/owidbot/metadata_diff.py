@@ -130,27 +130,27 @@ def format_metadata_diff(summary: Summary) -> str:
 
 
 def _reach_line(summary: Summary) -> str:
-    """ "✏️ **6 edits** → 67 charts, 30 MDim views, 402 explorer views".
+    """ "✏️ **6 edits** → 67 charts, 30 MDim views".
 
     Which fields were edited is deliberately not here. It read as a fourth list in a line that already
     carries two, and unlike the counts it answers nothing a reviewer decides from the comment — the
     edits are on the page, each with its own field label and its own diff.
 
     Edits on the left, pages on the right, and both sides counted once. Pages are the unit because they
-    are the same unit on every surface — a chart, an MDim view and an explorer view are each something
-    somebody opens — where the Summary's own numbers are not addable: `n_charts` and `n_charts_own_text`
-    are overlapping sets of the same charts, and MDims were counted as MDims beside explorers counted as
-    views. Only the reach can dedupe that, so a summary built from counts alone falls back to naming the
+    are the same unit on every surface — a chart and an MDim view are each something somebody opens —
+    where the Summary's own numbers are not addable: `n_charts` and `n_charts_own_text`
+    are overlapping sets of the same charts, and MDims are counted as MDims, not views.
+    Only the reach can dedupe that, so a summary built from counts alone falls back to naming the
     surface counts separately rather than implying a total.
     """
-    # Pages, in one unit: a chart, an MDim view and an explorer view are each something somebody opens.
+    # Pages, in one unit: a chart and an MDim view are each something somebody opens.
     # Deduped from the reach, which also collapses the two overlapping chart counts the Summary carries
     # into the one honest number — they could never be added, and reporting both read as arithmetic.
     if summary.reach:
         pages = affected_pages(summary.reach)
         reach = [
             f"{pages[key]} {label}{'' if pages[key] == 1 else 's'}"
-            for key, label in (("charts", "chart"), ("mdim_views", "MDim view"), ("explorer_views", "explorer view"))
+            for key, label in (("charts", "chart"), ("mdim_views", "MDim view"))
             if pages[key]
         ]
     else:
@@ -167,14 +167,8 @@ def _reach_line(summary: Summary) -> str:
         if summary.n_draft_mdims:
             n = summary.n_draft_mdims
             reach.append(f"{n} unpublished MDim{'s' if n != 1 else ''}")
-        if summary.n_explorers:
-            views = summary.n_explorer_views
-            reach.append(
-                f"{summary.n_explorers} explorer{'s' if summary.n_explorers != 1 else ''} "
-                f"({views} view{'s' if views != 1 else ''})"
-            )
 
-    # **Edits**, not rendered texts. One reworded subtitle reaches 348 explorer views, each wording it
+    # **Edits**, not rendered texts. One reworded subtitle reaches 348 MDim views, each wording it
     # differently, and reporting 384 "text changes" for six authored edits overstates the work by sixty
     # times — which is the error the by-edit grouping exists to avoid. `group_by_edit` is the page's own
     # grouping and is pure, so this costs nothing. Where reach was never built (a summary assembled from

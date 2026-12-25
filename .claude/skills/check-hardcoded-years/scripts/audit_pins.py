@@ -5,7 +5,7 @@
 
 `--refs` is the `find-chart-references` sweep (`--dataset-id <id> --transitive --json`); `/update-dataset`'s
 `staging verify` stage writes it to `workbench/<short_name>/references.json`. The script reads every config-bearing
-surface in it (charts, MDim views, explorer views, and narrative charts through their merged config), finds the numeric
+surface in it (charts, MDim views, and narrative charts through their merged config), finds the numeric
 pins (`minTime`, `maxTime`, `timelineMinTime`, `timelineMaxTime`, and `map.time` / `map.startTime` only where the map
 is exposed), and grades each against the indicators' latest time from the staging indicators API: the max over the
 y-variables, or for map pins the map's own indicator (`map.columnSlug`, else the first y), on the chart's own axis
@@ -56,7 +56,6 @@ PARTIAL_FIX = "none while the newest period is partial (a guard: bump it when ev
 FIX_ROUTE = {
     "chart": "chart config on staging (AdminAPI), rides Chart Diff",
     "mdim view": "the MDim YAML in etl/steps/viz/chart, then re-run the step",
-    "explorer view": "the explorer config in etl/steps/viz/explorer (or the admin TSV), then re-run",
     "narrative chart": "usually deliberate; the patch via AdminAPI.update_narrative_chart, with sign-off",
     **dict.fromkeys(ARTICLE_SURFACES, "content follow-up (gdoc edit)"),
     "indicator metadata": "the .meta.yml presentation.grapher_config, then re-run with --grapher",
@@ -90,10 +89,6 @@ def main(argv: list[str] | None = None) -> int:
     for ref in refs:
         if ref["surface"] in ARTICLE_SURFACES and "time=" in (ref.get("query_string") or ""):
             findings += grade_article(ref, availability, subjects, caveats)
-        if ref["surface"] == "explorer" and not ref.get("config_id"):
-            caveats.append(
-                f"explorer {ref['where']}: the indicator is registered but no view config names it (unchecked)"
-            )
     if args.dataset:
         findings += repo_pins(args.dataset, caveats)
     caveats += [f"metadata fetch failed for variable {v}: its surfaces weren't graded" for v in availability.failed()]

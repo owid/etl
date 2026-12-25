@@ -1,4 +1,4 @@
-"""Script to detect typos and semantic issues in explorer views.
+"""Script to detect typos and semantic issues in multidims, charts and posts.
 
 This script uses a three-layer approach to find issues:
 1. Codespell - fast dictionary-based typo detection
@@ -15,7 +15,7 @@ import rich_click as click
 from rich import print as rprint
 
 from apps.inspector.config import MODEL_API_NAMES
-from apps.inspector.db import build_explorer_url, load_views
+from apps.inspector.db import build_multidim_url, load_views
 from apps.inspector.detectors import (
     calculate_cost,
     check_issues,
@@ -62,7 +62,7 @@ def get_completed_collections(output_file: str) -> set[str]:
         output_file: Path to CSV file with results
 
     Returns:
-        Set of explorer slugs that have been completed
+        Set of collection slugs that have been completed
     """
     output_path = Path(output_file)
     if not output_path.exists():
@@ -232,15 +232,15 @@ def run_checks(
     "--slug",
     "-s",
     multiple=True,
-    help="Filter by specific slug (explorer, multidim, chart, or post). Can be specified multiple times (e.g., '-s global-food -s covid-boosters')",
+    help="Filter by specific slug (multidim, chart, or post). Can be specified multiple times (e.g., '-s global-food -s covid-boosters')",
 )
 @click.option(
     "--type",
     "-t",
     "content_type",
     multiple=True,
-    type=click.Choice(["explorer", "multidim", "chart", "post"], case_sensitive=False),
-    help="Filter by content type. Can be specified multiple times (e.g., '-t post -t explorer'). Useful when a slug exists in multiple types.",
+    type=click.Choice(["multidim", "chart", "post"], case_sensitive=False),
+    help="Filter by content type. Can be specified multiple times (e.g., '-t post -t multidim'). Useful when a slug exists in multiple types.",
 )
 @click.option(
     "--model",
@@ -298,17 +298,17 @@ def cli(
     dry_run: bool,
     display_prompt: bool,
 ) -> None:
-    """Check explorer, multidim views, chart configs, and posts (including articles, topic pages, and data insights) for typos and semantic issues.
+    """Check multidim views, chart configs, and posts (including articles, topic pages, and data insights) for typos and semantic issues.
 
     **Examples**:
 
         # Check specific slug (with --slug or -s)
         $ etl inspector -s natural-disasters
 
-        # For simplicity, the slug applies to all content types (explorers, mdims and posts); you can specify one (or more) content type (with --type or -t)
+        # For simplicity, the slug applies to all content types (mdims, charts and posts); you can specify one (or more) content type (with --type or -t)
         $ etl inspector -s natural-disasters -t post
 
-        # etl inspector -s natural-disasters -t post -t explorer
+        # etl inspector -s natural-disasters -t post -t multidim
 
         # You can check multiple slugs
         $ etl inspector -s global-food -s natural-disasters
@@ -348,7 +348,7 @@ def cli(
         )
         raise click.ClickException("Missing ANTHROPIC_API_KEY_INSPECTOR")
 
-    # Load views (explorers, multidims, charts, and posts)
+    # Load views (multidims, charts, and posts)
     slug_list = list(slug) if slug else None
 
     # Load all matching views, optionally filtered by type
@@ -362,12 +362,12 @@ def cli(
         completed_collections = get_completed_collections(output_file)
         if completed_collections:
             original_count = len(views)
-            # Filter out completed collections - charts use 'slug', explorers use 'explorerSlug'
+            # Filter out completed collections - charts use 'slug', multidims use 'collectionSlug'
             # Convert slugs to strings to match the completed_collections set
             views = [
                 v
                 for v in views
-                if str(v.get("slug") if v.get("view_type") in ["chart", "post"] else v.get("explorerSlug"))
+                if str(v.get("slug") if v.get("view_type") in ["chart", "post"] else v.get("collectionSlug"))
                 not in completed_collections
             ]
             skipped_count = original_count - len(views)
@@ -386,20 +386,20 @@ def cli(
         display_cost_estimate(total_input_tokens, total_output_tokens, skip_issues, views_to_check, model=model_name)
         return
 
-    # Group views by collection (explorerSlug for explorers, slug for charts/posts) for incremental processing
-    # Separate charts and posts from explorer/multidim collections for better progress display
+    # Group views by collection (collectionSlug for multidims, slug for charts/posts) for incremental processing
+    # Separate charts and posts from multidim collections for better progress display
     chart_collections: dict[str, list[dict[str, Any]]] = {}
     post_collections: dict[str, list[dict[str, Any]]] = {}
     other_collections: dict[str, list[dict[str, Any]]] = {}
 
     for view in views:
-        # Charts and posts use 'slug', explorers/multidims use 'explorerSlug'
+        # Charts and posts use 'slug', multidims use 'collectionSlug'
         view_type = view.get("view_type")
         if view_type in ["chart", "post"]:
             collection_slug = view.get("slug")
             target_dict = post_collections if view_type == "post" else chart_collections
         else:
-            collection_slug = view.get("explorerSlug")
+            collection_slug = view.get("collectionSlug")
             target_dict = other_collections
 
         if collection_slug:
@@ -416,10 +416,10 @@ def cli(
     total_cost = 0.0
 
     rprint(
-        f"\n[bold cyan]Processing {len(other_collections)} explorer/multidim(s) + {len(chart_collections)} chart(s) + {len(post_collections)} post(s)...[/bold cyan]\n"
+        f"\n[bold cyan]Processing {len(other_collections)} multidim(s) + {len(chart_collections)} chart(s) + {len(post_collections)} post(s)...[/bold cyan]\n"
     )
 
-    # Process explorers/multidims first
+    # Process multidims first
     for collection_num, (collection_slug, collection_views) in enumerate(other_collections.items(), 1):
         rprint(f"[bold]Collection {collection_num}/{len(other_collections)}: {collection_slug}[/bold]")
 
@@ -445,24 +445,19 @@ def cli(
             else:
                 # Save a marker row to track that this collection was processed
                 if collection_views:
-                    collection_type = collection_views[0].get("view_type", "explorer")
+                    collection_type = collection_views[0].get("view_type", "multidim")
                     collection_id = collection_views[0].get("id")
 
                     # Build URL based on type
-                    base_url = config.OWID_ENV.site
                     if collection_type == "chart":
-                        collection_url = f"{base_url}/grapher/{collection_slug}"
-                    elif collection_type == "multidim":
+                        collection_url = f"{config.OWID_ENV.site}/grapher/{collection_slug}"
+                    else:
                         # For multidims, use the first view to get publish status and catalog path
                         mdim_published = bool(collection_views[0].get("mdim_published", True))
                         mdim_catalog_path = collection_views[0].get("mdim_catalog_path")
-                        collection_url = build_explorer_url(
-                            collection_slug, {}, "multidim", mdim_published, mdim_catalog_path
-                        )
-                    else:  # explorer
-                        collection_url = f"{base_url}/explorers/{collection_slug}"
+                        collection_url = build_multidim_url(collection_slug, {}, mdim_published, mdim_catalog_path)
                 else:
-                    collection_type = "explorer"
+                    collection_type = "multidim"
                     collection_id = None
                     collection_url = ""
 

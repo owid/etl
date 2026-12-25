@@ -1,6 +1,6 @@
 ---
 name: check-hardcoded-years
-description: Audit every surface that renders a dataset's indicators — charts, map tabs, MDim views, explorer views, narrative charts, and article embeds/links with time= parameters — for hardcoded time bounds (minTime/maxTime/timelineMinTime/timelineMaxTime/map.time pinned to a number instead of "earliest"/"latest"/absent) and grade each pin against the indicators' actual latest data point. A pinned maxTime silently hides newly added years after every dataset update until a human bumps it by hand. Runs in dataset mode (all surfaces carrying one dataset's indicators — the standard audit in /update-dataset step 7) or site-wide via the internal Datasette. Use when the user asks to "check for hardcoded years/times", "find pinned minTime/maxTime", or wants to know which charts won't show newly added data.
+description: Audit every surface that renders a dataset's indicators — charts, map tabs, MDim views, narrative charts, and article embeds/links with time= parameters — for hardcoded time bounds (minTime/maxTime/timelineMinTime/timelineMaxTime/map.time pinned to a number instead of "earliest"/"latest"/absent) and grade each pin against the indicators' actual latest data point. A pinned maxTime silently hides newly added years after every dataset update until a human bumps it by hand. Runs in dataset mode (all surfaces carrying one dataset's indicators — the standard audit in /update-dataset step 7) or site-wide via the internal Datasette. Use when the user asks to "check for hardcoded years/times", "find pinned minTime/maxTime", or wants to know which charts won't show newly added data.
 metadata:
   internal: true
   owner: paarriagadap
@@ -28,9 +28,9 @@ A chart config can pin its default time window to literal values — `maxTime: 2
 | `map.time` | `"latest"` | Map tab renders that time — a pinned map keeps showing the old year |
 | `map.startTime` | — | With `map.time`, defines a map time range — same staleness risk |
 
-A **number** is a pin; `"earliest"` / `"latest"` / absent are fine. In ETL YAML, quoted numeric strings count too (`minTime: "1433"` in the monkeypox explorer config is a pin). `map.time` / `map.startTime` only matter when the chart actually exposes the map (`hasMapTab: true` or `tab: "map"`) — on a chart without a map tab they're dormant config with no reader-facing effect (the chart-approval check gates on the same conditions), so skip them there rather than raising false findings.
+A **number** is a pin; `"earliest"` / `"latest"` / absent are fine. In ETL YAML, quoted numeric strings count too (`minTime: "1433"` is a pin). `map.time` / `map.startTime` only matter when the chart actually exposes the map (`hasMapTab: true` or `tab: "map"`) — on a chart without a map tab they're dormant config with no reader-facing effect (the chart-approval check gates on the same conditions), so skip them there rather than raising false findings.
 
-**Time values are not always years.** Daily-frequency indicators use day offsets from the variable's zero day (`timelineMinTime: 600` in the covid explorer, `minTime: "1433"` in monkeypox). Always compare a pin against the variable's own time axis (below) — never eyeball "that doesn't look like a year". Negative values are BC years (`minTime: -13` exists in production), and values beyond the current year are projection charts (2100) — both legitimate.
+**Time values are not always years.** Daily-frequency indicators use day offsets from the variable's zero day (`timelineMinTime: 600`, `minTime: "1433"`). Always compare a pin against the variable's own time axis (below) — never eyeball "that doesn't look like a year". Negative values are BC years (`minTime: -13` exists in production), and values beyond the current year are projection charts (2100) — both legitimate.
 
 ## Availability lookup and grading
 
@@ -69,12 +69,10 @@ ENV_FILE=<creds> DATA_API_ENV=production .venv/bin/python \
 ```
 
 Each row carries a `config_id` (`chart_configs.id`) for every config-bearing
-surface — charts, MDim views, explorer views, narrative charts — so fetching the
+surface — charts, MDim views, narrative charts — so fetching the
 configs to inspect is one `WHERE id IN (...)` against `chart_configs`, with no
 surface joins of your own. Article rows carry the `query_string`, which is where
-`time=` pins live. A `surface = "explorer"` row (as opposed to `explorer view`)
-carries no `config_id`: the indicator is registered on that explorer but no view
-config names it, so report it as unchecked rather than passing it.
+`time=` pins live.
 
 `--transitive` is not optional here. Narrative charts hang off a chart *or* an MDim
 view, and both hops live behind that flag — drop it and every narrative chart on the
@@ -85,9 +83,8 @@ data's latest time, and route the fix.
 |---|---|
 | Charts | Chart config edit — `AdminAPI` (`apps/chart_sync/admin_api.py`): `get_chart_config(id)`, set the field to `"latest"`, `update_chart(id, cfg)`. In an update, apply on **staging** with user sign-off — the edit rides Chart Diff to production at merge. General mode: hand the list to the user or get explicit sign-off per batch before touching production. |
 | MDim views | The MDim YAML in `etl/steps/viz/chart/...` (view `config:` blocks / `common_view_config`), then re-run the viz step. A DB-side fix is **overwritten at the next rebuild** — the YAML is the source of truth. |
-| Explorer views | ETL-based explorers: `etl/steps/viz/explorer/.../*.config.yml` + export re-run. Non-ETL explorers (no `explorer_views` rows; definition lives in `explorers.config`): the explorer admin TSV (`minTime`/`maxTime` columns in the graphers block, `time=` in `defaultView`) — report as a coverage caveat if you don't parse it. |
 | Narrative charts | Usually deliberate (ℹ️). Read the **merged** config via `AdminAPI.get_narrative_chart(id)["configFull"]`, not the `config_id` row — that stored full lags a parent edit. If a pin must move, edit the patch via `AdminAPI.update_narrative_chart`, with user sign-off. |
-| Indicator-level configs | The `.meta.yml` + step re-run with `--grapher`. Pins live in `presentation.grapher_config` (repo grep below) — **not a DB surface**, so the sweep won't find them; grep for them separately. These propagate into every thin MDim/explorer view that inherits the indicator's config, so one pinned field here fans out to many views. |
+| Indicator-level configs | The `.meta.yml` + step re-run with `--grapher`. Pins live in `presentation.grapher_config` (repo grep below) — **not a DB surface**, so the sweep won't find them; grep for them separately. These propagate into every thin MDim view that inherits the indicator's config, so one pinned field here fans out to many views. |
 | Featured metrics | **Not in scope — skip them.** The sweep emits them, but a featured metric's URL cannot hold a time pin: the admin strips `time=` on paste, and Algolia matches the row's params exactly, so one carrying `time=` would simply fail to index. Nothing to grade. |
 | Article references | Gdoc edit (content follow-up). Link each citation with a scroll-to-highlight URL via `find_chart_citations_in_content`, and verify fixes on the live article page, not the lagging internal Datasette. |
 
@@ -115,7 +112,7 @@ Repo scan for the ETL-side sources (also catches pins that haven't reached any D
 
 ```bash
 rg -n '"?(minTime|maxTime|timelineMinTime|timelineMaxTime)"?:' \
-    etl/steps/viz/chart etl/steps/viz/explorer \
+    etl/steps/viz/chart \
     etl/steps/data/garden etl/steps/data/grapher -g "*.yml"
 ```
 
@@ -166,10 +163,10 @@ Query gotchas: pymysql `%`-formats break on quoted literals — parameterize eve
 
 One table per severity — chart/view id, surface, admin or grapher link (staging links via `OWIDEnv.from_staging(branch).chart_site(slug)` / short admin URLs), pinned field + value, the variables' latest time, deliberate-signal flags, and the fix route from the surfaces table. Then:
 
-- **🔴 in dataset mode = the update is invisible on that surface** — propose the `"latest"` fix before merge (charts on staging, MDims/explorers in their YAML). Reader-facing default-view changes always get user sign-off first.
+- **🔴 in dataset mode = the update is invisible on that surface** — propose the `"latest"` fix before merge (charts on staging, MDims in their YAML). Reader-facing default-view changes always get user sign-off first.
 - **🟡** — propose the same fix; it costs nothing now and removes the next cycle's manual bump.
 - **ℹ️ / deliberate** — list only. Where a pin is coupled to FAUST text, say so explicitly so nobody bumps the number without the words.
-- **Coverage caveats** — variables whose metadata fetch failed; non-ETL explorers whose TSV wasn't parsed.
+- **Coverage caveats** — variables whose metadata fetch failed.
 
 Pins are almost always **pre-existing** (updates don't create them), so there's no production-grading pass here — the question is only whether the new data now extends past the pin.
 

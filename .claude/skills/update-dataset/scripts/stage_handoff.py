@@ -12,7 +12,7 @@ from the PR, what changed in each chart, live against staging (`etl approve --re
 `.json`, in the order Chart Diff shows them; it approves nothing), and the 5 published charts and MDims on the new indicators with the most views in the past year, as
 staging links, for the user to read themselves.
 
-`context` counts the published charts, explorers and MDims on the new indicators in the staging DB (drafts listed apart),
+`context` counts the published charts and MDims on the new indicators in the staging DB (drafts listed apart),
 maps the chart count to its size qualifier, reads the coverage from the built garden dataset and the release facts
 from the snapshot `.dvc`, and shows them; `--apply` writes them into `update-context.yml`, keeping every other field.
 
@@ -357,11 +357,6 @@ def context(env, run: dict, apply: bool) -> int:
         "JOIN chart_dimensions cd ON cd.chartId = c.id JOIN variables v ON v.id = cd.variableId WHERE v.catalogPath LIKE %(p)s",
         params={"p": path},
     )
-    explorers = env.read_sql(
-        "SELECT DISTINCT ev.explorerSlug slug, e.isPublished published FROM explorer_variables ev "
-        "JOIN variables v ON v.id = ev.variableId JOIN explorers e ON e.slug = ev.explorerSlug WHERE v.catalogPath LIKE %(p)s",
-        params={"p": path},
-    )
     mdims = mdims_using(env, path)
     published = int(charts["published"].astype(bool).sum())
     fields = {
@@ -369,7 +364,6 @@ def context(env, run: dict, apply: bool) -> int:
         "charts": {
             "published_count": published,
             "size_qualifier": size_qualifier(published),
-            "explorers": sorted(explorers[explorers["published"].astype(bool)]["slug"]),
             "mdims": [{"slug": r.slug, "published": bool(r.published)} for r in mdims.itertuples()],
         },
         "coverage": coverage(run),

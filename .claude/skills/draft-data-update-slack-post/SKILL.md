@@ -306,7 +306,7 @@ Released: <date_published>. Next: <best-effort or "unknown — …">.
 Covers <year_min>–<year_max>, <n_countries> countries<, plus OWID regions if applicable>. <Sparse-recent-year flag if applicable.>
 
 **How many charts did this update affect?**
-<N> published charts (<size qualifier>)<; if update-context.yml lists published explorers/MDims, fold them in too — e.g. "10 published charts (moderate), plus 3 explorers and 1 MDim">.
+<N> published charts (<size qualifier>)<; if update-context.yml lists published MDims, fold them in too — e.g. "10 published charts (moderate), plus 1 MDim">.
 
 **What does this dataset help our users understand about the world, and why is it important they know that?**
 - <substantive snippet>
@@ -360,7 +360,7 @@ Covers <year_min>–<year_max>, <n_countries> countries<, plus OWID regions if a
 ## Critical rules
 
 - **Never invent dates, producer names, or chart counts.** If the source is missing or stale, mark `[missing]` and stop on that line — don't paper over a gap.
-- **Published charts only** for the chart count. Same rule as `update-dataset` step 8 — and the same for the other surfaces it records: only explorers with `isPublished=1` and MDims with `published=1` (from `charts.explorers` / `charts.mdims` in `update-context.yml`) count toward the announcement. Note unpublished/draft ones under `## Pending mechanical follow-ups`, not in the answer.
+- **Published charts only** for the chart count. Same rule as `update-dataset` step 8 — and the same for the MDims it records: only those with `published=1` (from `charts.mdims` in `update-context.yml`) count toward the announcement. Note unpublished/draft ones under `## Pending mechanical follow-ups`, not in the answer.
 - **Don't write the editorial fields as prose.** The user explicitly does not want LLM-voiced "Why we have this data" text — that's exactly the part the human wants to write themselves. Output snippets, not prose — and never generic prose ("This dataset offers important insights into…"), including in the optional caveats / interesting-notes fields.
 - **Post nothing the user hasn't approved.** They approve the main post and the thread reply together, and they send the main post themselves (see "Posting"). The connector can't edit or delete a message once it's sent, so a wrong reply stays until the user fixes it by hand. When a request leaves a reply's content open ("add a reply with the announcement"), show its exact text and wait for a yes before sending.
 - **Use `urllib.parse.quote_plus`** (not `quote`) for the search URL — the search page expects `+` for spaces in `datasetProducts`.

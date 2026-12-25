@@ -110,7 +110,7 @@ def resolve_item_mark(stored: dict[str, Any], surface: str, item_key: str, field
     """The reviewed state of one item, against rows already loaded for its surface.
 
     Takes `stored` rather than querying, because the item views render one item per surface per run and a
-    lookup each would be a query per row on the explorer list.
+    lookup each would be a query per row on the MDim's list.
 
     `group` is None: an item is not a change group, and nothing on the item views reads it. The rest of
     `ReviewMark` carries over unchanged, so `st_reviewed_toggle` works on both kinds of mark.
@@ -248,7 +248,7 @@ def _st_enter_saves_script() -> None:
 def surface_progress(rows: list[dict[str, Any]], surface: str) -> str:
     """ "✅ 3 · ❌ 1 · 📝 1" for one surface's recorded rows, or "" when it has none.
 
-    For the pickers one level up — which MDim, which explorer — where the question is not "is this item
+    For the pickers one level up — which MDim — where the question is not "is this item
     done" but "have I been here at all". No denominator: that would need every one of the surface's views
     diffed to label a dropdown, and the section itself reports the count once you are inside it.
     """

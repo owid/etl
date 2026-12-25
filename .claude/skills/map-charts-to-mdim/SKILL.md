@@ -6,7 +6,7 @@ description: >-
   chart to MDIM views by indicator IDs (auto-discovering ALL published MDIMs as
   targets by default); writes a proposal CSV, one redirect payload JSON per source
   chart, a side-by-side review HTML, and the `;`-delimited CSV that grapher's
-  `createMultiDimRedirectsFromCsv` CLI consumes. Also audits every article, explorer,
+  `createMultiDimRedirectsFromCsv` CLI consumes. Also audits every article,
   narrative chart, data insight, static viz and featured metric that links, embeds or
   features each chart, with the replacement URL. Only charts with a confident match get a proposed redirect —
   the rest are reported. Creating the redirects is a separate, human-run step.
@@ -21,16 +21,15 @@ metadata:
 # Map charts to MDIM views (redirect proposal)
 
 When individual grapher charts are being retired in favor of MDIMs, each chart
-needs a redirect to the equivalent MDIM view. Unlike explorers (see
-`map-explorer-to-mdim`), no human mapping rules are needed: a chart is a single
-view, and the match is computed from indicator IDs.
+needs a redirect to the equivalent MDIM view. No human mapping rules are needed: a
+chart is a single view, and the match is computed from indicator IDs.
 
 **This skill proposes and validates; it never writes to the database.** Redirects are created by
 a human running grapher's `createMultiDimRedirectsFromCsv` CLI, which also
 unpublishes the source charts in the same transaction. Everything here builds
 toward that one command and proves in advance that it will succeed.
 
-The team's guide to the whole migration is [Redirecting explorers and charts to MDIMs](https://docs.owid.io/projects/etl/guides/data-work/redirect-to-mdims/)
+The team's guide to the whole migration is [Redirecting charts to MDIMs](https://docs.owid.io/projects/etl/guides/data-work/redirect-to-mdims/)
 (source: `docs/guides/data-work/redirect-to-mdims.md`): what people do by hand, in which order, and
 why. Give the user that link when you start. When a step changes here, change it there too.
 
@@ -61,12 +60,12 @@ another route, the other needs the CLI changed:
 - **Explorer sources.** `/explorers/...` passes the CLI's source regex, and the row
   it writes is worse than inert: with `sourceQueryParams` NULL it bakes as an
   *unconditional* rule, and explorer redirects are consulted on **every** request
-  (unlike chart redirects, which fire only on a 404), so the entire explorer —
-  every view, whatever the params — starts 302-ing to the single target view. The
+  (unlike chart redirects, which fire only on a 404), so every URL of that retired
+  explorer — whatever the params — starts 302-ing to the single target view. The
   chart handling it also skips, silently: the source is never unpublished
   (`getChartSlugsToUnpublish` skips non-`/grapher/` sources), and the chained
-  old-slug migration early-returns. Explorers go through the admin bulk endpoint,
-  which is `map-explorer-to-mdim`'s job, not this skill's.
+  old-slug migration early-returns. Explorer URLs go through the admin bulk endpoint,
+  which is not this skill's job.
 
 ## Inputs
 
@@ -138,9 +137,7 @@ Writes into `--out`:
 | `HANDOFF.md` | standalone note for whoever runs the CLI — command, caveats, why the CLI |
 | `_sources.json` | machine record of run inputs (don't hand-edit) |
 
-**Handoff convention: one source per JSON.** Like the explorer→MDIM redirect
-deliverables (`ai/explorer-mdim-redirects/`, one `mapping.json` per
-explorer), each JSON handed over must describe exactly ONE source page. For
+**Handoff convention: one source per JSON.** Each JSON handed over must describe exactly ONE source page. For
 charts that means one file per chart, in `payloads/`. The combined
 `mapping.json` is the machine record that `preflight.py` and
 `audit_references.py` read — don't hand that one over as a copy-paste payload.
@@ -259,8 +256,7 @@ and `mapping.json` regenerates.
 **Every article reference gets swapped, links and embeds alike, even where the redirect
 covers it.** The redirect is a safety net. Once it is live, an article chart block switches
 to the target view by itself with the next deploy (grapher's `resolveGdocLinkTargets`),
-with the article's own params on top and nobody having checked the result. An explorer holds
-the chart by id, so it keeps drawing the retired chart.
+with the article's own params on top and nobody having checked the result.
 
 **An embed shows the MDIM view without its dropdowns.** The replacement URL of a chart block
 ends in `hideControls=true` (`embed_url` in find-chart-references' `reference_report.py` adds it,
@@ -370,14 +366,9 @@ point at the old one.
 
 **Swap the article references as suggestions in the Google Docs**, never as direct edits: the
 user accepts them and republishes each article. Once the MDIM is live, and without asking again,
-follow the per-doc procedure in the sibling skill's
-[review-and-cut-over.md](../map-explorer-to-mdim/reference/review-and-cut-over.md) ("Cut over on
-production", step 1), with this audit's file:
-
-```bash
-.venv/bin/python .claude/skills/map-explorer-to-mdim/scripts/gdoc_suggestions.py \
-  --doc <read_doc output> --references ai/<...>-mdim-mapping/references.csv --out <requests.json>
-```
+follow [google-docs-suggestions.md](reference/google-docs-suggestions.md) for each doc: it builds
+the requests with `gdoc_suggestions.py` from this audit's `references.csv`, sends them in suggestion
+mode, and sums them up for the user with `suggestions_table.py`.
 
 Tell the user about every NOT FOUND, SKIPPED and UNMATCHED line. NOT FOUND often means that the doc
 uses one of the chart's old slugs (the `find_in_doc` column has the text to look for), and a link
@@ -555,8 +546,7 @@ them:
   same transaction as the redirects. Unpublishing is mandatory rather than
   tidy-up — a grapher redirect is only consulted when the URL 404s — which is
   exactly why step 4's embed gate has to be clear first: an article that still
-  embeds a source chart switches to the MDIM view unreviewed, and an explorer that
-  holds it keeps drawing the retired chart.
+  embeds a source chart switches to the MDIM view unreviewed.
 - **Log the cutover.** Right after the developer confirms the run, stamp
   `cutover_date` in `migration_log_template.csv` and keep it. Analytics cannot
   reconstruct it later: `prod_semantic.redirects` holds no `multi_dim_redirects`
@@ -619,8 +609,7 @@ them:
 ## Lessons
 
 After a real run, fold anything the matcher or these docs got wrong back into
-this SKILL.md (and check whether the sibling `map-explorer-to-mdim` skill, including
-its own `build_review.py`, needs the same fix).
+this SKILL.md.
 
 - **Same-y charts vanishing into `none` is the matcher's blind spot** — when a
   reviewer reports a "clear equivalent" the run missed, diff the two sides'

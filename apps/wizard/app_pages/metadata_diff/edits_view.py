@@ -1,6 +1,6 @@
 """One card per authored edit — the By-edit layout of every section.
 
-`group_changes` keys a card on the exact text. On an explorer whose 348 views each word their subtitle a
+`group_changes` keys a card on the exact text. On an MDim whose 348 views each word their subtitle a
 little differently ("Mean income per day…", "…per month…") that is 348 cards for one reworded sentence,
 and the reader is asked to judge the same edit 348 times. Blast radius already groups the other way — by
 the words that were inserted and deleted, `group_by_edit` — so the By-edit layouts use that, scoped to
@@ -15,7 +15,6 @@ it lands is inspected and ticked.
 
 import html
 from typing import Any
-from urllib.parse import urlencode
 
 import streamlit as st
 from sqlalchemy.engine.base import Engine
@@ -49,8 +48,7 @@ from apps.wizard.app_pages.metadata_diff.review_state import (
 # every edit. Sixty edits is not a branch anyone reviews in one sitting; the number exists so a
 # pathological branch cannot render for a minute.
 MAX_CARDS = 60
-# Views listed under one MDim or explorer before the rest are handed to View by view, whose ⚡ jump
-# enumerates them all. A hundred links is already past what anyone reads; four hundred is a wall.
+# Views listed under one MDim before the rest are handed to View by view, whose ⚡ jump enumerates them all. A hundred links is already past what anyone reads; four hundred is a wall.
 MAX_LISTED = 100
 
 CONTEXT_CSS = """
@@ -71,8 +69,8 @@ def st_reject_all(engine: Engine, summary: Any, section: str) -> None:
     """Reject every edit that lands on this one surface, behind a popover — and no way to approve them all.
 
     Scoped to the surface on purpose, because that is the shape of the judgement: "these changes are right
-    for charts but not for the MDims" is a normal thing to conclude, and one sentence usually reaches all
-    three surfaces at once. Rejecting per section, in any combination, is how that is said — and the Summary
+    for charts but not for the MDims" is a normal thing to conclude, and one sentence usually reaches
+    both surfaces at once. Rejecting per section, in any combination, is how that is said — and the Summary
     tab reads the combination back, since an edit refused on every surface it reaches is reverted at source
     while one refused on some is overridden on those.
 
@@ -132,8 +130,8 @@ def st_reject_all(engine: Engine, summary: Any, section: str) -> None:
             "they render into."
         )
         st.caption(
-            f"Scoped to {what}. The same sentence often reaches charts, MDim views and explorer views at "
-            "once, so rejecting it here says *not on this surface* and leaves the others as they are — "
+            f"Scoped to {what}. The same sentence often reaches charts and MDim views at once, "
+            "so rejecting it here says *not on this surface* and leaves the others as they are — "
             "reject each surface you do not want it on, and leave the ones you do. **Summary** then knows "
             "the difference: an edit refused everywhere it lands is one to revert at source, while one "
             "refused on some surfaces is one to override on those, keeping the text where it is wanted."
@@ -284,10 +282,10 @@ def st_edit_body(group: EditGroup) -> None:
 def _grid_link(edit: EditGroup) -> str:
     """The diagram for this one edit: Blast radius focused on it. In this tab, like every review link."""
     href = html.escape(view_nav.blast_edit_link(edit_slot(edit)))
-    if any(change.mdims or change.explorers for change in edit.changes):
+    if any(change.mdims for change in edit.changes):
         return (
             f'<span class="mdd-note">🌳 <a href="{href}" target="_self">See this edit on the dimension grid</a> '
-            "— its views highlighted on every MDim and explorer it reaches, with the charts beside them.</span>"
+            "— its views highlighted on every MDim it reaches, with the charts beside them.</span>"
         )
     return (
         f'<span class="mdd-note">💥 <a href="{href}" target="_self">See this edit in Blast radius</a> '
@@ -299,7 +297,7 @@ def _st_landing(source_engine: Engine, target_engine: Engine, edit: EditGroup, s
     """Everywhere one edit lands on this surface, each place a link into its own review page.
 
     Charts reuse the chart list every other card uses, grouped by how the reader meets the text. MDims
-    and explorers get one block each, opening with a coverage line per dimension — whether the edit hits
+    get one block each, opening with a coverage line per dimension — whether the edit hits
     every metric or only the mean is the question the list of views answers badly — and then the views,
     capped, with the rest one click away in View by view.
     """
@@ -309,50 +307,31 @@ def _st_landing(source_engine: Engine, target_engine: Engine, edit: EditGroup, s
         return
 
     st.caption("A name opens that view in View by view, here. The ↗ opens the view itself.")
-    if section == "mdims":
-        df = cached.mdim_changes(source_engine, target_engine)
-        for entry in _mdim_entries(edit):
-            catalog_path = entry["catalogPath"]
-            row = df.loc[catalog_path] if catalog_path in df.index else None
-            cache_key = f"{row.get('configMd5_source')}-{row.get('configMd5_target')}" if row is not None else ""
-            try:
-                _title, dimensions, _diffs = cached.mdim_view_diffs(
-                    catalog_path, source_engine, target_engine, cache_key=cache_key
-                )
-            except Exception:  # noqa: BLE001 — the list still works on slugs when the config cannot be read
-                dimensions = []
-            badge = " :orange-badge[📝 unpublished]" if entry["draft"] else ""
-            st.markdown(f"**{entry['title']}**{badge} :small[:gray[`{catalog_path}` · {_views(entry['n'])}]]")
-            if entry["views"]:
-                st.caption(coverage_line(entry["views"], dimensions))
-            live_slug = None if entry["draft"] or not entry["slug"] else entry["slug"]
-            items = [
-                (
-                    view_label(ViewDiff(dimensions=dims), dimensions),
-                    view_nav.mdim_view_link(catalog_path, dims),
-                    view_url(SOURCE, catalog_path, live_slug, dims),
-                )
-                for dims in entry["views"]
-            ]
-            _st_view_list(items, entry["n"], view_nav.mdim_view_link(catalog_path), "this MDim")
-        return
-
-    for entry in _explorer_entries(edit):
-        slug = entry["slug"]
-        views = [ViewDiff(dimensions=dims) for dims in entry["views"]]
-        dimensions = view_nav.dimensions_from_views(views)
-        st.markdown(f"**{slug}** :small[:gray[{_views(entry['n'])}]]")
+    df = cached.mdim_changes(source_engine, target_engine)
+    for entry in _mdim_entries(edit):
+        catalog_path = entry["catalogPath"]
+        row = df.loc[catalog_path] if catalog_path in df.index else None
+        cache_key = f"{row.get('configMd5_source')}-{row.get('configMd5_target')}" if row is not None else ""
+        try:
+            _title, dimensions, _diffs = cached.mdim_view_diffs(
+                catalog_path, source_engine, target_engine, cache_key=cache_key
+            )
+        except Exception:  # noqa: BLE001 — the list still works on slugs when the config cannot be read
+            dimensions = []
+        badge = " :orange-badge[📝 unpublished]" if entry["draft"] else ""
+        st.markdown(f"**{entry['title']}**{badge} :small[:gray[`{catalog_path}` · {_views(entry['n'])}]]")
         if entry["views"]:
-            st.caption(coverage_line(entry["views"], dimensions, known_universe=False))
+            st.caption(coverage_line(entry["views"], dimensions))
+        live_slug = None if entry["draft"] or not entry["slug"] else entry["slug"]
         items = [
             (
-                " · ".join(str(v) for v in dims.values()) or "(view)",
-                view_nav.explorer_view_link(slug, dims),
-                f"{SOURCE.site}/explorers/{slug}?{urlencode(dims)}",
+                view_label(ViewDiff(dimensions=dims), dimensions),
+                view_nav.mdim_view_link(catalog_path, dims),
+                view_url(SOURCE, catalog_path, live_slug, dims),
             )
             for dims in entry["views"]
         ]
-        _st_view_list(items, entry["n"], view_nav.explorer_view_link(slug), "this explorer")
+        _st_view_list(items, entry["n"], view_nav.mdim_view_link(catalog_path), "this MDim")
 
 
 def _st_view_list(items: list[tuple[str, str, str]], total: int, browser_href: str, what: str) -> None:
@@ -379,13 +358,11 @@ def _st_view_list(items: list[tuple[str, str, str]], total: int, browser_href: s
         )
 
 
-def coverage_line(views: list[dict[str, str]], dimensions: list[dict[str, Any]], known_universe: bool = True) -> str:
+def coverage_line(views: list[dict[str, str]], dimensions: list[dict[str, Any]]) -> str:
     """Per dimension, which choices the edit reaches: `metric: mean, median (2 of 5) · period: all 3`.
 
     The list of views answers "which views" and hides "how much of the MDim" — fifty-one links do not say
     whether every metric is covered or only two. This says it, in the MDim's own choice names.
-    `known_universe` is False for an explorer, whose dimensions are inferred from the affected views
-    themselves, so a total would only ever equal the count.
     """
     parts = []
     for dim in dimensions:
@@ -400,13 +377,13 @@ def coverage_line(views: list[dict[str, str]], dimensions: list[dict[str, Any]],
         if not hit:
             continue
         label = str(dim.get("name") or slug)
-        if known_universe and choices and len(choices) == 1:
+        if len(choices) == 1:
             parts.append(f"{label}: {names.get(hit[0], hit[0])}")
-        elif known_universe and choices and len(hit) >= len(choices):
+        elif choices and len(hit) >= len(choices):
             parts.append(f"{label}: all {len(choices)}")
         else:
             shown = ", ".join(str(names.get(c, c)) for c in hit[:5]) + (" …" if len(hit) > 5 else "")
-            count = f"{len(hit)} of {len(choices)}" if known_universe and choices else str(len(hit))
+            count = f"{len(hit)} of {len(choices)}" if choices else str(len(hit))
             parts.append(f"{label}: {shown} ({count})")
     return " · ".join(parts)
 
@@ -448,29 +425,11 @@ def _mdim_entries(edit: EditGroup) -> list[dict[str, Any]]:
     return out
 
 
-def _explorer_entries(edit: EditGroup) -> list[dict[str, Any]]:
-    """One entry per explorer this edit reaches, by slug: its views deduped across the edit's texts."""
-    per: dict[str, dict[str, Any]] = {}
-    for change in edit.changes:
-        for explorer in change.explorers:
-            slug = str(explorer["slug"])
-            entry = per.setdefault(slug, {"slug": slug, "seen": {}, "counted": 0})
-            _collect(entry["seen"], explorer.get("views") or [])
-            entry["counted"] = max(entry["counted"], int(explorer.get("n_views") or 0))
-    out = []
-    for slug in sorted(per):
-        entry = per[slug]
-        entry["views"] = list(entry.pop("seen").values())
-        entry["n"] = len(entry["views"]) or entry["counted"]
-        out.append(entry)
-    return out
-
-
 def _collect(seen: dict[tuple, dict[str, str]], views: list[dict[str, str]]) -> None:
     """Dedupe views on their dimensions while keeping each view's own dimension order.
 
-    The order is the label: an explorer view is named by its values in the order the explorer lists them,
-    and View by view names it the same way. Sorting the keys to dedupe renamed every view in this list, so a
+    The order is the label: a view is named by its values in the order the MDim lists them, and View by
+    view names it the same way. Sorting the keys to dedupe renamed every view in this list, so a
     link's text and the page it opened disagreed about what the view was called.
     """
     for view in views:
@@ -484,16 +443,12 @@ def _views(n: int) -> str:
 
 
 def _reach_line(edit: EditGroup, section: str) -> str:
-    """Where this edit lands *on this surface*, deduped across its texts: views per MDim, per explorer, or charts."""
+    """Where this edit lands *on this surface*, deduped across its texts: views per MDim, or charts."""
     if section == "mdims":
         parts = [
             f"{_views(e['n'])} in {e['title']}{' (unpublished)' if e['draft'] else ''}" for e in _mdim_entries(edit)
         ]
         return "; ".join(parts) or "no MDim view"
-
-    if section == "explorers":
-        parts = [f"{_views(e['n'])} in {e['slug']}" for e in _explorer_entries(edit)]
-        return "; ".join(parts) or "no explorer view"
 
     charts, drafts = _chart_entries(edit)
     on_page = sum(1 for c in charts if c.get("has_data_page", True))

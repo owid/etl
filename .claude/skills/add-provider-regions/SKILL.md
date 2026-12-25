@@ -33,7 +33,7 @@ The two PRs, the article and the design review run in parallel, but they finish 
 1. **Read the sources and the data** (Step 1): the provider's documentation, the composition in its dataset, and which of our datasets already carry these regions or their aggregates under other names. Read the provider's pages with WebFetch, and in Chrome when the site refuses it.
 2. **Settle the structure and the names with the user** before editing anything: how many sets (Step 3, and for groups whether they overlap), the names of each region and of the countries outside a group, and which existing aggregates to rename to match.
 3. **Build the ETL side** (Steps 2–6): generate the `regions.yml` section with a script, add the metadata, build, and verify every set against the source.
-4. **Rename matching aggregates in other datasets in the same PR**, and fix every chart, MDim, explorer and narrative chart that names an old entity, on the ETL branch's staging server.
+4. **Rename matching aggregates in other datasets in the same PR**, and fix every chart, MDim and narrative chart that names an old entity, on the ETL branch's staging server.
 5. **Open the ETL PR** (Step 8) and start its review loop.
 6. **Create one map chart per set** on the ETL staging server (Step 7 when an old chart exists). The article and the Figma board both show these maps, and chart-diff carries them to production.
 7. **Open the owid-grapher branch** from the ETL staging catalog (`ETL_REGIONS_URL`, Step 9): registries, hover text, colors. Check `/admin/test-region-maps` and the hover on real staging charts.

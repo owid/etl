@@ -1,7 +1,7 @@
 """What did this branch change? Discovery for the Metadata Diff app.
 
 The app used to ask the user to *find* the changes: pick an MDim from a list, or type a chart slug.
-This module answers the question instead — "which indicators, MDims and explorers does this staging
+This module answers the question instead — "which indicators and MDims does this staging
 server render differently from the baseline?" — so the page can open on the changes.
 
 Deliberately free of Streamlit calls: the wizard sections and the owidbot PR comment both use it.
@@ -35,7 +35,6 @@ from apps.wizard.app_pages.metadata_diff.core import (
     CHART_FIELD_PREFIX,
     CHART_FIELDS,
     COUNTED_SECTIONS,
-    INDICATOR_FIELD_REACHES,
     ChangeGroup,
     ViewDiff,
     _normalize,
@@ -76,15 +75,14 @@ log = get_logger()
 # config/indicator flag instead. Real PRs touch a handful; a regions or FAOSTAT update can flag many.
 MAX_MDIMS_RESOLVED = 25
 
-# The `viz://<kind>/...` segments that publish the two products this tool reviews. A recipe name is
-# only unique within its kind, so every scope test names the kind it is asking about. Both kinds used to
-# be `export://multidim` and `export://explorers`; they moved to `viz://` with the rest of the recipes
-# that publish a product rather than a dataset, which is why the scope names below still say "export".
+# The `viz://<kind>/...` segment that publishes the MDims this tool reviews. A recipe name is only unique
+# within its kind, so every scope test names the kind it is asking about. It used to be
+# `export://multidim`; it moved to `viz://` with the rest of the recipes that publish a product rather
+# than a dataset, which is why the scope names below still say "export".
 MDIM_EXPORT_KIND = "chart"
-EXPLORER_EXPORT_KIND = "explorer"
 
-# The step schemes whose recipes publish a product instead of a dataset: `viz://` (charts, explorers,
-# static images, bespoke viz) and `export://` (GitHub, R2). A recipe URI is `<scheme>://<kind>/<ns>/...`,
+# The step schemes whose recipes publish a product instead of a dataset: `viz://` (charts, static
+# images, bespoke viz) and `export://` (GitHub, R2). A recipe URI is `<scheme>://<kind>/<ns>/...`,
 # and its file lives under `etl/steps/<scheme>/<kind>/<ns>/...`.
 RECIPE_SCHEMES = ("viz", "export")
 RECIPE_URI_PREFIXES = tuple(f"{scheme}://" for scheme in RECIPE_SCHEMES)
@@ -169,9 +167,8 @@ class BranchScope:
 
     dataset_paths: set[str] = field(default_factory=set)  # dataset-level catalog paths (channel/ns/ver/ds)
     # `(export kind, name)` of what each export recipe this branch *edited* publishes — the kind
-    # included because a name is only unique within one: `migration/latest/migration_flows.py` exists
-    # under both `multidim` and `explorers`, so a name-only set would let an edit to either recipe vouch
-    # for both products. Only recipes edited here belong in it: a data-step edit expands into every
+    # included because a name is only unique within one, so a name-only set would let an edit to a
+    # recipe of one kind vouch for a product of another. Only recipes edited here belong in it: a data-step edit expands into every
     # export downstream of it, and claiming those would hand the branch a hundred config-level texts
     # nobody in the PR wrote — exactly what `split_mdim_groups` and `mdim_in_branch` exist to prevent.
     export_products: set[tuple[str, str]] = field(default_factory=set)
@@ -195,7 +192,7 @@ class BranchScope:
         """Did this branch change the recipe that publishes this `kind` of product under this name?
 
         `namespace` disambiguates the two recipes of one kind that share a file name. Pass it whenever the
-        product's own identity carries a namespace — an MDim catalogPath does; an explorer slug does not.
+        product's own identity carries a namespace, as an MDim catalogPath does.
         """
         if (kind, short_name) not in self.export_products:
             return False
@@ -422,12 +419,10 @@ def _emitted_collection_names(source: str) -> set[str]:
 def _export_scope_names(export_uri: str) -> set[str]:
     """What a recipe URI can be matched against — its step file name *and* what it publishes.
 
-    A recipe URI is `viz://explorer/<ns>/<version>/<short>`, whose tail is the recipe's **file
-    name**. That is usually also the explorer slug or the MDim catalogPath tail, but not always:
-    an explorer step `ipcc_scenarios.py` can publish `ipcc-scenarios`, and
-    `chart/un/latest/un_wpp.py` publishes `population-and-demography`. Matching on the file name
-    alone files a recipe edit of those as baseline lag and drops it from the review, so read the names
-    the recipe emits and accept either.
+    A recipe URI is `viz://chart/<ns>/<version>/<short>`, whose tail is the recipe's **file name**. That
+    is usually also the MDim catalogPath tail, but not always: `chart/un/latest/un_wpp.py` publishes
+    `population-and-demography`. Matching on the file name alone files a recipe edit of those as baseline
+    lag and drops it from the review, so read the names the recipe emits and accept either.
     """
     names = {_uri_parts(export_uri)[1].split("/")[-1]}
     step_file = _recipe_step_file(export_uri)
@@ -652,9 +647,8 @@ def compare_indicators_across_versions(
     and a caller reading `diffs | new_paths` as "what this branch moved" then credits the branch with
     every page rendering that dataset, master's lag included, on the workflow this tool exists for.
 
-    One implementation for all three callers, so they cannot drift apart: the indicator list, the MDim
-    flag and the explorer attribution each asked the same question and two of them got it wrong. Costs
-    nothing where the exact-path pass matched everything.
+    One implementation for every caller, so they cannot drift apart: the indicator list and the MDim flag
+    ask the same question. Costs nothing where the exact-path pass matched everything.
     """
     source_rows, target_rows = _both(fetch_variable_rows_by_path, source_engine, target_engine, paths)
     unmatched = [p for p in source_rows if p not in target_rows]
@@ -858,7 +852,7 @@ def drop_master_chart_texts(changes: ChartTextChanges, master_rows: dict[str, di
     *older* wording this server still serves as though the branch had written it, in the review, in the
     counts and in the rejection document a reviewer signs.
 
-    Per field rather than per chart, for the same reason the explorer attribution is: a title master
+    Per field rather than per chart: a title master
     reworded must not drag along a subtitle this branch did. A chart left with nothing of its own is
     removed entirely, charts row included, so no count keeps it. A slug master does not publish is left
     alone: that is a question master cannot answer, not an answer of no.
@@ -1101,7 +1095,7 @@ def mdim_changes_df(
     # Only MDims this server actually serves. Grapher renders an MDim only when `published = 1`, and 38
     # of the 78 here are drafts — counting one as a reader-facing change inflates the section header and
     # the PR comment with work no reader can see, which the brief's own wording rules out. `charts_using_
-    # indicators` and `explorer_view_rows` already filter their surfaces this way; MDims were the outlier.
+    # indicators` already filters its surface this way.
     #
     # The *baseline* list stays unfiltered on purpose: an MDim this branch publishes is a draft there, and
     # filtering it out of the baseline would leave no row to join against, reporting a brand-new MDim
@@ -1122,17 +1116,15 @@ def mdim_changes_df(
         narrowed_paths, _ = candidate_paths(source_engine, all_paths, scope, built)
         changed_paths: set[str] = set()
         if narrowed_paths:
-            # Across the bump, for the same reason the explorer attribution is: otherwise every MDim
-            # rendering an updated dataset is flagged as changed by this branch, whether its text moved
-            # or not.
+            # Across the bump: otherwise every MDim rendering an updated dataset is flagged as changed by
+            # this branch, whether its text moved or not.
             result = compare_indicators_across_versions(source_engine, target_engine, narrowed_paths)
             changed_paths = set(result.diffs) | result.new_paths
             # And the other layer a garden step authors an MDim view's text on: `presentation.
             # grapher_config`, which moves no column of the `variables` row. Without it, a branch whose
             # only edit is a chart title, subtitle or note left `indicator_changed` false, and unless the
             # PR also touched the MDim's own recipe the rebuilt config was filed as somebody else's
-            # difference — dropping the MDim's views out of the review and out of the blast radius. The
-            # explorer attribution has always read both layers; this one read one.
+            # difference — dropping the MDim's views out of the review and out of the blast radius.
             changed_paths |= changed_indicator_configs(source_engine, target_engine, narrowed_paths)
         changed_mdims = {cp for cp, paths in paths_by_mdim.items() if paths & changed_paths}
     except Exception as e:  # noqa: BLE001 — never let the flag break the page; degrade and say so
@@ -1261,186 +1253,6 @@ def mdim_text_changes(source_engine: Engine, target_engine: Engine, catalog_path
     return diff_views(source_bundles, target_bundles)
 
 
-# --- Explorers ----------------------------------------------------------------------------------
-
-
-def explorer_view_hashes(engine: Engine) -> dict[tuple[str, str], str]:
-    """Every published explorer view's resolved-config hash, keyed by (explorer slug, viewId).
-
-    The cheap half of the comparison: no JSON extraction, one small column per row. Two views whose
-    hashes match cannot differ in their text, so this is what decides whose text is worth reading.
-    """
-    df = read_sql(
-        """
-        select ev.explorerSlug as explorerSlug, ev.viewId as viewId, cc.configMd5 as configMd5
-        from explorer_views ev
-        join explorers e on e.slug = ev.explorerSlug
-        join chart_configs cc on cc.id = ev.chartConfigId
-        where e.isPublished = 1
-        """,
-        engine=engine,
-    )
-    return {(str(r["explorerSlug"]), str(r["viewId"])): str(r["configMd5"]) for r in df.to_dict("records")}
-
-
-def explorer_view_rows(
-    engine: Engine, keys: list[tuple[str, str]] | None = None
-) -> dict[tuple[str, str], dict[str, Any]]:
-    """Resolved text of every view of every published explorer, keyed by (explorer slug, viewId).
-
-    `chart_configs.full` is the *resolved* config, so indicator-driven inheritance (`title_public` ->
-    title, `description_short` -> subtitle) is already baked in — no metadata resolution needed here.
-    `keys` restricts the read to particular views — which is how this is called: reading the text of all
-    nine thousand published views to find the handful that changed took 3.75s of the page's cold load,
-    where a hash join over `configMd5` names the candidates for a fraction of that. Passing None reads
-    everything, which is what a caller comparing from scratch wants.
-
-    Caveats the UI states rather than hides: a legacy CSV-backed explorer has no `explorer_views` rows,
-    and the resolved config only refreshes when the explorer's export step re-runs.
-    """
-    if keys is not None and not keys:
-        return {}
-    select = """
-        select ev.explorerSlug as explorerSlug,
-               ev.viewId as viewId,
-               ev.dimensions as dimensions,
-               cc.config ->> '$.dimensions' as indicators,
-               cc.config ->> '$.title' as title,
-               cc.config ->> '$.subtitle' as subtitle,
-               cc.config ->> '$.note' as note
-        from explorer_views ev
-        join explorers e on e.slug = ev.explorerSlug
-        join chart_configs cc on cc.id = ev.chartConfigId
-        where e.isPublished = 1
-        """
-    if keys is None:
-        df = read_sql(select, engine=engine)
-    else:
-        # Chunked: the candidate set is normally tiny, but a branch that rebuilds an explorer makes every
-        # one of its views a candidate, and a single IN list of thousands of pairs is its own problem.
-        frames = []
-        for start in range(0, len(keys), 500):
-            chunk = keys[start : start + 500]
-            placeholders = ", ".join(["(%s, %s)"] * len(chunk))
-            frames.append(
-                read_sql(
-                    f"{select} and (ev.explorerSlug, ev.viewId) in ({placeholders})",
-                    engine=engine,
-                    params=tuple(value for key in chunk for value in key),
-                )
-            )
-        df = pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()
-    if df.empty:
-        return {}
-    out: dict[tuple[str, str], dict[str, Any]] = {}
-    for record in df.to_dict("records"):
-        raw_dims = record.get("dimensions")
-        try:
-            dims = json.loads(raw_dims) if isinstance(raw_dims, str) else (raw_dims or {})
-        except (TypeError, ValueError):
-            dims = {}
-        out[(str(record["explorerSlug"]), str(record["viewId"]))] = {
-            "dimensions": {str(k): str(v) for k, v in dims.items()} if isinstance(dims, dict) else {},
-            "indicator_ids": _variable_ids(record.get("indicators")),
-            "title": record.get("title"),
-            "subtitle": record.get("subtitle"),
-            "note": record.get("note"),
-        }
-    return out
-
-
-def explorer_views_by_indicator(engine: Engine) -> dict[int, set[tuple[str, str]]]:
-    """Indicator id -> the published explorer views that render it.
-
-    One JSON column over every published view, where `explorer_view_rows` extracts four. That is the whole
-    reason this exists separately: it answers "which views render this indicator" for views whose stored
-    text did *not* move, so their text is not wanted yet — only their identity.
-    """
-    df = read_sql(
-        """
-        select ev.explorerSlug as explorerSlug,
-               ev.viewId as viewId,
-               cc.config ->> '$.dimensions' as indicators
-        from explorer_views ev
-        join explorers e on e.slug = ev.explorerSlug
-        join chart_configs cc on cc.id = ev.chartConfigId
-        where e.isPublished = 1
-        """,
-        engine=engine,
-    )
-    out: dict[int, set[tuple[str, str]]] = {}
-    for record in df.to_dict("records"):
-        key = (str(record["explorerSlug"]), str(record["viewId"]))
-        for vid in _variable_ids(record.get("indicators")):
-            out.setdefault(vid, set()).add(key)
-    return out
-
-
-def indicator_paths_of_datasets(engine: Engine, dataset_paths: list[str]) -> dict[str, int]:
-    """catalogPath -> variable id, for every indicator of these `grapher/ns/version/short` datasets."""
-    if not dataset_paths:
-        return {}
-    out: dict[str, int] = {}
-    for start in range(0, len(dataset_paths), 100):
-        chunk = dataset_paths[start : start + 100]
-        clauses = " or ".join(["v.catalogPath like %s"] * len(chunk))
-        df = read_sql(
-            f"select v.id as id, v.catalogPath as catalogPath from variables v where {clauses}",
-            engine=engine,
-            params=tuple(f"{path}/%" for path in chunk),
-        )
-        for record in df.to_dict("records"):
-            out[str(record["catalogPath"])] = int(record["id"])
-    return out
-
-
-def _variable_ids(raw: Any) -> set[int]:
-    """The variable ids a chart config's `dimensions` array references."""
-    try:
-        dims = json.loads(raw) if isinstance(raw, str) else raw
-    except (TypeError, ValueError):
-        return set()
-    if not isinstance(dims, list):
-        return set()
-    return {int(d["variableId"]) for d in dims if isinstance(d, dict) and d.get("variableId") is not None}
-
-
-def compare_explorer_views_detailed(
-    source_rows: dict[tuple[str, str], dict[str, Any]],
-    target_rows: dict[tuple[str, str], dict[str, Any]],
-) -> dict[tuple[str, str], ViewDiff]:
-    """Pure comparison, keyed by (explorer slug, viewId) — the key that is stable across environments."""
-    out: dict[tuple[str, str], ViewDiff] = {}
-    for (slug, view_id), src_row in sorted(source_rows.items()):
-        tgt_row = target_rows.get((slug, view_id))
-        dims = src_row.get("dimensions") or {}
-        src = build_view_bundle(
-            view={"dimensions": dims}, config_metadata=None, variable_row=None, chart_config=src_row
-        )
-        targets = []
-        if tgt_row is not None:
-            targets.append(
-                build_view_bundle(
-                    view={"dimensions": dims}, config_metadata=None, variable_row=None, chart_config=tgt_row
-                )
-            )
-        diff = diff_views([src], targets)[0]
-        if diff.changed:
-            out[(slug, view_id)] = diff
-    return out
-
-
-def compare_explorer_views(
-    source_rows: dict[tuple[str, str], dict[str, Any]],
-    target_rows: dict[tuple[str, str], dict[str, Any]],
-) -> dict[str, list[ViewDiff]]:
-    """The same comparison, grouped by explorer slug."""
-    out: dict[str, list[ViewDiff]] = {}
-    for (slug, _), diff in compare_explorer_views_detailed(source_rows, target_rows).items():
-        out.setdefault(slug, []).append(diff)
-    return out
-
-
 def attribute_chart_texts(changes: "ChartTextChanges", paths_by_slug: dict[str, list[str]], authored: set[str]) -> None:
     """Credit each changed chart's text to an indicator that actually carries the change.
 
@@ -1454,10 +1266,8 @@ def attribute_chart_texts(changes: "ChartTextChanges", paths_by_slug: dict[str, 
         diff.catalog_path = mine[0] if mine else None
 
 
-def changed_indicator_config_fields(
-    source_engine: Engine, target_engine: Engine, paths: list[str]
-) -> dict[str, set[str]]:
-    """Per indicator, which of its garden-authored chart texts (`presentation.grapher_config`) moved.
+def changed_indicator_configs(source_engine: Engine, target_engine: Engine, paths: list[str]) -> set[str]:
+    """Which indicators' garden-authored chart texts (`presentation.grapher_config`) differ from the baseline.
 
     An indicator absent from the baseline is not reported here: it has no old text to differ from, and the
     new-indicator case is already carried by `compare_indicator_texts`.
@@ -1467,10 +1277,6 @@ def changed_indicator_config_fields(
     credited to nothing on exactly the workflow this tool exists for, and the rejection document unable to
     name the garden dataset, its file or its owner. The same version-insensitive pairing the indicator
     comparison uses fills that in, off the config table rather than `variables`.
-
-    *Which* field moved, not merely that one did, for the reason `_chart_text_reached` exists: an edit to
-    a subtitle cannot account for a view whose only difference is a footnote master rebuilt, and answering
-    the coarser question put that rebuild in the branch's bucket.
     """
     src, tgt = _both(fetch_indicator_config_texts, source_engine, target_engine, paths)
 
@@ -1485,262 +1291,11 @@ def changed_indicator_config_fields(
         except Exception as e:  # noqa: BLE001 — without it those indicators are unattributed, as before
             log.warning("metadata_diff.config_counterparts_unavailable", error=str(e))
 
-    changed: dict[str, set[str]] = {}
-    for path, fields in src.items():
-        before = tgt.get(path)
-        if before is None:
-            continue
-        moved = {key for key in CHART_FIELDS if (fields.get(key) or "") != (before.get(key) or "")}
-        if moved:
-            changed[path] = moved
-    return changed
-
-
-def changed_indicator_configs(source_engine: Engine, target_engine: Engine, paths: list[str]) -> set[str]:
-    """Which indicators' garden-authored chart text differs from the baseline, without saying which field.
-
-    For callers that only need "did this indicator author the change" — chart-text attribution names one
-    indicator, and the MDim signal is per MDim. Where the field matters, use
-    `changed_indicator_config_fields` instead.
-    """
-    return set(changed_indicator_config_fields(source_engine, target_engine, paths))
-
-
-@dataclass
-class ExplorerChanges:
-    """Explorer views that differ from the baseline, split by whether this branch caused it.
-
-    An explorer view's text is stored resolved, so it also moves when master rebuilds the explorer. On a
-    two-week-old staging server that lag can run to thousands of views — which would bury the handful the
-    branch actually changed. Both are kept; only the grouping differs.
-    """
-
-    views: dict[str, list[ViewDiff]] = field(default_factory=dict)  # slug -> changed views
-    in_branch: set[str] = field(default_factory=set)  # slugs with at least one view this branch changed
-    narrowed: bool = True
-    # Attribution is per *view*, not per slug: a lagging explorer differs in every one of its views, and
-    # one of them carrying this branch's edit must not drag the other hundreds along. Set together by
-    # `changed_explorer_views`; left None by hand-built instances, which fall back to whole slugs.
-    branch_view_diffs: dict[str, list[ViewDiff]] | None = None
-    other_view_diffs: dict[str, list[ViewDiff]] | None = None
-
-    def branch_views(self) -> dict[str, list[ViewDiff]]:
-        if not self.narrowed:
-            return self.views
-        if self.branch_view_diffs is not None:
-            return self.branch_view_diffs
-        return {slug: diffs for slug, diffs in self.views.items() if slug in self.in_branch}
-
-    def other_views(self) -> dict[str, list[ViewDiff]]:
-        if not self.narrowed:
-            return {}
-        if self.other_view_diffs is not None:
-            return self.other_view_diffs
-        return {slug: diffs for slug, diffs in self.views.items() if slug not in self.in_branch}
-
-
-def _chart_text_reached(diff: ViewDiff) -> set[str]:
-    """Which chart-level texts this indicator edit could have moved — title, subtitle, note, or none.
-
-    `titlePublic` and `descriptionShort` are what grapher falls back to for a chart's title and subtitle;
-    the rest of the indicator text is laid out on a data page and nowhere else, and an explorer view has
-    no data page — a limit this tool states in the section itself. Attributing a view to an edit that
-    could not have reached it is claiming a change nobody made.
-
-    Which one it could have moved matters as much as whether: an edit to the public title cannot account
-    for a view whose only difference is a lagging footnote, and answering "yes, something" there put
-    master's rebuild in the branch's bucket.
-
-    Everything, for an edit with no old text to compare — a brand-new indicator says nothing about which
-    field moved, so it vouches rather than being ruled out.
-    """
-    if not diff.fields:
-        return set(CHART_FIELDS)
-    reached: set[str] = set()
-    for key in diff.fields:
-        reached |= INDICATOR_FIELD_REACHES.get(key, set())
-    return reached
-
-
-def _accounts_for(view: ViewDiff, can_move: set[str]) -> bool:
-    """Can an edit reaching these texts account for what actually differs on this view?
-
-    A new view, or one whose difference is not in the chart text at all, is not something this test can
-    rule out — those keep vouching. Where the view's difference *is* chart text, at least one of the
-    fields that moved has to be one the edit could have moved: a branch that reworded a public title
-    explains a view whose title differs, and explains nothing about one whose only difference is the
-    footnote master rebuilt.
-    """
-    if view.is_new:
-        return True
-    differs = {key.removeprefix(CHART_FIELD_PREFIX) for key in view.fields if key.startswith(CHART_FIELD_PREFIX)}
-    return not differs or bool(differs & can_move)
-
-
-def explorer_views_reached_by_config_edits(
-    source_engine: Engine,
-    target_engine: Engine,
-    scope: BranchScope,
-    built: set[str] | None,
-) -> dict[tuple[str, str], ViewDiff]:
-    """Published explorer views whose *rendered* text this branch moved through an indicator's config.
-
-    The gap this closes, verified on a staging server: a garden step rewords
-    `presentation.grapher_config.note`, the indicator's own config row moves — and not one explorer view
-    rendering it does. An explorer's saved view config keeps the wording baked in at its last export, so
-    the two environments store byte-identical configs, the hash join finds no candidate, and the edit is
-    invisible on this surface. Re-running the explorer's export step does not refresh it either.
-
-    Every other surface already resolves this rather than trusting what is stored: a standalone chart has
-    the indicator's config baked into its own, and the MDim comparison merges the indicator's row in
-    Python. Explorers were the one surface reading only the stored text, so they were the one surface
-    where a shared footnote edit reached hundreds of views and the tool reported none of them.
-
-    Attributed by construction, not by the guesswork the stored-text path needs: these views are here
-    *because* an indicator this branch rebuilt changed its own authored text. There is nothing for
-    `_accounts_for` to rule out.
-    """
-    in_play = sorted({f"grapher/{_dataset_of(p)}" for p in scope.dataset_paths if _dataset_of(p) in (built or set())})
-    if not in_play:
-        return {}
-    ids_by_path = indicator_paths_of_datasets(source_engine, in_play)
-    if not ids_by_path:
-        return {}
-    moved = changed_indicator_config_fields(source_engine, target_engine, sorted(ids_by_path))
-    if not moved:
-        return {}
-
-    # Only now is the full view scan worth its cost, and only the identity column: a branch that authors
-    # no `grapher_config` text pays nothing for any of this.
-    views_by_id = explorer_views_by_indicator(source_engine)
-    wanted: dict[tuple[str, str], dict[str, set[str]]] = {}
-    for path, fields in moved.items():
-        for key in views_by_id.get(ids_by_path.get(path, -1), ()):
-            wanted.setdefault(key, {})[path] = fields
-    if not wanted:
-        return {}
-
-    src_texts, tgt_texts = _both(fetch_indicator_config_texts, source_engine, target_engine, sorted(moved))
-    rows = explorer_view_rows(source_engine, sorted(wanted))
-
-    out: dict[tuple[str, str], ViewDiff] = {}
-    for key, by_path in wanted.items():
-        row = rows.get(key)
-        diff = ViewDiff(dimensions=(row or {}).get("dimensions") or {})
-        for path, fields in sorted(by_path.items()):
-            for name in sorted(fields):
-                old = (tgt_texts.get(path) or {}).get(name)
-                new = (src_texts.get(path) or {}).get(name)
-                # A view rendering two changed indicators keeps the first, deterministically: the field is
-                # one slot on the page and the alternative is inventing a merge grapher does not perform.
-                diff.fields.setdefault(CHART_FIELD_PREFIX + name, {"old": old, "new": new})
-        if diff.fields:
-            out[key] = diff
-    return out
-
-
-def changed_explorer_views(
-    source_engine: Engine,
-    target_engine: Engine,
-    scope: BranchScope | None = None,
-    built: set[str] | None = None,
-) -> ExplorerChanges:
-    """Published explorers whose view text differs from the baseline, attributed to branch or lag."""
-    # Hashes first, text second. Views whose resolved config hash matches cannot differ in their text,
-    # so only the rest are worth reading — the difference between four JSON extractions on nine thousand
-    # rows and on a handful.
-    source_hashes, target_hashes = _both(explorer_view_hashes, source_engine, target_engine)
-    candidates = sorted(
-        key for key in set(source_hashes) | set(target_hashes) if source_hashes.get(key) != target_hashes.get(key)
-    )
-    source_rows, target_rows = _both(explorer_view_rows, source_engine, target_engine, candidates)
-    detailed = compare_explorer_views_detailed(source_rows, target_rows)
-
-    views: dict[str, list[ViewDiff]] = {}
-    for (slug, _), diff in detailed.items():
-        views.setdefault(slug, []).append(diff)
-
-    scope = scope if scope is not None else branch_scope()
-    if not scope.available:
-        return ExplorerChanges(views=views, in_branch=set(views), narrowed=False)
-
-    # Views the stored-text comparison above cannot see at all: their config is identical in both
-    # environments, and what moved is the indicator config they render. Folded in before the attribution
-    # pass, and their keys carried separately, because they need none of it — see the function's docstring.
-    inherited = explorer_views_reached_by_config_edits(source_engine, target_engine, scope, built)
-    for key, diff in inherited.items():
-        if key not in detailed:
-            detailed[key] = diff
-            views.setdefault(key[0], []).append(diff)
-    if not views:
-        return ExplorerChanges(views=views, in_branch=set(views), narrowed=True)
-
-    # A *view* is this branch's if the explorer's own export recipe changed (then every view of it is),
-    # or if the text of an indicator that view renders actually changed. "Uses a dataset this branch
-    # builds" is too loose: an explorer master rebuilt last week differs in every view, and one of its
-    # datasets being in scope would then credit all of it to this PR. Per view rather than per slug for
-    # the same reason: one qualifying view must not vouch for the other hundreds in the same explorer.
-    own_recipe = {slug for slug in views if scope.covers_export(EXPLORER_EXPORT_KIND, slug)}
-    ids_by_view: dict[tuple[str, str], set[int]] = {}
-    for key in detailed:
-        # `inherited` is already attributed and has no `source_rows` entry to read ids from.
-        if key[0] in own_recipe or key in inherited:
-            continue
-        ids_by_view[key] = set(source_rows.get(key, {}).get("indicator_ids") or set())
-
-    all_ids = sorted({i for ids in ids_by_view.values() for i in ids})
-    paths_by_id = fetch_variable_paths(source_engine, all_ids)
-    # Only indicators this branch actually rebuilt here can carry one of its edits — compare just those.
-    candidates, _ = candidate_paths(source_engine, sorted(set(paths_by_id.values())), scope, built)
-    candidates = sorted(set(candidates))
-    # catalogPath -> which of a view's texts this branch's edit to it could have moved. Not a bare set of
-    # changed paths: an edit to the public title cannot account for a view whose only difference is a
-    # lagging footnote, and answering the coarser question put master's rebuild in the branch's bucket.
-    reaches: dict[str, set[str]] = {}
-    if candidates:
-        # Across the version bump, or a dataset update would file every view rendering that dataset as
-        # this branch's: the exact-path pass matches nothing, every indicator reads as new, and the map
-        # below then vouches for views whose difference is only master's lag.
-        result = compare_indicators_across_versions(source_engine, target_engine, candidates)
-        for path, diff in result.diffs.items():
-            reaches[path] = _chart_text_reached(diff)
-        # A brand-new indicator vouches for any of the three: there is no old text to say which moved.
-        for path in result.new_paths:
-            reaches[path] = set(CHART_FIELDS)
-        # An explorer view's text is a chart config, and a garden step can author that text directly
-        # through `presentation.grapher_config`. That edit changes no column of the `variables` row, so
-        # asking only `compare_indicator_texts` credited the branch with none of it: a reworded shared
-        # subtitle moved 402 LIS explorer views and every one was filed as master's lag.
-        #
-        # Only the fields that actually moved, though — the config names them, so there is no reason to
-        # grant all three. Vouching for the whole config let a subtitle edit account for a view whose only
-        # difference is a lagging footnote, which is the same over-claim `_chart_text_reached` fixes on
-        # the `variables` side. Unioned rather than assigned: an indicator can move on both layers at once.
-        for path, moved in changed_indicator_config_fields(source_engine, target_engine, candidates).items():
-            reaches[path] = reaches.get(path, set()) | moved
-
-    # Attributed by construction — an indicator this branch rebuilt moved its own authored text — so they
-    # join the branch's bucket without passing through `_accounts_for`, which has no stored difference to
-    # weigh for them.
-    ours_keys = {key for key in detailed if key[0] in own_recipe} | set(inherited)
-    for key, ids in ids_by_view.items():
-        can_move = {text for i in ids for text in reaches.get(paths_by_id.get(i) or "", set())}
-        if can_move and _accounts_for(detailed[key], can_move):
-            ours_keys.add(key)
-
-    branch: dict[str, list[ViewDiff]] = {}
-    other: dict[str, list[ViewDiff]] = {}
-    for key, diff in detailed.items():
-        bucket = branch if key in ours_keys else other
-        bucket.setdefault(key[0], []).append(diff)
-
-    return ExplorerChanges(
-        views=views,
-        in_branch=set(branch),
-        narrowed=True,
-        branch_view_diffs=branch,
-        other_view_diffs=other,
-    )
+    return {
+        path
+        for path, fields in src.items()
+        if path in tgt and any((fields.get(key) or "") != (tgt[path].get(key) or "") for key in CHART_FIELDS)
+    }
 
 
 # --- One summary for the section badges and the owidbot comment ----------------------------------
@@ -1765,10 +1320,7 @@ class Summary:
     n_mdim_changes: int = 0
     n_mdims_flagged: int = 0  # config or indicator metadata differs (a superset of n_mdims)
     n_draft_mdims: int = 0  # changed by this branch, but unpublished — no reader sees them yet
-    n_explorers: int = 0
-    n_explorer_views: int = 0
     n_other_mdims: int = 0  # differ from the baseline, but not attributable to this branch
-    n_other_explorers: int = 0
     fields: dict[str, int] = field(default_factory=dict)  # field label -> distinct changes
     # Indicator changes by origin: ours / master / stale / unknown (see classify_origins).
     attribution: dict[str, int] = field(default_factory=dict)
@@ -1788,7 +1340,7 @@ class Summary:
     @property
     def n_other(self) -> int:
         """Differences the branch is not responsible for (baseline lag), shown separately."""
-        return self.n_other_mdims + self.n_other_explorers
+        return self.n_other_mdims
 
     @property
     def mdim_counts_are_ceilings(self) -> bool:
@@ -1802,7 +1354,7 @@ class Summary:
 
     @property
     def total_changes(self) -> int:
-        return self.n_chart_changes + self.n_mdim_changes + self.n_explorer_views
+        return self.n_chart_changes + self.n_mdim_changes
 
     @property
     def has_changes(self) -> bool:
@@ -1835,7 +1387,6 @@ class Summary:
             or self.n_chart_text_changes
             or self.n_charts
             or self.n_mdims
-            or self.n_explorers
             or self.n_new_indicators
             or self.n_draft_mdims
         )
@@ -1886,8 +1437,7 @@ class ChangeReach:
     """One changed text and every surface it lands on — the blast radius of a single edit.
 
     The unit is the *text*, not the sighting: a reworded shared definition renders on its indicator's
-    charts, on every MDim view using it and on every explorer view, and those are one edit to judge with
-    several audiences, not several edits. `change_identity` is what merges them, so the same text edited
+    charts and on every MDim view using it, and those are one edit to judge with several audiences, not several edits. `change_identity` is what merges them, so the same text edited
     in two garden datasets still collapses here.
     """
 
@@ -1897,7 +1447,6 @@ class ChangeReach:
     charts: list[dict[str, Any]] = field(default_factory=list)  # published, with `has_data_page`
     draft_charts: list[dict[str, Any]] = field(default_factory=list)
     mdims: list[dict[str, Any]] = field(default_factory=list)  # {catalogPath, n_views, is_draft}
-    explorers: list[dict[str, Any]] = field(default_factory=list)  # {slug, n_views}
     # The indicators carrying this text, so anything reporting the edit can name the garden dataset it was
     # authored in. A shared definition edited in two datasets collapses into one row here, and both paths
     # are kept: naming one of them would send somebody to fix half the change.
@@ -1906,11 +1455,7 @@ class ChangeReach:
     @property
     def n_reader_facing(self) -> int:
         """Places a reader can actually reach this text: published charts and published views."""
-        return (
-            len(self.charts)
-            + sum(int(m["n_views"]) for m in self.mdims if not m["is_draft"])
-            + sum(int(e["n_views"]) for e in self.explorers)
-        )
+        return len(self.charts) + sum(int(m["n_views"]) for m in self.mdims if not m["is_draft"])
 
     @property
     def n_hidden(self) -> int:
@@ -1958,22 +1503,21 @@ class EditGroup:
     def surfaces(self) -> dict[str, set[str]]:
         """Distinct places this edit lands, by kind — deduped, since texts share pages.
 
-        MDim and explorer views are counted as their page: view counts belong to a text, not to the
+        MDim views are counted as their page: view counts belong to a text, not to the
         edit, because two texts of one edit can land on overlapping views of the same MDim.
         """
-        out: dict[str, set[str]] = {"charts": set(), "draft_charts": set(), "mdims": set(), "explorers": set()}
+        out: dict[str, set[str]] = {"charts": set(), "draft_charts": set(), "mdims": set()}
         for c in self.changes:
             out["charts"].update(str(x["chartId"]) for x in c.charts)
             out["draft_charts"].update(str(x["chartId"]) for x in c.draft_charts)
             out["mdims"].update(str(m["catalogPath"]) for m in c.mdims if not m["is_draft"])
-            out["explorers"].update(str(e["slug"]) for e in c.explorers)
         return out
 
     @property
     def n_reader_facing(self) -> int:
         """Pages a reader can reach — each counted once, however many of these texts it renders."""
         s = self.surfaces()
-        return len(s["charts"]) + len(s["mdims"]) + len(s["explorers"])
+        return len(s["charts"]) + len(s["mdims"])
 
 
 def group_by_edit(reach: list[ChangeReach]) -> list[EditGroup]:
@@ -2001,8 +1545,6 @@ def edits_for(summary: "Summary", section: str) -> list[EditGroup]:
     def lands(r: ChangeReach) -> bool:
         if section == "mdims":
             return bool(r.mdims)
-        if section == "explorers":
-            return bool(r.explorers)
         return bool(r.charts or r.draft_charts)
 
     return group_by_edit([r for r in summary.reach if lands(r)])
@@ -2063,14 +1605,10 @@ def reach_by_surface(reach: list[ChangeReach]) -> list[dict[str, Any]]:
             n_views = int(m["n_views"])
             detail = f"{n_views} view{'s' if n_views != 1 else ''}"
             slot("mdim", str(m["catalogPath"]), detail, not m["is_draft"])["fields"].append(label)
-        for e in r.explorers:
-            n_views = int(e["n_views"])
-            detail = f"{n_views} view{'s' if n_views != 1 else ''}"
-            slot("explorer", str(e["slug"]), detail, True)["fields"].append(label)
 
     # Reader-facing surfaces first, data pages ahead of the sources drawer, then the pages carrying the
     # most edits — the order a reviewer reads them in.
-    order = {"chart": 0, "mdim": 1, "explorer": 2, "draft_chart": 3}
+    order = {"chart": 0, "mdim": 1, "draft_chart": 2}
     for row in rows.values():
         counts: dict[str, int] = {}
         for label in row["fields"]:
@@ -2253,7 +1791,6 @@ def summarize(
     *,
     changed: "IndicatorChanges | None" = None,
     df_mdims: "pd.DataFrame | None" = None,
-    explorers: "ExplorerChanges | None" = None,
     facts: tuple[BranchScope, set[str]] | None = None,
     attribution: dict[str, str] | None = None,
 ) -> Summary:
@@ -2272,7 +1809,7 @@ def summarize(
 
     scope, built = facts if facts is not None else shared_facts(source_engine)
 
-    # The three surfaces share nothing but the engines, and their cost is time spent waiting on MySQL, so
+    # The surfaces share nothing but the engines, and their cost is time spent waiting on MySQL, so
     # whatever the caller has not already read is fetched here, together. Each block below still consumes
     # its own result inside its own try/except, which keeps one broken surface from blanking the page.
     with ThreadPoolExecutor(max_workers=3) as pool:
@@ -2281,11 +1818,6 @@ def summarize(
         )
         pending_mdims = (
             pool.submit(mdim_changes_df, source_engine, target_engine, scope, built) if df_mdims is None else None
-        )
-        pending_explorers = (
-            pool.submit(changed_explorer_views, source_engine, target_engine, scope, built)
-            if explorers is None
-            else None
         )
         pending_chart_text = pool.submit(changed_chart_texts, source_engine, target_engine, scope, built, master_engine)
 
@@ -2392,30 +1924,6 @@ def summarize(
         log.warning("metadata_diff.mdim_discovery_failed", error=str(e))
         summary.warnings.append(f"MDim discovery failed: {e}")
 
-    # --- Explorers ---
-    try:
-        explorers = _resolved(explorers, pending_explorers)
-        branch_views = explorers.branch_views()
-        summary.n_explorers = len(branch_views)
-        summary.n_explorer_views = sum(len(v) for v in branch_views.values())
-        summary.n_other_explorers = len(explorers.other_views())
-        for slug, diffs in branch_views.items():
-            explorer_groups = group_changes(diffs)
-            _collect_changes(seen, explorer_groups)
-            explorer_surface = surface_key("explorer", slug)
-            summary.review_keys.setdefault("explorers", []).extend(
-                (explorer_surface, *mark_identity(explorer_surface, g)) for g in explorer_groups
-            )
-            for g in explorer_groups:
-                # The dimensions, not just the count: one edit renders into a text per view here, so
-                # counts alone cannot be combined across texts without double counting or under-counting.
-                _reach_slot(reach, g).explorers.append(
-                    {"slug": slug, "n_views": len(g.view_dims), "views": [dict(d) for d in g.view_dims]}
-                )
-    except Exception as e:  # noqa: BLE001
-        log.warning("metadata_diff.explorer_discovery_failed", error=str(e))
-        summary.warnings.append(f"Explorer discovery failed: {e}")
-
     for field_name, _ in seen:
         label = field_label(field_name)
         summary.fields[label] = summary.fields.get(label, 0) + 1
@@ -2462,10 +1970,10 @@ def dataset_owners(garden_dirs: list[str]) -> dict[str, list[str]]:
 def affected_pages(reach: list[ChangeReach]) -> dict[str, int]:
     """How many pages these edits reach, per kind, each counted once.
 
-    One comparable unit throughout: a chart, an MDim view and an explorer view are all a page somebody
-    opens. The Summary's own counts cannot be added up — `n_charts` and `n_charts_own_text` are
-    overlapping sets of charts, and MDims are counted as MDims while explorers are counted as views — so
-    anything wanting one honest total has to dedupe from the reach itself.
+    One comparable unit throughout: a chart and an MDim view are both a page somebody opens. The Summary's
+    own counts cannot be added up — `n_charts` and `n_charts_own_text` are overlapping sets of charts, and
+    MDims are counted as MDims rather than as views — so anything wanting one honest total has to dedupe
+    from the reach itself.
 
     Views are deduped on their dimensions across every text of every edit, since a view rendering two of
     them is one page. Where a reach entry carries a count and no dimensions, the largest count any single
@@ -2477,8 +1985,6 @@ def affected_pages(reach: list[ChangeReach]) -> dict[str, int]:
     mdim_views: dict[str, set] = {}
     mdim_counted: dict[str, int] = {}
     draft_mdims: set[str] = set()
-    explorer_views: dict[str, set] = {}
-    explorer_counted: dict[str, int] = {}
 
     for r in reach:
         charts.update(c["chartId"] for c in r.charts)
@@ -2489,10 +1995,6 @@ def affected_pages(reach: list[ChangeReach]) -> dict[str, int]:
                 draft_mdims.add(path)
             mdim_views.setdefault(path, set()).update(tuple(sorted(v.items())) for v in m.get("views") or [])
             mdim_counted[path] = max(mdim_counted.get(path, 0), int(m.get("n_views") or 0))
-        for e in r.explorers:
-            slug = str(e["slug"])
-            explorer_views.setdefault(slug, set()).update(tuple(sorted(v.items())) for v in e.get("views") or [])
-            explorer_counted[slug] = max(explorer_counted.get(slug, 0), int(e.get("n_views") or 0))
 
     def views(seen: dict[str, set], counted: dict[str, int], paths: set[str] | None = None) -> int:
         keys = [p for p in seen if paths is None or p in paths]
@@ -2504,7 +2006,5 @@ def affected_pages(reach: list[ChangeReach]) -> dict[str, int]:
         "draft_charts": len(draft_charts),
         "mdim_views": views(mdim_views, mdim_counted, published_mdims),
         "draft_mdim_views": views(mdim_views, mdim_counted, draft_mdims),
-        "explorer_views": views(explorer_views, explorer_counted),
         "mdims": len(published_mdims),
-        "explorers": len(explorer_views),
     }

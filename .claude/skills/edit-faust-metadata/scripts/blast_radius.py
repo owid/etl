@@ -10,8 +10,6 @@ branch's STAGING database (a production clone at branch-creation time) for:
   grapher only inherits chart config from a single-y parent);
 - MDim views carrying the variables (via multi_dim_x_chart_configs, unioned with a client-side
   scan of the MDim configs' y catalogPaths);
-- explorer views rendering the variables (legacy CSV-backed explorers are invisible to these
-  tables — a caveat is printed);
 - narrative charts whose parent chart or parent MDim view is affected;
 - published gdoc article references to the affected slugs (informational — embeds don't break,
   but the displayed text changes).
@@ -300,25 +298,6 @@ def _dims_match(view_id: Any, view: dict) -> bool:
     return all(str(v) in str(view_id) for v in dims.values())
 
 
-def sweep_explorer_views(env: OWIDEnv, variable_ids: list[int]) -> list[dict]:
-    conditions = " OR ".join(
-        f"JSON_CONTAINS(cc.config->'$.dimensions', JSON_OBJECT('variableId', %(e{i})s))" for i in range(len(variable_ids))
-    )
-    params = {f"e{i}": vid for i, vid in enumerate(variable_ids)}
-    df = env.read_sql(
-        f"""
-        SELECT ev.explorerSlug, e.isPublished, COUNT(*) AS n_views
-        FROM explorer_views ev
-        JOIN chart_configs cc ON cc.id = ev.chartConfigId
-        JOIN explorers e ON e.slug = ev.explorerSlug
-        WHERE {conditions}
-        GROUP BY ev.explorerSlug, e.isPublished
-        """,
-        params=params,
-    )
-    return df.to_dict(orient="records")
-
-
 def sweep_narrative_charts(env: OWIDEnv, chart_ids: list[int], mx_ids: list[int], field: str | None) -> list[dict]:
     rows: list[dict] = []
     if chart_ids:
@@ -411,8 +390,7 @@ def render_markdown(result: dict[str, Any], branch: str) -> str:
     affected_narrative = [n for n in result["narrative_charts"] if not n.get("shielded")]
     lines.append(
         f"**Blast radius:** {len(affected_charts)} charts, {len(result['mdim_views'])} MDim views, "
-        f"{sum(e['n_views'] for e in result['explorers'])} explorer views "
-        f"(in {len(result['explorers'])} explorers), {len(affected_narrative)} narrative charts, "
+        f"{len(affected_narrative)} narrative charts, "
         f"{len(result['gdoc_refs'])} article references."
     )
     lines.append("")
@@ -469,16 +447,6 @@ def render_markdown(result: dict[str, Any], branch: str) -> str:
             pub = "" if v["published"] else " (unpublished)"
             lines.append(f"- `{v['mdim_catalog_path']}` view `{v['viewId']}`{pub} — {links}")
         lines.append("")
-    if result["explorers"]:
-        lines.append("### Explorers")
-        for e in result["explorers"]:
-            pub = "published" if e["isPublished"] else "unpublished"
-            lines.append(
-                f"- [{e['explorerSlug']}]({site}/explorers/{e['explorerSlug']}) — {e['n_views']} views ({pub})"
-            )
-        lines.append("")
-    lines.append("_Caveat: legacy CSV-backed explorers don't appear in explorer_views — not covered here._")
-    lines.append("")
     if result["narrative_charts"]:
         lines.append("### Narrative charts")
         for n in result["narrative_charts"]:
@@ -538,7 +506,6 @@ def main() -> None:
     all_charts = sweep_charts(env, variable_ids, args.field)
     charts = [c for c in all_charts if c["chart_id"] not in args.exclude_chart_id]
     mdim_views = sweep_mdim_views(env, variable_ids, resolved_paths or catalog_paths)
-    explorers = sweep_explorer_views(env, variable_ids)
     chart_ids = [c["chart_id"] for c in charts] + args.exclude_chart_id
     mx_ids = [v["mx_id"] for v in mdim_views if v.get("mx_id")]
     narrative = sweep_narrative_charts(env, chart_ids, mx_ids, args.field)
@@ -552,12 +519,10 @@ def main() -> None:
         "variable_ids": variable_ids,
         "charts": charts,
         "mdim_views": mdim_views,
-        "explorers": explorers,
         "narrative_charts": narrative,
         "gdoc_refs": gdocs,
         "beyond_target_count": len([c for c in charts if not c.get("shielded") and not c.get("no_inherit_reason")])
         + len(mdim_views)
-        + sum(e["n_views"] for e in explorers)
         + len([n for n in narrative if not n.get("shielded")]),
     }
     if args.json:
