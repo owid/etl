@@ -9,7 +9,6 @@ views:
   - dimensions: {}
     config:
       map:
-        time: 2024
         colorScale:
           baseColorScheme: "YlOrRd"
           binningStrategy: "manual"
@@ -28,7 +27,6 @@ views:
       title: "New infections of HIV per 1,000 people"
       yAxis:
         min: 0
-      maxTime: 2024
       subtitle: "Incidence of [HIV](#dod:hiv) among the uninfected population aged 15-49, expressed per 1,000 people."
       hasMapTab: true
       originUrl: "/hiv-aids"

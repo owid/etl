@@ -1,0 +1,50 @@
+chart_config_id: 0191b6c7-3fae-7d69-88a0-02e7d55e92f5
+grapher_schema: "013"
+slug: condom-use-at-last-high-risk-sex
+topic_tags:
+  - "HIV/AIDS"
+  - "Sexual & Reproductive Health"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "YlGn"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 10
+            - 20
+            - 30
+            - 40
+            - 50
+            - 60
+            - 70
+            - 80
+        timeTolerance: 7
+      tab: "map"
+      title: "Condom use at last high-risk sex"
+      yAxis:
+        min: 0
+      subtitle: "Among adults aged 15–49 who had sex with a non-marital, non-cohabiting partner in the past 12 months, the share who reported using a condom the last time they had sex with such a partner."
+      hasMapTab: true
+      originUrl: "/hiv-aids"
+      chartTypes:
+        - "DiscreteBar"
+      hideTimeline: true
+      baseColorScheme: "SingleColorDustyCoral"
+      selectedEntityNames:
+        - "Madagascar"
+        - "India"
+        - "Ukraine"
+        - "Tanzania"
+        - "Angola"
+        - "Papua New Guinea"
+    indicators:
+      y:
+        - catalogPath: "gam_age_sex_group#condom_use__age_15_49__sex_total__group_high_risk_sex"
+          display:
+            name: "Condom use at last high-risk sex - All sexes Adults (15-49)"
+            tolerance: 5
+            numDecimalPlaces: 1

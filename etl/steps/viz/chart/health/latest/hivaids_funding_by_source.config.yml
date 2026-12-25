@@ -1,0 +1,55 @@
+chart_config_id: 0191b6c7-3f98-7485-8b84-b88ef48805eb
+grapher_schema: "013"
+slug: hivaids-funding-by-source
+topic_tags:
+  - "HIV/AIDS"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          customNumericValues:
+            - 0
+      note: "Data for some years may be missing due to non-reporting by countries."
+      title: "HIV/AIDS funding by source"
+      yAxis:
+        min: 0
+        facetDomain: "independent"
+      subtitle: "Funding for [HIV/AIDS](#dod:hiv_aids) prevention and treatment efforts broken down by domestic and international sources, expressed in US dollars."
+      originUrl: "/hiv-aids"
+      chartTypes:
+        - "StackedBar"
+      hideRelativeToggle: false
+      missingDataStrategy: "show"
+      selectedEntityNames:
+        - "Haiti"
+        - "Kenya"
+        - "Botswana"
+        - "South Africa"
+    indicators:
+      y:
+        - catalogPath: "gam_group#domestic_spending_fund_source__group_domestic_private"
+          display:
+            name: "Domestic private"
+            color: "#970046"
+        - catalogPath: "gam_group#domestic_spending_fund_source__group_domestic_public"
+          display:
+            name: "Domestic public"
+            color: "#d73c50"
+        - catalogPath: "gam_group#domestic_spending_fund_source__group_global_fund"
+          display:
+            name: "Global Fund"
+            color: "#286bbb"
+        - catalogPath: "gam_group#domestic_spending_fund_source__group_pepfar"
+          display:
+            name: "PEPFAR"
+            color: "#38aaba"
+        - catalogPath: "gam_group#domestic_spending_fund_source__group_international"
+          display:
+            name: "International"
+            color: "#6d3e91"
+        - catalogPath: "gam_group#domestic_spending_fund_source__group_other_international"
+          display:
+            name: "Other international"
+            color: "#a2559c"

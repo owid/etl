@@ -1,0 +1,48 @@
+chart_config_id: 0191b6c7-3fc9-7726-ba30-dfa3621a1d41
+grapher_schema: "013"
+slug: new-cases-of-hiv-unaids-vs-ihme
+topic_tags:
+  - "HIV/AIDS"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          customNumericValues:
+            - 0
+      note: "UNAIDS counts new cases per 1,000 uninfected people."
+      title: "New cases of HIV per 1,000 individuals, UNAIDS vs. IHME"
+      xAxis:
+        max: 14
+        min: 0
+        scaleType: "log"
+        canChangeScaleType: true
+      yAxis:
+        max: 14
+        min: 0
+        scaleType: "log"
+        canChangeScaleType: true
+      minTime: "latest"
+      subtitle: "Incidence of [HIV](#dod:hiv), measured as the number of new cases per 1,000 individuals of all ages, based on UNAIDS and IHME, Global Burden of Disease estimates."
+      originUrl: "/hiv-aids"
+      chartTypes:
+        - "ScatterPlot"
+      variantName: "UNAIDS vs. IHME"
+      comparisonLines:
+        - yEquals: "x"
+      hideRelativeToggle: false
+    indicators:
+      y:
+        - catalogPath: "unaids/epi#hiv_incidence__age_total__sex_total__estimate_central"
+          display:
+            name: "New cases of HIV (UNAIDS)"
+      x:
+        catalogPath: "gbd_incidence/gbd_incidence#value__metric_share__age_all_ages__cause_hiv_aids"
+        display:
+          name: "New cases of HIV (IHME)"
+          unit: "infections per 1,000 people"
+          shortUnit: ""
+          conversionFactor: 10
+      size: "population/historical#population_historical"
+      color: "regions/regions#owid_region"

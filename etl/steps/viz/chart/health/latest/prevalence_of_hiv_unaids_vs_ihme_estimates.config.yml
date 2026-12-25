@@ -1,0 +1,44 @@
+chart_config_id: 0191b6c7-3ead-703d-b97e-a6618a35d6d4
+grapher_schema: "013"
+slug: prevalence-of-hiv-unaids-vs-ihme-estimates
+topic_tags:
+  - "HIV/AIDS"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        time: 2016
+        colorScale:
+          customNumericValues:
+            - 0
+      title: "Share of the population living with HIV, UNAIDS vs. IHME"
+      xAxis:
+        min: 0
+        scaleType: "log"
+        canChangeScaleType: true
+      yAxis:
+        min: 0
+        scaleType: "log"
+        canChangeScaleType: true
+      minTime: "latest"
+      subtitle: "Estimated share of the total population aged 15–49 living with [HIV](#dod:hiv), comparing estimates from UNAIDS and the IHME Global Burden of Disease study."
+      originUrl: "/hiv-aids"
+      chartTypes:
+        - "ScatterPlot"
+      variantName: "UNAIDS vs. IHME"
+      comparisonLines:
+        - yEquals: "x"
+      hideRelativeToggle: false
+    indicators:
+      y:
+        - catalogPath: "unaids/epi#hiv_prevalence__age_15_49__sex_total__estimate_central"
+          display:
+            name: "UNAIDS estimates"
+      x:
+        catalogPath: "gbd_prevalence/gbd_prevalence#value__metric_share__age_15_49_years__cause_hiv_aids"
+        display:
+          name: "IHME estimates"
+          unit: "%"
+      size: "population/historical#population_historical"
+      color: "regions/regions#owid_region"
