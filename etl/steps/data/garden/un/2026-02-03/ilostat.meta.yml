@@ -248,6 +248,34 @@ definitions:
   note_national_estimates: |-
     Figures refer to [national estimates](#dod:ilo-national-estimates) and may not be fully comparable across countries.
 
+  # Same footnote as the labor force participation charts built on WDI (labor-participation-rate).
+  note_ilo_modeled_estimates: |-
+    All figures correspond to [modeled ILO estimates](#dod:ilo-modelled-estimates). Employment is defined in line with the [13th ICLS](#dod:13-icls) and includes the production of goods for own use, such as subsistence farming.
+
+  # Sex and age group in chart titles, e.g. "Female labor force participation rate, ages 65 and over". The total and
+  # 15+ groups have no age in the title, like the WDI charts; the subtitle says ages 15 and over.
+  title_sex: <% if sex == "Female" %>Female labor<% elif sex == "Male" %>Male labor<% else %>Labor<% endif %>
+
+  # The ILO counts everyone aged 15 and over as working age, but "working-age population aged 65 and older" reads
+  # oddly, so the 65+ group is just "population".
+  lfp_population: |-
+    <% if classif1 == "Age (aggregate): 65+" %>population<% else %>working-age population<% endif %>
+
+  title_age: |-
+    <% if classif1 in ["Age (aggregate): 15-24", "Age (youth, adults): 15-24"] -%>
+    , ages 15 to 24
+    <%- elif classif1 == "Age (aggregate): 25-54" -%>
+    , ages 25 to 54
+    <%- elif classif1 == "Age (aggregate): 55-64" -%>
+    , ages 55 to 64
+    <%- elif classif1 == "Age (aggregate): 65+" -%>
+    , ages 65 and over
+    <%- elif classif1 == "Age (youth, adults): 15-64" -%>
+    , ages 15 to 64
+    <%- elif classif1 == "Age (youth, adults): 25+" -%>
+    , ages 25 and over
+    <%- endif %>
+
   # Common sort values for ordinal obs_status variables
   sort_obs_status: &sort_obs_status
     - Survey data (national)
@@ -347,7 +375,7 @@ tables:
         title: Labor force participation rate - <<sex>> - <<classif1>>
         unit: "%"
         short_unit: "%"
-        description_short: Share of the{definitions.sex} working-age population{definitions.age} who are economically active (employed or unemployed).
+        description_short: Share of the{definitions.sex} {definitions.lfp_population}{definitions.age} who are economically active (employed or unemployed).
         description_key:
           - "{definitions.description_key_labor_force_participation_1}"
           - "{definitions.description_key_labor_force_participation_2}"
@@ -360,6 +388,33 @@ tables:
           name: Labor force participation rate - <<sex>> - <<classif1>>
           numDecimalPlaces: 1
           <<: *common_display
+        presentation:
+          title_public: "{definitions.title_sex} force participation rate{definitions.title_age}"
+          # Same format as the labor force participation charts built on WDI (labor-participation-rate).
+          grapher_config:
+            title: "{definitions.title_sex} force participation rate{definitions.title_age}"
+            note: "{definitions.note_ilo_modeled_estimates}"
+            variantName: Modeled estimates
+            originUrl: /work-employment
+            hasMapTab: true
+            tab: map
+            chartTypes: ["LineChart", "DiscreteBar", "SlopeChart"]
+            yAxis:
+              min: 0
+            map:
+              colorScale:
+                baseColorScheme: YlGnBu
+            selectedEntityNames:
+              - World
+              - United States
+              - Japan
+              - South Korea
+              - China
+              - India
+              - Brazil
+              - Germany
+              - France
+              - Nigeria
 
       obs_status_labour_force_participation_rate_by_sex_and_age:
         title: Labor force participation rate status - <<sex>> - <<classif1>>
