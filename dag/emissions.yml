@@ -172,3 +172,14 @@ steps:
       - data://garden/regions/2023-01-01/regions
       - data://garden/wb/2026-07-01/income_groups
       - data://garden/demography/2024-07-15/population
+
+  # UK DESNZ - Greenhouse gas conversion factors.
+  data://grapher/uk_desnz/2026-12-15/greenhouse_gas_conversion_factors:
+    - data://garden/uk_desnz/2026-12-15/greenhouse_gas_conversion_factors:
+      - data://meadow/uk_desnz/2026-12-15/greenhouse_gas_conversion_factors:
+        - snapshot://uk_desnz/2026-12-15/greenhouse_gas_conversion_factors.xlsx
+        - snapshot://uk_desnz/2026-12-15/greenhouse_gas_conversion_factors_2025.xlsx
+
+  # Carbon footprint of travel per kilometer (chart).
+  viz://chart/uk_desnz/latest/carbon_footprint_travel_mode:
+    - data://grapher/uk_desnz/2026-12-15/greenhouse_gas_conversion_factors
