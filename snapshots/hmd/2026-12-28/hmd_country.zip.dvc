@@ -1,4 +1,5 @@
 meta:
+  is_public: false
   origin:
     producer: Human Mortality Database
     title: Human Mortality Database, by country
@@ -13,15 +14,19 @@ meta:
 
       The Input Database houses the raw data that are the basis for all HMD calculations. Input data files for each population are accessible from the country page.
     citation_full: |-
-      HMD. Human Mortality Database. Max Planck Institute for Demographic Research (Germany), University of California, Berkeley (USA), and French Institute for Demographic Studies (France). Available at www.mortality.org (data downloaded on 2025-10-22, DOI: 10.4054/HMD.Countries.20250925).
+      HMD. Human Mortality Database. Max Planck Institute for Demographic Research (Germany), University of California, Berkeley (USA), and French Institute for Demographic Studies (France). Available at www.mortality.org (data downloaded on 2026-12-28, DOI: 10.4054/HMD.Countries.20261214).
 
 
       See also the methods protocol:
-      Wilmoth, J. R., Andreev, K., Jdanov, D., Glei, D. A., Riffe, T., Boe, C., Bubenheim, M., Philipov, D., Shkolnikov, V., Vachon, P., Winant, C., & Barbieri, M. (2021). Methods protocol for the human mortality database (v6). [Available online](https://www.mortality.org/File/GetDocument/Public/Docs/MethodsProtocolV6.pdf) (needs log in to mortality.org).
+      Wilmoth, J. R., Andreev, K., Jdanov, D., Glei, D. A., Riffe, T., Boe, C., Bubenheim, M., Philipov, D., Shkolnikov, V., Vachon, P., Winant, C., & Barbieri, M. (2025). Methods protocol for the human mortality database (v6). [Available online](https://www.mortality.org/File/GetDocument/Public/Docs/MethodsProtocolV6.pdf).
     attribution_short: HMD
     url_main: https://www.mortality.org/Data/ZippedDataFiles
     date_accessed: '2026-12-28'
-    date_published: '2025-09-25'
+    date_published: "2026-12-14"
     license:
-      name: CC BY 4.0
+      name: HMD User Agreement (input data remain under each provider's distribution license)
       url: https://www.mortality.org/Data/UserAgreement
+outs:
+  - md5: 25badda2eaeab7f3b4e664c5145562ae
+    size: 381053143
+    path: hmd_country.zip

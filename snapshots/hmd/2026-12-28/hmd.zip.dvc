@@ -9,14 +9,18 @@ meta:
 
       Each country’s dataset is curated and quality-checked by dedicated researchers, ensuring reliability for demographic and public health analysis.
     citation_full: |-
-      HMD. Human Mortality Database. Max Planck Institute for Demographic Research (Germany), University of California, Berkeley (USA), and French Institute for Demographic Studies (France). Available at www.mortality.org.
+      HMD. Human Mortality Database. Max Planck Institute for Demographic Research (Germany), University of California, Berkeley (USA), and French Institute for Demographic Studies (France). Available at www.mortality.org (data downloaded on 2026-12-28, DOI: 10.4054/HMD.Countries.20261214).
 
       See also the methods protocol:
-      Wilmoth, J. R., Andreev, K., Jdanov, D., Glei, D. A., Riffe, T., Boe, C., Bubenheim, M., Philipov, D., Shkolnikov, V., Vachon, P., Winant, C., & Barbieri, M. (2021). Methods protocol for the human mortality database (v6). [Available online](https://www.mortality.org/File/GetDocument/Public/Docs/MethodsProtocolV6.pdf) (needs log in to mortality.org).
+      Wilmoth, J. R., Andreev, K., Jdanov, D., Glei, D. A., Riffe, T., Boe, C., Bubenheim, M., Philipov, D., Shkolnikov, V., Vachon, P., Winant, C., & Barbieri, M. (2025). Methods protocol for the human mortality database (v6). [Available online](https://www.mortality.org/File/GetDocument/Public/Docs/MethodsProtocolV6.pdf).
     attribution_short: HMD
     url_main: https://www.mortality.org/Data/ZippedDataFiles
     date_accessed: '2026-12-28'
-    date_published: '2025-09-25'
+    date_published: "2026-12-14"
     license:
       name: CC BY 4.0
       url: https://www.mortality.org/Data/UserAgreement
+outs:
+  - md5: 3b515624b6bbe89006aa6cd9d4e5ad3b
+    size: 195149619
+    path: hmd.zip

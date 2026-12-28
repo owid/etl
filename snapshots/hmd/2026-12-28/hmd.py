@@ -1,25 +1,25 @@
-"""Script to create a snapshot of dataset."""
+"""Download the data manually (you need to be logged in to mortality.org):
 
-from pathlib import Path
+- Go to https://www.mortality.org/Data/ZippedDataFiles
+- In the "By statistic" section, click on "All HMD statistics".
 
-import click
+Then run: etls hmd/<version>/hmd --path-to-file <path to the downloaded zip>
+"""
 
-from etl.snapshot import Snapshot
+from etl.helpers import PathFinder
 
-# Version for current snapshot dataset.
-SNAPSHOT_VERSION = Path(__file__).parent.name
+paths = PathFinder(__file__)
 
 
-@click.command()
-@click.option("--upload/--skip-upload", default=True, type=bool, help="Upload dataset to Snapshot")
-@click.option("--path-to-file", "-f", prompt=True, type=str, help="Path to local data file.")
-def main(path_to_file: str, upload: bool) -> None:
-    # Create a new snapshot.
-    snap = Snapshot(f"hmd/{SNAPSHOT_VERSION}/hmd.zip")
+def run(upload: bool = True, path_to_file: str | None = None) -> None:
+    """Create a new snapshot.
 
-    # Copy local data file to snapshots data folder, add file to DVC and upload to S3.
+    Args:
+        upload: Whether to upload the snapshot to S3.
+        path_to_file: Path to local data file.
+    """
+    # Init Snapshot object.
+    snap = paths.init_snapshot()
+
+    # Save snapshot from local file.
     snap.create_snapshot(filename=path_to_file, upload=upload)
-
-
-if __name__ == "__main__":
-    main()

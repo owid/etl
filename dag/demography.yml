@@ -246,8 +246,8 @@ steps:
   viz://chart/hmd/latest/average_age_of_mothers_birth_cohort:
     - data://grapher/hmd/2026-10-22/hfd
   viz://chart/hmd/latest/births_and_deaths:
-    - data://grapher/hmd/2026-12-28/hmd
     - data://grapher/hmd/2026-10-22/hfd
+    - data://grapher/hmd/2026-12-28/hmd
   viz://chart/hmd/latest/cohort_fertility_rate:
     - data://grapher/hmd/2026-10-22/hfd
   viz://chart/hmd/latest/cohort_fertility_rate_by_age:
@@ -459,90 +459,73 @@ steps:
   viz://bespoke/un_wpp/latest/demography:
     - data://garden/un/2024-07-12/un_wpp
 
+  # Human Mortality Database
+  data://garden/hmd/2026-12-28/hmd:
+    - data://meadow/hmd/2026-12-28/hmd:
+      - snapshot://hmd/2026-12-28/hmd.zip
   data://grapher/hmd/2026-12-28/hmd:
-    # Human Mortality Database
-    - data://garden/hmd/2026-12-28/hmd:
-      - data://meadow/hmd/2026-12-28/hmd:
-        - snapshot://hmd/2026-12-28/hmd.zip
+    - data://garden/hmd/2026-12-28/hmd
 
-  # HMD country data
+  # HMD country data. The snapshot and the meadow step are private: they hold HMD's input data (births by month from
+  # national statistical offices), which HMD's user agreement doesn't allow to re-publish. Garden only keeps rates.
   data://grapher/hmd/2026-12-28/hmd_country:
     - data://garden/hmd/2026-12-28/hmd_country:
+      - data-private://meadow/hmd/2026-12-28/hmd_country:
+        - snapshot-private://hmd/2026-12-28/hmd_country.zip
       - data://garden/hmd/2026-12-28/hmd
-      - data://meadow/hmd/2026-12-28/hmd_country:
-        - snapshot://hmd/2026-12-28/hmd_country.zip
-  data://garden/demography/2026-12-28/efr_malani_jacob:
-    - data://garden/un/2024-12-02/un_wpp_lt
-    - data://garden/un/2024-07-12/un_wpp
-    - data://garden/hmd/2026-12-28/hmd
-
-  data://garden/demography/2026-12-28/deaths:
-    - data://garden/un/2024-12-02/un_wpp_lt
-    - data://garden/un/2024-07-12/un_wpp
-    - data://garden/hmd/2026-12-28/hmd
-
-  data://garden/demography/2026-12-28/birth_rate:
-    - data://garden/hmd/2026-12-28/hmd
-    - data://garden/un/2024-07-12/un_wpp
-
-  data://garden/demography/2026-12-28/survivor_percentiles:
-    - data://garden/hmd/2026-12-28/hmd
-
-  # UN WPP + HMD Life Tables
-  data://garden/demography/2026-12-28/life_tables:
-    - data://garden/un/2024-12-02/un_wpp_lt
-    - data://garden/hmd/2026-12-28/hmd
-
-  # Effective Fertility Rate (Malani & Jacob)
-  data://grapher/demography/2026-12-28/efr_malani_jacob:
-    - data://garden/demography/2026-12-28/efr_malani_jacob
-
-  # #########
-  # Mortality
-  # #########
-  # Death rate
-  data://grapher/demography/2026-12-28/deaths:
-    - data://garden/demography/2026-12-28/deaths
-
-  # OMM: Birth rate -- HMD + UN WPP
-  data://grapher/demography/2026-12-28/birth_rate:
-    - data://garden/demography/2026-12-28/birth_rate
 
   # Survivorship ages (HMD-derived)
   data://grapher/demography/2026-12-28/survivor_percentiles:
-    - data://garden/demography/2026-12-28/survivor_percentiles
+    - data://garden/demography/2026-12-28/survivor_percentiles:
+      - data://garden/hmd/2026-12-28/hmd
 
-  data://garden/demography/2026-12-28/broken_limits_le:
+  # UN WPP + HMD Life Tables
+  data://garden/demography/2026-12-28/life_tables:
     - data://garden/hmd/2026-12-28/hmd
-    - data://garden/demography/2026-12-28/life_tables
-
-  data://garden/demography/2026-12-28/gini_le:
-    - data://garden/demography/2026-12-28/life_tables
-
-  data://garden/demography/2026-12-28/phi_gender_le:
-    - data://garden/demography/2026-12-28/life_tables
-
+    - data://garden/un/2024-12-02/un_wpp_lt
   data://grapher/demography/2026-12-28/life_tables:
     - data://garden/demography/2026-12-28/life_tables
 
-  data://garden/demography/2026-12-28/life_expectancy:
-    - data://garden/demography/2023-10-10/riley_2005
-    - data://garden/demography/2026-12-28/life_tables
-    - data://garden/demography/2023-10-10/zijdeman_et_al_2015
-    - data://garden/un/2024-07-12/un_wpp
+  # OMM: Life Expectancy
+  data://grapher/demography/2026-12-28/life_expectancy:
+    - data://garden/demography/2026-12-28/life_expectancy:
+      - data://garden/demography/2023-10-10/riley_2005
+      - data://garden/demography/2023-10-10/zijdeman_et_al_2015
+      - data://garden/demography/2026-12-28/life_tables
+      - data://garden/un/2024-07-12/un_wpp
 
   # Broken limits of Life Expectancy
   data://grapher/demography/2026-12-28/broken_limits_le:
-    - data://garden/demography/2026-12-28/broken_limits_le
-
-  # Gini Life Expectancy Inequality
-  data://grapher/demography/2026-12-28/gini_le:
-    - data://garden/demography/2026-12-28/gini_le
+    - data://garden/demography/2026-12-28/broken_limits_le:
+      - data://garden/hmd/2026-12-28/hmd
+      - data://garden/demography/2026-12-28/life_tables
 
   # Phi-gender life expectancy inequality
   data://grapher/demography/2026-12-28/phi_gender_le:
-    - data://garden/demography/2026-12-28/phi_gender_le
+    - data://garden/demography/2026-12-28/phi_gender_le:
+      - data://garden/demography/2026-12-28/life_tables
 
-  # OMM: Life Expectancy
-  data://grapher/demography/2026-12-28/life_expectancy:
-    - data://garden/demography/2026-12-28/life_expectancy
+  # Gini Life Expectancy Inequality
+  data://grapher/demography/2026-12-28/gini_le:
+    - data://garden/demography/2026-12-28/gini_le:
+      - data://garden/demography/2026-12-28/life_tables
+
+  # OMM: Birth rate -- HMD + UN WPP
+  data://grapher/demography/2026-12-28/birth_rate:
+    - data://garden/demography/2026-12-28/birth_rate:
+      - data://garden/hmd/2026-12-28/hmd
+      - data://garden/un/2024-07-12/un_wpp
+
+  # Effective Fertility Rate (Malani & Jacob)
+  data://grapher/demography/2026-12-28/efr_malani_jacob:
+    - data://garden/demography/2026-12-28/efr_malani_jacob:
+      - data://garden/un/2024-12-02/un_wpp_lt
+      - data://garden/un/2024-07-12/un_wpp
+      - data://garden/hmd/2026-12-28/hmd
+
+  # Death rate
+  data://grapher/demography/2026-12-28/deaths:
+    - data://garden/demography/2026-12-28/deaths:
+      - data://garden/un/2024-07-12/un_wpp
+      - data://garden/un/2024-12-02/un_wpp_lt
+      - data://garden/hmd/2026-12-28/hmd

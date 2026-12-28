@@ -1,32 +1,25 @@
-"""Download data manually:
+"""Download the data manually (you need to be logged in to mortality.org):
 
-- Go to https://mortality.org/Data/ZippedDataFiles
-- Scroll down to "By country" section
-- Click on "All HMD countries"
+- Go to https://www.mortality.org/Data/ZippedDataFiles
+- In the "By country" section, click on "All HMD countries".
 
-Note: you need to be logged in to download the data.
+Then run: etls hmd/<version>/hmd_country --path-to-file <path to the downloaded zip>
 """
 
-from pathlib import Path
+from etl.helpers import PathFinder
 
-import click
-
-from etl.snapshot import Snapshot
-
-# Version for current snapshot dataset.
-SNAPSHOT_VERSION = Path(__file__).parent.name
+paths = PathFinder(__file__)
 
 
-@click.command()
-@click.option("--upload/--skip-upload", default=True, type=bool, help="Upload dataset to Snapshot")
-@click.option("--path-to-file", "-f", prompt=True, type=str, help="Path to local data file.")
-def main(path_to_file: str, upload: bool) -> None:
-    # Create a new snapshot.
-    snap = Snapshot(f"hmd/{SNAPSHOT_VERSION}/hmd_country.zip")
+def run(upload: bool = True, path_to_file: str | None = None) -> None:
+    """Create a new snapshot.
 
-    # Copy local data file to snapshots data folder, add file to DVC and upload to S3.
+    Args:
+        upload: Whether to upload the snapshot to S3.
+        path_to_file: Path to local data file.
+    """
+    # Init Snapshot object.
+    snap = paths.init_snapshot()
+
+    # Save snapshot from local file.
     snap.create_snapshot(filename=path_to_file, upload=upload)
-
-
-if __name__ == "__main__":
-    main()
