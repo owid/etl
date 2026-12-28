@@ -31,7 +31,7 @@ tables:
           <%- endif -%>
         description_key:
           - Period life expectancy is a metric that summarizes death rates across all age groups in one particular year. For a given year, it represents the average lifespan for a hypothetical group of people, if they experienced the same age-specific death rates throughout their lives as the age-specific death rates seen in that particular year.
-          - Records are only shown for countries in the Human Mortality Database. Prior to 1950, we use HMD (2025) data. From 1950 onwards, we use UN WPP (2024) data.
+          - Records are only shown for countries in the Human Mortality Database. Prior to 1950, we use HMD (2026) data. From 1950 onwards, we use UN WPP (2024) data.
         display:
           name: *le_name
         presentation:

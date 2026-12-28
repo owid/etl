@@ -31,14 +31,14 @@ tables:
         description_key:
           - |-
             This indicator has been constructed by combining data from two sources:
-              - Before 1950: Historical estimates by Human Mortality Database (2025).
+              - Before 1950: Historical estimates by Human Mortality Database (2026).
               - 1950-2023: Population records by the UN World Population Prospects (2024 revision).
               - 2024-2100: Projections based on Medium variant by the UN World Population Prospects (2024 revision).
 
         description_processing: |-
           The birth data is constructed by combining data from multiple sources:
 
-          - Before 1950: Historical estimates by Human Mortality Database (2025).
+          - Before 1950: Historical estimates by Human Mortality Database (2026).
 
           - 1950-2023: Population records by the UN World Population Prospects (2024 revision).
 
@@ -52,11 +52,11 @@ tables:
         description_key:
           - |-
             This indicator has been constructed by combining data from two sources:
-              - Before 1950: Historical estimates by Human Mortality Database (2025).
+              - Before 1950: Historical estimates by Human Mortality Database (2026).
               - 1950-2023: Population records by the UN World Population Prospects (2024 revision).
         description_processing: |-
           The birth data is constructed by combining data from multiple sources:
 
-          - Before 1950: Historical estimates by Human Mortality Database (2025).
+          - Before 1950: Historical estimates by Human Mortality Database (2026).
 
           - 1950-2023: Population records by the UN World Population Prospects (2024 revision).

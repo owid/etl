@@ -39,4 +39,4 @@ tables:
           grapher_config:
             hasMapTab: true
           attribution: |-
-            Human Mortality Database (2025); UN, World Population Prospects (2024); Bergeron-Boucher et al. (2022)
+            Human Mortality Database (2026); UN, World Population Prospects (2024); Bergeron-Boucher et al. (2022)
