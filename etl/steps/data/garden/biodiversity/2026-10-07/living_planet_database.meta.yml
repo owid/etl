@@ -1,0 +1,157 @@
+# Learn more about the available fields:
+# http://docs.owid.io/projects/etl/architecture/metadata/reference/
+dataset:
+  # The database is released with the Living Planet Report, every two years.
+  update_period_days: 730
+  non_redistributable: true
+  owners:
+    - Fiona Spooner
+
+definitions:
+  common:
+    processing_level: minor
+    description_key:
+      - Each time series is one monitored population of a single vertebrate species or subspecies, in one place.
+      - Values are reported in the units of the original study, such as population counts, densities, or numbers of nests.
+
+tables:
+  populations:
+    variables:
+      citation:
+        title: Source
+        unit: ""
+        description_short: Citation of the study or dataset the population's values come from.
+      citation_short:
+        title: Source (short)
+        unit: ""
+        description_short: Shortened citation of the study or dataset the population's values come from.
+      units:
+        title: Units
+        unit: ""
+        description_short: Units of the population's values, grouped into a smaller set of labels than in the source.
+      measure:
+        title: Type of measure
+        unit: ""
+        description_short: What the population's values measure, such as a count, a density or an index.
+      units_note:
+        title: Note on units
+        unit: ""
+        description_short: Detail on how the population was measured, where the cleaned units leave it out.
+      location:
+        title: Location
+        unit: ""
+        description_short: Location of the monitored population, with spelling and abbreviations tidied.
+      place:
+        title: Place
+        unit: ""
+        description_short: Short name of the place where the population was monitored.
+      place_detail:
+        title: Place detail
+        unit: ""
+        description_short: More detail on where the population was monitored, such as a site or part of a range.
+      n_years:
+        title: Number of years with data
+        unit: years
+      first_year:
+        title: First year with data
+        unit: ""
+      last_year:
+        title: Last year with data
+        unit: ""
+      annual_change:
+        title: Average annual change in population
+        processing_level: major
+        unit: "%"
+        short_unit: "%"
+        description_short: Average yearly change in a monitored population's size over the years it was monitored, calculated as in the Living Planet Report.
+        description_processing: |-
+          The change is calculated the same way as in the Living Planet Index. For a series with six or more years of data, a smoothed trend (a generalized additive model) is fitted to the population's values; for a shorter series, the population is assumed to change at a constant rate between the years with data. The average annual change follows from the trend's first and last values. Logarithms can't be taken of zero, so for a series that contains zeros, 1% of the series' mean non-zero value is first added to every value.
+
+          Series with a single value have no trend. Short series, especially those that start or end at zero, can show very large changes.
+      total_change:
+        title: Total change in population
+        processing_level: major
+        unit: "%"
+        short_unit: "%"
+        description_short: Change in a monitored population's size between the first and last year it was monitored, calculated as in the Living Planet Report.
+        description_processing: |-
+          The total change along the same trend as the average annual change, between the population's first and last years with data.
+      smoothed_trend:
+        title: Smoothed trend
+        unit: ""
+        description_short: Whether the population's change comes from a smoothed trend (1, for series with six or more years of data) or from a constant rate of change between the years with data (0).
+  population_values:
+    variables:
+      value:
+        title: Population abundance
+        unit: ""
+        description_short: Yearly abundance of a monitored population, in the units of the original study.
+        description_processing: |-
+          We keep only the populations in the 2026 Living Planet Report, and drop years with no value.
+  measures:
+    variables:
+      label:
+        title: Type of measure
+        unit: ""
+      about:
+        title: Description of the type of measure
+        unit: ""
+  species_images:
+    common:
+      processing_level: minor
+      description_key: []
+    variables:
+      source:
+        title: Photo source
+        unit: ""
+        description_short: Where the species' photo comes from, iNaturalist or Wikimedia Commons.
+      image_id:
+        title: Photo ID
+        unit: ""
+        description_short: ID of the species' photo, also the name of its file.
+      author:
+        title: Photo creator
+        unit: ""
+        description_short: Name of the person who took the species' photo, as used in its credit line.
+      license:
+        title: Photo license
+        unit: ""
+        description_short: License of the species' photo, as a short code such as `cc-by-nc`.
+      commons_file:
+        title: Wikimedia Commons file name
+        unit: ""
+        description_short: File name of the species' photo on Wikimedia Commons.
+  species_descriptions:
+    common:
+      processing_level: minor
+      description_key: []
+    variables:
+      description:
+        title: Species description
+        unit: ""
+        description_short: Short description of the species, from the lead section of its English Wikipedia article.
+      wikipedia_title:
+        title: Wikipedia article title
+        unit: ""
+        description_short: Title of the species' English Wikipedia article.
+  species_status:
+    common:
+      processing_level: minor
+      description_key: []
+    variables:
+      category:
+        title: Red List category
+        unit: ""
+        description_short: The species' IUCN Red List category, as a code such as `VU` (Vulnerable).
+      assessment_year:
+        title: Red List assessment year
+        unit: ""
+        description_short: Year of the IUCN assessment the category comes from, where the Wikipedia article cites it.
+      source:
+        title: Source of the Red List category
+        unit: ""
+        description_short: Where the category was found, the Wikipedia article's taxobox or Wikidata.
+      wikipedia_title:
+        title: Wikipedia article title
+        unit: ""
+        description_short: Title of the species' English Wikipedia article.
