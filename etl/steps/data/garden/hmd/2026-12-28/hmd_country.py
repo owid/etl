@@ -5,7 +5,6 @@ import calendar
 import numpy as np
 import pandas as pd
 
-from etl.data_helpers import geo
 from etl.data_helpers.misc import interpolate_table
 from etl.helpers import PathFinder
 
@@ -124,12 +123,7 @@ def clean_table(tb):
     ## Create date column. TODO: check what day of the month to assign
     tb["date"] = pd.to_datetime(tb[["year", "month"]].assign(day=1))
     # Harmonize country names
-    tb = geo.harmonize_countries(
-        df=tb,
-        countries_file=paths.country_mapping_path,
-        excluded_countries_file=paths.excluded_countries_path,
-        warn_on_unknown_excluded_countries=False,
-    )
+    tb = paths.regions.harmonize_names(tb, warn_on_unknown_excluded_countries=False)
 
     return tb
 

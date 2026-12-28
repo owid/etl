@@ -19,7 +19,7 @@ def run() -> None:
 
     # Read table from garden dataset.
     tables = list(ds_garden)
-    tb_gsheet = ds_garden["life_expectancy_at_birth"].reset_index()
+    tb_gsheet = ds_garden.read("life_expectancy_at_birth")
     tb_gsheet = tb_gsheet[["country", "year", "life_expectancy_0", "source", "source_url"]].rename(
         columns={"life_expectancy_0": "life_expectancy_at_birth"}
     )

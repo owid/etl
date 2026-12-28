@@ -131,7 +131,7 @@ def combine_tables(tb_hmd: Table, tb_un: Table, cols_index, cols_indicators) -> 
     """
     # HMD
     ## Sanity check years
-    assert tb_hmd["year"].max() == 2024, "HMD data should end in 2024"
+    assert tb_hmd["year"].max() == 2025, "HMD data should end in 2025"
     assert tb_hmd["year"].min() == 1751, "HMD data should start in 1751"
     ## Keep only period HMD data prior to 1950 (UN data starts in 1950)
     tb_hmd = tb_hmd.loc[((tb_hmd["year"] < 1950) & (tb_hmd["type"] == "period")) | (tb_hmd["type"] == "cohort")]

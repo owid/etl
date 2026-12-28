@@ -14,7 +14,7 @@ def run() -> None:
     ds_garden = paths.load_dataset("broken_limits_le")
 
     # Read table from garden dataset.
-    tb = ds_garden["broken_limits_le"]
+    tb = ds_garden.read("broken_limits_le", reset_index=False)
 
     #
     # Process data.

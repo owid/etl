@@ -22,7 +22,10 @@ def run() -> None:
     tbs = []
     with snap.extract_to_tempdir() as tmp_dir:
         p = Path(tmp_dir)
-        files = p.glob("hmd_countries_20250925/**/InputDB/*month.txt")
+        # The country folders sit at the root of the zip as mortality.org serves it. A zip that was re-compressed by
+        # hand wraps them in one `hmd_countries_<date>` folder, and on macOS adds a `__MACOSX` copy to skip.
+        files = sorted(f for f in p.glob("**/InputDB/*month.txt") if "__MACOSX" not in f.parts)
+        assert files, "No file with births by month (`InputDB/*month.txt`) found in the snapshot."
         for f in files:
             tb_ = pr.read_csv(
                 f,

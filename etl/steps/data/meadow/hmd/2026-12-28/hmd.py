@@ -85,11 +85,10 @@ def run() -> None:
 
     # Load data from snapshot.
     with snap.extract_to_tempdir() as tmpdir:
-        # Navigate into the hmd_statistics subdirectory (new structure in 2025 snapshot)
-        hmd_data_dir = Path(tmpdir) / "hmd_statistics_20250925"
-        if not hmd_data_dir.exists():
-            # Fallback to old structure (directly in tmpdir)
-            hmd_data_dir = Path(tmpdir)
+        # The statistic folders sit at the root of the zip as mortality.org serves it. A zip that was
+        # re-compressed by hand wraps them in one `hmd_statistics_<date>` folder.
+        wrappers = sorted(Path(tmpdir).glob("hmd_statistics_*"))
+        hmd_data_dir = wrappers[0] if wrappers else Path(tmpdir)
 
         # Life tables
         tb_lt = make_tb(
