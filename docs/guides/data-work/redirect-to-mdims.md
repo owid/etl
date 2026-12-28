@@ -162,11 +162,9 @@ charts' old slugs at the MDIM, and unpublishes the charts.
     The rest of this page still applies, including the review and the article references.
 
 !!! note "Each source in the CSV is a plain chart path"
-    - **No parameters.** Use `/grapher/<slug>`, without `?tab=map` or `?country=~FRA`. The script
-      accepts a source with parameters, but the redirect never works. Sending different parameters to
-      different views would need a change to the script, so ask a Grapher developer.
-    - **No `/explorers/` addresses.** The script accepts them too, but sends *every* link to that
-      retired explorer to a single MDIM view.
+    Use `/grapher/<slug>`, without `?tab=map` or `?country=~FRA`. The script accepts a source with
+    parameters, but the redirect never works. Sending different parameters to different views would
+    need a change to the script, so ask a Grapher developer.
 
 ## When things change, and how to undo them
 

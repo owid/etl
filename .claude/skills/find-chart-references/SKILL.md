@@ -1,7 +1,7 @@
 ---
 name: find-chart-references
 description: >-
-  Find every OWID surface that references a chart, indicator, MDIM, retired explorer, or
+  Find every OWID surface that references a chart, indicator, MDIM, or
   library image — articles (links vs embeds), narrative charts, data
   insights, static viz, key-chart slots, MDIM views, data-page FAQs. Answers "what breaks or goes stale if
   this changes or goes away", and distinguishes surfaces a URL redirect fixes from
@@ -14,7 +14,7 @@ metadata:
   owner: paarriagadap
 ---
 
-# Find what references a chart, indicator, MDIM, or retired explorer
+# Find what references a chart, indicator, or MDIM
 
 One question — *what would break, go stale, or need editing if this object changed
 or went away?* — asked the same way for every grapher object, so each skill that
@@ -30,7 +30,7 @@ Every finding carries a `kind` that decides what a fix costs:
 | kind | meaning | does a URL redirect fix it? |
 |---|---|---|
 | `render` | the surface resolves the object and draws it — a chart on an indicator, an MDIM view, a key-chart slot | n/a — the object *is* the content |
-| `embed` | the surface holds it by id/slug and renders its config directly — article chart blocks, data insights, static viz, narrative charts pinned to an MDIM view | **Not reliably**, so swap it by hand. With a redirect to an MDIM, an article block switches to the target by itself at the next deploy, unreviewed: for a chart, the matching view; for a retired explorer, the MDIM's default view. A surface that holds the object by id keeps the old one |
+| `embed` | the surface holds it by id/slug and renders its config directly — article chart blocks, data insights, static viz, narrative charts pinned to an MDIM view | **Not reliably**, so swap it by hand. With a redirect to an MDIM, an article block switches to the target by itself at the next deploy, unreviewed. A surface that holds the object by id keeps the old one |
 | `link` | a hyperlink in prose or a raw URL | Yes — but the href is still worth updating |
 
 The discriminator for articles is `posts_gdocs_links.componentType`: a `span-*`
@@ -53,14 +53,14 @@ ENV_FILE=<creds> DATA_API_ENV=production .venv/bin/python \
 **Without production DB credentials**, pass `--datasette` instead of the env vars: it reads the internal Datasette's copy of production (Tailscale only), which has published objects only, lags a few days and lacks `static_viz`, `featured_metrics` and `multi_dim_redirects`. The run reports those as coverage gaps: pass them on with where to check by hand in the admin (`/admin/featured-metrics`, `/admin/static-viz`, an MDim's own page for its redirects).
 
 Subjects (combinable): `--chart-ids` · `--chart-slugs` · `--variable-ids` ·
-`--dataset-id` · `--mdim <slug|catalogPath>` · `--explorer <slug>` (a retired explorer) ·
+`--dataset-id` · `--mdim <slug|catalogPath>` ·
 `--image-filenames <a.png,b.png>` (an image in the admin library, such as a static viz
 being replaced).
 
 `--transitive` adds a second hop for indicator subjects **only**: after finding the
 charts that render an indicator, sweep the articles referencing those charts. Off by
 default — it multiplies the work on a widely-charted dataset. It changes nothing for a
-`--mdim` or `--explorer` subject (their references are all direct), and the run says so
+`--mdim` subject (its references are all direct), and the run says so
 rather than letting the flag imply a wider sweep than it made.
 
 Output rows: `subject_type, subject, subject_label, subject_id, surface, kind, where, where_path,
@@ -144,7 +144,7 @@ Algolia indexes, matching pathname *and* the exact query-param map against *publ
 So retiring what it names empties the slot silently. It must be swapped by hand, before the
 migration (see the featured-metric note under "Notes for skills that consume this").
 
-Matching is on **pathname alone**, deliberately: for an MDIM or explorer the row's query string
+Matching is on **pathname alone**, deliberately: for an MDIM the row's query string
 *is* the view, so a params-equal test would hide the rows a migration most needs to see — those
 whose params no longer name a live view. The params travel in `query_string` instead. One object
 can hold several rows; the key is `(url, parentTagId, incomeGroup)`.
@@ -169,14 +169,6 @@ catalog path is not silently skipped.
 (`parentMultiDimXChartConfigId`), inbound `multi_dim_redirects`, and featured metrics —
 an MDIM's rows sit under `/grapher/<slug>`, the same namespace as a chart's, because
 multi-dims are served from `/grapher/`. A row with no query string names the default view.
-
-**Explorer subjects** (retired: their URLs only work through redirects, and there is no list
-to check a slug against, so a run that finds nothing records a gap): article links/embeds (`linkType='explorer'`) **plus a
-`linkType='url'` scan**, as for charts and MDIMs — an article that pastes
-`/explorers/<slug>?…` produces a url-typed row, and only that row carries the
-`country=`/`time=` pins the downstream audits grade. Also featured metrics, under
-`/explorers/<slug>`; an explorer's row always carries a query string. Open a
-link and read the MDIM view it lands on before reporting it stale.
 
 **Image subjects**: every gdoc that places the image from the library
 (`posts_gdocs_x_images`, so an `{.image}` block, a featured image or an image inside a

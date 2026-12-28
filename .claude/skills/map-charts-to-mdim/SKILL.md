@@ -42,30 +42,16 @@ offers to repoint the chart's old slugs (**Redirect them too**) but does not
 unpublish the chart, which the user then does by hand, after the redirect and never
 before. Everything up to the preflight applies to both routes.
 
-**And only for that case: one bare chart path per row.** Two shapes the CSV
-pipeline cannot express. Neither is worked around by editing the CSV — one has
-another route, the other needs the CLI changed:
-
-- **Source query params.** The source column is a path. Anything after `?`
-  survives into `multi_dim_redirects.source` verbatim, and chart sources are baked
-  as a flat slug → path map that strips only the `/grapher/` prefix
-  (`getGrapherToMultiDimRedirects` → `getMultiDimRedirectTargets`), so the row
-  matches no request and the redirect never fires. Conditioning on the incoming
-  params is what the `sourceQueryParams` column does, and the CLI never writes it —
-  grapher honors it for `/explorers/` sources only (they bake to a query-param
-  decision tree resolved at the edge), and the admin route rejects it outright on a
-  `/grapher/` source. A per-params chart redirect therefore needs changes on both
-  sides, CLI and serving. `preflight.py` rejects a source carrying a query string
-  for this reason.
-- **Explorer sources.** `/explorers/...` passes the CLI's source regex, and the row
-  it writes is worse than inert: with `sourceQueryParams` NULL it bakes as an
-  *unconditional* rule, and explorer redirects are consulted on **every** request
-  (unlike chart redirects, which fire only on a 404), so every URL of that retired
-  explorer — whatever the params — starts 302-ing to the single target view. The
-  chart handling it also skips, silently: the source is never unpublished
-  (`getChartSlugsToUnpublish` skips non-`/grapher/` sources), and the chained
-  old-slug migration early-returns. Explorer URLs go through the admin bulk endpoint,
-  which is not this skill's job.
+**And only for that case: one bare chart path per row.** Sources must be plain
+`/grapher/<slug>` paths, without query params. Anything after `?` survives into
+`multi_dim_redirects.source` verbatim, and chart sources are baked as a flat
+slug → path map that strips only the `/grapher/` prefix
+(`getGrapherToMultiDimRedirects` → `getMultiDimRedirectTargets`), so the row
+matches no request and the redirect never fires. Don't work around it by editing
+the CSV: conditioning on the incoming params is what the `sourceQueryParams` column
+does, but the CLI never writes it and the admin route rejects it on a `/grapher/`
+source, so a per-params chart redirect needs changes on both sides, CLI and
+serving. `preflight.py` rejects a source carrying a query string for this reason.
 
 ## Inputs
 
@@ -564,9 +550,8 @@ them:
   tolerated **only** on line 1, no comment lines anywhere, no duplicate sources,
   both fields must start with `/`. Any violation aborts the CLI's whole run. The
   extractor validates its own output and `preflight.py` re-validates it.
-- **Never put query params on the source, and never an `/explorers/` source.**
-  Both pass the CLI's regex and neither works — see "one bare chart path per row"
-  above for the mechanism and for what would have to change in grapher.
+- **Sources must be `/grapher/<slug>`, without query params.** The CLI's regex
+  accepts more, but it doesn't work: see "one bare chart path per row" above.
 - **Targets carry every dimension or none.** The CLI resolves the target query
   string to exactly one view; a partial dimension spec matches several and
   throws. Our targets always carry the full dict, so don't hand-trim them.
