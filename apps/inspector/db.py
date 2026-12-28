@@ -65,20 +65,20 @@ def fetch_multidim_data(slug_filters: list[str] | None = None) -> pd.DataFrame:
             can target drafts by short_name and whole namespaces by name.
 
     Returns:
-        DataFrame with columns: id, collectionSlug, dimensions, chartConfigId,
+        DataFrame with columns: id, multidimSlug, dimensions, chartConfigId,
                                 chart_config, and variable_* columns
     """
     where_clause, where_params = _multidim_filter_clause(slug_filters, table_alias="md")
     # For drafts, ``slug`` is NULL — fall back to the catalogPath's short_name so
     # downstream code (grouping, display) has a stable identifier per collection.
-    collection_slug_expr = "COALESCE(md.slug, SUBSTRING_INDEX(md.catalogPath, '#', -1))"
+    multidim_slug_expr = "COALESCE(md.slug, SUBSTRING_INDEX(md.catalogPath, '#', -1))"
 
     # Fetch views without configs first
     query = f"""
         SELECT
             mx.id as id,
             'multidim' as view_type,
-            {collection_slug_expr} as collectionSlug,
+            {multidim_slug_expr} as multidimSlug,
             mx.viewId as dimensions,
             md.published as mdim_published,
             md.catalogPath as mdim_catalog_path,
@@ -104,7 +104,7 @@ def fetch_multidim_data(slug_filters: list[str] | None = None) -> pd.DataFrame:
         LEFT JOIN chart_configs cc ON mx.chartConfigId = cc.id
         LEFT JOIN variables v ON mx.variableId = v.id
         {where_clause}
-        ORDER BY {collection_slug_expr}, mx.viewId
+        ORDER BY {multidim_slug_expr}, mx.viewId
     """
 
     log.info("Fetching multidimensional indicator data from database...")
@@ -115,7 +115,7 @@ def fetch_multidim_data(slug_filters: list[str] | None = None) -> pd.DataFrame:
     # and same COALESCE so configs join cleanly to drafts on the synthetic slug.
     config_where, config_params = _multidim_filter_clause(slug_filters, table_alias="multi_dim_data_pages")
     config_query = f"""
-        SELECT {collection_slug_expr.replace("md.", "multi_dim_data_pages.")} as slug, config
+        SELECT {multidim_slug_expr.replace("md.", "multi_dim_data_pages.")} as slug, config
         FROM multi_dim_data_pages
         {config_where}
     """
@@ -128,8 +128,8 @@ def fetch_multidim_data(slug_filters: list[str] | None = None) -> pd.DataFrame:
 
     # Merge configs with views
     df = df.merge(
-        configs_df.rename(columns={"slug": "collectionSlug", "config": "collection_config"}),
-        on="collectionSlug",
+        configs_df.rename(columns={"slug": "multidimSlug", "config": "collection_config"}),
+        on="multidimSlug",
         how="left",
     )
 
@@ -150,13 +150,13 @@ def aggregate_multidim_views(df: pd.DataFrame) -> pd.DataFrame:
     agg_dict = {col: lambda x: list(x.dropna()) for col in var_cols}
 
     # Group by multidim view and aggregate variable metadata
-    # Use dropna=False to preserve rows with NULL collectionSlug
+    # Use dropna=False to preserve rows with NULL multidimSlug
     agg_df = (
         df.groupby(
             [
                 "id",
                 "view_type",
-                "collectionSlug",
+                "multidimSlug",
                 "dimensions",
                 "mdim_published",
                 "mdim_catalog_path",
@@ -417,10 +417,10 @@ def load_views(
     # Aggregate views
     agg_df = aggregate_multidim_views(df_mdims) if not df_mdims.empty else pd.DataFrame()
 
-    # Sort by collectionSlug to group views from same collection together
+    # Sort by multidimSlug to group views from same collection together
     # This ensures batches don't mix different collections, which would confuse Claude
     if not agg_df.empty:
-        agg_df = agg_df.sort_values("collectionSlug").reset_index(drop=True)
+        agg_df = agg_df.sort_values("multidimSlug").reset_index(drop=True)
 
     views: list[dict[str, Any]] = agg_df.to_dict("records")  # ty: ignore
 
@@ -449,7 +449,7 @@ def load_views(
     # These will be checked alongside regular views
     configs_by_slug = {}
     for view in views:
-        slug = view.get("collectionSlug")
+        slug = view.get("multidimSlug")
         config = view.get("collection_config")
         view_type = view.get("view_type", "multidim")
         if slug and config and slug not in configs_by_slug:
@@ -457,7 +457,7 @@ def load_views(
             config_view = {
                 "id": f"config_{slug}",
                 "view_type": view_type,
-                "collectionSlug": slug,
+                "multidimSlug": slug,
                 "config_text": extract_human_readable_text(config),
                 "is_config_view": True,
                 # Copy multidim-specific fields for URL building

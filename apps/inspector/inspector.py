@@ -362,12 +362,12 @@ def cli(
         completed_collections = get_completed_collections(output_file)
         if completed_collections:
             original_count = len(views)
-            # Filter out completed collections - charts use 'slug', multidims use 'collectionSlug'
+            # Filter out completed collections - charts use 'slug', multidims use 'multidimSlug'
             # Convert slugs to strings to match the completed_collections set
             views = [
                 v
                 for v in views
-                if str(v.get("slug") if v.get("view_type") in ["chart", "post"] else v.get("collectionSlug"))
+                if str(v.get("slug") if v.get("view_type") in ["chart", "post"] else v.get("multidimSlug"))
                 not in completed_collections
             ]
             skipped_count = original_count - len(views)
@@ -386,20 +386,20 @@ def cli(
         display_cost_estimate(total_input_tokens, total_output_tokens, skip_issues, views_to_check, model=model_name)
         return
 
-    # Group views by collection (collectionSlug for multidims, slug for charts/posts) for incremental processing
+    # Group views by collection (multidimSlug for multidims, slug for charts/posts) for incremental processing
     # Separate charts and posts from multidim collections for better progress display
     chart_collections: dict[str, list[dict[str, Any]]] = {}
     post_collections: dict[str, list[dict[str, Any]]] = {}
     other_collections: dict[str, list[dict[str, Any]]] = {}
 
     for view in views:
-        # Charts and posts use 'slug', multidims use 'collectionSlug'
+        # Charts and posts use 'slug', multidims use 'multidimSlug'
         view_type = view.get("view_type")
         if view_type in ["chart", "post"]:
             collection_slug = view.get("slug")
             target_dict = post_collections if view_type == "post" else chart_collections
         else:
-            collection_slug = view.get("collectionSlug")
+            collection_slug = view.get("multidimSlug")
             target_dict = other_collections
 
         if collection_slug:

@@ -208,17 +208,17 @@ def display_results(
         model: Model name used for detection (defaults to CLAUDE_MODEL)
     """
     # Extract unique slugs and identify types
-    # Charts and posts use 'slug', multidims use 'collectionSlug'
+    # Charts and posts use 'slug', multidims use 'multidimSlug'
     all_slugs = []
     for view in views:
         if view.get("view_type") in ["chart", "post"]:
             slug = view.get("slug")
         else:
-            slug = view.get("collectionSlug")
+            slug = view.get("multidimSlug")
         if slug:
             all_slugs.append(slug)
 
-    mdim_slugs_list = [view.get("collectionSlug") for view in views if view.get("view_type") == "multidim"]
+    mdim_slugs_list = [view.get("multidimSlug") for view in views if view.get("view_type") == "multidim"]
     mdim_slugs = set(s for s in mdim_slugs_list if s is not None)
 
     chart_slugs_list = [view.get("slug") for view in views if view.get("view_type") == "chart"]
