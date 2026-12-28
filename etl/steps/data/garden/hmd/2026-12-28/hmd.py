@@ -4,11 +4,20 @@ import numpy as np
 from owid.catalog import Table
 from owid.catalog import processing as pr
 
-from etl.data_helpers import geo
 from etl.helpers import PathFinder
 
 # Get paths and naming conventions for current step.
 paths = PathFinder(__file__)
+
+# Single years of age in the deaths table: 0 to 109, and an open group from 110. Total deaths add up these, since the
+# 5-year groups (which leave out age 0 and the open group) repeat the same deaths.
+AGES_SINGLE = {str(age) for age in range(110)} | {"110+"}
+# Fewest countries and areas a table may hold. A drop usually means a parsing or mapping error.
+COUNTRIES_MIN = 46
+# Life expectancy at birth, in years. The lowest value on record is about 17 (an epidemic year), the highest about 89.
+LIFE_EXPECTANCY_AT_BIRTH_RANGE = (15, 95)
+# Births and deaths per 1,000 people. The highest values on record are about 45; a value in another unit is far above.
+CRUDE_RATE_MAX = 60
 
 
 def run() -> None:
@@ -80,7 +89,8 @@ def run() -> None:
 
     # 7/ Death aggregates (absolute and rate)
     ## Aggregate deaths (only use single-year age groups, and not ranges, to avoid double-counting)
-    tb_mort_all = tb_mort.loc[tb_mort["age"].str.contains("-")]
+    tb_mort_all = tb_mort.loc[tb_mort["age"].isin(AGES_SINGLE)]
+    assert set(tb_mort_all["age"]) == AGES_SINGLE, "The deaths table lacks some single years of age."
     # NOTE: skipna=False keeps a total missing when any age is missing (e.g. Belgium 1914–1918, which HMD doesn't
     # publish), instead of summing the missing ages as zero.
     tb_mort_all = tb_mort_all.groupby(["country", "year", "sex"], as_index=False)["deaths"].sum(skipna=False)
@@ -91,6 +101,9 @@ def run() -> None:
     tb_deaths = tb_mort_all.merge(tb_pop_all, on=["country", "year", "sex"])
     tb_deaths["death_rate"] = tb_deaths["deaths"] / tb_deaths["population"] * 1_000
     tb_deaths = tb_deaths.drop(columns=["age", "population"])
+
+    # Check coverage, units and value ranges.
+    sanity_check_outputs(tb_lt=tb_lt, tb_births=tb_births, tb_deaths=tb_deaths, tb_pop=tb_pop, tb_mort=tb_mort)
 
     # Create list with tables
     paths.log.info("saving tables")
@@ -115,6 +128,42 @@ def run() -> None:
 
     # Save changes in the new garden dataset.
     ds_garden.save()
+
+
+def sanity_check_outputs(tb_lt: Table, tb_births: Table, tb_deaths: Table, tb_pop: Table, tb_mort: Table) -> None:
+    """Check that no country was lost, and that values are in the unit and range the metadata describes."""
+    # Coverage.
+    for name, tb in {"life tables": tb_lt, "births": tb_births, "deaths": tb_deaths, "population": tb_pop}.items():
+        n_countries = tb["country"].nunique()
+        assert n_countries >= COUNTRIES_MIN, f"{name}: {n_countries} countries, expected at least {COUNTRIES_MIN}."
+
+    # Life tables: probabilities are in percent and survivors are out of 100,000.
+    assert_in_range(tb_lt, "probability_of_death", 0, 100)
+    assert_in_range(tb_lt, "number_survivors", 0, 100_000)
+    assert_in_range(tb_lt[tb_lt["age"].astype(str) == "0"], "life_expectancy", *LIFE_EXPECTANCY_AT_BIRTH_RANGE)
+
+    # Births, deaths and population: counts are not negative, rates are per 1,000 people.
+    assert_in_range(tb_births, "births", 0, float("inf"))
+    assert_in_range(tb_births, "birth_rate", 0, CRUDE_RATE_MAX)
+    assert_in_range(tb_deaths, "death_rate", 0, CRUDE_RATE_MAX)
+    assert_in_range(tb_pop, "population", 0, float("inf"))
+
+    # Total deaths cover every age: they equal the 5-year groups plus age 0 and the open group from 110.
+    ages_grouped = tb_mort["age"].str.contains("-") | tb_mort["age"].isin(["0", "110+"])
+    keys = ["country", "year", "sex"]
+    tb_check = tb_mort[ages_grouped].groupby(keys, as_index=False)["deaths"].sum(skipna=False)
+    tb_check = tb_check.merge(tb_deaths[keys + ["deaths"]], on=keys, suffixes=("_groups", "_total")).dropna()
+    difference = (tb_check["deaths_groups"] - tb_check["deaths_total"]).abs() / tb_check["deaths_total"]
+    assert (difference < 1e-4).all(), (
+        f"Total deaths differ from the sum over age groups:\n{tb_check[difference >= 1e-4]}"
+    )
+
+
+def assert_in_range(tb: Table, column: str, lower: float, upper: float) -> None:
+    """Fail when a non-missing value of `column` is outside [lower, upper], and show the rows."""
+    values = tb[column].astype(float)
+    outside = tb[(values < lower) | (values > upper)]
+    assert outside.empty, f"`{column}` has values outside [{lower}, {upper}]:\n{outside.head(10)}"
 
 
 def process_table(tb, col_index, sex_expected=None, callback_post=None):
@@ -150,11 +199,7 @@ def process_table(tb, col_index, sex_expected=None, callback_post=None):
     tb = tb.drop(columns="format")
 
     # Country name standardization
-    tb = geo.harmonize_countries(
-        df=tb,
-        countries_file=paths.country_mapping_path,
-        excluded_countries_file=paths.excluded_countries_path,
-    )
+    tb = paths.regions.harmonize_names(tb)
 
     # Make year column integer
     tb["year"] = tb["year"].astype(int)
