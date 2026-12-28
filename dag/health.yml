@@ -212,7 +212,7 @@ steps:
       - snapshot://papers/2026-08-18/volk_atkinson_2013.csv
     - data://meadow/papers/2026-08-18/knodel_1970:
       - snapshot://papers/2026-08-18/knodel_1970.csv
-    - data://garden/hmd/2025-10-22/hmd
+    - data://garden/hmd/2026-12-28/hmd
     - data://garden/un/2026-06-09/igme
     - data://garden/un/2024-12-02/un_wpp_lt
     - data://garden/demography/2024-07-15/population
