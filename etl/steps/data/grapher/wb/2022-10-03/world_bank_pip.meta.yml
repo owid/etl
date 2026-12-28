@@ -248,8 +248,8 @@ tables:
               the data relates to income measured after taxes and benefits, or to
               consumption, [per capita](#dod:per-capita).
             note: >-
-              Income and consumption estimates are available separately in this [Data
-              Explorer](https://ourworldindata.org/explorers/pip-inequality-explorer).
+              Income and consumption estimates are available separately in this
+              [chart](https://ourworldindata.org/grapher/gini-coefficient-wb?survey_comparability=spells).
             hasMapTab: true
             tab: map
             variantName: World Bank
