@@ -7,7 +7,7 @@ definitions:
         - Tuberculosis
     display:
       numDecimalPlaces: 0
-    unit: "constant 2022 US$"
+    unit: "current US$"
     short_unit: "$"
 dataset:
   title: Global Tuberculosis Report - Expenditure and Utilization
@@ -151,6 +151,7 @@ tables:
       hcfvisit_dstb:
         title: Visits to health facilities after diagnosis for patients starting first-line TB treatment
         unit: visits
+        short_unit: ""
         description_short: Typical number of visits to a health facility after diagnosis for patients starting first-line TB treatment.
         description_from_producer: Typical number of visits to a health facility after diagnosis for patients starting first-line TB treatment
       hcfvisit_mdr:
