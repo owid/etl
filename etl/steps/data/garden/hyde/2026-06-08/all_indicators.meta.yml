@@ -65,7 +65,7 @@ tables:
         description_key:
           - Built-up areas are computed by dividing total urban population in a country at a given year by the average urban densities in a country at that year.
           - "{definitions.land_use_allocation}"
-        unit: km²
+        unit: square kilometers
         short_unit: "km²"
       uopp_c_per_capita:
         title: "Land use (per capita): Built-up area"
@@ -73,7 +73,7 @@ tables:
         description_key:
           - Built-up areas are computed by dividing total urban population in a country at a given year by the average urban densities in a country at that year.
           - "{definitions.land_use_allocation}"
-        unit: "km² per person"
+        unit: "square kilometers per person"
         short_unit: "km² per person"
       cropland_c:
         title: "Land use: Cropland"

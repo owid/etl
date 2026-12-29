@@ -7,7 +7,7 @@ tables:
     variables:
       eutrophication_from_milks__g_po43_eq:
         title: Eutrophication from milks (g PO43-eq)
-        unit: g PO₄eq per liter
+        unit: gPO₄eq per liter
         short_unit: g
         display:
           name: Eutrophication
