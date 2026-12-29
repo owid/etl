@@ -98,6 +98,38 @@ test('deleting the old version preserves the comparisons and exposes dropped com
     );
 });
 
+test('deleted old copies that still have a newer version are archived, and the rest are deleted', (t) => {
+    const { root, write, git, commit } = repository(t);
+    const garden = 'etl/steps/data/garden/ns/';
+    write(garden + '2023-01-01/a.py', 'oldest');
+    write(garden + '2023-01-01/gone.py', 'dropped long ago');
+    write(garden + '2024-01-01/a.py', 'old');
+    write(garden + '2024-01-01/retired.py', 'retired');
+    const baseRef = commit();
+    write(garden + '2025-01-01/a.py', 'new');
+    git('rm', '-qr', garden + '2023-01-01', garden + '2024-01-01');
+    commit();
+    const { files } = buildReport(root, { baseRef });
+    const byPath = new Map(files.map((file) => [file.path, file]));
+    const oldest = byPath.get(garden + '2023-01-01/a.py')!;
+    assert.equal(oldest.category, 'superseded');
+    assert.equal(oldest.newerPath, garden + '2025-01-01/a.py');
+    assert.equal(statusOf(oldest), 'Archived');
+    assert.ok(!needsReview(oldest));
+    assert.equal(statusOf(byPath.get(garden + '2023-01-01/gone.py')!), 'Deleted');
+    assert.equal(statusOf(byPath.get(garden + '2024-01-01/retired.py')!), 'Deleted');
+    assert.equal(byPath.get(garden + '2025-01-01/a.py')!.previousPath, garden + '2024-01-01/a.py');
+    assert.ok(!byPath.has(garden + '2024-01-01/a.py'));
+    assert.deepEqual(
+        reviewSections(files)[0].groups.map(({ status, expanded, files }) => [status, expanded, files.length]),
+        [
+            ['Updated', true, 1],
+            ['Deleted', true, 2],
+            ['Archived', false, 1],
+        ]
+    );
+});
+
 test('same-name matching is per file and ignores changes to the old copy', (t) => {
     const { root, write, commit } = repository(t);
     write('data set/2023-01-01/x.meta.yml', 'title: hello');
@@ -377,7 +409,7 @@ test('one section per channel, with only change types between the channel and fi
             groups: [
                 { status: 'Updated', expanded: true, files: [updated] },
                 { status: 'New', expanded: true, files: [added] },
-                { status: 'Deleted', expanded: false, files: [dropped] },
+                { status: 'Deleted', expanded: true, files: [dropped] },
                 { status: 'Unchanged', expanded: false, files: [same] },
             ],
         },
@@ -393,7 +425,7 @@ test('one section per channel, with only change types between the channel and fi
 test('a single status keeps its own row, including when a channel has only deletions', () => {
     const deleted: FileReport = { path: 'dag/old.yml', category: 'other', gitStatus: 'D' };
     assert.deepEqual(reviewSections([deleted]), [
-        { section: 'DAG', expanded: true, groups: [{ status: 'Deleted', expanded: false, files: [deleted] }] },
+        { section: 'DAG', expanded: true, groups: [{ status: 'Deleted', expanded: true, files: [deleted] }] },
     ]);
     assert.ok(needsReview(deleted));
 });

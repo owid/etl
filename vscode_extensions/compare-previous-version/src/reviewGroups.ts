@@ -55,6 +55,7 @@ export function statusOf(file: FileReport): Status {
     if (!file.warning) {
         switch (file.category) {
             case 'dagArchive':
+            case 'superseded':
                 return 'Archived';
             case 'noiseOnly':
                 return 'Trivial changes';
@@ -94,10 +95,9 @@ export function reviewSections(files: FileReport[]): ReviewSection[] {
         }
         const groups = STATUSES.flatMap((status) => {
             const files = members.filter((file) => statusOf(file) === status);
-            const expanded = status === 'Updated' || status === 'New';
+            const expanded = status === 'Updated' || status === 'New' || status === 'Deleted';
             return files.length ? [{ status, expanded, files }] : [];
         });
-        // Deleted files stay in the review queue, but their subgroup starts collapsed.
         return [{ section, expanded: members.some(needsReview), groups }];
     });
 }

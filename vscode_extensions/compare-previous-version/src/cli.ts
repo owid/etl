@@ -92,6 +92,9 @@ function describe(file: FileReport): string {
     if (file.previousVersion) {
         details.push(`from ${file.previousVersion}`);
     }
+    if (file.newerPath) {
+        details.push(`newer version in ${file.newerPath}`);
+    }
     if (file.notebook) {
         details.push(notebookLabel(file.notebook));
     } else if (file.hunks) {

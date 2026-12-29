@@ -43,16 +43,16 @@ Hover over a filename for the full path and comparison details.
 |--------|---------|
 | Updated | Edits in place and new dated versions with substantive changes |
 | New | Files without a previous counterpart |
-| Deleted | Removed files and companions omitted from the new version, such as a dropped `.countries.json` |
+| Deleted | Removed files with no newer version, and companions omitted from the new version, such as a dropped `.countries.json` |
 | Trivial changes | Files whose differences are limited to the enabled rules below |
 | Unchanged | Byte-identical copies from a previous version |
-| Archived | Generated DAG history under `dag/archive/` |
+| Archived | Generated DAG history under `dag/archive/`, and removed old copies of files that still have a newer version |
 
-**Updated** and **New** start expanded. **Deleted**, **Trivial changes**, **Unchanged** and **Archived** start collapsed. Sections with only trivial, unchanged or archived files also start collapsed.
+**Updated**, **New** and **Deleted** start expanded. **Trivial changes**, **Unchanged** and **Archived** start collapsed. Sections with only trivial, unchanged or archived files also start collapsed.
 
 **Previous** and **Next** visit Updated, New and Deleted files in tree order, including files inside collapsed groups.
 
-A replacement appears once, even if the old file was deleted during archiving. It opens a diff against the previous version. A missing companion opens the old file. Edits in place compare against the merge base.
+A replacement appears once, even if the old file was deleted during archiving. It opens a diff against the previous version. Removing several old versions at once also deletes older copies that no new file replaces directly. Those whose file still has a newer version go under **Archived**. A missing companion opens the old file. Edits in place compare against the merge base.
 
 ### Changes on the target branch
 

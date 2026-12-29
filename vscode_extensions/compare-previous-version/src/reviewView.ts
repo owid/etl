@@ -1092,6 +1092,9 @@ function tooltip(file: FileReport): string {
     if (file.category === 'missingInNew') {
         lines.push(`This file is in version ${file.previousVersion} but not in ${file.currentVersion}.`);
     }
+    if (file.newerPath) {
+        lines.push(`Newer version: ${file.newerPath}`);
+    }
     return lines.join('\n');
 }
 

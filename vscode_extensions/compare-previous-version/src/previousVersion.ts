@@ -28,6 +28,25 @@ export function previousOnDisk(file: string): string | undefined {
     }
 }
 
+/** The latest later version of a file that is still in the working tree, if any. */
+export function newerOnDisk(root: string, relativePath: string): string | undefined {
+    const parts = relativePath.split('/');
+    const index = parts.findIndex((part) => VERSION_PATTERN.test(part));
+    if (index < 0) {
+        return undefined;
+    }
+    const parent = path.join(root, ...parts.slice(0, index));
+    const versions = fs.existsSync(parent)
+        ? fs.readdirSync(parent).filter((name) => VERSION_PATTERN.test(name) && name > parts[index])
+        : [];
+    for (const version of versions.sort().reverse()) {
+        const candidate = [...parts.slice(0, index), version, ...parts.slice(index + 1)].join('/');
+        if (fs.existsSync(path.join(root, candidate))) {
+            return candidate;
+        }
+    }
+}
+
 function gitBytes(root: string, args: string[], input?: string): Buffer {
     return execFileSync('git', args, {
         cwd: root,

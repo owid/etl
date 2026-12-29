@@ -10,7 +10,7 @@ import { execFile, execFileSync } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
 import { compareNotebooks, NOTEBOOK_RULES, NotebookChanges } from './notebooks';
-import { PreviousVersions, readOnlyGit, versionInPath } from './previousVersion';
+import { newerOnDisk, PreviousVersions, readOnlyGit, versionInPath } from './previousVersion';
 
 export type Category =
     | 'meaningful'
@@ -18,6 +18,7 @@ export type Category =
     | 'identical'
     | 'noPrevious'
     | 'missingInNew'
+    | 'superseded'
     | 'dag'
     | 'dagArchive'
     | 'other';
@@ -62,6 +63,8 @@ export interface FileReport {
     replacesDeleted?: boolean;
     previousVersion?: string;
     currentVersion?: string;
+    // For a deleted old copy, the latest newer copy still in the branch.
+    newerPath?: string;
     // Git status letter for files without a previous version path.
     gitStatus?: string;
     // Meaningful hunks and lines (for "meaningful"), and lines whose only change is a date or hash change.
@@ -460,6 +463,14 @@ export function buildReport(dir: string, options: ReviewOptions = {}): ReviewRep
     const represented = new Set([...oldFiles.keys(), ...missing.map((file) => file.path)]);
     const visible = files.filter((file) => file.gitStatus !== 'D' || !represented.has(file.path));
     visible.push(...missing);
+    // A deleted old copy whose file still has a newer version was already replaced before this branch.
+    for (const file of visible) {
+        const newer = file.gitStatus === 'D' && file.category === 'other' ? newerOnDisk(root, file.path) : undefined;
+        if (newer) {
+            file.category = 'superseded';
+            file.newerPath = newer;
+        }
+    }
     for (const file of visible) {
         const added = file.gitStatus === 'A' || file.previousPath;
         if (added && /\.ipynb$/i.test(file.path) && !file.path.startsWith('docs/analyses/')) {
