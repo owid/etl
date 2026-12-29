@@ -41,7 +41,7 @@ tables:
       efr_labor:
         title: Labor Effective Fertility rate
         description_short: |-
-          Number of children who live long enough to earn labor income, per woman. This number is dependent on the survival of daughters to childbearing age (between 15 and 49 years old).
+          Number of children who live long enough to earn labor income, per woman. This number depends on children surviving to working age (between 15 and 65 years old).
         unit: "children per woman"
         description_processing: |-
           For a given cohort year, we estimate the cumulative survival probability for a person to reach each age age from 0 to 65. E.g. the probability of a person born in 2000 to reach age 15, 16, 17, ..., 65. We have used HMD data for years before 1950, and UN's for years after 1950 (including).

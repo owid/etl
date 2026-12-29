@@ -138,15 +138,15 @@ tables:
         description_short: |-
           <%- if age == '0' -%>
           <%- if sex == 'both' -%>
-          << type | capitalize >> life expectancy at birth, in a given year.
+          << type | capitalize >> life expectancy at birth, << 'for people born in a given year' if type == 'cohort' else 'in a given year' >>.
           <%- else -%>
-          << type | capitalize >> life expectancy at birth among << sex + 's' >>, in a given year.
+          << type | capitalize >> life expectancy at birth among << sex + 's' >>, << 'for people born in a given year' if type == 'cohort' else 'in a given year' >>.
           <%- endif -%>
           <%- else -%>
           <%- if sex == 'both' -%>
-          Remaining << type >> life expectancy at age << age >>, in a given year.
+          Remaining << type >> life expectancy at age << age >>, << 'for people born in a given year' if type == 'cohort' else 'in a given year' >>.
           <%- else -%>
-          Remaining << type >> life expectancy at age << age >> among << sex + 's' >>, in a given year.
+          Remaining << type >> life expectancy at age << age >> among << sex + 's' >>, << 'for people born in a given year' if type == 'cohort' else 'in a given year' >>.
           <%- endif -%>
           <%- endif -%>
         description_key:

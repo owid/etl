@@ -169,15 +169,15 @@ tables:
         description_short: |-
           <%- if age == '0' -%>
           <%- if sex == 'total' -%>
-          << type | capitalize >> life expectancy at birth, in a given year.
+          << type | capitalize >> life expectancy at birth, << 'for people born in a given year' if type == 'cohort' else 'in a given year' >>.
           <%- else -%>
-          << type | capitalize >> life expectancy at birth among << sex + 's' >>, in a given year.
+          << type | capitalize >> life expectancy at birth among << sex + 's' >>, << 'for people born in a given year' if type == 'cohort' else 'in a given year' >>.
           <%- endif -%>
           <%- else -%>
           <%- if sex == 'total' -%>
-          Remaining << type >> life expectancy at age << age >>, in a given year.
+          Remaining << type >> life expectancy at age << age >>, << 'for people born in a given year' if type == 'cohort' else 'in a given year' >>.
           <%- else -%>
-          Remaining << type >> life expectancy at age << age >> among << sex + 's' >>, in a given year.
+          Remaining << type >> life expectancy at age << age >> among << sex + 's' >>, << 'for people born in a given year' if type == 'cohort' else 'in a given year' >>.
           <%- endif -%>
           <%- endif -%>
         description_key:
@@ -416,14 +416,10 @@ tables:
         title: "Central death rate - sex: <<sex>>"
         description_short: |-
           <% if sex == 'total' %>
-          Death rate, calculated as the number of deaths divided by the average number of people alive during the year.
+          Annual deaths divided by the population on January 1, per 1,000 people.
           <%- else %>
-          Death rate, calculated as the number of <<sex>> deaths divided by the average number of <<sex>>s alive during the year.
+          Annual <<sex>> deaths divided by the <<sex>> population on January 1, per 1,000 << 'women and girls' if sex == 'female' else 'men and boys' >>.
           <%- endif %>
-        description_key:
-          - "The death rate is measured using the number of person-years lived during the interval."
-          - "Person-years refers to the combined total time that a group of people has lived. For example, if 10 people each live for 2 years, they collectively contribute 20 person-years."
-          - "The death rate is slightly different from the 'probability of death' during the interval, because the 'probability of death' metric uses a different denominator: the number of people alive at that age at the start of the interval, while this indicator uses the average number of people alive during the interval."
         unit: deaths per 1,000 people
         processing_level: major
         description_processing: |-

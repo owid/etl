@@ -28,8 +28,8 @@ definitions:
     point_1: |-
       Period life expectancy is a metric that summarizes death rates across all age groups in one particular year.
     point_2: |-
-      <%- if age == '0' -%>
-      It shows how long the average baby born in that year would be expected to live if they experienced the same chances of dying at each age as people did in that year.
+      <%- if age == 0 -%>
+      For a given year, it represents the average lifespan for a hypothetical group of newborns, if they experienced the same age-specific death rates throughout the rest of their lives as the age-specific death rates seen in that particular year.
       <%- else -%>
       For a given year, it represents the remaining average lifespan for a hypothetical group of people, if they experienced the same age-specific death rates throughout the rest of their lives as the age-specific death rates seen in that particular year.
       <%- endif -%>
