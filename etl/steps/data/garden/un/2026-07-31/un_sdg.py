@@ -228,6 +228,12 @@ def manual_clean_data(df: pd.DataFrame) -> pd.DataFrame:
     # Fix unit for indicators 1.5.2 and 11.5.2
     df = fix_units_millions_to_dollars(df)
 
+    # The UN gives the Gini index of indicator 10.4.2 the unit "%"; like our other Gini indicators, it has no unit.
+    mask = df["seriescode"] == "SI_DST_FISP"
+    assert mask.any() and set(df.loc[mask, "long_unit"]) == {"%"}, "Unexpected unit for SI_DST_FISP."
+    df.loc[mask, "long_unit"] = ""
+    df.loc[mask, "short_unit"] = ""
+
     return df
 
 
