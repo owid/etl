@@ -382,6 +382,8 @@ def _html_to_markdown(s: str) -> str:
     """
     if not isinstance(s, str) or "<" not in s:
         return s
+    # Escape a "<" that doesn't open a tag (as in "aged <five years"), which html2text would drop along with the text after it.
+    s = re.sub(r"<(?!\s*/?\s*(?:p|li|ul|ol|br|b|i|u|em|strong|a|sup|sub|span|div)\b)", "&lt;", s, flags=re.IGNORECASE)
     h = html2text.HTML2Text()
     h.body_width = 0
     h.ignore_links = False

@@ -219,3 +219,11 @@ tables:
         unit: "%"
         display:
           numDecimalPlaces: 1
+      cholera_case_fatality_rate_low:
+        unit: "%"
+        display:
+          numDecimalPlaces: 1
+      cholera_case_fatality_rate_high:
+        unit: "%"
+        display:
+          numDecimalPlaces: 1
