@@ -14,7 +14,7 @@ definitions:
     processing_scotland: |-
       We exclude Scotland’s monthly figures for 2020. Registration offices were closed from late March to late June because of COVID-19, so these figures show when births were registered, not when they happened. The United Kingdom’s figures for 2020 include Scotland, so they are slightly affected too.
     processing_rate: |-
-      We calculate this by dividing births by the population. The source gives the population on January 1 of each year, and we assume it changes steadily in between. When a country’s borders change on January 1, we use the population within the old borders until that date.
+      We calculate this by dividing births by the population. The source gives the population on January 1 of each year, and we assume it changes steadily in between. When a country’s borders change on January 1, we use the population within the old borders until that date. We leave out months before the source’s population data starts.
 
       {definitions.others.processing_scotland}
 

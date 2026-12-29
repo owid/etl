@@ -77,8 +77,11 @@ def make_main_table(tb, tb_pop, tb_pop_before):
 
 
 def make_tables(tb):
+    # Rates only exist for the months with population data. The peak month below uses all months.
+    tb_rates = tb.loc[tb["has_population"]]
+
     # Classic time-series, with date-values
-    tb_long = tb[["country", "date", "birth_rate", "birth_rate_per_day"]]
+    tb_long = tb_rates[["country", "date", "birth_rate", "birth_rate_per_day"]]
     ## Add 9-month lead
     tb_long["date_lead"] = (tb_long[["date"]] - pd.DateOffset(months=9) + pd.offsets.MonthEnd(0)).squeeze()
     cols = [col for col in tb_long.columns if col != "date_lead"]
@@ -94,15 +97,18 @@ def make_tables(tb):
     tb_long = tb_long.drop(columns="date_lead")
 
     # Month as a dimension
-    tb_dimensions = tb[["country", "year", "month", "birth_rate", "birth_rate_per_day"]]
+    tb_dimensions = tb_rates[["country", "year", "month", "birth_rate", "birth_rate_per_day"]]
     tb_dimensions["month"] = tb_dimensions["month"].apply(lambda x: calendar.month_name[x])
 
-    # For each year, ID of the month with highest birth rate per day
+    # For each year, ID of the month with highest birth rate per day. Before the population data starts, the population
+    # is constant, so this is the month with most births per day: we keep the month, but not the rate.
     def find_peak_month(tb):
         tb = tb.loc[
             tb.groupby(["country", "year"])["birth_rate_per_day"].idxmax(),
-            ["country", "year", "month", "birth_rate_per_day"],
+            ["country", "year", "month", "birth_rate_per_day", "has_population"],
         ].rename(columns={"month": "month_max", "birth_rate_per_day": "birth_rate_per_day_max"})
+        tb.loc[~tb["has_population"], "birth_rate_per_day_max"] = pd.NA
+        tb = tb.drop(columns="has_population")
         tb["month_max_name"] = tb["month_max"].apply(lambda x: calendar.month_name[x])
 
         return tb
@@ -125,6 +131,12 @@ def make_tables(tb):
     tb_pre9m = find_peak_month(tb_pre9m)
     # Merge
     tb_month_max = tb_month_max.merge(tb_pre9m, on=["country", "year"], how="outer", suffixes=("", "_lead_9months"))
+
+    # Leaving out rates should not remove any country, nor any peak month.
+    assert set(tb_dimensions["country"]) == set(tb["country"]), "A country has no month with population data."
+    n_years = len(tb[["country", "year"]].drop_duplicates())
+    assert tb_month_max["month_max"].notna().sum() == n_years, "A year with monthly births has no peak month."
+
     return tb_long, tb_dimensions, tb_month_max
 
 
@@ -146,9 +158,14 @@ def clean_table(tb):
 
 
 def add_population_column(tb, tb_pop, tb_pop_before):
-    """Add population column to main table for each date."""
+    """Add population column to main table for each date.
+
+    HMD's monthly births start before its population data in many countries. The interpolation gives those months the
+    first population available, so `has_population` marks the months for which the population is known.
+    """
     # Prepare population table
     tb_pop = _prepare_population_table(tb_pop, tb_pop_before)
+    date_start = tb_pop.groupby("country", observed=True)["date"].min()
     # Merge population table with main table
     tb = tb.merge(tb_pop, on=["country", "date"], how="outer")
     tb = tb.sort_values(["country", "date"])
@@ -162,6 +179,8 @@ def add_population_column(tb, tb_pop, tb_pop_before):
     tb = tb.drop(columns="population").merge(tb_, on=["country", "date"], how="left")
     # Drop unused rows
     tb = tb.dropna(subset=["year"])
+    # Mark the months for which the population is known
+    tb["has_population"] = tb["date"] >= tb["country"].astype(str).map(date_start.to_dict())
     return tb
 
 
