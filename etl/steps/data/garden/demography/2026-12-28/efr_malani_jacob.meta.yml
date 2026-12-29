@@ -19,14 +19,14 @@ tables:
       efr_repr:
         title: Reproductive Effective Fertility rate (scaled by sex ratio)
         description_short: |-
-          Number of children who live long enough to reproduce, per woman. This number is dependent on the survival of daughters to childbearing age (between 15 and 49 years old).
+          Number of children who live long enough to reproduce, per woman. This number depends on daughters surviving to childbearing age (between 15 and 49 years old).
         unit: "children per woman"
         description_processing: |-
           For a given cohort year, we estimate the cumulative survival probability for a person to reach each age from 0 to 49. For example, the probability of a person born in 2000 reaching age 15, 16, 17, and so on up to 49. We have used HMD data for years before 1950, and UN's for years after 1950 (including).
 
           We then estimate the Effective Fertility Rate (EFR) for each age group by multiplying the Total Fertility Rate (TFR) by the cumulative survival probability. The EFR for a given age gives us an approximation of the average number of children from a woman that will live long enough to reach that age.
 
-          For years before 1950, we have used HMD data, which does not provide TFR values. Instead, we have used an approximation of the TFR based on births and female population (in reproductive ages), as suggested by Jacob and Malani (2024).
+          For years before 1950, we have used HMD data, which does not provide TFR values. Instead, we have used an approximation of the TFR based on births and female population (in reproductive ages), as suggested by Malani and Jacob (2024).
 
           The Reproductive Effective Fertility rate (EFR) is the average of the EFR over all reproductive ages (15-49).
 
@@ -48,7 +48,7 @@ tables:
 
           We then estimate the Effective Fertility Rate (EFR) for each age group by multiplying the Total Fertility Rate (TFR) by the cumulative survival probability. The EFR for a given age gives us an approximation of the average number of children from a woman that will live long enough to reach that age.
 
-          For years before 1950, we have used HMD data, which does not provide TFR values. Instead, we have used an approximation of the TFR based on births and female population (in reproductive ages), as suggested by Jacob and Malani (2024).
+          For years before 1950, we have used HMD data, which does not provide TFR values. Instead, we have used an approximation of the TFR based on births and female population (in reproductive ages), as suggested by Malani and Jacob (2024).
 
           The Labor Effective Fertility rate (EFR) is the average of the EFR over all labor ages (15-65).
 
@@ -96,6 +96,6 @@ tables:
 
           We then estimate the Effective Fertility Rate (EFR) for each age group by multiplying the Total Fertility Rate (TFR) by the cumulative survival probability. The EFR for a given age gives us an approximation of the average number of children from a woman that will live long enough to reach that age.
 
-          For years before 1950, we have used HMD data, which does not provide TFR values. Instead, we have used an approximation of the TFR based on births and female population (in reproductive ages), as suggested by Jacob and Malani (2024).
+          For years before 1950, we have used HMD data, which does not provide TFR values. Instead, we have used an approximation of the TFR based on births and female population (in reproductive ages), as suggested by Malani and Jacob (2024).
 
           Read more details in the author's paper: https://www.nber.org/papers/w33175

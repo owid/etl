@@ -72,9 +72,9 @@ tables:
         processing_level: minor
         display:
           name: |-
-            Central death rate at << 'birth' if (age == '0') else age >><< ', ' + sex + 's' if (sex != 'total') >>, << type >>
+            Central death rate at << 'age 0' if (age == '0') else age >><< ', ' + sex + 's' if (sex != 'total') >>, << type >>
         presentation:
-          title_public: Central death rate at << age if age != '0' else 'birth'>>
+          title_public: Central death rate at << age if age != '0' else 'age 0'>>
           title_variant: << sex + 's, ' if sex != 'total' >><< type + ' tables'>>
           topic_tags:
             - Life Expectancy
@@ -92,9 +92,9 @@ tables:
         processing_level: minor
         display:
           name: |-
-            Probability of death at << 'birth' if (age == '0') else age >><< ', ' + sex + 's' if (sex != 'total') >>, << type >>
+            Probability of death at << 'age 0' if (age == '0') else age >><< ', ' + sex + 's' if (sex != 'total') >>, << type >>
         presentation:
-          title_public: Probability of death at << age if age != '0' else 'birth'>>
+          title_public: Probability of death at << age if age != '0' else 'age 0'>>
           title_variant: << sex + 's, ' if sex != 'total' >><< type + ' tables'>>
           topic_tags:
             - Life Expectancy

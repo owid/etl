@@ -31,7 +31,7 @@ definitions:
       <%- if age == 0 -%>
       For a given year, it represents the average lifespan for a hypothetical group of newborns, if they experienced the same age-specific death rates throughout the rest of their lives as the age-specific death rates seen in that particular year.
       <%- else -%>
-      For a given year, it represents the remaining average lifespan for a hypothetical group of people, if they experienced the same age-specific death rates throughout the rest of their lives as the age-specific death rates seen in that particular year.
+      For a given year, it represents the average lifespan for a hypothetical group of people who have already reached age << age >>, if they experienced the same age-specific death rates throughout the rest of their lives as the age-specific death rates seen in that particular year.
       <%- endif -%>
 
   common:

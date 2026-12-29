@@ -20,6 +20,7 @@ tables:
       birth_rate:
         title: Birth rate, on a monthly basis
         unit: births per 1,000 people
+        processing_level: major
         description_short: |-
           Total number of births per 1,000 people in a given month.
         display:
@@ -30,6 +31,7 @@ tables:
       birth_rate_per_day:
         title: Birth rate per day, on a monthly basis
         unit: births per million people
+        processing_level: major
         description_short: |-
           Average daily number of births, per million people, calculated monthly.
         display:
@@ -40,6 +42,7 @@ tables:
       birth_rate_lead_9months:
         title: Birth rate, on a monthly basis, by estimated month of conception
         unit: births per 1,000 people
+        processing_level: major
         description_short: |-
           Total number of births per 1,000 people in a given month.
         display:
@@ -50,6 +53,7 @@ tables:
       birth_rate_per_day_lead_9months:
         title: Birth rate per day, on a monthly basis, by estimated month of conception
         unit: births per million people
+        processing_level: major
         description_short: |-
           Average daily number of births, per million people, calculated monthly.
         display:
@@ -62,6 +66,7 @@ tables:
       birth_rate:
         title: Birth rate, in << month >>
         unit: births per 1,000 people
+        processing_level: major
         description_short: |-
           Total number of births per 1,000 people in <<month>>.
         display:
@@ -72,6 +77,7 @@ tables:
       birth_rate_per_day:
         title: Birth rate per day, in << month >>
         unit: births per million people
+        processing_level: major
         description_short: |-
           Average daily number of births, per million people, calculated for <<month>>.
         display:
@@ -93,6 +99,7 @@ tables:
       birth_rate_per_day_max:
         title: Peak birth rate per day, on a monthly basis
         unit: births per million people
+        processing_level: major
         description_short: |-
           Highest average daily number of births, per million people, recorded in the given year.
         display:
@@ -112,6 +119,7 @@ tables:
       birth_rate_per_day_max_lead_9months:
         title: Peak birth rate per day, on a monthly basis, in 9 months
         unit: births per million people
+        processing_level: major
         description_short: |-
           Highest average daily number of births, per million people, recorded in the given year.
         display:

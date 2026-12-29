@@ -11,8 +11,10 @@ definitions:
       at << 'birth' if (age == '0') else age >><< ', ' + sex + 's' if (sex != 'total') >>, << type >>
     title_public_dim: |-
       <% if age != 'total' %>at << age if age != '0' else 'birth'>><% endif %>
-    # Deaths at age 0 cover the whole first year of life, not only the birth.
-    title_public_dim_deaths: |-
+    # For measures that cover the whole first year of life at age 0, not only the birth.
+    display_name_dim_age_0: |-
+      at << 'age 0' if (age == '0') else age >><< ', ' + sex + 's' if (sex != 'total') >>, << type >>
+    title_public_dim_age_0: |-
       <% if age != 'total' %>at << age if age != '0' else 'age 0'>><% endif %>
   global:
     life_expectancy:
@@ -80,10 +82,10 @@ tables:
           The original metric is given as a fraction between 0 and 1 (i.e. per-capita). We multiply this by 1,000 to get a per-1,000 people rate.
         display:
           name: |-
-            {tables.life_tables.variables.central_death_rate.title} {definitions.others.display_name_dim}
+            {tables.life_tables.variables.central_death_rate.title} {definitions.others.display_name_dim_age_0}
         presentation:
           title_public: |-
-            {tables.life_tables.variables.central_death_rate.title} {definitions.others.title_public_dim}
+            {tables.life_tables.variables.central_death_rate.title} {definitions.others.title_public_dim_age_0}
           topic_tags:
             - Life Expectancy
 
@@ -99,10 +101,10 @@ tables:
           The original metric is given as a fraction between 0 and 1 (i.e. per-capita). We multiply this by 100 to get a percentage.
         display:
           name: |-
-            {tables.life_tables.variables.probability_of_death.title} {definitions.others.display_name_dim}
+            {tables.life_tables.variables.probability_of_death.title} {definitions.others.display_name_dim_age_0}
         presentation:
           title_public: |-
-            {tables.life_tables.variables.probability_of_death.title} {definitions.others.title_public_dim}
+            {tables.life_tables.variables.probability_of_death.title} {definitions.others.title_public_dim_age_0}
           topic_tags:
             - Life Expectancy
 
@@ -113,10 +115,10 @@ tables:
         description_short: Average length of survival between ages x and x+n for persons dying in the interval.
         display:
           name: |-
-            {tables.life_tables.variables.average_survival_length.title} {definitions.others.display_name_dim}
+            {tables.life_tables.variables.average_survival_length.title} {definitions.others.display_name_dim_age_0}
         presentation:
           title_public: |-
-            {tables.life_tables.variables.average_survival_length.title} {definitions.others.title_public_dim}
+            {tables.life_tables.variables.average_survival_length.title} {definitions.others.title_public_dim_age_0}
 
       number_survivors:
         title: Number of survivors
@@ -136,10 +138,10 @@ tables:
         description_short: Number of deaths between ages x and x+n.
         display:
           name: |-
-            {tables.life_tables.variables.number_deaths.title} at << 'age 0' if (age == '0') else age >><< ', ' + sex + 's' if (sex != 'total') >>, << type >>
+            {tables.life_tables.variables.number_deaths.title} {definitions.others.display_name_dim_age_0}
         presentation:
           title_public: |-
-            {tables.life_tables.variables.number_deaths.title} {definitions.others.title_public_dim_deaths}
+            {tables.life_tables.variables.number_deaths.title} {definitions.others.title_public_dim_age_0}
           topic_tags:
             - Life Expectancy
 
@@ -149,10 +151,10 @@ tables:
         description_short: Number of person-years lived between ages x and x+n.
         display:
           name: |-
-            {tables.life_tables.variables.number_person_years_lived.title} {definitions.others.display_name_dim}
+            {tables.life_tables.variables.number_person_years_lived.title} {definitions.others.display_name_dim_age_0}
         presentation:
           title_public: |-
-            {tables.life_tables.variables.number_person_years_lived.title} {definitions.others.title_public_dim}
+            {tables.life_tables.variables.number_person_years_lived.title} {definitions.others.title_public_dim_age_0}
 
       number_person_years_remaining:
         title: Number of person-years remaining
@@ -222,10 +224,10 @@ tables:
           Estimates of the population exposed to the risk of death during some age-time interval are based on annual (January 1st) population estimates, with small corrections that reflect the timing of deaths during the interval. Period exposure estimations are based on assumptions of uniformity in the distribution of events except when historical monthly birth data are available.
         display:
           name: |-
-            {tables.exposures.variables.exposure.title} {definitions.others.display_name_dim}
+            {tables.exposures.variables.exposure.title} {definitions.others.display_name_dim_age_0}
         presentation:
           title_public: |-
-            {tables.exposures.variables.exposure.title} {definitions.others.title_public_dim}
+            {tables.exposures.variables.exposure.title} {definitions.others.title_public_dim_age_0}
 
   deaths:
     common:
@@ -249,7 +251,7 @@ tables:
             {tables.deaths.variables.deaths.title} at << 'age 0' if (age == '0') else age >><< ', ' + sex + 's' if (sex != 'total') >>
         presentation:
           title_public: |-
-            {tables.deaths.variables.deaths.title} {definitions.others.title_public_dim_deaths}
+            {tables.deaths.variables.deaths.title} {definitions.others.title_public_dim_age_0}
 
   population:
     common:
@@ -284,7 +286,7 @@ tables:
             {tables.population.variables.population.title}<< ' aged ' + age if (age != 'total') >><< ', ' + sex + 's' if (sex != 'total') >>
         presentation:
           title_public: |-
-            {tables.population.variables.population.title} {definitions.others.title_public_dim}
+            {tables.population.variables.population.title} {definitions.others.title_public_dim_age_0}
           title_variant: << sex + 's' if sex != 'total' >>
 
   births:
@@ -324,6 +326,9 @@ tables:
           <%- else %>
           Total number of << sex >> births per 1,000 << 'women and girls' if sex == 'female' else 'men and boys' >> in a given year.
           <%- endif %>
+        processing_level: major
+        description_processing: |-
+          We calculate this indicator by dividing the number of births in a year by the population on January 1 of that year, both as reported by the source. For female and male births, we divide by the population of the same sex.
         display:
           name: |-
             Birth rate, sex: << sex >>
@@ -351,9 +356,9 @@ tables:
         processing_level: major
         display:
           name: |-
-            Central death rate (male-to-female ratio) at << 'birth' if (age == '0') else age >>, << type >>
+            Central death rate (male-to-female ratio) at << 'age 0' if (age == '0') else age >>, << type >>
         presentation:
-          title_public: Central death rate {definitions.others.title_public_dim}
+          title_public: Central death rate {definitions.others.title_public_dim_age_0}
           title_variant: |-
             male-to-female ratio, << type >> tables
           topic_tags:

@@ -49,6 +49,12 @@ def run() -> None:
     # Format
     tb = tb.format(["country", "year", "sex"], short_name="deaths")
 
+    # Remove the short source credit "HMD", inherited from the HMD dataset: from 1950 the data is from the UN.
+    for col in tb.columns:
+        # Columns whose metadata comes from the UN have no presentation metadata.
+        if tb[col].metadata.presentation is not None:
+            tb[col].metadata.presentation.attribution_short = None
+
     #
     # Save outputs.
     #

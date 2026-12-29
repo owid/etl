@@ -107,6 +107,13 @@ def run() -> None:
     tb = tb.format(COLUMNS_INDEX, short_name=paths.short_name)
     tb_rel = tb_rel.format(COLUMNS_INDEX_REL, short_name="diff_ratios")
 
+    # Remove the short source credit "HMD", inherited from the HMD dataset: from 1950 the data is from the UN.
+    for table in (tb, tb_rel):
+        for col in table.columns:
+            # Columns that only the UN provides have no presentation metadata.
+            if table[col].metadata.presentation is not None:
+                table[col].metadata.presentation.attribution_short = None
+
     #
     # Save outputs.
     #
