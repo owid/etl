@@ -60,7 +60,7 @@ tables:
       asfr:
         title: "Fertility rate, by age - Year: << year_as_dimension >>"
         description_short: Average number of children a woman would have at each age if she experienced the fertility rates of year << year_as_dimension >>.
-        unit: births per women
+        unit: births per woman
         description_processing: |-
           The fertility data is constructed by combining data from multiple sources:
 

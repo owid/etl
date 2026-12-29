@@ -444,7 +444,7 @@ def set_indicator(tb: Table, short_name: str, meta: dict[str, str]) -> Table:
             tb[new_col].m.unit = "%"
         elif meta.get("Data type") == "Rate":
             tb[new_col].m.unit = "rate"
-        elif "Unit of Measure" in meta:
+        elif "Unit of Measure" in meta and meta["Unit of Measure"] != "N/A":
             tb[new_col].m.unit = _normalize_text(meta["Unit of Measure"])
         else:
             tb[new_col].m.unit = ""
@@ -471,7 +471,12 @@ def set_indicator(tb: Table, short_name: str, meta: dict[str, str]) -> Table:
 def is_percentage(meta: dict[str, Any], ind_meta: VariableMeta) -> bool:
     if meta.get("Data type") == "Per Cent":
         return True
-    elif meta.get("Unit of Measure") in ("N/A", "%"):
+    elif meta.get("Unit of Measure") == "%":
+        return True
+    # WHO gives "N/A" as the unit of percentages, but also of counts, scores and categories.
+    elif meta.get("Unit of Measure") == "N/A" and (
+        meta.get("Data type") == "Percent" or re.search(r"%|percent|proportion", ind_meta.title or "", re.IGNORECASE)
+    ):
         return True
     elif ind_meta.title and "(%" in ind_meta.title:
         return True

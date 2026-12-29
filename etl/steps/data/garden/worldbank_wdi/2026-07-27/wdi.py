@@ -323,12 +323,6 @@ def mk_omms(table: Table) -> Table:
             f' "{table[urb_pop_code].metadata.title}"'
             " and"
             f' "{table[slums_pct_code].metadata.title}"'
-            "\n\n----\n"
-            f"{table[urb_pop_code].metadata.title}:"
-            f" {table[urb_pop_code].metadata.description or ''}"
-            "\n\n----\n"
-            f"{table[slums_pct_code].metadata.title}:"
-            f" {table[slums_pct_code].metadata.description or ''}"
         ),
         origins=[omm_origin],
         unit="",
@@ -345,12 +339,6 @@ def mk_omms(table: Table) -> Table:
             f' "{table[urb_pop_code].metadata.title}"'
             " and"
             f' "{table[slums_pct_code].metadata.title}"'
-            "\n\n----\n"
-            f"{table[urb_pop_code].metadata.title}:"
-            f" {table[urb_pop_code].metadata.description or ''}"
-            "\n\n----\n"
-            f"{table[slums_pct_code].metadata.title}:"
-            f" {table[slums_pct_code].metadata.description or ''}"
         ),
         origins=[omm_origin],
         unit="",
@@ -375,12 +363,6 @@ def mk_omms(table: Table) -> Table:
             f' "{table[service_exp_code].metadata.title}"'
             " and"
             f' "{table[goods_exp_code].metadata.title}"'
-            "\n\n----\n"
-            f"{table[service_exp_code].metadata.title}:"
-            f" {table[service_exp_code].metadata.description or ''}"
-            "\n\n----\n"
-            f"{table[goods_exp_code].metadata.title}:"
-            f" {table[goods_exp_code].metadata.description or ''}"
         ),
         origins=[omm_origin],
         unit="% of goods and services exports",
@@ -407,12 +389,6 @@ def mk_omms(table: Table) -> Table:
             f' "{table[merch_code].metadata.title}"'
             " and"
             f' "{table[gdp_code].metadata.title}"'
-            "\n\n----\n"
-            f"{table[merch_code].metadata.title}:"
-            f" {table[merch_code].metadata.description or ''}"
-            "\n\n----\n"
-            f"{table[gdp_code].metadata.title}:"
-            f" {table[gdp_code].metadata.description or ''}"
         ),
         origins=[omm_origin],
         unit="% of GDP",
@@ -429,12 +405,6 @@ def mk_omms(table: Table) -> Table:
             f' "{table[goods_code].metadata.title}"'
             " and"
             f' "{table[gdp_code].metadata.title}"'
-            "\n\n----\n"
-            f"{table[goods_code].metadata.title}:"
-            f" {table[goods_code].metadata.description or ''}"
-            "\n\n----\n"
-            f"{table[gdp_code].metadata.title}:"
-            f" {table[gdp_code].metadata.description or ''}"
         ),
         origins=[omm_origin],
         unit="% of GDP",
@@ -464,12 +434,6 @@ def mk_omms(table: Table) -> Table:
             f' "{table[tax_rev_share_gdp_code].metadata.title}"'
             " and"
             f' "{table[gdp_percap_code].metadata.title}"'
-            "\n\n----\n"
-            f"{table[tax_rev_share_gdp_code].metadata.title}:"
-            f" {table[tax_rev_share_gdp_code].metadata.description or ''}"
-            "\n\n----\n"
-            f"{table[gdp_percap_code].metadata.title}:"
-            f" {table[gdp_percap_code].metadata.description or ''}"
         ),
         origins=[omm_origin],
         unit=table[gdp_percap_code].metadata.unit,
@@ -496,12 +460,6 @@ def mk_omms(table: Table) -> Table:
             f' "{table[net_savings_code].metadata.title}"'
             " and"
             f' "{table[pop_code].metadata.title}"'
-            "\n\n----\n"
-            f"{table[net_savings_code].metadata.title}:"
-            f" {table[net_savings_code].metadata.description or ''}"
-            "\n\n----\n"
-            f"{table[pop_code].metadata.title}:"
-            f" {table[pop_code].metadata.description or ''}"
         ),
         origins=[omm_origin],
         unit=table[net_savings_code].metadata.unit,
