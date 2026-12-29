@@ -33,6 +33,7 @@ def run() -> None:
     tb_exp = ds_meadow.read("exposures")
     tb_mort = ds_meadow.read("deaths")
     tb_pop = ds_meadow.read("population")
+    tb_pop_before = ds_meadow.read("population_before_border_change")
     tb_births = ds_meadow.read("births")
 
     # Drop NaNs
@@ -74,6 +75,15 @@ def run() -> None:
         col_index=["country", "year", "sex", "age"],
     )
     tb_pop = add_total_population(tb_pop)
+    # Total population just before each border change, within the old borders. The monthly birth rates use it.
+    tb_pop_before = process_table(
+        tb=tb_pop_before,
+        col_index=["country", "year", "sex", "age"],
+        # Only the countries whose borders changed are in this table.
+        warn_on_unused_countries=False,
+    )
+    tb_pop_before = add_total_population(tb_pop_before)
+    tb_pop_before = tb_pop_before.loc[tb_pop_before["age"] == "total"].drop(columns="age")
 
     # 5/ Births
     tb_births = process_table(
@@ -112,6 +122,7 @@ def run() -> None:
         tb_exp.format(["country", "year", "sex", "age", "type"]),
         tb_mort.format(["country", "year", "sex", "age"]),
         tb_pop.format(["country", "year", "sex", "age"]),
+        tb_pop_before.format(["country", "year", "sex"], short_name="population_before_border_change"),
         tb_births.format(["country", "year", "sex"]),
         tb_ratios.format(["country", "year", "age", "type"], short_name="diff_ratios"),
         tb_deaths.format(["country", "year", "sex"], short_name="deaths_agg"),
@@ -166,7 +177,7 @@ def assert_in_range(tb: Table, column: str, lower: float, upper: float) -> None:
     assert outside.empty, f"`{column}` has values outside [{lower}, {upper}]:\n{outside.head(10)}"
 
 
-def process_table(tb, col_index, sex_expected=None, callback_post=None):
+def process_table(tb, col_index, sex_expected=None, callback_post=None, warn_on_unused_countries=True):
     """Reshape a table.
 
     Input table has column `format`, which is sort-of redundant. This function ensures we can safely drop it (i.e. no duplicate rows).
@@ -199,7 +210,7 @@ def process_table(tb, col_index, sex_expected=None, callback_post=None):
     tb = tb.drop(columns="format")
 
     # Country name standardization
-    tb = paths.regions.harmonize_names(tb)
+    tb = paths.regions.harmonize_names(tb, warn_on_unused_countries=warn_on_unused_countries)
 
     # Make year column integer
     tb["year"] = tb["year"].astype(int)

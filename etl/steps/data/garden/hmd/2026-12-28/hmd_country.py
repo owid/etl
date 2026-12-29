@@ -4,12 +4,18 @@ import calendar
 
 import numpy as np
 import pandas as pd
+from owid.catalog import processing as pr
 
 from etl.data_helpers.misc import interpolate_table
 from etl.helpers import PathFinder
 
 # Get paths and naming conventions for current step.
 paths = PathFinder(__file__)
+
+# HMD counts Scotland's births by date of registration, and registration offices were closed from late March to late
+# June 2020 because of COVID-19. The monthly figures of that year don't show when births happened.
+COUNTRY_REGISTRATION_DELAY = "Scotland"
+YEAR_REGISTRATION_DELAY = 2020
 
 
 def run() -> None:
@@ -23,11 +29,12 @@ def run() -> None:
     # Read table from meadow dataset.
     tb = ds_meadow.read("monthly")
     tb_pop = ds_hmd.read("population")
+    tb_pop_before = ds_hmd.read("population_before_border_change")
 
     #
     # Process data.
     #
-    tb = make_main_table(tb, tb_pop)
+    tb = make_main_table(tb, tb_pop, tb_pop_before)
     tb_month_long, tb_month_dimensions, tb_month_max = make_tables(tb)
 
     tables = [
@@ -50,12 +57,12 @@ def run() -> None:
     ds_garden.save()
 
 
-def make_main_table(tb, tb_pop):
+def make_main_table(tb, tb_pop, tb_pop_before):
     ## Discard unknown/total values
     tb = clean_table(tb)
 
     # Add population to monthly birth data table
-    tb = add_population_column(tb, tb_pop)
+    tb = add_population_column(tb, tb_pop, tb_pop_before)
 
     # Estimate metrics
     tb = estimate_metrics(tb)
@@ -109,6 +116,12 @@ def make_tables(tb):
     tb_pre9m["month"] = tb_pre9m["date"].dt.month
     tb_pre9m["month"] = tb_pre9m["month"].copy_metadata(tb["month"])
 
+    # Scotland's excluded births leave only a few months of conceptions in two years, too few to tell the peak.
+    years_incomplete = [YEAR_REGISTRATION_DELAY - 1, YEAR_REGISTRATION_DELAY]
+    tb_pre9m = tb_pre9m.loc[
+        ~((tb_pre9m["country"] == COUNTRY_REGISTRATION_DELAY) & tb_pre9m["year"].isin(years_incomplete))
+    ]
+
     tb_pre9m = find_peak_month(tb_pre9m)
     # Merge
     tb_month_max = tb_month_max.merge(tb_pre9m, on=["country", "year"], how="outer", suffixes=("", "_lead_9months"))
@@ -124,14 +137,18 @@ def clean_table(tb):
     tb["date"] = pd.to_datetime(tb[["year", "month"]].assign(day=1))
     # Harmonize country names
     tb = paths.regions.harmonize_names(tb, warn_on_unknown_excluded_countries=False)
+    # Drop the months that count registrations instead of births
+    delayed = (tb["country"] == COUNTRY_REGISTRATION_DELAY) & (tb["year"] == YEAR_REGISTRATION_DELAY)
+    assert delayed.sum() == 12, f"Expected 12 months to exclude for Scotland in 2020, found {delayed.sum()}."
+    tb = tb.loc[~delayed]
 
     return tb
 
 
-def add_population_column(tb, tb_pop):
+def add_population_column(tb, tb_pop, tb_pop_before):
     """Add population column to main table for each date."""
     # Prepare population table
-    tb_pop = _prepare_population_table(tb_pop)
+    tb_pop = _prepare_population_table(tb_pop, tb_pop_before)
     # Merge population table with main table
     tb = tb.merge(tb_pop, on=["country", "date"], how="outer")
     tb = tb.sort_values(["country", "date"])
@@ -148,15 +165,25 @@ def add_population_column(tb, tb_pop):
     return tb
 
 
-def _prepare_population_table(tb):
+def _prepare_population_table(tb, tb_before):
     """Prepare population table to merge with main table.
 
     Original table is given in years, but we need it in days! We use linear interpolation for that.
+
+    When a country's borders change on January 1, HMD gives the population before and after the change. The population
+    before it is dated one day earlier, so that the months before the change are interpolated within the old borders.
+    For example, East Germany only includes the whole of Berlin from January 1, 2012: its population in 2011 moves
+    towards the 13.8 million of the old borders, not the 15.9 million of the new ones.
     """
     tb_aux = tb.loc[(tb["age"] == "total") & (tb["sex"] == "total"), ["country", "year", "population"]]
-    ## Assign a day to population. TODO: Check if this is true
+    ## HMD's population is on January 1 of each year
     tb_aux["date"] = pd.to_datetime(tb_aux["year"].astype(str) + "-01-01")
-    tb_aux = tb_aux.drop(columns="year")
+
+    tb_before = tb_before.loc[tb_before["sex"] == "total", ["country", "year", "population"]]
+    tb_before["date"] = pd.to_datetime(tb_before["year"].astype(str) + "-01-01") - pd.Timedelta(days=1)
+
+    tb_aux = pr.concat([tb_aux, tb_before], ignore_index=True).drop(columns="year")
+    assert not tb_aux.duplicated(subset=["country", "date"]).any(), "Several population values for the same date."
 
     return tb_aux
 

@@ -1,10 +1,45 @@
 # NOTE: To learn more about the fields, hover over their names.
 definitions:
   common:
+    # Replaces the notes inherited from HMD's population. The indicators they apply to set their own below.
+    annotations: []
+    description_processing: |-
+      {definitions.others.processing_rate}
     presentation:
       attribution_short: HMD
       topic_tags:
         - Fertility Rate
+
+  others:
+    processing_scotland: |-
+      We exclude Scotland’s monthly figures for 2020. Registration offices were closed from late March to late June because of COVID-19, so these figures show when births were registered, not when they happened. The United Kingdom’s figures for 2020 include Scotland, so they are slightly affected too.
+    processing_rate: |-
+      We calculate this by dividing births by the population. The source gives the population on January 1 of each year, and we assume it changes steadily in between. When a country’s borders change on January 1, we use the population within the old borders until that date.
+
+      {definitions.others.processing_scotland}
+
+  # Notes shown on the affected years of a chart. HMD describes both on its country pages.
+  notes:
+    monthly: &notes_monthly
+      - text: &civilians Covers civilians only, not the military.
+        entities: &uk
+          - United Kingdom
+        time: "1939-01-31"
+        time_end: "1950-12-31"
+      - text: &berlin Includes the whole of Berlin. Earlier years include only East Berlin.
+        entities: &east_germany
+          - East Germany
+        time: "2012-01-31"
+        time_end: latest
+    yearly: &notes_yearly
+      - text: *civilians
+        entities: *uk
+        time: 1939
+        time_end: 1950
+      - text: *berlin
+        entities: *east_germany
+        time: 2012
+        time_end: latest
 
 # Learn more about the available fields:
 # http://docs.owid.io/projects/etl/architecture/metadata/reference/
@@ -20,6 +55,7 @@ tables:
       birth_rate:
         title: Birth rate, on a monthly basis
         unit: births per 1,000 people
+        annotations: *notes_monthly
         processing_level: major
         description_short: |-
           Total number of births per 1,000 people in a given month.
@@ -31,6 +67,7 @@ tables:
       birth_rate_per_day:
         title: Birth rate per day, on a monthly basis
         unit: births per million people
+        annotations: *notes_monthly
         processing_level: major
         description_short: |-
           Average daily number of births, per million people, calculated monthly.
@@ -66,6 +103,7 @@ tables:
       birth_rate:
         title: Birth rate, in << month >>
         unit: births per 1,000 people
+        annotations: *notes_yearly
         processing_level: major
         description_short: |-
           Total number of births per 1,000 people in <<month>>.
@@ -77,6 +115,7 @@ tables:
       birth_rate_per_day:
         title: Birth rate per day, in << month >>
         unit: births per million people
+        annotations: *notes_yearly
         processing_level: major
         description_short: |-
           Average daily number of births, per million people, calculated for <<month>>.
@@ -89,16 +128,21 @@ tables:
       month_max:
         title: Month ordinal with peak daily birth rate
         unit: ""
+        description_processing: |-
+          {definitions.others.processing_scotland}
         description_short: |-
           Number corresponding to the month with the highest daily birth rate.
       month_max_name:
         title: Month name with peak daily birth rate
         unit: ""
+        description_processing: |-
+          {definitions.others.processing_scotland}
         description_short: |-
           Month with the highest daily birth rate.
       birth_rate_per_day_max:
         title: Peak birth rate per day, on a monthly basis
         unit: births per million people
+        annotations: *notes_yearly
         processing_level: major
         description_short: |-
           Highest average daily number of births, per million people, recorded in the given year.
@@ -109,11 +153,15 @@ tables:
       month_max_lead_9months:
         title: Month ordinal with peak daily birth rate in 9 months
         unit: ""
+        description_processing: |-
+          {definitions.others.processing_scotland}
         description_short: |-
           Number corresponding to the month with the highest daily birth rate.
       month_max_name_lead_9months:
         title: Month name with peak daily birth rate in 9 months
         unit: ""
+        description_processing: |-
+          {definitions.others.processing_scotland}
         description_short: |-
           Month with the highest daily birth rate.
       birth_rate_per_day_max_lead_9months:

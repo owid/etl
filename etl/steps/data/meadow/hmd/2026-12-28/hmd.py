@@ -146,7 +146,7 @@ def run() -> None:
     tb_exp = _clean_year(tb_exp)
     tb_m = _clean_year(tb_m)
     tb_bi = _clean_year(tb_bi)
-    tb_pop = _clean_population_type(tb_pop)
+    tb_pop, tb_pop_before = _clean_population_type(tb_pop)
 
     # Ensure all columns are snake-case, set an appropriate index, and sort conveniently.
     tables = [
@@ -154,6 +154,7 @@ def run() -> None:
         tb_exp.format(["popname", "year", "sex", "age", "type", "format"], short_name="exposures"),
         tb_m.format(["popname", "year", "sex", "age", "type", "format"], short_name="deaths"),
         tb_pop.format(["popname", "year", "sex", "age", "format"], short_name="population"),
+        tb_pop_before.format(["popname", "year", "sex", "age", "format"], short_name="population_before_border_change"),
         tb_bi.format(["popname", "year", "sex", "format"], short_name="births"),
     ]
 
@@ -302,6 +303,8 @@ def _clean_population_type(tb):
     For populations with territorial changes, two sets of population estimates are given for years in which a territorial change occurred. The first set of estimates (identified as year "19xx-") refers to the population just before the territorial change, whereas the second set (identified as year "19xx+") refers to the population just after the change. For example, in France, the data for "1914-" cover the previous territory (i.e., as of December 31, 1913), whereas the data for "1914+" reflect the territorial boundaries as of January 1, 1914.
 
     To avoid confusion and duplicity, whenever there are multiple entries for a year, we keep YYYY+ definition for the year (e.g. country with new territorial changes).
+
+    The YYYY- estimates go to a second table: the monthly birth rates need the population within the old borders for the months before the change.
     """
     # Create new column with the year.
     regex = r"\b\d{4}\b"
@@ -314,8 +317,12 @@ def _clean_population_type(tb):
         "Unexpected number of years (+/-)"
     )
 
-    # Drop duplicate years, keeping YYYY+.
+    # Keep the population just before each border change (YYYY-) in its own table.
     tb["Year"] = tb["Year"].astype("str")
+    tb_before = tb.loc[tb["Year"].str.endswith("-")].drop(columns="Year").rename(columns={"year": "Year"})
+    assert not tb_before.empty, "No population estimates before a border change (YYYY-) found."
+
+    # Drop duplicate years, keeping YYYY+.
     tb = tb.sort_values("Year")
     tb = tb.drop_duplicates(subset=["year", "Age", "sex", "PopName", "format"], keep="first").drop(columns="Year")
 
@@ -324,7 +331,7 @@ def _clean_population_type(tb):
     # Additionally, remove year periods
     tb = _clean_year(tb)
 
-    return tb
+    return tb, tb_before
 
 
 def _clean_year(tb):
