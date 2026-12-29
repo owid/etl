@@ -1,13 +1,14 @@
 import * as vscode from 'vscode';
 import * as path from 'path';
-import { findPreviousVersion } from './previousVersion';
-import { registerReviewView } from './reviewView';
+import { previousOnDisk, PreviousVersions, versionInPath } from './previousVersion';
+import { gitRoot, mergeBaseOf } from './versionDiff';
+import { gitUri, registerReviewView, shortcutBase } from './reviewView';
 
 // Track diff state per file path
-const diffStateMap = new Map<string, { originalUri: vscode.Uri, diffTitle: string }>();
+const diffStateMap = new Map<string, { originalUri: vscode.Uri; diffTitle: string }>();
 
 export function activate(context: vscode.ExtensionContext) {
-    let disposable = vscode.commands.registerCommand('extension.comparePreviousVersion', async () => {
+    const disposable = vscode.commands.registerCommand('extension.comparePreviousVersion', async () => {
         const editor = vscode.window.activeTextEditor;
         if (!editor) {
             vscode.window.showErrorMessage('No active editor found!');
@@ -26,43 +27,30 @@ export function activate(context: vscode.ExtensionContext) {
                 const viewColumn = editor.viewColumn;
                 await vscode.commands.executeCommand('workbench.action.closeActiveEditor');
                 await vscode.window.showTextDocument(originalData.originalUri, { viewColumn });
-                
+
                 // Clean up state
                 diffStateMap.delete(originalData.originalUri.fsPath);
                 return;
             }
         }
 
-        // Not in a diff view, so open diff for current file
-        const workspaceFolder = vscode.workspace.workspaceFolders?.[0].uri.fsPath;
-        if (!workspaceFolder) {
-            vscode.window.showErrorMessage('No workspace folder found!');
-            return;
-        }
-
-        // Find the previous version of this file
-        const previousVersionPath = await vscode.window.withProgress(
-            {
-                location: vscode.ProgressLocation.Notification,
-                title: "Finding previous version...",
-                cancellable: false
-            },
-            async () => {
-                return findPreviousVersion(workspaceFolder, currentFilePath);
+        try {
+            const previous = await vscode.window.withProgress(
+                { location: vscode.ProgressLocation.Notification, title: 'Finding previous version...' },
+                () => previousDocument(currentFilePath)
+            );
+            if (!previous) {
+                vscode.window.showInformationMessage(`No previous version found for "${path.basename(currentFilePath)}".`);
+                return;
             }
-        );
-
-        if (!previousVersionPath) {
-            const fileName = path.basename(currentFilePath);
-            vscode.window.showInformationMessage(`No previous version found for "${fileName}".`);
-            return;
+            const diffTitle = `${path.basename(currentFilePath)}: ${previous.version} ↔ ${versionInPath(currentFilePath)}`;
+            await vscode.commands.executeCommand('vscode.diff', previous.uri, currentUri, diffTitle, {
+                viewColumn: editor.viewColumn,
+            });
+            diffStateMap.set(currentFilePath, { originalUri: currentUri, diffTitle });
+        } catch (error) {
+            vscode.window.showErrorMessage(`Could not compare previous versions: ${error}`);
         }
-
-        // Open diff view with previous version in current editor group
-        const diffTitle = await openDiffView(previousVersionPath, currentFilePath, editor.viewColumn);
-        
-        // Store state for toggle functionality
-        diffStateMap.set(currentFilePath, { originalUri: currentUri, diffTitle });
     });
 
     context.subscriptions.push(disposable);
@@ -70,61 +58,49 @@ export function activate(context: vscode.ExtensionContext) {
     registerReviewView(context);
 }
 
+async function previousDocument(current: string) {
+    let root: string;
+    let ref: string;
+    try {
+        root = gitRoot(path.dirname(current));
+        const base = await shortcutBase(root);
+        ref = mergeBaseOf(root, base.ref);
+    } catch (error) {
+        const local = previousOnDisk(current);
+        if (!local) {
+            throw error;
+        }
+        vscode.window.showWarningMessage('No Git base available. Comparing with the previous version on disk.');
+        return { uri: vscode.Uri.file(local), version: versionInPath(local) };
+    }
+    const file = path.relative(root, current).split(path.sep).join('/');
+    const oldFile = new PreviousVersions(root, ref, [file]).previous(file);
+    return oldFile ? { uri: gitUri(root, ref, oldFile), version: versionInPath(oldFile) } : undefined;
+}
+
 function isDiffViewForOurFile(editor: vscode.TextEditor): boolean {
     // Check if this editor's document title matches any of our tracked diff titles
     const tabTitle = vscode.window.tabGroups.activeTabGroup.activeTab?.label || '';
-    
+
     for (const [_, state] of diffStateMap) {
         if (tabTitle === state.diffTitle) {
             return true;
         }
     }
-    
+
     return false;
 }
 
 function findOriginalFromDiff(editor: vscode.TextEditor): { originalUri: vscode.Uri } | null {
     const tabTitle = vscode.window.tabGroups.activeTabGroup.activeTab?.label || '';
-    
+
     for (const [filePath, state] of diffStateMap) {
         if (tabTitle === state.diffTitle) {
             return { originalUri: state.originalUri };
         }
     }
-    
-    return null;
-}
 
-async function openDiffView(previousPath: string, currentPath: string, viewColumn?: vscode.ViewColumn): Promise<string> {
-    try {
-        const previousUri = vscode.Uri.file(previousPath);
-        const currentUri = vscode.Uri.file(currentPath);
-        
-        const fileName = path.basename(currentPath);
-        
-        // Extract version info for title
-        const previousRelative = vscode.workspace.asRelativePath(previousPath);
-        const currentRelative = vscode.workspace.asRelativePath(currentPath);
-        
-        // Extract versions from paths
-        const previousVersion = previousRelative.match(/\d{4}-\d{2}-\d{2}/)?.[0] || 'previous';
-        const currentVersion = currentRelative.match(/\d{4}-\d{2}-\d{2}/)?.[0] || 'current';
-        
-        const title = `${fileName}: ${previousVersion} ↔ ${currentVersion}`;
-        
-        await vscode.commands.executeCommand(
-            'vscode.diff',
-            previousUri,
-            currentUri,
-            title,
-            { viewColumn } // Force to open in specified column
-        );
-        
-        return title;
-    } catch (error) {
-        vscode.window.showErrorMessage(`Failed to open diff view: ${error}`);
-        return '';
-    }
+    return null;
 }
 
 export function deactivate() {}

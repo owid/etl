@@ -91,13 +91,9 @@ graphers, `climate_change_impacts_annual`/`_monthly`, and `yearly_burned_area`.
    the existing UPDATEABLE block instead of keeping the flat block `etl update` appends.
 3. **Do not remove or archive the old steps yet.** The previous versions (their step files,
    their snapshot folders *and* their `dag/climate.yml` entries) stay active until the review is
-   done. Two things depend on them being present:
-   - The reviewer compares consecutive versions with the `compare-previous-version` VS Code
-     extension, which diffs each step file against the same-named file in the nearest lower
-     version folder. Delete the old folders and there is nothing to compare against.
-   - The chart remap (step 4) finds each dataset's predecessor through the version tracker,
-     which reads only the *active* DAG. Remove the old DAG entries first and
-     `etl indicator-upgrade auto` reports "No dataset migrations detected".
+   done. The chart remap (step 4) finds each dataset's predecessor through the version tracker,
+   which reads only the *active* DAG. Remove the old DAG entries first and
+   `etl indicator-upgrade auto` reports "No dataset migrations detected".
 
    If the old entries were already removed, restore them: `git checkout <base> -- <old folders>
    dag/archive/climate.yml`, and append the old UPDATEABLE block to `dag/climate.yml` under a
