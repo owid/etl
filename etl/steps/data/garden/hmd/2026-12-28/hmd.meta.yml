@@ -11,6 +11,9 @@ definitions:
       at << 'birth' if (age == '0') else age >><< ', ' + sex + 's' if (sex != 'total') >>, << type >>
     title_public_dim: |-
       <% if age != 'total' %>at << age if age != '0' else 'birth'>><% endif %>
+    # Deaths at age 0 cover the whole first year of life, not only the birth.
+    title_public_dim_deaths: |-
+      <% if age != 'total' %>at << age if age != '0' else 'age 0'>><% endif %>
   global:
     life_expectancy:
       point_1: |-
@@ -133,10 +136,10 @@ tables:
         description_short: Number of deaths between ages x and x+n.
         display:
           name: |-
-            {tables.life_tables.variables.number_deaths.title} {definitions.others.display_name_dim}
+            {tables.life_tables.variables.number_deaths.title} at << 'age 0' if (age == '0') else age >><< ', ' + sex + 's' if (sex != 'total') >>, << type >>
         presentation:
           title_public: |-
-            {tables.life_tables.variables.number_deaths.title} {definitions.others.title_public_dim}
+            {tables.life_tables.variables.number_deaths.title} {definitions.others.title_public_dim_deaths}
           topic_tags:
             - Life Expectancy
 
@@ -229,7 +232,7 @@ tables:
       presentation:
         topic_tags:
           - Global Health
-        title_variant: << sex + 's, ' if sex != 'total' >>
+        title_variant: << sex + 's' if sex != 'total' >>
 
     variables:
       deaths:
@@ -243,10 +246,10 @@ tables:
           <%- endif %>
         display:
           name: |-
-            {tables.deaths.variables.deaths.title} at << 'birth' if (age == '0') else age >><< ', ' + sex + 's' if (sex != 'total') >>
+            {tables.deaths.variables.deaths.title} at << 'age 0' if (age == '0') else age >><< ', ' + sex + 's' if (sex != 'total') >>
         presentation:
           title_public: |-
-            {tables.deaths.variables.deaths.title} {definitions.others.title_public_dim}
+            {tables.deaths.variables.deaths.title} {definitions.others.title_public_dim_deaths}
 
   population:
     common:
@@ -278,18 +281,18 @@ tables:
           We have used the "19xx+" population estimates for the year of the territorial change.
         display:
           name: |-
-            {tables.population.variables.population.title}<< 'aged ' + age if (age != 'total') >><< ', ' + sex + 's' if (sex != 'total') >>
+            {tables.population.variables.population.title}<< ' aged ' + age if (age != 'total') >><< ', ' + sex + 's' if (sex != 'total') >>
         presentation:
           title_public: |-
             {tables.population.variables.population.title} {definitions.others.title_public_dim}
-          title_variant: << sex + 's, ' if sex != 'total' >>
+          title_variant: << sex + 's' if sex != 'total' >>
 
   births:
     common:
       presentation:
         topic_tags:
           - Fertility Rate
-        title_variant: << sex + 's, ' if sex != 'total' >>
+        title_variant: << sex + 's' if sex != 'total' >>
 
     variables:
       births:
@@ -319,7 +322,7 @@ tables:
           <% if sex == 'total' %>
           Total number of births per 1,000 people in a given year.
           <%- else %>
-          Total number of << sex >> births per 1,000 in a given year.
+          Total number of << sex >> births per 1,000 << 'women and girls' if sex == 'female' else 'men and boys' >> in a given year.
           <%- endif %>
         display:
           name: |-
@@ -428,7 +431,7 @@ tables:
           Note that the source provides data on death rate only by age groups, and not for the total population.
         presentation:
           title_public: Central death rate
-          title_variant: << sex + 's, ' if sex != 'total' >>
+          title_variant: << sex + 's' if sex != 'total' >>
           topic_tags:
             - Life Expectancy
 
@@ -443,4 +446,4 @@ tables:
           <%- endif %>
         presentation:
           title_public: Deaths
-          title_variant: << sex + 's, ' if sex != 'total' >>
+          title_variant: << sex + 's' if sex != 'total' >>

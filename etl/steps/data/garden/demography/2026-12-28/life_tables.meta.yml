@@ -72,10 +72,10 @@ tables:
         processing_level: minor
         display:
           name: |-
-            Central death rate at << 'birth' if (age == '0') else age >><< ', ' + sex + 's' if (sex != 'both') >>, << type >>
+            Central death rate at << 'birth' if (age == '0') else age >><< ', ' + sex + 's' if (sex != 'total') >>, << type >>
         presentation:
           title_public: Central death rate at << age if age != '0' else 'birth'>>
-          title_variant: << sex + 's, ' if sex != 'both' >><< type + ' tables'>>
+          title_variant: << sex + 's, ' if sex != 'total' >><< type + ' tables'>>
           topic_tags:
             - Life Expectancy
 
@@ -92,10 +92,10 @@ tables:
         processing_level: minor
         display:
           name: |-
-            Probability of death at << 'birth' if (age == '0') else age >><< ', ' + sex + 's' if (sex != 'both') >>, << type >>
+            Probability of death at << 'birth' if (age == '0') else age >><< ', ' + sex + 's' if (sex != 'total') >>, << type >>
         presentation:
           title_public: Probability of death at << age if age != '0' else 'birth'>>
-          title_variant: << sex + 's, ' if sex != 'both' >><< type + ' tables'>>
+          title_variant: << sex + 's, ' if sex != 'total' >><< type + ' tables'>>
           topic_tags:
             - Life Expectancy
             - Causes of Death
@@ -137,13 +137,13 @@ tables:
         unit: years
         description_short: |-
           <%- if age == '0' -%>
-          <%- if sex == 'both' -%>
+          <%- if sex == 'total' -%>
           << type | capitalize >> life expectancy at birth, << 'for people born in a given year' if type == 'cohort' else 'in a given year' >>.
           <%- else -%>
           << type | capitalize >> life expectancy at birth among << sex + 's' >>, << 'for people born in a given year' if type == 'cohort' else 'in a given year' >>.
           <%- endif -%>
           <%- else -%>
-          <%- if sex == 'both' -%>
+          <%- if sex == 'total' -%>
           Remaining << type >> life expectancy at age << age >>, << 'for people born in a given year' if type == 'cohort' else 'in a given year' >>.
           <%- else -%>
           Remaining << type >> life expectancy at age << age >> among << sex + 's' >>, << 'for people born in a given year' if type == 'cohort' else 'in a given year' >>.
@@ -167,10 +167,10 @@ tables:
         display:
           numDecimalPlaces: 1
           name: |-
-            Life expectancy at << 'birth' if (age == '0') else age >><< ', ' + sex + 's' if (sex != 'both') >>, << type >>
+            Life expectancy at << 'birth' if (age == '0') else age >><< ', ' + sex + 's' if (sex != 'total') >>, << type >>
         presentation:
           title_public: Life expectancy at << age if age != '0' else 'birth'>>
-          title_variant: << sex + 's, ' if sex != 'both' >><< type + ' tables'>>
+          title_variant: << sex + 's, ' if sex != 'total' >><< type + ' tables'>>
 
   diff_ratios:
     variables:

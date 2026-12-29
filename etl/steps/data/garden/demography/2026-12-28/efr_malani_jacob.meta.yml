@@ -44,9 +44,9 @@ tables:
           Number of children who live long enough to earn labor income, per woman. This number depends on children surviving to working age (between 15 and 65 years old).
         unit: "children per woman"
         description_processing: |-
-          For a given cohort year, we estimate the cumulative survival probability for a person to reach each age age from 0 to 65. E.g. the probability of a person born in 2000 to reach age 15, 16, 17, ..., 65. We have used HMD data for years before 1950, and UN's for years after 1950 (including).
+          For a given cohort year, we estimate the cumulative survival probability for a person to reach each age from 0 to 65. E.g. the probability of a person born in 2000 to reach age 15, 16, 17, ..., 65. We have used HMD data for years before 1950, and UN's for years after 1950 (including).
 
-          We then estimate the Effective Fertility Rate (EFR) for each age group by multiplying the Total Fertility Rate (TFR) by the cumulative survival probability. The EFR for a given age gives us an approximation of the average number of children from a women that will live long enough to reach that age.
+          We then estimate the Effective Fertility Rate (EFR) for each age group by multiplying the Total Fertility Rate (TFR) by the cumulative survival probability. The EFR for a given age gives us an approximation of the average number of children from a woman that will live long enough to reach that age.
 
           For years before 1950, we have used HMD data, which does not provide TFR values. Instead, we have used an approximation of the TFR based on births and female population (in reproductive ages), as suggested by Jacob and Malani (2024).
 

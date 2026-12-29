@@ -49,7 +49,7 @@ tables:
           timeInterval: month
       birth_rate_per_day_lead_9months:
         title: Birth rate per day, on a monthly basis, by estimated month of conception
-        unit: births per 1,000 people
+        unit: births per million people
         description_short: |-
           Average daily number of births, per million people, calculated monthly.
         display:
