@@ -44,6 +44,13 @@ export function changeLabel(file: FileReport): string {
 // Order within a section and in the CLI. Only the first three statuses need review.
 const STATUSES = ['Updated', 'New', 'Deleted', 'Trivial changes', 'Unchanged', 'Archived'] as const;
 type Status = (typeof STATUSES)[number];
+const REVIEW_STATUSES: Status[] = ['Updated', 'New', 'Deleted'];
+const LETTERS: Partial<Record<Status, 'M' | 'A' | 'D'>> = { Updated: 'M', New: 'A', Deleted: 'D' };
+
+/** The letter shown next to a file that needs review, as in VS Code's own views. */
+export function changeLetter(file: FileReport): 'M' | 'A' | 'D' | undefined {
+    return LETTERS[statusOf(file)];
+}
 
 export function needsReview(file: FileReport): boolean {
     const status = statusOf(file);
@@ -76,11 +83,13 @@ export function statusOf(file: FileReport): Status {
 export interface ReviewSection {
     section: Section;
     expanded: boolean;
-    groups: { status: Status; expanded: boolean; files: FileReport[] }[];
+    // Files that need review, listed directly under the section: updated, then new, then deleted.
+    files: FileReport[];
+    // Files that need no review, in closed groups by status.
+    groups: { status: Status; files: FileReport[] }[];
 }
 
-/** Always show a change type under its section, even when it is the only one. */
-export function reviewSections(files: FileReport[]): ReviewSection[] {
+function bySection(files: FileReport[]): Map<Section, FileReport[]> {
     const sections = new Map<Section, FileReport[]>();
     for (const file of files) {
         const section = sectionOf(file.path);
@@ -88,23 +97,33 @@ export function reviewSections(files: FileReport[]): ReviewSection[] {
         members.push(file);
         sections.set(section, members);
     }
+    return sections;
+}
+
+export function reviewSections(files: FileReport[]): ReviewSection[] {
+    const sections = bySection(files);
     return SECTIONS.flatMap((section) => {
         const members = sections.get(section);
         if (!members) {
             return [];
         }
-        const groups = STATUSES.flatMap((status) => {
-            const files = members.filter((file) => statusOf(file) === status);
-            const expanded = status === 'Updated' || status === 'New' || status === 'Deleted';
-            return files.length ? [{ status, expanded, files }] : [];
+        const withStatus = (status: Status) => members.filter((file) => statusOf(file) === status);
+        const review = REVIEW_STATUSES.flatMap(withStatus);
+        const groups = STATUSES.filter((status) => !REVIEW_STATUSES.includes(status)).flatMap((status) => {
+            const files = withStatus(status);
+            return files.length ? [{ status, files }] : [];
         });
-        return [{ section, expanded: members.some(needsReview), groups }];
+        return [{ section, expanded: review.length > 0, files: review, groups }];
     });
 }
 
-/** Preserve the CLI's flat headings. */
+/** The CLI's flat headings: one per section and status. */
 export function reviewGroups(files: FileReport[]) {
-    return reviewSections(files).flatMap(({ section, groups }) =>
-        groups.map(({ status, files }) => ({ section, status, files }))
+    const sections = bySection(files);
+    return SECTIONS.flatMap((section) =>
+        STATUSES.flatMap((status) => {
+            const members = (sections.get(section) ?? []).filter((file) => statusOf(file) === status);
+            return members.length ? [{ section, status, files: members }] : [];
+        })
     );
 }

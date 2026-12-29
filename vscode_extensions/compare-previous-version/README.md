@@ -24,7 +24,7 @@ A custom `owidVersionDiff.baseRef` or disabled GitHub sync keeps base resolution
 
 ## ETL PR Review
 
-The view includes committed changes, local edits and untracked files. Each channel or repository area appears once. Within each section, files are grouped by change type, even when there is only one type of change. For example, **Garden** → **Updated** lists updated garden files across all namespaces and dates.
+The view includes committed changes, local edits and untracked files. Each channel or repository area appears once. Within each section, the files to review come first, marked with a colored letter: **M** (updated), **A** (new) or **D** (deleted). The files that need no review follow in closed groups. For example, **Garden** lists the updated garden files across all namespaces and dates, then a closed **Unchanged** group.
 
 | Section | Contents |
 |---------|----------|
@@ -48,9 +48,9 @@ Hover over a filename for the full path and comparison details.
 | Unchanged | Byte-identical copies from a previous version |
 | Archived | Generated DAG history under `dag/archive/`, and removed old copies of files that still have a newer version |
 
-**Updated**, **New** and **Deleted** start expanded. **Trivial changes**, **Unchanged** and **Archived** start collapsed. Sections with only trivial, unchanged or archived files also start collapsed.
+The letters and colors follow VS Code's own colors for added, modified and deleted files, but they come from the comparison with the previous version, not from Git. A new dated copy with changes is **M**, even though Git sees it as added. **Trivial changes**, **Unchanged** and **Archived** start collapsed. Sections with only trivial, unchanged or archived files also start collapsed.
 
-**Previous** and **Next** visit Updated, New and Deleted files in tree order, including files inside collapsed groups.
+**Previous** and **Next** visit the files to review in tree order.
 
 A replacement appears once, even if the old file was deleted during archiving. It opens a diff against the previous version. Removing several old versions at once also deletes older copies that no new file replaces directly. Those whose file still has a newer version go under **Archived**. A missing companion opens the old file. Edits in place compare against the merge base.
 
@@ -96,7 +96,7 @@ Pull requests are looked up again on those occasions at most every five minutes,
 
 ### Reviewed checkboxes
 
-Checking a change type marks just its files as reviewed. Checking a section marks all its files, including those in collapsed groups. Each checkbox is ticked when all files beneath it are reviewed. The checkout summary counts only the files in the review queue.
+Checking a section marks all its files, including those in collapsed groups. Checking a collapsed group marks just its files. Each checkbox is ticked when all files beneath it are reviewed. The checkout summary counts only the files in the review queue.
 
 Without a pull request, the checkboxes are kept per workspace and checkout in VS Code, and a file unticks itself when its content (or its previous version's) changes.
 

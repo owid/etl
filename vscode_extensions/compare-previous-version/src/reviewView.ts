@@ -9,7 +9,7 @@ import * as crypto from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as vscode from 'vscode';
-import { needsReview, ReviewSection, reviewSections, statusOf } from './reviewGroups';
+import { changeLetter, needsReview, ReviewSection, reviewSections, statusOf } from './reviewGroups';
 import { notebookLabel } from './notebooks';
 import { NotebookView } from './notebookView';
 import { resolveBase } from './reviewBase';
@@ -40,6 +40,13 @@ import {
 } from './versionDiff';
 
 const SCHEME = 'owid-version-diff';
+// Addresses of the rows of files to review, which only this extension decorates (Git's own badges ignore them).
+const CHANGE_SCHEME = 'owid-review-change';
+const CHANGE_COLORS = {
+    M: ['Updated', 'gitDecoration.modifiedResourceForeground'],
+    A: ['New', 'gitDecoration.addedResourceForeground'],
+    D: ['Deleted', 'gitDecoration.deletedResourceForeground'],
+} as const;
 const VIEW_ID = 'owidVersionDiff';
 const REVIEWED_KEY = 'owidVersionDiff.reviewed';
 const GITHUB_KEY = 'owidVersionDiff.github';
@@ -63,7 +70,7 @@ interface GroupNode {
     parent?: GroupNode;
     name: string;
     expanded: boolean;
-    groups?: GroupNode[];
+    children?: (GroupNode | FileNode)[];
     files: FileNode[]; // All descendants, in tree order, for checkboxes and navigation.
 }
 
@@ -73,14 +80,16 @@ interface FileNode {
     parent: GroupNode;
 }
 
-function sectionNode(review: CheckoutReview, { section, expanded, groups }: ReviewSection): GroupNode {
+function sectionNode(review: CheckoutReview, { section, expanded, files, groups }: ReviewSection): GroupNode {
     const node: GroupNode = { kind: 'group', review, name: section, expanded, files: [] };
-    node.groups = groups.map(({ status, expanded, files }) => {
-        const group: GroupNode = { kind: 'group', review, parent: node, name: status, expanded, files: [] };
+    const direct: FileNode[] = files.map((file) => ({ kind: 'file', file, parent: node }));
+    const closed = groups.map(({ status, files }) => {
+        const group: GroupNode = { kind: 'group', review, parent: node, name: status, expanded: false, files: [] };
         group.files = files.map((file) => ({ kind: 'file', file, parent: group }));
         return group;
     });
-    node.files = node.groups.flatMap((group) => group.files);
+    node.children = [...direct, ...closed];
+    node.files = [...direct, ...closed.flatMap((group) => group.files)];
     return node;
 }
 
@@ -869,7 +878,7 @@ class ReviewTree implements vscode.TreeDataProvider<Node>, vscode.TextDocumentCo
             case 'checkout':
                 return this.childrenOf(node);
             case 'group':
-                return node.groups ?? node.files;
+                return node.children ?? node.files;
             default:
                 return [];
         }
@@ -956,6 +965,16 @@ class ReviewTree implements vscode.TreeDataProvider<Node>, vscode.TextDocumentCo
         const item = new vscode.TreeItem(path.basename(file.path));
         item.description = file.warning;
         item.tooltip = tooltip(file);
+        const letter = changeLetter(file);
+        if (letter) {
+            // The letter and color come from the decoration provider below. An empty icon keeps the file-type icon away.
+            item.resourceUri = vscode.Uri.from({
+                scheme: CHANGE_SCHEME,
+                path: path.posix.join(review.checkout.root, file.path),
+                query: letter,
+            });
+            item.iconPath = new vscode.ThemeIcon('blank');
+        }
         review.markOverlap(item, [node]);
         item.contextValue = `file-${file.category}`;
         item.command = { command: 'owidVersionDiff.openDiff', title: 'Open Diff', arguments: [node] };
@@ -1118,6 +1137,15 @@ export function registerReviewView(context: vscode.ExtensionContext): void {
 
     context.subscriptions.push(
         view,
+        vscode.window.registerFileDecorationProvider({
+            provideFileDecoration(uri) {
+                if (uri.scheme !== CHANGE_SCHEME || !(uri.query in CHANGE_COLORS)) {
+                    return undefined;
+                }
+                const [label, color] = CHANGE_COLORS[uri.query as keyof typeof CHANGE_COLORS];
+                return new vscode.FileDecoration(uri.query, label, new vscode.ThemeColor(color));
+            },
+        }),
         vscode.workspace.registerTextDocumentContentProvider(SCHEME, tree),
         view.onDidChangeCheckboxState(async (event) => {
             for (const [node, state] of event.items) {

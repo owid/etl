@@ -7,7 +7,7 @@ import { test, TestContext } from 'node:test';
 import { fetchReviewState, findPullRequest, GhRunner, reviewPaths, TargetChanges, ViewedState } from '../githubSync';
 import { resolveBase } from '../reviewBase';
 import { compareNotebooks } from '../notebooks';
-import { needsReview, reviewGroups, reviewSections, sectionOf, statusOf } from '../reviewGroups';
+import { changeLetter, needsReview, reviewGroups, reviewSections, sectionOf, statusOf } from '../reviewGroups';
 import { ALL_RULE_IDS, buildReport, checkoutSignature, FileReport, readGitFile } from '../versionDiff';
 
 function repository(t: TestContext) {
@@ -120,14 +120,10 @@ test('deleted old copies that still have a newer version are archived, and the r
     assert.equal(statusOf(byPath.get(garden + '2024-01-01/retired.py')!), 'Deleted');
     assert.equal(byPath.get(garden + '2025-01-01/a.py')!.previousPath, garden + '2024-01-01/a.py');
     assert.ok(!byPath.has(garden + '2024-01-01/a.py'));
-    assert.deepEqual(
-        reviewSections(files)[0].groups.map(({ status, expanded, files }) => [status, expanded, files.length]),
-        [
-            ['Updated', true, 1],
-            ['Deleted', true, 2],
-            ['Archived', false, 1],
-        ]
-    );
+    const [section] = reviewSections(files);
+    assert.deepEqual(section.files.map(statusOf), ['Updated', 'Deleted', 'Deleted']);
+    assert.deepEqual(section.files.map(changeLetter), ['M', 'D', 'D']);
+    assert.deepEqual(section.groups.map(({ status, files }) => [status, files.length]), [['Archived', 1]]);
 });
 
 test('same-name matching is per file and ignores changes to the old copy', (t) => {
@@ -394,7 +390,7 @@ test('the CLI lists each section and status in review order', () => {
     assert.deepEqual(reviewGroups([]), []);
 });
 
-test('one section per channel, with only change types between the channel and files', () => {
+test('one section per channel, with the files to review directly under it and routine files in groups', () => {
     const garden = 'etl/steps/data/garden/wb/';
     const updated: FileReport = { path: garden + '2025-01-01/prices.py', category: 'meaningful' };
     const added: FileReport = { path: garden + '2025-01-01/more.py', category: 'noPrevious' };
@@ -406,28 +402,19 @@ test('one section per channel, with only change types between the channel and fi
         {
             section: 'Garden',
             expanded: true,
-            groups: [
-                { status: 'Updated', expanded: true, files: [updated] },
-                { status: 'New', expanded: true, files: [added] },
-                { status: 'Deleted', expanded: true, files: [dropped] },
-                { status: 'Unchanged', expanded: false, files: [same] },
-            ],
+            files: [updated, added, dropped],
+            groups: [{ status: 'Unchanged', files: [same] }],
         },
-        {
-            section: 'Tools',
-            expanded: true,
-            groups: [{ status: 'Updated', expanded: true, files: [root, tool] }],
-        },
+        { section: 'Tools', expanded: true, files: [root, tool], groups: [] },
     ]);
     assert.deepEqual(reviewSections([]), []);
 });
 
-test('a single status keeps its own row, including when a channel has only deletions', () => {
+test('a channel with only deletions lists them directly, marked D', () => {
     const deleted: FileReport = { path: 'dag/old.yml', category: 'other', gitStatus: 'D' };
-    assert.deepEqual(reviewSections([deleted]), [
-        { section: 'DAG', expanded: true, groups: [{ status: 'Deleted', expanded: true, files: [deleted] }] },
-    ]);
+    assert.deepEqual(reviewSections([deleted]), [{ section: 'DAG', expanded: true, files: [deleted], groups: [] }]);
     assert.ok(needsReview(deleted));
+    assert.equal(changeLetter(deleted), 'D');
 });
 
 test('routine changes start collapsed, while warnings stay in the review queue', () => {
@@ -438,11 +425,11 @@ test('routine changes start collapsed, while warnings stay in the review queue',
         { path: 'legacy/analysis.ipynb', category: 'identical', warning: 'New notebooks belong in docs/analyses/.' },
     ]);
     assert.deepEqual(
-        sections.map(({ section, expanded, groups }) => [section, expanded, groups.map((g) => [g.status, g.expanded])]),
+        sections.map(({ section, expanded, files, groups }) => [section, expanded, files.length, groups.map((g) => g.status)]),
         [
-            ['Snapshot', false, [['Trivial changes', false], ['Unchanged', false]]],
-            ['DAG', false, [['Archived', false]]],
-            ['Tools', true, [['Updated', true]]],
+            ['Snapshot', false, 0, ['Trivial changes', 'Unchanged']],
+            ['DAG', false, 0, ['Archived']],
+            ['Tools', true, 1, []],
         ]
     );
 });
