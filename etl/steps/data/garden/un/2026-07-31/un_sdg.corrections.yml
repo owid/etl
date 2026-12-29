@@ -1051,3 +1051,17 @@
   expect: {gt: 0.23, lt: 0.24}
   producer: United Nations Statistics Division
   status: open
+
+- indicator: value
+  match: {seriescode: SG_INT_MBRDEV, country: "Least Developed Countries (LDCs)", year: 2022, name_of_international_institution: IADB}
+  action: override
+  value: 2.08333
+  reason: >-
+    The Least Developed Countries' share of Inter-American Development Bank members is 21.34% in
+    2022, and 2.08% in every other year since 2010. The source still lists 48 member countries in
+    2022, and Haiti, the only Least Developed Country among them, has 2.08% that year. The 21.34%
+    is exactly the group's share of World Trade Organization members in 2022, so it was most
+    likely copied from that row.
+  expect: {gt: 21.3, lt: 21.4}
+  producer: United Nations Statistics Division
+  status: open
