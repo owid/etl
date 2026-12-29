@@ -1,6 +1,8 @@
 # NOTE: To learn more about the fields, hover over their names.
 definitions:
   common:
+    # HMD's note on civilians doesn't apply here: years are years of birth, and survival covers the years that follow.
+    annotations: []
     presentation:
       topic_tags:
         - Fertility Rate

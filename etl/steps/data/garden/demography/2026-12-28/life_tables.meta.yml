@@ -1,6 +1,25 @@
 # NOTE: To learn more about the fields, hover over their names.
 definitions:
   common:
+    # Notes shown on the affected years of a chart. HMD describes this on its country pages.
+    # They end in 1949, since from 1950 the data is from the UN, and they only apply to period data: a cohort's year is
+    # its year of birth.
+    annotations:
+      - text: Covers civilians only, not the military.
+        entities:
+          - United Kingdom
+          - Scotland
+        time: 1939
+        time_end: 1949
+        dimensions:
+          type: period
+      - text: Covers civilians only, not the military.
+        entities:
+          - Scotland
+        time: 1912
+        time_end: 1920
+        dimensions:
+          type: period
     presentation:
       grapher_config:
         selectedEntityNames:
@@ -11,6 +30,15 @@ definitions:
       topic_tags:
         - Life Expectancy
 
+  others:
+    # Cohort indicators are given by year of birth, period indicators by calendar year.
+    in_a_given_year: |-
+      << 'for people born in a given year' if type == 'cohort' else 'in a given year' >>
+    # For measures that cover the whole first year of life at age 0, not only the birth.
+    display_name_dim_age_0: |-
+      at << 'age 0' if (age == '0') else age >><< ', ' + sex + 's' if (sex != 'total') >>, << type >>
+    title_public_dim_age_0: |-
+      at << age if age != '0' else 'age 0'>>
   global:
     life_expectancy:
       point_1: |-
@@ -24,7 +52,7 @@ definitions:
         <%- if age == '0' %>
         For a given year, it represents the average lifespan for a hypothetical group of people, if they experienced the same age-specific death rates throughout their whole lives as the age-specific death rates seen in that particular year.
         <%- else %>
-        For a given year, it represents the remaining average lifespan for a hypothetical group of people, if they experienced the same age-specific death rates throughout the rest of their lives as the age-specific death rates seen in that particular year.
+        For a given year, it represents the remaining average lifespan for a hypothetical group of people who have already reached age << age >>, if they experienced the same age-specific death rates throughout the rest of their lives as the age-specific death rates seen in that particular year.
         <%- endif %>
         <%- else %>
         <%- if age == '0' %>
@@ -72,9 +100,9 @@ tables:
         processing_level: minor
         display:
           name: |-
-            Central death rate at << 'age 0' if (age == '0') else age >><< ', ' + sex + 's' if (sex != 'total') >>, << type >>
+            Central death rate {definitions.others.display_name_dim_age_0}
         presentation:
-          title_public: Central death rate at << age if age != '0' else 'age 0'>>
+          title_public: Central death rate {definitions.others.title_public_dim_age_0}
           title_variant: << sex + 's, ' if sex != 'total' >><< type + ' tables'>>
           topic_tags:
             - Life Expectancy
@@ -92,9 +120,9 @@ tables:
         processing_level: minor
         display:
           name: |-
-            Probability of death at << 'age 0' if (age == '0') else age >><< ', ' + sex + 's' if (sex != 'total') >>, << type >>
+            Probability of death {definitions.others.display_name_dim_age_0}
         presentation:
-          title_public: Probability of death at << age if age != '0' else 'age 0'>>
+          title_public: Probability of death {definitions.others.title_public_dim_age_0}
           title_variant: << sex + 's, ' if sex != 'total' >><< type + ' tables'>>
           topic_tags:
             - Life Expectancy
@@ -138,15 +166,15 @@ tables:
         description_short: |-
           <%- if age == '0' -%>
           <%- if sex == 'total' -%>
-          << type | capitalize >> life expectancy at birth, << 'for people born in a given year' if type == 'cohort' else 'in a given year' >>.
+          << type | capitalize >> life expectancy at birth, {definitions.others.in_a_given_year}.
           <%- else -%>
-          << type | capitalize >> life expectancy at birth among << sex + 's' >>, << 'for people born in a given year' if type == 'cohort' else 'in a given year' >>.
+          << type | capitalize >> life expectancy at birth among << sex + 's' >>, {definitions.others.in_a_given_year}.
           <%- endif -%>
           <%- else -%>
           <%- if sex == 'total' -%>
-          Remaining << type >> life expectancy at age << age >>, << 'for people born in a given year' if type == 'cohort' else 'in a given year' >>.
+          Remaining << type >> life expectancy at age << age >>, {definitions.others.in_a_given_year}.
           <%- else -%>
-          Remaining << type >> life expectancy at age << age >> among << sex + 's' >>, << 'for people born in a given year' if type == 'cohort' else 'in a given year' >>.
+          Remaining << type >> life expectancy at age << age >> among << sex + 's' >>, {definitions.others.in_a_given_year}.
           <%- endif -%>
           <%- endif -%>
         description_key:
@@ -172,6 +200,12 @@ tables:
           title_public: Life expectancy at << age if age != '0' else 'birth'>>
           title_variant: << sex + 's, ' if sex != 'total' >><< type + ' tables'>>
 
+      # Only the UN provides these two, from 1950.
+      probability_of_survival:
+        annotations: []
+      survivorship_ratio:
+        annotations: []
+
   diff_ratios:
     variables:
       life_expectancy_fm_diff:
@@ -179,7 +213,7 @@ tables:
         short_unit: years
         unit: years
         description_short: |-
-          Difference in << type >> life expectancy (females - males) at a given age.
+          Difference in << type >> life expectancy (females - males) at << 'birth' if age == '0' else 'age ' + age >>.
         description_key:
           - Higher values indicate longer life expectancy among females than males.
           - |-
@@ -204,7 +238,7 @@ tables:
         unit: ""
         short_unit: ""
         description_short: |-
-          Ratio of << type >> life expectancy (females/males) at a given age.
+          Ratio of << type >> life expectancy (females/males) at << 'birth' if age == '0' else 'age ' + age >>.
         description_key:
           - Higher values indicate longer life expectancy among females than males.
           - |-

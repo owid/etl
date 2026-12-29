@@ -7,6 +7,9 @@ definitions:
         - Life Expectancy
 
   others:
+    # Cohort indicators are given by year of birth, period indicators by calendar year.
+    in_a_given_year: |-
+      << 'for people born in a given year' if type == 'cohort' else 'in a given year' >>
     display_name_dim: |-
       at << 'birth' if (age == '0') else age >><< ', ' + sex + 's' if (sex != 'total') >>, << type >>
     title_public_dim: |-
@@ -29,7 +32,7 @@ definitions:
         <%- if age == '0' -%>
         For a given year, it represents the average lifespan for a hypothetical group of people, if they experienced the same age-specific death rates throughout their whole lives as the age-specific death rates seen in that particular year.
         <%- else -%>
-        For a given year, it represents the remaining average lifespan for a hypothetical group of people, if they experienced the same age-specific death rates throughout the rest of their lives as the age-specific death rates seen in that particular year.
+        For a given year, it represents the remaining average lifespan for a hypothetical group of people who have already reached age << age >>, if they experienced the same age-specific death rates throughout the rest of their lives as the age-specific death rates seen in that particular year.
         <%- endif -%>
         <%- else -%>
         <%- if age == '0' -%>
@@ -38,6 +41,40 @@ definitions:
         It is calculated by tracking individuals from that cohort throughout the rest of their lives until death, and calculating their average remaining lifespan.
         <%- endif -%>
         <%- endif -%>
+
+  # Notes shown on the affected years of a chart. HMD describes both on its country pages.
+  notes:
+    - &civilians
+      text: Covers civilians only, not the military.
+      entities:
+        - United Kingdom
+        - Scotland
+      time: 1939
+      time_end: 1950
+    - &civilians_scotland
+      text: Covers civilians only, not the military.
+      entities:
+        - Scotland
+      time: 1912
+      time_end: 1920
+    - &berlin
+      text: Includes the whole of Berlin. Earlier years include only East Berlin.
+      entities:
+        - East Germany
+      time: 2012
+      time_end: latest
+  # In tables that also have cohort data, the notes only apply to period data: a cohort's year is its year of birth.
+  notes_period:
+    - &civilians_period
+      <<: *civilians
+      dimensions: &period
+        type: period
+    - &civilians_scotland_period
+      <<: *civilians_scotland
+      dimensions: *period
+    - &berlin_period
+      <<: *berlin
+      dimensions: *period
 
 # Learn more about the available fields:
 # http://docs.owid.io/projects/etl/architecture/metadata/reference/dataset/
@@ -62,6 +99,9 @@ dataset:
 tables:
   life_tables:
     common:
+      annotations:
+        - *civilians_period
+        - *civilians_scotland_period
       presentation:
         title_variant: << sex + 's, ' if sex != 'total' >><< type + ' tables'>>
         topic_tags:
@@ -174,15 +214,15 @@ tables:
         description_short: |-
           <%- if age == '0' -%>
           <%- if sex == 'total' -%>
-          << type | capitalize >> life expectancy at birth, << 'for people born in a given year' if type == 'cohort' else 'in a given year' >>.
+          << type | capitalize >> life expectancy at birth, {definitions.others.in_a_given_year}.
           <%- else -%>
-          << type | capitalize >> life expectancy at birth among << sex + 's' >>, << 'for people born in a given year' if type == 'cohort' else 'in a given year' >>.
+          << type | capitalize >> life expectancy at birth among << sex + 's' >>, {definitions.others.in_a_given_year}.
           <%- endif -%>
           <%- else -%>
           <%- if sex == 'total' -%>
-          Remaining << type >> life expectancy at age << age >>, << 'for people born in a given year' if type == 'cohort' else 'in a given year' >>.
+          Remaining << type >> life expectancy at age << age >>, {definitions.others.in_a_given_year}.
           <%- else -%>
-          Remaining << type >> life expectancy at age << age >> among << sex + 's' >>, << 'for people born in a given year' if type == 'cohort' else 'in a given year' >>.
+          Remaining << type >> life expectancy at age << age >> among << sex + 's' >>, {definitions.others.in_a_given_year}.
           <%- endif -%>
           <%- endif -%>
         description_key:
@@ -208,6 +248,10 @@ tables:
 
   exposures:
     common:
+      annotations:
+        - *civilians_period
+        - *civilians_scotland_period
+        - *berlin_period
       presentation:
         title_variant: << sex + 's, ' if sex != 'total' >><< type + ' tables'>>
         topic_tags:
@@ -231,6 +275,10 @@ tables:
 
   deaths:
     common:
+      annotations: &notes_counts
+        - *civilians
+        - *civilians_scotland
+        - *berlin
       presentation:
         topic_tags:
           - Global Health
@@ -255,6 +303,7 @@ tables:
 
   population:
     common:
+      annotations: *notes_counts
       presentation:
         topic_tags:
           - Population Growth
@@ -289,6 +338,15 @@ tables:
             {tables.population.variables.population.title} {definitions.others.title_public_dim_age_0}
           title_variant: << sex + 's' if sex != 'total' >>
 
+  # Only used by the monthly birth rates (hmd_country), not sent to grapher.
+  population_before_border_change:
+    variables:
+      population:
+        title: Population before a border change
+        unit: people
+        description_short: |-
+          Population on December 31, within the old borders, for the years in which a country's borders change on January 1.
+
   births:
     common:
       presentation:
@@ -306,6 +364,8 @@ tables:
           <%- else %>
           Total number of << sex >> births in a given year.
           <%- endif %>
+        annotations:
+          - *berlin
         display:
           name: |-
             Births, sex: << sex >>
@@ -320,6 +380,7 @@ tables:
       birth_rate:
         title: Birth rate
         unit: births per 1,000 people
+        annotations: *notes_counts
         description_short: |-
           <% if sex == 'total' %>
           Total number of births per 1,000 people in a given year.
@@ -343,6 +404,9 @@ tables:
 
   diff_ratios:
     common:
+      annotations:
+        - *civilians_period
+        - *civilians_scotland_period
       presentation:
         topic_tags:
           - Life Expectancy
@@ -415,6 +479,7 @@ tables:
 
   deaths_agg:
     common:
+      annotations: *notes_counts
       presentation:
         topic_tags:
           - Life Expectancy

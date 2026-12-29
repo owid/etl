@@ -1,6 +1,8 @@
 # NOTE: To learn more about the fields, hover over their names.
 definitions:
   common:
+    # HMD's notes on some countries don't apply to the yearly record.
+    annotations: []
     presentation:
       topic_tags:
         - Life Expectancy

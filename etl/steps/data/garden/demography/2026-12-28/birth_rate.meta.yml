@@ -1,6 +1,20 @@
 # NOTE: To learn more about the fields, hover over their names.
 definitions:
   common:
+    # Notes shown on the affected years of a chart. HMD describes this on its country pages.
+    # They end in 1949: from 1950 the data is from the UN.
+    annotations:
+      - text: Covers civilians only, not the military.
+        entities:
+          - United Kingdom
+          - Scotland
+        time: 1939
+        time_end: 1949
+      - text: Covers civilians only, not the military.
+        entities:
+          - Scotland
+        time: 1912
+        time_end: 1920
     presentation:
       title_public: Birth rate
       title_variant: total
