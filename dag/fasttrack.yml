@@ -29,8 +29,6 @@ steps:
     - snapshot-private://fasttrack/latest/welfare_broiler_chickens.csv
   data://grapher/fasttrack/latest/smallpox_cases:
     - snapshot://fasttrack/latest/smallpox_cases.csv
-  data://grapher/fasttrack/latest/transport_co2_emissions_modes:
-    - snapshot://fasttrack/latest/transport_co2_emissions_modes.csv
   data://grapher/fasttrack/latest/global_maternal_offspring_loss:
     - snapshot://fasttrack/latest/global_maternal_offspring_loss.csv
   data://grapher/fasttrack/latest/under_five_mortality_lmics:
