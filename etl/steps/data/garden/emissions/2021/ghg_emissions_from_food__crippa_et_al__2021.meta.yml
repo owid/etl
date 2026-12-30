@@ -13,7 +13,8 @@ tables:
           conversionFactor: 1000000
           name: Greenhouse gas emissions from food
           numDecimalPlaces: 0
-        description: |-
+        description_short: Food system emissions include agriculture, [land-use change](#dod:land-use-change-emissions), and supply chain emissions (transport, packaging, food processing, retail, cooking, and waste). Emissions are quantified based on food production, not consumption. This means they do not account for international trade.
+        description_key: |-
           Emissions include not only direct emissions from agriculture, but also land use change and supply chain emissions (transport, packaging, food processing, retail, consumer cooking, refrigeration and waste).
 
           Greenhouse gas emissions are quantified on the basis of their 100-year global warming potential (GWP100) using emission factors from the IPCC 5th Assessment Report (AR5).
@@ -28,7 +29,8 @@ tables:
         short_unit: '%'
         display:
           name: Share of total greenhouse gas emissions that come from food
-        description: |-
+        description_short: Food system emissions include agriculture, [land-use change](#dod:land-use-change-emissions), and supply chain emissions (transport, packaging, food processing, retail, cooking, and waste). Emissions are quantified based on food production, not consumption. This means they do not account for international trade.
+        description_key: |-
           Emissions include not only direct emissions from agriculture, but also land use change and supply chain emissions (transport, packaging, food processing, retail, consumer cooking, refrigeration and waste).
 
           Greenhouse gas emissions are quantified on the basis of their 100-year global warming potential (GWP100) using emission factors from the IPCC 5th Assessment Report (AR5).
@@ -40,7 +42,8 @@ tables:
         short_unit: '%'
         display:
           name: Share of the global emissions from food
-        description: |-
+        description_short: Food system emissions include agriculture, [land-use change](#dod:land-use-change-emissions), and supply chain emissions (transport, packaging, food processing, retail, cooking, and waste). Emissions are quantified based on food production, not consumption. This means they do not account for international trade.
+        description_key: |-
           Emissions include not only direct emissions from agriculture, but also land use change and supply chain emissions (transport, packaging, food processing, retail, consumer cooking, refrigeration and waste).
 
           Greenhouse gas emissions are quantified on the basis of their 100-year global warming potential (GWP100) using emission factors from the IPCC 5th Assessment Report (AR5).
