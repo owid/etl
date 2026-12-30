@@ -23,7 +23,7 @@ def run() -> None:
     snap = paths.load_snapshot("data_dictionary.csv")
     # Read table from meadow dataset.
     tb = ds_meadow["expenditure"].reset_index()
-    tb_data_dictionary = snap.read(safe_types=False)
+    tb_definitions = snap.read(safe_types=False)
     # Load the deflator dataset, and read its table.
     ds_deflator = paths.load_dataset("owid_deflator")
     tb_deflator = ds_deflator.read("owid_deflator")
@@ -32,11 +32,11 @@ def run() -> None:
     # Process data.
     #
     assert tb["year"].max() == BASE_YEAR, f"Latest year of data is {tb['year'].max()}; update BASE_YEAR."
-    tb = add_variable_description_from_producer(tb, tb_data_dictionary)
+    tb = add_variable_description_from_producer(tb, tb_definitions)
     tb = paths.regions.harmonize_names(tb)
     tb = add_values_to_hospital_type(tb)
     tb = replace_zero_with_na(tb)
-    tb = adjust_for_inflation(tb=tb, tb_deflator=tb_deflator, tb_data_dictionary=tb_data_dictionary)
+    tb = adjust_for_inflation(tb=tb, tb_deflator=tb_deflator, tb_definitions=tb_definitions)
     tb = tb.set_index(["country", "year"], verify_integrity=True)
 
     #
@@ -53,7 +53,7 @@ def run() -> None:
     ds_garden.save()
 
 
-def adjust_for_inflation(tb: Table, tb_deflator: Table, tb_data_dictionary: Table) -> Table:
+def adjust_for_inflation(tb: Table, tb_deflator: Table, tb_definitions: Table) -> Table:
     """Express indicators in US dollars in constant US dollars of BASE_YEAR.
 
     As the WHO's code for its Global Tuberculosis Report does (https://github.com/GTB-TME/gtbreport2025, see
@@ -61,8 +61,8 @@ def adjust_for_inflation(tb: Table, tb_deflator: Table, tb_data_dictionary: Tabl
     take it from the World Bank, which differs by less than 0.2% for 2017-2024.
     """
     # The WHO's data dictionary ends the definition of every indicator in US dollars with "(US Dollars)".
-    is_in_us_dollars = tb_data_dictionary["definition"].str.contains("(US Dollars)", regex=False)
-    columns_in_us_dollars = set(tb_data_dictionary[is_in_us_dollars]["variable_name"]) & set(tb.columns)
+    is_in_us_dollars = tb_definitions["definition"].str.contains("(US Dollars)", regex=False)
+    columns_in_us_dollars = set(tb_definitions[is_in_us_dollars]["variable_name"]) & set(tb.columns)
     assert columns_in_us_dollars, "The data dictionary labels no indicator in this table as being in US dollars."
 
     us_gdp_deflator = tb_deflator[tb_deflator["country"] == "United States"].set_index("year")["gdp_deflator_linked"]
