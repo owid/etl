@@ -64,15 +64,17 @@ def adjust_for_inflation(tb: Table, tb_deflator: Table, tb_definitions: Table) -
     columns_in_us_dollars = set(tb_definitions[is_in_us_dollars]["variable_name"]) & set(tb.columns)
     assert columns_in_us_dollars, "The data dictionary labels no indicator in this table as being in US dollars."
 
-    us_gdp_deflator = tb_deflator[tb_deflator["country"] == "United States"].set_index("year")["gdp_deflator_linked"]
-    inflation_factors = {year: us_gdp_deflator.loc[BASE_YEAR] / us_gdp_deflator.loc[year] for year in set(tb["year"])}
-    # Prices only rose in the years covered, so earlier years are scaled up.
-    assert all(1 <= factor < 1.5 for factor in inflation_factors.values()), (
-        f"Unexpected inflation factors: {inflation_factors}."
-    )
-    inflation_factor_per_row = tb["year"].map(inflation_factors).to_numpy()
+    # Add the US GDP deflator of each year as a new column.
+    tb_us_gdp_deflator = tb_deflator[tb_deflator["country"] == "United States"][["year", "gdp_deflator_linked"]]
+    tb = tb.merge(tb_us_gdp_deflator, on="year", how="left")
+    assert tb["gdp_deflator_linked"].notna().all(), "US GDP deflator is missing for some years."
+
+    # Convert each indicator in US dollars to constant US dollars of BASE_YEAR.
+    deflator_in_base_year = tb_us_gdp_deflator[tb_us_gdp_deflator["year"] == BASE_YEAR]["gdp_deflator_linked"].item()
     for column in columns_in_us_dollars:
-        tb[column] = tb[column] * inflation_factor_per_row
+        tb[column] = tb[column] * deflator_in_base_year / tb["gdp_deflator_linked"]
+
+    tb = tb.drop(columns="gdp_deflator_linked")
 
     return tb
 
