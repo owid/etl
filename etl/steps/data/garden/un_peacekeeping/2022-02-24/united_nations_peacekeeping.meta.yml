@@ -1,6 +1,7 @@
 dataset:
   title: United Nations Peacekeeping
   owners:
+    - Lucas Rodés-Guirao
     - Max Roser  # backport
 tables:
   united_nations_peacekeeping:
