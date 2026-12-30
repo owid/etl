@@ -3,6 +3,8 @@ definitions:
   common:
     processing_level: minor
     presentation:
+      # Name the producer once, with the years of the two editions that we use (filled in by the step).
+      attribution: UK Government, Department for Energy Security and Net Zero ({eurostar_year}, {latest_year})
       topic_tags:
         - Transport
         - CO2 & Greenhouse Gas Emissions
