@@ -188,3 +188,14 @@ def test_grapher_html_mounts_the_grapher_package():
     # Grapher builds its share / embed / edit links from these
     assert config["adminBaseUrl"] == MockEnv.base_site
     assert config["bakedGrapherURL"] == f"{MockEnv.base_site}/grapher"
+
+
+def test_grapher_html_syncs_only_when_given_a_key():
+    """Charts talk to each other only if they are given a sync key."""
+    config = {"dimensions": [{"property": "y", "variableId": 42}]}
+
+    assert "BroadcastChannel" not in _grapher_html(config, MockEnv())  # ty: ignore[invalid-argument-type]
+
+    html = _grapher_html(config, MockEnv(), sync_key="chart-diff-1")  # ty: ignore[invalid-argument-type]
+    assert 'const syncKey = "chart-diff-1";' in html
+    assert "new BroadcastChannel(syncKey)" in html
