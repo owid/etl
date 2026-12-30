@@ -13,7 +13,7 @@ definitions:
     short_unit: "$"
     processing_level: major
     description_processing: >-
-      We adjust these values for inflation using the US GDP deflator for all countries, as the WHO does. We take the deflator from the World Bank's World Development Indicators.
+      We adjust these values for inflation using the US GDP deflator for all countries, following the methodology adopted by the WHO. We take the deflator from the World Bank's World Development Indicators.
 dataset:
   title: Global Tuberculosis Report - Expenditure and Utilization
   owners:

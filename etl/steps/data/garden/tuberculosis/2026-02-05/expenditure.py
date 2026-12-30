@@ -9,43 +9,6 @@ from etl.helpers import PathFinder
 # Get paths and naming conventions for current step.
 paths = PathFinder(__file__)
 
-# Indicators that the WHO reports in US dollars of each year.
-COLUMNS_IN_US_DOLLARS = [
-    "exp_cpp_dstb",
-    "exp_cpp_mdr",
-    "exp_cpp_tpt",
-    "exp_cpp_xdr",
-    "exp_fld",
-    "exp_lab",
-    "exp_mdrmgt",
-    "exp_orsrvy",
-    "exp_oth",
-    "exp_patsup",
-    "exp_prog",
-    "exp_sld",
-    "exp_staff",
-    "exp_tbhiv",
-    "exp_tot",
-    "exp_tpt",
-    "rcvd_fld",
-    "rcvd_lab",
-    "rcvd_mdrmgt",
-    "rcvd_orsrvy",
-    "rcvd_oth",
-    "rcvd_patsup",
-    "rcvd_prog",
-    "rcvd_sld",
-    "rcvd_staff",
-    "rcvd_tbhiv",
-    "rcvd_tot",
-    "rcvd_tot_domestic",
-    "rcvd_tot_gf",
-    "rcvd_tot_grnt",
-    "rcvd_tot_sources",
-    "rcvd_tot_usaid",
-    "rcvd_tpt",
-]
-
 # Year of the constant US dollars. The WHO uses the year before its report is published, which is the latest year of this data.
 # NOTE: On the next update, change it to the new latest year, and update the charts' footnotes that mention it.
 BASE_YEAR = 2024
@@ -68,12 +31,13 @@ def run() -> None:
     #
     # Process data.
     #
-    sanity_check_inputs(tb=tb, dd=dd)
+    sanity_check_inputs(tb=tb)
+    columns_in_us_dollars = get_columns_in_us_dollars(tb=tb, dd=dd)
     tb = add_variable_description_from_producer(tb, dd)
     tb = paths.regions.harmonize_names(tb)
     tb = add_values_to_hospital_type(tb)
     tb = replace_zero_with_na(tb)
-    tb = adjust_for_inflation(tb=tb, tb_deflator=tb_deflator)
+    tb = adjust_for_inflation(tb=tb, tb_deflator=tb_deflator, columns=columns_in_us_dollars)
     tb = tb.set_index(["country", "year"], verify_integrity=True)
 
     #
@@ -91,18 +55,25 @@ def run() -> None:
     ds_garden.save()
 
 
-def sanity_check_inputs(tb: Table, dd: Table) -> None:
-    # The WHO's data dictionary marks every indicator in US dollars with "(US Dollars)".
-    columns_in_us_dollars = set(dd[dd["definition"].str.contains("(US Dollars)", regex=False)]["variable_name"]) & set(
-        tb.columns
-    )
-    assert columns_in_us_dollars == set(COLUMNS_IN_US_DOLLARS), (
-        f"Indicators in US dollars have changed: {columns_in_us_dollars ^ set(COLUMNS_IN_US_DOLLARS)}."
-    )
+def sanity_check_inputs(tb: Table) -> None:
     assert tb["year"].max() == BASE_YEAR, f"Latest year of data is {tb['year'].max()}; update BASE_YEAR."
 
 
-def adjust_for_inflation(tb: Table, tb_deflator: Table) -> Table:
+def get_columns_in_us_dollars(tb: Table, dd: Table) -> list[str]:
+    """List the indicators in US dollars, as the WHO's data dictionary labels them.
+
+    The dictionary ends the definition of every indicator in US dollars with "(US Dollars)", e.g. "Total actual
+    expenditure (US Dollars)". The other indicators are numbers of visits, percentages, days, and types of facility.
+    """
+    columns = sorted(
+        set(dd[dd["definition"].str.contains("(US Dollars)", regex=False)]["variable_name"]) & set(tb.columns)
+    )
+    assert columns, "The data dictionary labels no indicator in this table as being in US dollars."
+
+    return columns
+
+
+def adjust_for_inflation(tb: Table, tb_deflator: Table, columns: list[str]) -> Table:
     """Express indicators in US dollars in constant US dollars of BASE_YEAR.
 
     As the WHO's code for its Global Tuberculosis Report does (https://github.com/GTB-TME/gtbreport2025, see
@@ -120,7 +91,7 @@ def adjust_for_inflation(tb: Table, tb_deflator: Table) -> Table:
 
     tb = tb.copy()
     factor_per_row = tb["year"].map(factors).to_numpy()
-    for column in COLUMNS_IN_US_DOLLARS:
+    for column in columns:
         tb[column] = tb[column] * factor_per_row
 
     return tb
