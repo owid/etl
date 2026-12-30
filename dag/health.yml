@@ -867,6 +867,7 @@ steps:
       - data://meadow/tuberculosis/2026-02-05/expenditure:
         - snapshot://tuberculosis/2026-02-05/expenditure.csv
       - snapshot://tuberculosis/2026-02-05/data_dictionary.csv
+      - data://garden/economics/2026-08-21/owid_deflator
 
   # Tuberculosis outcomes - WHO
   data://grapher/tuberculosis/2026-02-05/outcomes:
