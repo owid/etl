@@ -335,3 +335,6 @@ steps:
   # archived; last active in b6b4f22ce58f on 2026-12-09
   data-private://grapher/fasttrack/latest/compare_wid_and_pip_inequality_data_1993_vs_2015__joe_temp:
     - snapshot-private://fasttrack/latest/compare_wid_and_pip_inequality_data_1993_vs_2015__joe_temp.csv
+  # archived; last active in a3f0ecfcb9b6 on 2026-12-30
+  data://grapher/fasttrack/latest/transport_co2_emissions_modes:
+    - snapshot://fasttrack/latest/transport_co2_emissions_modes.csv

@@ -1,0 +1,48 @@
+chart_config_id: 0191b6c7-48fd-78c2-b8ac-0171d4b7b01a
+grapher_schema: "013"
+slug: carbon-footprint-travel-mode
+topic_tags:
+  - Transport
+  - CO2 & Greenhouse Gas Emissions
+dimensions: []
+views:
+  - dimensions: {}
+    indicators:
+      y:
+        - catalogPath: "greenhouse_gas_conversion_factors#transport_emissions_factor"
+    config:
+      title: "Carbon footprint of travel per kilometer"
+      subtitle: "The carbon footprint of travel is measured in grams of [carbon dioxide-equivalents](#dod:carbondioxideequivalents) per passenger kilometer. This includes the impact of increased warming from aviation emissions at altitude. Figures for cars and motorbikes assume one person per vehicle."
+      note: "Official conversion factors used in UK reporting, shown by year of publication. These factors will vary across countries depending on energy mix, transport technologies, and occupancy of public transport. Data for aviation is based on economy class."
+      originUrl: "/transport"
+      relatedQuestions:
+        - url: "https://ourworldindata.org/travel-carbon-footprint"
+          text: "Which form of transport has the smallest carbon footprint?"
+      chartTypes:
+        - "DiscreteBar"
+      entityType: "travel mode"
+      entityTypePlural: "travel modes"
+      selectedEntityNames:
+        - "Diesel car"
+        - "Short-haul flight"
+        - "Bus (local London)"
+        - "Bus (average)"
+        - "Coach (bus)"
+        - "Plug-in hybrid"
+        - "Ferry (foot passenger)"
+        - "Eurostar"
+        - "Light rail and tram"
+        - "London Underground"
+        - "Motorbike"
+        - "Electric car"
+        - "National rail"
+        - "Petrol car"
+        - "Domestic flight"
+        - "Long-haul flight"
+      # The chart shows one edition of the producer's factors, so its timeline is hidden.
+      hideTimeline: true
+      minTime: "latest"
+      yAxis:
+        min: "auto"
+      baseColorScheme: "owid-distinct"
+      invertColorScheme: true
