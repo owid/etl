@@ -66,11 +66,11 @@ def working_hours(c: Config) -> None:
 def health_spending(c: Config) -> None:
     c["xAxis"] = {**c.get("xAxis", {}), "scaleType": "log"}
     c["yAxis"] = {**c.get("yAxis", {}), "min": 50}
-    c["note"] += " The horizontal axis is logarithmic."
+    c["note"] = c["note"].split(" The horizontal axis")[0] + " The horizontal axis is logarithmic."
 
 
 def cobalt(c: Config) -> None:
-    c["selectedEntityNames"] = [*c["selectedEntityNames"], "Czechoslovakia"]
+    c["selectedEntityNames"] = [*dict.fromkeys([*c["selectedEntityNames"], "Czechoslovakia"])]
 
 
 # Settings, by chart slug.
@@ -147,6 +147,8 @@ def move_to_version(env: OWIDEnv, config: Config, old: str, new: str) -> None:
     ids = [d["variableId"] for d in config["dimensions"]]
     df = env.read_sql("select id, catalogPath from variables where id in %(ids)s", params={"ids": tuple(ids)})
     paths = {i: p.replace(f"/{old}/", f"/{new}/") for i, p in zip(df["id"], df["catalogPath"]) if f"/{old}/" in p}
+    if not paths:
+        return
     df = env.read_sql(
         "select id, catalogPath from variables where catalogPath in %(p)s", params={"p": tuple(paths.values())}
     )
