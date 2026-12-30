@@ -37,7 +37,7 @@ def run() -> None:
     tb = add_values_to_hospital_type(tb)
     tb = replace_zero_with_na(tb)
     tb = adjust_for_inflation(tb=tb, tb_deflator=tb_deflator, tb_definitions=tb_definitions)
-    tb = tb.set_index(["country", "year"], verify_integrity=True)
+    tb = tb.format(short_name=paths.short_name)
 
     #
     # Save outputs.
