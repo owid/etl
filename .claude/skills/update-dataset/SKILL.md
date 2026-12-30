@@ -76,7 +76,7 @@ Persistence:
 1. **Every check that can lead to a decision comes before the question.** The data steps, the fact check, the audits and the Anomalist pass all finish, then one message asks everything. A check run after the answers brings a second round.
 2. **Edits stay uncommitted until the user says yes; then commit and push together.** They see uncommitted edits in their editor, and a commit that isn't pushed shows nowhere. A yes covers the edits it was given for; later ones wait for the next. `pr commit` without `--apply` lists what is ready. `pr open` is the exception: it commits what `etl update` copied. A run usually needs two yeses: when the data steps are done (staging needs the push), and after the user's review. The second covers the archive's commits too.
 3. **While the user reviews, only rebuild and compare** (`compare garden --rebuild-new`), refresh staging when an edit changes a chart, and do the lookups for the announcement and the producer message.
-4. **After the second yes, the slow checks run once, on the final version:** the push, the reopened audits, and one Codex round (marking the PR ready starts it), followed by `/babysit-pr` in a background agent. Write the drafts meanwhile. A finding that changes the data or a text goes back to the user.
+4. **After the second yes**, push, rerun reopened audits and get the user's PR review. Mark the PR ready to start one Codex round, followed by `/babysit-pr` in a background agent. Write the drafts meanwhile. A finding that changes the data or a text goes back to the user.
 
 ## Messages to the user
 
@@ -119,9 +119,9 @@ The stage column names `.venv/bin/python .claude/skills/update-dataset/scripts/u
 | 7 | Admin edits pulled into ETL; indicator upgrade on staging; MDims; narrative charts; charts that pin their own FAUST | `staging upsert --apply`, `staging map --apply`, `staging upgrade --apply`, `staging verify` | [indicator-upgrade.md](reference/indicator-upgrade.md) |
 | 7, audits | The shared surface sweep; hardcoded years; empty entities; referencing prose; static images | (`staging verify` runs the sweep) | [staging-audits.md](reference/staging-audits.md) |
 | 7, Anomalist pass | Anomalist's candidates added to the fact check |  | [fact-check.md](reference/fact-check.md) |
-| 10 | Codex review, once, after the sign-off | `/babysit-pr` | [pr-and-review.md](reference/pr-and-review.md) |
+| PR review, 10 | The user reviews the changes, then Codex reviews once | `/babysit-pr` | [pr-and-review.md](reference/pr-and-review.md) |
 | Downstream dependency check, Silent-breakage check | Consumers still on the old version; what a repoint changed in them; a long-lived branch | `downstream` | [downstream.md](reference/downstream.md) |
-| Removing the old version & reordering the DAG | Archive the old DAG entries, move the new ones into their slot; the old files go last | `archive --apply`, `archive --scope` | [archive-and-reorder.md](reference/archive-and-reorder.md) |
+| Removing the old version & reordering the DAG | Archive the old DAG entries, then delete superseded files before PR review | `archive --apply`, `archive --scope` | [archive-and-reorder.md](reference/archive-and-reorder.md) |
 | Final QA hand-off | What changed in each chart; the decisions; the QA links and the 5 most-viewed pages; the gates before merging; after the merge, production, the articles and the lessons | `handoff`, then `handoff production` | [qa-handoff.md](reference/qa-handoff.md) |
 | 8, 9, 9b | `update-context.yml`; the Slack announcement; the optional /latest post; closing the tracking issue | `handoff context --apply` | [announcements.md](reference/announcements.md) |
 | Producer issues | The log, kept all through the update, and the message to the producer |  | below, and [producer-issues.md](reference/producer-issues.md) |

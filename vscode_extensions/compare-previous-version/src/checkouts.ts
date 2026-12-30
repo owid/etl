@@ -4,6 +4,7 @@
  */
 import { execFile, execFileSync } from 'child_process';
 import * as fs from 'fs';
+import { readOnlyGit } from './previousVersion';
 
 export interface Checkout {
     root: string;
@@ -60,7 +61,7 @@ export function isClean(root: string): Promise<boolean> {
     return new Promise((resolve) => {
         // Untracked files are asked for explicitly, since a user's git config can hide them (status.showUntrackedFiles).
         const args = ['status', '--porcelain', '--untracked-files=normal'];
-        execFile('git', args, { cwd: root, maxBuffer: 64 * 1024 * 1024 }, (error, stdout) =>
+        execFile('git', args, { cwd: root, env: readOnlyGit, maxBuffer: 64 * 1024 * 1024 }, (error, stdout) =>
             resolve(!error && stdout.trim() === '')
         );
     });

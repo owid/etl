@@ -3,10 +3,24 @@
  * the user's own gh login. No VS Code dependency, so that it can be tested on its own.
  */
 import { spawn } from 'child_process';
+import { changedOnTarget, FileReport, ReviewReport } from './versionDiff';
+
+/** GitHub can represent one replacement as a rename, or as a deletion plus an addition. */
+export function reviewPaths(file: FileReport, states?: Map<string, ViewedState>): string[] {
+    const paths = [file.path];
+    if (file.replacesDeleted && file.previousPath && (!states || states.has(file.path))) {
+        paths.push(file.previousPath);
+    }
+    return states ? paths.filter((p) => states.has(p)) : paths;
+}
 
 export type ViewedState = 'VIEWED' | 'UNVIEWED' | 'DISMISSED';
 
 export interface PullRequest {
+    mergeable?: 'MERGEABLE' | 'CONFLICTING' | 'UNKNOWN';
+    baseRefName: string;
+    baseRefOid: string;
+    headRefOid: string;
     id: string;
     number: number;
     url: string;
@@ -23,7 +37,12 @@ export type GhRunner = (args: string[], input?: string) => Promise<GhResult>;
 export function ghRunner(cwd: string, ghPath: string): GhRunner {
     return (args, input) =>
         new Promise((resolve, reject) => {
-            const child = spawn(ghPath, args, { cwd, env: { ...process.env, GH_PROMPT_DISABLED: '1', NO_COLOR: '1' } });
+            // The first scan waits for the base lookup. Bound it even when the network is down.
+            const child = spawn(ghPath, args, {
+                cwd,
+                timeout: args[0] === 'pr' || args[1]?.includes('/compare/') ? 10000 : undefined,
+                env: { ...process.env, GH_PROMPT_DISABLED: '1', NO_COLOR: '1' },
+            });
             let stdout = '';
             let stderr = '';
             child.stdout.on('data', (chunk) => (stdout += chunk));
@@ -59,7 +78,7 @@ export async function findPullRequest(run: GhRunner, detachedHead?: string): Pro
     try {
         result = detachedHead
             ? await run(['pr', 'list', '--state', 'merged', '--search', detachedHead, '--json', 'number,url,headRefOid'])
-            : await run(['pr', 'view', '--json', 'id,number,url,state,headRefOid']);
+            : await run(['pr', 'view', '--json', 'id,number,url,state,headRefOid,baseRefName,baseRefOid,mergeable']);
     } catch (error) {
         const code = (error as NodeJS.ErrnoException).code;
         return { reason: code === 'ENOENT' ? 'the GitHub CLI (gh) was not found' : `gh failed (${error})` };
@@ -89,7 +108,7 @@ export async function findPullRequest(run: GhRunner, detachedHead?: string): Pro
             reason: `the pull request of this branch (#${data.number}) is ${String(data.state).toLowerCase()}`,
         };
     }
-    return { pr: { id: data.id, number: data.number, url: data.url } };
+    return { pr: data };
 }
 
 interface GraphqlResponse {
@@ -106,10 +125,71 @@ async function graphql(run: GhRunner, query: string, variables: Record<string, u
     }
 }
 
-/** The Viewed state of every file of the pull request, for the logged-in user. */
-export async function fetchViewedStates(run: GhRunner, pullRequestId: string): Promise<Map<string, ViewedState>> {
+/** Check only pushed files and their historical counterparts. Keep one result per checkout across rescans. */
+export class TargetChanges {
+    private last?: { key: string; changed: Set<string> };
+
+    async check(run: GhRunner, pr: PullRequest, report: ReviewReport, review: ReviewState): Promise<Set<string>> {
+        const { baseRef, mergeBase, files } = report;
+        const { states: pushed, targetOid: target } = review;
+        // The PR's baseRefOid can stay at the merge base while the target branch advances.
+        if (target === mergeBase || (baseRef !== pr.baseRefOid && baseRef !== mergeBase)) {
+            return new Set();
+        }
+        if (!target || !/^[\da-f]{40}$/.test(target)) {
+            throw new Error('target branch unavailable');
+        }
+        const paths = files
+            .filter((file) => pushed.has(file.path))
+            .flatMap(({ path, previousPath }) => (previousPath ? [path, previousPath] : [path]));
+        if (!paths.length) {
+            return new Set();
+        }
+        // A missing target commit in this checkout falls through to the read-only GitHub check.
+        const local = await changedOnTarget(report.root, mergeBase, target).catch(() => undefined);
+        if (local) {
+            return new Set(paths.filter((path) => local.has(path)));
+        }
+
+        // The target isn't local. One bounded read of object IDs avoids the compare API's 300-file limit.
+        const names = [...new Set(paths)].sort();
+        if (names.length > 100) {
+            throw new Error('too many paths for one remote check');
+        }
+        const key = JSON.stringify([mergeBase, target, names]);
+        if (this.last?.key === key) {
+            return this.last.changed;
+        }
+        const fields = names.map(
+            (path, i) => `b${i}: object(expression: ${JSON.stringify(mergeBase + ':' + path)}) { oid }
+                          t${i}: object(expression: ${JSON.stringify(target + ':' + path)}) { oid }`
+        );
+        const query = `query($id: ID!) {
+            node(id: $id) { ... on PullRequest { baseRepository { ${fields.join('\n')} } } }
+        }`;
+        const response = await graphql(run, query, { id: pr.id });
+        type Objects = Record<string, { oid: string } | null>;
+        const objects = (response.data?.node as { baseRepository?: Objects } | null)?.baseRepository;
+        // A null object means the path is absent. A missing field or a failed lookup proves nothing.
+        if (response.errors?.length || !objects || Object.keys(objects).length !== names.length * 2) {
+            throw new Error('incomplete target file check');
+        }
+        const changed = new Set(names.filter((_, i) => objects[`b${i}`]?.oid !== objects[`t${i}`]?.oid));
+        this.last = { key, changed };
+        return changed;
+    }
+}
+
+export interface ReviewState {
+    states: Map<string, ViewedState>;
+    targetOid?: string;
+}
+
+/** Read the live target alongside Viewed states, without another request or delaying the initial scan. */
+export async function fetchReviewState(run: GhRunner, pullRequestId: string): Promise<ReviewState> {
     const query = `query($id: ID!, $after: String) {
         node(id: $id) { ... on PullRequest {
+            baseRef { target { oid } }
             files(first: 100, after: $after) { pageInfo { hasNextPage endCursor } nodes { path viewerViewedState } }
         } }
     }`;
@@ -117,15 +197,17 @@ export async function fetchViewedStates(run: GhRunner, pullRequestId: string): P
     let after: string | null = null;
     for (;;) {
         const response = await graphql(run, query, { id: pullRequestId, after });
-        if (response.errors?.length || !response.data) {
-            throw new Error(response.errors?.[0]?.message ?? 'empty response from GitHub');
+        // A failure confined to the optional branch lookup must not disable Viewed sync.
+        const error = response.errors?.find(({ path }) => path?.[0] !== 'node' || path[1] !== 'baseRef');
+        if (error || !response.data) {
+            throw new Error(error?.message ?? 'empty response from GitHub');
         }
-        const files = (response.data.node as { files: FilesPage }).files;
+        const { files, baseRef } = response.data.node as { files: FilesPage; baseRef?: { target?: { oid: string } } };
         for (const node of files.nodes) {
             states.set(node.path, node.viewerViewedState);
         }
         if (!files.pageInfo.hasNextPage) {
-            return states;
+            return { states, targetOid: baseRef?.target?.oid };
         }
         after = files.pageInfo.endCursor;
     }
