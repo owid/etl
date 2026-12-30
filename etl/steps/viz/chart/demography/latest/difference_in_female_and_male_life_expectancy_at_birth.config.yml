@@ -1,0 +1,47 @@
+chart_config_id: 0191b6c7-41b4-76ab-a570-5efb1408f06a
+grapher_schema: "013"
+slug: difference-in-female-and-male-life-expectancy-at-birth
+topic_tags:
+  - "Life Expectancy"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "BuPu"
+          binningStrategy: "manual"
+          customNumericColors:
+            - "#fee0b6"
+          customNumericValues:
+            - 0
+            - 0
+            - 2
+            - 4
+            - 6
+            - 8
+            - 10
+            - 1
+          customNumericColorsActive: true
+      tab: "map"
+      title: "Sex gap in life expectancy"
+      yAxis:
+        max: 0
+        min: 0
+      subtitle: "Difference between female and male [life expectancy](#dod:period-life-expectancy) at birth. Positive values indicate higher female life expectancy; negative values indicate higher male life expectancy."
+      hasMapTab: true
+      originUrl: "/life-expectancy"
+      selectedEntityNames:
+        - "France"
+        - "United States"
+        - "Sweden"
+        - "Japan"
+        - "China"
+        - "Nigeria"
+        - "Italy"
+        - "India"
+      hideAnnotationFieldsInTitle:
+        time: true
+    indicators:
+      y:
+        - catalogPath: "diff_ratios#life_expectancy_fm_diff__age_0__type_period"

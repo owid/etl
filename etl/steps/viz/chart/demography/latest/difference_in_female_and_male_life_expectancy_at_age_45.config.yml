@@ -1,0 +1,25 @@
+chart_config_id: 0191b6c7-41b5-7e5a-8a45-ad2194ff6a90
+grapher_schema: "013"
+slug: difference-in-female-and-male-life-expectancy-at-age-45
+topic_tags:
+  - "Life Expectancy"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      title: "Sex gap in life expectancy at age 45"
+      yAxis:
+        max: 0
+        min: 0
+      subtitle: "The sex gap [period life expectancy](#dod:period-life-expectancy) (females minus males), for people who have reached the age of 45. Positive values indicate higher life expectancy among females; negative values indicate higher life expectancy among males."
+      originUrl: "/life-expectancy"
+      selectedEntityNames:
+        - "France"
+        - "United Kingdom"
+        - "United States"
+        - "Sweden"
+      hideAnnotationFieldsInTitle:
+        time: true
+    indicators:
+      y:
+        - "diff_ratios#life_expectancy_fm_diff__age_45__type_period"

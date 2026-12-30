@@ -161,6 +161,10 @@ steps:
   data://grapher/hmd/2025-10-22/hmd:
     - data://garden/hmd/2025-10-22/hmd
 
+  # Crude death rate (HMD) — chart authored in ETL.
+  viz://chart/hmd/latest/crude_death_rate_hmd:
+    - data://grapher/hmd/2026-12-28/hmd
+
   # UN WPP Life Tables
   data://garden/un/2024-12-02/un_wpp_lt:
     - data://meadow/un/2024-12-02/un_wpp_lt:
@@ -182,6 +186,16 @@ steps:
     - data://garden/un/2024-12-02/un_wpp_lt
   data://grapher/demography/2025-10-22/life_tables:
     - data://garden/demography/2025-10-22/life_tables
+
+  # UN WPP + HMD Life Tables charts — authored in ETL.
+  viz://chart/demography/latest/difference_in_female_and_male_life_expectancy_at_age_45:
+    - data://grapher/demography/2026-12-28/life_tables
+  viz://chart/demography/latest/difference_in_female_and_male_life_expectancy_at_birth:
+    - data://grapher/demography/2026-12-28/life_tables
+  viz://chart/demography/latest/gender_ratio_in_life_expectancy_at_birth:
+    - data://grapher/demography/2026-12-28/life_tables
+  viz://chart/demography/latest/life_expectancy_hmd_unwpp:
+    - data://grapher/demography/2026-12-28/life_tables
 
   # OMM: Life Expectancy
   data://grapher/demography/2025-10-22/life_expectancy:
@@ -337,7 +351,9 @@ steps:
       - data://garden/un/2024-07-12/un_wpp
       - data://garden/hmd/2025-10-22/hmd
 
-  # Effective fertility rate by age — chart authored in ETL.
+  # Effective fertility rate (Malani & Jacob) charts — authored in ETL.
+  viz://chart/demography/latest/effective_fertility_rate_children_per_woman_who_are_expected_to_survive_until_childbearing_age:
+    - data://grapher/demography/2026-12-28/efr_malani_jacob
   viz://chart/demography/latest/effective_fertility_rates_malani_and_jacob:
     - data://grapher/demography/2026-12-28/efr_malani_jacob
 

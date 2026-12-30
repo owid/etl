@@ -1,0 +1,43 @@
+chart_config_id: 019485f9-d805-7fd2-bb68-5e493fed8f0f
+grapher_schema: "013"
+slug: crude-death-rate-hmd
+topic_tags:
+  - "Life Expectancy"
+  - "Population Growth"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "YlOrRd"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 2
+            - 5
+            - 10
+            - 20
+            - 50
+            - 1
+      note: "The [crude death rate](#dod:crude-death-rate) is not adjusted for population aging."
+      title: "Crude death rate"
+      yAxis:
+        min: 0
+      subtitle: "The annual number of deaths per 1,000 people in the population."
+      hasMapTab: true
+      originUrl: "/population-growth"
+      selectedEntityNames:
+        - "Hong Kong"
+        - "Sweden"
+        - "England and Wales"
+        - "Japan"
+        - "United States"
+      hideAnnotationFieldsInTitle:
+        time: true
+    indicators:
+      y:
+        - catalogPath: "deaths_agg#death_rate__sex_total"
+          display:
+            tolerance: 5
+            numDecimalPlaces: 1

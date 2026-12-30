@@ -1,0 +1,43 @@
+chart_config_id: 0191b6c7-56b1-7a22-9000-fb0df4fe7c45
+grapher_schema: "013"
+slug: gender-ratio-in-life-expectancy-at-birth
+topic_tags:
+  - "Life Expectancy"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "BuPu"
+          binningStrategy: "manual"
+          customNumericColors:
+            - "#fee0b6"
+          customNumericValues:
+            - 0
+            - 1
+            - 1.05
+            - 1.1
+            - 1.15
+            - 1.2
+            - 1
+          customNumericColorsActive: true
+      tab: "map"
+      title: "Sex ratio in life expectancy"
+      yAxis:
+        min: "auto"
+      subtitle: "The ratio of female to male [period life expectancy](#dod:period-life-expectancy) at birth. Values higher than 1 indicate higher female life expectancy."
+      hasMapTab: true
+      originUrl: "/life-expectancy"
+      selectedEntityNames:
+        - "World"
+      selectedEntityColors:
+        World: "#18470f"
+    indicators:
+      y:
+        - catalogPath: "diff_ratios#life_expectancy_fm_ratio__age_0__type_period"
+          display:
+            unit: "years (ratio)"
+            shortUnit: ""
+            roundingMode: "significantFigures"
+            numDecimalPlaces: 2
