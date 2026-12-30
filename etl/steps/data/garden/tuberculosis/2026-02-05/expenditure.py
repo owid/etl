@@ -22,7 +22,7 @@ def run() -> None:
     ds_meadow = paths.load_dataset("expenditure")
     snap = paths.load_snapshot("data_dictionary.csv")
     # Read table from meadow dataset.
-    tb = ds_meadow["expenditure"].reset_index()
+    tb = ds_meadow.read("expenditure")
     tb_definitions = snap.read(safe_types=False)
     # Load the deflator dataset, and read its table.
     ds_deflator = paths.load_dataset("owid_deflator")
