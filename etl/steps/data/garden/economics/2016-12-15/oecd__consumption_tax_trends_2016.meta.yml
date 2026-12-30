@@ -1,6 +1,7 @@
 dataset:
   title: OECD – Consumption Tax Trends 2016
   owners:
+    - Pablo Arriagada
     - Esteban Ortiz-Ospina  # backport
 tables:
   oecd__consumption_tax_trends_2016:

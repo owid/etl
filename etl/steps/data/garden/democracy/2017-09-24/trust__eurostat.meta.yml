@@ -1,6 +1,7 @@
 dataset:
   title: Trust – Eurostat
   owners:
+    - Pablo Arriagada
     - Esteban Ortiz-Ospina  # backport
 tables:
   trust__eurostat:
