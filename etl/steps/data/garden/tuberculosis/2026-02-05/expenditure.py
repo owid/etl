@@ -31,13 +31,12 @@ def run() -> None:
     #
     # Process data.
     #
-    sanity_check_inputs(tb=tb)
-    columns_in_us_dollars = get_columns_in_us_dollars(tb=tb, dd=dd)
+    assert tb["year"].max() == BASE_YEAR, f"Latest year of data is {tb['year'].max()}; update BASE_YEAR."
     tb = add_variable_description_from_producer(tb, dd)
     tb = paths.regions.harmonize_names(tb)
     tb = add_values_to_hospital_type(tb)
     tb = replace_zero_with_na(tb)
-    tb = adjust_for_inflation(tb=tb, tb_deflator=tb_deflator, columns=columns_in_us_dollars)
+    tb = adjust_for_inflation(tb=tb, tb_deflator=tb_deflator, dd=dd)
     tb = tb.set_index(["country", "year"], verify_integrity=True)
 
     #
@@ -54,41 +53,22 @@ def run() -> None:
     ds_garden.save()
 
 
-def sanity_check_inputs(tb: Table) -> None:
-    assert tb["year"].max() == BASE_YEAR, f"Latest year of data is {tb['year'].max()}; update BASE_YEAR."
-
-
-def get_columns_in_us_dollars(tb: Table, dd: Table) -> list[str]:
-    """List the indicators in US dollars, as the WHO's data dictionary labels them.
-
-    The dictionary ends the definition of every indicator in US dollars with "(US Dollars)", e.g. "Total actual
-    expenditure (US Dollars)". The other indicators are numbers of visits, percentages, days, and types of facility.
-    """
-    columns = sorted(
-        set(dd[dd["definition"].str.contains("(US Dollars)", regex=False)]["variable_name"]) & set(tb.columns)
-    )
-    assert columns, "The data dictionary labels no indicator in this table as being in US dollars."
-
-    return columns
-
-
-def adjust_for_inflation(tb: Table, tb_deflator: Table, columns: list[str]) -> Table:
+def adjust_for_inflation(tb: Table, tb_deflator: Table, dd: Table) -> Table:
     """Express indicators in US dollars in constant US dollars of BASE_YEAR.
 
     As the WHO's code for its Global Tuberculosis Report does (https://github.com/GTB-TME/gtbreport2025, see
     finance/3_prepare_imputed_data.R), we use the US GDP deflator for all countries. The WHO takes it from the IMF; we
     take it from the World Bank, which differs by less than 0.2% for 2017-2024.
-
-    NOTE: The factors are plain floats, so that the deflator's metadata does not propagate into the indicators.
     """
+    # The WHO's data dictionary ends the definition of every indicator in US dollars with "(US Dollars)".
+    columns = set(dd[dd["definition"].str.contains("(US Dollars)", regex=False)]["variable_name"]) & set(tb.columns)
+    assert columns, "The data dictionary labels no indicator in this table as being in US dollars."
+
     deflator = tb_deflator[tb_deflator["country"] == "United States"].set_index("year")["gdp_deflator_linked"]
-    years = sorted(set(tb["year"]))
-    assert set(years) <= set(deflator.dropna().index), "US GDP deflator is missing for some years."
-    factors = {year: float(deflator.loc[BASE_YEAR] / deflator.loc[year]) for year in years}
+    assert set(tb["year"]) <= set(deflator.dropna().index), "US GDP deflator is missing for some years."
+    factors = {year: deflator.loc[BASE_YEAR] / deflator.loc[year] for year in set(tb["year"])}
     # Prices only rose in the years covered, so earlier years are scaled up.
     assert all(1 <= factor < 1.5 for factor in factors.values()), f"Unexpected inflation factors: {factors}."
-
-    tb = tb.copy()
     factor_per_row = tb["year"].map(factors).to_numpy()
     for column in columns:
         tb[column] = tb[column] * factor_per_row
