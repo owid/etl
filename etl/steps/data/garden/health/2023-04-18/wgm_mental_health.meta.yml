@@ -11,13 +11,12 @@ tables:
         unit: "%"
         short_unit: "%"
         description_short: Share of the respondents in the demographic group (country, age and gender) that marked a particular answer to the question.
-        description_key:
-          - |-
-            To see the complete list of questions, visit the [full questionnaire](https://cms.wellcome.org/sites/default/files/2021-11/WGM_Full_Questionnaire.pdf).
+        description_key: |-
+          To see the complete list of questions, visit the [full questionnaire](https://cms.wellcome.org/sites/default/files/2021-11/WGM_Full_Questionnaire.pdf).
 
-            The share is obtained weighting the answers based on the characteristics of the participant. Data weighting is used to minimize bias in survey estimates and is intended to be used to generate nationally representative estimates within a country. The weighting procedure was formulated based on the sample design and performed in multiple stages.
+          The share is obtained weighting the answers based on the characteristics of the participant. Data weighting is used to minimize bias in survey estimates and is intended to be used to generate nationally representative estimates within a country. The weighting procedure was formulated based on the sample design and performed in multiple stages.
 
-            To learn more about this, you can read section "Data weighting" of the [methodology report](https://cms.wellcome.org/sites/default/files/2021-10/wgm2020-methodology.pdf).
+          To learn more about this, you can read section "Data weighting" of the [methodology report](https://cms.wellcome.org/sites/default/files/2021-10/wgm2020-methodology.pdf).
         display:
           numDecimalPlaces: 1
       count:

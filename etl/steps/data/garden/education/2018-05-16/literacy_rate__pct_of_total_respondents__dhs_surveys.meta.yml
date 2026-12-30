@@ -27,11 +27,10 @@ tables:
         title: Literacy rate, adult total (% of total respondents) (DHS Surveys)
         unit: '%'
         description_short: The adult literacy rate is defined as the percentage of survey respondents, aged 15 and above, who can read.
-        description_key:
-          - |-
-            Variable (M)V155 has been used to calculate literacy rates. The 155 literacy variable indicates whether a respondent who attended primary schooling can read a whole or part of a sentence shown. A respondent who attended secondary education or higher is coded 2, as well as a respondent who could read a whole sentence. Possible categories include: 0 - cannot read at all; 1 - able to read only parts of sentence; 2 - able to read whole sentence; 3 - no card with required language; 4 - blind/visually impaired. Our estimates exclude those in categories 3 and 4.
+        description_key: |-
+          Variable (M)V155 has been used to calculate literacy rates. The 155 literacy variable indicates whether a respondent who attended primary schooling can read a whole or part of a sentence shown. A respondent who attended secondary education or higher is coded 2, as well as a respondent who could read a whole sentence. Possible categories include: 0 - cannot read at all; 1 - able to read only parts of sentence; 2 - able to read whole sentence; 3 - no card with required language; 4 - blind/visually impaired. Our estimates exclude those in categories 3 and 4.
 
-            The adult literacy rate has been calculated as the total number of respondents who are in categories 1 or 2, divided by the total number of respondents by country, per year.
+          The adult literacy rate has been calculated as the total number of respondents who are in categories 1 or 2, divided by the total number of respondents by country, per year.
     dimensions:
       - name: year
         slug: year
