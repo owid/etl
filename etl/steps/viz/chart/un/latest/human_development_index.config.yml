@@ -20,8 +20,8 @@ views:
             - 0.8
             - 0.9
             - 1
-      tab: "map"
-      title: "Human Development Index"
+      tab: "line"
+      title: "[TEST] Human Development Index, opens on the line chart"
       yAxis:
         max: 1
         min: 0

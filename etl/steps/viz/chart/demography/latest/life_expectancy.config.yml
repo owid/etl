@@ -27,7 +27,7 @@ views:
           customCategoryColors:
             No data: "#8b8b8b"
         timeTolerance: 10
-      title: "Life expectancy"
+      title: "[TEST] Life expectancy, other default countries"
       yAxis:
         min: 0
       hasMapTab: true
@@ -35,11 +35,8 @@ views:
       variantName: "over the long-run"
       selectedEntityNames:
         - "World"
-        - "Americas"
-        - "Europe"
-        - "Africa"
-        - "Asia"
-        - "Oceania"
+        - "Spain"
+        - "Japan"
       selectedEntityColors:
         Asia: "#00847e"
         World: "#18470f"
