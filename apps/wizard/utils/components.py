@@ -128,13 +128,16 @@ _SYNC_JS = """
         const state = loader.grapherState;
         const channel = new BroadcastChannel(syncKey);
 
-        // The chart's view, as the query params Grapher would put in its URL. Selected entities and
-        // focused series are read as plain lists: their params disappear when back to the default,
-        // so a reset would not reach the other chart.
+        // The chart's view, as the query params Grapher would put in its URL. Selected entities,
+        // focused series and the globe's rotation and zoom are read from the state instead: their
+        // params disappear when back to the default, so a reset would not reach the other chart.
         const readView = () => {
             const { country, focus, ...params } = state.allParams;
             return {
                 ...params,
+                // Stored as [lon, lat], but the param is "lat,lon".
+                globeRotation: state.mapConfig.globe.rotation.toReversed().join(","),
+                globeZoom: String(state.mapConfig.globe.zoom),
                 selectedEntities: JSON.stringify(state.selection.selectedEntityNames),
                 focusedSeries: JSON.stringify(state.focusArray.seriesNames),
             };
