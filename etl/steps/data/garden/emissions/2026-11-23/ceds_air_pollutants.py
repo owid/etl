@@ -712,7 +712,7 @@ def run() -> None:
     # Harmonize country names.
     tb = paths.regions.harmonize_names(tb)
 
-    # Remove spurious zeros for Palestine, Guam and Greenland (see the .corrections.yml file), before creating aggregates.
+    # Remove spurious zeros for Palestine, Guam, Greenland and Australia (see the .corrections.yml file), before creating aggregates.
     tb = paths.apply_corrections(tb)
 
     ####################################################################################################################
@@ -842,7 +842,7 @@ def run() -> None:
     description_processing = (
         f"Subsectors have been mapped into broader sectors as follows (using CEDS codes):\n{mapping_codes}\n\n"
         "We remove NMVOC emissions from international shipping before 1960, because the source has no emissions from oil tanker loading before that year. "
-        "We remove data for Palestine and Guam, and for black carbon and organic carbon in Greenland since 1960. The source gives emissions of exactly zero for these (in Guam, since 1960), which most likely means that data is missing. "
+        "We remove data for Palestine and Guam, for black carbon and organic carbon in Greenland since 1960, and for Australia before 1790. The source gives emissions of exactly zero for these (in Guam, since 1960; in Australia, until 1780, followed by values interpolated from zero), which most likely means that data is missing. "
         "World totals include emissions that cannot be assigned to any country."
     )
     for column in ["emissions", "emissions_per_capita"]:

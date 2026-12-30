@@ -47,3 +47,24 @@
   reason: Organic carbon emissions are exactly zero in all sectors from 1960 onwards, unlike other pollutants.
   producer: CEDS
   status: open
+- indicator: emissions
+  entity: Australia
+  years: {to: 1780}
+  action: drop
+  expect: {eq: 0}
+  reason: >-
+    Emissions are exactly zero for all pollutants and sectors until 1780, while neighbors like New Zealand, Fiji and
+    Papua New Guinea have nonzero emissions, mostly from buildings. This most likely leaves out the Indigenous
+    population before colonization.
+  producer: CEDS
+  status: open
+# These values are not zero, but they are interpolated between zero in 1780 and the source's estimate for 1790.
+- indicator: emissions
+  entity: Australia
+  years: {from: 1781, before: 1790}
+  action: drop
+  reason: >-
+    Emissions are interpolated linearly from exactly zero in 1780 to the value in 1790, so they inherit the missing data
+    before 1781.
+  producer: CEDS
+  status: open
