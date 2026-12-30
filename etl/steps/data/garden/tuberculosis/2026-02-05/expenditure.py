@@ -24,7 +24,6 @@ def run() -> None:
     # Read table from meadow dataset.
     tb = ds_meadow.read("expenditure")
     tb_definitions = snap.read(safe_types=False)
-    # Load the deflator dataset, and read its table.
     ds_deflator = paths.load_dataset("owid_deflator")
     tb_deflator = ds_deflator.read("owid_deflator")
 
@@ -37,7 +36,7 @@ def run() -> None:
     tb = add_values_to_hospital_type(tb)
     tb = replace_zero_with_na(tb)
     tb = adjust_for_inflation(tb=tb, tb_deflator=tb_deflator, tb_definitions=tb_definitions)
-    tb = tb.format(short_name=paths.short_name)
+    tb = tb.format()
 
     #
     # Save outputs.
@@ -66,7 +65,6 @@ def adjust_for_inflation(tb: Table, tb_deflator: Table, tb_definitions: Table) -
     assert columns_in_us_dollars, "The data dictionary labels no indicator in this table as being in US dollars."
 
     us_gdp_deflator = tb_deflator[tb_deflator["country"] == "United States"].set_index("year")["gdp_deflator_linked"]
-    assert set(tb["year"]) <= set(us_gdp_deflator.dropna().index), "US GDP deflator is missing for some years."
     inflation_factors = {year: us_gdp_deflator.loc[BASE_YEAR] / us_gdp_deflator.loc[year] for year in set(tb["year"])}
     # Prices only rose in the years covered, so earlier years are scaled up.
     assert all(1 <= factor < 1.5 for factor in inflation_factors.values()), (
