@@ -11,6 +11,15 @@ from etl.helpers import PathFinder
 paths = PathFinder(__file__)
 
 REGIONS = geo.REGIONS
+# UN regions, as published by UN WPP.
+UN_REGIONS = [
+    "Africa (UN)",
+    "Asia (UN)",
+    "Europe (UN)",
+    "Latin America and the Caribbean (UN)",
+    "Northern America (UN)",
+    "Oceania (UN)",
+]
 
 LOG = structlog.get_logger()
 
@@ -23,6 +32,26 @@ def run() -> None:
     ds_igme = paths.load_dataset("igme")
     ds_gapminder_v11 = paths.load_dataset("under_five_mortality", version="2023-09-21")
     ds_gapminder_v7 = paths.load_dataset("under_five_mortality", version="2023-09-18")
+    ds_unwpp = paths.load_dataset("un_wpp")
+    ds_regions = paths.load_dataset("regions")
+
+    # Read UN WPP under-five mortality without its templated metadata (it's described in this step's .meta.yml).
+    tb_un_wpp_cm = ds_unwpp.read("mortality_rate", reset_metadata="keep_origins")
+    tb_un_wpp_cm = tb_un_wpp_cm[
+        (tb_un_wpp_cm["age"] == "0-4") & (tb_un_wpp_cm["variant"] == "estimates") & (tb_un_wpp_cm["sex"] == "all")
+    ]
+
+    tb_un_wpp_births = ds_unwpp.read("births")
+    tb_un_wpp_births = tb_un_wpp_births[
+        (tb_un_wpp_births["age"] == "all") & (tb_un_wpp_births["variant"] == "estimates")
+    ][["country", "year", "births"]]
+
+    tb_pop = ds_unwpp.read("population")
+    tb_pop = tb_pop[
+        ((tb_pop["age"] == "all") | (tb_pop["age"] == "0-4"))
+        & (tb_pop["variant"] == "estimates")
+        & (tb_pop["sex"] == "all")
+    ][["country", "year", "age", "population"]]
 
     # Perform sanity checks on input datasets
     _validate_input_datasets(ds_igme, ds_gapminder_v11, ds_gapminder_v7)
@@ -80,16 +109,203 @@ def run() -> None:
     # Perform sanity checks on final output data
     _validate_output_data(tb_combined_full, tb_combined_sel)
 
+    # Fill gaps in the selected series with UN WPP estimates (countries only), as a separate table.
+    tb_regions_meta = ds_regions.read("regions")
+    countries = set(tb_regions_meta.loc[tb_regions_meta["region_type"] == "country", "name"])
+    tb_with_un_wpp = fill_gaps_with_un_wpp(tb_combined_sel, tb_un_wpp_cm, countries)
+    # Recalculate regions from the gap-filled countries, weighted by the population under age five.
+    tb_with_un_wpp = replace_regions_with_averages(tb_with_un_wpp, tb_pop, tb_un_wpp_births)
+
     # Save outputs.
     tb_combined_full = tb_combined_full.drop(columns=["source"]).format(["country", "year"])
     tb_combined_sel = tb_combined_sel.format(["country", "year"])
     tb_combined_sel["source"].metadata.origins = tb_combined_sel["child_mortality_rate"].metadata.origins
     tb_combined_sel["source_url"].metadata.origins = tb_combined_sel["child_mortality_rate"].metadata.origins
+    tb_with_un_wpp = tb_with_un_wpp.format(["country", "year"], short_name="long_run_child_mortality_with_un_wpp")
+    tb_with_un_wpp["source"].metadata.origins = tb_with_un_wpp["child_mortality_rate"].metadata.origins
+    tb_with_un_wpp["source_url"].metadata.origins = tb_with_un_wpp["child_mortality_rate"].metadata.origins
+
+    # calculate regional averages from selected data:
+    tb_regional_averages = calculate_regional_averages(tb_combined_sel, tb_pop, tb_un_wpp_births)
+    tb_regional_averages = tb_regional_averages.format(
+        ["country", "year"], short_name="long_run_child_mortality_regions"
+    )
+
+    # Keep UN WPP under-five mortality as a separate table, for comparison, with births-weighted regions added.
+    tb_un_wpp_cm = tb_un_wpp_cm[["country", "year", "mortality_rate"]].rename(
+        columns={"mortality_rate": "child_mortality_rate"}, errors="raise"
+    )
+    tb_un_wpp_cm = add_births_weighted_regions_to_un_wpp(tb_un_wpp_cm, tb_un_wpp_births)
+    tb_un_wpp_cm = tb_un_wpp_cm.format(["country", "year"], short_name="un_wpp_child_mortality")
 
     # Create a new garden dataset with the same metadata as the meadow dataset.
-    ds_garden = paths.create_dataset(tables=[tb_combined_full, tb_combined_sel], check_variables_metadata=True)
+    ds_garden = paths.create_dataset(
+        tables=[tb_combined_full, tb_combined_sel, tb_regional_averages, tb_un_wpp_cm, tb_with_un_wpp],
+        check_variables_metadata=True,
+    )
     # Save changes in the new garden dataset.
     ds_garden.save()
+
+
+def fill_gaps_with_un_wpp(tb_sel: Table, tb_un_wpp_cm: Table, countries: set) -> Table:
+    """Fill country-years missing from the selected long-run series with UN WPP estimates.
+
+    Every value from the selected series is kept as it is. UN WPP only adds country-years the selected series doesn't
+    have, and only for countries (UN WPP's regional rows are left out). Region rows are carried over unchanged here
+    and replaced afterwards by `replace_regions_with_averages`.
+    """
+    tb_wpp = tb_un_wpp_cm[tb_un_wpp_cm["country"].isin(countries)][["country", "year", "mortality_rate"]].rename(
+        columns={"mortality_rate": "child_mortality_rate"}, errors="raise"
+    )
+    tb_wpp = tb_wpp.dropna(subset=["child_mortality_rate"])
+    tb_wpp["source"] = "UN WPP"
+    tb_wpp["source_url"] = "https://population.un.org/wpp/"
+
+    # Keep only UN WPP country-years the selected series doesn't cover.
+    tb_sel = tb_sel[["country", "year", "child_mortality_rate", "source", "source_url"]]
+    covered = tb_sel[["country", "year"]].assign(_covered=True)
+    tb_wpp = pr.merge(tb_wpp, covered, on=["country", "year"], how="left")
+    tb_wpp = tb_wpp[tb_wpp["_covered"].isna()].drop(columns=["_covered"])
+
+    tb = pr.concat([tb_sel, tb_wpp], ignore_index=True)
+
+    # Sanity checks.
+    assert len(tb_wpp) > 0, "UN WPP filled no gaps; check the country filter."
+    assert not tb.duplicated(subset=["country", "year"]).any(), "Duplicate country-years after filling gaps."
+    assert len(tb) == len(tb_sel) + len(tb_wpp), "Filling gaps changed the selected series."
+    assert tb["child_mortality_rate"].between(0, 100).all(), "Child mortality rate outside 0-100 after filling gaps."
+    assert set(tb_wpp["country"]) <= countries, "UN WPP filled a region row."
+    LOG.info(
+        f"Filled {len(tb_wpp)} country-years with UN WPP across {tb_wpp['country'].nunique()} countries "
+        f"({tb_wpp['year'].min()}-{tb_wpp['year'].max()})."
+    )
+
+    return tb
+
+
+def replace_regions_with_averages(tb: Table, tb_pop: Table, tb_births: Table) -> Table:
+    """Replace region rows from 1950 on with averages of the gap-filled countries, weighted by population aged 0-4.
+
+    Uses the same method as the long-run regional averages (80% population coverage threshold). World before 1950 is
+    kept as it is (Gapminder), since there are no UN WPP weights before 1950. Other region rows outside the years with
+    averages (e.g. 2024, after UN WPP's last estimate) are dropped, so each region uses a single method.
+    """
+    regions = list(REGIONS) + ["World"]
+    weight_col = "child_mortality_rate_weighted_population_0_4"
+    tb_avg = calculate_regional_averages(tb, tb_pop, tb_births)[["country", "year", weight_col]]
+    tb_avg = tb_avg.dropna(subset=[weight_col]).rename(columns={weight_col: "child_mortality_rate"}, errors="raise")
+    tb_avg["source"] = "Regional average (weighted by population under age five)"
+    tb_avg["source_url"] = ""
+
+    is_region = tb["country"].isin(regions)
+    keep_world_history = (tb["country"] == "World") & (tb["year"] < tb_avg["year"].min())
+    tb = pr.concat([tb[~is_region | keep_world_history], tb_avg], ignore_index=True)
+
+    # Sanity checks.
+    assert set(regions) <= set(tb_avg["country"]), f"Missing regional averages: {set(regions) - set(tb_avg['country'])}"
+    assert tb_avg["year"].min() == 1950, f"Regional averages should start in 1950, not {tb_avg['year'].min()}"
+    assert not tb.duplicated(subset=["country", "year"]).any(), "Duplicate country-years after adding regions."
+    assert tb["child_mortality_rate"].between(0, 100).all(), "Regional averages outside 0-100."
+
+    return tb
+
+
+def add_births_weighted_regions_to_un_wpp(tb_cm: Table, tb_births: Table, min_frac_population: float = 0.8) -> Table:
+    """Add births-weighted regional averages to UN WPP child mortality, in a column of their own.
+
+    The original column (child_mortality_rate) is kept as UN WPP publishes it. The new column
+    (child_mortality_rate_births_weighted) only has values for regions: OWID continents, the EU, income groups and
+    World, plus the UN regions (e.g. "Africa (UN)"), all calculated from member countries. This allows comparing
+    UN WPP's own regional figures with births-weighted ones.
+    """
+    regions = list(REGIONS) + ["World"] + UN_REGIONS
+
+    # Calculate births-weighted averages from countries only (UN WPP's own regional rows are left out).
+    tb = pr.merge(tb_cm, tb_births[["country", "year", "births"]], on=["country", "year"], how="left")
+    tb = tb[~tb["country"].isin(regions)].rename(
+        columns={"child_mortality_rate": "child_mortality_rate_births_weighted"}, errors="raise"
+    )
+    tb = paths.regions.add_aggregates(
+        tb,
+        regions=regions,
+        aggregations={"child_mortality_rate_births_weighted": "mean_weighted_by_births", "births": "sum"},
+        min_frac_population=min_frac_population,
+    )
+    tb_regions = tb[tb["country"].isin(regions)][["country", "year", "child_mortality_rate_births_weighted"]]
+    tb_regions = tb_regions.dropna(subset=["child_mortality_rate_births_weighted"])
+
+    # Add them as a new column next to the original values.
+    tb_cm = pr.merge(tb_cm, tb_regions, on=["country", "year"], how="outer")
+
+    return tb_cm
+
+
+def calculate_regional_averages(
+    tb_data: Table,
+    tb_pop: Table,
+    tb_births: Table,
+    min_frac_population: float = 0.8,
+    year_min: int = 1950,
+) -> Table:
+    """Calculate regional child mortality rates for all OWID regions, with three different weights.
+
+    Returns a table with only region rows and three columns:
+    - child_mortality_rate_weighted_population: weighted by total population.
+    - child_mortality_rate_weighted_population_0_4: weighted by the population aged 0-4.
+    - child_mortality_rate_weighted_births: weighted by births in the same year.
+
+    A region-year is left empty when the countries with data cover less than `min_frac_population` of the region's
+    total population. Only years from `year_min` onwards are kept, since UN WPP weights start in 1950.
+    """
+    # All OWID regions (continents and income groups), plus World, which geo.REGIONS doesn't include.
+    regions = list(REGIONS) + ["World"]
+    weights = {
+        "population": "population_total",
+        "population_0_4": "population_0_4",
+        "births": "births",
+    }
+
+    # Keep only countries (regions are recomputed below) and years with UN WPP weights.
+    tb = tb_data.reset_index()[["country", "year", "child_mortality_rate"]]
+    tb = tb[~tb["country"].isin(regions) & (tb["year"] >= year_min)].dropna(subset=["child_mortality_rate"])
+
+    # Add the three weights as columns.
+    tb_pop_total = tb_pop[tb_pop["age"] == "all"][["country", "year", "population"]].rename(
+        columns={"population": "population_total"}
+    )
+    tb_pop_0_4 = tb_pop[tb_pop["age"] == "0-4"][["country", "year", "population"]].rename(
+        columns={"population": "population_0_4"}
+    )
+    tb = pr.merge(tb, tb_pop_total, on=["country", "year"], how="left")
+    tb = pr.merge(tb, tb_pop_0_4, on=["country", "year"], how="left")
+    tb = pr.merge(tb, tb_births[["country", "year", "births"]], on=["country", "year"], how="left")
+
+    # One copy of the rate per weight. Blank the copy where its weight is missing, so that country neither enters the
+    # weighted mean nor counts as covered in the population threshold.
+    aggregations = {}
+    for name, weight_col in weights.items():
+        col = f"child_mortality_rate_weighted_{name}"
+        tb[col] = tb["child_mortality_rate"].copy()
+        tb.loc[tb[weight_col].isna(), col] = None
+        aggregations[col] = f"mean_weighted_by_{weight_col}"
+    # Weight columns are summed (they're needed as columns for the weighted means, but dropped afterwards).
+    aggregations.update({weight_col: "sum" for weight_col in weights.values()})
+
+    # Calculate weighted regional averages, dropping region-years with less than 80% population coverage.
+    tb = paths.regions.add_aggregates(
+        tb.drop(columns=["child_mortality_rate"]),
+        regions=regions,
+        aggregations=aggregations,
+        population_col="population_total",
+        min_frac_population=min_frac_population,
+    )
+
+    # Keep only regions and the weighted rates.
+    tb = tb[tb["country"].isin(regions)].drop(columns=list(weights.values()))
+    rate_cols = [f"child_mortality_rate_weighted_{name}" for name in weights]
+    tb = tb.dropna(subset=rate_cols, how="all").reset_index(drop=True)
+
+    return tb
 
 
 def add_world_from_gapminder_full_to_selected(tb_gap_full: Table, tb_gap_sel: Table) -> Table:
