@@ -8,7 +8,7 @@ tables:
     variables:
       number_air_conditioner_units:
         title: Air conditioners
-        unit: untis
+        unit: units
         short_unit: units
         display:
           conversionFactor: 1000000

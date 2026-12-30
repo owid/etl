@@ -127,7 +127,7 @@ tables:
       cumulative_deaths_rate:
         title: Death rate (cumulative)
         description_short: Total number of confirmed deaths due to COVID-19, per 100,000 people.
-        unit: 'death'
+        unit: 'deaths per 100,000 people'
         display:
           numDecimalPlaces: 1
           <<: *zero_day

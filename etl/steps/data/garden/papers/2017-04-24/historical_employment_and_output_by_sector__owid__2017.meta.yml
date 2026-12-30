@@ -8,20 +8,14 @@ tables:
       number_of_people_employed_in_agriculture__herrendorf_et_al__data:
         title: Number of people employed in agriculture  (Herrendorf et al. data)
         unit: People
-        display:
-          unit: Rate
         description: Historical estimates of employment (number of people) by economic sector.
       number_of_people_employed_in_industry__herrendorf_et_al__data:
         title: Number of people employed in industry  (Herrendorf et al. data)
         unit: People
-        display:
-          unit: Rate
         description: Historical estimates of employment (number of people) by economic sector.
       number_of_people_employed_in_services__herrendorf_et_al__data:
         title: Number of people employed in services (Herrendorf et al. data)
         unit: People
-        display:
-          unit: Rate
         description: Historical estimates of employment (number of people) by economic sector.
       share_of_agriculture_in_gdp_at_current_prices__herrendorf_et_al__data:
         title: Share of agriculture in GDP at current prices (Herrendorf et al. data)

@@ -297,15 +297,6 @@ def mk_omms(table: Table) -> Table:
     omms = []
     tb_omm = Table()
 
-    # for convenience, uses the same generic "Our World in Data based on..."
-    # source for all OMMs created here
-    omm_origin = table["sp_pop_totl"].metadata.origins[0].copy()
-
-    # rewrite "World Development Indicators" to "Our World in Data based on World Bank"
-    omm_origin.citation_full = f"{omm_origin.producer} – {omm_origin.citation_full}"
-
-    published_by = omm_origin.producer
-
     # omm: urban population living in slums
     urb_pop_code = "sp_urb_totl"  # Urban population
     slums_pct_code = "en_pop_slum_ur_zs"  # Population living in slums (% of urban population)
@@ -319,18 +310,12 @@ def mk_omms(table: Table) -> Table:
         title="Urban population living in slums",
         description=(
             "Total urban population living in slums. This variable is calculated"
-            f" by Our World in Data based on the following variables from {published_by}:"
+            " by Our World in Data based on the following variables from World Bank:"
             f' "{table[urb_pop_code].metadata.title}"'
             " and"
             f' "{table[slums_pct_code].metadata.title}"'
-            "\n\n----\n"
-            f"{table[urb_pop_code].metadata.title}:"
-            f" {table[urb_pop_code].metadata.description or ''}"
-            "\n\n----\n"
-            f"{table[slums_pct_code].metadata.title}:"
-            f" {table[slums_pct_code].metadata.description or ''}"
         ),
-        origins=[omm_origin],
+        origins=table[urb_pop_code].m.origins + table[slums_pct_code].m.origins,
         unit="",
         short_unit="",
         display={},
@@ -341,18 +326,12 @@ def mk_omms(table: Table) -> Table:
         title="Urban population not living in slums",
         description=(
             "Total urban population not living in slums. This variable is calculated"
-            f" by Our World in Data based on the following variables from {published_by}:"
+            " by Our World in Data based on the following variables from World Bank:"
             f' "{table[urb_pop_code].metadata.title}"'
             " and"
             f' "{table[slums_pct_code].metadata.title}"'
-            "\n\n----\n"
-            f"{table[urb_pop_code].metadata.title}:"
-            f" {table[urb_pop_code].metadata.description or ''}"
-            "\n\n----\n"
-            f"{table[slums_pct_code].metadata.title}:"
-            f" {table[slums_pct_code].metadata.description or ''}"
         ),
-        origins=[omm_origin],
+        origins=table[urb_pop_code].m.origins + table[slums_pct_code].m.origins,
         unit="",
         short_unit="",
         display={},
@@ -371,18 +350,12 @@ def mk_omms(table: Table) -> Table:
         title="Share of services in total goods and services exports",
         description=(
             "Service exports as a share of total exports of goods and services. This variable is calculated"
-            f" by Our World in Data based on the following variables from {published_by}:"
+            " by Our World in Data based on the following variables from World Bank:"
             f' "{table[service_exp_code].metadata.title}"'
             " and"
             f' "{table[goods_exp_code].metadata.title}"'
-            "\n\n----\n"
-            f"{table[service_exp_code].metadata.title}:"
-            f" {table[service_exp_code].metadata.description or ''}"
-            "\n\n----\n"
-            f"{table[goods_exp_code].metadata.title}:"
-            f" {table[goods_exp_code].metadata.description or ''}"
         ),
-        origins=[omm_origin],
+        origins=table[service_exp_code].m.origins + table[goods_exp_code].m.origins,
         unit="% of goods and services exports",
         short_unit="%",
         display={},
@@ -403,18 +376,12 @@ def mk_omms(table: Table) -> Table:
         title="Merchandise exports as a share of GDP",
         description=(
             "Merchandise exports as a share of GDP. This variable is calculated"
-            f" by Our World in Data based on the following variables from {published_by}:"
+            " by Our World in Data based on the following variables from World Bank:"
             f' "{table[merch_code].metadata.title}"'
             " and"
             f' "{table[gdp_code].metadata.title}"'
-            "\n\n----\n"
-            f"{table[merch_code].metadata.title}:"
-            f" {table[merch_code].metadata.description or ''}"
-            "\n\n----\n"
-            f"{table[gdp_code].metadata.title}:"
-            f" {table[gdp_code].metadata.description or ''}"
         ),
-        origins=[omm_origin],
+        origins=table[merch_code].m.origins + table[gdp_code].m.origins,
         unit="% of GDP",
         short_unit="%",
         display={},
@@ -425,18 +392,12 @@ def mk_omms(table: Table) -> Table:
         title="Goods exports as a share of GDP",
         description=(
             "Goods exports as a share of GDP. This variable is calculated"
-            f" by Our World in Data based on the following variables from {published_by}:"
+            " by Our World in Data based on the following variables from World Bank:"
             f' "{table[goods_code].metadata.title}"'
             " and"
             f' "{table[gdp_code].metadata.title}"'
-            "\n\n----\n"
-            f"{table[goods_code].metadata.title}:"
-            f" {table[goods_code].metadata.description or ''}"
-            "\n\n----\n"
-            f"{table[gdp_code].metadata.title}:"
-            f" {table[gdp_code].metadata.description or ''}"
         ),
-        origins=[omm_origin],
+        origins=table[goods_code].m.origins + table[gdp_code].m.origins,
         unit="% of GDP",
         short_unit="%",
         display={},
@@ -460,18 +421,12 @@ def mk_omms(table: Table) -> Table:
         title="Tax revenues per capita (current international $)",
         description=(
             "Tax revenues per capita, expressed in current international $. This variable is calculated"
-            f" by Our World in Data based on the following variables from {published_by}:"
+            " by Our World in Data based on the following variables from World Bank:"
             f' "{table[tax_rev_share_gdp_code].metadata.title}"'
             " and"
             f' "{table[gdp_percap_code].metadata.title}"'
-            "\n\n----\n"
-            f"{table[tax_rev_share_gdp_code].metadata.title}:"
-            f" {table[tax_rev_share_gdp_code].metadata.description or ''}"
-            "\n\n----\n"
-            f"{table[gdp_percap_code].metadata.title}:"
-            f" {table[gdp_percap_code].metadata.description or ''}"
         ),
-        origins=[omm_origin],
+        origins=table[tax_rev_share_gdp_code].m.origins + table[gdp_percap_code].m.origins,
         unit=table[gdp_percap_code].metadata.unit,
         short_unit=table[gdp_percap_code].metadata.short_unit,
         display={},
@@ -492,18 +447,12 @@ def mk_omms(table: Table) -> Table:
         description=(
             "Adjusted net savings per capita (excluding particulate emission"
             " damage), expressed in current US$. This variable is calculated"
-            f" by Our World in Data based on the following variables from {published_by}:"
+            " by Our World in Data based on the following variables from World Bank:"
             f' "{table[net_savings_code].metadata.title}"'
             " and"
             f' "{table[pop_code].metadata.title}"'
-            "\n\n----\n"
-            f"{table[net_savings_code].metadata.title}:"
-            f" {table[net_savings_code].metadata.description or ''}"
-            "\n\n----\n"
-            f"{table[pop_code].metadata.title}:"
-            f" {table[pop_code].metadata.description or ''}"
         ),
-        origins=[omm_origin],
+        origins=table[net_savings_code].m.origins + table[pop_code].m.origins,
         unit=table[net_savings_code].metadata.unit,
         short_unit=table[net_savings_code].metadata.short_unit,
         display={},
