@@ -46,7 +46,7 @@ COLUMNS_IN_US_DOLLARS = [
     "rcvd_tpt",
 ]
 
-# Year of the constant US dollars, which the WHO sets to the latest year of data in its Global Tuberculosis Report.
+# Year of the constant US dollars. The WHO uses the year before its report is published, which is the latest year of this data.
 # NOTE: On the next update, change it to the new latest year, and update the charts' footnotes that mention it.
 BASE_YEAR = 2024
 
@@ -105,8 +105,9 @@ def sanity_check_inputs(tb: Table, dd: Table) -> None:
 def adjust_for_inflation(tb: Table, tb_deflator: Table) -> Table:
     """Express indicators in US dollars in constant US dollars of BASE_YEAR.
 
-    As the WHO does in its Global Tuberculosis Report, we use the US GDP deflator for all countries. The WHO takes it
-    from the IMF; we take it from the World Bank, which differs by less than 0.2% for 2017-2024.
+    As the WHO's code for its Global Tuberculosis Report does (https://github.com/GTB-TME/gtbreport2025, see
+    finance/3_prepare_imputed_data.R), we use the US GDP deflator for all countries. The WHO takes it from the IMF; we
+    take it from the World Bank, which differs by less than 0.2% for 2017-2024.
 
     NOTE: The factors are plain floats, so that the deflator's metadata does not propagate into the indicators.
     """

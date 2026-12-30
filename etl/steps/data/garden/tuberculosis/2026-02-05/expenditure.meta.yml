@@ -13,7 +13,7 @@ definitions:
     short_unit: "$"
     processing_level: major
     description_processing: >-
-      We adjust these values for inflation. As the WHO does in its [Global Tuberculosis Report](https://www.who.int/teams/global-programme-on-tuberculosis-and-lung-health/tb-reports), we use the US GDP deflator for all countries, which we take from the World Bank's World Development Indicators.
+      We adjust these values for inflation using the US GDP deflator for all countries, as the WHO does. We take the deflator from the World Bank's World Development Indicators.
 dataset:
   title: Global Tuberculosis Report - Expenditure and Utilization
   owners:
