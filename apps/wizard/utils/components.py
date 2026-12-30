@@ -48,6 +48,7 @@ def grapher_chart(
     included_entities: list | None = None,
     tab: str | None = None,
     height=600,
+    sync_key: str | None = None,
     **kwargs,
 ):
     """Plot a Grapher chart using the Grapher API.
@@ -76,6 +77,8 @@ def grapher_chart(
         Default tab to show in the chart, by default None (which is equivalent to "chart")
     height : int, optional
         Height of the chart, by default 600
+    sync_key : str, optional
+        Charts rendered with the same key follow each other: switching tab, time, entities, etc. in one applies the same change to the others. The key is shared across all browser tabs, so make it unique to the session. By default None (no syncing).
     """
     # Get data / metadata if no chart config is provided
     if chart_config is None:
@@ -89,7 +92,7 @@ def grapher_chart(
             owid_env=owid_env,
         )
 
-    _chart_html(chart_config, owid_env, height=height, **kwargs)
+    _chart_html(chart_config, owid_env, height=height, sync_key=sync_key, **kwargs)
 
 
 def grapher_chart_from_url(chart_url: str, height=600):
@@ -118,13 +121,73 @@ def mdim_chart(url: str, view: dict, height: int = 600, default_display: str | N
     return st.iframe(f"{url}{query_string}", height=height, width=int(1.6 * height))
 
 
-def _grapher_html(chart_config: dict[str, Any], owid_env: OWIDEnv, height: int = 600) -> str:
+# Keeps charts with the same sync key in the same view. Each chart lives in its own iframe, but
+# they share an origin, so they can talk over a BroadcastChannel. Expects `loader` and `syncKey`.
+_SYNC_JS = """
+        await loader.ready;
+        const state = loader.grapherState;
+        const channel = new BroadcastChannel(syncKey);
+
+        // The chart's view, as the query params Grapher would put in its URL. Selected entities and
+        // focused series are read as plain lists: their params disappear when back to the default,
+        // so a reset would not reach the other chart.
+        const readView = () => {
+            const { country, focus, ...params } = state.allParams;
+            return {
+                ...params,
+                selectedEntities: JSON.stringify(state.selection.selectedEntityNames),
+                focusedSeries: JSON.stringify(state.focusArray.seriesNames),
+            };
+        };
+        const readTimeline = () =>
+            state.timelineHandleTimeBounds
+                .map((time) => (time === -Infinity ? "earliest" : time === Infinity ? "latest" : time))
+                .join("..");
+        let lastView = readView();
+
+        // Share only what changed, so that genuine differences between the charts stay visible.
+        // Polling, because the package has no way to subscribe to changes.
+        setInterval(() => {
+            const view = readView();
+            const changes = Object.fromEntries(
+                Object.entries(view).filter(([key, value]) => value !== lastView[key])
+            );
+            lastView = view;
+            if (Object.keys(changes).length === 0) return;
+            // The time param also disappears when the timeline is back to its default. Not when switching
+            // tab, though: each tab can have its own default time, which may differ in the other chart.
+            if ("time" in changes && !changes.time && !changes.tab) changes.time = readTimeline();
+            // Grapher snaps the time to the years available for the selected entities, so set it again.
+            if (changes.selectedEntities && view.time) changes.time = view.time;
+            channel.postMessage(changes);
+        }, 100);
+
+        channel.onmessage = ({ data }) => {
+            const { selectedEntities, focusedSeries, ...params } = data;
+            if (selectedEntities) state.selection.setSelectedEntities(JSON.parse(selectedEntities));
+            if (focusedSeries) state.focusArray.clearAllAndAdd(...JSON.parse(focusedSeries));
+            state.populateFromQueryParams(params);
+            // Params that Grapher drops when switched off, and ignores when missing.
+            if ("overlay" in params && !params.overlay) state.activeModal = undefined;
+            if ("zoomToSelection" in params && !params.zoomToSelection) state.zoomToSelection = undefined;
+            if ("tableSearch" in params && !params.tableSearch) state.dataTableConfig.search = "";
+            // Don't send these changes back.
+            lastView = readView();
+        };
+"""
+
+
+def _grapher_html(
+    chart_config: dict[str, Any], owid_env: OWIDEnv, height: int = 600, sync_key: str | None = None
+) -> str:
     """Build the HTML that mounts a Grapher chart with the `@ourworldindata/grapher` package."""
     config = deepcopy(chart_config)
 
     # Env-specific URLs Grapher uses for its share / embed / edit links.
     config["bakedGrapherURL"] = f"{owid_env.base_site}/grapher"
     config["adminBaseUrl"] = owid_env.base_site
+
+    sync_js = f"const syncKey = {json.dumps(sync_key)};{_SYNC_JS}" if sync_key else ""
 
     return f"""
     <link rel="stylesheet" href="https://ourworldindata.org/fonts.css" />
@@ -137,15 +200,16 @@ def _grapher_html(chart_config: dict[str, Any], owid_env: OWIDEnv, height: int =
     <div id="grapher"></div>
     <script type="module">
         import {{ GrapherLoader }} from "{GRAPHER_PACKAGE_URL}/grapher.standalone.min.js";
-        GrapherLoader.fromApi({{
+        const loader = GrapherLoader.fromApi({{
             config: {json.dumps(config, default=default_converter)},
             dataApiUrl: "{owid_env.indicators_url}/",
         }}).mount(document.getElementById("grapher"));
+        {sync_js}
     </script>
     """
 
 
-def _chart_html(chart_config: dict[str, Any], owid_env: OWIDEnv, height=600, **kwargs):
+def _chart_html(chart_config: dict[str, Any], owid_env: OWIDEnv, height=600, sync_key: str | None = None, **kwargs):
     """Plot a Grapher chart using the Grapher API.
 
     Parameters
@@ -154,8 +218,10 @@ def _chart_html(chart_config: dict[str, Any], owid_env: OWIDEnv, height=600, **k
         Configuration of the chart.
     owid_env : OWIDEnv
         Environment configuration. This is needed to access the correct API (changes between servers).
+    sync_key : str, optional
+        Charts with the same key follow each other. See `grapher_chart`.
     """
-    HTML = _grapher_html(chart_config, owid_env, height=height)
+    HTML = _grapher_html(chart_config, owid_env, height=height, sync_key=sync_key)
 
     components.html(HTML, height=height, width=int(1.6 * height), **kwargs)
 

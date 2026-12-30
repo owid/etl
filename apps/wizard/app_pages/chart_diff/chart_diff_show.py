@@ -8,6 +8,7 @@ import difflib
 import json
 from functools import cached_property
 from typing import Any, Literal, cast
+from uuid import uuid4
 
 import pandas as pd
 import streamlit as st
@@ -559,8 +560,18 @@ class ChartDiffShow:
             return
         st.markdown(f"[:material/edit: Edit]({owid_env.admin_site}/charts/{chart_id}/edit)")
 
+    @property
+    def _chart_sync_key(self) -> str | None:
+        """Key that makes the two compared charts follow each other, or None if syncing is off."""
+        if not st.session_state.get(f"sync-charts-{self.diff.chart_id}", True):
+            return None
+        # Unique to the session: other browser tabs showing the same chart diff must not react.
+        session_id = st.session_state.setdefault("chart-diff-sync-id", uuid4().hex)
+        return f"chart-diff-{session_id}-{self.diff.chart_id}"
+
     def _show_chart_comparison(self) -> tuple[Any, bool]:
         """Show charts (horizontally or vertically)."""
+        sync_key = self._chart_sync_key
 
         def _show_chart_old():
             last_approved_revision = self.last_approved_revision
@@ -586,9 +597,9 @@ class ChartDiffShow:
                 if option == "prod":
                     self._show_tags_if_changed(self.diff.target_chart, self.target_session)
                     assert self.diff.target_chart is not None
-                    grapher_chart(chart_config=self.diff.target_chart.config, owid_env=TARGET)
+                    grapher_chart(chart_config=self.diff.target_chart.config, owid_env=TARGET, sync_key=sync_key)
                 elif option == "last":
-                    grapher_chart(chart_config=last_approved_revision.config, owid_env=SOURCE)
+                    grapher_chart(chart_config=last_approved_revision.config, owid_env=SOURCE, sync_key=sync_key)
                     return last_approved_revision.config, False
             else:
                 with self._chart_header_row():
@@ -602,7 +613,7 @@ class ChartDiffShow:
                 self._show_tags_if_changed(self.diff.target_chart, self.target_session)
 
                 assert self.diff.target_chart is not None
-                grapher_chart(chart_config=self.diff.target_chart.config, owid_env=TARGET)
+                grapher_chart(chart_config=self.diff.target_chart.config, owid_env=TARGET, sync_key=sync_key)
 
             assert self.diff.target_chart is not None
             return self.diff.target_chart.config, True
@@ -617,7 +628,7 @@ class ChartDiffShow:
 
             self._show_tags_if_changed(self.diff.source_chart, self.source_session)
 
-            grapher_chart(chart_config=self.diff.source_chart.config, owid_env=SOURCE)
+            grapher_chart(chart_config=self.diff.source_chart.config, owid_env=SOURCE, sync_key=sync_key)
 
         def _show_charts_comparison_v() -> tuple[Any, bool]:
             """Show charts on top of each other."""
@@ -661,11 +672,19 @@ class ChartDiffShow:
             else:
                 config_ref, is_prod = _show_charts_comparison_h()
 
-            # Enable/disable vertical arrangement
-            st.toggle(
-                "Arrange charts vertically",
-                key=f"arrange-charts-vertically-{self.diff.chart_id}",
-            )
+            with st.container(horizontal=True):
+                # Enable/disable vertical arrangement
+                st.toggle(
+                    "Arrange charts vertically",
+                    key=f"arrange-charts-vertically-{self.diff.chart_id}",
+                )
+                # Enable/disable syncing
+                st.toggle(
+                    "Sync charts",
+                    value=True,
+                    key=f"sync-charts-{self.diff.chart_id}",
+                    help="Changes you make in one chart (tab, time, countries...) are also applied to the other one. Turning this on or off reloads both charts.",
+                )
 
         return config_ref, is_prod
 
