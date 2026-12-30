@@ -7,7 +7,7 @@ tables:
     variables:
       absolute_deaths_from_ambient_pm2_5_air_pollution__state_of_global_air:
         title: Absolute deaths from ambient PM2.5 air pollution- State of Global Air
-        unit: Percent
+        unit: deaths
         description: Absolute number of deaths per year from ambient particulate matter air pollution- State of Global Air
     dimensions:
       - name: year

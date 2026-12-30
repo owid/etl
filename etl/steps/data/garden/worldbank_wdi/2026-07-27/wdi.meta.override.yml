@@ -2488,3 +2488,9 @@ tables:
           name: Number of people out of the labor force
           numDecimalPlaces: 0
           tolerance: 0
+
+      sh_hiv_incd_14:
+        unit: children newly infected with HIV
+
+      sh_hiv_incd_tl:
+        unit: people newly infected with HIV
