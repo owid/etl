@@ -14,6 +14,13 @@ def run() -> None:
     tb = snap.read(safe_types=False).set_index(["country", "year"])
 
     #
+    # Process data.
+    #
+    # Convert ruggedness from hundreds of meters to meters.
+    column = "Terrain Ruggedness Index 100m (Nunn and Puga 2012)"
+    tb[column] = tb[column] * 100
+
+    #
     # Save outputs.
     #
     # Create a new garden dataset with the same metadata as the snapshot.
