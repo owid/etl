@@ -64,11 +64,9 @@ def adjust_for_inflation(tb: Table, tb_deflator: Table, tb_definitions: Table) -
     columns_in_us_dollars = set(tb_definitions[is_in_us_dollars]["variable_name"]) & set(tb.columns)
     assert columns_in_us_dollars, "The data dictionary labels no indicator in this table as being in US dollars."
 
-    # Add the US GDP deflator of each year as a new column (merging drops the table's title and description, so restore them).
+    # Add the US GDP deflator of each year as a new column.
     tb_us_gdp_deflator = tb_deflator[tb_deflator["country"] == "United States"][["year", "gdp_deflator_linked"]]
-    table_metadata = tb.metadata
     tb = tb.merge(tb_us_gdp_deflator, on="year", how="left")
-    tb.metadata = table_metadata
     assert tb["gdp_deflator_linked"].notna().all(), "US GDP deflator is missing for some years."
 
     # Convert each indicator in US dollars to constant US dollars of BASE_YEAR.
