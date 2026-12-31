@@ -39,10 +39,10 @@ def _indicator(id_: int, **kwargs):
     return IndicatorComparison(IndicatorPair("y", old, new), **kwargs)
 
 
-def _setting(label: str, old, new):
+def _setting(label: str, old, new, indicators=()):
     from apps.wizard.app_pages.chart_diff.chart_changes import SettingChange
 
-    return SettingChange(label, label, old, new)
+    return SettingChange(label, label, old, new, indicators)
 
 
 def test_nothing_to_sum_up(ai):
@@ -85,6 +85,13 @@ def test_the_model_gets_all_changes_with_their_ids(ai):
         "Indicator 1", "https://staging/101", "grapher/un/2024/deaths/deaths#i1"
     )
     assert request.references["m1"] == ai.Reference("Source", None, "2 indicators")
+
+
+def test_the_model_knows_which_indicators_a_setting_is_about(ai):
+    request = _request(ai, settings=[_setting("Title", "Old", "New"), _setting("Unit", "%", "people", ("Births",))])
+    title, unit = json.loads(request.prompt)["changes in settings"]
+    assert "indicators" not in title and unit["indicators"] == ["Births"]
+    assert (request.references["s1"].note, request.references["s2"].note) == (None, "Births")
 
 
 def test_a_summary_belongs_to_the_changes_it_was_written_from(ai):
