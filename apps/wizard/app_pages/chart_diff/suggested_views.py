@@ -16,6 +16,9 @@ from apps.wizard.app_pages.chart_diff.data_changes import TINY_REVISION, DataCha
 MAX_ENTITIES = 5
 MAX_NAMED = 3
 
+# Lines or bars that can still be told apart. With several indicators, each entity has one for each of them.
+MAX_SERIES = 40
+
 # Entities are shown together only if their values are of a similar size: at most this many times larger or smaller
 SIMILAR_SIZE = 5
 
@@ -60,7 +63,7 @@ def suggested_views(
         ):
             names = [entity for entity in dict.fromkeys(entities) if _can_show(new_config, entity)]
             if names:
-                settings = {"selectedEntityNames": names[:MAX_ENTITIES], **_all_years(chart_type)}
+                settings = {"selectedEntityNames": names[: _max_entities(new_config)], **_all_years(chart_type)}
                 views.append(SuggestedView(f"{name}: {_list(names)}", settings))
 
     has_new_map = any(change.group == "Map settings" for change in comparison.settings)
@@ -92,12 +95,19 @@ def _views_of_revisions(
         first = by_entity[entities[0]]
         # In a scatter plot, a small value doesn't get lost next to a large one
         names = [e for e in entities if chart_type == "ScatterPlot" or _is_similar(by_entity[e], first)]
+        names = names[: _max_entities(new_config)]
         entities = [entity for entity in entities if entity not in names]
         settings = {"selectedEntityNames": names, **_all_years(chart_type, first[0][0].year)}
         if chart_type == "LineChart" and new_config.get("stackMode") != "relative":
             settings |= _same_axis(old_config, new_config, [revision for name in names for revision in by_entity[name]])
         views.append(SuggestedView(f"{'More' if views else 'Largest'} changes: {_list(names)}", settings))
     return views
+
+
+def _max_entities(config: dict[str, Any]) -> int:
+    """How many entities fit in a view."""
+    n_indicators = sum(dimension["property"] == "y" for dimension in config.get("dimensions", []))
+    return max(1, min(MAX_ENTITIES, MAX_SERIES // max(1, n_indicators)))
 
 
 def _is_similar(revisions: Revisions, others: Revisions) -> bool:
@@ -169,7 +179,7 @@ def _view_of_new_years(new_config: dict[str, Any], data: list[DataChange], chart
     # The entities of the chart may have no data in the new years
     entities = [entity for change in data for entity in change.entities_in_new_years if _can_show(new_config, entity)]
     if entities and not set(entities) & set(new_config.get("selectedEntityNames", [])):
-        settings["selectedEntityNames"] = list(dict.fromkeys(entities))[:MAX_ENTITIES]
+        settings["selectedEntityNames"] = list(dict.fromkeys(entities))[: _max_entities(new_config)]
     return [SuggestedView(name, settings)]
 
 
