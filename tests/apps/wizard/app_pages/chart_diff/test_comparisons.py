@@ -1,5 +1,6 @@
 """Tests for comparing indicators in the background."""
 
+from dataclasses import replace
 from threading import Event
 from types import SimpleNamespace
 
@@ -87,6 +88,13 @@ def test_only_what_changed_is_downloaded(files, comparisons):
     comparison = comparisons.get(*_chart(["config"], data_changed=False, metadata_changed=False), timeout=5)
     assert comparison.indicators[0].data is None
     assert not [url for url in files["requested"] if url.endswith(".data")]
+
+
+def test_indicator_used_twice_is_compared_once(files, comparisons):
+    files.update({"production/1.metadata": _metadata(), "staging/1.metadata": _metadata("Persons")})
+    diff, changes = _chart(["config"], data_changed=False)
+    changes.indicators.append(replace(changes.indicators[0], property="color"))
+    assert len(comparisons.get(diff, changes, timeout=5).indicators) == 1
 
 
 def test_metadata_that_only_changed_in_production(files, comparisons):
