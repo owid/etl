@@ -174,7 +174,9 @@ def test_grapher_html_mounts_the_grapher_package():
         height=480,
     )  # ty: ignore[invalid-argument-type]
 
-    assert f'import {{ GrapherLoader }} from "{GRAPHER_PACKAGE_URL}/grapher.standalone.min.js"' in html
+    # ...once the chart is about to scroll into view
+    assert "new IntersectionObserver(" in html
+    assert f'const {{ GrapherLoader }} = await import("{GRAPHER_PACKAGE_URL}/grapher.standalone.min.js")' in html
     assert f'href="{GRAPHER_PACKAGE_URL}/grapher.css"' in html
     assert f'dataApiUrl: "{MockEnv.indicators_url}/"' in html
     assert "height: 480px" in html
