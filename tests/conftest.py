@@ -7,6 +7,17 @@ import pytest
 os.environ.setdefault("MPLBACKEND", "Agg")
 
 
+def pytest_configure(config):
+    """Import pandas and owid.catalog in the main process of a parallel run.
+
+    That process receives the warnings of each worker in a separate thread, and imports the modules they come from. If
+    two threads import pandas at the same time, the run fails: "cannot import name ... from partially initialized
+    module".
+    """
+    if config.getoption("numprocesses", default=None):
+        import owid.catalog  # noqa: F401
+
+
 @pytest.fixture
 def mock_dag():
     # Dag of active steps.
