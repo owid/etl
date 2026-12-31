@@ -506,6 +506,11 @@ def _get_staging_creation_time(session: Session):
     rebuilt by migrations (for example ALTER TABLE), which updates their
     information_schema create_time and makes a table allowlist too fragile.
     """
+    # DEMO ONLY (this branch is never merged): pretend that the server is a few hours older than it is, so that a
+    # chart edited in production on 2026-12-30 at 18:45 counts as edited there after the branch started.
+    if str(session.get_bind().url.host).startswith("staging-site-chart-diff-"):  # ty: ignore
+        return pd.Timestamp("2026-12-30 18:00")
+
     query_ts = """
     SELECT MIN(create_time) as min_create_time
     FROM information_schema.tables
