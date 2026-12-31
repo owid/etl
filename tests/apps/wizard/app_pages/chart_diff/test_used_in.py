@@ -20,7 +20,7 @@ def _article(slug, *citations, title="An article"):
         Citation(kind, link_text, text, url, f"https://site/{slug}#{i}")
         for i, (kind, link_text, text, url) in enumerate(citations)
     ]
-    return ArticleCitations(slug, title, "article", "https://site", citations)
+    return ArticleCitations(slug, title, "article", f"https://site/{slug}", citations)
 
 
 def test_an_article_is_listed_once_for_each_view_of_the_chart(used_in):
@@ -66,9 +66,23 @@ def test_most_read_articles_come_first(used_in):
     ]
 
 
-def test_profiles_open_with_an_example_country(used_in):
-    article = _article("energy", ("embedded", None, "In $entityName", "/grapher/chart?country=~$entityCode"))
-    assert used_in.article_places([article], [], [])[0].view == "country=~ESP"
+def test_articles_are_matched_by_their_whole_address(used_in):
+    from apps.wizard.app_pages.chart_diff.chart_diff import ArticleRef
+
+    link = ("hyperlink", "chart", "See the chart.", "/grapher/chart")
+    refs = [ArticleRef("https://ourworldindata.org/sdgs/poverty", "", 12)]
+    places = used_in.article_places([_article("poverty", link), _article("sdgs/poverty", link)], [], refs)
+    assert [(place.passages[0].production_url, bool(place.article_ref)) for place in places] == [
+        ("https://site/sdgs/poverty#0", True),
+        ("https://site/poverty#0", False),
+    ]
+
+
+def test_data_insights_and_boxes_with_a_link(used_in):
+    url = "https://ourworldindata.org/grapher/chart"
+    image, box = ("image", None, None, url), ("hyperlink", None, "Related charts", url)
+    captions = [used_in.article_places([_article("a", *c)], [], [])[0].caption for c in ([image], [box], [image, box])]
+    assert captions == ["Static image", "Linked · under “Related charts”", "Static image and linked · and 1 more"]
 
 
 def test_narrative_charts_are_matched_by_their_config(used_in):
@@ -82,7 +96,34 @@ def test_narrative_charts_are_matched_by_their_config(used_in):
     ids = [tuple(chart and chart.chartConfigId for chart in (p.production_chart, p.staging_chart)) for p in places]
     assert [place.name for place in places] == ["a", "b", "c"]
     assert ids == [("a", "a"), ("b", None), (None, "c")]
-    assert {place.caption for place in places} == {"Narrative chart"}
+    assert {place.caption for place in places} == {"Narrative chart · Not in any article"}
+
+
+def test_articles_with_narrative_charts(used_in, monkeypatch):
+    from apps.wizard.app_pages.chart_diff.citations import ArticleCitations
+
+    # The chart has another name in production
+    place = used_in.Place(
+        "new", production_chart=SimpleNamespace(name="old"), staging_chart=SimpleNamespace(name="new")
+    )
+    unused = used_in.Place("unused", staging_chart=SimpleNamespace(name="unused"))
+    article = ("article", "Poverty")
+    articles = {("old",): [article], ("new", "unused"): [article, ("data-insight", "People are richer")]}
+
+    def find(_session, names, site):
+        posts = articles[tuple(names)]
+        return [(names[0], ArticleCitations(title, title, kind, f"{site}/{kind}", [])) for kind, title in posts]
+
+    monkeypatch.setattr(used_in, "find_articles_with_narrative_charts", find)
+    monkeypatch.setattr(used_in, "TARGET", SimpleNamespace(site="https://site"))
+    for env in (used_in.TARGET, SimpleNamespace(site="http://staging")):
+        used_in.add_articles_with_narrative_charts([place, unused], None, env)
+    assert [(p.where(), p.production_url, p.staging_url) for p in place.passages] == [
+        ("in “Poverty”", "https://site/article", "http://staging/article"),
+        ("in “People are richer”", None, "http://staging/data-insight"),
+    ]
+    assert place.caption == "Narrative chart · Embedded and static image in “Poverty” · and 1 more"
+    assert unused.caption == "Narrative chart · Not in any article"
 
 
 def test_quote_around_link():
