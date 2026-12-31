@@ -129,6 +129,16 @@ def test_only_the_indicators_that_changed_most_are_in_sight(wc):
     assert "<b>Name 2" in on_demand and "<b>Name 1" in on_demand
 
 
+def test_only_some_changes_of_the_same_setting_are_in_sight(wc):
+    from apps.wizard.app_pages.chart_diff.chart_changes import ChartComparison, SettingChange
+
+    names = [SettingChange("Name", "Name", "Old", f"New {i}", (f"Indicator {i}",)) for i in range(1, 6)]
+    page = wc.what_changed_html(ChartComparison([*names, SettingChange("Unit", "Unit", "%", "people")], []), [])
+    in_sight, on_demand = page.split("<details><summary>2 more changes in the same settings</summary>")
+    assert "Indicator 3" in in_sight and "people" in in_sight
+    assert "Indicator 4" in on_demand and "Indicator 5" in on_demand
+
+
 def test_nothing_visible_changed(wc):
     from apps.wizard.app_pages.chart_diff.chart_changes import ChartComparison
 
