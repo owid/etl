@@ -1,6 +1,6 @@
 [project]
 name = "owid-datautils"
-version = "0.6.15"
+version = "0.6.16"
 description = "Data utils library by the Data Team at Our World in Data"
 authors = [
     {name = "Our World in Data", email = "tech@ourworldindata.org"},
@@ -39,8 +39,6 @@ dependencies = [
 dev = [
     "pytest>=9.0.3",
     "pytest-cov>=2.12.1",
-    "Sphinx==4.5.0",
-    "furo>=2022.4.7",
     "bumpversion>=0.6.0",
     "watchdog>=2.1.5",
     "boto3-stubs[s3]>=1.38.23",
