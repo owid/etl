@@ -111,14 +111,23 @@ To detect these changes, we use checksums and compare them to detect changes.
 
 ### Using chart diff
 
-Using chart diff is straightforward. Just start `etlwiz` and go to "Chart diff". In there you will have a preview of all charts that have been modified in your PR staging server.
+Start `etlwiz` and go to "Chart diff", or follow the link that @owidbot leaves in your PR. There you will find all the charts that changed in your PR's staging server, with the first one to review already open.
 
 <figure markdown="span">
-  ![Chart Upgrader](../../assets/chart-diff.png)
-  <figcaption>Example of chart diff. On the left, the version in production. On the right, the version in your staging server. You can share a link to an individual chart-diff using the link shown in the upper-right part of the container.</figcaption>
+  ![Chart diff](../../assets/chart-diff.png)
+  <figcaption>A chart in chart diff. On the left, the version in production. On the right, the version in your staging server. If you go to another year, country or tab in one of them, the other one follows.</figcaption>
 </figure>
 
-By default, a chart diff is set to "Pending" state. You can then approve or reject each chart diff. The state of a chart diff persists between sessions, so you can come back later and continue reviewing the charts.
+The labels next to the name of a chart say what kind of changes it has. To review them:
+
+- **Suggested views** takes both charts to where you can see the changes, such as the countries with the largest ones, or the years that are new.
+- **What changed** lists all the changes in the chart's settings, and in the values and the metadata of its indicators.
+- **AI summary** says in one sentence what matters most, and adds more details and things to check to "What changed".
+- **Used in** has the articles and the narrative charts that use the chart, with the view that each one of them shows.
+
+You can share a link to a chart diff from its `⋯` menu.
+
+By default, a chart diff is set to "Pending" state. Once you approve or reject it, the next one opens. The state of a chart diff persists between sessions, so you can come back later and continue reviewing the charts.
 
 !!! note "You need to review all charts to be able to merge your PR"
 
@@ -126,11 +135,13 @@ By default, a chart diff is set to "Pending" state. You can then approve or reje
 
 If you approve a chart diff and then go and update anything on the chart in staging, the chart diff will be unapproved and you will need to review it again.
 
-If someone edited a chart in production, the chart diff will show that the chart has been modified in production, and you will need to resolve the conflict by manually integrating the changes in the chart.
+If someone edited a chart in production after your staging server was created, you need to resolve this conflict before you can approve the chart. Click on "Resolve conflict" to see who edited it, and what changed on each side:
 
-!!! warning "Adding tags to existing charts"
+- What changed in production only is taken over to staging, unless you uncheck it.
+- What changed on staging only stays as it is.
+- If both sides changed the same setting, choose one of the versions. You can also edit it.
 
-    There is a technical limitation related to chart tags: If you create a new chart and add tags to it, the `Chart Sync` tool (see below) will be able to transfer those tags from your current environment to production. However, if you edit the tags of an existing chart, those changes will not be synced.
+After you merge your PR, the charts that you approved are copied to production, including their topic tags and whether they are published.
 
 <!-- ## Merge your changes
 After approving all the new charts in your PR staging, and your PR code has been approved, you can merge your changes to the master branch.

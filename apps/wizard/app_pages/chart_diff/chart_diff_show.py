@@ -42,11 +42,8 @@ from apps.wizard.app_pages.chart_diff.chart_changes import (
 from apps.wizard.app_pages.chart_diff.chart_diff import ChartDiff, ChartDiffsLoader
 from apps.wizard.app_pages.chart_diff.citations import escape_markdown
 from apps.wizard.app_pages.chart_diff.comparisons import Comparisons
-from apps.wizard.app_pages.chart_diff.conflict_resolver import (
-    PRODUCTION,
-    STAGING,
-    ChartDiffConflictResolver,
-)
+from apps.wizard.app_pages.chart_diff.config_merge import Merge, load_merge
+from apps.wizard.app_pages.chart_diff.conflict_resolver import ConflictResolver, state_key, toast_key
 from apps.wizard.app_pages.chart_diff.suggested_views import SuggestedView, suggested_views
 from apps.wizard.app_pages.chart_diff.used_in import st_show_used_in
 from apps.wizard.app_pages.chart_diff.utils import ANALYTICS_NUM_DAYS, SOURCE, TARGET, prettify_date
@@ -88,6 +85,9 @@ DISPLAY_STATE_OPTIONS_BINARY = {
 LAST_REVIEWED = "chart-diff-last-reviewed"
 REVIEWED_HERE = "chart-diff-reviewed-here"
 OPENED_OR_CLOSED = "chart-diff-opened-or-closed"
+# The chart whose conflict is being resolved in the side panel, and what there is to merge
+CONFLICT_PANEL = "chart-diff-conflict-panel"
+CONFLICT_MERGE = "chart-diff-conflict-merge"
 # Tags next to the name of a chart. If there are more, the last one says how many.
 MAX_TAGS = 5
 # So that the charts start as high as possible, the AI summary takes what's left of the line it's in, and on wide screens
@@ -123,6 +123,10 @@ def next_to_review(diffs: list[ChartDiff], last_reviewed: int | None) -> ChartDi
     """The first pending chart after the one reviewed last. Without any after it, or none reviewed yet, the first one."""
     position = next((i for i, diff in enumerate(diffs) if diff.chart_id == last_reviewed), 0)
     return next((diff for diff in diffs[position:] + diffs[:position] if diff.is_pending), None)
+
+
+def _close_conflict_panel() -> None:
+    st.session_state.pop(CONFLICT_PANEL, None)
 
 
 class ChartDiffShow:
@@ -346,99 +350,44 @@ class ChartDiffShow:
 
         return text_staging
 
-    def _show_conflict_resolver(self) -> None:
-        """Resolve conflicts between charts in target and source.
-
-        Sometimes, someone might edit a chart in production while we work on it on staging.
-        """
-
-        def _mark_as_resolved():
-            with self._sessions():
-                self.diff.set_conflict_to_resolved(self.source_session)
-            self._refresh_chart_diff()
-
-        def _resolve_conflicts(resolver):
-            resolver.resolve_conflicts(rerun=False)
-            resolver.session.close()
-            self._refresh_chart_diff()
-
-        resolver = ChartDiffConflictResolver(self.diff, self.source_session, self.target_session)
-
-        # If things to compare...
-        if resolver.config_compare:
-            # What production actually did, before asking which side to keep.
-            resolver.show_production_edits()
+    def _show_conflict(self) -> None:
+        """Say that the chart changed in production meanwhile, with a button that opens a panel to merge both versions."""
+        assert self.diff.target_chart is not None
+        with st.container(horizontal=True, vertical_alignment="center"):
             st.markdown(
-                "Find below the chart config fields that do not match. Choose the value you want to keep for each of the fields (or introduce a new one)."
+                f":red[:material/warning: **Changed in production** on {self.diff.target_chart.lastEditedAt:%b %d, %H:%M}], "
+                "after this staging server was created.",
+                width="content",
             )
-
-            # Shortcuts to decide every field at once (nothing is preselected otherwise)
-            col1, col2 = st.columns(2)
-            col1.button(
-                "Use staging for all",
-                help="Choose the staging value for every field below. You can still change individual fields afterwards.",
-                key=f"conflict-all-staging-{self.diff.chart_id}",
-                on_click=resolver.choose_env_for_all,
-                args=(STAGING,),
-                width="stretch",
-            )
-            col2.button(
-                "Use production for all",
-                help="Choose the production value for every field below. You can still change individual fields afterwards.",
-                key=f"conflict-all-production-{self.diff.chart_id}",
-                on_click=resolver.choose_env_for_all,
-                args=(PRODUCTION,),
-                width="stretch",
-            )
-
-            # Show conflict resolver per field
-            ## Provide tools to merge the content of each field
-            for field in resolver.config_compare:
-                resolver.show_field_resolver(field)
-
-            # Button to resolve all conflicts. Undecided fields block it: writing an unconfirmed
-            # default is exactly how staging edits used to get silently reverted.
-            undecided = resolver.fields_undecided
-            st.button(
-                "Resolve conflicts",
-                help="Click to resolve the conflicts and update the chart config.",
-                key=f"resolve-conflicts-btn-{self.diff.chart_id}",
-                type="primary",
-                disabled=bool(undecided),
-                on_click=lambda r=resolver: _resolve_conflicts(r),
-            )
-            if undecided:
-                st.caption("Choose an environment for: " + ", ".join(f"`{field}`" for field in undecided) + ".")
-
-            # Why the last attempt wrote nothing, if it wrote nothing.
-            resolver.show_error()
-
-            # Recovery path for a failed write: the error message points at this button.
-            if st.session_state.get(f"conflict-write-failed-{self.diff.chart_id}"):
-                st.button(
-                    "Mark as resolved",
-                    key=f"resolve-conflicts-{self.diff.chart_id}",
-                    help="Clear the conflict without writing anything, for when you have already integrated the changes by hand.",
-                    on_click=_mark_as_resolved,
-                )
-
-            st.caption(
-                "This is under development. A field marked *Not present* is missing from that "
-                "environment's config; charts inherit those fields from the indicator's metadata, so "
-                "choosing that side removes the field rather than blanking it."
-            )
+            if st.button("Resolve conflict", type="primary", key=f"resolve-conflict-btn-{self.diff.chart_id}"):
+                st.session_state[CONFLICT_PANEL] = self.diff.chart_id
+        if st.session_state.get(CONFLICT_PANEL) == self.diff.chart_id:
+            self._show_conflict_panel()
         else:
-            st.info(
-                "Production was edited after this staging server was created, but no config field "
-                "differs between the two. Mark the conflict as resolved to carry on."
-            )
-            st.button(
-                "Mark as resolved",
-                key=f"resolve-conflicts-{self.diff.chart_id}",
-                type="primary",
-                help="Clear the conflict. Neither chart is changed.",
-                on_click=_mark_as_resolved,
-            )
+            # Streamlit forgets the state of widgets that aren't on the page, and with it what was chosen in the panel
+            for key in [key for key in st.session_state if str(key).startswith(state_key(self.diff))]:
+                st.session_state[key] = st.session_state[key]
+
+    @st.dialog("Resolve conflict", width="medium", position="right", on_dismiss=_close_conflict_panel)  # ty: ignore
+    def _show_conflict_panel(self) -> None:
+        """Merge what changed in production into staging, next to the charts."""
+        # Sessions of its own, because the panel also runs without the rest of the diff
+        with Session(self.source_engine) as source_session, Session(self.target_engine) as target_session:
+            merge = self._load_merge(source_session, target_session)
+            if ConflictResolver(self.diff, merge, source_session).show():
+                with st.spinner("Getting the merged chart…"):
+                    self._refresh_chart_diff()
+                _close_conflict_panel()
+                st.rerun()
+
+    def _load_merge(self, source_session: Session, target_session: Session) -> Merge:
+        """What there is to merge. It's kept while the panel is open, because it takes several queries."""
+        key, merge = st.session_state.get(CONFLICT_MERGE, (None, None))
+        if merge is None or key != state_key(self.diff):
+            with st.spinner("Comparing both versions…"):
+                merge = load_merge(self.diff, source_session, target_session)
+            st.session_state[CONFLICT_MERGE] = (state_key(self.diff), merge)
+        return merge
 
     def _show_chart_diff_header(self):
         """One line with the review status, the scores, a menu with other actions, and an AI summary."""
@@ -896,17 +845,10 @@ class ChartDiffShow:
 
         Some views include: chart side-to-side, config diff, approval history.
 
-        If a conflict is detected (i.e. edits in production), a conflict resolver is shown.
+        If there's a conflict (i.e. edits in production), a panel to resolve it can be opened first.
         """
         if self.diff.in_conflict:
-            # A popover rather than a dialog on purpose: its content is rendered eagerly, so a
-            # half-made decision survives an accidental click outside, and interacting with a widget
-            # cannot close it. `st.dialog` needs a session-state flag to survive widget interaction at
-            # all, and, with no dismissal callback in Streamlit, a dismissed dialog would reopen on the
-            # next fragment rerun. `width="stretch"` gives the panel the width the side-by-side value
-            # comparison needs, which was the one real advantage a modal had.
-            with st.popover("⚠️ Resolve conflict", width="stretch"):
-                self._show_conflict_resolver()
+            self._show_conflict()
 
         if self.diff.error:
             st.error(f"⚠️ Error: {self.diff.error}")
@@ -969,23 +911,17 @@ class ChartDiffShow:
                 case gm.ChartStatus.PENDING.value:
                     st.toast(f"**{self.diff.slug}** is pending again", icon="⏳")
 
-    def _show_conflict_resolver_toast(self) -> None:
-        """Show the outcome of a conflict resolution.
-
-        As a toast: it floats, so it pushes no content down, and the outcome of a resolve is not
-        something to keep on screen. `resolve_conflicts` runs as a callback, and the popover it lives
-        in is gone by the time the conflict is resolved, so the message is deferred to session state
-        and drawn here instead (drawing it from the callback duplicates it).
-        """
-        message = st.session_state.pop(f"conflict-toast-{self.diff.chart_id}", None)
+    def _show_conflict_toast(self) -> None:
+        """Say how a conflict was resolved. The panel where that happened is gone by then."""
+        message = st.session_state.pop(toast_key(self.diff.chart_id), None)
         if message is not None:
             st.toast(message, icon=":material/merge:")
 
     @st.fragment
     def show(self):
         """Show chart diff."""
-        # Outcome of a conflict resolution (shown even if the diff itself is gone afterwards)
-        self._show_conflict_resolver_toast()
+        # Outcome of a conflict (shown even if the diff itself is gone afterwards)
+        self._show_conflict_toast()
 
         # Chart diff no longer exists (e.g. after a refresh found no differences)
         if st.session_state.pop(f"chart-diff-gone-{self.diff.chart_id}", False):

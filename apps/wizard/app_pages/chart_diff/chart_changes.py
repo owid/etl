@@ -291,7 +291,7 @@ def setting_changes(
     paths = [p for p in dict.fromkeys([*new, *old]) if p.split(".")[0] != "dimensions" and old.get(p) != new.get(p)]
     paths = sorted(paths, key=lambda p: FIRST_SETTINGS.index(p) if p in FIRST_SETTINGS else len(FIRST_SETTINGS))
     changes = [
-        SettingChange(describe_label(path.split(".")[0]), _path_label(path), old.get(path), new.get(path))
+        SettingChange(describe_label(path.split(".")[0]), path_label(path), old.get(path), new.get(path))
         for path in paths
     ]
     return changes + _indicator_setting_changes(old_config, new_config, pairs)
@@ -317,7 +317,7 @@ def _indicator_setting_changes(
         old, new = _settings(old_config, pair, pair.old), _settings(new_config, pair, pair.new)
         for path in dict.fromkeys([*new, *old]):
             if old.get(path) != new.get(path):
-                label = f"{group} › {_path_label(path.removeprefix('display.'))}"
+                label = f"{group} › {path_label(path.removeprefix('display.'))}"
                 label += f" ({pair.new.name})" if len(in_both) > 1 else ""
                 changes.append(SettingChange(group, label, old.get(path), new.get(path)))
     return changes
@@ -334,7 +334,8 @@ def _name_indicators(value: Any, names: dict[int, str]) -> Any:
     return value
 
 
-def _path_label(path: str) -> str:
+def path_label(path: str) -> str:
+    """Readable name of a setting, given the keys that lead to it: "map.colorScale" -> "Map settings › Color scale"."""
     # Parts that aren't the name of a field, such as an entity, stay as they are
     return " › ".join(describe_label(part) if part[:1].islower() else part for part in path.split("."))
 
@@ -352,7 +353,7 @@ def metadata_changes(old: dict[str, Any], new: dict[str, Any], is_new_version: b
         # No text and an empty one look the same
         old_value, new_value = old_leaves.get(path) or None, new_leaves.get(path) or None
         if old_value != new_value:
-            label = PUBLIC_METADATA.get(path) or _path_label(path)
+            label = PUBLIC_METADATA.get(path) or path_label(path)
             changes.append(SettingChange(label.split(" › ")[0], label, old_value, new_value))
     return changes
 

@@ -45,6 +45,8 @@ CSS = """
 .what-changed table.changes { table-layout: fixed; }
 .what-changed table.changes th:first-child { width: 20%; }
 .what-changed table.revisions { width: auto; }
+.what-changed table.versions td:first-child { width: 6rem; }
+.what-changed table.versions tr:last-child td { border-bottom: none; }
 .what-changed th { font-weight: 400; opacity: 0.65; }
 .what-changed th, .what-changed td { text-align: left; vertical-align: top; padding: 0.35rem 1.25rem 0.35rem 0;
     border-bottom: 1px solid rgba(128, 128, 128, 0.25); overflow-wrap: anywhere; white-space: pre-line; }
@@ -224,7 +226,7 @@ def value_html(change: SettingChange, side: str, is_metadata: bool = False) -> s
         return f"<pre>{_diff(value, other, side)}</pre>"
     if isinstance(value, str) and isinstance(other, str):
         return _swatch(value) + _diff(value, other, side)
-    return _swatch(value) + _mark(_scalar_text(value), side)
+    return _swatch(value) + _mark(_scalar_text(value), side, is_changed=value != other)
 
 
 def _paragraphs_html(value: list[Any], other: list[Any], side: str) -> str:

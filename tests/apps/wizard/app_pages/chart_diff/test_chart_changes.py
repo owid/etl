@@ -116,8 +116,8 @@ def test_metadata_changes_start_with_what_readers_see(cc):
 
 
 def test_labels_keep_names_and_acronyms(cc):
-    assert cc._path_label("presentation.grapherConfigETL.subtitle") == "Presentation › Grapher config ETL › Subtitle"
-    assert cc._path_label("selectedEntityColors.United States") == "Entity colors › United States"
+    assert cc.path_label("presentation.grapherConfigETL.subtitle") == "Presentation › Grapher config ETL › Subtitle"
+    assert cc.path_label("selectedEntityColors.United States") == "Entity colors › United States"
 
 
 def _diff(change_types: list[str], **kwargs) -> SimpleNamespace:
