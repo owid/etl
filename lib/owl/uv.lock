@@ -1179,7 +1179,7 @@ wheels = [
 
 [[package]]
 name = "owid-catalog"
-version = "1.7.0"
+version = "1.7.2"
 source = { editable = "../catalog" }
 dependencies = [
     { name = "brotli" },
@@ -1254,7 +1254,7 @@ dev = [
 
 [[package]]
 name = "owid-datautils"
-version = "0.6.15"
+version = "0.6.16"
 source = { editable = "../datautils" }
 dependencies = [
     { name = "boto3" },
@@ -1305,7 +1305,6 @@ requires-dist = [
 dev = [
     { name = "boto3-stubs", extras = ["s3"], specifier = ">=1.38.23" },
     { name = "bumpversion", specifier = ">=0.6.0" },
-    { name = "furo", specifier = ">=2022.4.7" },
     { name = "ipdb", specifier = ">=0.13.9" },
     { name = "ipykernel", specifier = ">=6.13.0" },
     { name = "lxml", specifier = ">=6.1.0" },
@@ -1313,7 +1312,6 @@ dev = [
     { name = "pytest", specifier = ">=9.0.3" },
     { name = "pytest-cov", specifier = ">=2.12.1" },
     { name = "ruff", specifier = "==0.16.10" },
-    { name = "sphinx", specifier = "==4.5.0" },
     { name = "ty", specifier = "==1.1.0" },
     { name = "watchdog", specifier = ">=2.1.5" },
 ]
