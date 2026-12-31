@@ -62,6 +62,8 @@ CSS = """
 .what-changed table { width: 100%; border-collapse: collapse; font-size: 0.875rem; margin: 0 0 0.9rem; }
 .what-changed table.changes { table-layout: fixed; }
 .what-changed table.changes th:first-child { width: 20%; }
+.what-changed table.versions td:first-child { width: 6rem; }
+.what-changed table.versions tr:last-child td { border-bottom: none; }
 .what-changed table.revisions { table-layout: fixed; width: 50rem; max-width: 100%; margin: 0; }
 .what-changed table.revisions :is(th, td) { width: 14%; }
 .what-changed table.revisions :is(th, td):first-child { width: 25%; }
@@ -335,7 +337,7 @@ def value_html(change: SettingChange, side: str, is_metadata: bool = False) -> s
         return f"<pre>{_diff(value, other, side)}</pre>"
     if isinstance(value, str) and isinstance(other, str):
         return _swatch(value) + _diff(value, other, side)
-    return _swatch(value) + _mark(_scalar_text(value), side)
+    return _swatch(value) + _mark(_scalar_text(value), side, is_changed=value != other)
 
 
 def _json_text(value: Any) -> str:

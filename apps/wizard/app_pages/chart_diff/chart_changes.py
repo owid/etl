@@ -357,7 +357,7 @@ def _setting_changes(
     paths = [p for p in dict.fromkeys([*new, *old]) if p.split(".")[0] != "dimensions" and old.get(p) != new.get(p)]
     paths = sorted(paths, key=lambda p: FIRST_SETTINGS.index(p) if p in FIRST_SETTINGS else len(FIRST_SETTINGS))
     changes = [
-        SettingChange(describe_label(path.split(".")[0]), _path_label(path), old.get(path), new.get(path))
+        SettingChange(describe_label(path.split(".")[0]), path_label(path), old.get(path), new.get(path))
         for path in paths
     ]
     return changes + _indicator_setting_changes(old_config, new_config, pairs)
@@ -390,7 +390,7 @@ def _indicator_setting_changes(
         for path in dict.fromkeys([*new, *old]):
             if old.get(path) != new.get(path):
                 key = json.dumps([path, old.get(path), new.get(path)], default=str)
-                label = f"{INDICATOR_DISPLAY} › {_path_label(path.removeprefix('display.'))}"
+                label = f"{INDICATOR_DISPLAY} › {path_label(path.removeprefix('display.'))}"
                 changes.setdefault(key, SettingChange(INDICATOR_DISPLAY, label, old.get(path), new.get(path)))
                 names.setdefault(key, {})[pair.new.id] = pair.new.name
     if len(unique_pairs(pairs)) < 2:
@@ -409,7 +409,8 @@ def _name_indicators(value: Any, names: dict[int, str]) -> Any:
     return value
 
 
-def _path_label(path: str) -> str:
+def path_label(path: str) -> str:
+    """Readable name of a setting, given the keys that lead to it: "map.colorScale" -> "Map settings › Color scale"."""
     # Parts that aren't the name of a field, such as an entity, stay as they are
     return " › ".join(describe_label(part) if part[:1].islower() else part for part in path.split("."))
 
@@ -429,7 +430,7 @@ def metadata_changes(old: dict[str, Any], new: dict[str, Any], is_new_version: b
         if old_value != new_value:
             # What `presentation.grapher_config` is in the metadata files
             short_path = path.removeprefix("presentation.").replace("grapherConfigETL", "grapherConfig")
-            label = PUBLIC_METADATA.get(path) or _path_label(short_path)
+            label = PUBLIC_METADATA.get(path) or path_label(short_path)
             changes.append(SettingChange(label.split(" › ")[0], label, old_value, new_value))
     return changes
 
