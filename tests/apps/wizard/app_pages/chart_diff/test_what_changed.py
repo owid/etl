@@ -74,72 +74,91 @@ def test_only_paragraphs_that_changed_are_shown(wc):
     assert new == "<ul><li><ins>Three</ins></li></ul>"
 
 
-def test_same_metadata_change_in_several_indicators_is_listed_once(wc):
-    from apps.wizard.app_pages.chart_diff.chart_changes import (
-        ChartComparison,
-        Indicator,
-        IndicatorComparison,
-        IndicatorPair,
-        SettingChange,
+def test_words_that_changed_next_to_each_other_are_highlighted_together(wc):
+    assert _values(wc, "a healthy weight or more", "or much more") == (
+        "<del>a healthy weight </del>or more",
+        "or <ins>much </ins>more",
+    )
+    assert _values(wc, "Share of men", "Number of all women") == (
+        "<del>Share</del> of <del>men</del>",
+        "<ins>Number</ins> of <ins>all women</ins>",
     )
 
-    source = SettingChange("Source", "Source", "UN (2022)", "UN (2024)")
-    unit = SettingChange("Unit", "Unit", "people", "persons")
-    pairs = [IndicatorPair("y", Indicator(i, f"Name {i}"), Indicator(i, f"Name {i}")) for i in (1, 2)]
-    comparison = ChartComparison(
-        [], [IndicatorComparison(pairs[0], None, [source]), IndicatorComparison(pairs[1], None, [source, unit])]
-    )
-    page = wc.what_changed_html(comparison, [])
-    assert page.count("<td>Source") == 1 and "2 indicators" in page
-    # What readers see most comes first
-    assert page.index("<td>Unit") < page.index("<td>Source")
 
+@pytest.fixture
+def make(wc):
+    """Make comparisons of indicators, given what changed in them."""
+    from types import SimpleNamespace
 
-def test_only_the_indicators_that_changed_most_are_in_sight(wc):
-    from apps.wizard.app_pages.chart_diff.chart_changes import (
-        ChartComparison,
-        Indicator,
-        IndicatorComparison,
-        IndicatorPair,
-    )
+    from apps.wizard.app_pages.chart_diff import chart_changes as cc
     from apps.wizard.app_pages.chart_diff.data_changes import DataChange, Revision
 
+    def _indicator(i: int, metadata=(), size: float = 0, **kwargs):
+        revisions = [Revision("France", 2000, 1, 2, size)] if size else []
+        data = DataChange((2000, 2000), (2000, 2000), 1, 1, n_revised=len(revisions), largest_revisions=revisions)
+        pair = cc.IndicatorPair("y", *[cc.Indicator(i, f"Name {i}")] * 2, **kwargs)
+        return cc.IndicatorComparison(pair, None if pair.is_unchanged else data, list(metadata))
+
+    def _page(settings, indicators) -> str:
+        return wc.what_changed_html(cc.ChartComparison(list(settings), list(indicators)), [])
+
+    return SimpleNamespace(change=cc.SettingChange, indicator=_indicator, page=_page, display=cc.INDICATOR_DISPLAY)
+
+
+def _rows(page: str) -> list[str]:
+    """The indicators of a page, each with what's in it."""
+    return page.split('<details class="indicator">')[1:]
+
+
+def test_the_chart_comes_before_its_indicators(make):
+    title = make.change("Title", "Title", "a", "b")
+    page = make.page([title], [make.indicator(1, [make.change("Unit", "Unit", "people", "persons")])])
+    assert page.index("<h6>Chart</h6>") < page.index("<td>Title") < page.index("<h6>Indicator</h6>")
+    assert page.index("<b>Name 1</b>") < page.index("<td>Unit")
+    # A single indicator doesn't have to be opened
+    assert not _rows(page)
+
+
+def test_changes_are_listed_with_their_indicator(make):
+    source = make.change("Source", "Source", "UN (2022)", "UN (2024)")
+    unit = make.change("Unit", "Unit", "people", "persons")
+    color = make.change(make.display, f"{make.display} › Color", "red", "blue", ("Name 1",))
+    unchanged = make.indicator(3, data_changed=False, metadata_changed=False)
+    page = make.page([color], [make.indicator(1, [source]), make.indicator(2, [source, unit]), unchanged])
+    first, second, in_common = _rows(page)
+    assert "<td>Color" in first and "<td>Unit" not in first and "<h6>Chart</h6>" not in page
+    assert "<td>Unit" in second and "Metadata: unit" in second
+    # Listed once, with how many of the indicators changed
+    assert "The same in these 2 indicators" in in_common and page.count("<td>Source") == 1
+    assert "2 of 3 changed" in page and "Name 3" not in page
+
+    # An indicator that is the same, but that the chart shows in another way
+    color = make.change(make.display, f"{make.display} › Color", "red", "blue", ("Name 3",))
+    assert "<b>Name 3</b>" in make.page([color], [unchanged, make.indicator(4, data_changed=False, metadata_changed=False)])  # fmt: skip
+
+
+def test_metadata_that_the_chart_shows_is_listed_once(make):
+    decimals = make.change(make.display, f"{make.display} › Decimal places", 1, 0, from_metadata=True)
+    metadata = [
+        make.change("Unit", "Unit", "people", "persons"),
+        make.change("Display", "Display › Decimal places", 1, 0),
+        make.change("Update period days", "Update period days", 365, 30),
+    ]
+    page = make.page([decimals], [make.indicator(1, metadata)])
+    assert page.count("Decimal places") == 1 and "In the chart" not in page
+    assert page.index("Affects this chart") < page.index("<td>Unit")
+    # Readers don't see the others
+    in_sight, on_demand = page.split("<details><summary>1 more metadata field</summary>")
+    assert "Update period days" in on_demand and "Update period days" not in in_sight
+
+
+def test_only_the_indicators_that_changed_most_are_in_sight(wc, make):
     def _page(n: int) -> str:
         """The page of a chart with `n` indicators: the higher the number of one, the larger its revision."""
-        comparisons = [
-            IndicatorComparison(
-                IndicatorPair("y", *[Indicator(i, f"Name {i}")] * 2),
-                DataChange(
-                    (2000, 2000),
-                    (2000, 2000),
-                    1,
-                    1,
-                    n_revised=1,
-                    largest_revisions=[Revision("France", 2000, 1, 2, i / 10)],
-                ),
-            )
-            for i in range(1, n + 1)
-        ]
-        return wc.what_changed_html(ChartComparison([], comparisons), [])
+        return make.page([], [make.indicator(i, size=i / 100) for i in range(1, n + 1)])
 
-    assert "<details>" not in _page(wc.MAX_INDICATORS)
-    page = _page(wc.MAX_INDICATORS + 2)
-    in_sight, on_demand = page.split("<details><summary>2 more indicators</summary>")
-    assert "Name 6" in in_sight and "Name 3" in in_sight
-    assert "<b>Name 2" in on_demand and "<b>Name 1" in on_demand
-
-
-def test_only_some_changes_of_the_same_setting_are_in_sight(wc):
-    from apps.wizard.app_pages.chart_diff.chart_changes import ChartComparison, SettingChange
-
-    names = [SettingChange("Name", "Name", "Old", f"New {i}", (f"Indicator {i}",)) for i in range(1, 6)]
-    page = wc.what_changed_html(ChartComparison([*names, SettingChange("Unit", "Unit", "%", "people")], []), [])
-    in_sight, on_demand = page.split("<details><summary>2 more changes in the same settings</summary>")
-    assert "Indicator 3" in in_sight and "people" in in_sight
-    assert "Indicator 4" in on_demand and "Indicator 5" in on_demand
-
-
-def test_nothing_visible_changed(wc):
-    from apps.wizard.app_pages.chart_diff.chart_changes import ChartComparison
-
-    assert "Nothing that makes a difference" in wc.what_changed_html(ChartComparison([], []), [])
+    assert "more indicator" not in _page(wc.MAX_INDICATORS)
+    n = wc.MAX_INDICATORS + 2
+    in_sight, on_demand = _page(n).split("<details><summary>2 more indicators</summary>")
+    assert [f"Name {i}<" in in_sight for i in (n, 3, 2, 1)] == [True, True, False, False]
+    assert "<b>Name 2<" in on_demand and "<b>Name 1<" in on_demand
