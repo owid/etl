@@ -11,16 +11,17 @@ It only accepts the two servers above. Chart-sync copies approved edits to produ
 two PRs are never merged, so the edits can be approved and rejected freely.
 """
 
+import json
 from collections.abc import Callable
 from copy import deepcopy
 from typing import Any
 
 import rich_click as click
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from apps.chart_sync.admin_api import AdminAPI
 from apps.wizard.app_pages.chart_diff.chart_diff import configs_are_equal
-from apps.wizard.app_pages.chart_diff.conflict_resolver import fetch_production_revisions
 from apps.wizard.utils import get_staging_creation_time
 from etl.config import OWIDEnv
 from etl.grapher import model as gm
@@ -160,6 +161,31 @@ def move_to_version(env: OWIDEnv, config: Config, old: str, new: str) -> None:
                 config["map"]["columnSlug"] = str(d["variableId"])
 
 
+def undo_production_edit(session: Session, chart: gm.Chart) -> Config:
+    """The settings of a chart from before it was edited in production, as if the server had been created before that.
+
+    The server's database was copied after that edit, so it has the edit too. With another time, it no longer looks like
+    the same one, and chart diff finds that both sides changed the chart.
+    """
+    params = {"chart_id": chart.id, "created": get_staging_creation_time(session)}
+    before = session.execute(
+        text("""
+        select config from chart_revisions
+        where chartId = :chart_id and createdAt < :created
+        order by id desc limit 1
+        """),
+        params,
+    ).scalar_one()
+    session.execute(
+        text("""
+        update chart_revisions set createdAt = createdAt + interval 1 second
+        where chartId = :chart_id and createdAt >= :created
+        """),
+        params,
+    )
+    return json.loads(before) if isinstance(before, str) else before
+
+
 @click.command(help=__doc__)
 @click.argument("staging", type=click.Choice(ALLOWED))
 def cli(staging: str) -> None:
@@ -175,13 +201,14 @@ def cli(staging: str) -> None:
             elif slug in VERSIONS:
                 move_to_version(env, config, *VERSIONS[slug])
             else:
-                _, before = fetch_production_revisions(session, chart.id, get_staging_creation_time(session))
-                assert before, f"No version of {slug} from before the staging server was created"
+                before = undo_production_edit(session, chart)
                 config = {**config, "note": "", **before, "version": config["version"], **CONFLICT[slug]}
 
             if configs_are_equal(config, chart.config):
+                session.rollback()
                 click.echo(f"= {slug}")
                 continue
+            session.commit()
             edited_in_production = chart.lastEditedAt
             api.update_chart(chart.id, config)
             if status := REVIEWED.get(slug):
