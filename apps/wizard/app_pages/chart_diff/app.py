@@ -117,7 +117,7 @@ DEFAULT_CHANGE_TYPES = ["new", "config", "tags"]
 ALL_CHANGE_TYPES = [*DEFAULT_CHANGE_TYPES, "data", "metadata"]
 
 # Options that are kept in the URL (see `url_persist`)
-PERSISTED_OPTIONS = ["show-narrative-charts", "show-article-citations", SORTING_QUERY_PARAM, "charts-per-page"]
+PERSISTED_OPTIONS = [SORTING_QUERY_PARAM, "charts-per-page"]
 
 ########################################
 # SESSION STATE
@@ -426,18 +426,6 @@ def _show_options_filters():
         value="show_all" in st.query_params,
         on_change=show_all,  # ty: ignore
         help="Show all charts. This option ignores all the filters.\n\nIf you want to apply any filter, uncheck this option.",
-    )
-    url_persist(st.toggle)(
-        "**Show** narrative charts",
-        key="show-narrative-charts",
-        value=False,
-        help="Show the narrative-chart preview panel nested under a parent chart's diff. Does not affect which charts appear in the list.",
-    )
-    url_persist(st.toggle)(
-        "Show **article citations**",
-        key="show-article-citations",
-        value=True,
-        help="Show which articles cite each chart with links to the citation location.",
     )
     with st.form("chart-diff-filters"):
         st.multiselect(

@@ -8,6 +8,8 @@ URLs that scroll directly to those citations.
 
 import json
 import re
+import unicodedata
+from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import Any
 from urllib.parse import quote
@@ -16,15 +18,24 @@ import streamlit as st
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from etl.config import OWIDEnv
+# Blocks that show a chart, and their field with its address. Any other block with the address of a chart links to it.
+# A data insight has it at the top level of its content, and shows a static image of the chart.
+CHART_FIELDS = {
+    "chart": "url",
+    "key-insight-slide": "url",
+    "key-indicator": "datapageUrl",
+    "data-insight": "grapher-url",
+}
 
 
 @dataclass
 class Citation:
     """A single citation of a chart in an article."""
 
-    type: str  # "embedded" or "hyperlink"
+    type: str  # "embedded", "image" or "hyperlink"
+    # Text of a link. None for a chart, and for a box with a link that has no text of its own.
     link_text: str | None
+    # The paragraph with the link. If there's no text of a link, the heading (or paragraph) above.
     surrounding_text: str | None
     chart_url: str
     fragment_url: str
@@ -35,39 +46,24 @@ class ArticleCitations:
     """Citations of a chart within a single article."""
 
     slug: str
+    title: str | None
     post_type: str
-    base_url: str
+    url: str
     citations: list[Citation]
-
-    @property
-    def url(self) -> str:
-        return f"{self.base_url}/{self.slug}"
 
 
 def extract_text_from_value(value_list: list) -> str:
     """Extract plain text from a text block value list.
 
     Note: Subscripts/superscripts are kept as plain text (e.g., CO2 not CO₂)
-    because browser text fragment matching works on DOM text content.
+    because browser text fragment matching works on DOM text content. For the same
+    reason, the text has the numbers of footnotes.
     """
     text_parts = []
     for item in value_list:
         if isinstance(item, dict):
-            span_type = item.get("spanType")
-            if span_type == "span-simple-text":
-                text_parts.append(item.get("text", ""))
-            elif span_type == "span-link":
-                # Recursively extract text from link children
-                children = item.get("children", [])
-                if children:
-                    text_parts.append(extract_text_from_value(children))
-            elif span_type in ("span-subscript", "span-superscript"):
-                # Recursively extract text from subscript/superscript children
-                children = item.get("children", [])
-                if children:
-                    text_parts.append(extract_text_from_value(children))
-            elif "text" in item:
-                text_parts.append(item["text"])
+            # Links, italics, footnotes... have their text in children
+            text_parts.append(extract_text_from_value(item["children"]) if "children" in item else item.get("text", ""))
     return "".join(text_parts)
 
 
@@ -158,57 +154,22 @@ def extract_heading_text(heading_obj: dict) -> str:
     return str(text_content) if text_content else ""
 
 
-# Unicode subscript/superscript to ASCII mapping
-UNICODE_SUB_SUPER_MAP = str.maketrans(
-    {
-        "₀": "0",
-        "₁": "1",
-        "₂": "2",
-        "₃": "3",
-        "₄": "4",
-        "₅": "5",
-        "₆": "6",
-        "₇": "7",
-        "₈": "8",
-        "₉": "9",
-        "⁰": "0",
-        "¹": "1",
-        "²": "2",
-        "³": "3",
-        "⁴": "4",
-        "⁵": "5",
-        "⁶": "6",
-        "⁷": "7",
-        "⁸": "8",
-        "⁹": "9",
-    }
-)
-
-
 def heading_to_slug(heading_text: str) -> str:
     """Convert heading text to URL slug (matching OWID's slugification)."""
-    slug = heading_text.lower()
-    # Convert Unicode subscript/superscript numbers to regular digits
-    slug = slug.translate(UNICODE_SUB_SUPER_MAP)
-    # Replace apostrophes and similar with hyphens (OWID keeps them as separators)
-    # Include: straight apostrophe ', left single quote ', right single quote '
-    slug = re.sub(r"['\u2018\u2019]", "-", slug)
-    # Replace other special chars (not hyphens, spaces, or word chars) with nothing
-    slug = re.sub(r"[^\w\s-]", "", slug)
-    # Replace spaces and underscores with hyphens
-    slug = re.sub(r"[\s_]+", "-", slug)
-    # Collapse multiple hyphens
-    slug = re.sub(r"-+", "-", slug)
-    slug = slug.strip("-")
-    return slug
+    slug = _remove_accents(heading_text)
+    # OWID also splits names like "JavaScript" and "PPPs" (java-script, pp-ps)
+    slug = re.sub(r"(?<=[a-z])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])", "-", slug)
+    return re.sub(r"[^a-z0-9]+", "-", slug.lower()).strip("-")
 
 
-def _replace_entity_placeholders_for_slug(text: str) -> str:
-    """Replace entity placeholders with Spain before slugifying.
+def key_insight_to_slug(title: str) -> str:
+    """Convert the title of a key insight to what its URL has. Unlike for headings, OWID drops the punctuation."""
+    return re.sub(r"\s+", "-", re.sub(r"[^\w\s-]", "", _remove_accents(title).lower()).strip())
 
-    This ensures apostrophes in "Spain's" are properly converted to hyphens.
-    """
-    return text.replace("$entityName", "Spain").replace("$entityCode", "ESP")
+
+def _remove_accents(text: str) -> str:
+    """Replace é with e, and ₂ with 2."""
+    return "".join(c for c in unicodedata.normalize("NFKD", text) if not unicodedata.combining(c))
 
 
 def _url_matches_chart_slug(url: str, chart_slug: str) -> bool:
@@ -231,36 +192,30 @@ def _url_matches_chart_slug(url: str, chart_slug: str) -> bool:
     return next_char in ("?", "#", "/")
 
 
-def find_context_before_chart(body: list, chart_index: int) -> tuple[str | None, str | None]:
-    """Find heading or text content before a chart in the body.
+def find_context_above(blocks: list[dict]) -> tuple[str | None, str | None]:
+    """Find the heading or text that comes before a chart, given the blocks above it.
 
     Returns (context_text, heading_slug) - heading_slug is set if a heading was found.
     Prefers headings over text blocks for more reliable anchoring.
     """
     # First, look for a heading (search further back)
-    for i in range(chart_index - 1, max(0, chart_index - 10) - 1, -1):
-        item = body[i]
-        if isinstance(item, dict) and item.get("type") == "heading":
-            text = extract_heading_text(item)
-            # Replace entity placeholders before slugifying so apostrophes are handled correctly
-            text_for_slug = _replace_entity_placeholders_for_slug(text)
-            slug = heading_to_slug(text_for_slug)
-            return text, slug
+    for block in reversed(blocks[-10:]):
+        if block["type"] == "heading":
+            text = extract_heading_text(block)
+            # The supertitle is part of the slug
+            return text, heading_to_slug(f"{extract_text_from_value(block.get('supertitle') or [])} {text}")
 
     # Fall back to nearest text block
-    for i in range(chart_index - 1, max(0, chart_index - 5) - 1, -1):
-        item = body[i]
-        if isinstance(item, dict) and item.get("type") == "text":
-            value = item.get("value", [])
-            if isinstance(value, list):
-                text = extract_text_from_value(value)
-                if text:
-                    return text, None
+    for block in reversed(blocks[-5:]):
+        if block["type"] == "text":
+            text = extract_text_from_value(block["value"])
+            if text:
+                return text, None
 
     return None, None
 
 
-def _build_post_url(base_site_url: str, slug: str, post_type: str) -> str:
+def build_post_url(base_site_url: str, slug: str, post_type: str) -> str:
     """Build the full URL for a post based on its type.
 
     Args:
@@ -271,6 +226,9 @@ def _build_post_url(base_site_url: str, slug: str, post_type: str) -> str:
     Returns:
         Full URL like https://ourworldindata.org/data-insights/slug
     """
+    # The slug of the homepage isn't part of its address
+    if post_type == "homepage":
+        return base_site_url
     # Data insights have a different URL structure
     if post_type == "data-insight":
         return f"{base_site_url}/data-insights/{slug}"
@@ -281,103 +239,91 @@ def _build_post_url(base_site_url: str, slug: str, post_type: str) -> str:
     return f"{base_site_url}/{slug}"
 
 
-def find_chart_citations_in_content(
-    content: str, slug: str, chart_slugs: list[str], base_site_url: str, post_type: str
-) -> list[Citation]:
-    """Find all citations of a chart in post content JSON.
+def find_chart_citations_in_content(content: str, page_url: str, chart_slugs: list[str]) -> list[Citation]:
+    """Find all citations of a chart in post content JSON, in any block. Links come after charts.
 
     Args:
         content: JSON content of the post
-        slug: Post slug
+        page_url: URL of the post
         chart_slugs: All chart slugs to search for (current slug plus redirect slugs)
-        base_site_url: Base URL for the site (e.g., https://ourworldindata.org)
-        post_type: Post type (e.g., 'article', 'data-insight')
     """
-    citations = []
-    try:
-        data = json.loads(content)
-    except json.JSONDecodeError:
-        return citations
+    # Profile pages have placeholders for the country
+    data = json.loads(content.replace("$entityName", "Spain").replace("$entityCode", "ESP"))
+    citations: list[Citation] = []
+    # Blocks that come before the current one, including those inside other blocks. For example, the text on the left
+    # of a chart.
+    above: list[dict] = []
 
-    base_url = _build_post_url(base_site_url, slug, post_type)
-    body = data.get("body", [])
-    seen_urls: set[str] = set()  # Track URLs to avoid duplicates
+    def is_chart(url: str) -> bool:
+        return any(_url_matches_chart_slug(url, slug) for slug in chart_slugs)
 
-    # First pass: find embedded charts in body with their context
-    for i, item in enumerate(body):
-        if isinstance(item, dict) and item.get("type") == "chart":
-            url = item.get("url", "")
-            if any(_url_matches_chart_slug(url, s) for s in chart_slugs):
-                # Find heading or text before chart
-                context, heading_slug = find_context_before_chart(body, i)
-                if heading_slug:
-                    # Use anchor fragment if we found a heading
-                    fragment_url = f"{base_url}#{heading_slug}"
-                elif context:
-                    # Fall back to text fragment
-                    fragment_url = create_text_fragment_url(base_url, context, context)
-                else:
-                    fragment_url = base_url
-                citations.append(
-                    Citation(
-                        type="embedded",
-                        link_text=None,
-                        surrounding_text=context,
-                        chart_url=url,
-                        fragment_url=fragment_url,
-                    )
-                )
+    def search(item: Any) -> None:
+        if isinstance(item, list):
+            if any(isinstance(span, dict) and "spanType" in span for span in item):
+                paragraph = extract_text_from_value(item)
+                for url, link_text in _find_links(item):
+                    if is_chart(url):
+                        fragment_url = create_text_fragment_url(page_url, paragraph, link_text)
+                        citations.append(Citation("hyperlink", link_text, paragraph, url, fragment_url))
+            else:
+                for child in item:
+                    search(child)
+        elif isinstance(item, dict):
+            url = _get_block_url(item)
+            if is_chart(url):
+                citations.append(_cite_block(item, url, above, page_url))
+            if "type" in item:
+                above.append(item)
+            for child in item.values():
+                search(child)
 
-    # Second pass: find hyperlinks in all text blocks
-    def search_hyperlinks(obj: Any, parent_text: str | None = None) -> None:
-        if isinstance(obj, dict):
-            # Check if this is a text block - capture its text for context
-            if obj.get("type") == "text" and "value" in obj:
-                value = obj["value"]
-                if isinstance(value, list):
-                    full_text = extract_text_from_value(value)
-                    for item in value:
-                        if isinstance(item, dict) and item.get("spanType") == "span-link":
-                            url = item.get("url", "")
-                            if any(_url_matches_chart_slug(url, s) for s in chart_slugs):
-                                link_text = extract_text_from_value(item.get("children", []))
-                                if url not in seen_urls:
-                                    seen_urls.add(url)
-                                    citations.append(
-                                        Citation(
-                                            type="hyperlink",
-                                            link_text=link_text,
-                                            surrounding_text=full_text,
-                                            chart_url=url,
-                                            fragment_url=create_text_fragment_url(base_url, full_text, link_text),
-                                        )
-                                    )
-            # Check for standalone span-links (e.g., in additional-charts)
-            elif obj.get("spanType") == "span-link":
-                url = obj.get("url", "")
-                if any(f"/grapher/{s}" in url for s in chart_slugs) and url not in seen_urls:
-                    seen_urls.add(url)
-                    link_text = extract_text_from_value(obj.get("children", []))
-                    # Use link text itself as context if no parent text
-                    context = parent_text or link_text
-                    citations.append(
-                        Citation(
-                            type="hyperlink",
-                            link_text=link_text,
-                            surrounding_text=context,
-                            chart_url=url,
-                            fragment_url=create_text_fragment_url(base_url, context, link_text),
-                        )
-                    )
-            for v in obj.values():
-                search_hyperlinks(v, parent_text)
-        elif isinstance(obj, list):
-            for item in obj:
-                search_hyperlinks(item, parent_text)
+    search(data)
+    return sorted(citations, key=lambda citation: citation.type == "hyperlink")
 
-    search_hyperlinks(data)
 
-    return citations
+def _find_links(spans: list) -> Iterator[tuple[str, str]]:
+    """URL and text of the links in a paragraph, including those in italics or bold."""
+    for span in spans:
+        if isinstance(span, dict) and "children" in span:
+            if "url" in span:
+                yield span["url"], extract_text_from_value(span["children"])
+            yield from _find_links(span["children"])
+
+
+def _get_block_url(block: dict) -> str:
+    """URL that a block shows or links to. Empty if it has none."""
+    url = block.get(CHART_FIELDS.get(block.get("type"), "url"))
+    if not isinstance(url, str):
+        return ""
+    # Some data insights have an HTML link instead of a URL
+    html_link = re.match(r'<a href="([^"]+)"', url)
+    return html_link[1] if html_link else url
+
+
+def _cite_block(block: dict, url: str, above: list[dict], page_url: str) -> Citation:
+    """Citation for a block that shows a chart, or that links to it."""
+    block_type = block.get("type")
+    if block_type == "data-insight":
+        return Citation("image", None, None, url, page_url)
+    citation_type = "embedded" if block_type in CHART_FIELDS else "hyperlink"
+
+    # Some blocks have a text of their own: the title of a key insight, the text of a button...
+    own_text = block.get("title") or block.get("text")
+    if block_type == "key-insight-slide" and own_text:
+        fragment_url = f"{page_url}?insight={key_insight_to_slug(own_text)}#key-insights"
+        return Citation(citation_type, None, own_text, url, fragment_url)
+    if own_text:
+        link_text = own_text if citation_type == "hyperlink" else None
+        return Citation(citation_type, link_text, own_text, url, create_text_fragment_url(page_url, own_text))
+
+    context, heading_slug = find_context_above(above)
+    if heading_slug:
+        fragment_url = f"{page_url}#{heading_slug}"
+    elif context:
+        fragment_url = create_text_fragment_url(page_url, context)
+    else:
+        fragment_url = page_url
+    return Citation(citation_type, None, context, url, fragment_url)
 
 
 def _get_all_chart_slugs(session: Session, chart_slug: str) -> list[str]:
@@ -393,7 +339,7 @@ def _get_all_chart_slugs(session: Session, chart_slug: str) -> list[str]:
     return [chart_slug] + [row[0] for row in rows]
 
 
-@st.cache_data(show_spinner=False)
+@st.cache_data(show_spinner=False, ttl="1h")
 def find_all_citations(_session: Session, chart_slug: str, base_site_url: str) -> list[ArticleCitations]:
     """Find all posts citing the given chart.
 
@@ -407,269 +353,83 @@ def find_all_citations(_session: Session, chart_slug: str, base_site_url: str) -
     """
     # Find all posts that reference this chart via posts_gdocs_links,
     # including articles that used old/redirect slugs for this chart.
+    # Fragments aren't articles, and have no page of their own.
     all_slugs = _get_all_chart_slugs(_session, chart_slug)
 
     query = text("""
-        SELECT DISTINCT p.id, p.slug, p.type, p.content
+        SELECT DISTINCT p.id, p.slug, p.type, p.content, p.content->>'$.title' AS title
         FROM posts_gdocs_links l
         JOIN posts_gdocs p ON l.sourceId = p.id
         WHERE l.linkType = 'grapher' AND l.target IN :slugs
         AND p.published = 1
+        AND p.type != 'fragment'
     """)
 
     results = []
     rows = _session.execute(query, {"slugs": tuple(all_slugs)}).fetchall()
 
     for row in rows:
-        _post_id, slug, post_type, content = row
-        citations = find_chart_citations_in_content(content, slug, all_slugs, base_site_url, post_type)
+        _post_id, slug, post_type, content, title = row
+        url = build_post_url(base_site_url, slug, post_type)
+        citations = find_chart_citations_in_content(content, url, all_slugs)
         if citations:
-            results.append(
-                ArticleCitations(
-                    slug=slug,
-                    post_type=post_type,
-                    base_url=base_site_url,
-                    citations=citations,
-                )
-            )
+            results.append(ArticleCitations(slug=slug, title=title, post_type=post_type, url=url, citations=citations))
 
     return results
 
 
-def _truncate_context_around_link(context: str, link_text: str | None, max_len: int = 100) -> str:
-    """Truncate context text, centering around and highlighting the link text.
-
-    Args:
-        context: Full context text
-        link_text: The hyperlink text to highlight (or None for embedded charts)
-        max_len: Maximum length of the output (excluding markdown bold markers)
+@st.cache_data(show_spinner=False, ttl="1h")
+def find_articles_with_narrative_charts(
+    _session: Session, names: list[str], base_site_url: str
+) -> list[tuple[str, ArticleCitations]]:
+    """Find all posts showing the given narrative charts, or an image of them if it's a data insight.
 
     Returns:
-        Truncated context with link text in bold, e.g.:
-        "...small population meaning their total **annual emissions** are low."
+        List with the name of a narrative chart and a post, without looking up where in the post it is.
     """
-    if not link_text or link_text not in context:
-        # No link text, just truncate from start
-        if len(context) > max_len:
-            return context[:max_len] + "..."
-        return context
-
-    link_pos = context.find(link_text)
-    link_end = link_pos + len(link_text)
-
-    # Calculate how much context to show before and after
-    available = max_len - len(link_text)
-    before = min(link_pos, available // 2)
-    after = min(len(context) - link_end, available - before)
-
-    # Adjust if we have room on one side
-    if before < available // 2:
-        after = min(len(context) - link_end, available - before)
-    if after < available // 2:
-        before = min(link_pos, available - after)
-
-    start = link_pos - before
-    end = link_end + after
-
-    # Build the truncated context with highlighted link
-    prefix = "..." if start > 0 else ""
-    suffix = "..." if end < len(context) else ""
-    snippet = context[start:link_pos] + f"**{link_text}**" + context[link_end:end]
-    return prefix + snippet + suffix
+    # Data insights are not in the table of links
+    query = text("""
+        SELECT l.target, p.slug, p.type, p.content->>'$.title'
+        FROM posts_gdocs_links l
+        JOIN posts_gdocs p ON l.sourceId = p.id
+        WHERE l.linkType = 'narrative-chart' AND l.target IN :names AND p.published = 1
+        UNION
+        SELECT content->>'$."narrative-chart"', slug, type, content->>'$.title'
+        FROM posts_gdocs
+        WHERE type = 'data-insight' AND content->>'$."narrative-chart"' IN :names AND published = 1
+    """)
+    rows = _session.execute(query, {"names": tuple(names)}).fetchall() if names else []
+    return [
+        (name, ArticleCitations(slug, title, post_type, build_post_url(base_site_url, slug, post_type), citations=[]))
+        for name, slug, post_type, title in rows
+    ]
 
 
-@dataclass
-class MergedCitation:
-    """A citation merged from both environments for unified display."""
+def quote_around_link(context: str, link_text: str | None, max_length: int = 100) -> str:
+    """Text around a link as markdown, with the text of the link in bold.
 
-    article_slug: str
-    post_type: str
-    citation_type: str  # "embedded" or "hyperlink"
-    context: str | None
-    link_text: str | None  # The hyperlink text (for hyperlink citations)
-    chart_url: str  # The grapher URL with query params (e.g., /grapher/chart?country=USA)
-    prod_url: str | None  # Fragment URL for production article
-    staging_url: str | None  # Fragment URL for staging article
-
-
-def _replace_entity_placeholders(text: str) -> str:
-    """Replace entity placeholders with Spain as example country.
-
-    Profile pages use placeholders like $entityName, $entityCode that get
-    resolved client-side. We replace them with Spain for preview purposes.
+    For example "…population meaning their total **annual emissions** are low." Without a link, the start of the text.
     """
-    return (
-        text.replace("$entityName", "Spain")
-        .replace("$entityCode", "ESP")
-        .replace("entityname", "spain")  # For slugified headings
-    )
+    link_text = (link_text or "").strip()
+    position = context.find(link_text) if link_text else -1
+    if position < 0:
+        position, link_text = 0, ""
+    before, after = context[:position], context[position + len(link_text) :]
+
+    # As much text before the link as after it, unless one side is short. Only whole words.
+    available = max(0, max_length - len(link_text))
+    length_before = min(len(before), max(available // 2, available - len(after)))
+    length_after = available - length_before
+    if length_before < len(before):
+        before = "…" + before[len(before) - length_before :].partition(" ")[2]
+    if length_after < len(after):
+        after = after[:length_after].rpartition(" ")[0] + "…"
+    link = f"**{escape_markdown(link_text)}**" if link_text else ""
+    return escape_markdown(before) + link + escape_markdown(after)
 
 
-def _chart_url_to_thumbnail(chart_url: str, base_site_url: str) -> str:
-    """Convert a chart URL to a thumbnail SVG URL.
-
-    Args:
-        chart_url: Chart URL which may be absolute or relative, like:
-            - https://ourworldindata.org/grapher/chart?country=USA
-            - /grapher/chart?country=USA
-        base_site_url: Base site URL like https://ourworldindata.org
-
-    Returns:
-        Full thumbnail URL like https://ourworldindata.org/grapher/chart.svg?country=USA
-    """
-    # Replace entity placeholders with Spain
-    chart_url = _replace_entity_placeholders(chart_url)
-
-    # Extract the path portion (everything after /grapher/)
-    if "/grapher/" in chart_url:
-        # Get everything from /grapher/ onwards
-        grapher_idx = chart_url.index("/grapher/")
-        path_and_query = chart_url[grapher_idx:]
-
-        # Insert .svg before query params
-        if "?" in path_and_query:
-            path, query = path_and_query.split("?", 1)
-            return f"{base_site_url}{path}.svg?{query}"
-        else:
-            return f"{base_site_url}{path_and_query}.svg"
-
-    # Fallback: just append .svg
-    return f"{chart_url}.svg"
-
-
-def _merge_citations(
-    target_citations: list[ArticleCitations],
-    source_citations: list[ArticleCitations],
-) -> list[MergedCitation]:
-    """Merge citations from both environments into a unified list.
-
-    Context is assumed to be identical between environments since it comes
-    from the same article content.
-    """
-    merged: list[MergedCitation] = []
-
-    # Build lookup for staging citations by (article_slug, index)
-    source_by_article: dict[str, list[Citation]] = {}
-    for article in source_citations:
-        source_by_article[article.slug] = article.citations
-
-    # Use production as primary, add staging URLs where available
-    seen_articles: set[str] = set()
-    for article in target_citations:
-        seen_articles.add(article.slug)
-        source_list = source_by_article.get(article.slug, [])
-
-        for i, citation in enumerate(article.citations):
-            # Try to match with staging citation at same index
-            staging_url = source_list[i].fragment_url if i < len(source_list) else None
-
-            merged.append(
-                MergedCitation(
-                    article_slug=article.slug,
-                    post_type=article.post_type,
-                    citation_type=citation.type,
-                    context=citation.surrounding_text,
-                    link_text=citation.link_text,
-                    chart_url=citation.chart_url,
-                    prod_url=citation.fragment_url,
-                    staging_url=staging_url,
-                )
-            )
-
-    # Add any staging-only articles
-    for article in source_citations:
-        if article.slug not in seen_articles:
-            for citation in article.citations:
-                merged.append(
-                    MergedCitation(
-                        article_slug=article.slug,
-                        post_type=article.post_type,
-                        citation_type=citation.type,
-                        context=citation.surrounding_text,
-                        link_text=citation.link_text,
-                        chart_url=citation.chart_url,
-                        prod_url=None,
-                        staging_url=citation.fragment_url,
-                    )
-                )
-
-    return merged
-
-
-def st_show_citations(
-    chart_slug: str,
-    source_session: Session,
-    target_session: Session,
-    source_env: OWIDEnv,
-    target_env: OWIDEnv,
-) -> None:
-    """Display citations for a chart in Streamlit UI as a unified table.
-
-    Args:
-        chart_slug: The chart's URL slug
-        source_session: Database session for staging
-        target_session: Database session for production
-        source_env: Staging environment config
-        target_env: Production environment config
-    """
-    if not chart_slug:
-        return
-
-    with st.spinner("Finding article citations..."):
-        # Get citations from both environments
-        source_citations = find_all_citations(source_session, chart_slug, source_env.site)
-        target_citations = find_all_citations(target_session, chart_slug, target_env.site)
-
-    # Only show section if there are citations in either environment
-    if not source_citations and not target_citations:
-        return
-
-    st.markdown("##### :material/format_quote: Article Citations")
-
-    # Merge citations from both environments
-    merged = _merge_citations(target_citations, source_citations)
-
-    # Build markdown table with thumbnails
-    rows = []
-    rows.append("| Article | Type | Context | Production | Staging |")
-    rows.append("|---------|------|---------|------------|---------|")
-
-    for citation in merged:
-        # Article column
-        article = f"**{citation.article_slug}** ({citation.post_type})"
-
-        # Type badge
-        if citation.citation_type == "embedded":
-            type_badge = "Embedded"
-        else:
-            type_badge = "Hyperlink"
-
-        # Context (truncated), with link text highlighted in bold
-        if citation.context:
-            context = _truncate_context_around_link(citation.context, citation.link_text)
-            # Escape pipe characters and newlines for markdown table
-            context = context.replace("|", "\\|").replace("\n", " ")
-        else:
-            context = "-"
-
-        # Thumbnails and links for each environment
-        prod_thumb = _chart_url_to_thumbnail(citation.chart_url, target_env.site)
-        staging_thumb = _chart_url_to_thumbnail(citation.chart_url, source_env.site)
-
-        # Replace entity placeholders in URLs (for profile pages)
-        prod_url = _replace_entity_placeholders(citation.prod_url) if citation.prod_url else None
-        staging_url = _replace_entity_placeholders(citation.staging_url) if citation.staging_url else None
-
-        if prod_url:
-            prod_cell = f"[![thumb]({prod_thumb})]({prod_url})"
-        else:
-            prod_cell = "-"
-
-        if staging_url:
-            staging_cell = f"[![thumb]({staging_thumb})]({staging_url})"
-        else:
-            staging_cell = "-"
-
-        rows.append(f"| {article} | {type_badge} | {context} | {prod_cell} | {staging_cell} |")
-
-    st.markdown("\n".join(rows))
+def escape_markdown(text: str) -> str:
+    """Markdown that shows a text as it is, in a single line."""
+    for character in "\\`*_[]$<>~":
+        text = text.replace(character, f"\\{character}")
+    return text.replace("\n", " ")
