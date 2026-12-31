@@ -51,8 +51,8 @@
     "@humanfs/node": "^0.16.8",
     "serialize-javascript": "^7.1.3",
     "shell-quote": "^1.12.0",
-    "minimatch@9": "^11.0.13",
-    "minimatch@10": "^11.0.13",
+    "minimatch@9": "^11.0.31",
+    "minimatch@10": "^11.0.31",
     "cross-spawn": "^7.1.2",
     "glob": "^14.0.6"
   },
