@@ -7,7 +7,7 @@ databases tell about many charts at once. The rest takes downloading the data an
 """
 
 import json
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Any, NamedTuple
 
@@ -81,6 +81,8 @@ class SettingChange:
     label: str
     old: Any
     new: Any
+    # Names of the indicators that it's about, for charts with several of them. Empty if it's about the whole chart.
+    indicators: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -250,6 +252,14 @@ def pair_indicators(
     return pairs
 
 
+def unique_pairs(pairs: Iterable[IndicatorPair]) -> list[IndicatorPair]:
+    """The indicators of a chart, each one once even if the chart uses it twice (e.g. for the y axis and the colors)."""
+    unique: dict[tuple[Indicator | None, Indicator | None], IndicatorPair] = {}
+    for pair in pairs:
+        unique.setdefault((pair.old, pair.new), pair)
+    return list(unique.values())
+
+
 def _mark_changed(pair: IndicatorPair, diff: ChartDiff) -> IndicatorPair:
     """Fill in what is already known about the data and the metadata of an indicator, from their checksums."""
     if pair.old is None or pair.new is None:
@@ -285,7 +295,7 @@ def setting_changes(
             new_names[pair.new.id] = pair.new.name
 
     old, new = (
-        config_leaves({k: _name_indicators(v, names) for k, v in config.items() if k not in VIEW_CONFIG_KEYS_IGNORE})
+        _settings({k: _name_indicators(v, names) for k, v in config.items() if k not in VIEW_CONFIG_KEYS_IGNORE})
         for config, names in ((old_config, old_names), (new_config, new_names))
     )
     paths = [p for p in dict.fromkeys([*new, *old]) if p.split(".")[0] != "dimensions" and old.get(p) != new.get(p)]
@@ -297,30 +307,40 @@ def setting_changes(
     return changes + _indicator_setting_changes(old_config, new_config, pairs)
 
 
+def _settings(config: dict[str, Any]) -> dict[str, Any]:
+    """The settings in a config, or in a part of it, by path. An object without any of them says nothing."""
+    return {path: value for path, value in config_leaves(config).items() if value != {}}
+
+
 def _indicator_setting_changes(
     old_config: dict[str, Any], new_config: dict[str, Any], pairs: list[IndicatorPair]
 ) -> list[SettingChange]:
     """Changes in how the chart displays each of its indicators (name, unit, color...)."""
 
-    def _settings(config: dict[str, Any], pair: IndicatorPair, indicator: Indicator) -> dict[str, Any]:
+    def _display(config: dict[str, Any], pair: IndicatorPair, indicator: Indicator) -> dict[str, Any]:
         for dim in config.get("dimensions", []):
             if dim["variableId"] == indicator.id and dim["property"] == pair.property:
-                leaves = config_leaves({k: v for k, v in dim.items() if k not in ("variableId", "property")})
-                return {k: v for k, v in leaves.items() if k not in DISPLAY_KEYS_IGNORE}
+                settings = _settings({k: v for k, v in dim.items() if k not in ("variableId", "property")})
+                return {k: v for k, v in settings.items() if k not in DISPLAY_KEYS_IGNORE}
         return {}
 
     group = describe_label("indicator display")
-    in_both = [pair for pair in pairs if pair.old is not None and pair.new is not None]
-    changes = []
-    for pair in in_both:
-        assert pair.old is not None and pair.new is not None
-        old, new = _settings(old_config, pair, pair.old), _settings(new_config, pair, pair.new)
+    # The same change in several indicators is listed once
+    changes: dict[str, SettingChange] = {}
+    names: dict[str, dict[int, str]] = {}
+    for pair in pairs:
+        if pair.old is None or pair.new is None:
+            continue
+        old, new = _display(old_config, pair, pair.old), _display(new_config, pair, pair.new)
         for path in dict.fromkeys([*new, *old]):
             if old.get(path) != new.get(path):
+                key = json.dumps([path, old.get(path), new.get(path)], default=str)
                 label = f"{group} › {path_label(path.removeprefix('display.'))}"
-                label += f" ({pair.new.name})" if len(in_both) > 1 else ""
-                changes.append(SettingChange(group, label, old.get(path), new.get(path)))
-    return changes
+                changes.setdefault(key, SettingChange(group, label, old.get(path), new.get(path)))
+                names.setdefault(key, {})[pair.new.id] = pair.new.name
+    if len(unique_pairs(pairs)) < 2:
+        return list(changes.values())
+    return [replace(change, indicators=tuple(names[key].values())) for key, change in changes.items()]
 
 
 def _name_indicators(value: Any, names: dict[int, str]) -> Any:
@@ -369,6 +389,11 @@ def group_metadata_changes(
             changes.setdefault(key, (change, []))[1].append(comparison.pair)
     order = [*PUBLIC_METADATA.values(), SOURCE_LABEL]
     return sorted(changes.values(), key=lambda c: order.index(c[0].label) if c[0].label in order else len(order))
+
+
+def describe_indicators(names: Sequence[str]) -> str:
+    """The indicators that a change is about: the name of the only one, or how many there are."""
+    return names[0] if len(names) == 1 else f"{len(names)} indicators" if names else ""
 
 
 def _metadata_leaves(metadata: dict[str, Any], is_new_version: bool) -> dict[str, Any]:

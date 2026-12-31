@@ -23,6 +23,7 @@ from apps.wizard.app_pages.chart_diff.chart_changes import (
     Indicator,
     IndicatorComparison,
     SettingChange,
+    describe_indicators,
     group_metadata_changes,
 )
 from apps.wizard.app_pages.chart_diff.chart_diff import ChartDiff
@@ -138,7 +139,7 @@ def summary_request(
     for change, pairs in group_metadata_changes(changed)[:MAX_CHANGES]:
         new = [pair.new for pair in pairs if pair.new is not None]
         url = source.indicator_admin_site(new[0].id) if len(new) == 1 else None
-        id_ = _add("m", Reference(change.label, url, new[0].name if len(new) == 1 else f"{len(new)} indicators"))
+        id_ = _add("m", Reference(change.label, url, describe_indicators([indicator.name for indicator in new])))
         metadata.append({"id": id_, "field": change.label, "indicators": [i.name for i in new], **_values(change)})
 
     config = diff.source_chart.config
@@ -149,7 +150,12 @@ def summary_request(
             "indicators": [pair.new.name for pair in (i.pair for i in comparison.indicators) if pair.new is not None],
         },
         "changes in settings": [
-            {"id": _add("s", Reference(change.label)), "setting": change.label, **_values(change)}
+            {
+                "id": _add("s", Reference(change.label, note=describe_indicators(change.indicators) or None)),
+                "setting": change.label,
+                **({"indicators": change.indicators} if change.indicators else {}),
+                **_values(change),
+            }
             for change in settings[:MAX_CHANGES]
         ],
         "changes in indicators and their data": indicators,

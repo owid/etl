@@ -20,22 +20,27 @@ def views_of():
     )
     from apps.wizard.app_pages.chart_diff.suggested_views import suggested_views
 
-    def _views_of(old, new, config=None, old_config=None, factors=(1, 1), changed_groups=()):
-        """Name and settings of the views suggested for a chart whose indicator had `old` and now has `new` points."""
+    def _views_of(old, new, config=None, old_config=None, factors=(1, 1), changed_groups=(), others=()):
+        """Name and settings of the views suggested for a chart whose indicator had `old` and now has `new` points.
+
+        `others` are the old and new points of its other indicators, if it has any.
+        """
 
         def _data(points):
             return {key: [p[i] for p in points] for i, key in enumerate(("entities", "years", "values"))}
 
         metadata = {"dimensions": {"entities": {"values": [{"id": i, "name": n} for i, n in COUNTRIES.items()]}}}
-        indicators = [Indicator(7, "Deaths", catalog_path) for catalog_path in ("grapher/a#a", "grapher/a#a")]
-        comparison = IndicatorComparison(
-            IndicatorPair("y", *indicators),
-            data=summarize_data_change(_data(old), metadata, _data(new), metadata),
-            conversion_factors=factors,
-        )
+        comparisons = [
+            IndicatorComparison(
+                IndicatorPair("y", *[Indicator(id_, "Deaths", "grapher/a#a")] * 2),
+                data=summarize_data_change(_data(old), metadata, _data(new), metadata),
+                conversion_factors=factors,
+            )
+            for id_, (old, new) in enumerate([(old, new), *others], start=7)
+        ]
         settings = [SettingChange(group, "Label", 1, 2) for group in changed_groups]
         config = {**CONFIG, **(config or {})}
-        views = suggested_views(old_config or config, config, ChartComparison(settings, [comparison]))
+        views = suggested_views(old_config or config, config, ChartComparison(settings, comparisons))
         return {view.name: view.settings for view in views}
 
     return _views_of
@@ -57,6 +62,23 @@ def test_largest_changes_are_shown_with_others_of_a_similar_size(views_of):
         "yAxis": {"max": 100.0},
     }
     assert views["More changes: Tuvalu"]["yAxis"] == {"max": 0.6}
+
+
+def test_largest_change_in_any_of_the_indicators_counts(views_of):
+    first = (OLD, [(1, 2000, 90.0), *OLD[1:]])
+    # Norway has both the largest revision, in this one, and the smallest, in the next one
+    second = (OLD, [*OLD[:2], (2, 2000, 25.0), *OLD[3:]])
+    third = ([(2, 2000, 200.0), (2, 2001, 200.0)], [(2, 2000, 200.0), (2, 2001, 199.0)])
+    views = views_of(*first, others=[second, third])
+    assert list(views) == ["Largest changes: Norway, France"]
+    # The axis has room for all the indicators
+    assert views["Largest changes: Norway, France"]["yAxis"] == {"max": 200.0}
+
+
+def test_entities_of_a_scatter_plot_are_shown_together(views_of):
+    new = [(1, 2000, 90.0), *OLD[1:4], (3, 2000, 0.4), OLD[5]]
+    assert list(views_of(OLD, new)) == ["Largest changes: Tuvalu", "More changes: France"]
+    assert list(views_of(OLD, new, {"chartTypes": ["ScatterPlot"]})) == ["Largest changes: Tuvalu, France"]
 
 
 def test_no_view_of_tiny_changes(views_of):
