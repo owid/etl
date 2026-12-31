@@ -106,18 +106,6 @@ CHANGE_TYPES = {
     "metadata": "Metadata changed",
 }
 
-# What the labels next to the name of a chart mean
-LABELS_HELP = f"""**Badges**
-
-- {CHART_CHANGE.markdown} Its settings (title, colors, map…), its topic tags, or whether it's published.
-- {DATA_CHANGE.markdown} The values of its indicators, or which indicators it uses.
-- {METADATA_CHANGE.markdown} The metadata of its indicators: their texts, units, sources…
-- {CONFLICT.markdown} Someone also edited the chart in production.
-- {ERROR.markdown} Something is wrong with the chart. Open it to see what.
-
-The tab "What changed" has the details.
-"""
-
 ########################################
 # SESSION STATE
 ########################################
@@ -512,13 +500,10 @@ def _show_summary_top(chart_diffs: list[ChartDiff]) -> int:
         text += f" :orange-badge[:small[{text_warning}]]"
         st.markdown(
             text,
-            help=f"{LABELS_HELP}\n\n**Notes**\n\n- By default, only charts that haven't been reviewed are shown. You can change this behavior in the ⚙️ Options menu.\n- The displayed information on the number of charts reviewed or hidden is not updated dynamically, but only when the page is refreshed.",
+            help="**Notes**\n\n- By default, only charts that haven't been reviewed are shown. You can change this behavior in the ⚙️ Options menu.\n- The displayed information on the number of charts reviewed or hidden is not updated dynamically, but only when the page is refreshed.",
         )
     else:
-        st.markdown(
-            text,
-            help=f"{LABELS_HELP}\n\n**Notes**\n\nThe number of reviewed charts is only updated when the page is loaded.",
-        )
+        st.markdown(text, help="The number of reviewed charts is only updated when the page is loaded.")
 
     return num_charts_pending
 
@@ -603,54 +588,41 @@ def _wait_for_comparisons(changes: list[ChartChanges]) -> None:
         st.rerun()
 
 
-def st_docs():
-    # Chart sync documentation
+def _show_about() -> None:
+    """What this page is for, what the badges mean, and what merging a PR does."""
     # TODO: keep this in sync with `etl chart-sync` CLI docs
-    with st.popover("📋 What gets synced on merge?", width="stretch"):
-        st.markdown("""
-        When you merge your PR to master, the **chart-sync** process automatically runs and syncs approved charts from your staging environment to production. Here's what happens:
+    with st.popover(":material/info: About this tool", width="stretch"):
+        st.markdown(f"""
+Chart diff lists the charts that differ between [`{OWID_ENV.name}`]({OWID_ENV.admin_site}) and [`production`](http://owid.cloud). Approve those that you want in production: they are copied there when you merge your PR.
 
-        **Charts that get synced:**
-        - ✅ **Approved charts** (new or modified) are synced to production
-        - ✅ **New charts** include their tags when synced
-        - ⚠️ **Pending charts** are NOT synced (and will cause a Slack notification)
-        - ❌ **Rejected charts** are skipped entirely
+**Badges**
 
-        **What gets synced for each chart:**
-        - **Chart configuration** (title, subtitle, axis labels, chart type, etc.)
-        - **Variable mappings** (automatically migrated from staging to production IDs)
-        - **Tags** (tags for charts that are not in chart-diff won't be synced)
-        - **Chart metadata** (description, notes, etc.)
+- {CHART_CHANGE.markdown} Its settings (title, colors, map…), its topic tags, or whether it's published.
+- {DATA_CHANGE.markdown} The values of its indicators, or which indicators it uses.
+- {METADATA_CHANGE.markdown} The metadata of its indicators: their texts, units, sources…
+- {CONFLICT.markdown} Someone also edited the chart in production. Resolve it before you approve the chart.
+- {ERROR.markdown} Something is wrong with the chart. Open it to see what.
 
-        **Additional items synced:**
-        - **DoDs (Data on Demand)** that were created or modified since staging server creation
+**When you merge your PR**
 
-        **Important considerations:**
-        - The underlying **dataset and indicators** must already exist in production (via ETL pipeline)
-        - Charts modified in production after staging creation will cause **conflicts** and require manual resolution
-        - **Deleted charts** are NOT synced (deletions must be done manually in production)
-        - Charts with **slug conflicts** (new chart with existing slug) will be skipped with an error
-        """)
+- **Approved** charts are copied to production, with their topic tags and narrative charts.
+- **Pending** charts aren't, and there's a message about it on Slack.
+- **Rejected** charts aren't either.
+- **Data, metadata and multidims** need no approval: ETL updates them in production.
+- **Details on demand** that are new or edited are copied too.
+- **Deleted** charts have to be deleted in production by hand.
+- A new chart can't be published if another one in production has the same slug.
+""")
 
 
 ########################################
 # MAIN
 ########################################
 def main():
-    # Title and links
-    st.title(
-        ":material/difference: Chart Diff",
-        help=f"""
-**Chart diff** is a living page that compares all ongoing charts and MDIMs between [`production`](http://owid.cloud) and your [`{OWID_ENV.name}`]({OWID_ENV.admin_site}) environment.
+    st.title(":material/difference: Chart Diff")
 
-It lists all those charts (and MDIMs) that have been modified in the `{OWID_ENV.name}` environment.
-
-If you want any of the modified charts in `{OWID_ENV.name}` to be migrated to `production`, you can approve them by clicking on the toggle button.
-""",
-    )
-
-    # Top row: section switcher (charts vs MDIMs) + chart-sync docs
-    col_switcher, col_docs = st.columns([3, 1], vertical_alignment="center")
+    # Top row: section switcher (charts vs MDIMs) and what this page is about
+    col_switcher, col_about = st.columns([3, 1], vertical_alignment="center")
     with col_switcher:
         section = url_persist(st.segmented_control)(
             label="Section",
@@ -663,10 +635,8 @@ If you want any of the modified charts in `{OWID_ENV.name}` to be migrated to `p
             value="charts",
             label_visibility="collapsed",
         )
-    with col_docs:
-        # Docs concern the chart approval/sync workflow only
-        if section != "mdims":
-            st_docs()
+    with col_about:
+        _show_about()
 
     if section == "mdims":
         st_show_mdim_diffs(SOURCE_ENGINE, TARGET_ENGINE)
