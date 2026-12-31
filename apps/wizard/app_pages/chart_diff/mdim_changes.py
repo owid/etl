@@ -89,6 +89,7 @@ LABEL_NAMES = {
     "maxTime": "End year",
     "minTime": "Start year",
     "note": "Footnote",
+    "numDecimalPlaces": "Decimal places",
     "originUrl": "Origin URL",
     "relatedQuestions": "Related questions",
     "selectedEntityColors": "Entity colors",
