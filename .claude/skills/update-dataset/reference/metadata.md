@@ -50,9 +50,9 @@ When a phrasing is ambiguous, propose a concrete rewrite — don't just flag it.
 If any skill rewrites a `.meta.yml`, re-run the affected step so the built catalog reflects the edits. **Add `--grapher` when the affected step is on the grapher channel** — without it the local catalog is updated but staging stays stale, so the step 7 indicator upgrade sees the old text.
 ```bash
 # garden / meadow:
-.venv/bin/etlr <channel>/<namespace>/<new_version>/<short_name> --force --only
+.venv/bin/etlr <channel>/<namespace>/<new_version>/<short_name> --only
 # grapher:
-.venv/bin/etlr grapher/<namespace>/<new_version>/<short_name> --grapher --force --only
+.venv/bin/etlr grapher/<namespace>/<new_version>/<short_name> --grapher --only
 ```
 Then re-run the relevant check to confirm zero remaining violations.
 

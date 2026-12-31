@@ -226,9 +226,9 @@ tb_melted = pr.melt(tb, id_vars=["country"])
 Use `@keep_metadata` decorator for custom operations:
 
 ```python
-from owid.catalog.tables import keep_metadata
+from owid.catalog import processing as pr
 
-@keep_metadata
+@pr.keep_metadata
 def my_operation(tb: Table) -> Table:
     # Your pandas operations here
     return tb.groupby("country").sum()

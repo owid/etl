@@ -85,7 +85,7 @@ data's latest time, and route the fix.
 |---|---|
 | Charts | Chart config edit — `AdminAPI` (`apps/chart_sync/admin_api.py`): `get_chart_config(id)`, set the field to `"latest"`, `update_chart(id, cfg)`. In an update, apply on **staging** with user sign-off — the edit rides Chart Diff to production at merge. General mode: hand the list to the user or get explicit sign-off per batch before touching production. |
 | MDim views | The MDim YAML in `etl/steps/viz/chart/...` (view `config:` blocks / `common_view_config`), then re-run the viz step. A DB-side fix is **overwritten at the next rebuild** — the YAML is the source of truth. |
-| Explorer views | ETL-based explorers: `etl/steps/viz/explorer/.../*.config.yml` + export re-run. Non-ETL explorers (no `explorer_views` rows; definition lives in `explorers.config`): the explorer admin TSV (`minTime`/`maxTime` columns in the graphers block, `time=` in `defaultView`) — report as a coverage caveat if you don't parse it. |
+| Explorer views | The explorer admin TSV, stored in `explorers.config`; some explorers have no `explorer_views` rows, so only the TSV shows their pins (`minTime`/`maxTime` columns in the graphers block, `time=` in `defaultView`) — report as a coverage caveat if you don't parse it. |
 | Narrative charts | Usually deliberate (ℹ️). Read the **merged** config via `AdminAPI.get_narrative_chart(id)["configFull"]`, not the `config_id` row — that stored full lags a parent edit. If a pin must move, edit the patch via `AdminAPI.update_narrative_chart`, with user sign-off. |
 | Indicator-level configs | The `.meta.yml` + step re-run with `--grapher`. Pins live in `presentation.grapher_config` (repo grep below) — **not a DB surface**, so the sweep won't find them; grep for them separately. These propagate into every thin MDim/explorer view that inherits the indicator's config, so one pinned field here fans out to many views. |
 | Featured metrics | **Not in scope — skip them.** The sweep emits them, but a featured metric's URL cannot hold a time pin: the admin strips `time=` on paste, and Algolia matches the row's params exactly, so one carrying `time=` would simply fail to index. Nothing to grade. |
@@ -115,7 +115,7 @@ Repo scan for the ETL-side sources (also catches pins that haven't reached any D
 
 ```bash
 rg -n '"?(minTime|maxTime|timelineMinTime|timelineMaxTime)"?:' \
-    etl/steps/viz/chart etl/steps/viz/explorer \
+    etl/steps/viz/chart \
     etl/steps/data/garden etl/steps/data/grapher -g "*.yml"
 ```
 
