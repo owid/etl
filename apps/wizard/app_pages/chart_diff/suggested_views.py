@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from apps.wizard.app_pages.chart_diff.chart_changes import ChartComparison, IndicatorComparison
-from apps.wizard.app_pages.chart_diff.data_changes import MAX_REVISIONS, TINY_REVISION, DataChange, Revision
+from apps.wizard.app_pages.chart_diff.data_changes import TINY_REVISION, DataChange, Revision
 
 # Entities selected in a view, and how many of them its name has
 MAX_ENTITIES = 5
@@ -25,6 +25,9 @@ YEARS_BEFORE = 10
 # Charts that show all years at once. The others show a single one (or two).
 CHARTS_OVER_TIME = {"LineChart", "StackedArea", "StackedBar"}
 DEFAULT_CHART_TYPES = ("LineChart", "DiscreteBar")
+
+# Revisions, each with the indicator that has it
+Revisions = list[tuple[Revision, IndicatorComparison]]
 
 
 @dataclass(frozen=True)
@@ -75,38 +78,46 @@ def _views_of_revisions(
         for indicator in indicators
         if indicator.data
         for revision in indicator.data.largest_revisions
-        if revision.size >= TINY_REVISION and _can_show(new_config, revision.entity, revision.year)
+        if _can_show(new_config, revision.entity, revision.year)
     ]
-    revisions = sorted(revisions, key=lambda r: r[0].size, reverse=True)
-    # An entity comes with all the indicators of the chart, so its largest revision is enough
-    revisions = list({r.entity: (r, indicator) for r, indicator in reversed(revisions)}.values())[::-1][:MAX_REVISIONS]
+    # An entity comes with all the indicators of the chart, so its revisions in any of them count. The largest is first.
+    by_entity: dict[str, Revisions] = {}
+    for revision, indicator in sorted(revisions, key=lambda r: r[0].size, reverse=True):
+        by_entity.setdefault(revision.entity, []).append((revision, indicator))
+    entities = [entity for entity, revisions in by_entity.items() if revisions[0][0].size >= TINY_REVISION]
+    entities = entities[:MAX_ENTITIES]
 
     views = []
-    while revisions:
-        first = revisions[0][0]
-        group = [(r, indicator) for r, indicator in revisions if r is first or _is_similar(r, first)]
-        revisions = [r for r in revisions if r not in group]
-        names = [r.entity for r, _ in group]
-        settings = {"selectedEntityNames": names, **_all_years(chart_type, first.year)}
+    while entities:
+        first = by_entity[entities[0]]
+        # In a scatter plot, a small value doesn't get lost next to a large one
+        names = [e for e in entities if chart_type == "ScatterPlot" or _is_similar(by_entity[e], first)]
+        entities = [entity for entity in entities if entity not in names]
+        settings = {"selectedEntityNames": names, **_all_years(chart_type, first[0][0].year)}
         if chart_type == "LineChart" and new_config.get("stackMode") != "relative":
-            settings |= _same_axis(old_config, new_config, group)
+            settings |= _same_axis(old_config, new_config, [revision for name in names for revision in by_entity[name]])
         views.append(SuggestedView(f"{'More' if views else 'Largest'} changes: {_list(names)}", settings))
     return views
 
 
-def _is_similar(revision: Revision, other: Revision) -> bool:
-    if revision.value_range is None or other.value_range is None:
-        return revision.value_range == other.value_range
-    size, other_size = (max(abs(low), abs(high)) for low, high in (revision.value_range, other.value_range))
+def _is_similar(revisions: Revisions, others: Revisions) -> bool:
+    """Whether two entities have values of a similar size, given their revisions."""
+    size, other_size = _largest_value(revisions), _largest_value(others)
+    if size is None or other_size is None:
+        return size == other_size
     return max(size, other_size) <= SIMILAR_SIZE * min(size, other_size)
 
 
-def _same_axis(
-    old_config: dict[str, Any], new_config: dict[str, Any], group: list[tuple[Revision, IndicatorComparison]]
-) -> dict[str, Any]:
+def _largest_value(revisions: Revisions) -> float | None:
+    """The largest value that an entity had in the indicators where it was revised. None if they aren't numbers."""
+    ranges = [revision.value_range for revision, _ in revisions if revision.value_range is not None]
+    return max((abs(value) for range_ in ranges for value in range_), default=None)
+
+
+def _same_axis(old_config: dict[str, Any], new_config: dict[str, Any], revisions: Revisions) -> dict[str, Any]:
     """The same y axis for both versions. Otherwise each one adapts to its values, which hides how they changed."""
     lows, highs = [], []
-    for revision, indicator in group:
+    for revision, indicator in revisions:
         old_factor, new_factor = _conversion_factors(old_config, new_config, indicator)
         if revision.value_range is None or old_factor != new_factor:
             return {}
