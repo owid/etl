@@ -2,6 +2,7 @@ import datetime as dt
 import difflib
 import json
 import pprint
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from typing import Any
 
@@ -13,7 +14,6 @@ from sqlalchemy.exc import MultipleResultsFound, NoResultFound
 from sqlalchemy.orm import Session
 from structlog import get_logger
 
-from apps.anomalist.anomalist_api import get_anomalies_for_chart_ids
 from apps.wizard.app_pages.chart_diff.masked_edits import load_chart_layers, masked_etl_edits
 from apps.wizard.app_pages.chart_diff.utils import ANALYTICS_NUM_DAYS
 from apps.wizard.utils import get_staging_creation_time
@@ -455,6 +455,9 @@ class ChartDiff:
 
         chart_ids = list(set(df_charts.index))
 
+        # Start fetching the chart views, anomalies and articles: they take as long as all the queries below together
+        scores = None if skip_analytics else _ScoresFetcher(chart_ids)
+
         # Staging server creation time (computed once, reused by all diffs to detect conflicts)
         staging_created_at = get_staging_creation_time(source_session)
 
@@ -502,24 +505,7 @@ class ChartDiff:
         )
 
         # Get chart views, anomalies, and articles (skip if not needed for performance)
-        # NOTE: These rely on external services (Metabase/Datasette, Anomalist tables). A failure there
-        # should degrade the scores, not break chart-diff entirely.
-        chart_views_all: dict[int, float] = {}
-        chart_anomalies_all: dict[int, float] = {}
-        article_refs_all: dict[int, list[ArticleRef]] = {}
-        if not skip_analytics:
-            try:
-                chart_views_all = get_chart_views_cached(chart_ids)
-            except Exception as e:
-                log.warning(f"Could not fetch chart views, skipping: {e}")
-            try:
-                chart_anomalies_all = get_chart_anomalies_cached(chart_ids)
-            except Exception as e:
-                log.warning(f"Could not fetch anomaly scores, skipping: {e}")
-            try:
-                article_refs_all = get_chart_in_article_views_cached(chart_ids)
-            except Exception as e:
-                log.warning(f"Could not fetch article references, skipping: {e}")
+        chart_views_all, chart_anomalies_all, article_refs_all = scores.results() if scores else ({}, {}, {})
 
         # Build chart diffs
         chart_diffs = []
@@ -665,6 +651,7 @@ class ChartDiff:
             )
             session.add(approval)
             session.commit()
+            _detach(session, approval)
 
             # Update object so that in-memory state reflects the DB without a page reload
             self.approval = approval
@@ -685,6 +672,7 @@ class ChartDiff:
         )
         session.add(conflict)
         session.commit()
+        _detach(session, conflict)
 
         # Update object so that in-memory state reflects the DB without a page reload
         self.conflict = conflict
@@ -1421,9 +1409,18 @@ def modified_charts_on_staging(
         TESTING:
         - chartEditedInStaging: True if the chart config has been edited in staging.
     """
-    df_config = _modified_chart_configs_on_staging(source_session, target_session, chart_ids=chart_ids)
-    df_data_metadata = _modified_data_metadata_on_staging(source_session, target_session, chart_ids=chart_ids)
-    df_tags = _modified_tags_on_staging(source_session, target_session, chart_ids=chart_ids)
+    get_staging_creation_time(source_session)  # Cached here, so that the three functions below don't each query it
+    # Each query takes its own connection from the sessions' engines, so they can run at the same time
+    with ThreadPoolExecutor(max_workers=3) as executor:
+        futures = [
+            executor.submit(find, source_session, target_session, chart_ids=chart_ids)
+            for find in (
+                _modified_chart_configs_on_staging,
+                _modified_data_metadata_on_staging,
+                _modified_tags_on_staging,
+            )
+        ]
+        df_config, df_data_metadata, df_tags = [future.result() for future in futures]
 
     df = df_config.join(df_data_metadata, how="outer").join(df_tags, how="outer").fillna(False)
 
@@ -1545,22 +1542,62 @@ def tags_are_equal(tags_1: list[dict[str, Any]], tags_2: list[dict[str, Any]], v
     return False
 
 
+def _detach(session: Session, row: gm.ChartDiffApprovals | gm.ChartDiffConflicts) -> None:
+    """Load a row that was just saved, so that it stays readable when the session is closed.
+
+    A chart diff lives as long as the page is open, but its sessions only as long as one run of it.
+    """
+    session.refresh(row)
+    session.expunge(row)
+
+
+class _ScoresFetcher:
+    """Fetch the views, anomaly scores and articles of charts in the background, while other queries run.
+
+    They come from other services (Metabase/Datasette, Anomalist tables). A failure there leaves that score empty,
+    instead of breaking chart-diff.
+    """
+
+    def __init__(self, chart_ids: list[int]):
+        executor = ThreadPoolExecutor(max_workers=3)
+        self._futures = {
+            "chart views": executor.submit(get_chart_views_cached, chart_ids),
+            "anomaly scores": executor.submit(get_chart_anomalies_cached, chart_ids),
+            "article references": executor.submit(get_chart_in_article_views_cached, chart_ids),
+        }
+        executor.shutdown(wait=False)
+
+    def results(self) -> tuple[dict[int, float], dict[int, float], dict[int, list[ArticleRef]]]:
+        """Views, anomaly scores and articles, by chart id. Waits for the ones that haven't arrived yet."""
+        results = []
+        for name, future in self._futures.items():
+            try:
+                results.append(future.result())
+            except Exception as e:
+                log.warning(f"Could not fetch {name}, skipping: {e}")
+                results.append({})
+        return tuple(results)  # ty: ignore
+
+
 # TODO: the following functions rely on streamlit. However, we would like to decouple this module from streamlit.
-@st_cache_data(custom_text="Retrieving analytics on chart views...")
+@st_cache_data(custom_text=None)
 def get_chart_views_cached(chart_ids: list[int]) -> dict[int, float]:
     # Get chart views
     df_analytics = get_chart_views_last_n_days(chart_ids, ANALYTICS_NUM_DAYS)
     return df_analytics.set_index("chart_id")["views_daily"].to_dict()  # ty: ignore
 
 
-@st_cache_data(custom_text="Retrieving anomalies in indicators used in charts to review...", show_time=True)
+@st_cache_data(custom_text=None)
 def get_chart_anomalies_cached(chart_ids: list[int]) -> dict[int, float]:
+    # Imported here: the anomaly detectors take over a second to load, and only this needs them.
+    from apps.anomalist.anomalist_api import get_anomalies_for_chart_ids
+
     # Anomalies
     df_anomalies_all = get_anomalies_for_chart_ids(chart_ids, anomaly_types=("upgrade_change",))
     return df_anomalies_all.set_index("chart_id")["score_mean"].to_dict()  # ty: ignore
 
 
-@st_cache_data(custom_text="Retrieving analytics on article references...")
+@st_cache_data(custom_text=None)
 def get_chart_in_article_views_cached(chart_ids: list[int]) -> dict[int, list[ArticleRef]]:
     # Articles
     df_articles = get_post_views_last_n_days(
