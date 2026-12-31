@@ -48,6 +48,8 @@ class Revision:
     new: Any
     # Change divided by the largest value of the entity. 1 for values that aren't numbers.
     size: float = 1.0
+    # Smallest and largest value of the entity in any year of both versions. None if they aren't numbers.
+    value_range: tuple[float, float] | None = None
 
     @property
     def relative(self) -> float | None:
@@ -92,6 +94,8 @@ class DataChange:
     n_removed_in_kept_entities: int = 0
     # The largest revision of each of the most revised entities, largest first.
     largest_revisions: list[Revision] = field(default_factory=list)
+    # Entities with values before or after the years (or dates) of the old version.
+    entities_in_new_years: list[str] = field(default_factory=list)
     # What a point in time stands for: "year", "month", "day"...
     time_interval: str = "year"
 
@@ -175,9 +179,11 @@ def summarize_data_change(
     common = common.assign(size=_revision_sizes(common, points_old, points_new))
     revised = common[common["size"] > 0]
     largest = revised.loc[revised.groupby("entity")["size"].idxmax()].nlargest(MAX_REVISIONS, "size")
+    ranges = _value_ranges(pd.concat([points_old, points_new]), list(largest["entity"]))
 
     entities_old, entities_new = set(points_old["entity"]), set(points_new["entity"])
     removed = points[points["in"] == "left_only"]
+    is_new_year = (points_new["time"] < points_old["time"].min()) | (points_new["time"] > points_old["time"].max())
     return DataChange(
         years_old=_year_span(points_old),
         years_new=_year_span(points_new),
@@ -192,9 +198,17 @@ def summarize_data_change(
         n_removed=len(removed),
         n_removed_in_kept_entities=int(removed["entity"].isin(entities_new).sum()),
         largest_revisions=[
-            Revision(r.entity, _as_time(r.time), _as_value(r.value_old), _as_value(r.value_new), float(r.size))  # ty: ignore
+            Revision(
+                r.entity,  # ty: ignore
+                _as_time(r.time),
+                _as_value(r.value_old),
+                _as_value(r.value_new),
+                float(r.size),  # ty: ignore
+                ranges.get(r.entity),  # ty: ignore
+            )
             for r in largest[["entity", "time", "value_old", "value_new", "size"]].itertuples(name="Row")
         ],
+        entities_in_new_years=sorted(set(points_new.loc[is_new_year, "entity"])),
         time_interval=_time_interval(new_metadata),
     )
 
@@ -245,6 +259,14 @@ def _revision_sizes(common: pd.DataFrame, points_old: pd.DataFrame, points_new: 
     size = ((new_number - old_number).abs() / largest_value).where(~is_same_number, 0.0)
     size_other = ((old != new) & ~(old.isna() & new.isna())).astype(float)
     return size.where(are_numbers, size_other)
+
+
+def _value_ranges(points: pd.DataFrame, entities: list[str]) -> dict[str, tuple[float, float]]:
+    """Smallest and largest value of some entities, for those with numbers."""
+    points = points[points["entity"].isin(entities)]
+    points = points.assign(value=pd.to_numeric(points["value"], errors="coerce")).dropna(subset="value")
+    ranges = points.groupby("entity")["value"].agg(["min", "max"])
+    return {str(entity): (float(low), float(high)) for entity, low, high in ranges.itertuples()}
 
 
 def _year_span(points: pd.DataFrame) -> tuple[Time, Time] | None:

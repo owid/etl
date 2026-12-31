@@ -123,14 +123,8 @@ class IndicatorComparison:
     pair: IndicatorPair
     data: DataChange | None = None
     metadata: list[SettingChange] = field(default_factory=list)
-
-
-@dataclass
-class ChartChanges:
-    """What changed in a chart, as far as the databases tell."""
-
-    settings: list[SettingChange] = field(default_factory=list)
-    indicators: list[IndicatorPair] = field(default_factory=list)
+    # What charts multiply the values by, in production and on staging, unless they say otherwise
+    conversion_factors: tuple[float, float] = (1, 1)
 
 
 @dataclass
@@ -142,11 +136,25 @@ class ChartComparison:
     indicators: list[IndicatorComparison]
 
 
+@dataclass
+class ChartChanges:
+    """What changed in a chart, as far as the databases tell."""
+
+    settings: list[SettingChange] = field(default_factory=list)
+    indicators: list[IndicatorPair] = field(default_factory=list)
+    # The rest, once it's known (see `Comparisons.get`)
+    comparison: ChartComparison | None = None
+
+
 class Tag(NamedTuple):
     """A short text next to a chart's name. Orange is for data, blue for edits, and gray for what needs no attention."""
 
     text: str
     color: str = "blue"
+
+
+NOT_COMPARED_YET = Tag("Comparing…", "gray")
+NOT_COMPARED = Tag("Data not compared", "gray")
 
 
 def load_changes(diffs: Iterable[ChartDiff], source_engine: Engine, target_engine: Engine) -> dict[int, ChartChanges]:
@@ -392,7 +400,10 @@ def data_tags(changes: list[DataChange]) -> list[Tag]:
 
 
 def change_tags(
-    diff: ChartDiff, changes: ChartChanges, comparison: ChartComparison | None, without_comparison: str = "Comparing…"
+    diff: ChartDiff,
+    changes: ChartChanges,
+    comparison: ChartComparison | None,
+    without_comparison: Tag = NOT_COMPARED_YET,
 ) -> list[Tag]:
     """Everything that changed in a chart as tags, most important first.
 
@@ -419,7 +430,7 @@ def change_tags(
     if any(pair.new is None for pair in changes.indicators):
         tags.append(Tag("Indicator removed", "orange"))
     if comparison is None:
-        tags.append(Tag(without_comparison, "gray"))
+        tags.append(without_comparison)
     else:
         tags += data_tags([indicator.data for indicator in comparison.indicators if indicator.data is not None])
 

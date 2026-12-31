@@ -143,7 +143,7 @@ def test_tags_say_what_changed(cc):
 
     # Before the indicators are compared
     assert _texts(cc.change_tags(_diff(["config"]), changes, None)) == ["Comparing…", "Title", "Map settings"]
-    assert _texts(cc.change_tags(_diff(["config"]), changes, None, "Not compared"))[0] == "Not compared"
+    assert cc.change_tags(_diff(["config"]), changes, None, cc.NOT_COMPARED)[0] == cc.NOT_COMPARED
 
     data = _data(n_common=10, n_revised=3, n_revised_notably=2, n_added=1, years_new=(2000, 2021))
     unit = cc.SettingChange("Unit", "Unit", "%", None)

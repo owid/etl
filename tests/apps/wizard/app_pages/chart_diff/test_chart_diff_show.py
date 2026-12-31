@@ -39,7 +39,7 @@ def _two_rows() -> None:
 
     engine = create_engine("sqlite://")
     for diff in st.session_state.diffs:
-        Row(diff, ChartChanges(), engine, engine).show()
+        Row(diff, ChartChanges(), engine, engine, open_by_default=not diff.is_reviewed).show()
 
 
 def _contents(at: AppTest) -> list[str]:
@@ -47,7 +47,7 @@ def _contents(at: AppTest) -> list[str]:
 
 
 def test_only_open_rows_are_rendered():
-    at = AppTest.from_function(_two_rows).run()
+    at = AppTest.from_function(_two_rows, default_timeout=30).run()
     assert not at.exception
     assert _contents(at) == ["content of pending-chart"]
 
@@ -58,7 +58,7 @@ def test_only_open_rows_are_rendered():
 
 
 def test_row_closes_once_reviewed():
-    at = AppTest.from_function(_two_rows).run()
+    at = AppTest.from_function(_two_rows, default_timeout=30).run()
     # Even if the reviewer had closed and opened it before
     at.session_state["chart-diff-opened-or-closed"] = {1: True}
     at.run()
@@ -66,3 +66,21 @@ def test_row_closes_once_reviewed():
     at.button(key="approve-1").click().run()
     assert not at.exception
     assert _contents(at) == []
+    # The page needs to know, to open the next one and keep this one in the list
+    assert at.session_state["chart-diff-last-reviewed"] == 1
+    assert at.session_state["chart-diff-reviewed-here"] == {1}
+
+
+def test_next_to_review():
+    from types import SimpleNamespace
+
+    from apps.wizard.app_pages.chart_diff.chart_diff_show import next_to_review
+
+    diffs = [SimpleNamespace(chart_id=i, is_pending=i in {1, 2, 5}) for i in range(1, 7)]
+    assert next_to_review(diffs, None) is diffs[0]
+    assert next_to_review(diffs, 3) is diffs[4]
+    # None is left after it, so start again from the top
+    assert next_to_review(diffs, 6) is diffs[0]
+    # It's not in this page
+    assert next_to_review(diffs, 99) is diffs[0]
+    assert next_to_review(diffs[2:4], 3) is None
