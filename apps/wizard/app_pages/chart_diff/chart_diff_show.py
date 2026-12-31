@@ -33,7 +33,7 @@ from apps.wizard.app_pages.chart_diff.chart_changes import (
     load_changes,
     unique_pairs,
 )
-from apps.wizard.app_pages.chart_diff.chart_diff import ChartDiff, ChartDiffsLoader
+from apps.wizard.app_pages.chart_diff.chart_diff import ChartDiff, ChartDiffsLoader, set_relevance
 from apps.wizard.app_pages.chart_diff.citations import st_show_citations
 from apps.wizard.app_pages.chart_diff.comparisons import Comparisons
 from apps.wizard.app_pages.chart_diff.conflict_resolver import (
@@ -273,6 +273,8 @@ class ChartDiffShow:
         if diffs:
             diff_new = diffs[0]
             st.session_state.chart_diffs[self.diff.chart_id] = diff_new
+            # The chart was loaded alone, but its relevance is relative to the other charts
+            set_relevance(list(st.session_state.chart_diffs.values()))
             self.diff = diff_new
             self.changes = load_changes([diff_new], self.source_engine, self.target_engine)[diff_new.chart_id]
             st.session_state.chart_changes[self.diff.chart_id] = self.changes

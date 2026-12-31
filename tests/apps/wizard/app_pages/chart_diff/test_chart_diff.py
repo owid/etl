@@ -360,3 +360,33 @@ def test_saved_approval_is_readable_after_the_session_closes():
         session.commit()
         _detach(session, approval)
     assert (approval.status, approval.updatedAt) == ("approved", datetime(2026, 1, 2))
+
+
+def test_a_refreshed_chart_keeps_its_relevance_among_the_others(monkeypatch):
+    from apps.wizard.app_pages.chart_diff import chart_diff_show
+    from apps.wizard.app_pages.chart_diff.chart_diff import ChartDiffScores, set_relevance
+
+    def diff(chart_id: int, views: float):
+        scores = ChartDiffScores(chart_views=views, anomaly=None, num_articles=None)
+        return SimpleNamespace(chart_id=chart_id, scores=scores, is_draft=False)
+
+    popular, small = diff(1, 1000), diff(2, 10)
+    set_relevance([popular, small])
+    before = small.scores.relevance
+
+    # Refreshing loads the chart alone, where it is the most relevant one
+    alone = diff(2, 10)
+    set_relevance([alone])
+    assert alone.scores.relevance > before
+    state = SimpleNamespace(chart_diffs={1: popular, 2: small}, chart_changes={})
+    monkeypatch.setattr(chart_diff_show.st, "session_state", state)
+    monkeypatch.setattr(
+        chart_diff_show, "ChartDiffsLoader", lambda *_, **__: SimpleNamespace(get_diffs=lambda **_: [alone])
+    )
+    monkeypatch.setattr(chart_diff_show, "load_changes", lambda *_: {2: None})
+    monkeypatch.setattr(chart_diff_show, "get_comparisons", lambda: SimpleNamespace(start=lambda *_, **__: None))
+    show = SimpleNamespace(diff=small, source_engine=None, target_engine=None, _invalidate_history_cache=lambda: None)
+    chart_diff_show.ChartDiffShow._refresh_chart_diff(show)
+
+    assert state.chart_diffs[2] is alone
+    assert alone.scores.relevance == before
