@@ -30,7 +30,6 @@ from apps.wizard.app_pages.chart_diff.chart_changes import (
     ChartComparison,
     IndicatorComparison,
     SettingChange,
-    change_tags,
     load_changes,
     unique_pairs,
 )
@@ -42,6 +41,7 @@ from apps.wizard.app_pages.chart_diff.conflict_resolver import (
     STAGING,
     ChartDiffConflictResolver,
 )
+from apps.wizard.app_pages.chart_diff.suggested_views import SuggestedView, suggested_views
 from apps.wizard.app_pages.chart_diff.utils import ANALYTICS_NUM_DAYS, SOURCE, TARGET, prettify_date
 from apps.wizard.app_pages.chart_diff.what_changed import st_show_what_changed
 from apps.wizard.utils.components import grapher_chart
@@ -74,18 +74,28 @@ DISPLAY_STATE_OPTIONS = {
         "icon": "❌",
     },
 }
+# Charts whose only changes come from ETL can't be rejected
 DISPLAY_STATE_OPTIONS_BINARY = {
-    gm.ChartStatus.APPROVED.value: {
-        "label": "Reviewed",
-        "color": "green",
-        "icon": "✅",
-    },
-    gm.ChartStatus.PENDING.value: {
-        "label": "Unreviewed",
-        "color": "gray",
-        "icon": "⏳",
-    },
+    gm.ChartStatus.APPROVED.value: {**DISPLAY_STATE_OPTIONS[gm.ChartStatus.APPROVED.value], "label": "Reviewed"},
+    gm.ChartStatus.PENDING.value: {**DISPLAY_STATE_OPTIONS[gm.ChartStatus.PENDING.value], "label": "Not reviewed"},
 }
+# Keys in the session state: the chart that was reviewed last, all those reviewed since the page was loaded, and the
+# rows that the reviewer (or a review) opened (True) or closed (False). All by chart id.
+LAST_REVIEWED = "chart-diff-last-reviewed"
+REVIEWED_HERE = "chart-diff-reviewed-here"
+OPENED_OR_CLOSED = "chart-diff-opened-or-closed"
+# The relevance of a chart is at the right end of its row. On wide screens, the suggested views are next to the names of the
+# tabs, so that the charts start as high as possible.
+CSS = """
+<style>
+[class*="st-key-chart-diff-expander-"] > .stExpander > details > summary [data-testid="stMarkdownContainer"] { width: 100%; }
+[class*="st-key-chart-diff-expander-"] > .stExpander > details > summary .stMarkdownColoredText:last-child { float: right; }
+@media (min-width: 900px) {
+    div[class*="st-key-chart-diff-suggested-views-"] { margin: -3.75rem 0 0 auto; width: min(34rem, 55%); }
+    div:has(> [class*="st-key-chart-diff-suggested-views-"]) { margin-bottom: -1rem; }
+}
+</style>
+"""
 # Seconds that an open chart diff waits for the comparison of its indicators.
 MAX_WAIT = 20
 # Help message if there is a conflict between production and staging (i.e. someone edited chart in production while we did on staging)
@@ -96,6 +106,12 @@ CONFLICT_HELP_MESSAGE = "The chart in production was modified after creating the
 def get_comparisons() -> Comparisons:
     """The comparisons of indicators between both environments, shared by everyone who has the page open."""
     return Comparisons(SOURCE, TARGET)
+
+
+def next_to_review(diffs: list[ChartDiff], last_reviewed: int | None) -> ChartDiff | None:
+    """The first pending chart after the one reviewed last. Without any after it, or none reviewed yet, the first one."""
+    position = next((i for i, diff in enumerate(diffs) if diff.chart_id == last_reviewed), 0)
+    return next((diff for diff in diffs[position:] + diffs[:position] if diff.is_pending), None)
 
 
 class ChartDiffShow:
@@ -118,6 +134,7 @@ class ChartDiffShow:
         target_engine: Engine,
         expander: bool = True,
         show_link: bool = True,
+        open_by_default: bool = True,
         wait_until: float = 0,
     ):
         self.diff = diff
@@ -126,6 +143,7 @@ class ChartDiffShow:
         self.target_engine = target_engine
         self.expander = expander
         self.show_link = show_link
+        self.open_by_default = open_by_default
         # What the comparison of the chart's indicators found, or why there's none
         self.comparison: ChartComparison | None = None
         self.comparison_error: str | None = None
@@ -145,13 +163,12 @@ class ChartDiffShow:
 
     @property
     def _opened_or_closed(self) -> dict[int, bool]:
-        """Expanders that the reviewer opened (True) or closed (False), by chart id."""
-        return st.session_state.setdefault("chart-diff-opened-or-closed", {})
+        return st.session_state.setdefault(OPENED_OR_CLOSED, {})
 
     @property
     def is_open(self) -> bool:
-        """Whether the expander is open. Charts still to review start open, and reviewed ones closed."""
-        return self._opened_or_closed.get(self.diff.chart_id, not self.diff.is_reviewed)
+        """Whether the expander is open: as the reviewer left it, or else as the page asks for."""
+        return self._opened_or_closed.get(self.diff.chart_id, self.open_by_default)
 
     def _remember_open(self) -> None:
         """Keep what the reviewer did with the expander.
@@ -170,12 +187,13 @@ class ChartDiffShow:
 
     @property
     def box_label(self) -> str:
-        """Label of the expander box: the slug of the chart, and badges with its state and the parts of it that changed."""
+        """Label of the expander box: the slug of the chart, badges with its state and what changed, and its relevance."""
         if self.diff.is_modified and not self.diff.change_types:
             return f"{self.diff.slug}  :rainbow-badge[**UNKNOWN -- REPORT THIS**]"
-        without_comparison = "Not compared" if self.comparison_error else "Comparing…"
-        tags = change_tags(self.diff, self.changes, self.comparison, without_comparison)
-        return f"{self.diff.slug}  " + " ".join(tag.markdown for tag in tags)
+        label = [tag.markdown for tag in get_comparisons().tags(self.diff, self.changes)]
+        if self.diff.scores.relevance is not None:
+            label.append(f":gray[**{self.diff.scores.relevance_pretty}%** relevance]")
+        return f"{self.diff.slug}  " + " ".join(label)
 
     def _compare(self) -> None:
         """Get the comparison of the chart's indicators. Only an open diff waits for it."""
@@ -189,18 +207,6 @@ class ChartDiffShow:
         except Exception as e:
             log.warning("chart_diff.comparison_failed", chart_id=self.diff.chart_id, error=str(e))
             self.comparison_error = str(e)
-
-    @property
-    def status_names(self) -> list[str]:
-        """List with names of accepted statuses."""
-        return list(DISPLAY_STATE_OPTIONS.keys())
-
-    @property
-    def status_names_binary(self) -> list[str]:
-        """List with names of accepted statuses."""
-        status = list(DISPLAY_STATE_OPTIONS.keys())
-        status = [s for s in status if s not in {gm.ChartStatus.REJECTED.value}]
-        return status
 
     @cached_property
     def approval_history(self) -> pd.DataFrame:
@@ -244,11 +250,17 @@ class ChartDiffShow:
             self.diff.set_status(session=self.source_session, status=status)
         self.diff._clean_cache()
         self._invalidate_history_cache()
-        # Back to the default: reviewed charts close, and open again if set back to pending
-        self._opened_or_closed.pop(self.diff.chart_id, None)
-        # Store toast message in session state to display after fragment reruns
+        # Reviewed charts close, and the page opens the next one (see `LAST_REVIEWED`)
+        is_reviewed = status != gm.ChartStatus.PENDING.value
+        self._opened_or_closed[self.diff.chart_id] = not is_reviewed
+        if is_reviewed:
+            st.session_state[LAST_REVIEWED] = self.diff.chart_id
+            st.session_state.setdefault(REVIEWED_HERE, set()).add(self.diff.chart_id)
+        # Store toast message in session state to display after the page reruns
         # (displaying elements in fragment callbacks causes duplication bugs)
         st.session_state[f"toast-{self.diff.chart_id}"] = status
+        # The whole page, because it shows how many charts are left
+        st.rerun()
 
     def _refresh_chart_diff(self):
         """Get latest chart version from database."""
@@ -402,95 +414,88 @@ class ChartDiffShow:
             )
 
     def _show_chart_diff_header(self):
-        # Three columns: status, refresh, link
-        col1, col2, col3 = st.columns([2, 3, 1], vertical_alignment="bottom")
-
-        # Status of chart diff: approve, pending, reject
-        with col1:
-            if (
+        """One line with the review status, the scores, and a menu with everything else."""
+        with st.container(horizontal=True, vertical_alignment="center"):
+            is_from_etl = (
                 self.diff.is_modified
-                & ("config" not in self.diff.change_types)
-                & (("data" in self.diff.change_types) | ("metadata" in self.diff.change_types))
-            ):
-                st.radio(
-                    label="Did you review the chart?",
-                    key=f"status-ctrl-{self.diff.chart_id}",
-                    options=self.status_names_binary,
-                    horizontal=True,
-                    format_func=lambda x: (
-                        f":{DISPLAY_STATE_OPTIONS_BINARY[x]['color']}-background[{DISPLAY_STATE_OPTIONS_BINARY[x]['label']}]"
-                    ),
-                    index=self.status_names_binary.index(self.diff.approval_status),  # ty: ignore
-                    on_change=self._push_status,
-                    help="Note that the changes in the chart come from ETL changes (metadata/data) and therefore there is no way to reject them at this stage. If you are not happy with the changes, please look at the ETL steps involved. We present them to you here as a sanity check, and ask you to review them for correctness.",
-                )
-            else:
-                if self.diff.in_conflict:
-                    help_text = "Resolve chart config conflicts before proceeding!"
-                else:
-                    help_text = (
-                        "Charts need to be reviewed before merging your work, otherwise CI/CD will fail in your PR.\n\n"
-                        "- **Approve chart**: After merging your PR, the chart in production will be updated with your edits.\n"
-                        "- **Reject chart**: Your changes will be discarded and the chart in production will remain as is.\n"
-                        "- **Pending**: You can come back later to approve or reject the chart.\n\n"
-                        "Note that CI/CD will fail if any of the chart diffs is pending."
-                    )
-
-                def _format_status(x):
-                    return f":{DISPLAY_STATE_OPTIONS[x]['color']}[{DISPLAY_STATE_OPTIONS[x]['material_icon']}] {DISPLAY_STATE_OPTIONS[x]['label']}"
-
-                st.segmented_control(
-                    label="Approve or reject chart",
-                    key=f"status-ctrl-{self.diff.chart_id}",
-                    options=self.status_names,
-                    format_func=lambda x: _format_status(x),
-                    default=self.diff.approval_status,  # ty: ignore
-                    on_change=self._push_status,
-                    disabled=self.diff.in_conflict,
-                    help=help_text,
-                    # label_visibility="collapsed",
-                )
-
-        if len(self.diff.article_refs) > 0:
-            articles_md = "| Article Title | Daily Views |\n| --- | --- |\n" + "\n".join(
-                [f"| [{art.title}]({art.url}) | {art.views_daily_pretty} |" for art in self.diff.article_refs]
+                and "config" not in self.diff.change_types
+                and ("data" in self.diff.change_types or "metadata" in self.diff.change_types)
             )
-            articles_md = f"\n\n{articles_md}"
-        else:
-            articles_md = ""
+            options = DISPLAY_STATE_OPTIONS_BINARY if is_from_etl else DISPLAY_STATE_OPTIONS
 
-        # Scores (analytics, anomalies, etc.)
-        help_txt = (
+            def _format_status(status: str) -> str:
+                option = options[status]
+                icon = f":{option['color']}[{option['material_icon']}] " if option["material_icon"] else ""
+                return f"{icon}{option['label']}"
+
+            st.segmented_control(
+                label="Approve or reject chart",
+                key=f"status-ctrl-{self.diff.chart_id}",
+                options=list(options),
+                format_func=_format_status,
+                default=self.diff.approval_status if self.diff.approval_status in options else None,  # ty: ignore
+                on_change=self._push_status,
+                disabled=self.diff.in_conflict and not is_from_etl,
+                label_visibility="collapsed",
+            )
+            st.markdown(
+                self.diff.scores.to_md(), help=f"{self._help_status(is_from_etl)}\n\n---\n\n{self._help_scores()}"
+            )
+            with st.popover("", icon=":material/more_horiz:", type="tertiary", help="Refresh, link…"):
+                self._show_menu()
+
+    def _help_status(self, is_from_etl: bool) -> str:
+        """Explain the review status."""
+        if self.diff.in_conflict:
+            return "**Resolve the conflict before you approve or reject this chart.**"
+        if is_from_etl:
+            return (
+                "**Did you review the chart?** Its changes come from ETL (data or metadata), so there is no way to "
+                "reject them here. If you are not happy with them, look at the ETL steps involved."
+            )
+        return (
+            "- **Approve**: after merging your PR, the chart in production is updated with your edits.\n"
+            "- **Reject**: your edits are discarded, and the chart in production stays as it is.\n"
+            "- **Pending**: you can come back later. The checks of your PR fail as long as a chart is pending."
+        )
+
+    def _help_scores(self) -> str:
+        """Explain the scores (analytics, anomalies, etc.)."""
+        articles = ""
+        if self.diff.article_refs:
+            rows = [f"| [{art.title}]({art.url}) | {art.views_daily_pretty} |" for art in self.diff.article_refs]
+            articles = "\n\n" + "\n".join(["| Article | Daily views |", "| --- | --- |", *rows])
+        return (
             f":violet-badge[:material/auto_awesome: **Relevance**]: An attempt to measure the relative-importance of a specific chart diff. The more 'relevant' it is, the more time should be allocated to carefully review the chart changes. It is estimated by factoring in chart views, article views and anomaly scores. Draft charts have 0% relevance.\n\n"
             f":primary-badge[:material/remove_red_eye:] **Average number of daily chart views** in the last {ANALYTICS_NUM_DAYS} days.\n\n"
-            f":primary-badge[:material/article:] **Number of articles** that use this chart.{articles_md}\n\n"
-            ":primary-badge[:material/scatter_plot:] **Anomaly score of the chart**, as estimated by Anomalist. It is based on noticeable anomalies due to updating indicators in the chart. A score of 0% means that the chart doesn't have noticeable outliers (relative to the previous indicators), while a score closer to 100% means that there is an indicator with a substantial outlier.\n\n"
+            f":primary-badge[:material/article:] **Number of articles** that use this chart.{articles}\n\n"
+            ":primary-badge[:material/scatter_plot:] **Anomaly score of the chart**, as estimated by Anomalist. It is based on noticeable anomalies due to updating indicators in the chart. A score of 0% means that the chart doesn't have noticeable outliers (relative to the previous indicators), while a score closer to 100% means that there is an indicator with a substantial outlier."
         )
-        with col2:
-            st.markdown(
-                self.diff.scores.to_md(),
-                help=help_txt,
-            )
 
-        # Actions: refresh + metadata diff
-        with col3:
-            st.button(
-                label="Refresh",
-                icon=":material/refresh:",
-                key=f"refresh-btn-{self.diff.chart_id}",
-                help="Get the latest version of the chart from the staging and production servers.",
-                on_click=self._refresh_chart_diff,
-                type="secondary",
-            )
-            if "metadata" in self.diff.change_types:
-                # NOTE: opens a dialog (rather than a tab) so the S3 metadata is only fetched on demand
-                if st.button(
-                    "Metadata diff",
-                    icon=":material/manage_search:",
-                    key=f"btn-meta-diff-{self.diff.chart_id}",
-                    help="Inspect the metadata changes of the indicators used in this chart.",
-                ):
-                    self._show_metadata_diff_modal()
+    def _show_menu(self) -> None:
+        """Actions that aren't needed for every chart."""
+        st.button(
+            label="Refresh",
+            icon=":material/refresh:",
+            key=f"refresh-btn-{self.diff.chart_id}",
+            help="Get the latest version of the chart from the staging and production servers.",
+            on_click=self._refresh_chart_diff,
+            width="stretch",
+        )
+        if "metadata" in self.diff.change_types:
+            # NOTE: opens a dialog (rather than a tab) so the S3 metadata is only fetched on demand
+            if st.button(
+                "Metadata diff",
+                icon=":material/manage_search:",
+                key=f"btn-meta-diff-{self.diff.chart_id}",
+                help="Inspect the metadata changes of the indicators used in this chart.",
+                width="stretch",
+            ):
+                self._show_metadata_diff_modal()
+        if self.show_link:
+            query_params = f"chart_id={self.diff.chart_id}&show_reviewed="
+            st.caption("Link to this chart diff")
+            st.code(f"{OWID_ENV.wizard_url_remote}/chart-diff?{query_params}", language=None)
 
     @st.dialog("Metadata differences", width="large")  # ty: ignore
     def _show_metadata_diff_modal(self) -> None:
@@ -634,9 +639,34 @@ class ChartDiffShow:
         session_id = st.session_state.setdefault("chart-diff-sync-id", uuid4().hex)
         return f"chart-diff-{session_id}-{self.diff.chart_id}"
 
+    def _choose_view(self) -> SuggestedView | None:
+        """Let the reviewer open both charts in a view that shows what changed. None is as the chart is published."""
+        if self.comparison is None:
+            return None
+        assert self.diff.target_chart is not None
+        views = suggested_views(self.diff.target_chart.config, self.diff.source_chart.config, self.comparison)
+        if not views:
+            return None
+        by_name = {view.name: view for view in views}
+        # At the end of the line with the names of the tabs (see `CSS`)
+        with st.container(key=f"chart-diff-suggested-views-{self.diff.chart_id}"):
+            name = st.selectbox(
+                "Suggested views",
+                options=list(by_name),
+                index=None,
+                placeholder=f"Suggested views ({len(views)})",
+                key=f"chart-diff-view-{self.diff.chart_id}",
+                label_visibility="collapsed",
+            )
+        return by_name.get(name) if name else None
+
     def _show_chart_comparison(self) -> tuple[Any, bool]:
         """Show charts (horizontally or vertically)."""
         sync_key = self._chart_sync_key
+        view = self._choose_view() if self.diff.target_chart is not None else None
+
+        def _show_chart(config: dict[str, Any], owid_env: OWIDEnv) -> None:
+            grapher_chart(chart_config=view.apply(config) if view else config, owid_env=owid_env, sync_key=sync_key)
 
         def _show_chart_old():
             last_approved_revision = self.last_approved_revision
@@ -661,9 +691,9 @@ class ChartDiffShow:
 
                 if option == "prod":
                     assert self.diff.target_chart is not None
-                    grapher_chart(chart_config=self.diff.target_chart.config, owid_env=TARGET, sync_key=sync_key)
+                    _show_chart(self.diff.target_chart.config, TARGET)
                 elif option == "last":
-                    grapher_chart(chart_config=last_approved_revision.config, owid_env=SOURCE, sync_key=sync_key)
+                    _show_chart(last_approved_revision.config, SOURCE)
                     return last_approved_revision.config, False
             else:
                 with self._chart_header_row():
@@ -674,7 +704,7 @@ class ChartDiffShow:
                     assert self.diff.target_chart is not None
                     self._show_edit_link(TARGET, self.diff.target_chart.id)
 
-                grapher_chart(chart_config=self.diff.target_chart.config, owid_env=TARGET, sync_key=sync_key)
+                _show_chart(self.diff.target_chart.config, TARGET)
 
             assert self.diff.target_chart is not None
             return self.diff.target_chart.config, True
@@ -687,7 +717,7 @@ class ChartDiffShow:
                 st.markdown(self._header_staging_chart)
                 self._show_edit_link(SOURCE, self.diff.chart_id)
 
-            grapher_chart(chart_config=self.diff.source_chart.config, owid_env=SOURCE, sync_key=sync_key)
+            _show_chart(self.diff.source_chart.config, SOURCE)
 
         def _show_charts_comparison_v() -> tuple[Any, bool]:
             """Show charts on top of each other."""
@@ -926,7 +956,7 @@ class ChartDiffShow:
                 icon=":material/visibility_off:",
             )
 
-        # Show header: approval/reject controls, scores, action buttons
+        # Show header: approval/reject controls, scores, menu
         self._show_chart_diff_header()
 
         # SHOW MODIFIED CHART
@@ -962,19 +992,6 @@ class ChartDiffShow:
         # SHOW ARTICLE CITATIONS
         self._show_citations()
 
-        # Copy link
-        if self.show_link:
-            query_params = f"chart_id={self.diff.chart_id}&show_reviewed="
-            if OWID_ENV.wizard_url != OWID_ENV.wizard_url_remote:
-                url = f"{OWID_ENV.wizard_url_remote}/chart-diff?{query_params}"
-                st.caption(
-                    body=f":material/link: {url}",
-                    help=f"Shown is the link to the remote chart-diff.\n\n Alternatively, local link: {OWID_ENV.wizard_url}?{query_params}",
-                )
-            else:
-                url = f"{OWID_ENV.wizard_url}/chart-diff?{query_params}"
-                st.caption(body=f":material/link: {url}")
-
     def _show_deferred_toast(self) -> None:
         """Show toast message if one was queued by a status change callback."""
         toast_key = f"toast-{self.diff.chart_id}"
@@ -982,11 +999,11 @@ class ChartDiffShow:
             status = st.session_state.pop(toast_key)
             match status:
                 case gm.ChartStatus.APPROVED.value:
-                    st.toast(f":green[Chart {self.diff.chart_id} has been **approved**]", icon="✅")
+                    st.toast(f":green[**{self.diff.slug}** approved]", icon="✅")
                 case gm.ChartStatus.REJECTED.value:
-                    st.toast(f":red[Chart {self.diff.chart_id} has been **rejected**]", icon="❌")
+                    st.toast(f":red[**{self.diff.slug}** rejected]", icon="❌")
                 case gm.ChartStatus.PENDING.value:
-                    st.toast(f"**Resetting** state for chart {self.diff.chart_id}.", icon=":material/restart_alt:")
+                    st.toast(f"**{self.diff.slug}** is pending again", icon="⏳")
 
     def _show_conflict_resolver_toast(self) -> None:
         """Show the outcome of a conflict resolution.
@@ -1083,6 +1100,7 @@ def st_show(
     target_engine: Engine,
     expander: bool = True,
     show_link: bool = True,
+    open_by_default: bool = True,
     wait_until: float = 0,
 ) -> None:
     """Show the chart diff in Streamlit."""
@@ -1093,6 +1111,7 @@ def st_show(
         target_engine=target_engine,
         expander=expander,
         show_link=show_link,
+        open_by_default=open_by_default,
         wait_until=wait_until,
     )
     handle.show()

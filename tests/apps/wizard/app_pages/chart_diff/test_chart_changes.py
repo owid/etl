@@ -195,7 +195,7 @@ def test_tags_say_which_parts_changed(cc):
 
     # Before the indicators are compared
     assert _texts(cc.change_tags(_diff(["config"]), changes, None)) == ["Chart change", "Comparing…"]
-    assert _texts(cc.change_tags(_diff(["config"]), changes, None, "Not compared")) == ["Chart change", "Not compared"]
+    assert cc.change_tags(_diff(["config"]), changes, None, cc.NOT_COMPARED)[-1] == cc.NOT_COMPARED
 
     unit = cc.SettingChange("Unit", "Unit", "%", None)
     comparison = cc.ChartComparison([title], [cc.IndicatorComparison(pair, _data(n_added=1), [unit])])
@@ -236,3 +236,8 @@ def test_tags_of_charts_without_visible_changes(cc):
     assert _texts(tags) == ["Draft", "No visible changes"]
     # A new chart has nothing to be compared with
     assert _texts(cc.change_tags(_diff([], is_new=True, is_draft=True), cc.ChartChanges(), None)) == ["New", "Draft"]
+
+
+def test_charts_can_be_found_by_any_tag_that_stays(cc):
+    tags = {tag.text for tag in vars(cc).values() if isinstance(tag, cc.Tag)}
+    assert tags - set(cc.KINDS_OF_CHANGE) == {cc.NOT_COMPARED_YET.text}
