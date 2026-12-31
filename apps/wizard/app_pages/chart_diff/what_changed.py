@@ -9,6 +9,7 @@ import html
 import json
 import math
 import re
+from collections import Counter
 from difflib import SequenceMatcher
 from typing import Any
 
@@ -36,6 +37,8 @@ CONTEXT = 120
 MAX_REFERENCES = 3
 # If more indicators than this changed, only those that changed most are in sight
 MAX_INDICATORS = 4
+# Changes in sight for the same field. Indicators made from a template often have the same edit in each of them.
+MAX_EXAMPLES = 3
 
 CSS = """
 <style>
@@ -45,6 +48,7 @@ CSS = """
 .what-changed p, .what-changed ul, .what-changed li { font-size: inherit; }
 .what-changed p { margin: 0 0 0.6rem; }
 .what-changed details { margin: 0 0 0.6rem; }
+.what-changed table + details { margin-top: 0.6rem; }
 .what-changed summary { cursor: pointer; margin: 0 0 0.6rem; }
 .what-changed table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
 .what-changed table.changes { table-layout: fixed; }
@@ -132,11 +136,16 @@ def _indicators_html(comparisons: list[IndicatorComparison], several: bool) -> s
         comparisons = sorted(comparisons, key=_size_of_change, reverse=True)
     # With a single indicator, the table below starts with the largest revision
     shown = [_indicator_html(comparison, with_largest=several) for comparison in comparisons]
-    more = shown[MAX_INDICATORS:]
-    if more:
-        title = f"{len(more)} more indicator{'s' if len(more) > 1 else ''}"
-        more = [f"<details><summary>{title}</summary>", *more, "</details>"]
-    return "".join([*shown[:MAX_INDICATORS], *more])
+    first, more = shown[:MAX_INDICATORS], shown[MAX_INDICATORS:]
+    return "".join(first) + _on_demand(_count(len(more), "more indicator"), "".join(more))
+
+
+def _on_demand(title: str, content: str) -> str:
+    return f"<details><summary>{title}</summary>{content}</details>" if content else ""
+
+
+def _count(n: int, noun: str) -> str:
+    return f"{n} {noun}{'' if n == 1 else 's'}"
 
 
 def _size_of_change(comparison: IndicatorComparison) -> float:
@@ -215,15 +224,20 @@ def _metadata_changes(comparisons: list[IndicatorComparison], several: bool) -> 
 
 def _changes_table(name: str, changes: list[tuple[SettingChange, str]], is_metadata: bool = False) -> str:
     """Changes next to each other. Each one comes with a text about where it applies, if that needs saying."""
-    if not changes:
-        return ""
-    rows = []
+    first, more, seen = [], [], Counter()
     for change, where in changes:
+        seen[change.label] += 1
         label = html.escape(change.label) + (f'<br><span class="muted">{html.escape(where)}</span>' if where else "")
         old, new = (value_html(change, side, is_metadata) for side in ("old", "new"))
-        rows.append(f"<tr><td>{label}</td><td>{old}</td><td>{new}</td></tr>")
-    headers = f"<th>{name}</th><th>Production</th><th>Staging</th>"
-    return f'<table class="changes"><tr>{headers}</tr>{"".join(rows)}</table>'
+        row = f"<tr><td>{label}</td><td>{old}</td><td>{new}</td></tr>"
+        (first if seen[change.label] <= MAX_EXAMPLES else more).append(row)
+
+    def _table(rows: list[str]) -> str:
+        headers = f"<th>{name}</th><th>Production</th><th>Staging</th>"
+        return f'<table class="changes"><tr>{headers}</tr>{"".join(rows)}</table>' if rows else ""
+
+    title = f"{_count(len(more), 'more change')} in the same {name.lower()}s"
+    return _table(first) + _on_demand(title, _table(more))
 
 
 def value_html(change: SettingChange, side: str, is_metadata: bool = False) -> str:
