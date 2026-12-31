@@ -21,6 +21,7 @@ from apps.wizard.app_pages.chart_diff.chart_changes import (
     ERROR,
     KINDS_OF_CHANGE,
     METADATA_CHANGE,
+    NO_APPROVAL_NEEDED,
     ChartChanges,
     load_changes,
 )
@@ -116,6 +117,13 @@ SORTING_KEYS = {
 DEFAULT_CHANGE_TYPES = ["new", "config", "tags"]
 ALL_CHANGE_TYPES = [*DEFAULT_CHANGE_TYPES, "data", "metadata"]
 
+# Search fields: their key in the session state, and in the URL
+SEARCH_FILTERS = {
+    "chart-diff-filter-id": "chart_id",
+    "chart-diff-filter-indicator": "indicator_id",
+    "chart-diff-filter-slug": "chart_slug",
+}
+
 # Options that are kept in the URL (see `url_persist`)
 PERSISTED_OPTIONS = ["show-narrative-charts", "show-article-citations", SORTING_QUERY_PARAM, "charts-per-page"]
 
@@ -183,57 +191,55 @@ def filter_chart_diffs():
             return True
         return False
 
-    # Show all charts regardless of query params
-    if "show_all" in st.query_params:
-        st.session_state.chart_diffs_filtered = {k: v for k, v in st.session_state.chart_diffs_filtered.items()}
+    # Filter based on query params
+    if "chart_id" in st.query_params:
+        chart_ids = list(map(int, st.query_params.get_all("chart_id")))
+        st.session_state.chart_diffs_filtered = {
+            k: v for k, v in st.session_state.chart_diffs_filtered.items() if v.chart_id in chart_ids
+        }
+    if "indicator_id" in st.query_params:
+        indicator_ids = list(map(int, st.query_params.get_all("indicator_id")))
+
+        # Get all charts containing any of the selected indicators
+        with Session(SOURCE_ENGINE) as session:
+            chart_ids = gm.ChartDimensions.chart_ids_with_indicators(session, indicator_ids)
+
+        st.session_state.chart_diffs_filtered = {
+            k: v for k, v in st.session_state.chart_diffs_filtered.items() if v.chart_id in chart_ids
+        }
+    if "chart_slug" in st.query_params:
+        chart_slug = st.query_params.get("chart_slug", "")
+
+        st.session_state.chart_diffs_filtered = {
+            k: v for k, v in st.session_state.chart_diffs_filtered.items() if _slugs_match(chart_slug, v.slug)
+        }
+    if "show_reviewed" not in st.query_params:
+        # Those reviewed just now stay, so that the list doesn't jump and the reviewer can change their mind
+        reviewed_here = st.session_state.get(REVIEWED_HERE, set())
+        st.session_state.chart_diffs_filtered = {
+            k: v
+            for k, v in st.session_state.chart_diffs_filtered.items()
+            if not v.is_reviewed or v.chart_id in reviewed_here
+        }
+    if "modified_or_new" in st.query_params:
+        modified_or_new = st.query_params.get_all("modified_or_new")
+        st.session_state.chart_diffs_filtered = {
+            k: v
+            for k, v in st.session_state.chart_diffs_filtered.items()
+            if (v.is_modified and "modified" in modified_or_new) or (v.is_new and "new" in modified_or_new)
+        }
+    if "change_type" in st.query_params:
+        # keep chart diffs with at least one of the selected change types
+        change_types = st.query_params.get_all("change_type")
     else:
-        # Filter based on query params
-        if "chart_id" in st.query_params:
-            chart_ids = list(map(int, st.query_params.get_all("chart_id")))
-            st.session_state.chart_diffs_filtered = {
-                k: v for k, v in st.session_state.chart_diffs_filtered.items() if v.chart_id in chart_ids
-            }
-        if "indicator_id" in st.query_params:
-            indicator_ids = list(map(int, st.query_params.get_all("indicator_id")))
+        # filter to new charts and changed config or tags by default
+        change_types = DEFAULT_CHANGE_TYPES
+    # with the default change types, also show charts that hide an ETL edit: an ETL-only edit is a metadata change.
+    # Compare the selection, not the query param: a link may have the defaults in it.
+    show_masked = set(change_types) == set(DEFAULT_CHANGE_TYPES)
 
-            # Get all charts containing any of the selected indicators
-            with Session(SOURCE_ENGINE) as session:
-                chart_ids = gm.ChartDimensions.chart_ids_with_indicators(session, indicator_ids)
-
-            st.session_state.chart_diffs_filtered = {
-                k: v for k, v in st.session_state.chart_diffs_filtered.items() if v.chart_id in chart_ids
-            }
-        if "chart_slug" in st.query_params:
-            chart_slug = st.query_params.get("chart_slug", "")
-
-            st.session_state.chart_diffs_filtered = {
-                k: v for k, v in st.session_state.chart_diffs_filtered.items() if _slugs_match(chart_slug, v.slug)
-            }
-        if "show_reviewed" not in st.query_params:
-            # Those reviewed just now stay, so that the list doesn't jump and the reviewer can change their mind
-            reviewed_here = st.session_state.get(REVIEWED_HERE, set())
-            st.session_state.chart_diffs_filtered = {
-                k: v
-                for k, v in st.session_state.chart_diffs_filtered.items()
-                if not v.is_reviewed or v.chart_id in reviewed_here
-            }
-        if "modified_or_new" in st.query_params:
-            modified_or_new = st.query_params.get_all("modified_or_new")
-            st.session_state.chart_diffs_filtered = {
-                k: v
-                for k, v in st.session_state.chart_diffs_filtered.items()
-                if (v.is_modified and "modified" in modified_or_new) or (v.is_new and "new" in modified_or_new)
-            }
-        if "change_type" in st.query_params:
-            # keep chart diffs with at least one of the selected change types
-            change_types = st.query_params.get_all("change_type")
-        else:
-            # filter to new charts and changed config or tags by default
-            change_types = DEFAULT_CHANGE_TYPES
-        # with the default change types, also show charts that hide an ETL edit: an ETL-only edit is a metadata change.
-        # Compare the selection, not the query param: a link may have the defaults in it.
-        show_masked = set(change_types) == set(DEFAULT_CHANGE_TYPES)
-
+    # With all change types, nothing stays hidden, not even a chart whose changes have no known type
+    if not set(change_types) >= set(ALL_CHANGE_TYPES):
         st.session_state.chart_diffs_filtered = {
             k: v
             for k, v in st.session_state.chart_diffs_filtered.items()
@@ -323,7 +329,7 @@ def _show_approve_all_button(chart_ids: list[int] | None) -> None:
         disabled=not to_approve,
         on_click=approve_all_pending,  # ty: ignore
         args=(SOURCE_ENGINE, chart_ids),
-        help=f"Approve {what}. Charts with conflicts are skipped. 'Set all charts to Pending' in ⚙️ Options undoes it, "
+        help=f"Approve {what}. Charts with conflicts are skipped. 'Set all to pending' in ⚙️ Options undoes it, "
         "but also resets the charts you reviewed one by one.",
     )
 
@@ -368,172 +374,156 @@ def resolve_all_conflicts_accept_staging(engine: Engine) -> None:
         st.rerun()
 
 
-def _show_options_filters():
+def _show_options_hidden() -> None:
+    """The charts that aren't listed by default."""
+
     def show_reviewed():
         if st.session_state["show-reviewed-charts"]:
             st.query_params.update({"show_reviewed": ""})  # ty: ignore
         else:
             st.query_params.pop("show_reviewed", None)
 
-    def show_not_edited():
-        if st.session_state["show-not-edited-charts"]:
+    def show_without_approval():
+        if st.session_state["show-charts-without-approval"]:
             st.query_params.update({"change_type": ALL_CHANGE_TYPES})
         else:
             st.query_params.pop("change_type", None)
 
-    def show_all():
-        if st.session_state["show-all-charts"]:
-            st.query_params.update({"show_all": ""})  # ty: ignore
-        else:
-            st.query_params.pop("show_all", None)
+    charts = st.session_state.chart_diffs.values()
+    num_reviewed = sum(chart.is_reviewed for chart in charts)
+    # Those that hide an ETL edit are always listed
+    num_without_approval = sum(chart.needs_no_approval and not chart.masked_etl_edits for chart in charts)
 
-    def apply_search_filters():
-        """Apply filters.
-
-        Get filter parameters from session state."""
-
-        def _apply_search_filters(session_key, query_key):
-            if st.session_state[session_key]:
-                st.query_params.update({query_key: st.session_state[session_key]})
-            else:
-                st.query_params.pop(query_key, None)
-
-        # Chart ID filter
-        _apply_search_filters("chart-diff-filter-id", "chart_id")
-        # Indicator filter
-        _apply_search_filters("chart-diff-filter-indicator", "indicator_id")
-        # Slug filter
-        _apply_search_filters("chart-diff-filter-slug", "chart_slug")
-
-    st.markdown("#### Search filters")
-    st.toggle(
-        "**Show** reviewed charts",
+    st.markdown("**Hidden by default**")
+    col_reviewed, col_without_approval = st.columns(2)
+    col_reviewed.toggle(
+        f"Show reviewed charts ({num_reviewed})",
         key="show-reviewed-charts",
         value="show_reviewed" in st.query_params,
         on_change=show_reviewed,  # ty: ignore
         help="Charts that you approve or reject stay in the list until you load the page again.",
     )
-    st.toggle(
-        "**Show** charts that nobody edited",
-        key="show-not-edited-charts",
+    col_without_approval.toggle(
+        f"Show charts that need no approval ({num_without_approval})",
+        key="show-charts-without-approval",
         value=bool({"data", "metadata"} & set(st.query_params.get_all("change_type"))),
-        on_change=show_not_edited,  # ty: ignore
-        help="Charts where only the data or the metadata changed. There is nothing to approve in them: those changes come from ETL, and get to production when the PR is merged.",
+        on_change=show_without_approval,  # ty: ignore
+        help="Nobody edited these charts: only their data or metadata changed. ETL updates those in production when "
+        "you merge your PR.",
     )
-    st.toggle(
-        "**Show all charts** (ignores all filters)",
-        key="show-all-charts",
-        value="show_all" in st.query_params,
-        on_change=show_all,  # ty: ignore
-        help="Show all charts. This option ignores all the filters.\n\nIf you want to apply any filter, uncheck this option.",
-    )
-    url_persist(st.toggle)(
-        "**Show** narrative charts",
-        key="show-narrative-charts",
-        value=False,
-        help="Show the narrative-chart preview panel nested under a parent chart's diff. Does not affect which charts appear in the list.",
-    )
-    url_persist(st.toggle)(
-        "Show **article citations**",
-        key="show-article-citations",
-        value=True,
-        help="Show which articles cite each chart with links to the citation location.",
-    )
-    with st.form("chart-diff-filters"):
-        st.multiselect(
-            label="Chart IDs",
-            options=[c.chart_id for c in st.session_state.chart_diffs.values()],
-            default=[int(n) for n in st.query_params.get_all("chart_id")],  # ty: ignore
-            key="chart-diff-filter-id",
-            help="Filter chart diffs with charts with given IDs.",
-            placeholder="Select chart IDs",
-        )
-        st.multiselect(
-            label="Indicator IDs",
-            options=sorted(st.session_state.indicators_in_charts.keys()),
-            format_func=lambda s: f"[{s}] {st.session_state.indicators_in_charts[s]}",
-            default=[int(n) for n in st.query_params.get_all("indicator_id")],  # ty: ignore
-            key="chart-diff-filter-indicator",
-            help="Filter chart diffs to charts containing any of the selected indicators.",
-            placeholder="Select indicator IDs",
-        )
-        st.text_input(
-            label="Chart slug",
-            value=st.query_params.get("chart_slug", ""),  # ty: ignore
-            placeholder="Search for a slug",
-            key="chart-diff-filter-slug",
-            help="Filter chart diffs with charts with slugs containing any of the given words (fuzzy match).",
-        )
-
-        st.form_submit_button(
-            "Apply filters",
-            on_click=apply_search_filters,  # ty: ignore
-        )
 
 
-def _show_options_display():
-    # Display options
-    st.markdown("#### Results page")
-
-    col1, col2, col3 = st.columns(3, vertical_alignment="bottom")
-    ## Sorting
-    with col1:
+def _show_options_list() -> None:
+    """How charts are listed."""
+    st.markdown("**List**")
+    col_sort, col_number = st.columns(2)
+    with col_sort:
         url_persist(st.selectbox)(
             label="Sort by",
             options=SORTING_METHODS.keys(),
             format_func=lambda x: SORTING_METHODS[x],
             key=SORTING_QUERY_PARAM,
-            help="Sort chart diffs by relevance, user chart views, anomaly score, last updated, etc.",
             index=0,
         )
-
-    ## Display options
-    with col2:
+    with col_number:
         url_persist(st.selectbox)(
-            "Number of charts per page",
+            "Charts per page",
             options=[5, 10, 20, 50, 100],
             key="charts-per-page",
-            help="Select the number of charts to display per page.",
             value=20,
         )
 
-    with col3:
-        st.toggle(
-            "Use **vertical arrangement** for chart diffs",
-            key="arrange-charts-vertically",
-        )
+
+def _show_options_chart() -> None:
+    """What there is in each chart of the list."""
+    st.markdown("**Each chart**")
+    col1, col2 = st.columns(2)
+    with col1:
         url_persist(st.toggle)(
-            "**Open** all charts to review",
+            "Open all charts to review",
             key=OPEN_ALL,
             value=False,
             on_change=lambda: st.session_state.pop(OPENED_OR_CLOSED, None),
             help="By default, only the first chart to review is open, and the next one opens when you're done with it.",
         )
+        st.toggle("Arrange charts vertically", key="arrange-charts-vertically")
+    with col2:
+        url_persist(st.toggle)("Show narrative charts", key="show-narrative-charts", value=False)
+        url_persist(st.toggle)("Show article citations", key="show-article-citations", value=True)
 
 
-def _show_options_misc():
-    """Show other options."""
-    st.button(
-        "🔄 Refresh all charts",
-        key="refresh-btn-general",
-        on_click=load_chart_diffs,
-        help="Get the latest chart versions, both from the staging and production servers.",
-    )
-    with st.container(border=True):
-        st.markdown("Danger zone ⚠️")
+def _show_options_search() -> None:
+    """Find some charts."""
+
+    def apply_filters():
+        for key, param in SEARCH_FILTERS.items():
+            if st.session_state[key]:
+                st.query_params.update({param: st.session_state[key]})
+            else:
+                st.query_params.pop(param, None)
+
+    def clear_filters():
+        for key, param in SEARCH_FILTERS.items():
+            st.session_state[key] = type(st.session_state[key])()
+            st.query_params.pop(param, None)
+
+    key_id, key_indicator, key_slug = SEARCH_FILTERS
+    st.markdown("**Find charts**")
+    with st.form("chart-diff-filters", border=False):
+        col_id, col_indicator, col_slug = st.columns(3)
+        col_id.multiselect(
+            "Chart ID",
+            options=[c.chart_id for c in st.session_state.chart_diffs.values()],
+            default=[int(n) for n in st.query_params.get_all("chart_id")] or None,
+            key=key_id,
+            placeholder="Any",
+        )
+        col_indicator.multiselect(
+            "Indicator",
+            options=sorted(st.session_state.indicators_in_charts.keys()),
+            format_func=lambda s: f"[{s}] {st.session_state.indicators_in_charts[s]}",
+            default=[int(n) for n in st.query_params.get_all("indicator_id")] or None,
+            key=key_indicator,
+            placeholder="Any",
+        )
+        col_slug.text_input(
+            "Words in the slug",
+            value=st.query_params.get("chart_slug", ""),  # ty: ignore
+            key=key_slug,
+            placeholder="Any",
+        )
+        with st.container(horizontal=True):
+            st.form_submit_button("Find", on_click=apply_filters)
+            st.form_submit_button("Clear", type="tertiary", on_click=clear_filters)
+
+
+def _show_options_actions() -> None:
+    """What can be done with all charts at once."""
+    st.markdown("**All charts**")
+    with st.container(horizontal=True):
+        st.button(
+            "Refresh",
+            icon=":material/refresh:",
+            key="refresh-btn-general",
+            on_click=load_chart_diffs,
+            help="Get the latest version of all charts from staging and production.",
+        )
+        # These two ask for confirmation
         if st.button(
-            "Resolve all conflicts **(Accept staging changes)**",
-            key="resolve-all-conflicts",
-            help="This will accept all staging changes for charts with conflicts. Use with caution!",
-        ):
-            resolve_all_conflicts_accept_staging(SOURCE_ENGINE)
-
-        if st.button(
-            "Set all charts to **Pending**",
+            "Set all to pending…",
+            icon=":material/undo:",
             key="unapprove-all-charts",
-            help="This sets the status of all chart diffs to 'Pending'. This means that you will need to review them again.",
+            help="You will need to review all charts again.",
         ):
             set_chart_diffs_to_pending(SOURCE_ENGINE)
+        if st.button(
+            "Resolve all conflicts with staging…",
+            icon=":material/warning:",
+            key="resolve-all-conflicts",
+            help="Keep the version on staging of all charts with conflicts, and approve them. What others changed in "
+            "production is lost.",
+        ):
+            resolve_all_conflicts_accept_staging(SOURCE_ENGINE)
 
 
 def _show_options():
@@ -544,10 +534,11 @@ def _show_options():
         if key in st.session_state:
             st.session_state[key] = st.session_state[key]
     with st.popover("⚙️ Options", width="stretch"):
-        _show_options_filters()
-        _show_options_display()
-        st.divider()
-        _show_options_misc()
+        _show_options_hidden()
+        _show_options_list()
+        _show_options_chart()
+        _show_options_search()
+        _show_options_actions()
 
 
 def _show_summary_top(num_charts_listed: int) -> int:
@@ -566,8 +557,7 @@ def _show_summary_top(num_charts_listed: int) -> int:
         text += f" :orange-badge[:small[{num_charts_total - num_charts_listed} hidden]]"
         st.markdown(
             text,
-            help="By default, the charts already reviewed are hidden, and those whose only changes are in data or "
-            "metadata. You can change this in the ⚙️ Options menu.",
+            help="By default, charts that are reviewed or need no approval are hidden. You can show them in ⚙️ Options.",
         )
     else:
         st.markdown(text)
@@ -687,6 +677,7 @@ Chart diff lists the charts that differ between [`{OWID_ENV.name}`]({OWID_ENV.ad
 - {CHART_CHANGE.markdown} Its settings (title, colors, map…), its topic tags, or whether it's published.
 - {DATA_CHANGE.markdown} The values of its indicators, or which indicators it uses.
 - {METADATA_CHANGE.markdown} The metadata of its indicators: their texts, units, sources…
+- {NO_APPROVAL_NEEDED.markdown} Nobody edited the chart: only its data or metadata changed. It's hidden by default.
 - {CONFLICT.markdown} Someone also edited the chart in production. Resolve it before you approve the chart.
 - {ERROR.markdown} Something is wrong with the chart. Open it to see what.
 
