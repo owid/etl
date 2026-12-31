@@ -10,6 +10,7 @@ def _two_rows() -> None:
     import streamlit as st
     from sqlalchemy import create_engine
 
+    from apps.wizard.app_pages.chart_diff.chart_changes import ChartChanges
     from apps.wizard.app_pages.chart_diff.chart_diff_show import ChartDiffShow
 
     class Row(ChartDiffShow):
@@ -29,8 +30,8 @@ def _two_rows() -> None:
 
     if "diffs" not in st.session_state:
         st.session_state.diffs = [
-            SimpleNamespace(chart_id=1, slug="pending-chart", is_reviewed=False),
-            SimpleNamespace(chart_id=2, slug="reviewed-chart", is_reviewed=True),
+            SimpleNamespace(chart_id=1, slug="pending-chart", is_reviewed=False, target_chart=None),
+            SimpleNamespace(chart_id=2, slug="reviewed-chart", is_reviewed=True, target_chart=None),
         ]
         for diff in st.session_state.diffs:
             diff.set_status = lambda session, status, diff=diff: set_status(diff, session, status)
@@ -38,7 +39,7 @@ def _two_rows() -> None:
 
     engine = create_engine("sqlite://")
     for diff in st.session_state.diffs:
-        Row(diff, engine, engine).show()
+        Row(diff, ChartChanges(), engine, engine).show()
 
 
 def _contents(at: AppTest) -> list[str]:

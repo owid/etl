@@ -89,6 +89,7 @@ LABEL_NAMES = {
     "maxTime": "End year",
     "minTime": "Start year",
     "note": "Footnote",
+    "numDecimalPlaces": "Decimal places",
     "originUrl": "Origin URL",
     "relatedQuestions": "Related questions",
     "selectedEntityColors": "Entity colors",
@@ -107,8 +108,9 @@ def describe_label(label: str) -> str:
     """Readable name of a change label, e.g. "tab" -> "Default tab", "hideTimeline" -> "Hide timeline"."""
     if label in LABEL_NAMES:
         return LABEL_NAMES[label]
-    words = re.sub(r"(?<!^)(?=[A-Z])", " ", label).lower()
-    return words[:1].upper() + words[1:]
+    words = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", label).split(" ")
+    text = " ".join(word if len(word) > 1 and word.isupper() else word.lower() for word in words)
+    return text[:1].upper() + text[1:]
 
 
 @dataclass(frozen=True)
