@@ -130,6 +130,27 @@ class ChartDiffScores:
         return "".join(text)
 
 
+def set_relevance(chart_diffs: list["ChartDiff"]) -> None:
+    """Estimate the relevance of charts. It is relative to the others in the list, so it takes all of them at once."""
+    reg_chart_views = 1
+    reg_num_articles = 1
+    reg_anomaly = 1
+
+    for chart_diff in chart_diffs:
+        reg_chart_views = max(reg_chart_views, chart_diff.scores.chart_views or 1)
+        reg_num_articles = max(reg_num_articles, chart_diff.scores.num_articles or 1)
+        reg_anomaly = max(reg_anomaly, chart_diff.scores.anomaly or 1)
+    for chart_diff in chart_diffs:
+        if chart_diff.is_draft:
+            chart_diff.scores._relevance = 0
+        else:
+            chart_diff.scores.estimate_relevance(
+                reg_chart_views=reg_chart_views,
+                reg_num_articles=reg_num_articles,
+                reg_anomaly=reg_anomaly,
+            )
+
+
 def _pretty_number(number: float) -> str:
     """A number of views as short as it can be, e.g. 2,549 or 0.3."""
     return f"{number:,.0f}" if number >= 10 else f"{number:.1f}"
@@ -583,24 +604,7 @@ class ChartDiff:
             chart_diffs.append(chart_diff)
 
         if estimate_relevance:
-            # Estimate relevance
-            reg_chart_views = 1
-            reg_num_articles = 1
-            reg_anomaly = 1
-
-            for chart_diff in chart_diffs:
-                reg_chart_views = max(reg_chart_views, chart_diff.scores.chart_views or 1)
-                reg_num_articles = max(reg_num_articles, chart_diff.scores.num_articles or 1)
-                reg_anomaly = max(reg_anomaly, chart_diff.scores.anomaly or 1)
-            for chart_diff in chart_diffs:
-                if chart_diff.is_draft:
-                    chart_diff.scores._relevance = 0
-                else:
-                    chart_diff.scores.estimate_relevance(
-                        reg_chart_views=reg_chart_views,
-                        reg_num_articles=reg_num_articles,
-                        reg_anomaly=reg_anomaly,
-                    )
+            set_relevance(chart_diffs)
 
         return chart_diffs
 
