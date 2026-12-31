@@ -34,6 +34,12 @@ def test_differences_are_highlighted(wc):
     )
 
 
+def test_lists_of_objects_have_one_in_each_line(wc):
+    old, new = _values(wc, None, [{"text": "War", "time": 1914}, {"text": "Peace", "time": 1918}])
+    assert old == '<span class="muted">Not set</span>'
+    assert new.count("\n") == 1
+
+
 def test_missing_values(wc):
     assert _values(wc, None, 2000) == ('<span class="muted">Not set</span>', "<ins>2000</ins>")
     assert _values(wc, "", ["", ""]) == ('<span class="muted">Empty</span>',) * 2
@@ -87,6 +93,40 @@ def test_same_metadata_change_in_several_indicators_is_listed_once(wc):
     assert page.count("<td>Source") == 1 and "2 indicators" in page
     # What readers see most comes first
     assert page.index("<td>Unit") < page.index("<td>Source")
+
+
+def test_only_the_indicators_that_changed_most_are_in_sight(wc):
+    from apps.wizard.app_pages.chart_diff.chart_changes import (
+        ChartComparison,
+        Indicator,
+        IndicatorComparison,
+        IndicatorPair,
+    )
+    from apps.wizard.app_pages.chart_diff.data_changes import DataChange, Revision
+
+    def _page(n: int) -> str:
+        """The page of a chart with `n` indicators: the higher the number of one, the larger its revision."""
+        comparisons = [
+            IndicatorComparison(
+                IndicatorPair("y", *[Indicator(i, f"Name {i}")] * 2),
+                DataChange(
+                    (2000, 2000),
+                    (2000, 2000),
+                    1,
+                    1,
+                    n_revised=1,
+                    largest_revisions=[Revision("France", 2000, 1, 2, i / 10)],
+                ),
+            )
+            for i in range(1, n + 1)
+        ]
+        return wc.what_changed_html(ChartComparison([], comparisons), [])
+
+    assert "<details>" not in _page(wc.MAX_INDICATORS)
+    page = _page(wc.MAX_INDICATORS + 2)
+    in_sight, on_demand = page.split("<details><summary>2 more indicators</summary>")
+    assert "Name 6" in in_sight and "Name 3" in in_sight
+    assert "<b>Name 2" in on_demand and "<b>Name 1" in on_demand
 
 
 def test_nothing_visible_changed(wc):

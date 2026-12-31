@@ -6,7 +6,9 @@ Each change shows production next to staging, with what differs highlighted. The
 
 import html
 import json
+import math
 import re
+from collections.abc import Sequence
 from difflib import SequenceMatcher
 from typing import Any
 
@@ -30,6 +32,8 @@ from etl.config import OWIDEnv
 # Texts longer than this (in characters) are cut to what's near a change, with this much text around each one
 LONG_TEXT = 600
 CONTEXT = 120
+# If more indicators than this changed, only those that changed most are in sight
+MAX_INDICATORS = 4
 
 CSS = """
 <style>
@@ -38,6 +42,8 @@ CSS = """
 .what-changed h6:first-of-type { margin-top: 0.25rem; }
 .what-changed p, .what-changed li { font-size: inherit; }
 .what-changed p { margin: 0 0 0.6rem; }
+.what-changed details { margin: 0 0 0.6rem; }
+.what-changed summary { cursor: pointer; margin: 0 0 0.6rem; }
 .what-changed table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
 .what-changed table.changes { table-layout: fixed; }
 .what-changed table.changes th:first-child { width: 20%; }
@@ -72,7 +78,10 @@ def what_changed_html(comparison: ChartComparison, other_changes: list[SettingCh
     several = len(comparison.indicators) > 1
     sections = [
         ("Indicators and data", _indicators_html(changed, several) + _revisions_table(changed, several)),
-        ("Settings", _changes_table("Setting", [(change, "") for change in [*other_changes, *comparison.settings]])),
+        (
+            "Settings",
+            _changes_table("Setting", [(c, _where(c.indicators)) for c in [*other_changes, *comparison.settings]]),
+        ),
         ("Indicator metadata", _changes_table("Field", _group_metadata(changed, several), is_metadata=True)),
     ]
     shown = "".join(f"<h6>{title}</h6>{content}" for title, content in sections if content)
@@ -82,8 +91,23 @@ def what_changed_html(comparison: ChartComparison, other_changes: list[SettingCh
 
 
 def _indicators_html(comparisons: list[IndicatorComparison], several: bool) -> str:
+    if len(comparisons) > MAX_INDICATORS:
+        comparisons = sorted(comparisons, key=_size_of_change, reverse=True)
     # With a single indicator, the table below starts with the largest revision
-    return "".join(_indicator_html(comparison, with_largest=several) for comparison in comparisons)
+    shown = [_indicator_html(comparison, with_largest=several) for comparison in comparisons]
+    more = shown[MAX_INDICATORS:]
+    if more:
+        title = f"{len(more)} more indicator{'s' if len(more) > 1 else ''}"
+        more = [f"<details><summary>{title}</summary>", *more, "</details>"]
+    return "".join([*shown[:MAX_INDICATORS], *more])
+
+
+def _size_of_change(comparison: IndicatorComparison) -> float:
+    """How much an indicator changed: its largest revision, or more than any if it's another indicator altogether."""
+    if not comparison.pair.is_same_indicator:
+        return math.inf
+    largest = comparison.data.largest if comparison.data is not None else None
+    return largest.size if largest is not None else 0
 
 
 def _indicator_html(comparison: IndicatorComparison, with_largest: bool) -> str:
@@ -153,15 +177,17 @@ def _group_metadata(comparisons: list[IndicatorComparison], several: bool) -> li
         for change in comparison.metadata:
             key = json.dumps([change.label, change.old, change.new], default=str)
             indicators.setdefault(key, (change, []))[1].append(comparison.pair)
-
-    def _where(pairs: list[IndicatorPair]) -> str:
-        if not several:
-            return ""
-        return pairs[0].new.name if len(pairs) == 1 and pairs[0].new else f"{len(pairs)} indicators"
-
     order = [*PUBLIC_METADATA.values(), SOURCE_LABEL]
-    changes = [(change, _where(pairs)) for change, pairs in indicators.values()]
+    changes = [
+        (change, _where([pair.new.name for pair in pairs if pair.new]) if several else "")
+        for change, pairs in indicators.values()
+    ]
     return sorted(changes, key=lambda c: order.index(c[0].label) if c[0].label in order else len(order))
+
+
+def _where(names: Sequence[str]) -> str:
+    """The indicator that a change is about, or how many of them."""
+    return names[0] if len(names) == 1 else f"{len(names)} indicators" if names else ""
 
 
 def _changes_table(name: str, changes: list[tuple[SettingChange, str]], is_metadata: bool = False) -> str:
@@ -194,11 +220,20 @@ def value_html(change: SettingChange, side: str, is_metadata: bool = False) -> s
         others = other if isinstance(other, list) else []
         return ", ".join(_mark(_scalar_text(item), side, is_changed=item not in others) for item in value)
     if isinstance(value, (dict, list)):
-        value, other = (json.dumps(v, indent=2, ensure_ascii=False) if v is not None else "" for v in (value, other))
+        value, other = _json_text(value), _json_text(other)
         return f"<pre>{_diff(value, other, side)}</pre>"
     if isinstance(value, str) and isinstance(other, str):
         return _swatch(value) + _diff(value, other, side)
     return _swatch(value) + _mark(_scalar_text(value), side)
+
+
+def _json_text(value: Any) -> str:
+    """A list or an object as JSON, with an item in each line."""
+    if value is None:
+        return ""
+    if isinstance(value, list):
+        return "\n".join(json.dumps(item, ensure_ascii=False) for item in value)
+    return json.dumps(value, indent=2, ensure_ascii=False)
 
 
 def _paragraphs_html(value: list[Any], other: list[Any], side: str) -> str:

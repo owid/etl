@@ -31,6 +31,7 @@ from apps.wizard.app_pages.chart_diff.chart_changes import (
     SettingChange,
     Tag,
     load_changes,
+    unique_pairs,
 )
 from apps.wizard.app_pages.chart_diff.chart_diff import ChartDiff, ChartDiffsLoader
 from apps.wizard.app_pages.chart_diff.comparisons import Comparisons
@@ -784,7 +785,7 @@ class ChartDiffShow:
                 + (f"comparing them failed ({self.comparison_error})." if self.comparison_error else "it takes long.")
                 + " Refresh this chart to try again."
             )
-            indicators = [IndicatorComparison(pair) for pair in self.changes.indicators]
+            indicators = [IndicatorComparison(pair) for pair in unique_pairs(self.changes.indicators)]
             comparison = ChartComparison(self.changes.settings, indicators)
         st_show_what_changed(comparison, self._changes_outside_config())
 
