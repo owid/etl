@@ -30,7 +30,6 @@ from apps.wizard.app_pages.chart_diff.chart_changes import (
     ChartComparison,
     IndicatorComparison,
     SettingChange,
-    Tag,
     load_changes,
     unique_pairs,
 )
@@ -85,9 +84,12 @@ DISPLAY_STATE_OPTIONS_BINARY = {
 LAST_REVIEWED = "chart-diff-last-reviewed"
 REVIEWED_HERE = "chart-diff-reviewed-here"
 OPENED_OR_CLOSED = "chart-diff-opened-or-closed"
-# On wide screens, the suggested views are next to the names of the tabs, so that the charts start as high as possible.
+# The relevance of a chart is at the right end of its row. On wide screens, the suggested views are next to the names of the
+# tabs, so that the charts start as high as possible.
 CSS = """
 <style>
+[class*="st-key-chart-diff-expander-"] > .stExpander > details > summary [data-testid="stMarkdownContainer"] { width: 100%; }
+[class*="st-key-chart-diff-expander-"] > .stExpander > details > summary .stMarkdownColoredText:last-child { float: right; }
 @media (min-width: 900px) {
     div[class*="st-key-chart-diff-suggested-views-"] { margin: -3.75rem 0 0 auto; width: min(34rem, 55%); }
     div:has(> [class*="st-key-chart-diff-suggested-views-"]) { margin-bottom: -1rem; }
@@ -185,13 +187,13 @@ class ChartDiffShow:
 
     @property
     def box_label(self) -> str:
-        """Label of the expander box: the slug of the chart, and its state, what changed and its relevance as badges."""
+        """Label of the expander box: the slug of the chart, badges with its state and what changed, and its relevance."""
         if self.diff.is_modified and not self.diff.change_types:
             return f"{self.diff.slug}  :rainbow-badge[**UNKNOWN -- REPORT THIS**]"
-        tags = get_comparisons().tags(self.diff, self.changes)
+        label = [tag.markdown for tag in get_comparisons().tags(self.diff, self.changes)]
         if self.diff.scores.relevance is not None:
-            tags.append(Tag(f"{self.diff.scores.relevance_pretty}%", icon="auto_awesome"))
-        return f"{self.diff.slug}  " + " ".join(tag.markdown for tag in tags)
+            label.append(f":gray[**{self.diff.scores.relevance_pretty}%** relevance]")
+        return f"{self.diff.slug}  " + " ".join(label)
 
     def _compare(self) -> None:
         """Get the comparison of the chart's indicators. Only an open diff waits for it."""

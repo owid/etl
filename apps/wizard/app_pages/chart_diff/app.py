@@ -337,9 +337,10 @@ def _show_kind_of_change_filter() -> list[int] | None:
     # Set the choice again, because Streamlit drops it if the text of its options changes, which has the counts.
     # It stays even if no chart is left with it.
     chosen = st.session_state[KIND_OF_CHANGE] = st.session_state.get(KIND_OF_CHANGE, [])
+    kinds_listed = [kind for kind in KINDS_OF_CHANGE if counts[kind] or kind in chosen]
     chosen = st.multiselect(
         "Kind of change",
-        options=[kind for kind in KINDS_OF_CHANGE if counts[kind] or kind in chosen],
+        options=sorted(kinds_listed, key=lambda kind: -counts[kind]),
         format_func=lambda kind: f"{kind} ({counts[kind]})",
         key=KIND_OF_CHANGE,
         placeholder="All kinds of change",
