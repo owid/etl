@@ -303,6 +303,8 @@ class ChartDiffShow:
         self._invalidate_history_cache()
         if diffs:
             diff_new = diffs[0]
+            # Relevance is relative to the other charts, and only this one was loaded
+            diff_new.scores._relevance = self.diff.scores.relevance
             st.session_state.chart_diffs[self.diff.chart_id] = diff_new
             self.diff = diff_new
             self.changes = load_changes([diff_new], self.source_engine, self.target_engine)[diff_new.chart_id]
