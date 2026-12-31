@@ -1,4 +1,7 @@
-from apps.wizard.app_pages.chart_diff.data_changes import summarize_data_change
+import pandas as pd
+import pytest
+
+from apps.wizard.app_pages.chart_diff.data_changes import format_value, summarize_data_change
 
 ENTITIES = {1: "France", 2: "Norway", 3: "Kosovo"}
 
@@ -12,8 +15,15 @@ def _data(points):
     }
 
 
+def _metadata(**display):
+    return {
+        "dimensions": {"entities": {"values": [{"id": i, "name": name} for i, name in ENTITIES.items()]}},
+        "display": display,
+    }
+
+
 def _summary(old, new):
-    return summarize_data_change(_data(old), ENTITIES, _data(new), ENTITIES)
+    return summarize_data_change(_data(old), _metadata(), _data(new), _metadata())
 
 
 def test_new_year_new_entity_and_revision():
@@ -21,14 +31,24 @@ def test_new_year_new_entity_and_revision():
     new = [(1, 2000, 10.0), (1, 2001, 22.0), (2, 2000, 4.0), (2, 2001, 8.0), (1, 2002, 30.0), (3, 2002, 1.0)]
     change = _summary(old, new)
     assert (change.years_old, change.years_new) == ((2000, 2001), (2000, 2002))
+    assert change.has_new_years
     assert change.entities_added == ["Kosovo"] and change.entities_removed == []
     assert (change.n_common, change.n_revised, change.n_added, change.n_removed) == (4, 2, 2, 0)
-    # Norway's -20% beats France's +10%.
-    assert change.largest is not None and (change.largest.entity, change.largest.year) == ("Norway", 2000)
+    # Norway's change is an eighth of its largest value, and France's a fifteenth.
+    assert [(r.entity, r.year) for r in change.largest_revisions] == [("Norway", 2000), ("France", 2001)]
     assert change.describe() == (
-        "Years 2000–2001 → 2000–2002 · Entities 2 → 3 (+Kosovo) · 2 of 4 values revised, largest −20% (Norway 2000)"
-        " · 2 new values"
+        "Years 2000–2001 → 2000–2002 · Entities 2 → 3 (+Kosovo)"
+        " · 2 of 4 values revised, largest in Norway 2000: 5 → 4 (−20%) · 2 new values"
     )
+
+
+def test_largest_revision_is_the_one_that_moves_the_chart_the_most():
+    # Norway's value went up fiftyfold, but from almost nothing: on a chart, only France's line moves.
+    old = [(1, 2000, 100.0), (1, 2001, 80.0), (2, 2000, 0.001), (2, 2001, 100.0)]
+    new = [(1, 2000, 100.0), (1, 2001, 60.0), (2, 2000, 0.05), (2, 2001, 100.0)]
+    change = _summary(old, new)
+    assert [(r.entity, r.year) for r in change.largest_revisions] == [("France", 2001), ("Norway", 2000)]
+    assert (change.n_revised, change.n_revised_notably) == (2, 1)
 
 
 def test_float_noise_is_not_a_revision():
@@ -38,20 +58,60 @@ def test_float_noise_is_not_a_revision():
 
 
 def test_removed_points_and_entities():
-    change = _summary([(1, 2000, 1.0), (2, 2000, 2.0)], [(1, 2000, 1.0)])
+    old = [(1, 2000, 1.0), (1, 2001, 1.0), (2, 2000, 2.0)]
+    change = _summary(old, [(1, 2000, 1.0)])
     assert change.entities_removed == ["Norway"]
-    assert change.describe() == "Entities 2 → 1 (−Norway) · 1 value removed"
+    assert (change.n_removed, change.n_removed_in_kept_entities) == (2, 1)
+    assert not change.has_new_years
+    assert change.describe() == "Years 2000–2001 → 2000 · Entities 2 → 1 (−Norway) · 2 values removed"
 
 
 def test_revisions_without_a_relative_change():
-    # From zero, and categorical values: no percentage, show the values instead.
+    # From zero, more than tenfold, and categorical values: a percentage would say little or nothing.
     change = _summary([(1, 2000, 0.0)], [(1, 2000, 3.0)])
-    assert change.describe() == "1 of 1 value revised, e.g. 0.0 → 3.0 (France 2000)"
+    assert change.describe() == "1 of 1 value revised, largest in France 2000: 0 → 3"
+    change = _summary([(1, 2000, 0.1)], [(1, 2000, 30.0)])
+    assert change.describe() == "1 of 1 value revised, largest in France 2000: 0.1 → 30 (×300)"
     change = _summary([(1, 2000, "low")], [(1, 2000, "high")])
-    assert change.describe() == "1 of 1 value revised, e.g. low → high (France 2000)"
+    assert change.describe() == "1 of 1 value revised, largest in France 2000: low → high"
 
 
 def test_many_new_entities_are_counted():
     old = [(1, 2000, 1.0)]
     new = old + [(100 + i, 2000, 1.0) for i in range(8)]
     assert "(+100, +101, +102, +103, +104 and 3 more)" in _summary(old, new).describe()
+
+
+def test_dates_are_compared_as_dates():
+    # Points are stored as days since the first date of each version, so the same number is a different day.
+    old = _data([(1, 0, 5.0), (1, 31, 6.0)])  # Feb and Mar 2020
+    new = _data([(1, 0, 4.0), (1, 31, 5.0), (1, 60, 7.0)])  # Jan, Feb and Mar 2020
+    change = summarize_data_change(
+        old,
+        _metadata(timeInterval="month", zeroDay="2020-02-01"),
+        new,
+        _metadata(timeInterval="month", zeroDay="2020-01-01"),
+    )
+    assert change.years_new == (pd.Timestamp("2020-01-01"), pd.Timestamp("2020-03-01"))
+    assert (change.n_common, change.n_revised, change.n_added) == (1, 0, 2)
+    assert change.describe().startswith("Dates Feb 2020 to Mar 2020 → Jan 2020 to Mar 2020 · ")
+
+
+def test_no_data():
+    change = _summary([], [(1, 2000, 1.0)])
+    assert (change.years_old, change.years_new) == (None, (2000, 2000))
+    assert change.describe() == "Years none → 2000 · Entities 0 → 1 (+France) · 1 new value"
+
+
+@pytest.mark.parametrize(
+    "value, text",
+    [(1234567.4, "1,234,567"), (4.10000001, "4.1"), (0.000123456, "0.000123"), (0, "0"), (-12.345, "-12.3")],
+)
+def test_format_value(value, text):
+    assert format_value(value) == text
+
+
+def test_values_get_enough_digits_to_differ():
+    change = _summary([(1, 2000, 1000.12)], [(1, 2000, 1000.18)])
+    assert change.largest is not None
+    assert change.largest.describe_values() == ("1,000.1", "1,000.2")
