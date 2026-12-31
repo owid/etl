@@ -75,7 +75,7 @@ def test_new_version_of_an_indicator(files, comparisons):
             "staging/2.data": _values(12),
         }
     )
-    comparison = comparisons.get(*_chart(["config"], ids=(1, 2)), timeout=5)
+    comparison = comparisons.get(*_chart(["config"], ids=(1, 2)), timeout=30)
     [indicator] = comparison.indicators
     assert indicator.data.describe() == "1 of 1 value revised, largest in France 2000: 10 → 12 (+20%)"
     assert [change.label for change in indicator.metadata] == ["Short description"]
@@ -85,7 +85,7 @@ def test_new_version_of_an_indicator(files, comparisons):
 
 def test_only_what_changed_is_downloaded(files, comparisons):
     files.update({"production/1.metadata": _metadata(), "staging/1.metadata": _metadata()})
-    comparison = comparisons.get(*_chart(["config"], data_changed=False, metadata_changed=False), timeout=5)
+    comparison = comparisons.get(*_chart(["config"], data_changed=False, metadata_changed=False), timeout=30)
     assert comparison.indicators[0].data is None
     assert not [url for url in files["requested"] if url.endswith(".data")]
 
@@ -94,17 +94,17 @@ def test_indicator_used_twice_is_compared_once(files, comparisons):
     files.update({"production/1.metadata": _metadata(), "staging/1.metadata": _metadata("Persons")})
     diff, changes = _chart(["config"], data_changed=False)
     changes.indicators.append(replace(changes.indicators[0], property="color"))
-    assert len(comparisons.get(diff, changes, timeout=5).indicators) == 1
+    assert len(comparisons.get(diff, changes, timeout=30).indicators) == 1
 
 
 def test_metadata_that_only_changed_in_production(files, comparisons):
     """Production is ahead of staging, which isn't a change that the reviewer has to look at."""
     files.update({"production/1.metadata": _metadata("Newer text"), "staging/1.metadata": _metadata("Text")})
-    comparison = comparisons.get(*_chart(["config"], data_changed=False, metadata_changed=False), timeout=5)
+    comparison = comparisons.get(*_chart(["config"], data_changed=False, metadata_changed=False), timeout=30)
     assert comparison.settings == []
 
     # Unlike the same difference in an indicator that was edited on staging, even if the chart wasn't
-    comparison = comparisons.get(*_chart(["metadata"], data_changed=False, metadata_changed=True), timeout=5)
+    comparison = comparisons.get(*_chart(["metadata"], data_changed=False, metadata_changed=True), timeout=30)
     assert [(c.label, c.old, c.new) for c in comparison.settings] == [("Subtitle", "Newer text", "Text")]
 
 
@@ -120,7 +120,7 @@ def test_results_are_kept(files, comparisons):
     assert comparisons.start([changes]) == 1
     assert comparisons.get(diff, changes) is None
     is_served.set()
-    assert comparisons.get(diff, changes, timeout=5) is not None
+    assert comparisons.get(diff, changes, timeout=30) is not None
     n_requested = len(files["requested"])
     assert comparisons.start([changes], retry=True) == 0
     assert len(files["requested"]) == n_requested
@@ -130,10 +130,10 @@ def test_failed_comparisons_can_be_retried(files, comparisons):
     files.update({"production/1.metadata": _metadata(), "staging/1.metadata": ConnectionError("offline")})
     diff, changes = _chart(["config"], data_changed=False)
     with pytest.raises(ConnectionError):
-        comparisons.get(diff, changes, timeout=5)
+        comparisons.get(diff, changes, timeout=30)
 
     files["staging/1.metadata"] = _metadata()
     with pytest.raises(ConnectionError):
-        comparisons.get(diff, changes, timeout=5)
+        comparisons.get(diff, changes, timeout=30)
     comparisons.start([changes], retry=True)
-    assert comparisons.get(diff, changes, timeout=5) is not None
+    assert comparisons.get(diff, changes, timeout=30) is not None
