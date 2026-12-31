@@ -68,6 +68,8 @@ data-private://grapher/ihme_gbd/2024-06-10/leading_causes_deaths:
       non_redistributable: true
     ```
 
+    A non-redistributable dataset must also be private, including its snapshot: otherwise its whole tables can still be downloaded from the catalog. A unit test checks this.
+
 ## Running private ETL
 
 Private steps run like any other step; `etl run` includes them by default. To leave them out (for instance without access to the private bucket), pass `--public-only`, which also skips the steps downstream of them:
@@ -78,7 +80,11 @@ etl run [step-name] --public-only
 
 ## Making public data private
 
-Set `meta.is_public` to `false` in the snapshot DVC file, and switch the steps to `data-private://` in the DAG. If the dataset has a public dataset page (`dataset_page: true` in its `.meta.yml`), the page is not removed for you: its CSV, Excel and parquet files stay public under `catalog.ourworldindata.org/<namespace>/<short_name>/` until you delete that folder from the catalog bucket (`r2:owid-catalog/<namespace>/<short_name>/`).
+Set `meta.is_public` to `false` in the snapshot DVC file, re-run the snapshot step to upload the file to the private bucket (`r2:owid-snapshots-private/`), and switch the steps to `data-private://` in the DAG. The next catalog publish moves the tables to the private catalog bucket and deletes their public copies.
+
+The old snapshot file stays publicly downloadable, and re-running the snapshot logs a warning with its URL. The public bucket (`r2:owid-snapshots/`) has a lock that rejects deletes, so ask someone with Cloudflare admin access to remove the file.
+
+If the dataset has a public dataset page (`dataset_page: true` in its `.meta.yml`), the page is not removed for you: its CSV, Excel and parquet files stay public under `catalog.ourworldindata.org/<namespace>/<short_name>/` until you delete that folder from the catalog bucket (`r2:owid-catalog/<namespace>/<short_name>/`).
 
 ## Bringing private data to public
 

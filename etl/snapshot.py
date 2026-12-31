@@ -284,6 +284,21 @@ class Snapshot:
         """
         return s3_utils.object_exists(self._r2_url(md5))
 
+    def _warn_if_in_public_bucket(self, md5: str) -> None:
+        """Warn when a private snapshot's file is also in the public bucket, where anyone can download it.
+
+        That is where it stays when a public snapshot is made private. It can't be deleted from here, because the
+        bucket lock on owid-snapshots rejects deletes as well as overwrites.
+        """
+        key = f"{md5[:2]}/{md5[2:]}"
+        if s3_utils.object_exists(f"s3://{config.R2_SNAPSHOTS_PUBLIC}/{key}"):
+            log.warning(
+                "Private snapshot is still publicly downloadable from an earlier public upload. Ask for the public copy "
+                "to be deleted, see docs/guides/private-import.md",
+                snapshot=self.uri,
+                public_url=f"{config.R2_SNAPSHOTS_PUBLIC_READ}/{key}",
+            )
+
     def _download_dvc_file(self, md5: str) -> None:
         """Download file from remote to self.path."""
         self.path.parent.mkdir(exist_ok=True, parents=True)
@@ -417,6 +432,9 @@ class Snapshot:
         with open(self.metadata_path) as f:
             meta = ruamel_load(f)
         dvc_md5_matches = bool(meta.get("outs")) and meta["outs"][0]["md5"] == md5
+
+        if not self.metadata.is_public:
+            self._warn_if_in_public_bucket(md5)
 
         # Snapshot keys are content-addressed, so a key that already exists holds byte-identical
         # content and there is nothing to upload. Ask R2 rather than trusting the local .dvc file:

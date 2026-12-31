@@ -320,10 +320,10 @@ steps:
       - data://garden/wpf/2025-01-17/famines
 
   # Global Flourishing Study wave 2
-  data://grapher/gfs/2026-04-08/gfs_wave_two:
-    - data://garden/gfs/2026-04-08/gfs_wave_two:
-      - data://meadow/gfs/2026-04-08/gfs_wave_two:
-        - snapshot://gfs/2026-04-08/gfs_wave_two.csv
+  data-private://grapher/gfs/2026-04-08/gfs_wave_two:
+    - data-private://garden/gfs/2026-04-08/gfs_wave_two:
+      - data-private://meadow/gfs/2026-04-08/gfs_wave_two:
+        - snapshot-private://gfs/2026-04-08/gfs_wave_two.csv
   viz://chart/owid/latest/ig_countries:
     - data-private://grapher/owid/latest/ig_countries:
       - data-private://garden/owid/latest/ig_countries:

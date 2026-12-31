@@ -416,6 +416,19 @@ def test_data_step_private():
         assert not ds.metadata.is_public
 
 
+def test_step_made_private_is_dirty():
+    """Switching a built step from data:// to data-private:// must rebuild it, otherwise it stays public."""
+    with temporary_step() as step_name:
+        _create_mock_py_file(step_name)
+        DataStep(step_name, []).run()
+        assert not DataStep(step_name, []).is_dirty()
+
+        private_step = DataStepPrivate(step_name, [])
+        assert private_step.is_dirty()
+        private_step.run()
+        assert not private_step.is_dirty()
+
+
 def test_select_dirty_steps():
     """select_dirty_steps should only select dirty steps, this can be tricky when using threads"""
     steps = [DummyStep(f"{i}") for i in range(20)]

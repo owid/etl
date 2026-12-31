@@ -8,6 +8,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 from owid.catalog import Origin, s3_utils
+from structlog.testing import capture_logs
 
 from etl import config, paths
 from etl.files import checksum_file, ruamel_load
@@ -259,6 +260,22 @@ class TestDvcAdd:
         snapshot.dvc_add(upload=False)
 
         assert uploads == []
+
+    @pytest.mark.parametrize("in_public_bucket", [True, False])
+    def test_private_snapshot_warns_when_file_is_in_public_bucket(
+        self, snapshot, uploads, monkeypatch, in_public_bucket
+    ):
+        """A snapshot made private keeps its old public copy, so the upload to the private bucket must say so."""
+        snapshot.metadata.is_public = False
+        public_url = f"s3://owid-snapshots/{DATA_MD5[:2]}/{DATA_MD5[2:]}"
+        monkeypatch.setattr("etl.snapshot.s3_utils.object_exists", lambda url: in_public_bucket and url == public_url)
+
+        with capture_logs() as logs:
+            snapshot.dvc_add(upload=True)
+
+        assert [u[0] for u in uploads] == [f"s3://owid-snapshots-private/{DATA_MD5[:2]}/{DATA_MD5[2:]}"]
+        warned = [e for e in logs if "publicly downloadable" in e["event"]]
+        assert len(warned) == in_public_bucket
 
 
 # The snapshot the autoupdate build kept failing on: it is updated daily behind a long-lived PR, so

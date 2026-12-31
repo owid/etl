@@ -9,6 +9,8 @@ Check the integrity of the DAG.
 from pathlib import Path
 from unittest.mock import patch
 
+import yaml
+
 from etl import config, paths
 from etl.command import _detect_strictness_level, _grapher_steps
 from etl.dag_helpers import load_dag
@@ -21,6 +23,41 @@ def test_all_data_steps_have_code():
 
     for s in steps:
         assert s.can_execute(), f'no code found for step "data://{s.path}"'
+
+
+# Non-redistributable datasets that are public anyway. Don't add to this list.
+PUBLIC_NON_REDISTRIBUTABLE_DATASETS = {
+    # Private until it was published with the author's permission. The flag predates that, so either the flag goes, or
+    # the permission covers only the charts and the dataset has to be private.
+    "energy/2025-11-19/historical_battery_costs",
+}
+
+
+def test_non_redistributable_datasets_are_private():
+    """The catalog publishes every `data://` step and `snapshot://` file in full, so a dataset whose producer doesn't
+    let us redistribute it must be private in each channel, down to its own snapshot."""
+    steps_dir = paths.STEP_DIR / "data"
+    flagged = set()
+    for path in steps_dir.glob("*/*/*/*.meta.yml"):
+        text = path.read_text()
+        # Parsing every metadata file takes minutes, and only a few of them mention the flag.
+        if "non_redistributable" in text and yaml.safe_load(text).get("dataset", {}).get("non_redistributable"):
+            _, namespace, version, filename = path.relative_to(steps_dir).parts
+            flagged.add(f"{namespace}/{version}/{filename.removesuffix('.meta.yml')}")
+    assert flagged, "No non-redistributable dataset found, so this test checks nothing"
+    flagged -= PUBLIC_NON_REDISTRIBUTABLE_DATASETS
+
+    public = set()
+    for step, dependencies in load_dag().items():
+        scheme, _, path = step.partition("://")
+        if scheme not in ("data", "data-private") or path.partition("/")[2] not in flagged:
+            continue
+        public |= {uri for uri in {step, *dependencies} if uri.startswith("snapshot://") or uri == f"data://{path}"}
+
+    assert not public, (
+        "These steps belong to datasets with `non_redistributable: true`, but are public. Make them private (see "
+        f"docs/guides/private-import.md) or drop the flag: {sorted(public)}"
+    )
 
 
 def test_sub_dag_import():
