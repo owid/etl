@@ -1374,3 +1374,8 @@ steps:
     - data://garden/artificial_intelligence/2026-03-23/yougov_job_automation:
       - data://meadow/artificial_intelligence/2026-03-23/yougov_job_automation:
         - snapshot://artificial_intelligence/2026-03-23/yougov_job_automation.xlsx
+  # archived; last active in 4a439029b28f on 2026-12-31
+  data://grapher/artificial_intelligence/2024-04-02/dynabench:
+    - data://garden/artificial_intelligence/2024-04-02/dynabench:
+      - data://meadow/artificial_intelligence/2024-04-02/dynabench:
+        - snapshot://artificial_intelligence/2024-04-02/dynabench.xlsx
