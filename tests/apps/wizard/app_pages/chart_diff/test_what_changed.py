@@ -144,19 +144,47 @@ def test_how_a_chart_shows_its_indicators_is_a_setting_of_the_chart(make):
     assert "Name 1" not in make.page([color("red", "Name 1", "Name 2")], indicators)
 
 
-def test_metadata_that_the_chart_shows_is_listed_once(make):
+def test_all_the_metadata_that_changed_is_listed(make):
+    # The chart shows one of them, which isn't a setting of the chart
     decimals = make.change(make.display, f"{make.display} › Decimal places", 1, 0, from_metadata=True)
-    metadata = [
-        make.change("Unit", "Unit", "people", "persons"),
-        make.change("Display", "Display › Decimal places", 1, 0),
-        make.change("Update period days", "Update period days", 365, 30),
-        make.change("Presentation", "Presentation › Grapher config ETL › Origin URL", "a", "b"),
-    ]
-    page = make.page([decimals], [make.indicator(1, metadata)])
-    assert page.count("ecimal places") == 1 and "<h6>Chart</h6>" not in page
-    assert page.index("Affects this chart") < page.index("<td>Unit")
-    # Only the names of what readers don't see
-    assert "not shown to readers: update period days, default origin URL</p>" in page
+    fields = ["Update period days", "Display › Decimal places", "Unit"]
+    page = make.page([decimals], [make.indicator(1, [make.change(name, name, 1, 0) for name in fields])])
+    assert "<h6>Chart</h6>" not in page and page.count("ecimal places") == 1
+    # What readers see comes first
+    assert page.index("<td>Unit") < page.index("<td>Update period days") < page.index("<td>Display")
+
+
+def _path(wc, old: str | None, new: str | None) -> str:
+    from apps.wizard.app_pages.chart_diff.chart_changes import Indicator, IndicatorPair
+
+    return wc._path_html(IndicatorPair("y", *(Indicator(1, "a", path) if path else None for path in (old, new))))
+
+
+def test_paths_show_what_changed_in_them(wc):
+    old, new = "grapher/un/2022-07-11/wpp/births#rate", "grapher/un/2024-07-12/wpp/births#rate"
+    date = '<span class="date">{}</span>'.format
+    version = f"<del>{date('2022-07-11')}</del> <ins>{date('2024-07-12')}</ins>"
+    assert _path(wc, old, new) == f"<code>un/{version}/wpp/births#rate</code>"
+    assert _path(wc, new, new) == _path(wc, None, new) == f"<code>un/{date('2024-07-12')}/wpp/births#rate</code>"
+    # Another indicator altogether
+    assert _path(wc, "grapher/a/latest/b/c#d", "grapher/un/latest/wpp/births#rate") == (
+        "<code><del>a/latest/b/c#d</del> <ins>un/latest/wpp/births#rate</ins></code>"
+    )
+    assert _path(wc, None, None) == ""
+
+
+def test_entities_with_smaller_revisions_are_on_demand(wc):
+    from apps.wizard.app_pages.chart_diff.data_changes import DataChange, Revision
+
+    def _table(n: int) -> str:
+        revisions = [Revision(f"Entity {i}", 2000, 1, 2, 1 / (i + 1), n_revised=1000 + i) for i in range(n)]
+        return wc._revisions_table(DataChange(None, None, n, n, largest_revisions=revisions))
+
+    assert _table(0) == ""
+    assert "<details" not in _table(wc.MAX_REVISIONS)
+    in_sight, on_demand = _table(wc.MAX_REVISIONS + 2).split("Show 2 more")
+    assert "<td>Entity 4</td><td>1,004</td><td>2000</td><td>1</td><td>2</td><td>+100%</td>" in in_sight
+    assert "Entity 5" not in in_sight and "Entity 6" in on_demand
 
 
 def test_only_the_indicators_that_changed_most_are_in_sight(wc, make):

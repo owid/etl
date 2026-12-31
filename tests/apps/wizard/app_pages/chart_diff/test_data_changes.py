@@ -49,6 +49,15 @@ def test_largest_revision_is_the_one_that_moves_the_chart_the_most():
     change = _summary(old, new)
     assert [(r.entity, r.year) for r in change.largest_revisions] == [("France", 2001), ("Norway", 2000)]
     assert (change.n_revised, change.n_revised_notably) == (2, 1)
+    assert [r.n_revised for r in change.largest_revisions] == [1, 1]
+
+
+def test_every_entity_with_revisions_is_listed_with_how_many_it_has():
+    old = [(i, year, 10.0) for i in range(1, 9) for year in (2000, 2001, 2002)]
+    # Entity 1 has a revision, entity 2 has two... and the last ones have all of them
+    new = [(i, year, 10.0 + (i if year - 2000 < i else 0)) for i, year, _ in old]
+    change = _summary(old, new)
+    assert [r.n_revised for r in change.largest_revisions] == [3, 3, 3, 3, 3, 3, 2, 1]
 
 
 def test_float_noise_is_not_a_revision():
