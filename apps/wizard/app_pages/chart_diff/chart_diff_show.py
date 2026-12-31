@@ -32,12 +32,11 @@ from apps.wizard.app_pages.chart_diff.ai_summaries import (
     summary_request,
 )
 from apps.wizard.app_pages.chart_diff.chart_changes import (
-    Badge,
     ChartChanges,
     ChartComparison,
     IndicatorComparison,
     SettingChange,
-    badges,
+    Tag,
     load_changes,
     unique_pairs,
 )
@@ -90,12 +89,10 @@ DISPLAY_STATE_OPTIONS_BINARY = {
 LAST_REVIEWED = "chart-diff-last-reviewed"
 REVIEWED_HERE = "chart-diff-reviewed-here"
 OPENED_OR_CLOSED = "chart-diff-opened-or-closed"
-# The "+2" in a badge is a link only to have a tooltip, so it doesn't look like one. So that the charts start as high as
-# possible, the AI summary takes what's left of the line it's in, and on wide screens the suggested views are next to the
-# names of the tabs.
+# So that the charts start as high as possible, the AI summary takes what's left of the line it's in, and on wide screens
+# the suggested views are next to the names of the tabs.
 CSS = """
 <style>
-.stMarkdownBadge a { color: inherit; }
 div:has(> [class*="st-key-chart-diff-summary-"]) { flex: 1 1 18rem; }
 @media (min-width: 900px) {
     div[class*="st-key-chart-diff-suggested-views-"] { margin: -3.75rem 0 0 auto; width: min(34rem, 55%); }
@@ -203,13 +200,13 @@ class ChartDiffShow:
 
     @property
     def box_label(self) -> str:
-        """Label of the expander box: the slug of the chart, its state, what changed, and its relevance, as badges."""
+        """Label of the expander box: the slug of the chart, and its state, what changed and its relevance as badges."""
         if self.diff.is_modified and not self.diff.change_types:
             return f"{self.diff.slug}  :rainbow-badge[**UNKNOWN -- REPORT THIS**]"
-        shown = badges(get_comparisons().tags(self.diff, self.changes))
+        tags = get_comparisons().tags(self.diff, self.changes)
         if self.diff.scores.relevance is not None:
-            shown.append(Badge(f":material/auto_awesome: {self.diff.scores.relevance_pretty}%", "violet"))
-        return f"{self.diff.slug}  " + " ".join(_badge_markdown(badge) for badge in shown)
+            tags.append(Tag(f"{self.diff.scores.relevance_pretty}%", icon="auto_awesome"))
+        return f"{self.diff.slug}  " + " ".join(tag.markdown for tag in tags)
 
     def _compare(self) -> None:
         """Get the comparison of the chart's indicators. Only an open diff waits for it."""
@@ -1041,12 +1038,6 @@ def compare_dictionaries(dix_1: dict[str, Any], dix_2: dict[str, Any], fromfile:
     Useful for chart config diffs, indicator metadata diffs, etc.
     """
     return compare_strings(json.dumps(dix_1, indent=4), json.dumps(dix_2, indent=4), fromfile=fromfile, tofile=tofile)
-
-
-def _badge_markdown(badge: Badge) -> str:
-    # A link is the only part of a label that can have a tooltip. This one leads nowhere.
-    more = f' [+{len(badge.more)}](# "Also: {", ".join(badge.more)}")' if badge.more else ""
-    return f":{badge.color}-badge[{badge.text}{more}]"
 
 
 def st_show_diff(diff_str, **kwargs):
