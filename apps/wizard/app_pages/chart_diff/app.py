@@ -116,6 +116,9 @@ SORTING_KEYS = {
 DEFAULT_CHANGE_TYPES = ["new", "config", "tags"]
 ALL_CHANGE_TYPES = [*DEFAULT_CHANGE_TYPES, "data", "metadata"]
 
+# Options that are kept in the URL (see `url_persist`)
+PERSISTED_OPTIONS = ["show-narrative-charts", "show-article-citations", SORTING_QUERY_PARAM, "charts-per-page"]
+
 # What the labels next to the name of a chart say, by the part of the chart that they are about
 LABELS = {
     CHART: "edited in the chart itself",
@@ -558,6 +561,11 @@ def _show_options_misc():
 
 def _show_options():
     """Show options pane."""
+    # Set the values again: Streamlit sends them to the browser only when they are set, and with the menu still closed
+    # nothing there keeps them. After a rerun, the menu would open with the first option of each list, and all else off.
+    for key in PERSISTED_OPTIONS:
+        if key in st.session_state:
+            st.session_state[key] = st.session_state[key]
     with st.popover("⚙️ Options", width="stretch"):
         _show_options_filters()
         _show_options_display()
