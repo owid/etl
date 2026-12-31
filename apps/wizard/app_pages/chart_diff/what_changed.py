@@ -161,7 +161,8 @@ def _revisions_table(comparisons: list[IndicatorComparison], several: bool) -> s
         cells += [f"<td>{html.escape(comparison.pair.new.name)}</td>"] if several else []
         rows.append(f"<tr>{''.join(cells)}</tr>")
     is_yearly = all(comparison.data.time_interval == "year" for _, comparison in revisions if comparison.data)
-    headers = f"<th>Largest revisions</th><th>{'Year' if is_yearly else 'Date'}</th>"
+    order = "Largest change compared to the highest value that the country (or other entity) ever had."
+    headers = f'<th><abbr title="{order}">Largest revisions</abbr></th><th>{"Year" if is_yearly else "Date"}</th>'
     headers += "".join(f'<th class="number">{name}</th>' for name in ("Production", "Staging", "Change"))
     headers += "<th>Indicator</th>" if several else ""
     return f'<table class="revisions"><tr>{headers}</tr>{"".join(rows)}</table>'
