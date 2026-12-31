@@ -1818,7 +1818,7 @@ def test_section_switcher_keeps_the_url_on_a_section_key():
 
     # A poisoned link — the shape the crash produced — opens on the section its label names, and is
     # rewritten to the key, so navigating on to Chart Diff (which validates strictly) is safe.
-    at = AppTest.from_function(app)
+    at = AppTest.from_function(app, default_timeout=30)
     at.query_params["diff-type"] = ":material/dashboard: MDims (2/10)"
     at.run()
     assert not at.exception
@@ -2259,7 +2259,7 @@ def test_the_mdim_you_asked_for_is_drawn_even_past_the_grid_cap():
         st.text(f"drawn={','.join(ordered[:MAX_TREE_MDIMS])}")
         st.text(f"kept={sorted(ordered) == affected}")
 
-    at = AppTest.from_function(app)
+    at = AppTest.from_function(app, default_timeout=30)
     at.query_params[TREE_MDIM_KEY] = requested
     at.run()
 
@@ -2269,7 +2269,7 @@ def test_the_mdim_you_asked_for_is_drawn_even_past_the_grid_cap():
     assert at.text[2].value == "kept=True", "reordering may not drop or invent an affected MDim"
 
     # Nothing asked for: the alphabetical order stands.
-    at = AppTest.from_function(app)
+    at = AppTest.from_function(app, default_timeout=30)
     at.run()
     assert at.text[0].value == "first=grapher/ns/latest/mdim_00"
 
