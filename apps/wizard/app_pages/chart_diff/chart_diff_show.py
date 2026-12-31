@@ -175,7 +175,7 @@ class ChartDiffShow:
             return f"{self.diff.slug}  :rainbow-badge[**UNKNOWN -- REPORT THIS**]"
         without_comparison = "Not compared" if self.comparison_error else "Comparing…"
         tags = change_tags(self.diff, self.changes, self.comparison, without_comparison)
-        return f"{self.diff.slug}  " + " ".join(f":{tag.color}-badge[{tag.text}]" for tag in tags)
+        return f"{self.diff.slug}  " + " ".join(tag.markdown for tag in tags)
 
     def _compare(self) -> None:
         """Get the comparison of the chart's indicators. Only an open diff waits for it."""
