@@ -6,6 +6,7 @@ If you want to learn more about it, start from its `show` method.
 
 import difflib
 import json
+import time
 from collections.abc import Generator
 from contextlib import contextmanager
 from functools import cached_property
@@ -24,14 +25,25 @@ from apps.backport.datasync.data_metadata import (
     filter_out_fields_in_metadata_for_checksum,
 )
 from apps.chart_sync.admin_api import AdminAPI
+from apps.wizard.app_pages.chart_diff.chart_changes import (
+    ChartChanges,
+    ChartComparison,
+    IndicatorComparison,
+    SettingChange,
+    change_tags,
+    load_changes,
+    unique_pairs,
+)
 from apps.wizard.app_pages.chart_diff.chart_diff import ChartDiff, ChartDiffsLoader
 from apps.wizard.app_pages.chart_diff.citations import st_show_citations
+from apps.wizard.app_pages.chart_diff.comparisons import Comparisons
 from apps.wizard.app_pages.chart_diff.conflict_resolver import (
     PRODUCTION,
     STAGING,
     ChartDiffConflictResolver,
 )
 from apps.wizard.app_pages.chart_diff.utils import ANALYTICS_NUM_DAYS, SOURCE, TARGET, prettify_date
+from apps.wizard.app_pages.chart_diff.what_changed import st_show_what_changed
 from apps.wizard.utils.components import grapher_chart
 from etl.config import OWID_ENV, OWIDEnv
 from etl.grapher.io import variable_metadata_df_from_s3
@@ -74,8 +86,16 @@ DISPLAY_STATE_OPTIONS_BINARY = {
         "icon": "⏳",
     },
 }
+# Seconds that an open chart diff waits for the comparison of its indicators.
+MAX_WAIT = 20
 # Help message if there is a conflict between production and staging (i.e. someone edited chart in production while we did on staging)
 CONFLICT_HELP_MESSAGE = "The chart in production was modified after creating the staging server. Please resolve the conflict by integrating the latest changes from production into staging."
+
+
+@st.cache_resource(show_spinner=False)
+def get_comparisons() -> Comparisons:
+    """The comparisons of indicators between both environments, shared by everyone who has the page open."""
+    return Comparisons(SOURCE, TARGET)
 
 
 class ChartDiffShow:
@@ -93,16 +113,25 @@ class ChartDiffShow:
     def __init__(
         self,
         diff: ChartDiff,
+        changes: ChartChanges,
         source_engine: Engine,
         target_engine: Engine,
         expander: bool = True,
         show_link: bool = True,
+        wait_until: float = 0,
     ):
         self.diff = diff
+        self.changes = changes
         self.source_engine = source_engine
         self.target_engine = target_engine
         self.expander = expander
         self.show_link = show_link
+        # What the comparison of the chart's indicators found, or why there's none
+        self.comparison: ChartComparison | None = None
+        self.comparison_error: str | None = None
+        # If the diff is open, wait for that comparison until then (as in `time.time`). Its charts would reload if the
+        # label changed later.
+        self.wait_until = wait_until
 
     @contextmanager
     def _sessions(self) -> Generator[None, None, None]:
@@ -130,6 +159,7 @@ class ChartDiffShow:
         Streamlit forgets it as soon as the label or the icon changes, which happens with every new status.
         """
         self._opened_or_closed[self.diff.chart_id] = st.session_state[self._expander_key]
+        self.wait_until = time.time() + MAX_WAIT
 
     @property
     def box_icon(self) -> str:
@@ -139,28 +169,26 @@ class ChartDiffShow:
         return DISPLAY_STATE_OPTIONS[cast(str, self.diff.approval_status)]["icon"]
 
     @property
-    def box_label(self):
-        """Label of the expander box.
+    def box_label(self) -> str:
+        """Label of the expander box: the slug of the chart, and badges with its state and the parts of it that changed."""
+        if self.diff.is_modified and not self.diff.change_types:
+            return f"{self.diff.slug}  :rainbow-badge[**UNKNOWN -- REPORT THIS**]"
+        without_comparison = "Not compared" if self.comparison_error else "Comparing…"
+        tags = change_tags(self.diff, self.changes, self.comparison, without_comparison)
+        return f"{self.diff.slug}  " + " ".join(tag.markdown for tag in tags)
 
-        This contains the state of the approval (by means of an emoji), the slug of the chart, and any tags (like "NEW" or "DRAFT").
-        """
-        label = f"{self.diff.slug}  "
-        tags = []
-        if self.diff.is_new:
-            tags.append(" :green-badge[:material/grade: **NEW**]")
-        if self.diff.is_draft:
-            tags.append(" :gray-badge[:material/draft: **DRAFT**]")
-        if self.diff.error:
-            tags.append(" :red-badge[:material/error: **ERROR**]")
-        for change in self.diff.change_types:
-            tags.append(f":blue-badge[:material/commit: **{change.upper()} CHANGE**]")
-
-        # Add TAG if modified and no change_types is provided
-        if (self.diff.is_modified) and (tags == []):
-            label += ":rainbow-badge[**UNKNOWN -- REPORT THIS**]"
-        else:
-            label += f"{' '.join(tags)}"
-        return label
+    def _compare(self) -> None:
+        """Get the comparison of the chart's indicators. Only an open diff waits for it."""
+        self.comparison, self.comparison_error = None, None
+        if self.diff.target_chart is None:
+            return
+        is_open = self.is_open or not self.expander
+        timeout = max(0, self.wait_until - time.time()) if is_open else 0
+        try:
+            self.comparison = get_comparisons().get(self.diff, self.changes, timeout)
+        except Exception as e:
+            log.warning("chart_diff.comparison_failed", chart_id=self.diff.chart_id, error=str(e))
+            self.comparison_error = str(e)
 
     @property
     def status_names(self) -> list[str]:
@@ -234,6 +262,10 @@ class ChartDiffShow:
             diff_new = diffs[0]
             st.session_state.chart_diffs[self.diff.chart_id] = diff_new
             self.diff = diff_new
+            self.changes = load_changes([diff_new], self.source_engine, self.target_engine)[diff_new.chart_id]
+            st.session_state.chart_changes[self.diff.chart_id] = self.changes
+            get_comparisons().start([self.changes], retry=True)
+            self.wait_until = time.time() + MAX_WAIT
         else:
             # The chart no longer differs between environments (e.g. the change was reverted).
             st.session_state.chart_diffs.pop(self.diff.chart_id, None)
@@ -460,14 +492,6 @@ class ChartDiffShow:
                 ):
                     self._show_metadata_diff_modal()
 
-    def _show_tags_if_changed(self, chart, session):
-        """Show tags as gray badges if there are tag changes."""
-        if "tags" in self.diff.change_types and chart:
-            tags = chart.tags(session)
-            if tags:
-                badges = " ".join([f":gray-badge[{tag['name']}]" for tag in tags])
-                st.markdown(badges)
-
     @st.dialog("Metadata differences", width="large")  # ty: ignore
     def _show_metadata_diff_modal(self) -> None:
         """Show metadata diff in a modal page."""
@@ -636,7 +660,6 @@ class ChartDiffShow:
                         self._show_edit_link(SOURCE, self.diff.chart_id)
 
                 if option == "prod":
-                    self._show_tags_if_changed(self.diff.target_chart, self.target_session)
                     assert self.diff.target_chart is not None
                     grapher_chart(chart_config=self.diff.target_chart.config, owid_env=TARGET, sync_key=sync_key)
                 elif option == "last":
@@ -651,9 +674,6 @@ class ChartDiffShow:
                     assert self.diff.target_chart is not None
                     self._show_edit_link(TARGET, self.diff.target_chart.id)
 
-                self._show_tags_if_changed(self.diff.target_chart, self.target_session)
-
-                assert self.diff.target_chart is not None
                 grapher_chart(chart_config=self.diff.target_chart.config, owid_env=TARGET, sync_key=sync_key)
 
             assert self.diff.target_chart is not None
@@ -666,8 +686,6 @@ class ChartDiffShow:
             with self._chart_header_row(height=height):
                 st.markdown(self._header_staging_chart)
                 self._show_edit_link(SOURCE, self.diff.chart_id)
-
-            self._show_tags_if_changed(self.diff.source_chart, self.source_session)
 
             grapher_chart(chart_config=self.diff.source_chart.config, owid_env=SOURCE, sync_key=sync_key)
 
@@ -728,6 +746,33 @@ class ChartDiffShow:
                 )
 
         return config_ref, is_prod
+
+    def _show_what_changed(self, is_prod: bool) -> None:
+        """Show what changed in the chart since production: its data, settings and texts."""
+        if not is_prod:
+            st.caption("Compared with production, not with the version you approved last.")
+        comparison = self.comparison
+        if comparison is None:
+            st.warning(
+                "The data and metadata of the indicators are missing here: "
+                + (f"comparing them failed ({self.comparison_error})." if self.comparison_error else "it takes long.")
+                + " Refresh this chart to try again."
+            )
+            indicators = [IndicatorComparison(pair) for pair in unique_pairs(self.changes.indicators)]
+            comparison = ChartComparison(self.changes.settings, indicators)
+        st_show_what_changed(comparison, self._changes_outside_config())
+
+    def _changes_outside_config(self) -> list[SettingChange]:
+        """Whether the chart is published, and its topic tags, if they changed."""
+        old, new = self.diff.target_chart, self.diff.source_chart
+        assert old is not None
+        changes = []
+        if self.diff.publication_edited:
+            changes.append(("Publication", *("Published" if chart.published else "Draft" for chart in (old, new))))
+        if "tags" in self.diff.change_types:
+            tags = (old.tags(self.target_session), new.tags(self.source_session))
+            changes.append(("Topic tags", *([tag["name"] for tag in chart_tags] for chart_tags in tags)))
+        return [SettingChange(name, name, before, after) for name, before, after in changes]
 
     def _show_config_diff(self, config_ref, fromfile: str = "production") -> None:
         assert self.diff.target_chart is not None, (
@@ -886,15 +931,20 @@ class ChartDiffShow:
 
         # SHOW MODIFIED CHART
         if self.diff.is_modified:
-            tab1, tab2, tab3 = self._tabs(["Charts", "Config diff", "Status log"])
+            tab_charts, tab_changes, tab_config, tab_log = self._tabs(
+                ["Charts", "What changed :gray-badge[beta]", "Config diff", "Status log"]
+            )
             # The charts stay on the page when switching tabs, because loading them again takes seconds
-            with tab1:
+            with tab_charts:
                 config_ref, is_prod = self._show_chart_comparison()
-            if tab2.open:
-                with tab2:
+            if tab_changes.open:
+                with tab_changes:
+                    self._show_what_changed(is_prod)
+            if tab_config.open:
+                with tab_config:
                     self._show_config_diff(config_ref, "production" if is_prod else "last revision")
-            if tab3.open:
-                with tab3:
+            if tab_log.open:
+                with tab_log:
                     self._show_approval_history()
 
         # SHOW NEW CHART
@@ -967,6 +1017,8 @@ class ChartDiffShow:
         # Show deferred toast from previous status change (must be outside callback to avoid duplication bug)
         self._show_deferred_toast()
 
+        self._compare()
+
         # Show in expander or not
         if self.expander:
             st.session_state[self._expander_key] = self.is_open
@@ -1026,17 +1078,21 @@ def _show_dict_diff(dix_1: dict[str, Any], dix_2: dict[str, Any], fromfile: str)
 
 def st_show(
     diff: ChartDiff,
+    changes: ChartChanges,
     source_engine: Engine,
     target_engine: Engine,
     expander: bool = True,
     show_link: bool = True,
+    wait_until: float = 0,
 ) -> None:
     """Show the chart diff in Streamlit."""
     handle = ChartDiffShow(
         diff=diff,
+        changes=changes,
         source_engine=source_engine,
         target_engine=target_engine,
         expander=expander,
         show_link=show_link,
+        wait_until=wait_until,
     )
     handle.show()

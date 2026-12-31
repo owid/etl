@@ -24,7 +24,7 @@ from sqlalchemy.engine.base import Engine
 from sqlalchemy.orm import Session
 from structlog import get_logger
 
-from apps.chart_approval.config_utils import get_variable_data_with_entities
+from apps.wizard.app_pages.chart_diff.comparisons import load_indicator
 from apps.wizard.app_pages.chart_diff.data_changes import DataChange, summarize_data_change
 from apps.wizard.app_pages.chart_diff.mdim_changes import (
     DATA,
@@ -244,9 +244,7 @@ class _MdimViews:
 @st.cache_data(max_entries=256, ttl=600, show_spinner=False)
 def _data_change(variable_id_s: int, variable_id_t: int) -> DataChange:
     """How an indicator's data changed, from the indicator data API of both environments."""
-    new, new_entities = get_variable_data_with_entities(variable_id_s, SOURCE)
-    old, old_entities = get_variable_data_with_entities(variable_id_t, TARGET)
-    return summarize_data_change(old, old_entities, new, new_entities)
+    return summarize_data_change(*load_indicator(TARGET, variable_id_t), *load_indicator(SOURCE, variable_id_s))
 
 
 def _display_data_changes(view: ViewChange) -> None:
