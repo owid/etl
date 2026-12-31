@@ -1,18 +1,19 @@
-"""Make the same chart edits on the two staging servers used to compare versions of the chart-diff page.
+"""Make the same chart edits on the staging servers used to compare versions of the chart-diff page.
 
     .venv/bin/python scripts/chart_diff_demo_edits.py chart-diff-reference
-    .venv/bin/python scripts/chart_diff_demo_edits.py chart-diff-preview
+    .venv/bin/python scripts/chart_diff_demo_edits.py chart-diff-test-7733
 
 The edits cover the kinds of change a reviewer meets: settings (text, map colors, axes, countries), the same edit on
 several charts, new data (charts moved between two versions of the same indicator), a new chart, a draft, tags, an
-error and a conflict with an edit made in production. Running it again skips what is already done.
+error and conflicts with edits made in production. Running it again skips what is already done, and puts back a
+conflict that was resolved. To do that for one chart, add `--only <slug>`.
 
-It only accepts the two servers above. Chart-sync copies approved edits to production when a PR is merged, and these
-two PRs are never merged, so the edits can be approved and rejected freely.
+It only accepts the servers in `ALLOWED`. Chart-sync copies approved edits to production when a PR is merged, and
+their PRs are never merged, so the edits can be approved and rejected freely.
 """
 
 import json
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from copy import deepcopy
 from typing import Any
 
@@ -26,7 +27,8 @@ from apps.wizard.utils import get_staging_creation_time
 from etl.config import OWIDEnv
 from etl.grapher import model as gm
 
-ALLOWED = ("chart-diff-reference", "chart-diff-preview")
+# Before, after all six parts, and one server for each of the first five parts (named after its PR).
+ALLOWED = ("chart-diff-reference", "chart-diff-preview", *(f"chart-diff-test-{pr}" for pr in range(7733, 7738)))
 Config = dict[str, Any]
 
 
@@ -126,12 +128,15 @@ NEW: dict[str, tuple[str, Config, bool]] = {
     ),
 }
 
-# A conflict: this chart was edited in production on 2026-12-30. The branch edits it as it was before that.
+# Conflicts: production edited these charts on 2026-12-30. The branch edits them as they were before that.
 CONFLICT: dict[str, Config] = {
+    # Both sides changed the title, so someone has to choose.
     "men-weight-categories": {
         "title": "Share of men who are underweight, healthy, overweight or obese",
         "selectedEntityNames": ["United States"],
-    }
+    },
+    # They changed different settings, so there is nothing to choose.
+    "share-of-women-defined-as-underweight-healthy-overweight-or-obese": {"selectedEntityNames": ["Japan"]},
 }
 
 TAGS_FROM = {"median-age": "life-expectancy"}  # The first chart also gets the second one's tags.
@@ -188,12 +193,19 @@ def undo_production_edit(session: Session, chart: gm.Chart) -> Config:
 
 @click.command(help=__doc__)
 @click.argument("staging", type=click.Choice(ALLOWED))
-def cli(staging: str) -> None:
+@click.option("--only", metavar="SLUG", multiple=True, help="Edit just this chart. Can be given several times.")
+def cli(staging: str, only: tuple[str, ...]) -> None:
     env = OWIDEnv.from_staging(staging)
     api = AdminAPI(env)
 
+    def wanted(slugs: Iterable[str]) -> list[str]:
+        return [slug for slug in slugs if not only or slug in only]
+
+    if unknown := set(only) - {*SETTINGS, *VERSIONS, *CONFLICT, *NEW, *TAGS_FROM}:
+        raise click.BadParameter(f"No demo edit for {', '.join(sorted(unknown))}", param_hint="--only")
+
     with Session(env.engine) as session:
-        for slug in [*SETTINGS, *VERSIONS, *CONFLICT]:
+        for slug in wanted([*SETTINGS, *VERSIONS, *CONFLICT]):
             chart = gm.Chart.load_chart(session, slug=slug)
             config = deepcopy(chart.config)
             if slug in SETTINGS:
@@ -201,6 +213,8 @@ def cli(staging: str) -> None:
             elif slug in VERSIONS:
                 move_to_version(env, config, *VERSIONS[slug])
             else:
+                session.execute(text("delete from chart_diff_conflicts where chartId = :id"), {"id": chart.id})
+                session.commit()
                 before = undo_production_edit(session, chart)
                 config = {**config, "note": "", **before, "version": config["version"], **CONFLICT[slug]}
 
@@ -225,7 +239,8 @@ def cli(staging: str) -> None:
             click.echo(f"✓ {slug}")
 
         slugs = env.read_sql("select slug from chart_configs where slug in %(s)s", params={"s": tuple(NEW)})
-        for slug, (original, changes, published) in NEW.items():
+        for slug in wanted(NEW):
+            original, changes, published = NEW[slug]
             if slug in set(slugs["slug"]):
                 click.echo(f"= {slug}")
                 continue
@@ -236,11 +251,12 @@ def cli(staging: str) -> None:
                 api.patch_chart(chart_id, published=True)
             click.echo(f"✓ {slug} (new)")
 
-        for slug, other in TAGS_FROM.items():
+        for slug in wanted(TAGS_FROM):
             chart = gm.Chart.load_chart(session, slug=slug)
             tags = chart.tags(session)
             known = {tag["id"] for tag in tags}
-            missing = [t for t in gm.Chart.load_chart(session, slug=other).tags(session) if t["id"] not in known]
+            other = gm.Chart.load_chart(session, slug=TAGS_FROM[slug])
+            missing = [t for t in other.tags(session) if t["id"] not in known]
             if missing:
                 api.set_tags(chart.id, [*tags, *missing])
             click.echo(f"{'✓' if missing else '='} {slug} (tags)")
