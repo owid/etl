@@ -24,6 +24,13 @@ import etl.grapher.model as gm
 from apps.backport.datasync.data_metadata import (
     filter_out_fields_in_metadata_for_checksum,
 )
+from apps.wizard.app_pages.chart_diff.ai_summaries import (
+    MODEL_NAME,
+    StoredSummary,
+    Summaries,
+    SummaryRequest,
+    summary_request,
+)
 from apps.wizard.app_pages.chart_diff.chart_changes import (
     ChartChanges,
     ChartComparison,
@@ -33,6 +40,7 @@ from apps.wizard.app_pages.chart_diff.chart_changes import (
     load_changes,
 )
 from apps.wizard.app_pages.chart_diff.chart_diff import ChartDiff, ChartDiffsLoader
+from apps.wizard.app_pages.chart_diff.citations import escape_markdown
 from apps.wizard.app_pages.chart_diff.comparisons import Comparisons
 from apps.wizard.app_pages.chart_diff.conflict_resolver import (
     PRODUCTION,
@@ -42,15 +50,12 @@ from apps.wizard.app_pages.chart_diff.conflict_resolver import (
 from apps.wizard.app_pages.chart_diff.suggested_views import SuggestedView, suggested_views
 from apps.wizard.app_pages.chart_diff.used_in import st_show_used_in
 from apps.wizard.app_pages.chart_diff.utils import ANALYTICS_NUM_DAYS, SOURCE, TARGET, prettify_date
-from apps.wizard.app_pages.chart_diff.what_changed import st_show_what_changed
+from apps.wizard.app_pages.chart_diff.what_changed import st_show_summary, st_show_what_changed
 from apps.wizard.utils.components import grapher_chart
-from etl.config import OWID_ENV, OWIDEnv
+from etl.config import ANTHROPIC_API_KEY, OWID_ENV, OWIDEnv
 from etl.grapher.io import variable_metadata_df_from_s3
 
 log = get_logger()
-
-# Model for the AI summary of metadata changes
-MODEL_DEFAULT = "claude-sonnet-5-5"
 
 # How to display the various chart review statuses
 DISPLAY_STATE_OPTIONS = {
@@ -85,9 +90,11 @@ REVIEWED_HERE = "chart-diff-reviewed-here"
 OPENED_OR_CLOSED = "chart-diff-opened-or-closed"
 # Tags next to the name of a chart. If there are more, the last one says how many.
 MAX_TAGS = 5
-# On wide screens, the suggested views are next to the names of the tabs, so that the charts start as high as possible.
+# So that the charts start as high as possible, the AI summary takes what's left of the line it's in, and on wide screens
+# the suggested views are next to the names of the tabs.
 CSS = """
 <style>
+div:has(> [class*="st-key-chart-diff-summary-"]) { flex: 1 1 18rem; }
 @media (min-width: 900px) {
     div[class*="st-key-chart-diff-suggested-views-"] { margin: -3.75rem 0 0 auto; width: min(34rem, 55%); }
     div:has(> [class*="st-key-chart-diff-suggested-views-"]) { margin-bottom: -1rem; }
@@ -104,6 +111,12 @@ CONFLICT_HELP_MESSAGE = "The chart in production was modified after creating the
 def get_comparisons() -> Comparisons:
     """The comparisons of indicators between both environments, shared by everyone who has the page open."""
     return Comparisons(SOURCE, TARGET)
+
+
+@st.cache_resource(show_spinner=False)
+def get_summaries() -> Summaries:
+    """The AI summaries of the charts, shared by everyone who has the page open."""
+    return Summaries(SOURCE.engine)
 
 
 def next_to_review(diffs: list[ChartDiff], last_reviewed: int | None) -> ChartDiff | None:
@@ -145,6 +158,9 @@ class ChartDiffShow:
         # What the comparison of the chart's indicators found, or why there's none
         self.comparison: ChartComparison | None = None
         self.comparison_error: str | None = None
+        # The AI summary of the changes, if someone asked for it, and what to ask (None if there's nothing to sum up)
+        self.summary: StoredSummary | None = None
+        self.summary_request: SummaryRequest | None = None
         # If the diff is open, wait for that comparison until then (as in `time.time`). Its charts would reload if the
         # label changed later.
         self.wait_until = wait_until
@@ -207,6 +223,17 @@ class ChartDiffShow:
         except Exception as e:
             log.warning("chart_diff.comparison_failed", chart_id=self.diff.chart_id, error=str(e))
             self.comparison_error = str(e)
+
+    def _find_summary(self) -> None:
+        """Look for an AI summary of what changed. It takes the comparison of the chart's indicators."""
+        self.summary, self.summary_request = None, None
+        if self.comparison is None:
+            return
+        self.summary_request = summary_request(
+            self.diff, self.comparison, self._changes_outside_config(), SOURCE, TARGET
+        )
+        if self.summary_request is not None and not get_summaries().is_running(self.summary_request):
+            self.summary = get_summaries().get(self.summary_request)
 
     @cached_property
     def approval_history(self) -> pd.DataFrame:
@@ -414,7 +441,7 @@ class ChartDiffShow:
             )
 
     def _show_chart_diff_header(self):
-        """One line with the review status, the scores, and a menu with everything else."""
+        """One line with the review status, the scores, a menu with other actions, and an AI summary."""
         with st.container(horizontal=True, vertical_alignment="center"):
             is_from_etl = (
                 self.diff.is_modified
@@ -443,6 +470,51 @@ class ChartDiffShow:
             )
             with st.popover("", icon=":material/more_horiz:", type="tertiary", help="Refresh, link…"):
                 self._show_menu()
+            if self.summary_request is not None:
+                with st.container(key=f"chart-diff-summary-{self.diff.chart_id}"):
+                    self._show_summary(self.summary_request)
+
+    def _show_summary(self, request: SummaryRequest) -> None:
+        """The change that matters most, in a sentence, or else a button to get it.
+
+        It fits in the line that the row has anyway, so that the charts stay where they are. The tab "What changed" has
+        the details.
+        """
+        if get_summaries().is_running(request):
+            self._wait_for_summary(request)
+            return
+        error = get_summaries().error(request)
+        if error is not None:
+            st.markdown(f":small[:red[Couldn't write a summary: {escape_markdown(error)}]]")
+        if self.summary is not None:
+            headline, to_check = self.summary.summary.headline, self.summary.summary.to_check
+            badge = f" :orange-badge[{len(to_check)} to check]" if to_check else ""
+            st.markdown(f":small[:material/smart_toy: {escape_markdown(headline)}]{badge}")
+        else:
+            self._show_summary_button(request, "AI summary", ":material/smart_toy:")
+
+    def _show_summary_button(self, request: SummaryRequest, label: str, icon: str) -> None:
+        help_text = "Let Claude say what matters in these changes. It takes about 10 seconds and costs about 3 cents. "
+        help_text += "Everyone who reviews this chart will see it."
+        if not ANTHROPIC_API_KEY:
+            help_text = "Set `ANTHROPIC_API_KEY` in your `.env` to get AI summaries."
+        st.button(
+            label,
+            icon=icon,
+            key=f"{label}-btn-{self.diff.chart_id}",
+            type="tertiary",
+            help=help_text,
+            disabled=not ANTHROPIC_API_KEY,
+            on_click=get_summaries().write,
+            args=(request,),
+        )
+
+    @st.fragment(run_every=1)
+    def _wait_for_summary(self, request: SummaryRequest) -> None:
+        """Show that the summary is being written, and the page again once it's there."""
+        if not get_summaries().is_running(request):
+            st.rerun()
+        st.caption(":material/hourglass_top: Writing a summary…")
 
     def _help_status(self, is_from_etl: bool) -> str:
         """Explain the review status."""
@@ -541,61 +613,11 @@ class ChartDiffShow:
             st.success("No differences found in the metadata fields relevant for comparison.")
             return
 
-        # Placeholder for the AI summary (filled after the diffs render, so the user isn't blocked on the LLM)
-        container = st.container()
-
-        # Show diffs
-        with st.expander("See complete diff", expanded=True):
-            for indicator_id, meta_diff in meta_diffs.items():
-                st.markdown(f"**Indicator ID: {indicator_id}**")
-                if catalog_paths[indicator_id]:
-                    st.caption(catalog_paths[indicator_id])
-                st_show_diff(meta_diff)
-
-        with container:
-            self._show_metadata_diff_ai_summary(meta_diffs)
-
-    def _show_metadata_diff_ai_summary(self, meta_diffs: dict[int, str]) -> None:
-        """Summarise differences in metadata with an LLM."""
-        # Imported here: the client takes about a second to load, and only this needs it.
-        from apps.utils.llms import claude
-
-        if not claude.has_api_key():
-            st.info("Set `ANTHROPIC_API_KEY` in your `.env` to get an AI summary of the metadata changes.")
-            return
-
-        # Cache the summary in session state, keyed by the diff content, so re-opening the dialog
-        # doesn't re-query the API but a changed diff does.
-        # NOTE: Don't use `st.cache_data` here — caching a function that *renders* UI (and returns
-        # None) makes the summary render once and then vanish on subsequent calls.
-        cache_key = f"ai-metadata-summary-{self.diff.chart_id}-{hash(tuple(sorted(meta_diffs.items())))}"
-        cached = st.session_state.get(cache_key)
-
-        with st.chat_message("assistant"):
-            if cached is not None:
-                response, cost_msg = cached
-                st.markdown(response)
-            else:
-                system = (
-                    "You will be presented with the metadata diffs of various indicators, as a dictionary "
-                    "mapping indicator ID to a unified diff (production → staging). Summarise the main "
-                    "changes at a high level, in a few short bullet points. Group similar changes across "
-                    "indicators, and ignore trivial ones (e.g. version bumps or ID changes)."
-                )
-                stream = claude.TextStream(MODEL_DEFAULT, system, str(meta_diffs), effort="low")
-                try:
-                    response = cast(str, st.write_stream(stream))
-                except claude.APIError as e:
-                    st.error(f"AI summary failed: {e}")
-                    return
-
-                if not response:
-                    st.warning("The model returned an empty summary.")
-                    return
-
-                cost_msg = stream.summary
-                st.session_state[cache_key] = (response, cost_msg)
-        st.caption(cost_msg)
+        for indicator_id, meta_diff in meta_diffs.items():
+            st.markdown(f"**Indicator ID: {indicator_id}**")
+            if catalog_paths[indicator_id]:
+                st.caption(catalog_paths[indicator_id])
+            st_show_diff(meta_diff)
 
     def _chart_header_row(self, height: int | Literal["content"] = "content"):
         """Row for a chart's header: title on the left, admin link pushed to the right.
@@ -777,6 +799,8 @@ class ChartDiffShow:
         """Show what changed in the chart since production: its data, settings and texts."""
         if not is_prod:
             st.caption("Compared with production, not with the version you approved last.")
+        if self.summary is not None and self.summary_request is not None:
+            self._show_summary_details(self.summary, self.summary_request)
         comparison = self.comparison
         if comparison is None:
             st.warning(
@@ -787,6 +811,16 @@ class ChartDiffShow:
             indicators = [IndicatorComparison(pair) for pair in self.changes.indicators]
             comparison = ChartComparison(self.changes.settings, indicators)
         st_show_what_changed(comparison, self._changes_outside_config())
+
+    def _show_summary_details(self, stored: StoredSummary, request: SummaryRequest) -> None:
+        st_show_summary(stored.summary, request.references)
+        with st.container(horizontal=True, vertical_alignment="center"):
+            cost = f" for ${stored.cost:.2f}" if stored.cost is not None else ""
+            st.caption(
+                f"Written by {MODEL_NAME}{cost} from the changes below. It hasn't seen the charts.".replace("$", "\\$"),
+                width="content",
+            )
+            self._show_summary_button(request, "Write again", ":material/refresh:")
 
     def _changes_outside_config(self) -> list[SettingChange]:
         """Whether the chart is published, and its topic tags, if they changed."""
@@ -885,7 +919,8 @@ class ChartDiffShow:
                 icon=":material/visibility_off:",
             )
 
-        # Show header: approval/reject controls, scores, menu
+        # Show header: approval/reject controls, scores, menu, AI summary
+        self._find_summary()
         self._show_chart_diff_header()
 
         # SHOW MODIFIED CHART

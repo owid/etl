@@ -1,7 +1,8 @@
 """The "What changed" tab of a chart diff: its indicators and their data, its settings, and its texts.
 
-Each change shows production next to staging, with what differs highlighted. The page around it is in
-`chart_diff_show.py`, and what counts as a change in `chart_changes.py`.
+Each change shows production next to staging, with what differs highlighted. If someone asked for an AI summary (see
+`ai_summaries.py`), it comes first. The page around it is in `chart_diff_show.py`, and what counts as a change in
+`chart_changes.py`.
 """
 
 import html
@@ -12,14 +13,14 @@ from typing import Any
 
 import streamlit as st
 
+from apps.wizard.app_pages.chart_diff.ai_summaries import Point, Reference, Summary, known_references
 from apps.wizard.app_pages.chart_diff.chart_changes import (
-    PUBLIC_METADATA,
-    SOURCE_LABEL,
     ChartComparison,
     Indicator,
     IndicatorComparison,
     IndicatorPair,
     SettingChange,
+    group_metadata_changes,
 )
 from apps.wizard.app_pages.chart_diff.data_changes import MAX_REVISIONS
 from apps.wizard.app_pages.chart_diff.utils import SOURCE, TARGET
@@ -30,13 +31,15 @@ from etl.config import OWIDEnv
 # Texts longer than this (in characters) are cut to what's near a change, with this much text around each one
 LONG_TEXT = 600
 CONTEXT = 120
+# Links after each sentence of an AI summary
+MAX_REFERENCES = 3
 
 CSS = """
 <style>
 .what-changed { font-size: 0.875rem; }
 .what-changed h6 { margin: 1.1rem 0 0.35rem; padding: 0; font-size: 1rem; font-weight: 700; }
 .what-changed h6:first-of-type { margin-top: 0.25rem; }
-.what-changed p, .what-changed li { font-size: inherit; }
+.what-changed p, .what-changed ul, .what-changed li { font-size: inherit; }
 .what-changed p { margin: 0 0 0.6rem; }
 .what-changed table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
 .what-changed table.changes { table-layout: fixed; }
@@ -52,6 +55,9 @@ CSS = """
 .what-changed del { background: rgba(224, 49, 49, 0.16); text-decoration: none; border-radius: 2px; }
 .what-changed ins { background: rgba(47, 158, 68, 0.2); text-decoration: none; border-radius: 2px; }
 .what-changed .muted { opacity: 0.65; }
+.what-changed .about { font-size: 0.8rem; opacity: 0.8; margin-left: 0.25rem; }
+.what-changed .about > * { display: inline-block; max-width: 16rem; vertical-align: bottom; white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis; }
 .what-changed code { font-size: 0.8rem; background: none; padding: 0; color: inherit; }
 .what-changed .swatch { display: inline-block; width: 0.8em; height: 0.8em; margin-right: 0.35em;
     border: 1px solid rgba(128, 128, 128, 0.5); border-radius: 2px; vertical-align: -0.08em; }
@@ -67,13 +73,43 @@ def st_show_what_changed(comparison: ChartComparison, other_changes: list[Settin
     st.html(CSS + what_changed_html(comparison, other_changes))
 
 
+def st_show_summary(summary: Summary, references: dict[str, Reference]) -> None:
+    """Show the details of an AI summary, each with links to what it's about."""
+    st.html(CSS + summary_html(summary, references))
+
+
+def summary_html(summary: Summary, references: dict[str, Reference]) -> str:
+    sections = [("AI summary", summary.details), ("Worth checking", summary.to_check)]
+    lists = [
+        f"<h6>{title}</h6><ul>{''.join(_point_html(point, references) for point in points)}</ul>"
+        for title, points in sections
+        if points
+    ]
+    return f'<div class="what-changed">{"".join(lists)}</div>' if lists else ""
+
+
+def _point_html(point: Point, references: dict[str, Reference]) -> str:
+    known = known_references(point, references)
+    shown = [_reference_html(reference) for reference in known[:MAX_REFERENCES]]
+    shown += [f"{len(known) - MAX_REFERENCES} more"] if len(known) > MAX_REFERENCES else []
+    return f'<li>{html.escape(point.text)} <span class="about">{" · ".join(shown)}</span></li>'
+
+
+def _reference_html(reference: Reference) -> str:
+    label = html.escape(reference.label)
+    note = f' title="{html.escape(reference.note)}"' if reference.note else ""
+    if reference.url is None:
+        return f"<span{note}>{label}</span>"
+    return f'<a href="{reference.url}" target="_blank"{note}>{label}</a>'
+
+
 def what_changed_html(comparison: ChartComparison, other_changes: list[SettingChange]) -> str:
     changed = [indicator for indicator in comparison.indicators if not indicator.pair.is_unchanged]
     several = len(comparison.indicators) > 1
     sections = [
         ("Indicators and data", _indicators_html(changed, several) + _revisions_table(changed, several)),
         ("Settings", _changes_table("Setting", [(change, "") for change in [*other_changes, *comparison.settings]])),
-        ("Indicator metadata", _changes_table("Field", _group_metadata(changed, several), is_metadata=True)),
+        ("Indicator metadata", _changes_table("Field", _metadata_changes(changed, several), is_metadata=True)),
     ]
     shown = "".join(f"<h6>{title}</h6>{content}" for title, content in sections if content)
     if not shown:
@@ -143,25 +179,15 @@ def _revisions_table(comparisons: list[IndicatorComparison], several: bool) -> s
     return f'<table class="revisions"><tr>{headers}</tr>{"".join(rows)}</table>'
 
 
-def _group_metadata(comparisons: list[IndicatorComparison], several: bool) -> list[tuple[SettingChange, str]]:
-    """Metadata changes, each with the indicators it's about, starting with what readers see.
-
-    The same change in several indicators is listed once.
-    """
-    indicators: dict[str, tuple[SettingChange, list[IndicatorPair]]] = {}
-    for comparison in comparisons:
-        for change in comparison.metadata:
-            key = json.dumps([change.label, change.old, change.new], default=str)
-            indicators.setdefault(key, (change, []))[1].append(comparison.pair)
+def _metadata_changes(comparisons: list[IndicatorComparison], several: bool) -> list[tuple[SettingChange, str]]:
+    """Metadata changes, each with the indicators it's about if the chart has several."""
 
     def _where(pairs: list[IndicatorPair]) -> str:
         if not several:
             return ""
         return pairs[0].new.name if len(pairs) == 1 and pairs[0].new else f"{len(pairs)} indicators"
 
-    order = [*PUBLIC_METADATA.values(), SOURCE_LABEL]
-    changes = [(change, _where(pairs)) for change, pairs in indicators.values()]
-    return sorted(changes, key=lambda c: order.index(c[0].label) if c[0].label in order else len(order))
+    return [(change, _where(pairs)) for change, pairs in group_metadata_changes(comparisons)]
 
 
 def _changes_table(name: str, changes: list[tuple[SettingChange, str]], is_metadata: bool = False) -> str:

@@ -5,14 +5,18 @@ from the text blocks, and `max_tokens` leaves room for the thinking that counts 
 """
 
 from collections.abc import Iterator
-from typing import Any
+from typing import Any, TypeVar
 
 import anthropic
+from anthropic.types.beta import BetaUsage
+from pydantic import BaseModel
 
 from etl import config
 
 # What a failed call raises (network, auth, rate limit, server error), for callers that degrade gracefully.
 APIError = anthropic.APIError
+
+Answer = TypeVar("Answer", bound=BaseModel)
 
 
 def has_api_key() -> bool:
@@ -53,19 +57,7 @@ class TextStream:
     @property
     def cost(self) -> float | None:
         """Cost in USD, or None before the stream ends or for a model genai-prices doesn't know."""
-        # Imported here: the pricing libraries are slow to load, and only this needs them.
-        from apps.utils.llms.costs import estimate_llm_cost
-
-        if self.usage is None:
-            return None
-        try:
-            return estimate_llm_cost(
-                f"anthropic:{self._request['model']}",
-                input_tokens=self.usage.input_tokens,
-                output_tokens=self.usage.output_tokens,
-            )
-        except LookupError:
-            return None
+        return _cost(self._request["model"], self.usage) if self.usage is not None else None
 
     @property
     def summary(self) -> str:
@@ -76,7 +68,45 @@ class TextStream:
         return f"Cost: {cost}. Tokens: {tokens}."
 
 
+def _cost(model: str, usage: anthropic.types.Usage | BetaUsage) -> float | None:
+    """Cost of a call in USD, or None for a model genai-prices doesn't know."""
+    # Imported here: the pricing libraries are slow to load, and only this needs them.
+    from apps.utils.llms.costs import estimate_llm_cost
+
+    try:
+        return estimate_llm_cost(
+            f"anthropic:{model}", input_tokens=usage.input_tokens, output_tokens=usage.output_tokens
+        )
+    except LookupError:
+        return None
+
+
 def ask(model: str, system: str, user: str, max_tokens: int = 4000, effort: str | None = None) -> str:
     """A short, non-streamed answer."""
     client = anthropic.Anthropic(api_key=config.ANTHROPIC_API_KEY)
     return text_of(client.messages.create(**_request(model, system, user, max_tokens, effort)))
+
+
+def ask_for(
+    answer_type: type[Answer], model: str, system: str, user: str, max_tokens: int = 16000, effort: str | None = None
+) -> tuple[Answer, float | None]:
+    """An answer with the fields of a Pydantic model, and its cost in USD (None if it's unknown).
+
+    For Opus or Sonnet 5.5 and later. Raises a RuntimeError if there's no complete answer.
+    """
+    client = anthropic.Anthropic(api_key=config.ANTHROPIC_API_KEY)
+    request = _request(model, system, user, max_tokens, effort)
+    answer_format = {"type": "json_schema", "schema": anthropic.transform_schema(answer_type)}
+    request["output_config"] = {**request.get("output_config", {}), "format": answer_format}
+    costs = []
+    for _ in range(2):
+        # The safeguards sometimes decline harmless questions, e.g. about diseases. Another model answers those then.
+        message = client.beta.messages.create(**request, betas=["server-side-fallback-2026-07-01"], fallbacks="default")
+        costs.append(_cost(message.model, message.usage))
+        # Asking again is all there is to do if the answer didn't have the right fields
+        if message.stop_reason != "schema_enforcement_failed":
+            break
+    if message.stop_reason != "end_turn":
+        raise RuntimeError(f"The model gave no complete answer ({message.stop_reason}).")
+    answer = next(block.text for block in reversed(message.content) if block.type == "text")
+    return answer_type.model_validate_json(answer), None if None in costs else sum(costs)
