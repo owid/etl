@@ -6,17 +6,18 @@ The app has two sections (selectable at the top, persisted in the URL as `diff-t
 """
 
 import re
+import time
 
 import streamlit as st
 from sqlalchemy.engine.base import Engine
 from sqlalchemy.orm import Session
 from structlog import get_logger
 
+from apps.wizard.app_pages.chart_diff.chart_changes import ChartChanges, load_changes
 from apps.wizard.app_pages.chart_diff.chart_diff import ChartDiff, get_chart_diffs_from_grapher
-from apps.wizard.app_pages.chart_diff.chart_diff_show import st_show
+from apps.wizard.app_pages.chart_diff.chart_diff_show import MAX_WAIT, get_comparisons, st_show
 from apps.wizard.app_pages.chart_diff.mdim_diff import st_show_mdim_diffs
 from apps.wizard.app_pages.chart_diff.utils import WARN_MSG, get_engines, indicators_in_charts
-from apps.wizard.utils import set_states
 from apps.wizard.utils.components import (
     Pagination,
     url_persist,
@@ -93,6 +94,7 @@ DEFAULT_CHANGE_TYPES = ["new", "config", "tags"]
 # SESSION STATE
 ########################################
 st.session_state.setdefault("chart_diffs", None)  # None until loaded: a PR without chart changes has none to show
+st.session_state.setdefault("chart_changes", {})  # What changed in each of them, by chart id
 
 if WARN_MSG:
     st.warning("- " + "\n\n- ".join(WARN_MSG))
@@ -102,12 +104,21 @@ if WARN_MSG:
 ########################################
 
 
+def load_chart_diffs() -> None:
+    """Get the chart diffs, and what changed in each one, from both databases."""
+    chart_diffs = get_chart_diffs_from_grapher(SOURCE_ENGINE, TARGET_ENGINE)
+    st.session_state.chart_changes = load_changes(chart_diffs.values(), SOURCE_ENGINE, TARGET_ENGINE)
+    st.session_state.chart_diffs = chart_diffs
+    # Those that are compared already aren't again, unless that failed
+    st.session_state.retry_comparisons = True
+
+
 def get_chart_diffs():
     """Get chart diffs."""
     # Get actual charts
     if st.session_state.chart_diffs is None:
         with st.spinner("Getting charts from database...", show_time=True):
-            st.session_state.chart_diffs = get_chart_diffs_from_grapher(SOURCE_ENGINE, TARGET_ENGINE)
+            load_chart_diffs()
 
     # Sort charts
     st.session_state.chart_diffs = dict(
@@ -427,7 +438,7 @@ def _show_options_misc():
     st.button(
         "🔄 Refresh all charts",
         key="refresh-btn-general",
-        on_click=lambda: set_states({"chart_diffs": get_chart_diffs_from_grapher(SOURCE_ENGINE, TARGET_ENGINE)}),
+        on_click=load_chart_diffs,
         help="Get the latest chart versions, both from the staging and production servers.",
     )
     with st.container(border=True):
@@ -528,11 +539,37 @@ def render_app():
 
 def show_chart_diffs(pagination: Pagination) -> None:
     """Display chart diffs (current page only)."""
-    for chart_diff in pagination.get_page_items():
-        st_show(chart_diff, SOURCE_ENGINE, TARGET_ENGINE)
+    changes = st.session_state.chart_changes
+    page_items = pagination.get_page_items()
+    in_page = [changes[chart_diff.chart_id] for chart_diff in page_items]
+
+    # Compare the indicators of the charts in this page first. The others follow, to be ready when the reviewer is.
+    comparisons = get_comparisons()
+    retry = st.session_state.pop("retry_comparisons", False)
+    comparisons.start([*in_page, *(changes[id_] for id_ in st.session_state.chart_diffs_filtered)], retry)
+
+    # Has its place even when empty, so that the charts below stay where they are
+    progress = st.container()
+
+    wait_until = time.time() + MAX_WAIT
+    for chart_diff in page_items:
+        st_show(chart_diff, changes[chart_diff.chart_id], SOURCE_ENGINE, TARGET_ENGINE, wait_until=wait_until)
+
+    if comparisons.start(in_page):
+        with progress:
+            _wait_for_comparisons(in_page)
 
     # Repeat pagination controls at the bottom, so long lists don't require scrolling back up
     pagination.show_controls(position="bottom")
+
+
+@st.fragment(run_every=1)
+def _wait_for_comparisons(changes: list[ChartChanges]) -> None:
+    """Show that some charts are still being compared, and then the page again with what changed in them."""
+    if get_comparisons().start(changes):
+        st.caption(":material/hourglass_top: Comparing the data of some charts with production…")
+    else:
+        st.rerun()
 
 
 def st_docs():

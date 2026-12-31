@@ -1,0 +1,251 @@
+"""The "What changed" tab of a chart diff: its indicators and their data, its settings, and its texts.
+
+Each change shows production next to staging, with what differs highlighted. The page around it is in
+`chart_diff_show.py`, and what counts as a change in `chart_changes.py`.
+"""
+
+import html
+import json
+import re
+from difflib import SequenceMatcher
+from typing import Any
+
+import streamlit as st
+
+from apps.wizard.app_pages.chart_diff.chart_changes import (
+    PUBLIC_METADATA,
+    SOURCE_LABEL,
+    ChartComparison,
+    Indicator,
+    IndicatorComparison,
+    IndicatorPair,
+    SettingChange,
+)
+from apps.wizard.app_pages.chart_diff.data_changes import MAX_REVISIONS
+from apps.wizard.app_pages.chart_diff.utils import SOURCE, TARGET
+from apps.wizard.app_pages.metadata_diff.core import as_bullets
+from apps.wizard.app_pages.metadata_diff.render import pair_bullets
+from etl.config import OWIDEnv
+
+# Texts longer than this (in characters) are cut to what's near a change, with this much text around each one
+LONG_TEXT = 600
+CONTEXT = 120
+
+CSS = """
+<style>
+.what-changed { font-size: 0.875rem; }
+.what-changed h6 { margin: 1.1rem 0 0.35rem; padding: 0; font-size: 1rem; font-weight: 700; }
+.what-changed h6:first-of-type { margin-top: 0.25rem; }
+.what-changed p, .what-changed li { font-size: inherit; }
+.what-changed p { margin: 0 0 0.6rem; }
+.what-changed table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+.what-changed table.changes { table-layout: fixed; }
+.what-changed table.changes th:first-child { width: 20%; }
+.what-changed table.revisions { width: auto; }
+.what-changed th { font-weight: 400; opacity: 0.65; }
+.what-changed th, .what-changed td { text-align: left; vertical-align: top; padding: 0.35rem 1.25rem 0.35rem 0;
+    border-bottom: 1px solid rgba(128, 128, 128, 0.25); overflow-wrap: anywhere; white-space: pre-line; }
+.what-changed td.number, .what-changed th.number { text-align: right; font-variant-numeric: tabular-nums; }
+.what-changed pre { margin: 0; white-space: pre-wrap; font-size: 0.8rem; background: none; padding: 0; }
+.what-changed ul { margin: 0 0 0 1.1rem; padding: 0; }
+.what-changed li { margin: 0 0 0.35rem; }
+.what-changed del { background: rgba(224, 49, 49, 0.16); text-decoration: none; border-radius: 2px; }
+.what-changed ins { background: rgba(47, 158, 68, 0.2); text-decoration: none; border-radius: 2px; }
+.what-changed .muted { opacity: 0.65; }
+.what-changed code { font-size: 0.8rem; background: none; padding: 0; color: inherit; }
+.what-changed .swatch { display: inline-block; width: 0.8em; height: 0.8em; margin-right: 0.35em;
+    border: 1px solid rgba(128, 128, 128, 0.5); border-radius: 2px; vertical-align: -0.08em; }
+</style>
+"""
+
+
+def st_show_what_changed(comparison: ChartComparison, other_changes: list[SettingChange]) -> None:
+    """Show everything that changed in a chart.
+
+    `other_changes` are those that aren't part of the chart's config, such as its topic tags.
+    """
+    st.html(CSS + what_changed_html(comparison, other_changes))
+
+
+def what_changed_html(comparison: ChartComparison, other_changes: list[SettingChange]) -> str:
+    changed = [indicator for indicator in comparison.indicators if not indicator.pair.is_unchanged]
+    several = len(comparison.indicators) > 1
+    sections = [
+        ("Indicators and data", _indicators_html(changed, several) + _revisions_table(changed, several)),
+        ("Settings", _changes_table("Setting", [(change, "") for change in [*other_changes, *comparison.settings]])),
+        ("Indicator metadata", _changes_table("Field", _group_metadata(changed, several), is_metadata=True)),
+    ]
+    shown = "".join(f"<h6>{title}</h6>{content}" for title, content in sections if content)
+    if not shown:
+        shown = "<p>Nothing that makes a difference to the chart. The config diff has all the fields that differ.</p>"
+    return f'<div class="what-changed">{shown}</div>'
+
+
+def _indicators_html(comparisons: list[IndicatorComparison], several: bool) -> str:
+    # With a single indicator, the table below starts with the largest revision
+    return "".join(_indicator_html(comparison, with_largest=several) for comparison in comparisons)
+
+
+def _indicator_html(comparison: IndicatorComparison, with_largest: bool) -> str:
+    """An indicator, its version, links to it in the admin, and how its data changed."""
+    pair = comparison.pair
+    if pair.old is None:
+        assert pair.new is not None
+        return f"<p>Added {_name(pair.new)} {_admin_link(SOURCE, pair.new, 'Staging')}{_path(pair.new)}</p>"
+    if pair.new is None:
+        return f"<p>Removed {_name(pair.old)} {_admin_link(TARGET, pair.old, 'Production')}{_path(pair.old)}</p>"
+
+    title = _name(pair.new) if pair.is_same_indicator else f"{_name(pair.old)} replaced by {_name(pair.new)}"
+    if pair.old.version != pair.new.version:
+        title += f" {pair.old.version or 'No version'} → {pair.new.version or 'no version'}"
+    links = f"{_admin_link(TARGET, pair.old, 'Production')} · {_admin_link(SOURCE, pair.new, 'Staging')}"
+    data = f"<br>{html.escape(comparison.data.describe(with_largest))}" if comparison.data is not None else ""
+    return f"<p>{title} · {links}{_path(pair.new)}{data}</p>"
+
+
+def _name(indicator: Indicator) -> str:
+    return f"<b>{html.escape(indicator.name)}</b>"
+
+
+def _path(indicator: Indicator) -> str:
+    return f'<br><code class="muted">{html.escape(indicator.catalog_path)}</code>' if indicator.catalog_path else ""
+
+
+def _admin_link(env: OWIDEnv, indicator: Indicator, text: str) -> str:
+    return f'<a href="{env.indicator_admin_site(indicator.id)}" target="_blank">{text}</a>'
+
+
+def _revisions_table(comparisons: list[IndicatorComparison], several: bool) -> str:
+    """The largest revisions among all the indicators of the chart."""
+    revisions = [
+        (revision, comparison)
+        for comparison in comparisons
+        if comparison.data is not None
+        for revision in comparison.data.largest_revisions
+    ]
+    revisions = sorted(revisions, key=lambda r: r[0].size, reverse=True)[:MAX_REVISIONS]
+    if not revisions:
+        return ""
+
+    rows = []
+    for revision, comparison in revisions:
+        assert comparison.data is not None and comparison.pair.new is not None
+        old, new = revision.describe_values()
+        cells = [html.escape(revision.entity), comparison.data.format_time(revision.year)]
+        cells = [f"<td>{cell}</td>" for cell in cells]
+        cells += [f'<td class="number">{html.escape(v)}</td>' for v in (old, new, revision.describe_relative())]
+        cells += [f"<td>{html.escape(comparison.pair.new.name)}</td>"] if several else []
+        rows.append(f"<tr>{''.join(cells)}</tr>")
+    is_yearly = all(comparison.data.time_interval == "year" for _, comparison in revisions if comparison.data)
+    headers = f"<th>Largest revisions</th><th>{'Year' if is_yearly else 'Date'}</th>"
+    headers += "".join(f'<th class="number">{name}</th>' for name in ("Production", "Staging", "Change"))
+    headers += "<th>Indicator</th>" if several else ""
+    return f'<table class="revisions"><tr>{headers}</tr>{"".join(rows)}</table>'
+
+
+def _group_metadata(comparisons: list[IndicatorComparison], several: bool) -> list[tuple[SettingChange, str]]:
+    """Metadata changes, each with the indicators it's about, starting with what readers see.
+
+    The same change in several indicators is listed once.
+    """
+    indicators: dict[str, tuple[SettingChange, list[IndicatorPair]]] = {}
+    for comparison in comparisons:
+        for change in comparison.metadata:
+            key = json.dumps([change.label, change.old, change.new], default=str)
+            indicators.setdefault(key, (change, []))[1].append(comparison.pair)
+
+    def _where(pairs: list[IndicatorPair]) -> str:
+        if not several:
+            return ""
+        return pairs[0].new.name if len(pairs) == 1 and pairs[0].new else f"{len(pairs)} indicators"
+
+    order = [*PUBLIC_METADATA.values(), SOURCE_LABEL]
+    changes = [(change, _where(pairs)) for change, pairs in indicators.values()]
+    return sorted(changes, key=lambda c: order.index(c[0].label) if c[0].label in order else len(order))
+
+
+def _changes_table(name: str, changes: list[tuple[SettingChange, str]], is_metadata: bool = False) -> str:
+    """Changes next to each other. Each one comes with a text about where it applies, if that needs saying."""
+    if not changes:
+        return ""
+    rows = []
+    for change, where in changes:
+        label = html.escape(change.label) + (f'<br><span class="muted">{html.escape(where)}</span>' if where else "")
+        old, new = (value_html(change, side, is_metadata) for side in ("old", "new"))
+        rows.append(f"<tr><td>{label}</td><td>{old}</td><td>{new}</td></tr>")
+    headers = f"<th>{name}</th><th>Production</th><th>Staging</th>"
+    return f'<table class="changes"><tr>{headers}</tr>{"".join(rows)}</table>'
+
+
+def value_html(change: SettingChange, side: str, is_metadata: bool = False) -> str:
+    """The value on one side ("old" or "new") of a change, with what differs from the other side highlighted."""
+    value, other = (change.old, change.new) if side == "old" else (change.new, change.old)
+    if value is None:
+        return '<span class="muted">Not set</span>'
+    if value in ("", [], {}) or (isinstance(value, list) and all(item == "" for item in value)):
+        return '<span class="muted">Empty</span>'
+
+    if is_metadata:
+        # Some texts are lists of paragraphs
+        value, other = as_bullets(value), as_bullets(other)
+        if isinstance(value, list) and all(isinstance(item, str) for item in value):
+            return _paragraphs_html(value, other if isinstance(other, list) else [other or ""], side)
+    if isinstance(value, list) and not any(isinstance(item, (dict, list)) for item in value):
+        others = other if isinstance(other, list) else []
+        return ", ".join(_mark(_scalar_text(item), side, is_changed=item not in others) for item in value)
+    if isinstance(value, (dict, list)):
+        value, other = (json.dumps(v, indent=2, ensure_ascii=False) if v is not None else "" for v in (value, other))
+        return f"<pre>{_diff(value, other, side)}</pre>"
+    if isinstance(value, str) and isinstance(other, str):
+        return _swatch(value) + _diff(value, other, side)
+    return _swatch(value) + _mark(_scalar_text(value), side)
+
+
+def _paragraphs_html(value: list[Any], other: list[Any], side: str) -> str:
+    """The paragraphs of a text that aren't the same on the other side."""
+    pairs = pair_bullets(value, other) if side == "old" else [(n, o) for o, n in pair_bullets(other, value)]
+    items = [_diff(str(mine), str(theirs or ""), side) for mine, theirs in pairs if mine and mine != theirs]
+    if not items:
+        return '<span class="muted">No other differences</span>'
+    return f"<ul>{''.join(f'<li>{item}</li>' for item in items)}</ul>"
+
+
+def _diff(value: str, other: str, side: str) -> str:
+    """A text with the words that aren't on the other side highlighted. Long texts are cut to what's near a change."""
+    words, other_words = (re.findall(r"\s+|\S+", text) for text in (value, other))
+    blocks = SequenceMatcher(a=words, b=other_words, autojunk=False).get_opcodes()
+    parts = []
+    for i, (operation, start, end, _, _) in enumerate(blocks):
+        text = "".join(words[start:end])
+        if operation != "equal":
+            parts.append(_mark(text, side) if text else "")
+        elif len(value) <= LONG_TEXT:
+            parts.append(html.escape(text))
+        else:
+            parts.append(html.escape(_cut(text, is_after_change=i > 0, is_before_change=i < len(blocks) - 1)))
+    return "".join(parts)
+
+
+def _cut(text: str, is_after_change: bool, is_before_change: bool) -> str:
+    """The parts of an unchanged text that are next to a change."""
+    if len(text) <= CONTEXT * (is_after_change + is_before_change):
+        return text
+    start = text[:CONTEXT].rsplit(" ", 1)[0] if is_after_change else ""
+    end = text[-CONTEXT:].split(" ", 1)[-1] if is_before_change else ""
+    return f"{start} … {end}"
+
+
+def _mark(text: str, side: str, is_changed: bool = True) -> str:
+    tag = "del" if side == "old" else "ins"
+    return f"<{tag}>{html.escape(text)}</{tag}>" if is_changed else html.escape(text)
+
+
+def _scalar_text(value: Any) -> str:
+    return {True: "Yes", False: "No"}[value] if isinstance(value, bool) else str(value)
+
+
+def _swatch(value: Any) -> str:
+    """A sample of a color, next to its code."""
+    if isinstance(value, str) and re.fullmatch(r"#[0-9a-fA-F]{3,8}", value):
+        return f'<span class="swatch" style="background: {value}"></span>'
+    return ""
