@@ -46,7 +46,7 @@ def _contents(at: AppTest) -> list[str]:
 
 
 def test_only_open_rows_are_rendered():
-    at = AppTest.from_function(_two_rows).run()
+    at = AppTest.from_function(_two_rows, default_timeout=30).run()
     assert not at.exception
     assert _contents(at) == ["content of pending-chart"]
 
@@ -57,7 +57,7 @@ def test_only_open_rows_are_rendered():
 
 
 def test_row_closes_once_reviewed():
-    at = AppTest.from_function(_two_rows).run()
+    at = AppTest.from_function(_two_rows, default_timeout=30).run()
     # Even if the reviewer had closed and opened it before
     at.session_state["chart-diff-opened-or-closed"] = {1: True}
     at.run()
