@@ -30,6 +30,9 @@ TINY_REVISION = 0.01
 # Number of entities whose largest revision is kept.
 MAX_REVISIONS = 5
 
+# How far the difference between two rounded values may be from the real one, as a share of it.
+MAX_ROUNDING = 0.1
+
 # Intervals whose points are stored as days since a date, instead of years (as in `etl.grapher.helpers`).
 SUB_YEARLY_INTERVALS = {"day", "week", "month", "quarter"}
 
@@ -59,11 +62,15 @@ class Revision:
         return None
 
     def describe_values(self) -> tuple[str, str]:
-        """Old and new value, with as many digits as it takes to tell them apart."""
-        old, new = str(self.old), str(self.new)
+        """Old and new value, with as many digits as it takes to see how much they differ."""
+        old, new = format_value(self.old), format_value(self.new)
+        if not (_is_number(self.old) and _is_number(self.new)):
+            return old, new
+        change = self.new - self.old
         for digits in range(3, 16):
             old, new = format_value(self.old, digits), format_value(self.new, digits)
-            if old != new:
+            shown = float(new.replace(",", "")) - float(old.replace(",", ""))
+            if abs(shown - change) <= MAX_ROUNDING * abs(change):
                 break
         return old, new
 
