@@ -324,3 +324,39 @@ def test_publication_edited_compares_the_column():
     assert not diff.publication_edited
     diff.target_chart = None
     assert not diff.publication_edited
+
+
+def test_scores_survive_a_failing_service(monkeypatch):
+    """Views, anomalies and articles come from different services: if one is down, the others are still used."""
+    from apps.wizard.app_pages.chart_diff import chart_diff
+
+    def unavailable(chart_ids):
+        raise ConnectionError("Metabase is down")
+
+    monkeypatch.setattr(chart_diff, "get_chart_views_cached", unavailable)
+    monkeypatch.setattr(chart_diff, "get_chart_anomalies_cached", lambda chart_ids: {1: 0.5})
+    monkeypatch.setattr(chart_diff, "get_chart_in_article_views_cached", lambda chart_ids: {1: []})
+
+    assert chart_diff._ScoresFetcher([1]).results() == ({}, {1: 0.5}, {1: []})
+
+
+def test_saved_approval_is_readable_after_the_session_closes():
+    """A chart diff keeps its approval for as long as the page is open, longer than any session."""
+    from sqlalchemy import create_engine, event
+    from sqlalchemy.orm import Session
+
+    import etl.grapher.model as gm
+    from apps.wizard.app_pages.chart_diff.chart_diff import _detach
+
+    engine = create_engine("sqlite://")
+    now = "2026-01-02 00:00:00.000000"
+    event.listen(engine, "connect", lambda conn, _: conn.create_function("utc_timestamp", 0, lambda: now))
+    gm.ChartDiffApprovals.__table__.create(engine)  # ty: ignore
+    with Session(engine) as session:
+        approval = gm.ChartDiffApprovals(
+            chartId=1, sourceUpdatedAt=datetime(2026, 1, 1), targetUpdatedAt=None, status="approved"
+        )
+        session.add(approval)
+        session.commit()
+        _detach(session, approval)
+    assert (approval.status, approval.updatedAt) == ("approved", datetime(2026, 1, 2))

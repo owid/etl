@@ -41,11 +41,14 @@ class MockQueryParams(dict):
 
 
 @pytest.fixture
-def mock_query_params():
+def mock_query_params(monkeypatch):
     """
-    Returns a fresh MockQueryParams instance for each test.
+    Puts a fresh MockQueryParams in the place of st.query_params, only during the test: in the same process, other tests
+    need the real one.
     """
-    return MockQueryParams()
+    query_params = MockQueryParams()
+    monkeypatch.setattr(st, "query_params", query_params)
+    return query_params
 
 
 @pytest.fixture
@@ -63,8 +66,6 @@ def test_url_persist_with_no_session_no_query_default_set(mock_component, mock_q
     Because it matches the default, st.query_params stays empty.
     """
     with patch.object(st, "session_state", mock_session_state):
-        st.query_params = mock_query_params
-
         wrapped = url_persist(mock_component)
         result = wrapped(key="test_key", value="some_default")
 
@@ -84,7 +85,6 @@ def test_url_persist_uses_query_param_if_present(mock_component, mock_query_para
     with patch.object(st, "session_state", mock_session_state):
         # Put something in query_params
         mock_query_params["test_key"] = "from_query"
-        st.query_params = mock_query_params
 
         wrapped = url_persist(mock_component)
         result = wrapped(key="test_key", value="my_default")
@@ -105,7 +105,6 @@ def test_url_persist_session_state_non_default_updates_query_param(
     """
     with patch.object(st, "session_state", mock_session_state):
         mock_session_state["test_key"] = "existing_value"
-        st.query_params = mock_query_params
 
         wrapped = url_persist(mock_component)
         result = wrapped(key="test_key", value="my_default")
@@ -126,7 +125,6 @@ def test_url_persist_session_state_equals_default_removes_query_param(
     """
     with patch.object(st, "session_state", mock_session_state):
         mock_session_state["test_key"] = "same_as_default"
-        st.query_params = mock_query_params
 
         wrapped = url_persist(mock_component)
         result = wrapped(key="test_key", value="same_as_default")
@@ -145,7 +143,6 @@ def test_url_persist_invalid_option_raises_value_error(mock_component, mock_quer
     """
     with patch.object(st, "session_state", mock_session_state):
         mock_query_params["color"] = "red"
-        st.query_params = mock_query_params
 
         def _comp(*args, **kwargs):
             return "mock_component with options"
@@ -174,7 +171,9 @@ def test_grapher_html_mounts_the_grapher_package():
         height=480,
     )  # ty: ignore[invalid-argument-type]
 
-    assert f'import {{ GrapherLoader }} from "{GRAPHER_PACKAGE_URL}/grapher.standalone.min.js"' in html
+    # ...once the chart is about to scroll into view
+    assert "new IntersectionObserver(" in html
+    assert f'const {{ GrapherLoader }} = await import("{GRAPHER_PACKAGE_URL}/grapher.standalone.min.js")' in html
     assert f'href="{GRAPHER_PACKAGE_URL}/grapher.css"' in html
     assert f'dataApiUrl: "{MockEnv.indicators_url}/"' in html
     assert "height: 480px" in html

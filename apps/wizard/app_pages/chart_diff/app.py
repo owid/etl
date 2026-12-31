@@ -92,7 +92,7 @@ DEFAULT_CHANGE_TYPES = ["new", "config", "tags"]
 ########################################
 # SESSION STATE
 ########################################
-st.session_state.chart_diffs = st.session_state.get("chart_diffs", {})
+st.session_state.setdefault("chart_diffs", None)  # None until loaded: a PR without chart changes has none to show
 
 if WARN_MSG:
     st.warning("- " + "\n\n- ".join(WARN_MSG))
@@ -105,7 +105,7 @@ if WARN_MSG:
 def get_chart_diffs():
     """Get chart diffs."""
     # Get actual charts
-    if st.session_state.chart_diffs == {}:
+    if st.session_state.chart_diffs is None:
         with st.spinner("Getting charts from database...", show_time=True):
             st.session_state.chart_diffs = get_chart_diffs_from_grapher(SOURCE_ENGINE, TARGET_ENGINE)
 
@@ -521,16 +521,15 @@ def render_app():
 
     # Show diffs
     if chart_diffs_filtered:
-        with Session(SOURCE_ENGINE) as source_session, Session(TARGET_ENGINE) as target_session:
-            show_chart_diffs(pagination, source_session, target_session)
+        show_chart_diffs(pagination)
     else:
         st.warning("No charts to be shown. Try changing the filters in the Options menu.")
 
 
-def show_chart_diffs(pagination: Pagination, source_session: Session, target_session: Session) -> None:
+def show_chart_diffs(pagination: Pagination) -> None:
     """Display chart diffs (current page only)."""
     for chart_diff in pagination.get_page_items():
-        st_show(chart_diff, source_session, target_session)
+        st_show(chart_diff, SOURCE_ENGINE, TARGET_ENGINE)
 
     # Repeat pagination controls at the bottom, so long lists don't require scrolling back up
     pagination.show_controls(position="bottom")

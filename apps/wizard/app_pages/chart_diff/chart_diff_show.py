@@ -6,12 +6,15 @@ If you want to learn more about it, start from its `show` method.
 
 import difflib
 import json
+from collections.abc import Generator
+from contextlib import contextmanager
 from functools import cached_property
 from typing import Any, Literal, cast
 from uuid import uuid4
 
 import pandas as pd
 import streamlit as st
+from sqlalchemy.engine.base import Engine
 from sqlalchemy.exc import NoResultFound
 from sqlalchemy.orm import Session
 from structlog import get_logger
@@ -21,7 +24,6 @@ from apps.backport.datasync.data_metadata import (
     filter_out_fields_in_metadata_for_checksum,
 )
 from apps.chart_sync.admin_api import AdminAPI
-from apps.utils.llms import claude
 from apps.wizard.app_pages.chart_diff.chart_diff import ChartDiff, ChartDiffsLoader
 from apps.wizard.app_pages.chart_diff.citations import st_show_citations
 from apps.wizard.app_pages.chart_diff.conflict_resolver import (
@@ -80,21 +82,54 @@ class ChartDiffShow:
     """Handle a chart-diff and show it.
 
     Showing a chart-diff involves showing various parts: the visualisation of the chart, the diff of the chart config, the history of approvals, and various controls.
+
+    Only what is open gets rendered: a closed diff is just its label.
     """
+
+    # Open while the diff renders or one of its callbacks runs (see `_sessions`).
+    source_session: Session
+    target_session: Session
 
     def __init__(
         self,
         diff: ChartDiff,
-        source_session: Session,
-        target_session: Session,
+        source_engine: Engine,
+        target_engine: Engine,
         expander: bool = True,
         show_link: bool = True,
     ):
         self.diff = diff
-        self.source_session = source_session
-        self.target_session = target_session
+        self.source_engine = source_engine
+        self.target_engine = target_engine
         self.expander = expander
         self.show_link = show_link
+
+    @contextmanager
+    def _sessions(self) -> Generator[None, None, None]:
+        """Open the database sessions for a single run, so that no connection stays taken while the page is idle."""
+        with Session(self.source_engine) as self.source_session, Session(self.target_engine) as self.target_session:
+            yield
+
+    @property
+    def _expander_key(self) -> str:
+        return f"chart-diff-expander-{self.diff.chart_id}"
+
+    @property
+    def _opened_or_closed(self) -> dict[int, bool]:
+        """Expanders that the reviewer opened (True) or closed (False), by chart id."""
+        return st.session_state.setdefault("chart-diff-opened-or-closed", {})
+
+    @property
+    def is_open(self) -> bool:
+        """Whether the expander is open. Charts still to review start open, and reviewed ones closed."""
+        return self._opened_or_closed.get(self.diff.chart_id, not self.diff.is_reviewed)
+
+    def _remember_open(self) -> None:
+        """Keep what the reviewer did with the expander.
+
+        Streamlit forgets it as soon as the label or the icon changes, which happens with every new status.
+        """
+        self._opened_or_closed[self.diff.chart_id] = st.session_state[self._expander_key]
 
     @property
     def box_icon(self) -> str:
@@ -171,17 +206,18 @@ class ChartDiffShow:
         self.__dict__.pop("approval_history", None)
         self.__dict__.pop("last_approved_revision", None)
 
-    def _push_status(self, session: Session | None = None) -> None:
+    def _push_status(self) -> None:
         """Change state of the ChartDiff based on session state."""
-        if session is None:
-            session = self.source_session
         status = st.session_state[f"status-ctrl-{self.diff.chart_id}"]
         # Deselecting the current option in the segmented control yields None; treat it as "pending".
         if status is None:
             status = gm.ChartStatus.PENDING.value
-        self.diff.set_status(session=session, status=status)
+        with self._sessions():
+            self.diff.set_status(session=self.source_session, status=status)
         self.diff._clean_cache()
         self._invalidate_history_cache()
+        # Back to the default: reviewed charts close, and open again if set back to pending
+        self._opened_or_closed.pop(self.diff.chart_id, None)
         # Store toast message in session state to display after fragment reruns
         # (displaying elements in fragment callbacks causes duplication bugs)
         st.session_state[f"toast-{self.diff.chart_id}"] = status
@@ -189,8 +225,8 @@ class ChartDiffShow:
     def _refresh_chart_diff(self):
         """Get latest chart version from database."""
         diffs = ChartDiffsLoader(
-            self.source_session.get_bind(),  # ty: ignore
-            self.target_session.get_bind(),  # ty: ignore
+            self.source_engine,
+            self.target_engine,
             chart_ids=[self.diff.chart_id],
         ).get_diffs(config=True, data=True, metadata=True, tags=True)
         self._invalidate_history_cache()
@@ -246,11 +282,13 @@ class ChartDiffShow:
         """
 
         def _mark_as_resolved():
-            self.diff.set_conflict_to_resolved(self.source_session)
+            with self._sessions():
+                self.diff.set_conflict_to_resolved(self.source_session)
             self._refresh_chart_diff()
 
         def _resolve_conflicts(resolver):
             resolver.resolve_conflicts(rerun=False)
+            resolver.session.close()
             self._refresh_chart_diff()
 
         resolver = ChartDiffConflictResolver(self.diff, self.source_session, self.target_session)
@@ -494,6 +532,9 @@ class ChartDiffShow:
 
     def _show_metadata_diff_ai_summary(self, meta_diffs: dict[int, str]) -> None:
         """Summarise differences in metadata with an LLM."""
+        # Imported here: the client takes about a second to load, and only this needs it.
+        from apps.utils.llms import claude
+
         if not claude.has_api_key():
             st.info("Set `ANTHROPIC_API_KEY` in your `.env` to get an AI summary of the metadata changes.")
             return
@@ -806,6 +847,10 @@ class ChartDiffShow:
             TARGET,
         )
 
+    def _tabs(self, names: list[str]):
+        """Tabs that rerun the diff when switched, so that a tab can render only when it's the open one."""
+        return st.tabs(names, key=f"chart-diff-tabs-{self.diff.chart_id}", on_change="rerun")
+
     def _show(self) -> None:
         """Show chart diff.
 
@@ -841,21 +886,25 @@ class ChartDiffShow:
 
         # SHOW MODIFIED CHART
         if self.diff.is_modified:
-            tab1, tab2, tab3 = st.tabs(["Charts", "Config diff", "Status log"])
+            tab1, tab2, tab3 = self._tabs(["Charts", "Config diff", "Status log"])
+            # The charts stay on the page when switching tabs, because loading them again takes seconds
             with tab1:
                 config_ref, is_prod = self._show_chart_comparison()
-            with tab2:
-                self._show_config_diff(config_ref, "production" if is_prod else "last revision")
-            with tab3:
-                self._show_approval_history()
+            if tab2.open:
+                with tab2:
+                    self._show_config_diff(config_ref, "production" if is_prod else "last revision")
+            if tab3.open:
+                with tab3:
+                    self._show_approval_history()
 
         # SHOW NEW CHART
         elif self.diff.is_new:
-            tab1, tab2 = st.tabs(["Chart", "Status log"])
+            tab1, tab2 = self._tabs(["Chart", "Status log"])
             with tab1:
                 _ = self._show_chart_comparison()
-            with tab2:
-                self._show_approval_history()
+            if tab2.open:
+                with tab2:
+                    self._show_approval_history()
 
         # SHOW NARRATIVE CHARTS
         self._show_narrative_charts()
@@ -920,13 +969,19 @@ class ChartDiffShow:
 
         # Show in expander or not
         if self.expander:
-            with st.expander(
+            st.session_state[self._expander_key] = self.is_open
+            container = st.expander(
                 label=self.box_label,
                 icon=self.box_icon,
-                expanded=not self.diff.is_reviewed,
-            ):
-                self._show()
+                key=self._expander_key,
+                on_change=self._remember_open,
+            )
+            if not self.is_open:
+                return
         else:
+            container = st.container()
+
+        with container, self._sessions():
             self._show()
 
 
@@ -971,16 +1026,16 @@ def _show_dict_diff(dix_1: dict[str, Any], dix_2: dict[str, Any], fromfile: str)
 
 def st_show(
     diff: ChartDiff,
-    source_session: Session,
-    target_session: Session,
+    source_engine: Engine,
+    target_engine: Engine,
     expander: bool = True,
     show_link: bool = True,
 ) -> None:
     """Show the chart diff in Streamlit."""
     handle = ChartDiffShow(
         diff=diff,
-        source_session=source_session,
-        target_session=target_session,
+        source_engine=source_engine,
+        target_engine=target_engine,
         expander=expander,
         show_link=show_link,
     )

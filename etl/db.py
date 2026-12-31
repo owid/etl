@@ -77,6 +77,9 @@ def _get_engine_cached(user: str, password: str, host: str, port: str, db_name: 
         f"mysql+pymysql://{user}:{quote(password)}@{host}:{port}/{db_name}",
         pool_size=30,  # Increase the pool size to allow higher GRAPHER_WORKERS
         max_overflow=30,  # Increase the max overflow limit to allow higher GRAPHER_WORKERS
+        # MySQL closes connections that were idle for 8 hours. Replace those instead of failing on the first query of a
+        # long-running process, such as the Wizard on a staging server that nobody opened since yesterday.
+        pool_pre_ping=True,
     )
 
 
