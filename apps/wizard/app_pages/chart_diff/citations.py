@@ -139,9 +139,8 @@ def create_text_fragment_url(base_url: str, full_text: str, link_text: str | Non
     else:
         text_to_highlight = truncate_to_sentence_or_word(full_text, max_length)
 
-    # Keep parentheses unencoded (browsers need them literal for text fragments)
-    # but encode everything else including hyphens
-    encoded = quote(text_to_highlight, safe="()")
+    # Encode parentheses too: in a markdown link, an unbalanced ")" ends the URL early and the rest shows up as text
+    encoded = quote(text_to_highlight, safe="")
     # Hyphens must be encoded as %2D for text fragments to work in browsers
     encoded = encoded.replace("-", "%2D")
     return f"{base_url}#:~:text={encoded}"
