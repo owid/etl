@@ -414,13 +414,9 @@ class ChartDiffShow:
             )
 
     def _show_chart_diff_header(self):
-        """One line with the review status, the scores, and a menu with everything else."""
+        """One line with the review status, the scores, and buttons to refresh the chart diff and to share it."""
         with st.container(horizontal=True, vertical_alignment="center"):
-            is_from_etl = (
-                self.diff.is_modified
-                and "config" not in self.diff.change_types
-                and ("data" in self.diff.change_types or "metadata" in self.diff.change_types)
-            )
+            is_from_etl = self.diff.needs_no_approval
             options = DISPLAY_STATE_OPTIONS_BINARY if is_from_etl else DISPLAY_STATE_OPTIONS
 
             def _format_status(status: str) -> str:
@@ -441,8 +437,22 @@ class ChartDiffShow:
             st.markdown(
                 self.diff.scores.to_md(), help=f"{self._help_status(is_from_etl)}\n\n---\n\n{self._help_scores()}"
             )
-            with st.popover("", icon=":material/more_horiz:", type="tertiary", help="Refresh, link…"):
-                self._show_menu()
+            st.button(
+                "",
+                icon=":material/refresh:",
+                type="tertiary",
+                key=f"refresh-btn-{self.diff.chart_id}",
+                help="**Refresh:** get the latest version of this chart from staging and production.",
+                on_click=self._refresh_chart_diff,
+            )
+            if self.show_link:
+                st.link_button(
+                    "",
+                    f"{OWID_ENV.wizard_url_remote}/chart-diff?chart_id={self.diff.chart_id}&show_reviewed=",
+                    icon=":material/link:",
+                    type="tertiary",
+                    help="**Link:** open only this chart in a new tab, for example to share it.",
+                )
 
     def _help_status(self, is_from_etl: bool) -> str:
         """Explain the review status."""
@@ -471,31 +481,6 @@ class ChartDiffShow:
             f":primary-badge[:material/article:] **Number of articles** that use this chart.{articles}\n\n"
             ":primary-badge[:material/scatter_plot:] **Anomaly score of the chart**, as estimated by Anomalist. It is based on noticeable anomalies due to updating indicators in the chart. A score of 0% means that the chart doesn't have noticeable outliers (relative to the previous indicators), while a score closer to 100% means that there is an indicator with a substantial outlier."
         )
-
-    def _show_menu(self) -> None:
-        """Actions that aren't needed for every chart."""
-        st.button(
-            label="Refresh",
-            icon=":material/refresh:",
-            key=f"refresh-btn-{self.diff.chart_id}",
-            help="Get the latest version of the chart from the staging and production servers.",
-            on_click=self._refresh_chart_diff,
-            width="stretch",
-        )
-        if "metadata" in self.diff.change_types:
-            # NOTE: opens a dialog (rather than a tab) so the S3 metadata is only fetched on demand
-            if st.button(
-                "Metadata diff",
-                icon=":material/manage_search:",
-                key=f"btn-meta-diff-{self.diff.chart_id}",
-                help="Inspect the metadata changes of the indicators used in this chart.",
-                width="stretch",
-            ):
-                self._show_metadata_diff_modal()
-        if self.show_link:
-            query_params = f"chart_id={self.diff.chart_id}&show_reviewed="
-            st.caption("Link to this chart diff")
-            st.code(f"{OWID_ENV.wizard_url_remote}/chart-diff?{query_params}", language=None)
 
     @st.dialog("Metadata differences", width="large")  # ty: ignore
     def _show_metadata_diff_modal(self) -> None:
@@ -852,10 +837,6 @@ class ChartDiffShow:
         if not self.diff.chart_id:
             return
 
-        # Respect the sidebar toggle. The list-side filter in app.py only runs when
-        # `show_all` is off; without this gate the block would still render here when
-        # the user toggles narrative-charts off but also has "Show all charts" enabled.
-        # Mirrors the same pattern in `_show_citations`.
         if not st.session_state.get("show-narrative-charts", False):
             return
 
@@ -973,6 +954,14 @@ class ChartDiffShow:
             if tab_config.open:
                 with tab_config:
                     self._show_config_diff(config_ref, "production" if is_prod else "last revision")
+                    # In a dialog, so that the metadata is only fetched on demand
+                    if "metadata" in self.diff.change_types and st.button(
+                        "Metadata diff",
+                        icon=":material/manage_search:",
+                        key=f"btn-meta-diff-{self.diff.chart_id}",
+                        help="The same for the metadata of the chart's indicators.",
+                    ):
+                        self._show_metadata_diff_modal()
             if tab_log.open:
                 with tab_log:
                     self._show_approval_history()

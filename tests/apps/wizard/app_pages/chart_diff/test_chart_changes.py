@@ -175,7 +175,8 @@ def test_labels_keep_names_and_acronyms(cc):
 
 def _diff(change_types: list[str], **kwargs) -> SimpleNamespace:
     state = {"is_new": False, "is_draft": False, "error": None, "in_conflict": False, "publication_edited": False}
-    return SimpleNamespace(change_types=change_types, **(state | kwargs))
+    needs_no_approval = bool(change_types) and not {"config", "tags"} & set(change_types)
+    return SimpleNamespace(change_types=change_types, needs_no_approval=needs_no_approval, **(state | kwargs))
 
 
 def _data(**kwargs):
@@ -241,3 +242,15 @@ def test_tags_of_charts_without_visible_changes(cc):
 def test_charts_can_be_found_by_any_tag_that_stays(cc):
     tags = {tag.text for tag in vars(cc).values() if isinstance(tag, cc.Tag)}
     assert tags - set(cc.KINDS_OF_CHANGE) == {cc.NOT_COMPARED_YET.text}
+
+
+def test_charts_that_nobody_edited_say_that_they_need_no_approval(cc):
+    pair = cc.IndicatorPair("y", cc.Indicator(1, "a"), cc.Indicator(1, "a"))
+    comparison = cc.ChartComparison([], [cc.IndicatorComparison(pair, _data(n_added=1))])
+
+    def tags(*change_types) -> list[str]:
+        return _texts(cc.change_tags(_diff(list(change_types)), cc.ChartChanges(), comparison))
+
+    assert tags("data") == ["Data change", "No approval needed"]
+    # They look the same otherwise
+    assert tags("data", "config") == ["Data change"]

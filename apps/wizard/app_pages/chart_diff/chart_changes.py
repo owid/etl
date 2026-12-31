@@ -170,6 +170,7 @@ CHART_CHANGE = Tag("Chart change", "yellow", "show_chart")
 DATA_CHANGE = Tag("Data change", "yellow", "database")
 METADATA_CHANGE = Tag("Metadata change", "yellow", "description")
 NO_VISIBLE_CHANGES = Tag("No visible changes")
+NO_APPROVAL_NEEDED = Tag("No approval needed", icon="sync")
 # While the indicators of the chart are being compared, or if that failed
 NOT_COMPARED_YET = Tag("Comparing…")
 NOT_COMPARED = Tag("Not compared")
@@ -178,15 +179,8 @@ NOT_COMPARED = Tag("Not compared")
 KINDS_OF_CHANGE = [
     tag.text
     for tag in (
-        NEW,
-        DRAFT,
-        ERROR,
-        CONFLICT,
-        CHART_CHANGE,
-        DATA_CHANGE,
-        METADATA_CHANGE,
-        NO_VISIBLE_CHANGES,
-        NOT_COMPARED,
+        *(NEW, DRAFT, ERROR, CONFLICT, CHART_CHANGE, DATA_CHANGE, METADATA_CHANGE),
+        *(NO_APPROVAL_NEEDED, NO_VISIBLE_CHANGES, NOT_COMPARED),
     )
 ]
 
@@ -489,4 +483,6 @@ def change_tags(
         tags.append(without_comparison)
     elif not parts:
         tags.append(NO_VISIBLE_CHANGES)
+    if diff.needs_no_approval:
+        tags.append(NO_APPROVAL_NEEDED)
     return tags

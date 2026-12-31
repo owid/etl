@@ -428,6 +428,11 @@ class ChartDiff:
 
         return self._change_types
 
+    @property
+    def needs_no_approval(self) -> bool:
+        """Whether only the data or metadata of its indicators changed. ETL updates those in production by itself."""
+        return bool(self.change_types) and not {"config", "tags"} & set(self.change_types)
+
     @classmethod
     def from_charts_df(
         cls,
