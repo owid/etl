@@ -13,7 +13,14 @@ from sqlalchemy.engine.base import Engine
 from sqlalchemy.orm import Session
 from structlog import get_logger
 
-from apps.wizard.app_pages.chart_diff.chart_changes import ChartChanges, load_changes
+from apps.wizard.app_pages.chart_diff.chart_changes import (
+    CHART,
+    DATA,
+    METADATA,
+    PART_COLORS,
+    ChartChanges,
+    load_changes,
+)
 from apps.wizard.app_pages.chart_diff.chart_diff import ChartDiff, get_chart_diffs_from_grapher
 from apps.wizard.app_pages.chart_diff.chart_diff_show import MAX_WAIT, get_comparisons, st_show
 from apps.wizard.app_pages.chart_diff.mdim_diff import st_show_mdim_diffs
@@ -89,6 +96,37 @@ SORTING_KEYS = {
 # rejected here, so they are hidden by default (this matches what gates CI: config changes
 # and new charts).
 DEFAULT_CHANGE_TYPES = ["new", "config", "tags"]
+# Their names, using the words that the labels of the charts have
+CHANGE_TYPES = {
+    "new": "New charts",
+    "config": f"{CHART} settings changed",
+    "tags": "Topic tags changed",
+    "data": f"{DATA} changed",
+    "metadata": f"{METADATA} changed",
+}
+
+# What the labels next to the name of a chart say, by the part of the chart that they are about
+LABELS = {
+    CHART: "edited in the chart itself",
+    DATA: "values of its indicators",
+    METADATA: "texts and units of its indicators",
+}
+LABELS_HELP = f"""
+**{CHART}**: a setting (title, map settings, timeline start…), how the chart shows an indicator (its name, color, unit…), its topic tags, or whether it's published.
+
+**{DATA}**: all the values of its indicators are compared.
+- *Values revised*: some changed by more than 1% of the highest value that the country (or other entity) ever had. *Most values revised*: more than half did. *Tiny revisions*: all changes are smaller.
+- *Values removed*: a country lost some of its values. *Entities removed*: a country lost all of them.
+- *New years*, *new entities*, *new values*: there is more data.
+- *Same values*: a new version of an indicator, with the same data.
+- *Different indicator*, *indicator added*, *indicator removed*: the chart uses others than in production.
+
+**{METADATA}**: a text or unit of its indicators that readers see, on the chart or on its data page.
+
+**Conflict**: someone also edited the chart in production. **Error**: something is wrong with the chart, and it says what when you open it.
+
+Labels in gray need no attention. Point at "+2" to see what else changed.
+"""
 
 ########################################
 # SESSION STATE
@@ -361,13 +399,13 @@ def _show_options_filters():
         if not default:
             default = DEFAULT_CHANGE_TYPES
         st.multiselect(
-            label="Chart change types",
-            options=["new", "data", "metadata", "config", "tags"],  # ty: ignore
-            format_func=lambda x: x if x == "new" else f"{x} modified",
+            label="Charts to list",
+            options=list(CHANGE_TYPES),  # ty: ignore
+            format_func=lambda x: CHANGE_TYPES[x],
             default=default,  # ty: ignore
             key="chart-diff-change-type",
-            help="Show new charts or modified ones with changes in data, metadata, config, or tags.",
-            placeholder="config, data, metadata, tags",
+            help="By default, new charts and those that someone edited. Charts where only the data or the metadata changed are hidden, because there is nothing to approve: those changes come from ETL, and get to production when the PR is merged.",
+            placeholder="New charts and edited ones",
         )
         st.multiselect(
             label="Chart IDs",
@@ -492,6 +530,12 @@ def _show_summary_top(chart_diffs: list[ChartDiff]) -> int:
     return num_charts_pending
 
 
+def _show_legend() -> None:
+    """What the labels next to the name of a chart mean, with the details in a tooltip."""
+    parts = [f":{PART_COLORS[part]}-badge[{part}] :gray[{meaning}]" for part, meaning in LABELS.items()]
+    st.markdown(f":small[{' &ensp; '.join(parts)}]", help=LABELS_HELP)
+
+
 def render_app():
     """Render app.
 
@@ -532,6 +576,7 @@ def render_app():
 
     # Show diffs
     if chart_diffs_filtered:
+        _show_legend()
         show_chart_diffs(pagination)
     else:
         st.warning("No charts to be shown. Try changing the filters in the Options menu.")

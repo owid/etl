@@ -26,11 +26,12 @@ from apps.backport.datasync.data_metadata import (
 )
 from apps.chart_sync.admin_api import AdminAPI
 from apps.wizard.app_pages.chart_diff.chart_changes import (
+    Badge,
     ChartChanges,
     ChartComparison,
     IndicatorComparison,
     SettingChange,
-    Tag,
+    badges,
     change_tags,
     load_changes,
     unique_pairs,
@@ -87,8 +88,6 @@ DISPLAY_STATE_OPTIONS_BINARY = {
         "icon": "⏳",
     },
 }
-# Tags next to the name of a chart. If there are more, the last one says how many.
-MAX_TAGS = 5
 # Seconds that an open chart diff waits for the comparison of its indicators.
 MAX_WAIT = 20
 # Help message if there is a conflict between production and staging (i.e. someone edited chart in production while we did on staging)
@@ -173,14 +172,12 @@ class ChartDiffShow:
 
     @property
     def box_label(self) -> str:
-        """Label of the expander box: the slug of the chart, and tags with its state and what changed in it."""
+        """Label of the expander box: the slug of the chart, and badges with its state and what changed in it."""
         if self.diff.is_modified and not self.diff.change_types:
             return f"{self.diff.slug}  :rainbow-badge[**UNKNOWN -- REPORT THIS**]"
-        without_comparison = "Data not compared" if self.comparison_error else "Comparing…"
+        without_comparison = "Not compared" if self.comparison_error else "Comparing…"
         tags = change_tags(self.diff, self.changes, self.comparison, without_comparison)
-        if len(tags) > MAX_TAGS:
-            tags = [*tags[: MAX_TAGS - 1], Tag(f"+{len(tags) - MAX_TAGS + 1}", "gray")]
-        return f"{self.diff.slug}  " + " ".join(f":{tag.color}-badge[{tag.text}]" for tag in tags)
+        return f"{self.diff.slug}  " + " ".join(_badge_markdown(badge) for badge in badges(tags))
 
     def _compare(self) -> None:
         """Get the comparison of the chart's indicators. Only an open diff waits for it."""
@@ -937,7 +934,7 @@ class ChartDiffShow:
         # SHOW MODIFIED CHART
         if self.diff.is_modified:
             tab_charts, tab_changes, tab_config, tab_log = self._tabs(
-                ["Charts", "What changed", "Config diff", "Status log"]
+                ["Charts", "What changed :gray-badge[beta]", "Config diff", "Status log"]
             )
             # The charts stay on the page when switching tabs, because loading them again takes seconds
             with tab_charts:
@@ -1065,6 +1062,12 @@ def compare_dictionaries(dix_1: dict[str, Any], dix_2: dict[str, Any], fromfile:
     Useful for chart config diffs, indicator metadata diffs, etc.
     """
     return compare_strings(json.dumps(dix_1, indent=4), json.dumps(dix_2, indent=4), fromfile=fromfile, tofile=tofile)
+
+
+def _badge_markdown(badge: Badge) -> str:
+    # A link is the only part of a label that can have a tooltip. This one leads nowhere.
+    more = f' [+{len(badge.more)}](# "Also: {", ".join(badge.more)}")' if badge.more else ""
+    return f":{badge.color}-badge[{badge.text}{more}]"
 
 
 def st_show_diff(diff_str, **kwargs):
