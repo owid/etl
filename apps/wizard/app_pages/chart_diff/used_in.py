@@ -1,4 +1,4 @@
-"""Where a chart is used: narrative charts based on it, and articles that embed it or link to it.
+"""Where a chart is used: narrative charts based on it, and articles that show it or link to it.
 
 An article usually opens the chart in a view of its own: other countries, another period, the map... So does a narrative
 chart, which is a copy of the chart with some settings of its own. `st_show_used_in` lists these places, and shows both
@@ -9,7 +9,7 @@ import json
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
-from urllib.parse import unquote_plus
+from urllib.parse import unquote_plus, urlsplit
 
 import streamlit as st
 from sqlalchemy import text
@@ -21,8 +21,8 @@ from apps.wizard.app_pages.chart_diff.citations import (
     ArticleCitations,
     escape_markdown,
     find_all_citations,
+    find_articles_with_narrative_charts,
     quote_around_link,
-    replace_entity_placeholders,
 )
 from apps.wizard.app_pages.chart_diff.utils import SOURCE, TARGET
 from apps.wizard.utils.components import grapher_chart
@@ -35,18 +35,32 @@ LIST_HEIGHT = 640
 # Characters of a passage that the list shows
 PASSAGE_LENGTH = 110
 
+# How an article uses a chart. The image of a data insight stays the same when the chart changes.
+KINDS = {"embedded": "Embedded", "image": "Static image", "hyperlink": "Linked"}
+
 
 @dataclass
 class Passage:
     """A passage of an article with the chart, or with a link to it."""
 
-    is_embedded: bool
-    # The paragraph with the link. For an embedded chart, the heading (or paragraph) above it.
-    text: str | None
-    link_text: str | None
+    kind: str  # One of KINDS
+    # The paragraph with the link. If there's no text of a link, the heading (or paragraph) above.
+    text: str | None = None
+    link_text: str | None = None
+    # Title of the article. Only for narrative charts, because other places are an article already.
+    article: str | None = None
     # The article in each environment, scrolled to the passage
     production_url: str | None = None
     staging_url: str | None = None
+
+    def where(self, max_length: int = PASSAGE_LENGTH) -> str:
+        """What the passage says, what it is under, or which article it's in. Empty if there's nothing to say."""
+        if self.article:
+            return f"in “{escape_markdown(self.article)}”"
+        if not self.text:
+            return ""
+        quote = f"“{quote_around_link(self.text, self.link_text, max_length)}”"
+        return quote if self.link_text else f"under {quote}"
 
 
 @dataclass
@@ -75,46 +89,48 @@ class Place:
     @property
     def caption(self) -> str:
         """How the chart is used there."""
+        if not self.passages:
+            return "Narrative chart · Not in any article"
+        kinds = [name for kind, name in KINDS.items() if any(passage.kind == kind for passage in self.passages)]
+        used = " and ".join(kinds).capitalize()
+        where = self.passages[0].where()
         if self.is_narrative_chart:
-            return "Narrative chart"
-        kinds = {passage.is_embedded for passage in self.passages}
-        parts = ["Embedded and linked" if len(kinds) == 2 else "Embedded" if kinds == {True} else "Linked"]
-        if self.article_ref:
-            parts.append(f"{self.article_ref.views_daily_pretty} daily views")
-        first = self.passages[0]
-        if first.text:
-            quote = quote_around_link(first.text, first.link_text, PASSAGE_LENGTH)
-            parts.append(f"under “{quote}”" if first.is_embedded else f"“{quote}”")
+            parts = ["Narrative chart", f"{used} {where}"]
+        else:
+            parts = [used, f"{self.article_ref.views_daily_pretty} daily views" if self.article_ref else "", where]
         if len(self.passages) > 1:
             parts.append(f"and {len(self.passages) - 1} more")
-        return " · ".join(parts)
+        return " · ".join(part for part in parts if part)
+
+    def add_passage(self, passage: Passage, is_production: bool, url: str) -> None:
+        """Add a passage of an article in one of the environments, unless the other one has it already."""
+        key = (passage.kind, passage.text, passage.link_text, passage.article)
+        known = next((p for p in self.passages if (p.kind, p.text, p.link_text, p.article) == key), None)
+        if known is None:
+            self.passages.append(passage)
+            known = passage
+        if is_production:
+            known.production_url = known.production_url or url
+        else:
+            known.staging_url = known.staging_url or url
 
 
 def article_places(
     production: list[ArticleCitations], staging: list[ArticleCitations], article_refs: list[ArticleRef]
 ) -> list[Place]:
-    """Articles that embed a chart or link to it, once for each view of the chart, the most read ones first."""
-    refs = {ref.url.rstrip("/").rsplit("/", 1)[-1]: ref for ref in article_refs}
+    """Articles that show a chart or link to it, once for each view of the chart, the most read ones first."""
+    refs = {_path(ref.url): ref for ref in article_refs}
     places: dict[tuple[str, str], Place] = {}
     for is_production, articles in ((True, production), (False, staging)):
         for article in articles:
+            path = _path(article.url)
             for citation in article.citations:
-                view = replace_entity_placeholders(citation.chart_url).partition("#")[0].partition("?")[2]
+                view = urlsplit(citation.chart_url).query
                 place = places.setdefault(
-                    (article.slug, view),
-                    Place(article.title or article.slug, view, article_ref=refs.get(article.slug)),
+                    (path, view), Place(article.title or article.slug, view, article_ref=refs.get(path))
                 )
-                passage = Passage(citation.type == "embedded", citation.surrounding_text, citation.link_text)
-                # The same passage in the other environment
-                known = next((p for p in place.passages if _is_same(p, passage)), None)
-                if known is None:
-                    place.passages.append(passage)
-                    known = passage
-                url = replace_entity_placeholders(citation.fragment_url)
-                if is_production:
-                    known.production_url = known.production_url or url
-                else:
-                    known.staging_url = known.staging_url or url
+                passage = Passage(citation.type, citation.surrounding_text, citation.link_text)
+                place.add_passage(passage, is_production, citation.fragment_url)
     return sorted(
         places.values(), key=lambda place: place.article_ref.views_daily if place.article_ref else 0, reverse=True
     )
@@ -128,6 +144,18 @@ def narrative_chart_places(production: list[gm.NarrativeChart], staging: list[gm
     return sorted(places.values(), key=lambda place: place.name)
 
 
+def add_articles_with_narrative_charts(places: list[Place], session: Session, env: OWIDEnv) -> None:
+    """Add the articles of an environment to the narrative charts that they show."""
+    by_name = {}
+    for place in places:
+        chart = place.production_chart if env is TARGET else place.staging_chart
+        if chart is not None:
+            by_name[chart.name] = place
+    for name, article in find_articles_with_narrative_charts(session, list(by_name), env.site):
+        kind = "image" if article.post_type == "data-insight" else "embedded"
+        by_name[name].add_passage(Passage(kind, article=article.title or article.slug), env is TARGET, article.url)
+
+
 def st_show_used_in(diff: ChartDiff, source_session: Session, target_session: Session, sync_key: str | None) -> None:
     """List the places that use a chart, and compare both versions of the chart as the selected place shows it."""
     with st.spinner("Looking for the places that use this chart..."):
@@ -135,6 +163,8 @@ def st_show_used_in(diff: ChartDiff, source_session: Session, target_session: Se
             _narrative_charts(target_session, diff.target_chart), _narrative_charts(source_session, diff.source_chart)
         )
         num_narrative_charts = len(places)
+        add_articles_with_narrative_charts(places, target_session, TARGET)
+        add_articles_with_narrative_charts(places, source_session, SOURCE)
         production = find_all_citations(target_session, diff.slug, TARGET.site)
         staging = find_all_citations(source_session, diff.slug, SOURCE.site)
         places += article_places(production, staging, diff.article_refs)
@@ -142,7 +172,8 @@ def st_show_used_in(diff: ChartDiff, source_session: Session, target_session: Se
         st.caption("No articles or narrative charts use this chart.")
         return
 
-    num_articles = len({article.slug for article in [*production, *staging]})
+    urls = [passage.production_url or passage.staging_url for place in places for passage in place.passages]
+    num_articles = len({_path(url) for url in urls if url})
     counts = [
         f"{num} {name}{'' if num == 1 else 's'}"
         for num, name in ((num_narrative_charts, "narrative chart"), (num_articles, "article"))
@@ -196,16 +227,16 @@ def _show_place(
             else:
                 grapher_chart(chart_config=config, owid_env=env, sync_key=sync_key)
 
-    if len(place.passages) > 1:
+    if len(place.passages) > 1 or place.is_narrative_chart:
         lines = []
         for passage in place.passages:
-            quote = quote_around_link(passage.text or "", passage.link_text, 3 * PASSAGE_LENGTH)
             links = [
                 f"[{name}]({url})"
                 for name, url in (("production", passage.production_url), ("staging", passage.staging_url))
                 if url
             ]
-            lines.append(f"- {'Chart under ' if passage.is_embedded else ''}“{quote}” ({', '.join(links)})")
+            kind = "" if passage.link_text else KINDS[passage.kind]
+            lines.append(f"- {kind} {passage.where(3 * PASSAGE_LENGTH)} ({', '.join(links)})")
         st.markdown("\n".join(lines))
 
 
@@ -237,5 +268,6 @@ def _narrative_charts(session: Session, chart: gm.Chart | None) -> list[gm.Narra
     return gm.NarrativeChart.load_narrative_charts_by_parent_chart_ids(session, {chart.id})
 
 
-def _is_same(passage: Passage, other: Passage) -> bool:
-    return (passage.is_embedded, passage.text, passage.link_text) == (other.is_embedded, other.text, other.link_text)
+def _path(url: str) -> str:
+    """Address of an article without the site, which is the same in both environments."""
+    return urlsplit(url).path.rstrip("/")
