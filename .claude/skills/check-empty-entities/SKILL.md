@@ -1,6 +1,6 @@
 ---
 name: check-empty-entities
-description: Audit every surface that renders a dataset's indicators — charts, map tabs, MDim views, explorer views, narrative charts, and article references — for views that pin entities with no data in the new indicators (grapher drops them silently, so the view renders with series missing, or empty when every pin is dead). Grades findings against production to separate update regressions from pre-existing gaps. Use when the user asks to "check for empty entities/views/charts", or as the mandatory audit in /update-dataset step 7; /review-data-pr (§8d) runs it on opt-in.
+description: Audit every surface that renders a dataset's indicators — charts, map tabs, MDim views, narrative charts, and article references — for views that pin entities with no data in the new indicators (grapher drops them silently, so the view renders with series missing, or empty when every pin is dead). Grades findings against production to separate update regressions from pre-existing gaps. Use when the user asks to "check for empty entities/views/charts", or as the mandatory audit in /update-dataset step 7; /review-data-pr (§8d) runs it on opt-in.
 metadata:
   internal: true
   owner: paarriagadap
@@ -66,12 +66,11 @@ For every chart on the new dataset (`chart_dimensions` → `variables.datasetId`
 
 For every chart with `hasMapTab`, validate `map.columnSlug` **only when it is set** — an absent `columnSlug` is valid (grapher defaults the map to the first y variable), so flagging `None` produces false blockers. When present it must be one of the chart's dimension variable ids; it's stored as a **string** — str-cast before comparing (an int-vs-string mismatch leaves map tabs pinned to old variables unnoticed). A set `columnSlug` that resolves to a variable outside the chart's dimensions, or to a dangling id, is a finding.
 
-### 3. MDim views, explorer views, and narrative charts
+### 3. MDim views and narrative charts
 
 Same selection-vs-availability check on their configs:
 
 - MDim views: the sweep returns them with a `config_id`, covering **all** MDims (not just the dataset's own — another MDim can carry these variables in its y-dimensions) and finding multi-indicator views that `mx.variableId` alone misses, since that column records only the first y indicator.
-- Explorer views: explorer panels render grapher configs and can pin `selectedEntityNames` too, so an upgraded explorer view can be empty while everything else passes. The sweep returns them one row per view (`surface = "explorer view"`), each with its own `config_id`, so they go through the same config loop as charts and MDim views. A `surface = "explorer"` row with no `config_id` means the indicator is registered on that explorer but no view config names it — report it as unchecked rather than passing it. **Legacy CSV-backed explorers** (`data://explorers/...` wide tables — e.g. the poverty explorer) appear in no DB table at all: their data and selections live in the explorer TSV, outside grapher configs, so report them as a coverage caveat instead of silently passing.
 - Narrative charts: audit the **full config, never the bare patch**. The authored layer in `narrative_charts.patchConfigId` → `chart_configs.config` lacks every inherited field, so a narrative chart inheriting `selectedEntityNames` or dimensions from its parent can falsely pass — use `AdminAPI(OWIDEnv.from_staging("<branch>")).get_narrative_chart(id)["configFull"]` (this is the stored materialized `chart_configs.config`; it lags a parent edit until the child is re-saved — see `/update-dataset` step 7's narrative-chart notes). Pass the **staging** env explicitly — the global `OWID_ENV` points at your local/default environment unless the process was launched with `STAGING=<branch>`, and reading narrative configs from the wrong DB silently hides staging-only regressions.
 
 ### 4. Article references (gdoc embeds and hyperlinks)
@@ -105,9 +104,9 @@ For every finding, fetch the same chart's **production** y-variables (chart ids 
     --excluded etl/steps/data/garden/<ns>/<version>/<short_name>.excluded_countries.json --out <report.md>
 ```
 
-It covers §1–§4 mechanically: dead pins on charts, MDim views, explorer views and narrative charts (merged config), indicators with no entity, the map `columnSlug` check, scatters and Marimekko skipped by shape and map-only charts skipped, and article `country=` entities (`~` and legacy `+`, ISO codes, placeholders skipped). It grades chart findings against the live chart's config and the production API (§5): regression, pre-existing, or no baseline. It offers a replacement candidate only when one passes the gates (data in that chart's own variables, not already selected), and a drop for an entity in the excluded-countries file. Views of one MDim that lose the same entities collapse into one row. Its availability lookup and config loading live in `find-chart-references/scripts/` (`indicator_availability.py`, `sweep_configs.py`), shared with `check-hardcoded-years`.
+It covers §1–§4 mechanically: dead pins on charts, MDim views and narrative charts (merged config), indicators with no entity, the map `columnSlug` check, scatters and Marimekko skipped by shape and map-only charts skipped, and article `country=` entities (`~` and legacy `+`, ISO codes, placeholders skipped). It grades chart findings against the live chart's config and the production API (§5): regression, pre-existing, or no baseline. It offers a replacement candidate only when one passes the gates (data in that chart's own variables, not already selected), and a drop for an entity in the excluded-countries file. Views of one MDim that lose the same entities collapse into one row. Its availability lookup and config loading live in `find-chart-references/scripts/` (`indicator_availability.py`, `sweep_configs.py`), shared with `check-hardcoded-years`.
 
-What it leaves to you: rename or drop (read the whole selection for a scheme mismatch or a target already pinned), `selectedEntityColors`, the production grading of MDim, explorer, narrative and article findings (prod MDim view configs are in the internal Datasette), legacy CSV-backed explorers, and every fix.
+What it leaves to you: rename or drop (read the whole selection for a scheme mismatch or a target already pinned), `selectedEntityColors`, the production grading of MDim, narrative and article findings (prod MDim view configs are in the internal Datasette), and every fix.
 
 Query gotcha: pymysql `%`-formats break on quoted literals and `LIKE` patterns — parameterize everything (`params={...}`), and use `CHAR_LENGTH(x) = 0` instead of `x = ''`.
 
@@ -119,4 +118,4 @@ Query gotcha: pymysql `%`-formats break on quoted literals and `LIKE` patterns �
 
 ### Close with what's still open
 
-End every run by saying what's still open — a line or two in chat, written out in the PR body when there is one. `.claude/docs/open-items.md` lists what tends to get dropped. The "nobody checked it" category matters most here: fetch failures, unparsed legacy explorer TSVs, and surfaces skipped for cost read as "clean" when unmentioned, and a pre-existing gap left unlisted gets re-discovered from scratch next cycle.
+End every run by saying what's still open — a line or two in chat, written out in the PR body when there is one. `.claude/docs/open-items.md` lists what tends to get dropped. The "nobody checked it" category matters most here: fetch failures and surfaces skipped for cost read as "clean" when unmentioned, and a pre-existing gap left unlisted gets re-discovered from scratch next cycle.

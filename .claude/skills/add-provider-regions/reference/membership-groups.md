@@ -27,7 +27,7 @@ A membership group is a set of countries defined by belonging to something: OECD
 ## Aggregates already in our data
 
 - **Rename the producer's aggregates that are the same group** to the set's name in the datasets that carry them (`.countries.json`, or the constant in the step), so charts use one name everywhere. Ask the user which ones are the same concept: an average or total across the members is; a subset ("EU countries in the OECD") gets its own clear name instead.
-- **Fix every surface that names an old entity**, on the ETL branch's staging server, in the same PR: charts (selected entities, also in map and facet settings), MDim views, explorers and narrative charts. Find them in production through the internal Datasette (`query-grapher-db` skill), searching configs for the old name.
+- **Fix every surface that names an old entity**, on the ETL branch's staging server, in the same PR: charts (selected entities, also in map and facet settings), MDim views and narrative charts. Find them in production through the internal Datasette (`query-grapher-db` skill), searching configs for the old name.
 - **Entities that relate to a group but aren't one** (a group plus institutions, a total that also counts organizations) stay as they are, renamed only if the name misleads; give them an entity annotation that says what they include. They can still get the group's hover through an alias (below).
 
 ## Map charts (Step 7)

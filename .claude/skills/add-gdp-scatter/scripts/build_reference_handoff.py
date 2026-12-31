@@ -71,7 +71,7 @@ NARRATIVE_PLACEMENT_SURFACE = "gdoc (narrative chart)"
 Y_SCALE_KEY = "yScale"
 SITE = "https://ourworldindata.org"
 
-MANUAL_SURFACES = {"explorer", "data insight", "static viz"}
+MANUAL_SURFACES = {"data insight", "static viz"}
 
 
 def _load_sibling(name: str):
@@ -236,9 +236,8 @@ def find_hint(r: dict) -> str:
 def open_links(r: dict, host: str, admin: str) -> str:
     """The sweep's own "Open" composition, for the surfaces that are not Google Docs.
 
-    `preview_url` is the actionable one here: on an explorer row it is the explorer page —
-    the thing being re-pointed — while `admin_url` is the editor of the OLD chart the row
-    points at. Dropping the preview leaves an explorer row with no way to open the explorer.
+    `preview_url` opens the page being re-pointed, while `admin_url` is the editor of the OLD chart
+    the row points at.
     """
     parts = []
     if r.get("admin_url"):
@@ -375,7 +374,7 @@ def main() -> int:
         ),
     ]:
         # Google Doc surfaces only: the shared formatters read `surface_id` AS a Doc id, and
-        # on any other surface it is an explorer slug or a narrative-chart id, which would
+        # on any other surface it is a narrative-chart id or another row id, which would
         # render as a Doc link that resolves to nothing. Those surfaces have their own
         # sections below.
         group = [r for r in rows if r["kind"] == kind and r["surface"] in fr.GDOC_SURFACES]
@@ -419,7 +418,7 @@ def main() -> int:
     placed.update(id(r) for r in manual)
     if manual:
         out += [
-            f"## ⛔ Explorer / data-insight / static-viz references ({len(manual)}) — these BLOCK the row",
+            f"## ⛔ Data-insight / static-viz references ({len(manual)}) — these BLOCK the row",
             "",
             "`redirect_to_scatter.py` converts these rows to `BLOCKED` before `--apply`, because they "
             "embed the old chart's config and no redirect covers them. Re-point them, then re-run with "
@@ -572,8 +571,8 @@ def main() -> int:
             '*"Algolia Featured Metric Indexing Failures"* post in Slack after the next index.',
             "",
             "> [!WARNING]",
-            "> **The scatter view cannot be featured.** A featured metric names a chart, an MDIM view",
-            "> or an explorer view — never a chart's *tab*. `tab=` is a reader param: the admin strips",
+            "> **The scatter view cannot be featured.** A featured metric names a chart or an MDIM",
+            "> view — never a chart's *tab*. `tab=` is a reader param: the admin strips",
             "> it on paste, and a chart's Algolia record carries no query params, so a URL keeping",
             "> `tab=scatter` matches nothing and fails to index.",
             "",

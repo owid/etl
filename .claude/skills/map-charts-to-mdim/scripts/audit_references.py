@@ -6,8 +6,7 @@ then adds what only this workflow knows, namely the URL each reference should be
 
 Severity, derived from the sweep's `kind`:
   RED    embed — swap it before applying. Once the redirect is live, an article block
-         switches to the MDIM view by itself, unreviewed, and an explorer that holds the
-         chart by id keeps drawing the retired chart.
+         switches to the MDIM view by itself, unreviewed.
   YELLOW link (the 301 covers it, but the href should be updated so readers don't
          take an extra hop).
   INFO   no action required: the referencing page is unpublished/draft, or the row is
@@ -97,7 +96,6 @@ COMPONENT_LABELS = {
 COMPONENT_ORDER = ("chart", "front-matter", "span-link")
 
 FIXES = {
-    "explorer": "repoint the explorer at the MDIM indicators, or retire the explorer",
     "static viz": "regenerate the static visualization against the MDIM view",
     # No action possible or needed: the All charts block lists only published charts
     # (GdocPost.loadRelatedCharts filters on isPublished), so entries drop out at the next
@@ -544,7 +542,7 @@ def write_markdown(
     doc_edits = [f for f in actionable if f["doc_edit_url"]]
     narrative = [f for f in actionable if f["surface"] == "narrative chart"]
     other = [f for f in actionable if not f["doc_edit_url"] and f["surface"] != "narrative chart"]
-    # Every RED finding blocks, wherever it lives: an explorer or static viz that embeds the
+    # Every RED finding blocks, wherever it lives: a static viz that embeds the
     # chart has no Google Doc behind it, but it needs replacing just like an article embed
     # does — and preflight gates on all of them.
     # Scoping this to doc-backed rows would have the report announce "no embeds to migrate"
@@ -754,7 +752,7 @@ def write_markdown(
         else "No link updates are pending a decision."
     )
     not_covered = (
-        "This audit does not cover non-ETL explorer TSVs, data insights that store the "
+        "This audit does not cover data insights that store the "
         "reference somewhere other than the surfaces swept here, or charts nested inside layout containers; "
         "see the `find-chart-references` skill for the full surface catalog and its known gaps. "
         f"{len(drafts)} unpublished or draft reference(s) were found and listed but not graded for reader impact. "

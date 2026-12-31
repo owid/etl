@@ -873,7 +873,7 @@ def load_chart(slug: str, staging: str | None) -> tuple[dict, dict]:
         if response.status_code != 200:
             sys.exit(
                 f"`{slug}` is not a published grapher chart (HTTP {response.status_code}). For a draft, pass "
-                "--staging <branch>; for a multidim or explorer view, run the dataset target with --indicators."
+                "--staging <branch>; for a multidim view, run the dataset target with --indicators."
             )
         config = response.json()
         meta = session.get(f"{SITE}/{slug}.metadata.json", timeout=20)

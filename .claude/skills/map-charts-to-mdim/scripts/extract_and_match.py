@@ -909,8 +909,7 @@ def write_migration_log_template(out: Path, charts: list[dict]) -> Path:
 def write_payloads(out: Path, charts: list[dict]) -> int:
     """One JSON per source chart under <out>/payloads/ — the copy-paste handoff unit.
 
-    Mirrors the explorer→MDIM redirect deliverable convention: each payload file
-    describes exactly ONE source page and its redirect. The combined mapping.json
+    Each payload file describes exactly ONE source page and its redirect. The combined mapping.json
     stays the machine record that preflight.py and audit_references.py read.
     """
     payload_dir = out / "payloads"
@@ -1151,7 +1150,7 @@ def write_handoff(out: Path, charts: list[dict], selection: dict, cli_csv: Path)
             "",
             f"These charts carry {n_alias} old slug(s) redirecting into them. The CLI moves them onto",
             "the MDIM and unpublishes each chart in one transaction. The admin form does the first",
-            "part only, one chart at a time, and the admin's bulk form takes explorers only.",
+            "part only, one chart at a time, and the admin's bulk form takes explorer URLs only.",
             "",
         ]
         for c in cli_only:

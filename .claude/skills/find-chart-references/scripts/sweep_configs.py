@@ -1,7 +1,7 @@
 """The configs behind the reference sweep's rows, for the audits that read them (`check-empty-entities`,
 `check-hardcoded-years`).
 
-Every config-bearing row of `find_references.py --json` (charts, MDim views, explorer views, narrative charts)
+Every config-bearing row of `find_references.py --json` (charts, MDim views, narrative charts)
 carries a `config_id`, so one `chart_configs` query fetches them all. Narrative charts are read through their merged
 config (`AdminAPI.get_narrative_chart(id)["configFull"]`): the bare patch lacks every inherited field. When the admin
 API can't be reached, the stored full config is used and a caveat says so (it lags an edit to the parent).
@@ -12,13 +12,13 @@ from __future__ import annotations
 import json
 from urllib.parse import parse_qs
 
-CONFIG_SURFACES = {"chart", "mdim view", "explorer view"}
+CONFIG_SURFACES = {"chart", "mdim view"}
 # Every surface the sweep emits for an article or data-insight reference (raw-URL links and fragment links included).
 ARTICLE_SURFACES = {"gdoc", "gdoc (url link)", "gdoc fragment", "gdoc (narrative chart)", "data insight"}
 
 
 def load_configs(env, refs: list[dict], caveats: list[str]) -> dict:
-    """{(surface, surface_id): (config, name)}: a chart is named by its slug, an MDim or explorer view by the sweep's
+    """{(surface, surface_id): (config, name)}: a chart is named by its slug, an MDim view by the sweep's
     `<slug>:<view>`, a narrative chart by its name in the sweep."""
     rows = {
         r["config_id"]: r for r in refs if r.get("config_id") and r["surface"] in CONFIG_SURFACES | {"narrative chart"}
@@ -48,9 +48,7 @@ def load_configs(env, refs: list[dict], caveats: list[str]) -> dict:
                     f"narrative chart {ref['surface_id']}: merged config unavailable ({type(e).__name__}); used the stored one"
                 )
         name = (slug or ref.get("where")) if ref["surface"] == "chart" else ref.get("where") or slug
-        # An explorer view's surface_id is its explorer's slug, shared by every view: key views by their config.
-        key = config_id if ref["surface"] == "explorer view" else ref.get("surface_id") or config_id
-        configs[(ref["surface"], key)] = (cfg, name)
+        configs[(ref["surface"], ref.get("surface_id") or config_id)] = (cfg, name)
     return configs
 
 
@@ -132,8 +130,8 @@ def subject_variables(
 ) -> dict:
     """The variables behind each article reference, keyed by `ref_key`, as the link renders them (the map's
     indicator on `tab=map`): an indicator is itself; a chart or a narrative chart is found by its stable id (an article
-    can use a chart's old slug); an MDim is the view the link selects. Other containers (explorers), or an MDim view
-    that can't be resolved, pool their views, with a caveat."""
+    can use a chart's old slug); an MDim is the view the link selects. An MDim view that
+    can't be resolved pools all its MDim's views, with a caveat."""
     by_name: dict[str, list[dict]] = {}
     by_id: dict[str, list[dict]] = {}
     for (surface, key), (cfg, name) in configs.items():
@@ -161,7 +159,7 @@ def subject_variables(
                 )
         else:
             chosen = by_name.get(subject, [])
-            if subject_type in ("mdim", "explorer") and caveats is not None:
+            if subject_type == "mdim" and caveats is not None:
                 caveats.append(
                     f"{ref.get('where', subject)}: the {subject_type} view this link selects wasn't resolved; checked "
                     "against all its views"

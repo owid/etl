@@ -4,18 +4,16 @@ Unlike the config diff in chart-diff, this compares the *rendered* texts — ind
 with any view-level overrides — so it catches edits authored in garden steps, which never appear in a
 config diff. Titles, subtitles, footnotes, `description_short` and WYSK / `description_key`.
 
-The page opens on the changes. Three sections, same order and icons as Chart Diff, each carrying a count
+The page opens on the changes. Its sections, same order and icons as Chart Diff, each carrying a count
 so you can see at a glance where this branch landed:
 
-- **Blast radius** — everywhere the branch's edits land, across all three surfaces, by change or by
+- **Blast radius** — everywhere the branch's edits land, across both surfaces, by change or by
   affected page. The one view that crosses surfaces on purpose.
 - **Charts** — indicator texts that changed, and the published charts that render them.
 - **MDims** — MDims whose view texts changed, view by view or by the edit that changed them.
-- **Explorers** — published explorer views whose resolved text changed.
 - **Summary** — the ticks and notes of a pass, and two markdown documents to paste elsewhere.
 
-Each of the three surface sections reads **view by view** — one chart, MDim view or explorer view at a
-time, with its own tick and note — or **by edit**, one authored change per card with everywhere it lands
+Each of the two surface sections reads **view by view** — one chart or MDim view at a time, with its own tick and note — or **by edit**, one authored change per card with everywhere it lands
 under it. They are two ways through the same changes, not two halves of a job: ticking through either
 finishes the section, and its badge in the bar follows whichever one is being used.
 
@@ -32,7 +30,6 @@ from apps.wizard.app_pages.metadata_diff import (
     blast_section,
     cached,
     charts_section,
-    explorers_section,
     mdims_section,
     review_section,
 )
@@ -73,7 +70,7 @@ def _review_marks(source_engine, target_engine) -> dict[str, str]:
     # through, and telling its reviewer it is unfinished would be wrong.
     decided = [row for row in load_item_notes(source_engine) if row.get("status") in DECIDED]
 
-    marks = {section: "todo" for section in ("charts", "mdims", "explorers")}
+    marks = {section: "todo" for section in ("charts", "mdims")}
     if not decided:
         return marks
 
@@ -159,8 +156,6 @@ what ships is what you meant, and to see how far each change reaches.
         blast_section.st_show_blast_radius(source_engine, target_engine)
     elif section == "mdims":
         mdims_section.st_show_mdim_metadata_diffs(source_engine, target_engine)
-    elif section == "explorers":
-        explorers_section.st_show_explorer_metadata_diffs(source_engine, target_engine)
     else:
         charts_section.st_show_chart_metadata_diffs(source_engine, target_engine)
 

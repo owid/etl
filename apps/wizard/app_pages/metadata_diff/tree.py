@@ -282,7 +282,7 @@ def _offset_view_indices(nodes: list[dict[str, Any]], offset: int) -> list[dict[
 def _render_leaf_branch(branch: dict[str, Any], preview_offset: int) -> tuple[str, list[str]]:
     """(html, previews) for a branch of plain leaves — a root sibling of the dimension tree.
 
-    Used for the surfaces that have no dimension grid of their own: charts, and explorers. `branch` is
+    Used for the surface that has no dimension grid of its own: charts. `branch` is
     {"id": str, "label": str, "groups": [{"name": str, "note": str, "leaves": [leaf, ...]}]} where each
     leaf is {"label", "href", "preview"} plus an optional "sublabel" drawn under the name in small grey
     type, the way a grid section carries a subtitle under its title. An optional `branch["note"]` says
@@ -519,8 +519,7 @@ def render_multi_tree_html(
 ) -> tuple[str, int]:
     """Render every affected surface as a root branch of one tree.
 
-    Two kinds of root. A **hierarchy** is a group of dimension grids under one heading: the MDims, and the
-    explorers, whose views are addressed by dimensions in the same way. A **branch** is a flat list of
+    Two kinds of root. A **hierarchy** is a group of dimension grids under one heading: the MDims. A **branch** is a flat list of
     linked leaves, for a surface with no dimensions of its own — the charts. `hierarchies` names the groups
     (`{id, label, count_label, sections}`); `sections` is the shorthand for one group of MDims, which is
     what a single MDim's own page renders.
@@ -573,7 +572,7 @@ def render_multi_tree_html(
         drawn_groups += 1
 
     # Each flat surface that has anything in it becomes a branch beside the MDims, in the order given.
-    # An empty one is not drawn at all: a "Explorers — 0 affected" heading is a heading about nothing.
+    # An empty one is not drawn at all: a "Charts — 0 affected" heading is a heading about nothing.
     drawn_branches = 0
     branch_leaves = 0
     for branch in branches or []:
@@ -663,7 +662,7 @@ def render_multi_tree_html(
     #mdd-root .mdd-node {{ display: flex; align-items: flex-start; margin: 2px 0; }}
     #mdd-root .mdd-children {{ display: flex; flex-direction: column; border-left: 2px solid #e3e3e3;
                                margin-left: 10px; padding-left: 14px; }}
-    /* A flat branch (charts, explorers with no grid) is a long list of names rather than a dimension
+    /* A flat branch (charts) is a long list of names rather than a dimension
        column, so its leaves wrap into as many columns as the width allows. Deliberately unbounded in
        height: a `max-height` here scrolled inside a frame that is itself inside the scrolling page, and
        two nested scrollbars are worse than a long page. The columns are what shorten it — measured, 76

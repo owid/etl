@@ -128,8 +128,6 @@ _UNCOVERED_SURFACES = [
     "**Narrative charts** — children of an affected chart or MDim view. They inherit the parent's text, "
     "but the stored merged config can be stale, so an inheriting child keeps showing the OLD text until "
     "its patch is re-saved. A child that overrides the field keeps its own text permanently.",
-    "**Explorer views** — deliberately not queried here (explorers are being phased out); legacy "
-    "CSV-backed explorers are invisible to the DB tables entirely.",
     "**Data insights, static viz, key-chart slots, article links & embeds** — not queried here. Embeds "
     "don't break, but the text a reader sees changes.",
 ]
@@ -330,7 +328,7 @@ def ship_section(approved_groups: list[ChangeGroup], baseline_name: str) -> list
         "",
         f"**Blast radius:** {blast}."
         + (
-            " Counts cover published charts and MDims; narrative charts, explorer views, data insights "
+            " Counts cover published charts and MDims; narrative charts, data insights "
             "and static viz were checked separately (see below)."
             if shared
             else ""

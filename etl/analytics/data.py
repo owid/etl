@@ -345,73 +345,6 @@ def get_post_views_by_url(
     return df_views
 
 
-def get_explorer_views_by_url(
-    urls: list[str] | None = None,
-    date_min: str = DATE_MIN,
-    date_max: str = DATE_MAX,
-) -> pd.DataFrame:
-    """
-    Fetch number of views for explorer pages for a list of URLs from Metabase.
-
-    Parameters
-    ----------
-    urls : list of str, optional
-        List of explorer URLs to filter the results. If None, all explorer views are included.
-    date_min : str, optional
-        Minimum date to filter the results.
-    date_max : str, optional
-        Maximum date to filter the results.
-
-    Returns
-    -------
-    pd.DataFrame
-        DataFrame containing the number of explorer views per URL, with columns:
-        url, title, views, n_days, views_daily.
-    """
-    query = f"""
-    SELECT
-        url,
-        SUM(views) AS views
-    FROM {SEMANTIC_LAYER_SCHEMA}.views_detailed
-    JOIN {SEMANTIC_LAYER_SCHEMA}.pages USING(url)
-    WHERE day >= '{date_min}'
-    AND day <= '{date_max}'
-    AND type = 'explorer'
-    AND url IS NOT NULL
-    """
-    if urls:
-        url_list = ", ".join(f"'{url}'" for url in urls)
-        query += f" AND url IN ({url_list})"
-    query += """
-    GROUP BY url
-    ORDER BY views DESC
-    """
-    df_views = read_analytics(sql=query)
-
-    df_views["n_days"] = get_number_of_days(
-        date_min=date_min,
-        date_max=date_max,
-        table_name=f"{SEMANTIC_LAYER_SCHEMA}.views_detailed",
-        day_column_name="day",
-    )
-    df_views["views_daily"] = df_views["views"] / df_views["n_days"]
-    df_views.loc[df_views["views_daily"] == float("inf"), "views_daily"] = 0
-
-    # Fetch explorer titles from the OWID DB by joining on slug derived from URL.
-    explorer_base_url = POST_LINK_TYPES_TO_URL["explorer"]
-    df_views["slug"] = df_views["url"].str.removeprefix(explorer_base_url).str.split("?").str[0]
-    df_titles = OWID_ENV.read_sql(
-        "SELECT slug, JSON_UNQUOTE(JSON_EXTRACT(config, '$.explorerTitle')) AS title FROM explorers"
-    )
-    df_views = df_views.merge(df_titles, on="slug", how="left").drop(columns=["slug"])
-
-    # Reorder columns for convenience.
-    cols = ["url", "title", "views", "n_days", "views_daily"]
-    df_views = df_views[cols]
-
-    return df_views
-
-
 def get_views_by_url(
     urls: list[str],
     date_min: str = DATE_MIN,
@@ -486,8 +419,7 @@ def get_redirected_source_views(
     ``multi_dim_redirects`` (a handful) are dropped - they can't be view-attributed. The same goes for
     sources that fan out to MULTIPLE target views (a sunset explorer mapped view-by-view into mdims):
     analytics only has whole-surface traffic for such a source, so it is skipped (with a warning) and its
-    period views should be disclosed separately in the affected report, as done for mixed explorers while
-    they were live.
+    period views should be disclosed separately in the affected report.
 
     NOTE: this covers redirects recorded in ``multi_dim_redirects`` (chart→mdim and explorer→mdim, the
     only place with a ``viewConfigId``). The catch-all ``redirects_all`` log (chart→explorer,
@@ -556,12 +488,12 @@ def get_redirected_source_views(
     return df_mdr[cols].sort_values("views", ascending=False).reset_index(drop=True)
 
 
-def get_mdim_explorer_views_by_producer(
+def get_mdim_views_by_producer(
     producers: list[str],
     date_min: str = DATE_MIN,
     date_max: str = DATE_MAX,
 ) -> pd.DataFrame:
-    """Get views of a producer's mdim VIEWS (broken out per view) and explorers.
+    """Get views of a producer's mdim VIEWS (broken out per view).
 
     Mdims are reported **per view** (one row per producer view), not per whole mdim:
 
@@ -575,10 +507,6 @@ def get_mdim_explorer_views_by_producer(
     - Only views that use the producer's data are included, so there is no whole-surface over-crediting.
       ``uses_other_producers_data`` still flags a producer view that ALSO contains another producer's
       indicator.
-
-    Explorers are reported **whole-surface** (one row per explorer), own views from ``views_detailed`` as
-    before - explorer page views have no clean per-view equivalent, so they are not broken out and get no
-    redirect recovery here.
 
     Coverage caveat: per-view own views only exist from the ``chart_views_detailed`` start date
     (2026-03-27). For periods before that a view's own views are undercounted; the current producer mdims
@@ -596,10 +524,9 @@ def get_mdim_explorer_views_by_producer(
     Returns
     -------
     pd.DataFrame
-        Columns: slug, type, view_config_id (None for explorers), dimensions (None for explorers), title,
-        url, own_views, redirected_views, views (own + redirected), n_days, views_daily,
-        uses_other_producers_data, includes_redirect_views.
-        The frame is the producer's CURRENT catalog of mdim views and explorers: rows with zero views in
+        Columns: slug, type, view_config_id, dimensions, title, url, own_views, redirected_views,
+        views (own + redirected), n_days, views_daily, uses_other_producers_data, includes_redirect_views.
+        The frame is the producer's CURRENT catalog of mdim views: rows with zero views in
         the period are included (callers count the catalog; zero rows add nothing to view totals).
     """
     cols = [
@@ -736,41 +663,6 @@ def get_mdim_explorer_views_by_producer(
             mdims["views_daily"] = mdims["views"] / mdims["n_days"]
             mdims.loc[mdims["views_daily"] == float("inf"), "views_daily"] = 0
             frames.append(mdims[cols])
-
-    # ---- EXPLORERS: whole-surface (own page views; no per-view breakdown, no redirect recovery) ----
-    explorer_map = df_map[df_map["type"] == "explorer"]
-    explorer_relevant = explorer_map.loc[explorer_map["is_producer"], ["slug"]].drop_duplicates()
-    if not explorer_relevant.empty:
-        explorer_flags = (
-            explorer_map.merge(explorer_relevant, on="slug")
-            .groupby("slug")["is_producer"]
-            .agg(lambda is_producer: bool((~is_producer).any()))
-            .rename("uses_other_producers_data")
-            .reset_index()
-        )
-        explorer_slugs = sorted(explorer_relevant["slug"].tolist())
-        explorer_urls = [f"{POST_LINK_TYPES_TO_URL['explorer']}{slug}" for slug in explorer_slugs]
-        df_explorer_views = get_explorer_views_by_url(urls=explorer_urls, date_min=date_min, date_max=date_max)
-        # Keep every live producer explorer, including ones with no views in the period (like mdim views
-        # above, the catalog should be complete; zero-view rows add nothing to view totals).
-        df_explorers = pd.DataFrame({"url": explorer_urls})
-        if not df_explorer_views.empty:
-            df_explorers = df_explorers.merge(df_explorer_views, on="url", how="left")
-        else:
-            df_explorers[["title", "views", "n_days", "views_daily"]] = None
-        df_explorers["slug"] = df_explorers["url"].str.removeprefix(POST_LINK_TYPES_TO_URL["explorer"])
-        for column in ["views", "n_days", "views_daily"]:
-            df_explorers[column] = df_explorers[column].fillna(0)
-        df_explorers["title"] = df_explorers["title"].fillna(df_explorers["slug"])
-        df_explorers = df_explorers.merge(explorer_flags, on="slug", how="left")
-        df_explorers["type"] = "explorer"
-        df_explorers["view_config_id"] = None
-        df_explorers["dimensions"] = None
-        df_explorers["own_views"] = df_explorers["views"].astype(int)
-        df_explorers["redirected_views"] = 0
-        df_explorers["includes_redirect_views"] = False
-        df_explorers["uses_other_producers_data"] = df_explorers["uses_other_producers_data"].fillna(False)
-        frames.append(df_explorers[cols])
 
     if not frames:
         return _empty_result()
@@ -1199,10 +1091,10 @@ def get_post_views_of_producer_collections(
     date_max: str = DATE_MAX,
     component_types: list[str] | None = None,
 ) -> pd.DataFrame:
-    """Views of posts that embed one of the producer's mdims or explorers (linked by the live slug).
+    """Views of posts that embed one of the producer's mdims (linked by the live slug).
 
-    Post-attribution counterpart of get_mdim_explorer_views_by_producer: a post that embeds an mdim or
-    explorer shows the producer's data, but the live-chart post lookup (get_post_views_by_chart_id)
+    Post-attribution counterpart of get_mdim_views_by_producer: a post that embeds an mdim shows the
+    producer's data, but the live-chart post lookup (get_post_views_by_chart_id)
     matches on chart ids (collections have none), and get_post_views_of_redirected_charts_by_producer
     only covers dead slugs. When charts are migrated into an mdim, posts are typically re-pointed to the
     live mdim slug, so both lookups miss them.
@@ -1228,8 +1120,7 @@ def get_post_views_of_producer_collections(
     if not variable_ids:
         return empty
 
-    # Slugs of mdims/explorers with at least one view (mdims) or indicator (explorers) using the
-    # producer's data.
+    # Slugs of mdims with at least one view using the producer's data.
     df_map = read_analytics(
         sql=f"SELECT DISTINCT slug, indicator_id FROM {SEMANTIC_LAYER_SCHEMA}.mdim_explorers_x_indicators"
     )

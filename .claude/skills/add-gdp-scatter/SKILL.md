@@ -122,7 +122,7 @@ there are three:
 - a **key-chart slot** has nowhere to put one (see "Key-chart slots");
 - a gdoc **embed** resolves the chart itself and renders its default tab
   (`makeGrapherLinkedChart` builds no query string);
-- a **featured metric** is worse still: it names a chart, an MDIM view or an explorer view and
+- a **featured metric** is worse still: it names a chart or an MDIM view and
   never a chart's *tab*, so the scatter view cannot be featured at all (see "Featured metrics").
 
 On a featured or embedded source, a log axis is therefore gone for good and no amount of
@@ -350,7 +350,7 @@ echo '<JSON>' | .venv/bin/python .claude/skills/add-gdp-scatter/scripts/redirect
 echo '<JSON>' | .venv/bin/python .claude/skills/add-gdp-scatter/scripts/redirect_to_scatter.py --apply
 ```
 
-Other flags: `--skip-alias-repoint` (leave the sources' own old slugs alone — they are still audited; see `BLOCKED` below), `--allow-manual-refs` (apply a row whose source an explorer / data insight / static viz references — only once those are re-pointed), `--allow-production` (required to `--apply` when `OWID_ENV` resolves to production, which it does on `master`).
+Other flags: `--skip-alias-repoint` (leave the sources' own old slugs alone — they are still audited; see `BLOCKED` below), `--allow-manual-refs` (apply a row whose source a data insight / static viz references — only once those are re-pointed), `--allow-production` (required to `--apply` when `OWID_ENV` resolves to production, which it does on `master`).
 
 ### Pre-checks
 
@@ -364,11 +364,11 @@ All read-only, so the audit reports the verdict `--apply` will act on:
 | `CHAINED` | the *target's* slug is itself redirected away (chart, site or mdim redirect), **or another row in the same batch retires it**. The in-batch case is the worse one: retiring the target unpublishes it, which deletes every redirect pointing at it — including the one that row just created — leaving that source unpublished with no redirect at all |
 | `CONFLICT` | the source slug is already claimed — by a chart redirect to a different chart, or by a `multi_dim_redirects` row, which **wins** over chart redirects (the mdim map is merged second in `_grapherRedirects.json`) |
 | `SITE_EXISTS` | a site redirect already serves this source. It bakes as a static 301 matched before the grapher route runs, so ours would be dead weight — delete it first if you want the chart redirect's param merging |
-| `BLOCKED` | Two causes. (a) The source is referenced by an **explorer / data insight / static viz** — those embed its config, so no redirect covers them and the unpublish would break them; re-point them, then pass `--allow-manual-refs`. (b) `--skip-alias-repoint` on a source that still has old slugs of its own: the unpublish deletes every redirect pointing at the source, so sparing them means not unpublishing. Move them by hand, or drop the flag |
+| `BLOCKED` | Two causes. (a) The source is referenced by a **data insight / static viz** — those embed its config, so no redirect covers them and the unpublish would break them; re-point them, then pass `--allow-manual-refs`. (b) `--skip-alias-repoint` on a source that still has old slugs of its own: the unpublish deletes every redirect pointing at the source, so sparing them means not unpublishing. Move them by hand, or drop the flag |
 
 ### References audit of the OLD chart
 
-`get_chart_references` counts (`wp/gdoc/expl/narr/ins/sviz`), flagging `MANUAL` when explorers / dataInsights / staticViz is non-zero — **a redirect alone does not fix those** (they embed the old chart's config directly). Those rows are turned into `BLOCKED` **before** the apply loop runs, so `--apply` cannot unpublish them: the loop gates purely on `status`, and leaving a MANUAL row at `CREATE` would mean the audit flags the breakage and then causes it anyway.
+`get_chart_references` counts (`wp/gdoc/narr/ins/sviz`), flagging `MANUAL` when dataInsights / staticViz is non-zero — **a redirect alone does not fix those** (they embed the old chart's config directly). Those rows are turned into `BLOCKED` **before** the apply loop runs, so `--apply` cannot unpublish them: the loop gates purely on `status`, and leaving a MANUAL row at `CREATE` would mean the audit flags the breakage and then causes it anyway.
 
 Two columns come from outside `get_chart_references`, because it cannot see either:
 
@@ -425,8 +425,8 @@ Getting that split wrong is not cosmetic: counting embeds as fixable, or offerin
 an exclusion, makes an unrecoverable row look solved.
 
 **It is warn-only on purpose, and that is a deliberate departure from how `MANUAL` is handled.**
-A `MANUAL` reference is turned into `BLOCKED` because the unpublish would *break* an explorer or
-a data insight, and no editorial view changes that. A lossy retirement breaks nothing — the chart
+A `MANUAL` reference is turned into `BLOCKED` because the unpublish would *break* a data insight
+or a static viz, and no editorial view changes that. A lossy retirement breaks nothing — the chart
 still renders, on a linear axis, with an extra dot on it — so whether it is acceptable is a
 judgment about the chart, not a fact about the database. Roughly a fifth of a batch is
 typically logarithmic, so blocking those would mean a waiver flag on every
@@ -454,7 +454,7 @@ The script's own table covers only gdoc links and embeds — enough to spot the 
   --chart-slugs '<old-slug-1>,<old-slug-2>' --markdown ai/scatter-references.md
 ```
 
-Include the sources' **aliases** in `--chart-slugs`: an article may well link an even older slug. The sweep catches what `get_chart_references` counts but doesn't locate — explorers, data insights, static viz, narrative charts, key-chart slots, WordPress posts — and it reports its own **gaps**, so a surface it couldn't check is visible rather than silently absent. Triage it the way that skill does: an **embed** is 🔴 and blocks the row (it breaks the moment the source is unpublished), a **link** is 🟡 (the 301 keeps it working, and stored keys its params don't mention survive the hop — but a `tab=` or `time=` of its own overrides the scatter view, so update the href anyway), and an unpublished or draft page is ℹ️.
+Include the sources' **aliases** in `--chart-slugs`: an article may well link an even older slug. The sweep catches what `get_chart_references` counts but doesn't locate — data insights, static viz, narrative charts, key-chart slots, WordPress posts — and it reports its own **gaps**, so a surface it couldn't check is visible rather than silently absent. Triage it the way that skill does: an **embed** is 🔴 and blocks the row (it breaks the moment the source is unpublished), a **link** is 🟡 (the 301 keeps it working, and stored keys its params don't mention survive the hop — but a `tab=` or `time=` of its own overrides the scatter view, so update the href anyway), and an unpublished or draft page is ℹ️.
 
 ### The handoff must keep find-chart-references' presentation
 
@@ -508,15 +508,15 @@ One limit remains: a reference that forces a **non-scatter** tab still receives 
 
 **Import those formatters from the `find-chart-references` scripts; never reimplement them** — a second copy drifts, and the drift shows up as a handoff whose links quietly stop resolving. Take each one from whichever module gets it right: `doc_url`, `gdoc_preview_url` and `cell` from `find_references.py`, and the **page link** plus the **search string** from `reference_report.py` (`page_deep_link`, `find_in_doc`, and its `cell(..., marker="")`), which is the module that handles the page-type routes and the literal truncation. Strip the tailscale suffix from the admin root you pass them, so the links read like the sweep's own (which are already short).
 
-They only apply to Google Doc surfaces, though — `doc_url` and `gdoc_preview_url` read `surface_id` **as** a Doc id, and on an explorer or narrative-chart row that field holds a slug or a chart id, which renders as a Doc link resolving to nothing. So the two article tables are filtered to `GDOC_SURFACES`, every other surface gets the section that explains its own consequence, and whatever no section claims lands in a catch-all table — a row the sweep found must never go missing here.
+They only apply to Google Doc surfaces, though — `doc_url` and `gdoc_preview_url` read `surface_id` **as** a Doc id, and on a narrative-chart row that field holds the narrative chart's id, which renders as a Doc link resolving to nothing. So the two article tables are filtered to `GDOC_SURFACES`, every other surface gets the section that explains its own consequence, and whatever no section claims lands in a catch-all table — a row the sweep found must never go missing here.
 
-**Section order: embeds → links → explorer/DI/static-viz → narrative charts → key charts → featured metrics → catch-all.** It is roughly by urgency, but the tail is ordered by *kind of task* instead: a key-chart row is a tag association, not a reference in a document, so it wants the admin rather than Google Docs. Putting it last keeps the doc-editing run uninterrupted rather than splitting it in two.
+**Section order: embeds → links → DI/static-viz → narrative charts → key charts → featured metrics → catch-all.** It is roughly by urgency, but the tail is ordered by *kind of task* instead: a key-chart row is a tag association, not a reference in a document, so it wants the admin rather than Google Docs. Putting it last keeps the doc-editing run uninterrupted rather than splitting it in two.
 
 The narrative-chart section is the one place a **placement** table appears: `gdoc (narrative chart)` rows, which name the articles that place each narrative chart by name. They are deliberately excluded from `GDOC_SURFACES` — the surface is a gdoc, but the row references the *narrative chart*, not the chart being retired, so counting it among the article embeds would overstate both. Nest them under their narrative chart instead, with the same Doc / previewer / page links and search string the embed and link tables get, since the article edit is a step of the replacement.
 
 ### Key-chart slots — no query string reaches them
 
-`get_chart_references` counts `postsWordpress`, `postsGdocs`, `explorers`, `narrativeCharts`, `dataInsights` and `staticViz`. **Key charts are none of those** — a key chart is a chart↔tag association (`chart_tags.keyChartLevel`), not a row in any reference table. `redirect_to_scatter.py` therefore queries `chart_tags` itself (`key_chart_slots`) for its `keych` column; without it, its verdicts would look clean while topic pages quietly depend on the chart being unpublished.
+`get_chart_references` counts `postsWordpress`, `postsGdocs`, `narrativeCharts`, `dataInsights` and `staticViz`. **Key charts are none of those** — a key chart is a chart↔tag association (`chart_tags.keyChartLevel`), not a row in any reference table. `redirect_to_scatter.py` therefore queries `chart_tags` itself (`key_chart_slots`) for its `keych` column; without it, its verdicts would look clean while topic pages quietly depend on the chart being unpublished.
 
 Unpublishing the source does not break a link here; it removes the chart from the topic page's key-chart list. So the loss is silent, on pages nobody is looking at during the migration. **Move each association to the target chart** (same tag, same `keyChartLevel`) as part of step 11.
 
@@ -528,7 +528,7 @@ Step 11 still says not to trust a quiet Part 2 audit, because the `keych` column
 
 Same blind spot as key charts, same reason: a featured metric is a row in `featured_metrics` keyed by **URL**, so it is in none of the tables `get_chart_references` counts. Part 2 reads them itself for the `RECONSIDER` block (`featured_metric_slots`), but only for the rows that block reports — the ⭐ handoff section is still where every slot is listed and settled. It feeds a topic page's featured rail and the top of that topic's search results. And unlike a key chart it does not heal itself — the row is resolved only when Algolia indexes, matching pathname *and* exact params against **published** records, so unpublishing empties the slot silently. The one signal is an *"Algolia Featured Metric Indexing Failures"* post in Slack after the next index.
 
-**The scatter view cannot be featured at all.** A featured metric names a chart, an MDIM view or an explorer view — never a chart's *tab*. `tab=` is a reader param: the admin strips it on paste, and a chart's Algolia record carries no query params, so a URL keeping `tab=scatter` matches nothing and fails to index.
+**The scatter view cannot be featured at all.** A featured metric names a chart or an MDIM view — never a chart's *tab*. `tab=` is a reader param: the admin strips it on paste, and a chart's Algolia record carries no query params, so a URL keeping `tab=scatter` matches nothing and fails to index.
 
 So each row is an editorial decision, not a swap: feature the **target chart's default view** (a different chart from the retired scatter — say so when you hand it over), feature something else, or drop the slot. The topic's owner decides, and it has to happen **before** the unpublish, since adding a row requires a *published* slug. This is the one item in Part 2 that is unrecoverable rather than merely broken. The handoff's ⭐ section grades whether the target already holds a slot on that tag — where it does, only the old row needs deleting.
 

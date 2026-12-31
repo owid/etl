@@ -25,7 +25,7 @@ The design of the ETL involves steps that mirror the stages above, which help us
 2. [Meadow step](#meadow): Bring the data into a **common format**.
 3. [Garden step](#garden): **Harmonise** the names of countries, genders and any other columns we may want to join on. Also do the necessary **data processing** to make the dataset usable for our needs.
 4. [Grapher step](#grapher): **Adapt** the data to our internal MySQL database.
-5. [Export step](#export-steps): **Publish** the data to other parts of the system, such as data explorers or multi-dimensional indicators.
+5. [Export step](#export-steps): **Publish** the data to other parts of the system, such as charts or multi-dimensional indicators.
 
 A data manager must implement all these steps to make something chartable on the Our World in Data site.
 

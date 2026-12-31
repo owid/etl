@@ -1,7 +1,7 @@
 """Summary: everything you ticked or wrote a note about, in one place.
 
-The three surface sections are where reading happens, one item at a time. This is the other half — what
-came out of it, gathered across charts, MDim views and explorer views, named, linked, and counted against
+The two surface sections are where reading happens, one item at a time. This is the other half — what
+came out of it, gathered across charts and MDim views, named, linked, and counted against
 how many there were.
 
 Nothing here is computed twice: the rows come from one query, and the names come from the same cached
@@ -77,13 +77,13 @@ def st_show_review(source_engine: Engine, target_engine: Engine) -> None:
     progress = section_progress(by_surface, totals)
     n_done = sum(done for done, _t in progress.values())
     # No global denominator. Each section is counted along whichever layout its reviewer used, so summing
-    # them adds 402 explorer views to 3 authored edits — and the total swung from 71 to 556 on this branch
+    # them adds 402 MDim views to 3 authored edits — and the total swung from 71 to 556 on this branch
     # when three rejections were cleared, which is not a fact about the branch. What is comparable across
     # sections is whether each one is finished, so that is what the header reports; the per-surface rows
     # below keep their own denominators, where the unit is unambiguous.
     finished = sum(1 for done, of in progress.values() if of and done >= of)
-    # Sections with something in them. A branch that only touches charts has nothing to review in MDims or
-    # Explorers, and counting those made a finished review read "1 of 3 sections finished" for ever — the
+    # Sections with something in them. A branch that only touches charts has nothing to review in MDims,
+    # and counting that made a finished review read "1 of 2 sections finished" for ever — the
     # success line unreachable on the commonest shape of branch there is, over work that does not exist.
     n_sections = sum(1 for _done, of in progress.values() if of)
     total = sum(of for _done, of in progress.values())
@@ -93,14 +93,11 @@ def st_show_review(source_engine: Engine, target_engine: Engine) -> None:
             st.warning(
                 f"**Nothing reviewed yet.** {total} item{'s' if total != 1 else ''} in this branch "
                 f"{'are' if total != 1 else 'is'} waiting — or {_edit_total(summary)} authored edits, if "
-                "you read them by edit. Mark them reviewed or rejected in **Charts**, **MDims** or "
-                "**Explorers**, or write a note on one, and they appear here."
+                "you read them by edit. Mark them reviewed or rejected in **Charts** or "
+                "**MDims**, or write a note on one, and they appear here."
             )
         else:
-            st.success(
-                "**Nothing to review.** No chart, MDim view or explorer view on this server differs from "
-                f"`{BASELINE_NAME}`."
-            )
+            st.success(f"**Nothing to review.** No chart or MDim view on this server differs from `{BASELINE_NAME}`.")
         _footnote()
         return
 
@@ -318,7 +315,7 @@ def _surface_title(surface: str) -> str:
     if body.startswith("edit:"):
         section = body.removeprefix("edit:")
         return f"{SECTIONS[section][1] if section in SECTIONS else section} — by edit"
-    for prefix, name in (("mdim:", "MDim"), ("explorer:", "Explorer"), ("chart", "Charts")):
+    for prefix, name in (("mdim:", "MDim"), ("chart", "Charts")):
         if body.startswith(prefix):
             rest = body.removeprefix(prefix)
             return f"{name} `{rest}`" if rest else name
@@ -352,7 +349,7 @@ def _changes_markdown(summary: Any) -> str:
     for edit in edits:
         surfaces = edit.surfaces()
         reach = []
-        for kind, label in (("charts", "chart"), ("mdims", "MDim"), ("explorers", "explorer")):
+        for kind, label in (("charts", "chart"), ("mdims", "MDim")):
             count = len(surfaces.get(kind) or ())
             if count:
                 reach.append(f"{count} {label}{'s' if count != 1 else ''}")
@@ -378,7 +375,7 @@ def _changes_markdown(summary: Any) -> str:
 
 
 def _where_to_look(edit: Any) -> list[str]:
-    """Which dataset the edit is in, and which MDims and explorers to open — named and linked.
+    """Which dataset the edit is in, and which MDims to open — named and linked.
 
     The counts above say how far it reaches; these say where to go. Datasets are the garden step dirs the
     indicators resolve to, so a shared definition edited in two datasets names both — pointing at one
@@ -403,9 +400,6 @@ def _where_to_look(edit: Any) -> list[str]:
             named.append(f"[{mdim.get('title') or path}]({url}){draft} — `{path}`")
         lines.append("- MDims: " + "; ".join(named))
 
-    explorers = sorted({str(e["slug"]) for change in edit.changes for e in change.explorers})
-    if explorers:
-        lines.append("- explorers: " + ", ".join(f"[{slug}]({SOURCE.site}/explorers/{slug})" for slug in explorers))
     return lines
 
 
@@ -497,10 +491,6 @@ _OVERRIDE_LEVER = {
     "mdims": (
         "override the field on those views in the MDim's viz step (`view.metadata[...]` under "
         "`etl/steps/viz/chart/`), which leaves the garden text alone for everything else"
-    ),
-    "explorers": (
-        "set the text on those views in the explorer's own viz step (under "
-        "`etl/steps/viz/explorer/`), which leaves the garden text alone for everything else"
     ),
     "charts": (
         "give those charts their own text — `presentation.grapher_config` in the garden step for a chart "
@@ -752,7 +742,7 @@ def _has_rejection(group: list[dict[str, Any]]) -> bool:
 
 
 def _edit_total(summary: Any) -> int:
-    """How many authored edits this branch has across the three surfaces — the shorter way to finish."""
+    """How many authored edits this branch has across the two surfaces — the shorter way to finish."""
     return sum(len(edits_for(summary, section)) for section in COUNTED_SECTIONS)
 
 

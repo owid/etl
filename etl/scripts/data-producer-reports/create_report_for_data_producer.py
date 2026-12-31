@@ -11,7 +11,7 @@ from structlog import get_logger
 from etl.analytics.config import GRAPHERS_BASE_URL
 from etl.analytics.data import (
     get_chart_views_by_chart_id,
-    get_mdim_explorer_views_by_producer,
+    get_mdim_views_by_producer,
     get_post_views_by_chart_id,
     get_post_views_of_producer_collections,
     get_post_views_of_redirected_charts_by_producer,
@@ -63,15 +63,8 @@ def run_sanity_checks(df_charts: pd.DataFrame, df_posts: pd.DataFrame, df_additi
     error = "Expected no duplicates in df_posts. If there are, drop duplicates (and check if that's expected)."
     assert df_posts[df_posts.duplicated(subset=["url"])].empty, error
 
-    # df_additional_charts is one row per mdim VIEW (unique by view_config_id) and one row per explorer
-    # (unique by url). Check each kind on its own identity.
     error = "Expected no duplicate mdim views in df_additional_charts (unique by view_config_id)."
-    df_mdim = df_additional_charts[df_additional_charts["type"] == "multidim"]
-    assert df_mdim[df_mdim.duplicated(subset=["view_config_id"])].empty, error
-
-    error = "Expected no duplicate explorers in df_additional_charts (unique by url)."
-    df_explorer = df_additional_charts[df_additional_charts["type"] == "explorer"]
-    assert df_explorer[df_explorer.duplicated(subset=["url"])].empty, error
+    assert df_additional_charts[df_additional_charts.duplicated(subset=["view_config_id"])].empty, error
 
     # View counts must be well-formed numbers: a NaN means a merge silently dropped a match, a negative
     # means a subtraction/merge bug. Check every dataframe that carries a `views` column.
@@ -118,14 +111,6 @@ def run_sanity_checks(df_charts: pd.DataFrame, df_posts: pd.DataFrame, df_additi
         posts=len(df_posts),
         additional_charts=len(df_additional_charts),
     )
-
-
-def _format_collection_title(title: str, type_: str) -> str:
-    """Display title for a collection row. Mdim rows already carry the actual grapher chart title of the
-    view (set in get_mdim_explorer_views_by_producer), so they're shown as-is; explorers get a
-    'Data Explorer' suffix (their title alone, e.g. 'Energy', doesn't reveal it links to an explorer
-    rather than a regular chart)."""
-    return f"{title} Data Explorer" if type_ == "explorer" else title
 
 
 def gather_producer_analytics(producers: list[str], min_date: str, max_date: str) -> dict[str, pd.DataFrame]:
@@ -178,7 +163,7 @@ def gather_producer_analytics(producers: list[str], min_date: str, max_date: str
     df_posts_redirected = get_post_views_of_redirected_charts_by_producer(
         producers=producers, date_min=min_date, date_max=max_date
     )
-    # Posts that embed one of the producer's mdims or explorers (linked by the live slug): also missed
+    # Posts that embed one of the producer's mdims (linked by the live slug): also missed
     # by the chart-id lookup (collections have no chart id), e.g. after a chart→mdim migration
     # re-points the post.
     df_posts_collections = get_post_views_of_producer_collections(
@@ -190,41 +175,23 @@ def gather_producer_analytics(producers: list[str], min_date: str, max_date: str
             pd.concat([df_posts, *recovered], ignore_index=True).drop_duplicates(subset=["url"]).reset_index(drop=True)
         )
 
-    # Get views of the producer's mdim VIEWS (one row per view) and explorers. Each mdim view's total
+    # Get views of the producer's mdim VIEWS (one row per view). Each mdim view's total
     # already folds in views absorbed from charts/explorers redirected into that specific view, and only
     # views that use the producer's data are included (no whole-surface over-crediting).
-    df_additional_charts = get_mdim_explorer_views_by_producer(
-        producers=producers, date_min=min_date, date_max=max_date
-    )
+    df_additional_charts = get_mdim_views_by_producer(producers=producers, date_min=min_date, date_max=max_date)
 
-    # Build the display title (mdim view -> the view's grapher chart title, as-is; explorer -> "... Data
-    # Explorer").
-    df_additional_charts["title"] = [
-        _format_collection_title(title=title, type_=type_)
-        for title, type_ in zip(df_additional_charts["title"], df_additional_charts["type"])
-    ]
     df_additional_charts["featured_on_homepage"] = False
 
-    # Sanity checks (need `type`/`view_config_id`, so run before splitting).
+    # Sanity checks.
     run_sanity_checks(df_charts=df_charts, df_posts=df_posts, df_additional_charts=df_additional_charts)
-
-    # Split into the main interactive-chart list (folded into the totals) vs the separate "additional
-    # charts" section:
-    # - Mdim VIEWS are ALWAYS in the main list. Per-view attribution credits each view to the right
-    #   producer, so even a multi-producer mdim's views count in full here without over-crediting.
-    # - Explorers are whole-surface (no per-view breakdown). A "pure" explorer (only this producer's data)
-    #   goes in the main list too; a "mixed" explorer (also other producers' data) is reported separately,
-    #   since its whole-explorer views can't be cleanly attributed to this producer.
-    is_mixed_explorer = (df_additional_charts["type"] == "explorer") & df_additional_charts["uses_other_producers_data"]
-    df_additional_charts_exclusive = df_additional_charts[~is_mixed_explorer].reset_index(drop=True)
-    df_additional_charts_mixed = df_additional_charts[is_mixed_explorer].reset_index(drop=True)
 
     # Create a dictionary with all analytics.
     analytics = {
         "charts": df_charts,
         "posts": df_posts,
-        "additional_charts_exclusive": df_additional_charts_exclusive,
-        "additional_charts_mixed": df_additional_charts_mixed,
+        # Per-view attribution credits each mdim view to the right producer, so even a multi-producer
+        # mdim's views count in full without over-crediting.
+        "additional_charts": df_additional_charts,
         # ALL current standalone charts using the producer's data, regardless of period traffic
         # (df_charts only carries the ones with views in the period).
         "producer_charts": df_producer_charts,
@@ -488,22 +455,18 @@ class Report:
         if not self.analytics or not self.google_doc:
             raise ValueError("Analytics and Google Doc must be initialized")
 
-        # The main chart list and totals below combine grapher charts, all producer mdim VIEWS, and "pure"
-        # explorers (only this producer's data). "Mixed" explorers (also other producers' data) are
-        # reported separately (see "Additional charts using your data" section) and excluded from these
-        # totals, since their whole-explorer views can't be cleanly attributed to this producer.
+        # The main chart list and totals below combine grapher charts and all producer mdim VIEWS.
         cols = ["url", "views", "title", "featured_on_homepage", "n_days"]
-        df_charts_and_additional_exclusive = pd.concat(
-            [self.analytics["charts"][cols], self.analytics["additional_charts_exclusive"][cols]], ignore_index=True
+        df_charts_and_mdim_views = pd.concat(
+            [self.analytics["charts"][cols], self.analytics["additional_charts"][cols]], ignore_index=True
         )
-        df_additional_charts_mixed = self.analytics["additional_charts_mixed"]
 
         # Create dataframes for top content.
         list_cols = ["url", "views", "title", "featured_on_homepage"]
         # Only content with period traffic belongs in the "most viewed" list (the catalog frames now also
-        # carry zero-view mdim views/explorers, which must not pad the list).
+        # carry zero-view mdim views, which must not pad the list).
         df_top_charts = (
-            df_charts_and_additional_exclusive[df_charts_and_additional_exclusive["views"] > 0]
+            df_charts_and_mdim_views[df_charts_and_mdim_views["views"] > 0]
             .sort_values("views", ascending=False)[list_cols]
             .reset_index(drop=True)
             .iloc[0:10]
@@ -515,26 +478,19 @@ class Report:
             .iloc[0:10]
             .assign(**{"featured_on_homepage": False})
         )
-        df_top_additional_charts = (
-            df_additional_charts_mixed.sort_values("views", ascending=False)[list_cols].reset_index(drop=True).iloc[0:5]
-        )
 
         # Calculate metrics.
         # Number of charts = CURRENT catalog: standalone charts using the producer's data + all mdim views
-        # using it (counted individually; they have their own URLs and analytics) + live explorers
-        # featuring it (one each, mixed ones included - their views are reported separately below, but
-        # they are charts on the site showing the producer's data).
-        n_mdim_views_and_exclusive_explorers = len(self.analytics["additional_charts_exclusive"])
+        # using it (counted individually; they have their own URLs and analytics).
+        n_mdim_views = len(self.analytics["additional_charts"])
         n_standalone_charts = self.analytics["producer_charts"]["chart_id"].nunique()
-        n_charts = n_standalone_charts + n_mdim_views_and_exclusive_explorers + len(df_additional_charts_mixed)
+        n_charts = n_standalone_charts + n_mdim_views
         n_publications = len(self.analytics["posts"])
-        n_chart_views = df_charts_and_additional_exclusive["views"].sum()
+        n_chart_views = df_charts_and_mdim_views["views"].sum()
         n_post_views = self.analytics["posts"]["views"].sum()
-        n_daily_chart_views = n_chart_views / df_charts_and_additional_exclusive["n_days"].max()
+        n_daily_chart_views = n_chart_views / df_charts_and_mdim_views["n_days"].max()
         # A producer can have no qualifying posts; avoid NaN (n_days.max() over an empty frame).
         n_daily_post_views = n_post_views / self.analytics["posts"]["n_days"].max() if n_publications > 0 else 0
-        n_additional = len(df_additional_charts_mixed)
-        n_additional_views = df_additional_charts_mixed["views"].sum()
 
         # Humanize numbers.
         n_charts_humanized = humanize_number(n_charts, sig_figs=3)
@@ -543,8 +499,6 @@ class Report:
         n_daily_chart_views_humanized = humanize_number(n_daily_chart_views, sig_figs=3)
         n_post_views_humanized = humanize_number(n_post_views, sig_figs=3)
         n_daily_post_views_humanized = humanize_number(n_daily_post_views, sig_figs=3)
-        n_additional_humanized = humanize_number(n_additional, sig_figs=3)
-        n_additional_views_humanized = humanize_number(n_additional_views, sig_figs=3)
         max_date_humanized = datetime.strptime(f"{self.year}-{PERIODS[self.period]['max_date']}", "%Y-%m-%d").strftime(
             "%B %d, %Y"
         )
@@ -577,20 +531,13 @@ class Report:
             r"{{n_chart_views_humanized}}": n_chart_views_humanized,
             r"{{n_daily_chart_views_humanized}}": n_daily_chart_views_humanized,
             r"{{n_daily_post_views_humanized}}": n_daily_post_views_humanized,
-            r"{{n_additional_humanized}}": n_additional_humanized,
-            r"{{n_additional_views_humanized}}": n_additional_views_humanized,
         }
         self.google_doc.replace_text(mapping=replacements)
 
         # Add content.
-        # The image shows the most viewed item that has a static export. Grapher charts and mdim views both
-        # export a ".png" (for an mdim view, inserted before its query string); explorers don't, so they're
-        # skipped. This means that, when an explorer leads the list below, the image shows the highest-ranked
-        # grapher chart instead of entry #1. The eligible list may be empty (a producer whose only traffic came
-        # from explorers): drop the image placeholder in that case.
-        df_with_image = df_charts_and_additional_exclusive[
-            df_charts_and_additional_exclusive["url"].str.startswith(GRAPHERS_BASE_URL)
-        ]
+        # The image shows the most viewed item. Grapher charts and mdim views both export a ".png" (for an
+        # mdim view, inserted before its query string).
+        df_with_image = df_charts_and_mdim_views[df_charts_and_mdim_views["url"].str.startswith(GRAPHERS_BASE_URL)]
         if df_with_image.empty:
             log.warning("No charts with a static export among top content; skipping the top-chart image.")
             self.google_doc.replace_text(mapping={r"{{top_chart_image}}": ""})
@@ -602,44 +549,15 @@ class Report:
         insert_list_with_links_in_gdoc(self.google_doc, df=df_top_charts, placeholder=r"{{top_charts_list}}")
         insert_list_with_links_in_gdoc(self.google_doc, df=df_top_posts, placeholder=r"{{top_posts_list}}")
 
-        # Additional charts using this producer's data: explorers that also use other producers' data, so
-        # their views aren't folded into the totals above. This section requires the Google Doc template to wrap
-        # it between "{{additional_charts_section_start}}" and "{{additional_charts_section_end}}" marker lines,
-        # and to have a "{{top_additional_charts_list}}" placeholder inside it (plus {{n_additional_humanized}}
-        # and {{n_additional_views_humanized}} in its intro text). If there's nothing to show, the whole section
-        # (both markers included) is deleted rather than left empty; if the template hasn't been updated with
-        # these markers yet, the relevant step is skipped with a warning rather than failing the report.
-        if df_additional_charts_mixed.empty:
-            try:
-                self.google_doc.delete_section(
-                    start_marker=r"{{additional_charts_section_start}}",
-                    end_marker=r"{{additional_charts_section_end}}",
-                )
-            except ValueError:
-                log.warning(
-                    "Markers '{{additional_charts_section_start}}'/'{{additional_charts_section_end}}' not found "
-                    "in the Google Doc template. Add them around the 'Additional charts using your data' section "
-                    "so it can be removed automatically when a producer has none to show."
-                )
-        else:
-            try:
-                insert_list_with_links_in_gdoc(
-                    self.google_doc, df=df_top_additional_charts, placeholder=r"{{top_additional_charts_list}}"
-                )
-            except ValueError:
-                log.warning(
-                    "Placeholder '{{top_additional_charts_list}}' not found in the Google Doc template. Add an "
-                    "'Additional charts using your data' section with this placeholder to include mdims/explorers "
-                    "that also use other producers' data."
-                )
-            # The section is being kept, so (unlike the empty branch above, which deletes the markers along with
-            # the whole section) just strip the marker lines themselves, leaving the section content in place.
-            self.google_doc.replace_text(
-                mapping={
-                    r"{{additional_charts_section_start}}": "",
-                    r"{{additional_charts_section_end}}": "",
-                }
+        # The Google Doc template can still hold an "Additional charts using your data" section, for charts
+        # whose views can't be attributed to one producer. No chart type needs it now, so it is deleted.
+        try:
+            self.google_doc.delete_section(
+                start_marker=r"{{additional_charts_section_start}}",
+                end_marker=r"{{additional_charts_section_end}}",
             )
+        except ValueError:
+            log.info("The Google Doc template has no 'Additional charts using your data' section to delete.")
 
         # Media mentions: external press/publication coverage of the producer's data, from the Notion impact
         # highlights table, narrowed to this report's period (see gather_analytics). NOTE: unlike

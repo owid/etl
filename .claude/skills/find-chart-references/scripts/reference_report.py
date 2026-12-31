@@ -7,16 +7,12 @@ admin routes to the admin origin), build a scroll-to-the-reference deep link, na
 ArchieML component and the page type, produce a copy-paste search string for the Google
 Doc, and shell out to the sweep itself.
 
-It lives in this skill rather than in either consumer because this skill *is* the shared
-producer — both `map-charts-to-mdim/scripts/audit_references.py` and
-`map-explorer-to-mdim/scripts/audit_references.py` import from here, so a fix to the
-`/admin/` routing or the text-fragment encoding lands in both at once. That has already
-been a real bug in one consumer while the other was correct.
+It lives in this skill because this skill *is* the shared producer: a consumer such as
+`map-charts-to-mdim/scripts/audit_references.py` imports from here, so a fix to the
+`/admin/` routing or the text-fragment encoding is made once.
 
-Deliberately NOT here: `replacement_url()` and the markdown table builders. A chart
-reference's params merge over the target view's, reference-wins; an explorer reference's do
-the opposite (the redirect *deletes* matched source params and lets view params win), and
-the table columns differ. Sharing either would make one consumer subtly wrong.
+Deliberately NOT here: `replacement_url()` and the markdown table builders, which depend on
+what the consumer replaces the reference with.
 """
 
 import hashlib
@@ -50,7 +46,7 @@ def run_sweep(subject_args: list[str]) -> tuple[list[dict], list[str]]:
     """Run the sweep for any subject and return (findings, gaps).
 
     `subject_args` is the subject selection verbatim, e.g. `["--chart-slugs", "a,b"]` or
-    `["--explorer", "x", "--explorer", "y"]`.
+    `["--mdim", "x", "--mdim", "y"]`.
 
     Returning the gaps alongside the findings is the whole point of going through here: the
     sweep fails open on optional surfaces (a legacy table that is absent, a subject that

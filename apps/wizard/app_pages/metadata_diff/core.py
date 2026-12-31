@@ -437,7 +437,7 @@ LAST_LAYOUT_KEY = "metadata-diff-layout-last"
 
 
 def item_identity(surface: str, item_key: str, fields: dict[str, Any]) -> tuple[str, str]:
-    """(slot key, content hash) for one *item* — a chart, an MDim view, an explorer view.
+    """(slot key, content hash) for one *item* — a chart or an MDim view.
 
     The slot names the item and survives an edit to it; the hash covers every changed text on it, so
     editing any one of them makes the stored mark stale and the item reopens. Deliberately parallel to
@@ -627,22 +627,7 @@ def group_usage(g: "ChangeGroup", usage: dict[int, dict[str, list[Any]]]) -> dic
 # single-indicator chart; a chart combining several has none, and its readers reach the same text through
 # "Learn more about this data", per indicator. Both audiences can see the change — one has to open a
 # drawer first — so this distinction is about prominence, never about whether a chart counts.
-#
-# On a surface with no data page and no drawer, though, it is about whether the change can be seen at all:
-# an explorer view renders a chart config, and grapher falls back to `titlePublic` and `descriptionShort`
-# for a chart's title and subtitle but never to these. An edit confined to them cannot account for a
-# difference in an explorer view's text — see `_moves_chart_text`.
 DATA_PAGE_ONLY_FIELDS = {"descriptionKey", "descriptionProcessing", "descriptionFromProducer"}
-
-# Which chart-level text each indicator field can move, on a surface that renders a chart config. Grapher
-# falls back to the indicator's public title for a chart's title and to its short description for a
-# subtitle (`build_view_bundle` already folds `name` into `titlePublic`, so a renamed indicator arrives as
-# a `titlePublic` change). A footnote comes from a config and never from indicator text, and every field
-# in `DATA_PAGE_ONLY_FIELDS` reaches none of the three — which is why they are absent here.
-INDICATOR_FIELD_REACHES: dict[str, set[str]] = {
-    "titlePublic": {"title"},
-    "descriptionShort": {"subtitle"},
-}
 
 
 def behind_sources_drawer(fields: Iterable[str], chart: dict[str, Any]) -> bool:
@@ -1055,20 +1040,19 @@ def truncate_html(rendered: str, max_chars: int) -> str:
 
 
 # Sections of the page. Blast radius leads — it is the overview of everywhere the branch's edits land,
-# and the three review surfaces follow in Chart Diff's order, with the icons Chart Diff gives them.
+# and the two review surfaces follow in Chart Diff's order, with the icons Chart Diff gives them.
 SECTIONS = {
     "blast": (":material/explosion:", "Blast radius"),
     "charts": (":material/show_chart:", "Charts"),
     "mdims": (":material/dashboard:", "MDims"),
-    "explorers": (":material/explore:", "Explorers"),
-    # Last on the bar because it is last in the pass: it collects what the three surface sections
+    # Last on the bar because it is last in the pass: it collects what the two surface sections
     # recorded. Uncounted, like Blast radius — it holds no changes of its own.
     "review": (":material/task_alt:", "Summary"),
 }
 # Sections whose badge counts reviewed changes. Blast radius holds no sign-off of its own — it reports
 # reach — so a counter there would read as "nothing to review" when it means "nothing to count".
-COUNTED_SECTIONS = frozenset({"charts", "mdims", "explorers"})
-# The page opens on Blast radius: the first question about a branch is how far its edits go, and the three
+COUNTED_SECTIONS = frozenset({"charts", "mdims"})
+# The page opens on Blast radius: the first question about a branch is how far its edits go, and the two
 # review sections are where you go once you know. It is also the section the URL omits when it is current.
 DEFAULT_SECTION = "blast"
 
@@ -1120,7 +1104,7 @@ def section_label(section: str, progress: dict[str, tuple[int, int]], marks: dic
 def empty_sections(progress: dict[str, tuple[int, int]], keep: Iterable[str] = ()) -> list[str]:
     """Counted sections with nothing in them — to be shown greyed out, not removed.
 
-    Removing them would read as tidier and say less: "Explorers (0)" is the tool reporting that it looked,
+    Removing them would read as tidier and say less: "MDims (0)" is the tool reporting that it looked,
     and a bar that silently shrinks cannot be told apart from a tool that never checked. Greyed keeps the
     zero legible and still stops anyone opening a page with nothing on it.
 
@@ -1143,8 +1127,8 @@ LAYOUT_QUERY_KEY = "layout"
 DEFAULT_LAYOUT = "items"
 
 
-# What the switcher's two options are called. The item label varies by section ("View by view" on MDims
-# and Explorers, "Chart by chart" on Charts), which is exactly why a label can arrive under this key that
+# What the switcher's two options are called. The item label varies by section ("View by view" on MDims,
+# "Chart by chart" on Charts), which is exactly why a label can arrive under this key that
 # the current section does not offer.
 ITEMS_LABEL_MARK = "🔍"
 # "By change" was this option's name until it was renamed to match Blast radius's "🧬 By edit". Both are
@@ -1282,9 +1266,7 @@ def where_note(field_name: str, catalog_paths: Iterable[str], n_texts: int = 1) 
 SURFACE_PLACEMENT = (
     ("item:edit:charts", "charts", "edits"),
     ("item:edit:mdims", "mdims", "edits"),
-    ("item:edit:explorers", "explorers", "edits"),
     ("item:mdim:", "mdims", "items"),
-    ("item:explorer:", "explorers", "items"),
     ("item:chart", "charts", "items"),
 )
 
@@ -1328,20 +1310,18 @@ def section_progress(ticked: dict[str, int], totals: dict[str, int]) -> dict[str
 
 
 # Which section each URL parameter belongs to. Exact names, and prefixes for the per-dimension menus,
-# whose keys are `dim-<slug>` / `edim-<slug>` and therefore cannot be listed.
+# whose keys are `dim-<slug>` and therefore cannot be listed.
 SECTION_PARAMS: dict[str, tuple[str, ...]] = {
     "blast": ("blast-group", "blast-edit", "blast-tree-mdim", "blast-surface"),
     "charts": ("chart",),
     "mdims": ("mdim-views",),
-    "explorers": ("explorer-views",),
     "review": (),
 }
 SECTION_PARAM_PREFIXES: dict[str, tuple[str, ...]] = {
     "mdims": ("dim-",),
-    "explorers": ("edim-",),
 }
 # Parameters that belong to no one section: the section itself, and the layout, which is shared across the
-# three surfaces on purpose. Left alone wherever the reader goes. The section key is spelled out rather
+# two surfaces on purpose. Left alone wherever the reader goes. The section key is spelled out rather
 # than imported from `render`, which imports this module — and it is the name Chart Diff uses too.
 GLOBAL_PARAMS = ("diff-type", LAYOUT_QUERY_KEY)
 

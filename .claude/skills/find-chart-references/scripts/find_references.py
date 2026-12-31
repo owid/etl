@@ -1,4 +1,4 @@
-"""Find every OWID surface that references a chart, indicator, MDIM, or explorer.
+"""Find every OWID surface that references a chart, indicator, or MDIM.
 
 READ-ONLY, pure SQL — works with read-only credentials (no ADMIN_API_KEY needed).
 
@@ -7,9 +7,9 @@ need editing if this changed or went away?* Each finding carries a `kind` that s
 how the surface holds the object, which is what decides whether a fix is needed:
 
   render  the surface resolves the object and draws it (a chart on an indicator, an
-          MDIM view, an explorer view). Changing the object changes what readers see.
+          MDIM view). Changing the object changes what readers see.
   embed   the surface embeds it by id/slug and renders its config directly (article
-          chart blocks, data insights, static viz, explorers). Swap these by hand: with
+          chart blocks, data insights, static viz). Swap these by hand: with
           a redirect to an MDIM, an article block switches to the target unreviewed, and
           a surface that holds the object by id keeps the old one. A narrative chart counts only when its parent is an MDIM
           view — one parented to a chart carries a copy of the config and so is a
@@ -19,7 +19,7 @@ how the surface holds the object, which is what decides whether a fix is needed:
 Subjects (at least one; they can be combined):
     --chart-ids 123,456        --chart-slugs a,b,c
     --variable-ids 1,2         --dataset-id 6789
-    --mdim <slug|catalogPath>  --explorer <slug>
+    --mdim <slug|catalogPath>
     --image-filenames a.png,b.png   (an image in the admin library, e.g. a static viz being replaced)
 
 Chart subjects are expanded to every old slug that still reaches them
@@ -29,7 +29,7 @@ old slug and are otherwise missed.
 `--transitive` adds a second hop for INDICATOR subjects only: after finding the charts
 that render an indicator, also find the articles that reference those charts. Off by
 default — it multiplies the sweep on widely-charted datasets. It does nothing for a
-`--mdim` or `--explorer` subject: an MDIM's own references are all direct, and the
+`--mdim` subject: an MDIM's own references are all direct, and the
 indirect hop from its views' indicators is `--variable-ids`/`--dataset-id` work.
 
 `--text-mentions [TERMS]`, for indicator subjects too, lists the documents that write about the topic
@@ -73,7 +73,7 @@ def url_pathname(target: str | None) -> str:
 
     A URL may be a bare path, a path carrying a query and/or fragment, or absolute, and only its
     PATHNAME says which page it points at. One that merely mentions another page inside its query
-    — `/article?next=/explorers/foo` — does not navigate there, so substring-matching the raw
+    — `/article?next=/grapher/foo` — does not navigate there, so substring-matching the raw
     string reports an unrelated page as a reference to that page.
 
     Used for BOTH a site redirect's target and a gdoc's raw link target, because the consequence
@@ -212,7 +212,7 @@ def rec(subject_type, subject, subject_id, surface, kind, where, where_path="", 
 
     `surface_id` and `config_id` are the handles a caller needs to go further without
     re-deriving the joins: `surface_id` identifies the surface object (chart id,
-    multi_dim_x_chart_configs.id, narrative chart id, explorer slug), and `config_id`
+    multi_dim_x_chart_configs.id, narrative chart id), and `config_id`
     is its `chart_configs.id` where one exists — enough to fetch the rendered config
     and inspect it (time pins, entity selections, FAUST text).
     """
@@ -517,33 +517,6 @@ def sweep_gdoc_url_links(by_slug: dict[str, dict]) -> list[dict]:
             )  # fmt: skip
         )
     return out
-
-
-def sweep_explorer_charts(by_slug: dict[str, dict]) -> list[dict]:
-    """Explorers referencing charts by id (explorer_charts)."""
-    ids = tuple({v["id"] for v in by_slug.values()})
-    df = OWID_ENV.read_sql(
-        "SELECT ec.chartId AS chart_id, ec.explorerSlug, e.isPublished, cc.slug "
-        "FROM explorer_charts ec JOIN explorers e ON e.slug = ec.explorerSlug "
-        "JOIN charts c ON c.id = ec.chartId JOIN chart_configs cc ON cc.id = c.configId "
-        "WHERE ec.chartId IN %(ids)s ORDER BY e.slug",
-        params={"ids": ids},
-    )
-    return [
-        rec(
-            "chart",
-            r["slug"],
-            int(r["chart_id"]),
-            "explorer",
-            EMBED,
-            r["explorerSlug"],
-            f"/explorers/{r['explorerSlug']}",
-            surface_id=r["explorerSlug"],
-            context="references the chart by id",
-            published=r["isPublished"],
-        )  # fmt: skip
-        for r in df.to_dict("records")
-    ]
 
 
 def sweep_narrative_charts_of_charts(by_slug: dict[str, dict]) -> list[dict]:
@@ -863,8 +836,8 @@ def sweep_key_charts(by_slug: dict[str, dict]) -> list[dict]:
     ]
 
 
-# Every featured metric, keyed by nothing but its URL string, so all three subject types match
-# it in Python. Read once: a run can ask for charts, MDIMs and explorers in the same pass.
+# Every featured metric, keyed by nothing but its URL string, so both subject types match
+# it in Python. Read once: a run can ask for charts and MDIMs in the same pass.
 _FEATURED_METRICS: list[dict] | None = None
 
 
@@ -874,8 +847,8 @@ def featured_metric_rows() -> list[dict]:
     Read whole and filtered in Python, not joined or `LIKE`-matched, because the only handle a
     row carries is a URL: `LIKE '%/grapher/<slug>%'` cannot tell `/grapher/foo` from
     `/grapher/foo-bar`, and `SUBSTRING_INDEX(url, '/', -1)` — the wizard search-comparison
-    app's spelling — returns `slug?a=b` whenever there is a query string, i.e. most MDIM and
-    all explorer rows. A few hundred rows in total.
+    app's spelling — returns `slug?a=b` whenever there is a query string, i.e. most MDIM
+    rows. A few hundred rows in total.
     """
     global _FEATURED_METRICS
     if _FEATURED_METRICS is None:
@@ -899,7 +872,7 @@ def sweep_featured_metrics(subject_type: str, by_pathname: dict[str, tuple]) -> 
     hand before the migration. The old row keeps its ranking, but once deleted it can't be added
     back (creating a row validates that the slug resolves to something *published*).
 
-    Matching is on pathname alone for the same reason: for an MDIM or explorer the row's query
+    Matching is on pathname alone for the same reason: for an MDIM the row's query
     string IS the view, so a params-equal test would drop the rows a migration most needs to
     see — those whose params no longer name a live view. They travel in `query_string` instead,
     for the caller to compare with the machinery it already has.
@@ -1171,98 +1144,7 @@ def sweep_narrative_charts_of_mdim_views(mdim_rows: list[dict]) -> list[dict]:
     return out
 
 
-def sweep_explorer_views_of_indicators(variable_ids: list[int]) -> list[dict]:
-    """Explorer views rendering these indicators — one row per view, with its config id.
-
-    `explorer_variables` records which explorers use an indicator, not which of their
-    views do, and an explorer-level aggregate gives a caller nothing to inspect: the
-    pinned entities and time bounds live in each view's own grapher config. That link
-    is `explorer_views.chartConfigId` -> `chart_configs`, so narrow to the explorers
-    that use the indicators, then match inside their view configs. Every row then
-    carries a `config_id`, like a chart or an MDIM view.
-    """
-    ids = set(variable_ids)
-    try:
-        used = OWID_ENV.read_sql(
-            "SELECT ev.variableId, ev.explorerSlug, e.isPublished "
-            "FROM explorer_variables ev JOIN explorers e ON e.slug = ev.explorerSlug "
-            "WHERE ev.variableId IN %(ids)s GROUP BY ev.variableId, ev.explorerSlug, e.isPublished",
-            params={"ids": tuple(variable_ids)},
-        )
-    except Exception as e:  # noqa: BLE001 - table shape varies across environments
-        gap(f"explorer_variables sweep skipped ({type(e).__name__}) — explorers on these indicators were NOT checked")
-        return []
-    if used.empty:
-        return []
-    published = {r["explorerSlug"]: r["isPublished"] for r in used.to_dict("records")}
-
-    views = OWID_ENV.read_sql(
-        "SELECT ev.explorerSlug, ev.viewId, ev.dimensions, ev.chartConfigId, "
-        "       cc.config->'$.dimensions' AS config_dimensions "
-        "FROM explorer_views ev JOIN chart_configs cc ON cc.id = ev.chartConfigId "
-        "WHERE ev.explorerSlug IN %(s)s ORDER BY ev.explorerSlug, ev.viewId",
-        params={"s": tuple(published)},
-    )
-    out, covered = [], set()
-    for r in views.to_dict("records"):
-        hits = sorted(
-            {
-                int(d["variableId"])
-                for d in parse_json_list(r["config_dimensions"])
-                if isinstance(d, dict) and d.get("variableId") in ids
-            }
-        )
-        if not hits:
-            continue
-        covered.update((vid, r["explorerSlug"]) for vid in hits)
-        # `explorer_views.dimensions` holds the choice labels an explorer URL uses
-        # verbatim, so they double as the query string that opens this exact view.
-        choices = parse_json_obj(r["dimensions"])
-        # One row per matching indicator, as `sweep_charts_of_indicators` does: a view
-        # plotting two of them is a reference for both, and attributing it to only one
-        # would report the other as unreferenced.
-        for vid in hits:
-            out.append(
-                rec(
-                    "indicator",
-                    str(vid),
-                    vid,
-                    "explorer view",
-                    RENDER,
-                    f"{r['explorerSlug']}:{r['viewId']}",
-                    f"/explorers/{r['explorerSlug']}",
-                    surface_id=r["explorerSlug"],
-                    config_id=r["chartConfigId"],
-                    context=" · ".join(f"{k}: {v}" for k, v in sorted(choices.items())),
-                    query_string=urlencode(sorted(choices.items())) if choices else "",
-                    published=published[r["explorerSlug"]],
-                )  # fmt: skip
-            )
-    # An indicator can be registered against an explorer whose view configs never name
-    # it (a stale row, or views built outside `explorer_views`). Keep the explorer-level
-    # reference for those instead of dropping it — the empty `config_id` is the signal
-    # that there is no view config to inspect.
-    for r in used.to_dict("records"):
-        if (int(r["variableId"]), r["explorerSlug"]) in covered:
-            continue
-        out.append(
-            rec(
-                "indicator",
-                str(r["variableId"]),
-                int(r["variableId"]),
-                "explorer",
-                RENDER,
-                r["explorerSlug"],
-                f"/explorers/{r['explorerSlug']}",
-                surface_id=r["explorerSlug"],
-                context="used by the explorer, but no view config records it — nothing to inspect",
-                published=r["isPublished"],
-            )  # fmt: skip
-        )
-    return out
-
-
-# ----- MDIM / explorer subjects ---------------------------------------------------
+# ----- MDIM subjects --------------------------------------------------------------
 
 
 def sweep_mdim_subject(mdim: str) -> list[dict]:
@@ -1317,7 +1199,7 @@ def sweep_mdim_subject(mdim: str) -> list[dict]:
     )
     for r in raw.to_dict("records"):
         target = unwrap_redirect(r["target"])
-        # As in the explorer pass: compare the unwrapped url's pathname, so a link that merely
+        # Compare the unwrapped url's pathname, so a link that merely
         # names this slug inside another page's query is not counted as a reference to it.
         if url_pathname(target) != f"/grapher/{slug}":
             continue
@@ -1381,163 +1263,32 @@ def sweep_mdim_subject(mdim: str) -> list[dict]:
     return out
 
 
-def sweep_explorer_subject(explorer: str) -> list[dict]:
-    # An unknown slug matches nothing in every query below, so a run would end with
-    # `references: 0` — the same output as an explorer nothing points at. But unlike a chart,
-    # an explorer that is GONE is the normal end state of a migration, and pages can still
-    # link to it: every query here keys on the slug, not on a row id, so they all work for a
-    # deleted explorer. So record a gap and keep sweeping instead of returning empty — a
-    # retired explorer's leftover links are exactly what someone needs to find, and
-    # returning [] hid them. A typo now surfaces as a gap rather than a bare print.
-    if OWID_ENV.read_sql("SELECT slug FROM explorers WHERE slug = %(s)s", params={"s": explorer}).empty:
-        gap(
-            f"explorer '{explorer}' is not in the `explorers` table — swept its references anyway "
-            "(already retired?). If the slug is simply wrong, every count for it is a false zero."
-        )
-
-    df = OWID_ENV.read_sql(
-        "SELECT pg.id AS gdoc_id, pg.slug AS post_slug, pg.type AS post_type, pg.published, "
-        "       pgl.target, pgl.queryString, pgl.componentType, pgl.text "
-        "FROM posts_gdocs_links pgl JOIN posts_gdocs pg ON pg.id = pgl.sourceId "
-        "WHERE pgl.linkType = 'explorer' AND pgl.target = %(s)s",
-        params={"s": explorer},
-    )
-    out = []
-    for r in df.to_dict("records"):
-        component = r["componentType"] or ""
-        out.append(
-            rec(
-                "explorer",
-                explorer,
-                None,
-                "gdoc",
-                LINK if component.startswith("span-") else EMBED,
-                r["post_slug"],
-                gdoc_path(r),
-                surface_id=r["gdoc_id"],
-                context=f"{component or 'unknown'} ({r['post_type']})",
-                query_string=r["queryString"],
-                text=r["text"],
-                published=r["published"],
-            )  # fmt: skip
-        )
-
-    # An article can paste the explorer's URL instead of linking it as an explorer item,
-    # which lands in the same table as `linkType='url'` and is invisible to the typed query
-    # above — exactly the gap the MDIM sweep closes with its own raw-URL pass. Those rows
-    # carry the `country=`/`time=` pins the downstream audits grade, so leaving them out
-    # lets a pin escape while the report still reads as full coverage. Same shape as the
-    # MDIM pass: loose SQL prefilter, path re-checked in Python so a longer slug that merely
-    # starts with this one does not match.
-    raw = OWID_ENV.read_sql(
-        "SELECT pg.id AS gdoc_id, pg.slug AS post_slug, pg.type AS post_type, pg.published, "
-        "       pgl.target, pgl.componentType, pgl.text "
-        "FROM posts_gdocs_links pgl JOIN posts_gdocs pg ON pg.id = pgl.sourceId "
-        "WHERE pgl.linkType = 'url' AND (pgl.target LIKE %(t)s OR pgl.target LIKE %(wrap)s)",
-        params={"t": f"%/explorers/{explorer}%", "wrap": WRAPPER_LIKE},
-    )
-    for r in raw.to_dict("records"):
-        target = unwrap_redirect(r["target"])
-        # Pathname of the UNWRAPPED url: a gdoc link to another page that merely carries this
-        # explorer's URL in its query or fragment does not navigate here, and a non-span
-        # component would be emitted as a RED row, which blocks the redirect preflight.
-        if url_pathname(target) != f"/explorers/{explorer}":
-            continue
-        if ARCHIVE_HOST in target:
-            continue  # archived snapshots are frozen by design
-        component = r["componentType"] or ""
-        out.append(
-            rec(
-                "explorer",
-                explorer,
-                None,
-                "gdoc (url link)",
-                LINK if component.startswith("span-") else EMBED,
-                r["post_slug"],
-                gdoc_path(r),
-                surface_id=r["gdoc_id"],
-                context=f"raw URL, {component or 'unknown'} ({r['post_type']})",
-                # As in the MDIM pass: a raw URL carries its parameters in the target, so the
-                # SELECT omits `pgl.queryString` and `url_query` needs no fallback.
-                query_string=url_query(target),
-                text=r["text"],
-                published=r["published"],
-            )  # fmt: skip
-        )
-
-    out += sweep_explorer_inbound_redirects(explorer)
-    out += sweep_featured_metrics("explorer", {f"/explorers/{explorer}": (explorer, None)})
-    return out
-
-
-def sweep_explorer_inbound_redirects(explorer: str) -> list[dict]:
-    """Site redirects pointing AT this explorer.
-
-    Symmetric with the `redirect` surface the MDIM subject already reports, and load-bearing
-    rather than informational: an explorer path that is the target of a site redirect cannot
-    be given an MDIM redirect at all — the admin endpoint rejects it as a chain, and because
-    it caches its per-source checks, that one row fails every entry for the explorer. So this
-    is a blocker a consumer needs to surface before it tries to apply anything.
-
-    The `LIKE` prefilter is re-checked in Python for the same reason the URL passes are: a
-    prefix match would let `/explorers/inequality-wb` answer for `inequality`.
-    """
-    df = OWID_ENV.read_sql(
-        "SELECT id, source, target FROM redirects WHERE target LIKE %(like)s",
-        params={"like": f"%/explorers/{explorer}%"},
-    )
-    out = []
-    for r in df.to_dict("records"):
-        # Pathname equality, via the same helper the preflight blocks on: a redirect to another
-        # page that merely names this explorer in its query or fragment is not an inbound chain.
-        if url_pathname(r["target"]) != f"/explorers/{explorer}":
-            continue
-        out.append(
-            rec(
-                "explorer",
-                explorer,
-                None,
-                "site redirect",
-                LINK,
-                r["source"],
-                r["source"],
-                surface_id=int(r["id"]),
-                context=f"site redirect id={r['id']} points here — blocks creating an MDIM redirect (chain)",
-                query_string=url_query(r["target"]),
-            )  # fmt: skip
-        )
-    return out
-
-
-def sweep_containers_for_articles(mdim_rows: list[dict], explorer_rows: list[dict]) -> list[dict]:
-    """Article references to the MDIMs / explorers whose views render the subject indicators.
+def sweep_mdims_for_articles(mdim_rows: list[dict]) -> list[dict]:
+    """Article references to the MDIMs whose views render the subject indicators.
 
     The transitive chart hop only finds articles that name a *chart*. An article that
-    links the MDIM page or the explorer itself references the indicators just as much,
-    and carries the same `country=`/`time=` pins the downstream audits grade — so walk
-    the containers too. Rows keep their container as the subject: the reference is to
+    links the MDIM page itself references the indicators just as much, and carries the
+    same `country=`/`time=` pins the downstream audits grade — so walk the MDIMs too.
+    Rows keep their MDIM as the subject: the reference is to
     the page, not to any one indicator inside it.
 
-    Article surfaces AND the containers' featured-metric slots are kept. The narrative-chart
+    Article surfaces AND the MDIMs' featured-metric slots are kept. The narrative-chart
     and redirect rows these sweeps also return are dropped, because the indicator path emits
     those itself and keeping them here would double-count.
     """
     mdims = sorted({f["where_path"].rsplit("/", 1)[-1] for f in mdim_rows if f["where_path"]})
-    explorers = sorted({f["surface_id"] for f in explorer_rows if f["surface_id"]})
-    if not mdims and not explorers:
+    if not mdims:
         return []
-    print(f"  transitive: sweeping articles for {len(mdims)} MDIM(s) and {len(explorers)} explorer(s)")
+    print(f"  transitive: sweeping articles for {len(mdims)} MDIM(s)")
     # Featured metrics ride along with the article surfaces. The filter exists to drop the
     # narrative-chart and redirect rows these sweeps also return, because the indicator path
-    # emits those elsewhere and they would double-count — but nothing else emits a CONTAINER's
+    # emits those elsewhere and they would double-count — but nothing else emits an MDIM's
     # featured-metric rows, so filtering them out left an indicator reachable only through a
-    # featured MDIM/explorer view reporting a false clean.
+    # featured MDIM view reporting a false clean.
     kept = (*GDOC_SURFACES, "featured metric")
     out = []
     for slug in mdims:
         out += [f for f in sweep_mdim_subject(slug) if f["surface"] in kept]
-    for slug in explorers:
-        out += [f for f in sweep_explorer_subject(slug) if f["surface"] in kept]
     return out
 
 
@@ -1740,7 +1491,7 @@ def add_admin_urls(findings: list[dict]) -> None:
             # chart, so `subject_id` is its id, not a chart's.
             f["admin_url"] = f"{admin}/narrative-charts/{f['subject_id']}/edit"
         elif f["subject_type"] == "chart" and f["subject_id"]:
-            # The row is a reference *to* a chart (article, explorer, static viz…).
+            # The row is a reference *to* a chart (article, static viz…).
             f["admin_url"] = f"{admin}/charts/{f['subject_id']}/edit"
 
 
@@ -1756,18 +1507,12 @@ def add_preview_urls(findings: list[dict], host: str) -> None:
         if f["surface"] == "mdim view":
             mdim_slug = f["where"].split(":", 1)[0]
             f["preview_url"] = f"{host}/grapher/{mdim_slug}{qs}"
-        elif f["surface"] == "explorer view":
-            f["preview_url"] = f"{host}/explorers/{f['where'].split(':', 1)[0]}{qs}"
-        elif f["surface"] == "explorer":
-            f["preview_url"] = f"{host}/explorers/{f['where']}"
         elif f["subject_type"] == "chart":
             f["preview_url"] = f"{host}/grapher/{f['subject']}{qs}"
         elif f["subject_type"] == "mdim":
             # A direct --mdim sweep: the reference points at the MDIM page itself, and
             # the reference's own params say which of its views the reader lands on.
             f["preview_url"] = f"{host}/grapher/{f['subject']}{qs}"
-        elif f["subject_type"] == "explorer":
-            f["preview_url"] = f"{host}/explorers/{f['subject']}{qs}"
         elif f["surface"] in ("chart", "data page FAQ") and f["where_path"]:
             f["preview_url"] = f"{host}{f['where_path']}{qs}"
 
@@ -1826,12 +1571,9 @@ def cell(value: str, limit: int = 70) -> str:
 # never opens the skill would otherwise read a short table — or an empty one — as a
 # complete blast radius. Keep in step with the "Known gaps" section of SKILL.md.
 NOT_SEARCHED = [
-    "Non-ETL explorers whose config lives in the `explorers` TSV, and legacy CSV-backed "
-    "explorers (`data://explorers/…`, e.g. the poverty explorer): their views and selections "
-    "live outside grapher's config tables, so no query here can reach them.",
     "`linkType='url'` article rows pointing at `archive.ourworldindata.org`, dropped as frozen by design.",
     "Indicator-level `presentation.grapher_config`, which lives in garden/grapher `.meta.yml` "
-    "rather than the DB — invisible here, and it fans out to every thin MDIM/explorer view that "
+    "rather than the DB — invisible here, and it fans out to every thin MDIM view that "
     "inherits it. Needs a repo grep.",
     "Data insights that record the reference somewhere other than `grapher-url` or `narrative-chart`.",
     "Charts nested inside article layout containers, which may produce no `posts_gdocs_links` row at all.",
@@ -1952,13 +1694,12 @@ def write_markdown(findings: list[dict], path: str, host: str, admin: str, cavea
 
 def main() -> int:
     global OWID_ENV
-    ap = argparse.ArgumentParser(description="Find every surface that references a chart, indicator, MDIM or explorer.")
+    ap = argparse.ArgumentParser(description="Find every surface that references a chart, indicator or MDIM.")
     ap.add_argument("--chart-ids", help="comma-separated chart ids")
     ap.add_argument("--chart-slugs", help="comma-separated chart slugs")
     ap.add_argument("--variable-ids", help="comma-separated variable ids")
     ap.add_argument("--dataset-id", type=int, help="all variables of this dataset")
     ap.add_argument("--mdim", action="append", default=[], help="MDIM slug or catalogPath (repeatable)")
-    ap.add_argument("--explorer", action="append", default=[], help="explorer slug (repeatable)")
     ap.add_argument("--image-filenames", help="comma-separated filenames of images in the admin library")
     ap.add_argument("--include-all-charts", action="store_true",
                     help="keep topic pages' auto-generated 'All charts' entries (excluded by default)")  # fmt: skip
@@ -1989,9 +1730,9 @@ def main() -> int:
     chart_ids, chart_slugs = ints(args.chart_ids), strs(args.chart_slugs)
     variable_ids = resolve_variable_ids(ints(args.variable_ids), args.dataset_id)
     image_filenames = strs(args.image_filenames)
-    if not any([chart_ids, chart_slugs, variable_ids, args.mdim, args.explorer, image_filenames]):
+    if not any([chart_ids, chart_slugs, variable_ids, args.mdim, image_filenames]):
         raise SystemExit("Give at least one subject: --chart-ids / --chart-slugs / --variable-ids / "
-                         "--dataset-id / --mdim / --explorer / --image-filenames")  # fmt: skip
+                         "--dataset-id / --mdim / --image-filenames")  # fmt: skip
 
     print(f"grapher DB: {OWID_ENV.name}")
     findings: list[dict] = []
@@ -2011,7 +1752,6 @@ def main() -> int:
         print(f"chart subjects: {len({v['id'] for v in by_slug.values()})} chart(s), {len(by_slug)} slug(s) incl. old")
         findings += sweep_gdoc_links(by_slug)
         findings += sweep_gdoc_url_links(by_slug)
-        findings += sweep_explorer_charts(by_slug)
         findings += sweep_narrative_charts_of_charts(by_slug)
         findings += sweep_data_insights(by_slug)
         findings += sweep_static_viz(by_slug)
@@ -2026,8 +1766,6 @@ def main() -> int:
         mdim_hits = sweep_mdim_views_of_indicators(variable_ids)
         findings += chart_hits
         findings += mdim_hits
-        explorer_hits = sweep_explorer_views_of_indicators(variable_ids)
-        findings += explorer_hits
         if args.transitive:
             # Slugless drafts have no URL, so nothing can reference them by slug. The hop below
             # skips them, including its by-id narrative-chart sweep, so record that as a gap.
@@ -2052,29 +1790,27 @@ def main() -> int:
             # A narrative chart can hang off an MDIM view instead of a chart, so the
             # chart hop alone leaves those configs unaudited.
             findings += sweep_narrative_charts_of_mdim_views(mdim_hits)
-            # An article can also link straight at the MDIM or explorer page whose views
+            # An article can also link straight at the MDIM page whose views
             # render these indicators, naming no chart at all. The chart hop above cannot
-            # see those, so sweep each distinct container for its own article references.
+            # see those, so sweep each distinct MDIM for its own article references.
             # Only the article surfaces are kept: the narrative-chart and redirect rows
             # `sweep_mdim_subject` also returns are already emitted above, and re-adding
             # them here would double-count them.
-            findings += sweep_containers_for_articles(mdim_hits, explorer_hits)
+            findings += sweep_mdims_for_articles(mdim_hits)
         else:
             caveats.append(
                 "`--transitive` was not passed, so no article, data-insight, narrative-chart or "
                 "featured-metric surface was swept for the indicator subjects — only the charts, "
-                "MDIM views and explorer views that render them directly."
+                "MDIM views that render them directly."
             )
 
     # `--transitive` only has a second hop to make from an indicator. Passing it with just an
-    # MDIM or explorer subject would otherwise look like it widened the sweep when it did not.
-    if args.transitive and not variable_ids and (args.mdim or args.explorer):
+    # MDIM subject would otherwise look like it widened the sweep when it did not.
+    if args.transitive and not variable_ids and args.mdim:
         print("  note: --transitive applies to indicator subjects only; it added nothing to this run.")
 
     for mdim in args.mdim:
         findings += sweep_mdim_subject(mdim)
-    for explorer in args.explorer:
-        findings += sweep_explorer_subject(explorer)
     resolved_images = resolve_image_filenames(image_filenames) if image_filenames else []
     if resolved_images:
         print(f"image subjects: {len(resolved_images)} of {len(image_filenames)} filename(s) resolved")
@@ -2083,7 +1819,7 @@ def main() -> int:
         findings += sweep_fragment_data_pages(image_rows)
         caveats.append(
             "Images are found where a gdoc places them from the library (`posts_gdocs_x_images`). An image "
-            "reached by a hard-coded URL, or set in a chart or explorer config, is not searched."
+            "reached by a hard-coded URL, or set in a chart config, is not searched."
         )
 
     all_charts = [f for f in findings if is_all_charts(f)]

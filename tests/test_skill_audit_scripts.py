@@ -301,26 +301,6 @@ def test_a_summary_left_from_an_earlier_round_is_not_this_rounds_verdict():
     assert status.summarize("2026-01-01T10:00:00Z", [], [], [edited], [])["verdict"] == "clean"
 
 
-def test_every_view_of_an_explorer_is_loaded():
-    import pandas as pd
-
-    class Env:
-        def read_sql(self, sql, params):
-            return pd.DataFrame(
-                [
-                    {"id": "c1", "slug": None, "config": '{"selectedEntityNames": ["A"]}'},
-                    {"id": "c2", "slug": None, "config": '{"selectedEntityNames": ["B"]}'},
-                ]
-            )
-
-    refs = [
-        {"surface": "explorer view", "surface_id": "co2", "config_id": "c1", "where": "co2:view=a"},
-        {"surface": "explorer view", "surface_id": "co2", "config_id": "c2", "where": "co2:view=b"},
-    ]
-    configs = sweep.load_configs(Env(), refs, [])
-    assert sorted(name for _, name in configs.values()) == ["co2:view=a", "co2:view=b"]
-
-
 def test_a_map_pin_is_not_graded_when_its_own_indicator_is_unknown():
     cfg = {
         "hasMapTab": True,

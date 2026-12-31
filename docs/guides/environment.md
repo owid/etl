@@ -137,16 +137,6 @@ owid-lxc destroy staging-site-yourname
 
 Then push a new commit to recreate it.
 
-#### Explorers on Staging Servers
-
-To test explorers on data from your staging server, change their URL to:
-
-[http://staging-site-mybranch:8881/explorers/namespace/version/dataset/table.csv](http://staging-site-mojmir:8881/explorers/who/latest/flu/flu.csv)
-
-for instance
-
-[http://staging-site-mojmir:8881/explorers/who/latest/flu/flu.csv](http://staging-site-mojmir:8881/explorers/who/latest/flu/flu.csv)
-
 ## Commonly used environment variables
 
 `.env` files can have some of the following variables defined in them:

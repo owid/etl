@@ -6,7 +6,7 @@ as a script.
 
 `--refs` is the `find-chart-references` sweep (`--dataset-id <id> --transitive --json`); `/update-dataset`'s
 `staging verify` stage writes it to `workbench/<short_name>/references.json`. For every config-bearing surface (charts,
-MDim views, explorer views, narrative charts through their merged config) it checks the selection against the
+MDim views, narrative charts through their merged config) it checks the selection against the
 entities with data in the surface's y-variables, from the staging indicators API: every dead pin is a finding;
 a y-variable with no entity at all is a finding on any chart type; scatters and Marimekko (by shape: an `x` dimension
 counts) and map-only charts (`chartTypes: []` with a map tab) are skipped; a set `map.columnSlug` must name one of the
@@ -18,7 +18,7 @@ the gates (data in that chart's own variables, not already selected), and none w
 `--excluded` (it can never have data). A failed metadata fetch is a coverage caveat, never a finding.
 
 Left to judgment (the rest of SKILL.md): rename or drop (scheme mismatches, a target already pinned), keeping
-`selectedEntityColors` in step, grading MDim, explorer, narrative and article findings, and every fix.
+`selectedEntityColors` in step, grading MDim, narrative and article findings, and every fix.
 """
 
 from __future__ import annotations
@@ -78,13 +78,8 @@ def main(argv: list[str] | None = None) -> int:
             and "country=" in (ref.get("query_string") or "")
         ):
             findings += check_article(ref, subjects, staging, codes, names)
-        if ref["surface"] == "explorer" and not ref.get("config_id"):
-            caveats.append(
-                f"explorer {ref['where']}: registered on the explorer but no view config names it (unchecked)"
-            )
     grade_against_production(findings)
     caveats += [f"metadata fetch failed for variable {v}: its surfaces weren't checked" for v in staging.failed()]
-    caveats.append("legacy CSV-backed explorers (data://explorers/...) aren't in any DB table: check them by hand")
 
     checked = coverage_counts(configs, refs)
     report = render(findings, caveats, env, checked)
@@ -245,7 +240,7 @@ def grade_against_production(findings: list[dict]) -> None:
 
 
 def render(findings: list[dict], caveats: list[str], env, checked: dict[str, int] | None = None) -> str:
-    """Findings by grade. Views of one MDim or explorer that lose the same entities (one selection applied to every
+    """Findings by grade. Views of one MDim that lose the same entities (one selection applied to every
     view) collapse into one row with their count and an example view."""
     lines = ["# Empty entities", ""]
     if checked is not None:
@@ -287,7 +282,7 @@ def collapse(rows: list[dict]) -> list[tuple[dict, int]]:
     groups: dict[tuple, list[dict]] = {}
     for f in rows:
         owner = (
-            str(f["name"]).split(":")[0] if f["surface"] in ("mdim view", "explorer view") else (f["surface"], f["id"])
+            str(f["name"]).split(":")[0] if f["surface"] == "mdim view" else (f["surface"], f["id"])
         )
         groups.setdefault((f["surface"], owner, f["kind"], tuple(map(str, f["dead"])), f.get("grade")), []).append(f)
     return [(members[0], len(members)) for members in groups.values()]

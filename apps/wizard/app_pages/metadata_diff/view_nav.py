@@ -1,8 +1,7 @@
 """Navigating one surface's changed views: the ⚡ jump, Next change ▶, and the dimension menu.
 
-Shared by the MDims and Explorers sections, which ask the same question of different data. Everything here
-is keyed by a caller-supplied prefix so the two never read each other's selections, and everything writes
-to the URL as well as to session state so a single view stays a link somebody else can open.
+Used by the MDims section. Everything here is keyed by a caller-supplied prefix, and everything writes to
+the URL as well as to session state so a single view stays a link somebody else can open.
 """
 
 from typing import Any
@@ -13,14 +12,11 @@ import streamlit as st
 from apps.wizard.app_pages.metadata_diff.core import ViewDiff
 from apps.wizard.utils.components import url_persist
 
-# The URL keys the two browsers route on: which MDim or explorer is open, and the per-dimension selection
-# within it. Kept here rather than in the sections so a card anywhere in the tool can build a link to one
-# view without importing the section that renders it. The two prefixes differ on purpose: the sections
-# must never read each other's dimension selections.
+# The URL keys the browser routes on: which MDim is open, and the per-dimension selection within it. Kept
+# here rather than in the section so a card anywhere in the tool can build a link to one view without
+# importing the section that renders it.
 MDIM_VIEWS_KEY = "mdim-views"
 MDIM_DIM_PREFIX = "dim-"
-EXPLORER_VIEWS_KEY = "explorer-views"
-EXPLORER_DIM_PREFIX = "edim-"
 # Blast radius: how it groups, and — set by a By-edit card — the one edit to focus on.
 BLAST_GROUP_KEY = "blast-group"
 BLAST_EDIT_KEY = "blast-edit"
@@ -34,13 +30,6 @@ def mdim_view_link(catalog_path: str, dims: dict[str, str] | None = None) -> str
     """
     params = {"diff-type": "mdims", MDIM_VIEWS_KEY: catalog_path}
     params.update({MDIM_DIM_PREFIX + slug: choice for slug, choice in (dims or {}).items()})
-    return "?" + urlencode(params)
-
-
-def explorer_view_link(slug: str, dims: dict[str, str] | None = None) -> str:
-    """This tool's View-by-view page, opened on one explorer — and on one of its views when `dims` is given."""
-    params = {"diff-type": "explorers", EXPLORER_VIEWS_KEY: slug}
-    params.update({EXPLORER_DIM_PREFIX + key: value for key, value in (dims or {}).items()})
     return "?" + urlencode(params)
 
 
@@ -175,39 +164,3 @@ def st_dimension_menu(view_diffs: list[ViewDiff], dimensions: list[dict[str, Any
         if picked is not None:
             selection[dim_slug] = picked
     return selection
-
-
-def dimensions_from_views(views: list[ViewDiff]) -> list[dict[str, Any]]:
-    """A dimension list inferred from the views themselves, for a surface that publishes none.
-
-    An explorer has no `dimensions` block the tool can read, so the columns are the keys its views carry,
-    each key's values in first-seen order. Narrowest dimension first, because a leaf — and the last part
-    of a view's label — is the last dimension's value, and a two-choice toggle there names nothing.
-
-    Labels are the slugs, tidied. An explorer's are already written for people ("1-poorest", "After tax"),
-    and tidying never empties one: a value of "-" (this view has no decile) became a single space and left
-    those views unlabelled.
-    """
-    order: list[str] = []
-    choices: dict[str, list[str]] = {}
-    for view in views:
-        for key, value in view.dimensions.items():
-            if key not in choices:
-                order.append(key)
-                choices[key] = []
-            if value not in choices[key]:
-                choices[key].append(value)
-    seen_at = {key: i for i, key in enumerate(order)}
-    order.sort(key=lambda key: (len(choices[key]), seen_at[key]))
-
-    def pretty(text: str) -> str:
-        return text.replace("-", " ").replace("_", " ").strip() or text
-
-    return [
-        {
-            "slug": key,
-            "name": pretty(key),
-            "choices": [{"slug": value, "name": pretty(value)} for value in choices[key]],
-        }
-        for key in order
-    ]

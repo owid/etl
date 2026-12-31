@@ -8,7 +8,7 @@ description: >-
   charts of one dataset, or on chosen charts.
   Use when the user says a chart "drifted", "is out of sync with ETL", "has admin edits", asks to
   "copy the admin config to ETL", "reconcile", "undrift", or pastes an admin link of an
-  ETL-authored chart; /update-dataset runs it on every update. Not for multidims or explorers.
+  ETL-authored chart; /update-dataset runs it on every update. Not for multidims.
 metadata:
   internal: true
   owner: paarriagadap
@@ -31,7 +31,7 @@ An ETL-authored single chart renders as merge(indicator config, ETL layer, admin
   On the next push, grapher re-diffs the admin patch against the new ETL layer and drops every field ETL now holds.
 - **Admin leftovers.** When an existing chart moves into ETL, its whole old admin config stays in the admin layer, and a push only drops the values that equal ETL's. Every value ETL changed during the move stays masked, so the new ETL text never reaches readers. The command treats an override as a leftover when nobody has saved the chart in the admin since its ETL layer was created (no `chart_revisions` row by a user other than ETL), and when the override would replace a value the YAML already sets. It leaves those out (`--pull-leftovers` copies them anyway). Clear them in the admin so the ETL values show. Overrides on fields the YAML doesn't set are still copied, since they mask nothing. Inside an object, only the leaves that replace a YAML value are leftovers, reported by dotted path (e.g. `map.colorScale.baseColorScheme`); the object's other keys are copied, so unset exactly those paths.
 
-Out of scope: slugs (a config's `slug:` only applies when ETL creates a chart, so a chart renamed in the admin keeps its new slug; set `slug:` by hand if you want the config to match), multidims and explorers (no `chart_config_id`), and charts that exist only in the admin (adopt them first with `/create-chart`).
+Out of scope: slugs (a config's `slug:` only applies when ETL creates a chart, so a chart renamed in the admin keeps its new slug; set `slug:` by hand if you want the config to match), multidims (no `chart_config_id`), and charts that exist only in the admin (adopt them first with `/create-chart`).
 
 ## Run it
 
