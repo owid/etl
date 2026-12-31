@@ -1,15 +1,15 @@
 dataset:
   title: Wealth per capita by component by country - World Bank (2017)
   owners:
-    - Max Roser  # backport
+    - Pablo Arriagada
 tables:
   wealth_per_capita_by_component_by_country__world_bank__2017:
     variables:
       forest__non_timber:
         title: Forest, non-timber
         unit: $
-        description: |-
-          The annual value of non-timber forest ecosystem services is estimated by multiplying total forest area in a given year by the sum of the per-hectare monetary values for the three benefit categories (non-wood forest products; recreation, hunting, and fishing; and watershed protection). The capitalized value of non-wood services is equal to the present value of annual services, discounted into the future. The World Bank calculates estimates based on sources such as FAO's Global Forest Resources Assessment
+        description_short: 'Present value of the non-timber services that forests provide: non-wood forest products; recreation, hunting, and fishing; and watershed protection.'
+        description_key: The annual value of non-timber forest ecosystem services is estimated by multiplying total forest area in a given year by the sum of the per-hectare monetary values for the three benefit categories (non-wood forest products; recreation, hunting, and fishing; and watershed protection). The capitalized value of non-wood services is equal to the present value of annual services, discounted into the future. The World Bank calculates estimates based on sources such as FAO's Global Forest Resources Assessment.
       forest__timber:
         title: Forest, timber
         unit: $
@@ -56,8 +56,15 @@ tables:
       protected_areas:
         title: Protected areas
         unit: $
-        description: |-
-          Areas protected for conservation and preservation of ecosystems provide a range of services to the country. For instance, wildlife reserves can generate significant revenues for developing countries in particular from international tourism activities. And about one-third of the world’s big cities get their drinking water from sources in or downstream of protected areas, saving billions of dollars in supply and treatment costs thanks to forests and wetlands that regulate the flow of water and remove contaminants (Dudley et al 2010). Valuing such ecosystem services on a global basis, however, is difficult. For this reason, protected areas are valued in the World Bank wealth accounts using a simplified approach. Under this approach, the quasi-opportunity cost of protection per unit area of land contained in terrestrial protected areas is estimated as the lower of returns to cropland and pastureland. This is likely to be a lower bound on the true value of protected areas. Returns are capitalized over an infinite time horizon. The World Bank bases calculations on a number of its own databases and indicators.
+        description_short: Value of land in terrestrial protected areas, estimated from the returns the land would give as cropland or as pastureland, whichever is lower. This is likely a lower bound on the true value of protected areas.
+        description_key: |-
+          Areas protected for conservation and preservation of ecosystems provide a range of services to the country. For instance, wildlife reserves can generate significant revenues for developing countries in particular from international tourism activities. And about one-third of the world’s big cities get their drinking water from sources in or downstream of protected areas, saving billions of dollars in supply and treatment costs thanks to forests and wetlands that regulate the flow of water and remove contaminants (Dudley et al. 2010).
+
+          Valuing such ecosystem services on a global basis, however, is difficult. For this reason, protected areas are valued in the World Bank wealth accounts using a simplified approach.
+
+          Under this approach, the quasi-opportunity cost of protection per unit area of land contained in terrestrial protected areas is estimated as the lower of returns to cropland and pastureland. This is likely to be a lower bound on the true value of protected areas. Returns are capitalized over an infinite time horizon.
+
+          The World Bank bases calculations on a number of its own databases and indicators.
       total_wealth_per_capita:
         title: Total wealth per capita
         unit: $

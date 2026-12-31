@@ -1,0 +1,32 @@
+# Learn more at:
+# http://docs.owid.io/projects/etl/architecture/metadata/reference/
+meta:
+  origin:
+    # Data product / Snapshot
+    title: "UK government conversion factors for company reporting of greenhouse gas emissions"
+    description: |-
+      The UK government conversion factors for company reporting of greenhouse gas emissions enable users to calculate and report their emissions based on their activity data, such as volume of fuel used, kWh of electricity purchased, or distance traveled.
+    date_published: "2025-06-10"
+
+    # Citation
+    producer: "UK Government, Department for Energy Security and Net Zero"
+    citation_full: |-
+      UK Government, Department for Energy Security and Net Zero (2025). UK government conversion factors for company reporting of greenhouse gas emissions.
+
+    # Files
+    # NOTE: This is the 2025 edition, the last one whose factor for international rail covers the whole route. Keep it
+    # on this edition at each update, for as long as the garden step uses that factor.
+    # NOTE: The page of the edition also has a full set workbook, a methodology paper, and a major changes report.
+    # We snapshot the flat file only (2026-12-22).
+    url_main: https://www.gov.uk/government/publications/greenhouse-gas-reporting-conversion-factors-2025
+    url_download: https://assets.publishing.service.gov.uk/media/6846b6ea57f3515d9611f0dd/ghg-conversion-factors-2025-flat-format.xlsx
+    date_accessed: 2026-12-22
+
+    # License
+    license:
+      name: "Open Government Licence v3.0"
+      url: https://www.gov.uk/government/publications/greenhouse-gas-reporting-conversion-factors-2025
+outs:
+  - md5: bb097e340f2275a6c8b21e749644a7a9
+    size: 505634
+    path: greenhouse_gas_conversion_factors_2025.xlsx

@@ -1,0 +1,31 @@
+# Learn more at:
+# http://docs.owid.io/projects/etl/architecture/metadata/reference/
+meta:
+  origin:
+    # Data product / Snapshot
+    title: Trends in blood pressure
+    title_snapshot: Trends in blood pressure – World
+    description: |-
+      Global estimates of the mean systolic and diastolic blood pressure of adults aged 18 and older, in millimeters of mercury (mmHg), and of the share of these adults with raised blood pressure. The estimates cover men and women, from 1975 to 2015.
+
+      The estimates are age-standardized and come with 95% uncertainty intervals. They are modeled from population-based studies that measured blood pressure.
+    date_published: "2016-11-16"
+
+    # Citation
+    producer: NCD Risk Factor Collaboration
+    citation_full: |-
+      NCD Risk Factor Collaboration (NCD-RisC). Worldwide trends in blood pressure from 1975 to 2015: a pooled analysis of 1479 population-based measurement studies with 19.1 million participants. Lancet 389, 37–55 (2017). https://doi.org/10.1016/S0140-6736(16)31919-5
+
+    # Files
+    url_main: https://www.ncdrisc.org/data-downloads-blood-pressure.html
+    url_download: https://www.ncdrisc.org/downloads/bp/NCD_RisC_Lancet_2017_BP_age_standardised_world.csv
+    date_accessed: 2026-12-07
+
+    # License
+    license:
+      name: CC BY 4.0
+      url: https://doi.org/10.1016/S0140-6736(16)31919-5
+outs:
+  - md5: ee11be844fcc6abdd5a884724caf14c3
+    size: 15242
+    path: blood_pressure_world.csv

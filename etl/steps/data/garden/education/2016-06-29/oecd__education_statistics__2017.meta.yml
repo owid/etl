@@ -1,6 +1,7 @@
 dataset:
   title: 'OECD: Education Statistics (2017)'
   owners:
+    - Tuna Acisu
     - Esteban Ortiz-Ospina  # backport
 tables:
   oecd__education_statistics__2017:
