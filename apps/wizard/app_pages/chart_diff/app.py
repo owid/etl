@@ -14,7 +14,16 @@ from sqlalchemy.engine.base import Engine
 from sqlalchemy.orm import Session
 from structlog import get_logger
 
-from apps.wizard.app_pages.chart_diff.chart_changes import NOT_COMPARED_YET, ChartChanges, load_changes
+from apps.wizard.app_pages.chart_diff.chart_changes import (
+    CHART,
+    DATA,
+    METADATA,
+    PART_COLORS,
+    ChartChanges,
+    kinds_of_change,
+    load_changes,
+    sort_kinds,
+)
 from apps.wizard.app_pages.chart_diff.chart_diff import ChartDiff, get_chart_diffs_from_grapher
 from apps.wizard.app_pages.chart_diff.chart_diff_show import (
     CSS,
@@ -105,6 +114,33 @@ SORTING_KEYS = {
 # rejected here, so they are hidden by default (this matches what gates CI: config changes
 # and new charts).
 DEFAULT_CHANGE_TYPES = ["new", "config", "tags"]
+ALL_CHANGE_TYPES = [*DEFAULT_CHANGE_TYPES, "data", "metadata"]
+
+# Options that are kept in the URL (see `url_persist`)
+PERSISTED_OPTIONS = [SORTING_QUERY_PARAM, "charts-per-page"]
+
+# What the labels next to the name of a chart say, by the part of the chart that they are about
+LABELS = {
+    CHART: "edited in the chart itself",
+    DATA: "values of its indicators",
+    METADATA: "texts and units of its indicators",
+}
+LABELS_HELP = f"""
+**{CHART}**: a setting (title, map settings, timeline start…), how the chart shows an indicator (its name, color, unit…), its topic tags, or whether it's published.
+
+**{DATA}**: all the values of its indicators are compared.
+- *Values revised*: some changed by more than 1% of the highest value that the country (or other entity) ever had. *Most values revised*: more than half did. *Tiny revisions*: all changes are smaller.
+- *Values removed*: a country lost some of its values. *Entities removed*: a country lost all of them.
+- *New years*, *new entities*, *new values*: there is more data.
+- *Same values*: a new version of an indicator, with the same data.
+- *Different indicator*, *indicator added*, *indicator removed*: the chart uses others than in production.
+
+**{METADATA}**: a text or unit of its indicators that readers see, on the chart or on its data page.
+
+**Conflict**: someone also edited the chart in production. **Error**: something is wrong with the chart, and it says what when you open it.
+
+Labels in gray need no attention. Point at "+2" to see what else changed.
+"""
 
 ########################################
 # SESSION STATE
@@ -218,7 +254,7 @@ def filter_chart_diffs():
             # filter to new charts and changed config or tags by default
             change_types = DEFAULT_CHANGE_TYPES
         # with the default change types, also show charts that hide an ETL edit: an ETL-only edit is a metadata change.
-        # Compare the selection, not the query param: submitting the filter form writes the defaults to the URL.
+        # Compare the selection, not the query param: a link may have the defaults in it.
         show_masked = set(change_types) == set(DEFAULT_CHANGE_TYPES)
 
         st.session_state.chart_diffs_filtered = {
@@ -319,26 +355,23 @@ def _show_kind_of_change_filter() -> list[int] | None:
     """Let the reviewer list only charts with some kinds of change. Returns their ids, or None for all charts."""
     comparisons, changes = get_comparisons(), st.session_state.chart_changes
     diffs = st.session_state.chart_diffs_filtered
-    tags = {
-        id_: [tag.text for tag in comparisons.tags(diff, changes[id_]) if tag != NOT_COMPARED_YET]
-        for id_, diff in diffs.items()
-    }
-    counts = Counter(tag for chart_tags in tags.values() for tag in chart_tags)
+    kinds = {id_: kinds_of_change(comparisons.tags(diff, changes[id_])) for id_, diff in diffs.items()}
+    counts = Counter(kind for chart_kinds in kinds.values() for kind in chart_kinds)
     # Set the choice again, because Streamlit drops it if the text of its options changes, which has the counts.
     # It stays even if no chart is left with it.
     chosen = st.session_state[KIND_OF_CHANGE] = st.session_state.get(KIND_OF_CHANGE, [])
-    options = [tag for tag, _ in counts.most_common()]
+    options = sort_kinds(counts)
     chosen = st.multiselect(
         "Kind of change",
-        options=options + [tag for tag in chosen if tag not in options],
-        format_func=lambda tag: f"{tag} ({counts[tag]})",
+        options=options + [kind for kind in chosen if kind not in options],
+        format_func=lambda kind: f"{kind} ({counts[kind]})",
         key=KIND_OF_CHANGE,
         placeholder="All kinds of change",
         label_visibility="collapsed",
     )
     if not chosen:
         return None
-    return [id_ for id_, chart_tags in tags.items() if set(chosen) & set(chart_tags)]
+    return [id_ for id_, chart_kinds in kinds.items() if set(chosen) & chart_kinds]
 
 
 @st.dialog(title="Resolve all conflicts (Accept staging changes)")
@@ -365,6 +398,12 @@ def _show_options_filters():
         else:
             st.query_params.pop("show_reviewed", None)
 
+    def show_not_edited():
+        if st.session_state["show-not-edited-charts"]:
+            st.query_params.update({"change_type": ALL_CHANGE_TYPES})
+        else:
+            st.query_params.pop("change_type", None)
+
     def show_all():
         if st.session_state["show-all-charts"]:
             st.query_params.update({"show_all": ""})  # ty: ignore
@@ -388,8 +427,6 @@ def _show_options_filters():
         _apply_search_filters("chart-diff-filter-indicator", "indicator_id")
         # Slug filter
         _apply_search_filters("chart-diff-filter-slug", "chart_slug")
-        # Change type filter
-        _apply_search_filters("chart-diff-change-type", "change_type")
 
     st.markdown("#### Search filters")
     st.toggle(
@@ -400,6 +437,13 @@ def _show_options_filters():
         help="Charts that you approve or reject stay in the list until you load the page again.",
     )
     st.toggle(
+        "**Show** charts that nobody edited",
+        key="show-not-edited-charts",
+        value=bool({"data", "metadata"} & set(st.query_params.get_all("change_type"))),
+        on_change=show_not_edited,  # ty: ignore
+        help="Charts where only the data or the metadata changed. There is nothing to approve in them: those changes come from ETL, and get to production when the PR is merged.",
+    )
+    st.toggle(
         "**Show all charts** (ignores all filters)",
         key="show-all-charts",
         value="show_all" in st.query_params,
@@ -407,18 +451,6 @@ def _show_options_filters():
         help="Show all charts. This option ignores all the filters.\n\nIf you want to apply any filter, uncheck this option.",
     )
     with st.form("chart-diff-filters"):
-        default = [change for change in st.query_params.get_all("change_type")]
-        if not default:
-            default = DEFAULT_CHANGE_TYPES
-        st.multiselect(
-            label="Chart change types",
-            options=["new", "data", "metadata", "config", "tags"],  # ty: ignore
-            format_func=lambda x: x if x == "new" else f"{x} modified",
-            default=default,  # ty: ignore
-            key="chart-diff-change-type",
-            help="Show new charts or modified ones with changes in data, metadata, config, or tags.",
-            placeholder="config, data, metadata, tags",
-        )
         st.multiselect(
             label="Chart IDs",
             options=[c.chart_id for c in st.session_state.chart_diffs.values()],
@@ -517,6 +549,11 @@ def _show_options_misc():
 
 def _show_options():
     """Show options pane."""
+    # Set the values again: Streamlit sends them to the browser only when they are set, and with the menu still closed
+    # nothing there keeps them. After a rerun, the menu would open with the first option of each list, and all else off.
+    for key in PERSISTED_OPTIONS:
+        if key in st.session_state:
+            st.session_state[key] = st.session_state[key]
     with st.popover("⚙️ Options", width="stretch"):
         _show_options_filters()
         _show_options_display()
@@ -547,6 +584,12 @@ def _show_summary_top(num_charts_listed: int) -> int:
         st.markdown(text)
 
     return num_charts_pending
+
+
+def _show_legend() -> None:
+    """What the labels next to the name of a chart mean, with the details in a tooltip."""
+    parts = [f":{PART_COLORS[part]}-badge[{part}] :gray[{meaning}]" for part, meaning in LABELS.items()]
+    st.markdown(f":small[{' &ensp; '.join(parts)}]", help=LABELS_HELP)
 
 
 def render_app():
@@ -601,6 +644,7 @@ def render_app():
 
     # Show diffs
     if chart_diffs_filtered:
+        _show_legend()
         show_chart_diffs(pagination)
     elif num_charts_pending == 0:
         st.success("All charts are reviewed. To see them again, show reviewed charts in ⚙️ Options.", icon="✅")
