@@ -14,10 +14,11 @@ from sqlalchemy.orm import Session
 from structlog import get_logger
 
 from apps.wizard.app_pages.chart_diff.chart_changes import (
-    CHART,
-    DATA,
-    METADATA,
-    PART_COLORS,
+    CHART_CHANGE,
+    CONFLICT,
+    DATA_CHANGE,
+    ERROR,
+    METADATA_CHANGE,
     ChartChanges,
     load_changes,
 )
@@ -99,20 +100,20 @@ DEFAULT_CHANGE_TYPES = ["new", "config", "tags"]
 # Their names, using the words that the labels of the charts have
 CHANGE_TYPES = {
     "new": "New charts",
-    "config": f"{CHART} settings changed",
+    "config": "Chart settings changed",
     "tags": "Topic tags changed",
-    "data": f"{DATA} changed",
-    "metadata": f"{METADATA} changed",
+    "data": "Data changed",
+    "metadata": "Metadata changed",
 }
 
 # What the labels next to the name of a chart mean
-LABELS_HELP = f"""**What changed in a chart**
+LABELS_HELP = f"""**Badges**
 
-- :{PART_COLORS[CHART]}-badge[{CHART}] Its settings (title, colors, map…), its topic tags, or whether it's published.
-- :{PART_COLORS[DATA]}-badge[{DATA}] The values of its indicators, or which indicators it uses.
-- :{PART_COLORS[METADATA]}-badge[{METADATA}] The texts or units of its indicators.
-- :red-badge[Conflict] Someone also edited the chart in production.
-- :red-badge[Error] Something is wrong with the chart. Open it to see what.
+- {CHART_CHANGE.markdown} Its settings (title, colors, map…), its topic tags, or whether it's published.
+- {DATA_CHANGE.markdown} The values of its indicators, or which indicators it uses.
+- {METADATA_CHANGE.markdown} The texts or units of its indicators.
+- {CONFLICT.markdown} Someone also edited the chart in production.
+- {ERROR.markdown} Something is wrong with the chart. Open it to see what.
 
 The tab "What changed" has the details.
 """

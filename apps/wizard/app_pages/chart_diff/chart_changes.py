@@ -43,10 +43,6 @@ PUBLIC_METADATA = {
 }
 SOURCE_LABEL = "Source"
 
-# What a change can be about: the chart itself, or the values or the texts of its indicators
-CHART, DATA, METADATA = "Chart", "Data", "Metadata"
-PART_COLORS = {CHART: "blue", DATA: "orange", METADATA: "yellow"}
-
 # Metadata that differs between two versions of an indicator without anyone having edited it.
 METADATA_KEYS_IGNORE = {
     "id",
@@ -153,6 +149,21 @@ class Tag(NamedTuple):
 
     text: str
     color: str = "gray"
+    icon: str = ""
+
+    @property
+    def markdown(self) -> str:
+        return f":{self.color}-badge[{f':material/{self.icon}: ' if self.icon else ''}{self.text}]"
+
+
+NEW = Tag("New", "green", "grade")
+DRAFT = Tag("Draft", "gray", "draft")
+# What has to be solved is red, and what has to be reviewed is yellow
+ERROR = Tag("Error", "red", "error")
+CONFLICT = Tag("Conflict", "red", "warning")
+CHART_CHANGE = Tag("Chart change", "yellow", "show_chart")
+DATA_CHANGE = Tag("Data change", "yellow", "database")
+METADATA_CHANGE = Tag("Metadata change", "yellow", "description")
 
 
 # How a chart shows its indicators: their names, units, colors...
@@ -424,27 +435,27 @@ def change_tags(
     """
     tags = []
     if diff.is_new:
-        tags.append(Tag("New", "green"))
+        tags.append(NEW)
     if diff.is_draft:
-        tags.append(Tag("Draft"))
+        tags.append(DRAFT)
     if diff.error:
-        tags.append(Tag("Error", "red"))
+        tags.append(ERROR)
     if diff.in_conflict:
-        tags.append(Tag("Conflict", "red"))
+        tags.append(CONFLICT)
     if diff.is_new:
         return tags
 
     settings = changes.settings if comparison is None else comparison.settings
     # What the chart takes from the metadata of its indicators isn't a change of the chart, except its texts
     is_changed = any(change.group != INDICATOR_DISPLAY or not change.from_metadata for change in settings)
-    parts = [CHART] if is_changed or diff.publication_edited or "tags" in diff.change_types else []
+    parts = [CHART_CHANGE] if is_changed or diff.publication_edited or "tags" in diff.change_types else []
     if comparison is not None:
         if any(not i.pair.is_same_indicator or (i.data and i.data.has_changes) for i in comparison.indicators):
-            parts.append(DATA)
+            parts.append(DATA_CHANGE)
         has_public_changes = any(c.label in PUBLIC_METADATA.values() for i in comparison.indicators for c in i.metadata)
         if "metadata" in diff.change_types or has_public_changes or any(change.from_metadata for change in settings):
-            parts.append(METADATA)
-    tags += [Tag(part, PART_COLORS[part]) for part in parts]
+            parts.append(METADATA_CHANGE)
+    tags += parts
     if comparison is None:
         tags.append(Tag(without_comparison))
     elif not parts:
