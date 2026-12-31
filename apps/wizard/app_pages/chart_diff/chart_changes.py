@@ -3,7 +3,7 @@
 No Streamlit here. A chart changes in its settings, in its indicators (a new version of one, or another one in its
 place), in their data and metadata, in its topic tags, or in whether it's published. `load_changes` lists what the
 databases tell about many charts at once. The rest takes downloading the data and metadata of their indicators, which
-`comparisons.py` does. `change_tags` sums it all up as tags, and `badges` puts them in as few badges as possible.
+`comparisons.py` does. `change_tags` says which parts of a chart changed.
 """
 
 import json
@@ -43,12 +43,6 @@ PUBLIC_METADATA = {
 }
 SOURCE_LABEL = "Source"
 
-# What a change can be about: the chart itself, or the values or the texts of its indicators
-CHART, DATA, METADATA = "Chart", "Data", "Metadata"
-PART_COLORS = {CHART: "blue", DATA: "orange", METADATA: "yellow"}
-# What a badge names of a part of the chart, if more changed in it than fits
-MAX_IN_BADGE = 3
-
 # Metadata that differs between two versions of an indicator without anyone having edited it.
 METADATA_KEYS_IGNORE = {
     "id",
@@ -67,14 +61,12 @@ METADATA_KEYS_IGNORE = {
     "schemaVersion",
     "patchConfigIdETL",
     "fullConfigIdETL",
+    "grapherConfigIdETL",
     "dimensions",
 }
 
 # Display settings that every new version of some data changes: the day it starts counting from.
 DISPLAY_KEYS_IGNORE = ("display.zeroDay",)
-
-# Share of the values in both versions that have to be revised (other than slightly) to say that most of them were.
-MOST = 0.5
 
 
 @dataclass(frozen=True)
@@ -158,29 +150,51 @@ class ChartChanges:
 
 
 class Tag(NamedTuple):
-    """Something that changed in a part of the chart or, without a `part`, the state that the chart is in."""
+    """A part of the chart that changed, or a state that the chart is in."""
 
     text: str
-    # Each part has its own color, and what needs no attention is gray
     color: str = "gray"
-    part: str | None = None
+    icon: str = ""
+
+    @property
+    def markdown(self) -> str:
+        return f":{self.color}-badge[{f':material/{self.icon}: ' if self.icon else ''}{self.text}]"
 
 
-class Badge(NamedTuple):
-    text: str
-    color: str
-    # What didn't fit in the text
-    more: tuple[str, ...] = ()
+NEW = Tag("New", "green", "grade")
+DRAFT = Tag("Draft", "gray", "draft")
+# What has to be solved is red, and what has to be reviewed is yellow
+ERROR = Tag("Error", "red", "error")
+CONFLICT = Tag("Conflict", "red", "warning")
+CHART_CHANGE = Tag("Chart change", "yellow", "show_chart")
+DATA_CHANGE = Tag("Data change", "yellow", "database")
+METADATA_CHANGE = Tag("Metadata change", "yellow", "description")
+NO_VISIBLE_CHANGES = Tag("No visible changes")
+# While the indicators of the chart are being compared, or if that failed
+NOT_COMPARED_YET = Tag("Comparing…")
+NOT_COMPARED = Tag("Not compared")
+
+# What charts can be found by: all tags but the one that goes away by itself
+KINDS_OF_CHANGE = [
+    tag.text
+    for tag in (
+        NEW,
+        DRAFT,
+        ERROR,
+        CONFLICT,
+        CHART_CHANGE,
+        DATA_CHANGE,
+        METADATA_CHANGE,
+        NO_VISIBLE_CHANGES,
+        NOT_COMPARED,
+    )
+]
 
 
 # How a chart shows its indicators: their names, units, colors...
 INDICATOR_DISPLAY = describe_label("indicator display")
 ENTITY_NOTES_IN_CONFIG = f"{INDICATOR_DISPLAY} › {describe_label('entityAnnotationsMap')}"
 ENTITY_NOTES_SHOWN = f"{INDICATOR_DISPLAY} › {describe_label('entityNotes')} › "
-
-
-NOT_COMPARED_YET = Tag("Comparing…", part=DATA)
-NOT_COMPARED = Tag("Not compared", part=DATA)
 
 
 def load_changes(diffs: Iterable[ChartDiff], source_engine: Engine, target_engine: Engine) -> dict[int, ChartChanges]:
@@ -413,7 +427,9 @@ def metadata_changes(old: dict[str, Any], new: dict[str, Any], is_new_version: b
         # No text and an empty one look the same
         old_value, new_value = old_leaves.get(path) or None, new_leaves.get(path) or None
         if old_value != new_value:
-            label = PUBLIC_METADATA.get(path) or _path_label(path)
+            # What `presentation.grapher_config` is in the metadata files
+            short_path = path.removeprefix("presentation.").replace("grapherConfigETL", "grapherConfig")
+            label = PUBLIC_METADATA.get(path) or _path_label(short_path)
             changes.append(SettingChange(label.split(" › ")[0], label, old_value, new_value))
     return changes
 
@@ -437,135 +453,40 @@ def _source(origin: dict[str, Any]) -> str:
     return origin.get("attribution") or f"{origin.get('producer', 'Unknown')}{f' ({year})' if year else ''}"
 
 
-def _tag(part: str, text: str, needs_attention: bool = True) -> Tag:
-    return Tag(text, PART_COLORS[part] if needs_attention else "gray", part)
-
-
-def data_tags(changes: list[DataChange]) -> list[Tag]:
-    """Tags for how the data of a chart's indicators changed, all together."""
-    if not changes:
-        return []
-    tags = []
-    if any(c.n_revised_notably > MOST * c.n_common for c in changes):
-        tags.append(_tag(DATA, "Most values revised"))
-    elif any(c.n_revised_notably for c in changes):
-        tags.append(_tag(DATA, "Values revised"))
-    elif any(c.n_revised for c in changes):
-        tags.append(_tag(DATA, "Tiny revisions", needs_attention=False))
-    if any(c.n_removed_in_kept_entities for c in changes):
-        tags.append(_tag(DATA, "Values removed"))
-    if any(c.entities_removed for c in changes):
-        tags.append(_tag(DATA, "Entities removed"))
-    if any(c.has_new_years for c in changes):
-        tags.append(_tag(DATA, "New years" if all(c.time_interval == "year" for c in changes) else "New dates"))
-    if any(c.entities_added for c in changes):
-        tags.append(_tag(DATA, "New entities"))
-    if not tags and any(c.n_added for c in changes):
-        tags.append(_tag(DATA, "New values"))
-    return tags or [_tag(DATA, "Same values", needs_attention=False)]
-
-
-def indicator_tags(pairs: list[IndicatorPair]) -> list[Tag]:
-    """Tags for the indicators that a chart has now instead of others, that it has now, or that it doesn't anymore."""
-    tags = []
-    if any(pair.old and pair.new and not pair.is_same_indicator for pair in pairs):
-        tags.append(_tag(DATA, "Different indicator"))
-    if any(pair.old is None for pair in pairs):
-        tags.append(_tag(DATA, "Indicator added"))
-    if any(pair.new is None for pair in pairs):
-        tags.append(_tag(DATA, "Indicator removed"))
-    return tags
-
-
 def change_tags(
     diff: ChartDiff,
     changes: ChartChanges,
     comparison: ChartComparison | None,
     without_comparison: Tag = NOT_COMPARED_YET,
 ) -> list[Tag]:
-    """Everything that changed in a chart as tags: its state first, then each part of it.
+    """The state of a chart, and which parts of it changed.
 
     As long as there's no `comparison` of its indicators, one of the tags says so.
     """
     tags = []
     if diff.is_new:
-        tags.append(Tag("New", "green"))
+        tags.append(NEW)
     if diff.is_draft:
-        tags.append(Tag("Draft"))
+        tags.append(DRAFT)
     if diff.error:
-        tags.append(Tag("Error", "red"))
+        tags.append(ERROR)
     if diff.in_conflict:
-        tags.append(Tag("Conflict", "red"))
+        tags.append(CONFLICT)
     if diff.is_new:
         return tags
-    n_status_tags = len(tags)
 
-    # The chart
     settings = changes.settings if comparison is None else comparison.settings
-    if diff.publication_edited:
-        tags.append(_tag(CHART, "Published" if diff.source_chart.published else "Unpublished"))
-    is_metadata_shown = [change.group == INDICATOR_DISPLAY and change.from_metadata for change in settings]
-    edited = [change.group for change, is_metadata in zip(settings, is_metadata_shown) if not is_metadata]
-    tags += [_tag(CHART, group) for group in dict.fromkeys(edited)]
-    if "tags" in diff.change_types:
-        tags.append(_tag(CHART, "Topic tags"))
-
-    # Its indicators
-    tags += indicator_tags(changes.indicators)
+    # What the chart takes from the metadata of its indicators isn't a change of the chart, except its texts
+    is_changed = any(change.group != INDICATOR_DISPLAY or not change.from_metadata for change in settings)
+    parts = [CHART_CHANGE] if is_changed or diff.publication_edited or "tags" in diff.change_types else []
+    if comparison is not None:
+        if any(not i.pair.is_same_indicator or (i.data and i.data.has_changes) for i in comparison.indicators):
+            parts.append(DATA_CHANGE)
+        if any(indicator.metadata for indicator in comparison.indicators):
+            parts.append(METADATA_CHANGE)
+    tags += parts
     if comparison is None:
         tags.append(without_comparison)
-    else:
-        tags += data_tags([indicator.data for indicator in comparison.indicators if indicator.data is not None])
-    has_public_metadata = comparison is not None and _has_public_metadata_changes(comparison)
-    if "metadata" in diff.change_types or has_public_metadata or any(is_metadata_shown):
-        tags.append(_tag(METADATA, METADATA))
-
-    if len(tags) == n_status_tags:
-        tags.append(Tag("No visible changes"))
+    elif not parts:
+        tags.append(NO_VISIBLE_CHANGES)
     return tags
-
-
-def _has_public_metadata_changes(comparison: ChartComparison) -> bool:
-    return any(change.label in PUBLIC_METADATA.values() for i in comparison.indicators for change in i.metadata)
-
-
-def _in_a_list(text: str) -> str:
-    return text[:1].lower() + text[1:]
-
-
-def badges(tags: Iterable[Tag]) -> list[Badge]:
-    """One badge for each part of the chart that changed, such as "Chart: title, map settings", and for each state."""
-    groups: dict[str, list[Tag]] = {}
-    for tag in tags:
-        groups.setdefault(tag.part or tag.text, []).append(tag)
-
-    result = []
-    for name, group in groups.items():
-        texts = [_in_a_list(tag.text) for tag in group if tag.text != name]
-        n_shown = len(texts) if len(texts) <= MAX_IN_BADGE else MAX_IN_BADGE - 1
-        text = f"{name}: {', '.join(texts[:n_shown])}" if texts else name
-        color = next((tag.color for tag in group if tag.color != "gray"), "gray")
-        result.append(Badge(text, color, tuple(texts[n_shown:])))
-    return result
-
-
-def kinds_of_change(tags: Iterable[Tag]) -> set[str]:
-    """What a chart can be found by, in the words of its badges: each thing that changed, and the part that it's in."""
-    kinds = set()
-    for tag in tags:
-        if tag.part is None or tag.text == tag.part:
-            kinds.add(tag.text)
-        elif tag != NOT_COMPARED_YET:
-            kinds |= {tag.part, f"{tag.part}: {_in_a_list(tag.text)}"}
-    return kinds
-
-
-def sort_kinds(counts: dict[str, int]) -> list[str]:
-    """Kinds of change in the order of the badges. Those in the same part of the chart follow it, the most common first."""
-    parts = list(PART_COLORS)
-
-    def _order(kind: str) -> tuple:
-        part = kind.split(":")[0]
-        return parts.index(part) if part in parts else -1, kind != part, -counts[kind], kind
-
-    return sorted(counts, key=_order)

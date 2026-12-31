@@ -27,9 +27,6 @@ MAX_NAMED_ENTITIES = 5
 # Revisions smaller than this share of the entity's largest value hardly move a line on a chart.
 TINY_REVISION = 0.01
 
-# Number of entities whose largest revision is kept.
-MAX_REVISIONS = 5
-
 # How far the difference between two rounded values may be from the real one, as a share of it.
 MAX_ROUNDING = 0.1
 
@@ -51,6 +48,8 @@ class Revision:
     new: Any
     # Change divided by the largest value of the entity. 1 for values that aren't numbers.
     size: float = 1.0
+    # How many values of the entity were revised, including this one.
+    n_revised: int = 1
     # Smallest and largest value of the entity in any year of both versions. None if they aren't numbers.
     value_range: tuple[float, float] | None = None
 
@@ -99,7 +98,7 @@ class DataChange:
     n_removed: int = 0
     # Of the removed ones, those of entities that still have other data.
     n_removed_in_kept_entities: int = 0
-    # The largest revision of each of the most revised entities, largest first.
+    # The largest revision of each entity that has any, largest first.
     largest_revisions: list[Revision] = field(default_factory=list)
     # Entities with values before or after the years (or dates) of the old version.
     entities_in_new_years: list[str] = field(default_factory=list)
@@ -185,7 +184,8 @@ def summarize_data_change(
     common = points[points["in"] == "both"]
     common = common.assign(size=_revision_sizes(common, points_old, points_new))
     revised = common[common["size"] > 0]
-    largest = revised.loc[revised.groupby("entity")["size"].idxmax()].nlargest(MAX_REVISIONS, "size")
+    by_entity = revised.groupby("entity")["size"]
+    largest = revised.assign(n=by_entity.transform("size")).loc[by_entity.idxmax()].sort_values("size", ascending=False)
     ranges = _value_ranges(pd.concat([points_old, points_new]), list(largest["entity"]))
 
     entities_old, entities_new = set(points_old["entity"]), set(points_new["entity"])
@@ -211,9 +211,10 @@ def summarize_data_change(
                 _as_value(r.value_old),
                 _as_value(r.value_new),
                 float(r.size),  # ty: ignore
+                int(r.n),  # ty: ignore
                 ranges.get(r.entity),  # ty: ignore
             )
-            for r in largest[["entity", "time", "value_old", "value_new", "size"]].itertuples(name="Row")
+            for r in largest[["entity", "time", "value_old", "value_new", "size", "n"]].itertuples(name="Row")
         ],
         entities_in_new_years=sorted(set(points_new.loc[is_new_year, "entity"])),
         time_interval=_time_interval(new_metadata),
