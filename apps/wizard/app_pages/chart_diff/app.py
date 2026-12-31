@@ -105,27 +105,16 @@ CHANGE_TYPES = {
     "metadata": f"{METADATA} changed",
 }
 
-# What the labels next to the name of a chart say, by the part of the chart that they are about
-LABELS = {
-    CHART: "edited in the chart itself",
-    DATA: "values of its indicators",
-    METADATA: "texts and units of its indicators",
-}
-LABELS_HELP = f"""
-**{CHART}**: a setting (title, map settings, timeline start…), how the chart shows an indicator (its name, color, unit…), its topic tags, or whether it's published.
+# What the labels next to the name of a chart mean
+LABELS_HELP = f"""**What changed in a chart**
 
-**{DATA}**: all the values of its indicators are compared.
-- *Values revised*: some changed by more than 1% of the highest value that the country (or other entity) ever had. *Most values revised*: more than half did. *Tiny revisions*: all changes are smaller.
-- *Values removed*: a country lost some of its values. *Entities removed*: a country lost all of them.
-- *New years*, *new entities*, *new values*: there is more data.
-- *Same values*: a new version of an indicator, with the same data.
-- *Different indicator*, *indicator added*, *indicator removed*: the chart uses others than in production.
+- :{PART_COLORS[CHART]}-badge[{CHART}] Its settings (title, colors, map…), its topic tags, or whether it's published.
+- :{PART_COLORS[DATA]}-badge[{DATA}] The values of its indicators, or which indicators it uses.
+- :{PART_COLORS[METADATA]}-badge[{METADATA}] The texts or units of its indicators.
+- :red-badge[Conflict] Someone also edited the chart in production.
+- :red-badge[Error] Something is wrong with the chart. Open it to see what.
 
-**{METADATA}**: a text or unit of its indicators that readers see, on the chart or on its data page.
-
-**Conflict**: someone also edited the chart in production. **Error**: something is wrong with the chart, and it says what when you open it.
-
-Labels in gray need no attention. Point at "+2" to see what else changed.
+The tab "What changed" has the details.
 """
 
 ########################################
@@ -522,18 +511,15 @@ def _show_summary_top(chart_diffs: list[ChartDiff]) -> int:
         text += f" :orange-badge[:small[{text_warning}]]"
         st.markdown(
             text,
-            help="**Notes**\n\n- By default, only charts that haven't been reviewed are shown. You can change this behavior in the ⚙️ Options menu.\n- The displayed information on the number of charts reviewed or hidden is not updated dynamically, but only when the page is refreshed.",
+            help=f"{LABELS_HELP}\n\n**Notes**\n\n- By default, only charts that haven't been reviewed are shown. You can change this behavior in the ⚙️ Options menu.\n- The displayed information on the number of charts reviewed or hidden is not updated dynamically, but only when the page is refreshed.",
         )
     else:
-        st.markdown(text, help="The number of reviewed charts is only updated when the page is loaded.")
+        st.markdown(
+            text,
+            help=f"{LABELS_HELP}\n\n**Notes**\n\nThe number of reviewed charts is only updated when the page is loaded.",
+        )
 
     return num_charts_pending
-
-
-def _show_legend() -> None:
-    """What the labels next to the name of a chart mean, with the details in a tooltip."""
-    parts = [f":{PART_COLORS[part]}-badge[{part}] :gray[{meaning}]" for part, meaning in LABELS.items()]
-    st.markdown(f":small[{' &ensp; '.join(parts)}]", help=LABELS_HELP)
 
 
 def render_app():
@@ -576,7 +562,6 @@ def render_app():
 
     # Show diffs
     if chart_diffs_filtered:
-        _show_legend()
         show_chart_diffs(pagination)
     else:
         st.warning("No charts to be shown. Try changing the filters in the Options menu.")

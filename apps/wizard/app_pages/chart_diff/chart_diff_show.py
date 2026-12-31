@@ -26,12 +26,10 @@ from apps.backport.datasync.data_metadata import (
 )
 from apps.chart_sync.admin_api import AdminAPI
 from apps.wizard.app_pages.chart_diff.chart_changes import (
-    Badge,
     ChartChanges,
     ChartComparison,
     IndicatorComparison,
     SettingChange,
-    badges,
     change_tags,
     load_changes,
     unique_pairs,
@@ -172,12 +170,12 @@ class ChartDiffShow:
 
     @property
     def box_label(self) -> str:
-        """Label of the expander box: the slug of the chart, and badges with its state and what changed in it."""
+        """Label of the expander box: the slug of the chart, and badges with its state and the parts of it that changed."""
         if self.diff.is_modified and not self.diff.change_types:
             return f"{self.diff.slug}  :rainbow-badge[**UNKNOWN -- REPORT THIS**]"
         without_comparison = "Not compared" if self.comparison_error else "Comparing…"
         tags = change_tags(self.diff, self.changes, self.comparison, without_comparison)
-        return f"{self.diff.slug}  " + " ".join(_badge_markdown(badge) for badge in badges(tags))
+        return f"{self.diff.slug}  " + " ".join(f":{tag.color}-badge[{tag.text}]" for tag in tags)
 
     def _compare(self) -> None:
         """Get the comparison of the chart's indicators. Only an open diff waits for it."""
@@ -1062,12 +1060,6 @@ def compare_dictionaries(dix_1: dict[str, Any], dix_2: dict[str, Any], fromfile:
     Useful for chart config diffs, indicator metadata diffs, etc.
     """
     return compare_strings(json.dumps(dix_1, indent=4), json.dumps(dix_2, indent=4), fromfile=fromfile, tofile=tofile)
-
-
-def _badge_markdown(badge: Badge) -> str:
-    # A link is the only part of a label that can have a tooltip. This one leads nowhere.
-    more = f' [+{len(badge.more)}](# "Also: {", ".join(badge.more)}")' if badge.more else ""
-    return f":{badge.color}-badge[{badge.text}{more}]"
 
 
 def st_show_diff(diff_str, **kwargs):
