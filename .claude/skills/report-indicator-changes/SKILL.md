@@ -28,16 +28,13 @@ This skill drafts the kind of message you send to a topic owner when a dataset u
 3. **Reviewer handle** — Slack handle for a Slack post, or GitHub username for a PR comment. Check `workbench/<dataset>/` for prior drafts to confirm.
 4. **What's changed since the last round** — concise list of indicator-level changes since the previous message: new indicators built, categories renamed or collapsed, alternative versions added, decisions taken. Tip: `git log --oneline <since>` plus the latest commit messages.
 5. **One or two open design questions** — choices the reviewer needs to weigh in on (label wording, schema A vs B, include or skip a category, etc.). If there's nothing actionable for them, the message isn't ready.
-6. **Chart Diff URL** — the wizard chart-diff for this branch, pre-filtered to the view the reviewer needs:
+6. **Chart Diff URL** — the wizard chart-diff for this branch:
 
    ```
-   http://staging-site-<branch>/etl/wizard/chart-diff?show_reviewed=&show-narrative-charts=False&show-article-citations=False
+   http://staging-site-<branch>/etl/wizard/chart-diff?show_reviewed=
    ```
 
-   The three query params are:
-   - `show_reviewed=` (empty value) — keeps already-reviewed charts visible. Without it, the page hides them by default, which can make the diff list look empty after the reviewer's first pass and surprise them.
-   - `show-narrative-charts=False` — hides charts that are parents of narrative charts. They show in their own grouped section by default; for a topic-owner pass we usually want the flat list.
-   - `show-article-citations=False` — hides the article-citation list under each chart. Useful in the dense first pass; switch back on when the reviewer wants to weigh chart-impact.
+   `show_reviewed=` (empty value) keeps already-reviewed charts visible. Without it, the page hides them by default, which can make the diff list look empty after the reviewer's first pass and surprise them.
 
 ## Output structure
 

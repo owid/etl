@@ -406,18 +406,6 @@ def _show_options_filters():
         on_change=show_all,  # ty: ignore
         help="Show all charts. This option ignores all the filters.\n\nIf you want to apply any filter, uncheck this option.",
     )
-    url_persist(st.toggle)(
-        "**Show** narrative charts",
-        key="show-narrative-charts",
-        value=False,
-        help="Show the narrative-chart preview panel nested under a parent chart's diff. Does not affect which charts appear in the list.",
-    )
-    url_persist(st.toggle)(
-        "Show **article citations**",
-        key="show-article-citations",
-        value=True,
-        help="Show which articles cite each chart with links to the citation location.",
-    )
     with st.form("chart-diff-filters"):
         default = [change for change in st.query_params.get_all("change_type")]
         if not default:

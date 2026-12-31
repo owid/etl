@@ -24,7 +24,6 @@ import etl.grapher.model as gm
 from apps.backport.datasync.data_metadata import (
     filter_out_fields_in_metadata_for_checksum,
 )
-from apps.chart_sync.admin_api import AdminAPI
 from apps.wizard.app_pages.chart_diff.chart_changes import (
     ChartChanges,
     ChartComparison,
@@ -34,7 +33,6 @@ from apps.wizard.app_pages.chart_diff.chart_changes import (
     load_changes,
 )
 from apps.wizard.app_pages.chart_diff.chart_diff import ChartDiff, ChartDiffsLoader
-from apps.wizard.app_pages.chart_diff.citations import st_show_citations
 from apps.wizard.app_pages.chart_diff.comparisons import Comparisons
 from apps.wizard.app_pages.chart_diff.conflict_resolver import (
     PRODUCTION,
@@ -42,6 +40,7 @@ from apps.wizard.app_pages.chart_diff.conflict_resolver import (
     ChartDiffConflictResolver,
 )
 from apps.wizard.app_pages.chart_diff.suggested_views import SuggestedView, suggested_views
+from apps.wizard.app_pages.chart_diff.used_in import st_show_used_in
 from apps.wizard.app_pages.chart_diff.utils import ANALYTICS_NUM_DAYS, SOURCE, TARGET, prettify_date
 from apps.wizard.app_pages.chart_diff.what_changed import st_show_what_changed
 from apps.wizard.utils.components import grapher_chart
@@ -462,14 +461,10 @@ class ChartDiffShow:
 
     def _help_scores(self) -> str:
         """Explain the scores (analytics, anomalies, etc.)."""
-        articles = ""
-        if self.diff.article_refs:
-            rows = [f"| [{art.title}]({art.url}) | {art.views_daily_pretty} |" for art in self.diff.article_refs]
-            articles = "\n\n" + "\n".join(["| Article | Daily views |", "| --- | --- |", *rows])
         return (
             f":violet-badge[:material/auto_awesome: **Relevance**]: An attempt to measure the relative-importance of a specific chart diff. The more 'relevant' it is, the more time should be allocated to carefully review the chart changes. It is estimated by factoring in chart views, article views and anomaly scores. Draft charts have 0% relevance.\n\n"
             f":primary-badge[:material/remove_red_eye:] **Average number of daily chart views** in the last {ANALYTICS_NUM_DAYS} days.\n\n"
-            f":primary-badge[:material/article:] **Number of articles** that use this chart.{articles}\n\n"
+            ":primary-badge[:material/article:] **Number of articles** that use this chart. The tab _Used in_ lists them.\n\n"
             ":primary-badge[:material/scatter_plot:] **Anomaly score of the chart**, as estimated by Anomalist. It is based on noticeable anomalies due to updating indicators in the chart. A score of 0% means that the chart doesn't have noticeable outliers (relative to the previous indicators), while a score closer to 100% means that there is an indicator with a substantial outlier."
         )
 
@@ -848,79 +843,12 @@ class ChartDiffShow:
             hide_index=True,
         )
 
-    def _show_narrative_charts(self) -> None:
-        """Show narrative charts that use this chart as parent, with side-by-side comparison."""
-        if not self.diff.chart_id:
-            return
-
-        # Respect the sidebar toggle. The list-side filter in app.py only runs when
-        # `show_all` is off; without this gate the block would still render here when
-        # the user toggles narrative-charts off but also has "Show all charts" enabled.
-        # Mirrors the same pattern in `_show_citations`.
-        if not st.session_state.get("show-narrative-charts", False):
-            return
-
-        # Load narrative charts for this parent chart
-        narrative_charts = gm.NarrativeChart.load_narrative_charts_by_parent_chart_ids(
-            self.source_session, {self.diff.chart_id}
-        )
-
-        if not narrative_charts:
-            return
-
-        st.markdown("##### 📖 Narrative Charts")
-
-        # Get narrative chart configs from both environments
-        source_api = AdminAPI(SOURCE)
-        target_api = AdminAPI(TARGET)
-
-        for nc in narrative_charts:
-            with st.container(border=True):
-                source_admin_url = f"{SOURCE.admin_site}/narrative-charts/{nc.id}/edit"
-                target_admin_url = f"{TARGET.admin_site}/narrative-charts/{nc.id}/edit"
-
-                # Get full configs from both environments via API
-                try:
-                    source_nc = source_api.get_narrative_chart(nc.id)
-                    source_config = source_nc.get("configFull", {})
-                except Exception as e:
-                    log.warning(f"_show_narrative_charts: source failed nc.id={nc.id}: {e}")
-                    source_config = None
-
-                try:
-                    target_nc = target_api.get_narrative_chart(nc.id)
-                    target_config = target_nc.get("configFull", {})
-                except Exception as e:
-                    log.warning(f"_show_narrative_charts: target failed nc.id={nc.id}: {e}")
-                    target_config = None
-
-                # Show side-by-side comparison
-                col1, col2 = st.columns(2)
-
-                with col1:
-                    st.markdown(f"[Production]({target_admin_url})")
-                    if target_config:
-                        grapher_chart(chart_config=target_config, owid_env=TARGET)
-                    else:
-                        st.info("Not available in production")
-
-                with col2:
-                    st.markdown(f"[Staging]({source_admin_url})")
-                    if source_config:
-                        grapher_chart(chart_config=source_config, owid_env=SOURCE)
-                    else:
-                        st.info("Not available in staging")
-
-    def _show_citations(self) -> None:
-        """Show articles that cite this chart with scroll-to-text fragment URLs."""
-        if not st.session_state.get("show-article-citations", True):
-            return
-        st_show_citations(
-            self.diff.slug,
-            self.source_session,
-            self.target_session,
-            SOURCE,
-            TARGET,
+    def _show_used_in(self) -> None:
+        """Show the articles and narrative charts that use this chart, and what it looks like in them."""
+        # A key of its own, because these charts open in other views than those of the first tab
+        sync_key = self._chart_sync_key
+        st_show_used_in(
+            self.diff, self.source_session, self.target_session, f"{sync_key}-used-in" if sync_key else None
         )
 
     def _tabs(self, names: list[str]):
@@ -962,8 +890,8 @@ class ChartDiffShow:
 
         # SHOW MODIFIED CHART
         if self.diff.is_modified:
-            tab_charts, tab_changes, tab_config, tab_log = self._tabs(
-                ["Charts", "What changed", "Config diff", "Status log"]
+            tab_charts, tab_changes, tab_config, tab_used, tab_log = self._tabs(
+                ["Charts", "What changed", "Config diff", "Used in", "Status log"]
             )
             # The charts stay on the page when switching tabs, because loading them again takes seconds
             with tab_charts:
@@ -974,24 +902,24 @@ class ChartDiffShow:
             if tab_config.open:
                 with tab_config:
                     self._show_config_diff(config_ref, "production" if is_prod else "last revision")
+            if tab_used.open:
+                with tab_used:
+                    self._show_used_in()
             if tab_log.open:
                 with tab_log:
                     self._show_approval_history()
 
         # SHOW NEW CHART
         elif self.diff.is_new:
-            tab1, tab2 = self._tabs(["Chart", "Status log"])
-            with tab1:
+            tab_chart, tab_used, tab_log = self._tabs(["Chart", "Used in", "Status log"])
+            with tab_chart:
                 _ = self._show_chart_comparison()
-            if tab2.open:
-                with tab2:
+            if tab_used.open:
+                with tab_used:
+                    self._show_used_in()
+            if tab_log.open:
+                with tab_log:
                     self._show_approval_history()
-
-        # SHOW NARRATIVE CHARTS
-        self._show_narrative_charts()
-
-        # SHOW ARTICLE CITATIONS
-        self._show_citations()
 
     def _show_deferred_toast(self) -> None:
         """Show toast message if one was queued by a status change callback."""
