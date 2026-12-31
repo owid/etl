@@ -76,6 +76,37 @@ def test_settings_are_listed_one_by_one(cc):
     ]
 
 
+def test_changes_that_nobody_made_in_the_chart_come_from_the_metadata(cc, monkeypatch):
+    # The texts and units that charts take from each version of the indicators
+    metadata = {
+        "old": {1: {"unit": "people", "color": "red"}, 2: {"unit": "people", "entityNotes": {"France": "Old"}}},
+        "new": {1: {"unit": "persons", "color": "red"}, 2: {"unit": "persons", "entityNotes": {"France": "New"}}},
+    }
+
+    def _as_shown(config: dict, api: str | None = None) -> dict:
+        dims = [d | {"display": (metadata[api][d["variableId"]] if api else {}) | d["display"]} for d in config["dimensions"]]  # fmt: skip
+        return config | {"dimensions": dims}
+
+    monkeypatch.setattr(cc, "config_as_shown", _as_shown)
+
+    def _changes(old: list[dict], new: list[dict]) -> dict[str, bool]:
+        configs = [
+            {"dimensions": [{"property": "y", "variableId": i, "display": d} for i, d in enumerate(displays, 1)]}
+            for displays in (old, new)
+        ]
+        pairs = [cc.IndicatorPair("y", *[cc.Indicator(i, f"Name {i}")] * 2) for i in range(1, len(old) + 1)]
+        changes = cc.setting_changes(*configs, pairs, "old", "new")
+        return {f"{c.label.removeprefix('Indicator display › ')} {c.indicators}": c.from_metadata for c in changes}
+
+    assert _changes([{}], [{"color": "blue"}]) == {"Unit ()": True, "Color ()": False}
+    both = "('Name 1', 'Name 2')"
+    assert _changes([{}, {}], [{}, {}]) == {f"Unit {both}": True, "Entity notes › France ('Name 2',)": True}
+    # One of the indicators has its own unit in the chart
+    assert _changes([{"unit": "people"}, {}], [{"unit": "persons"}, {}])[f"Unit {both}"] is False
+    notes = [{}, {"entityAnnotationsMap": "France: Old"}], [{}, {"entityAnnotationsMap": "France: New"}]
+    assert _changes(*notes)["Entity notes › France ('Name 2',)"] is False
+
+
 def test_same_setting_change_in_several_indicators_is_listed_once(cc):
     names = {1: "Births", 2: "Deaths"}
     pairs = [cc.IndicatorPair("y", *[cc.Indicator(i, name)] * 2) for i, name in names.items()]
@@ -129,7 +160,7 @@ def test_metadata_changes_start_with_what_readers_see(cc):
     changes = [(c.label, c.old, c.new) for c in cc.metadata_changes(old, new, is_new_version=True)]
     assert changes == [
         ("Unit", "people", None),
-        ("Display › Num decimal places", None, 1),
+        ("Display › Decimal places", None, 1),
         ("Source", "UN (2022)", "UN (2024)"),
     ]
     # In the same version, somebody edited the origin
@@ -164,14 +195,52 @@ def test_tags_say_what_changed(cc):
     changes = cc.ChartChanges([title, *colors], [pair])
 
     # Before the indicators are compared
-    assert _texts(cc.change_tags(_diff(["config"]), changes, None)) == ["Comparing…", "Title", "Map settings"]
-    assert _texts(cc.change_tags(_diff(["config"]), changes, None, "Not compared"))[0] == "Not compared"
+    assert _texts(cc.change_tags(_diff(["config"]), changes, None)) == ["Title", "Map settings", "Comparing…"]
+    assert _texts(cc.change_tags(_diff(["config"]), changes, None, "Not compared"))[-1] == "Not compared"
 
     data = _data(n_common=10, n_revised=3, n_revised_notably=2, n_added=1, years_new=(2000, 2021))
     unit = cc.SettingChange("Unit", "Unit", "%", None)
     comparison = cc.ChartComparison([title, *colors], [cc.IndicatorComparison(pair, data, [unit])])
     tags = cc.change_tags(_diff(["config", "tags"], in_conflict=True), changes, comparison)
-    assert _texts(tags) == ["Conflict", "Values revised", "New years", "Title", "Map settings", "Topic tags", "Indicator metadata"]  # fmt: skip
+    assert _texts(tags) == ["Conflict", "Title", "Map settings", "Topic tags", "Values revised", "New years", "Metadata"]  # fmt: skip
+
+
+def test_tags_tell_edits_from_changes_in_metadata(cc):
+    group = cc.INDICATOR_DISPLAY
+    unit = cc.SettingChange(group, f"{group} › Unit", "%", "people", from_metadata=True)
+    color = cc.SettingChange(group, f"{group} › Color", "red", "blue")
+    # The chart has another subtitle now, wherever it comes from
+    subtitle = cc.SettingChange("Subtitle", "Subtitle", "a", "b", from_metadata=True)
+
+    def tags(*settings) -> list[tuple[str, str]]:
+        comparison = cc.ChartComparison(list(settings), [])
+        return [(t.part, t.text) for t in cc.change_tags(_diff(["config"]), cc.ChartChanges(), comparison)]
+
+    assert tags(unit) == [("Metadata", "Metadata")]
+    assert tags(subtitle, unit, color) == [
+        ("Chart", "Subtitle"),
+        ("Chart", "Indicator display"),
+        ("Metadata", "Metadata"),
+    ]
+
+
+def test_there_is_a_badge_for_each_part_that_changed(cc):
+    def badges(*tags) -> list[tuple]:
+        return [tuple(badge) for badge in cc.badges(cc.Tag(*tag) for tag in tags)]
+
+    status, metadata = ("Conflict", "red"), ("Metadata", "yellow", "Metadata")
+    chart = [(text, "blue", "Chart") for text in ("Title", "X axis", "Footnote", "Topic tags")]
+    assert badges(status, *chart[:3], metadata) == [
+        ("Conflict", "red", ()),
+        ("Chart: title, x axis, footnote", "blue", ()),
+        ("Metadata", "yellow", ()),
+    ]
+    # What doesn't fit is counted, and listed in the tooltip
+    assert badges(*chart) == [("Chart: title, x axis", "blue", ("footnote", "topic tags"))]
+    # Gray only if nothing in it needs attention
+    tiny, removed = ("Tiny revisions", "gray", "Data"), ("Entities removed", "orange", "Data")
+    assert badges(tiny) == [("Data: tiny revisions", "gray", ())]
+    assert badges(tiny, removed) == [("Data: tiny revisions, entities removed", "orange", ())]
 
 
 def test_tags_of_charts_without_visible_changes(cc):
