@@ -111,7 +111,17 @@ def test_format_value(value, text):
     assert format_value(value) == text
 
 
-def test_values_get_enough_digits_to_differ():
-    change = _summary([(1, 2000, 1000.12)], [(1, 2000, 1000.18)])
+@pytest.mark.parametrize(
+    "old, new, shown",
+    [
+        (125.69, 97.21, ("126", "97.2")),
+        (1000.12, 1000.18, ("1,000.12", "1,000.18")),
+        # Not 49.2 and 49.3, which is five times the difference
+        (49.24, 49.26, ("49.24", "49.26")),
+        ("High", 3, ("High", "3")),
+    ],
+)
+def test_values_get_enough_digits_to_see_how_much_they_differ(old, new, shown):
+    change = _summary([(1, 2000, old)], [(1, 2000, new)])
     assert change.largest is not None
-    assert change.largest.describe_values() == ("1,000.1", "1,000.2")
+    assert change.largest.describe_values() == shown
