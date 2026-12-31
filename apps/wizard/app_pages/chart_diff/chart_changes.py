@@ -7,7 +7,7 @@ databases tell about many charts at once. The rest takes downloading the data an
 """
 
 import json
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Any, NamedTuple
 
@@ -432,6 +432,24 @@ def metadata_changes(old: dict[str, Any], new: dict[str, Any], is_new_version: b
             label = PUBLIC_METADATA.get(path) or _path_label(short_path)
             changes.append(SettingChange(label.split(" › ")[0], label, old_value, new_value))
     return changes
+
+
+def group_metadata_changes(
+    comparisons: Iterable[IndicatorComparison],
+) -> list[tuple[SettingChange, list[IndicatorPair]]]:
+    """The metadata changes of several indicators, with what readers see first. The same change is listed once."""
+    changes: dict[str, tuple[SettingChange, list[IndicatorPair]]] = {}
+    for comparison in comparisons:
+        for change in comparison.metadata:
+            key = json.dumps([change.label, change.old, change.new], default=str)
+            changes.setdefault(key, (change, []))[1].append(comparison.pair)
+    order = [*PUBLIC_METADATA.values(), SOURCE_LABEL]
+    return sorted(changes.values(), key=lambda c: order.index(c[0].label) if c[0].label in order else len(order))
+
+
+def describe_indicators(names: Sequence[str]) -> str:
+    """The indicators that a change is about: the name of the only one, or how many there are."""
+    return names[0] if len(names) == 1 else f"{len(names)} indicators" if names else ""
 
 
 def _metadata_leaves(metadata: dict[str, Any], is_new_version: bool) -> dict[str, Any]:

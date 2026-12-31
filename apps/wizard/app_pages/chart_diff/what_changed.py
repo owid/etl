@@ -1,7 +1,8 @@
 """The "What changed" tab of a chart diff: first what someone edited in the chart, then each of its indicators.
 
-An indicator has its data and its metadata. Each change shows production next to staging, with what differs highlighted. The page around it is in `chart_diff_show.py`, and what counts as a change in
-`chart_changes.py`.
+An indicator has its data and its metadata. Each change shows production next to staging, with what differs highlighted.
+If someone asked for an AI summary (see `ai_summaries.py`), it comes before everything else. The page around it is in
+`chart_diff_show.py`, and what counts as a change in `chart_changes.py`.
 """
 
 import html
@@ -15,6 +16,7 @@ from typing import Any
 
 import streamlit as st
 
+from apps.wizard.app_pages.chart_diff.ai_summaries import Point, Reference, Summary, known_references
 from apps.wizard.app_pages.chart_diff.chart_changes import (
     INDICATOR_DISPLAY,
     PUBLIC_METADATA,
@@ -34,6 +36,8 @@ from etl.config import OWIDEnv
 # Texts longer than this (in characters) are cut to what's near a change, with this much text around each one
 LONG_TEXT = 600
 CONTEXT = 120
+# Links after each sentence of an AI summary
+MAX_REFERENCES = 3
 # Metadata that readers see, in the order that it's listed
 PUBLIC_LABELS = [*PUBLIC_METADATA.values(), SOURCE_LABEL]
 # If the values of more entities than this were revised, only those that changed most are listed at first
@@ -47,7 +51,7 @@ CSS = """
 .what-changed h6 { margin: 1.1rem 0 0.35rem; padding: 0; font-size: 1rem; font-weight: 700; }
 .what-changed h6:first-of-type { margin-top: 0.25rem; }
 .what-changed h6 .muted { font-weight: 400; font-size: 0.875rem; margin-left: 0.35rem; }
-.what-changed p, .what-changed li { font-size: inherit; }
+.what-changed p, .what-changed ul, .what-changed li { font-size: inherit; }
 .what-changed p { margin: 0 0 0.6rem; }
 .what-changed details { margin: 0 0 0.6rem; }
 .what-changed summary { cursor: pointer; }
@@ -76,6 +80,9 @@ CSS = """
 .what-changed del { background: rgba(224, 49, 49, 0.16); text-decoration: none; border-radius: 2px; }
 .what-changed ins { background: rgba(47, 158, 68, 0.2); text-decoration: none; border-radius: 2px; }
 .what-changed .muted { opacity: 0.65; }
+.what-changed .about { font-size: 0.8rem; opacity: 0.8; margin-left: 0.25rem; }
+.what-changed .about > * { display: inline-block; max-width: 16rem; vertical-align: bottom; white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis; }
 .what-changed code { overflow-wrap: anywhere; font-size: 0.8rem; background: none; padding: 0; color: inherit; }
 .what-changed .swatch { display: inline-block; width: 0.8em; height: 0.8em; margin-right: 0.35em;
     border: 1px solid rgba(128, 128, 128, 0.5); border-radius: 2px; vertical-align: -0.08em; }
@@ -89,6 +96,36 @@ def st_show_what_changed(comparison: ChartComparison, other_changes: list[Settin
     `other_changes` are those that aren't part of the chart's config, such as its topic tags.
     """
     st.html(CSS + what_changed_html(comparison, other_changes))
+
+
+def st_show_summary(summary: Summary, references: dict[str, Reference]) -> None:
+    """Show the details of an AI summary, each with links to what it's about."""
+    st.html(CSS + summary_html(summary, references))
+
+
+def summary_html(summary: Summary, references: dict[str, Reference]) -> str:
+    sections = [("AI summary", summary.details), ("Worth checking", summary.to_check)]
+    lists = [
+        f"<h6>{title}</h6><ul>{''.join(_point_html(point, references) for point in points)}</ul>"
+        for title, points in sections
+        if points
+    ]
+    return f'<div class="what-changed">{"".join(lists)}</div>' if lists else ""
+
+
+def _point_html(point: Point, references: dict[str, Reference]) -> str:
+    known = known_references(point, references)
+    shown = [_reference_html(reference) for reference in known[:MAX_REFERENCES]]
+    shown += [f"{len(known) - MAX_REFERENCES} more"] if len(known) > MAX_REFERENCES else []
+    return f'<li>{html.escape(point.text)} <span class="about">{" · ".join(shown)}</span></li>'
+
+
+def _reference_html(reference: Reference) -> str:
+    label = html.escape(reference.label)
+    note = f' title="{html.escape(reference.note)}"' if reference.note else ""
+    if reference.url is None:
+        return f"<span{note}>{label}</span>"
+    return f'<a href="{reference.url}" target="_blank"{note}>{label}</a>'
 
 
 def what_changed_html(comparison: ChartComparison, other_changes: list[SettingChange]) -> str:
