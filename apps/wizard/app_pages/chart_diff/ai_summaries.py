@@ -54,6 +54,8 @@ of the data. Don't say whether to approve the changes."""
 # Texts longer than this (in characters) are cut, and so are lists of changes with more items than this
 MAX_TEXT = 4000
 MAX_CHANGES = 40
+# Of the countries with revised values, only this many are listed: those that changed most
+MAX_REVISIONS = 5
 
 # Summaries being written at the same time
 WORKERS = 4
@@ -195,7 +197,7 @@ def _describe_indicator(comparison: IndicatorComparison) -> dict[str, Any]:
                 **dict(zip(("production", "staging"), revision.describe_values())),
                 "change": revision.describe_relative(),
             }
-            for revision in data.largest_revisions
+            for revision in data.largest_revisions[:MAX_REVISIONS]
         ]
     return described
 

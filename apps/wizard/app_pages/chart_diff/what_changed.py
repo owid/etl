@@ -1,15 +1,16 @@
-"""The "What changed" tab of a chart diff: first the settings of the chart, then each of its indicators.
+"""The "What changed" tab of a chart diff: first what someone edited in the chart, then each of its indicators.
 
-An indicator has its data, how the chart shows it, and its metadata. Each change shows production next to staging, with
-what differs highlighted. If someone asked for an AI summary (see `ai_summaries.py`), it comes before everything else. The
-page around it is in `chart_diff_show.py`, and what counts as a change in `chart_changes.py`.
+An indicator has its data and its metadata. Each change shows production next to staging, with what differs highlighted.
+If someone asked for an AI summary (see `ai_summaries.py`), it comes before everything else. The page around it is in
+`chart_diff_show.py`, and what counts as a change in `chart_changes.py`.
 """
 
 import html
 import json
 import math
 import re
-from dataclasses import dataclass
+from collections.abc import Iterable
+from dataclasses import replace
 from difflib import SequenceMatcher
 from typing import Any
 
@@ -17,21 +18,14 @@ import streamlit as st
 
 from apps.wizard.app_pages.chart_diff.ai_summaries import Point, Reference, Summary, known_references
 from apps.wizard.app_pages.chart_diff.chart_changes import (
-    CHART,
     INDICATOR_DISPLAY,
-    METADATA,
-    PART_COLORS,
     PUBLIC_METADATA,
     SOURCE_LABEL,
-    Badge,
     ChartComparison,
     Indicator,
     IndicatorComparison,
+    IndicatorPair,
     SettingChange,
-    Tag,
-    badges,
-    data_tags,
-    indicator_tags,
 )
 from apps.wizard.app_pages.chart_diff.data_changes import DataChange
 from apps.wizard.app_pages.chart_diff.utils import SOURCE, TARGET
@@ -46,6 +40,8 @@ CONTEXT = 120
 MAX_REFERENCES = 3
 # Metadata that readers see, in the order that it's listed
 PUBLIC_LABELS = [*PUBLIC_METADATA.values(), SOURCE_LABEL]
+# If the values of more entities than this were revised, only those that changed most are listed at first
+MAX_REVISIONS = 5
 # If more indicators than this changed, only those that changed most are listed at first
 MAX_INDICATORS = 8
 
@@ -62,21 +58,24 @@ CSS = """
 .what-changed details.indicator { margin: 0; border-bottom: 1px solid rgba(128, 128, 128, 0.25); }
 .what-changed details.indicator > summary { padding: 0.45rem 0; }
 .what-changed details.indicator > div { padding: 0.25rem 0 0.75rem 1.1rem; }
-.what-changed .badge { display: inline-block; padding: 0 0.3rem; margin-left: 0.35rem; border-radius: 0.25rem; }
-.what-changed .badge.blue { background: rgba(28, 131, 255, 0.13); }
-.what-changed .badge.orange { background: rgba(255, 164, 33, 0.18); }
-.what-changed .badge.yellow { background: rgba(255, 227, 18, 0.22); }
-.what-changed .badge.gray { background: rgba(128, 128, 128, 0.15); }
+.what-changed .part { margin: 0.9rem 0 0.2rem; font-weight: 600; }
 .what-changed table { width: 100%; border-collapse: collapse; font-size: 0.875rem; margin: 0 0 0.9rem; }
 .what-changed table.changes { table-layout: fixed; }
 .what-changed table.changes th:first-child { width: 20%; }
-.what-changed table.revisions { width: auto; }
 .what-changed table.versions td:first-child { width: 6rem; }
 .what-changed table.versions tr:last-child td { border-bottom: none; }
-.what-changed th { font-weight: 400; opacity: 0.65; }
+.what-changed table.revisions { table-layout: fixed; width: 50rem; max-width: 100%; margin: 0; }
+.what-changed table.revisions :is(th, td) { width: 14%; }
+.what-changed table.revisions :is(th, td):first-child { width: 25%; }
+.what-changed table.revisions :is(th, td):is(:nth-child(2), :nth-child(3)) { width: 16.5%; }
+.what-changed table.revisions :is(th, td):is(:nth-child(2), :nth-child(n+4)) { text-align: right; font-variant-numeric: tabular-nums; }
+.what-changed details.more > summary { padding: 0.35rem 0; }
+.what-changed details.more[open] > summary .closed, .what-changed details.more:not([open]) > summary .open { display: none; }
+.what-changed code del { text-decoration: line-through; }
+.what-changed .date { white-space: nowrap; }
+.what-changed th { font-weight: 600; opacity: 0.65; }
 .what-changed th, .what-changed td { text-align: left; vertical-align: top; padding: 0.35rem 1.25rem 0.35rem 0;
     border-bottom: 1px solid rgba(128, 128, 128, 0.25); overflow-wrap: anywhere; white-space: pre-line; }
-.what-changed td.number, .what-changed th.number { text-align: right; font-variant-numeric: tabular-nums; }
 .what-changed pre { margin: 0; white-space: pre-wrap; font-size: 0.8rem; background: none; padding: 0; }
 .what-changed ul { margin: 0 0 0 1.1rem; padding: 0; }
 .what-changed li { margin: 0 0 0.35rem; }
@@ -132,13 +131,14 @@ def _reference_html(reference: Reference) -> str:
 
 
 def what_changed_html(comparison: ChartComparison, other_changes: list[SettingChange]) -> str:
+    n_all = len(comparison.indicators)
     settings = [change for change in comparison.settings if change.group != INDICATOR_DISPLAY]
-    chart = _changes_table("Setting", [*other_changes, *settings])
-    indicators = _indicator_changes(comparison)
+    display = [c for c in comparison.settings if c.group == INDICATOR_DISPLAY and not c.from_metadata]
+    chart = _table("Setting", _rows([*other_changes, *settings]) + _display_rows(display, n_all))
+    indicators = [indicator for indicator in comparison.indicators if not indicator.pair.is_unchanged]
 
     shown = f"<h6>Chart</h6>{chart}" if chart else ""
     if indicators:
-        n_all = len(comparison.indicators)
         count = f' <span class="muted">{len(indicators)} of {n_all} changed</span>' if len(indicators) < n_all else ""
         shown += f"<h6>Indicator{'s' if n_all > 1 else ''}{count}</h6>{_indicators_html(indicators, n_all)}"
     if not shown:
@@ -146,102 +146,37 @@ def what_changed_html(comparison: ChartComparison, other_changes: list[SettingCh
     return f'<div class="what-changed">{shown}</div>'
 
 
-@dataclass
-class IndicatorChanges:
-    """What changed about an indicator of the chart."""
-
-    # The indicator and its data
-    comparison: IndicatorComparison
-    # How the chart shows it: what someone changed in the chart
-    display: list[SettingChange]
-    # Its metadata, starting with what the chart shows
-    metadata: list[SettingChange]
-
-
-def _indicator_changes(comparison: ChartComparison) -> list[IndicatorChanges]:
-    """The indicators that changed, or that the chart shows in another way."""
-    display = [change for change in comparison.settings if change.group == INDICATOR_DISPLAY]
-    result = []
-    for indicator in comparison.indicators:
-        name = indicator.pair.new.name if indicator.pair.new else None
-        # A change that doesn't say which indicators it's about is about the only one
-        own = [change for change in display if not change.indicators or name in change.indicators]
-        if indicator.pair.is_unchanged and not own:
-            continue
-        shown = [change for change in own if change.from_metadata]
-        # The same field has another name in the metadata
-        other = [change for change in indicator.metadata if not any(_is_same_change(change, s) for s in shown)]
-        other.sort(key=lambda c: PUBLIC_LABELS.index(c.label) if c.label in PUBLIC_LABELS else len(PUBLIC_LABELS))
-        result.append(IndicatorChanges(indicator, [c for c in own if not c.from_metadata], [*shown, *other]))
-    return result
-
-
-def _is_same_change(metadata: SettingChange, display: SettingChange) -> bool:
-    is_same_field = metadata.label.lower().endswith(_label(display).lower())
-    return is_same_field and (metadata.old, metadata.new) == (display.old, display.new)
-
-
 def _label(change: SettingChange) -> str:
-    return change.label.removeprefix(f"{INDICATOR_DISPLAY} › ")
+    name = change.label.removeprefix(f"{INDICATOR_DISPLAY} › ")
+    return name if name == change.label else f"Indicator {name[:1].lower()}{name[1:]}"
 
 
-def _indicators_html(indicators: list[IndicatorChanges], n_all: int) -> str:
+def _indicators_html(indicators: list[IndicatorComparison], n_all: int) -> str:
     """The changes of each indicator, on demand if there are several. What they have in common is listed once."""
     if len(indicators) == 1:
         return f"<p><b>{_title(indicators[0])}</b></p>{_indicator_html(indicators[0])}"
 
-    common = set.intersection(*({_key(change) for change in [*i.display, *i.metadata]} for i in indicators))
-    in_common = [
-        [change for change in changes if _key(change) in common]
-        for changes in (indicators[0].display, indicators[0].metadata)
-    ]
+    common = set.intersection(*({_key(change) for change in i.metadata} for i in indicators))
+    in_common = [change for change in indicators[0].metadata if _key(change) in common]
     if len(indicators) > MAX_INDICATORS:
-        indicators = sorted(indicators, key=lambda i: _size_of_change(i.comparison), reverse=True)
+        indicators = sorted(indicators, key=_size_of_change, reverse=True)
     rows = []
     for indicator in indicators:
-        display, metadata = (
-            [change for change in changes if _key(change) not in common]
-            for changes in (indicator.display, indicator.metadata)
-        )
-        own = IndicatorChanges(indicator.comparison, display, metadata)
-        tags = _data_tags(own.comparison) + _other_tags(display, metadata)
-        rows.append(_row(_title(own), tags, _indicator_html(own)))
+        own = replace(indicator, metadata=[c for c in indicator.metadata if _key(c) not in common])
+        rows.append(_on_demand(f"<b>{_title(own)}</b>", _indicator_html(own), "indicator"))
     shown = "".join(rows[:MAX_INDICATORS])
     if common:
         which = "both" if n_all == 2 else f"{'all' if len(indicators) == n_all else 'these'} {len(indicators)}"
-        shown += _row(f"The same in {which} indicators", _other_tags(*in_common), _tables(*in_common))
+        shown += _on_demand(f"<b>The same in {which} indicators</b>", _metadata_html(in_common), "indicator")
     return shown + _on_demand(_count(len(rows) - MAX_INDICATORS, "more indicator"), "".join(rows[MAX_INDICATORS:]))
 
 
 def _key(change: SettingChange) -> str:
-    return json.dumps([change.label, change.old, change.new, change.from_metadata], default=str)
+    return json.dumps([change.label, change.old, change.new], default=str)
 
 
-def _row(title: str, tags: list[Tag], content: str) -> str:
-    summary = f"<b>{title}</b>{''.join(_badge_html(badge) for badge in badges(tags))}"
-    return f'<details class="indicator"><summary>{summary}</summary><div>{content}</div></details>'
-
-
-def _badge_html(badge: Badge) -> str:
-    more = f' <abbr title="Also: {html.escape(", ".join(badge.more))}">+{len(badge.more)}</abbr>' if badge.more else ""
-    return f'<span class="badge {badge.color}">{html.escape(badge.text)}{more}</span>'
-
-
-def _data_tags(comparison: IndicatorComparison) -> list[Tag]:
-    return indicator_tags([comparison.pair]) + data_tags([comparison.data] if comparison.data is not None else [])
-
-
-def _other_tags(display: list[SettingChange], metadata: list[SettingChange]) -> list[Tag]:
-    parts = ((CHART, display), (METADATA, [change for change in metadata if _is_public(change)]))
-    return [Tag(_label(change), PART_COLORS[part], part) for part, changes in parts for change in changes]
-
-
-def _is_public(change: SettingChange) -> bool:
-    return change.from_metadata or change.label in PUBLIC_LABELS
-
-
-def _on_demand(title: str, content: str) -> str:
-    return f"<details><summary>{title}</summary>{content}</details>" if content else ""
+def _on_demand(title: str, content: str, kind: str = "") -> str:
+    return f'<details class="{kind}"><summary>{title}</summary><div>{content}</div></details>' if content else ""
 
 
 def _count(n: int, noun: str) -> str:
@@ -256,45 +191,52 @@ def _size_of_change(comparison: IndicatorComparison) -> float:
     return largest.size if largest is not None else 0
 
 
-def _title(indicator: IndicatorChanges) -> str:
-    pair = indicator.comparison.pair
+def _title(indicator: IndicatorComparison) -> str:
+    pair = indicator.pair
     shown = pair.new or pair.old
     assert shown is not None
     return html.escape(shown.name)
 
 
-def _indicator_html(indicator: IndicatorChanges) -> str:
-    """The versions of an indicator, with links to both in the admin, and everything that changed in it."""
-    pair, data = indicator.comparison.pair, indicator.comparison.data
-    parts = []
+def _indicator_html(indicator: IndicatorComparison) -> str:
+    """Which indicator it is, with links to both versions in the admin, and everything that changed in it."""
+    pair, data = indicator.pair, indicator.data
+    parts = [_path_html(pair)]
     if pair.old is None or pair.new is None:
-        parts.append("Added to the chart." if pair.old is None else "Not in the chart anymore.")
-    elif not pair.is_same_indicator:
-        parts.append(f"Replaces <b>{html.escape(pair.old.name)}</b>")
-    if pair.old and pair.new and pair.old.version != pair.new.version:
-        parts.append(f"{pair.old.version or 'No version'} → {pair.new.version or 'no version'}")
+        parts.insert(0, "Added to the chart" if pair.old is None else "Not in the chart anymore")
     parts += [_admin_link(TARGET, pair.old, "Production")] if pair.old else []
     parts += [_admin_link(SOURCE, pair.new, "Staging")] if pair.new else []
-    about = f"<p>{' · '.join(parts)}{_path(pair.new or pair.old)}</p>"
+    about = f"<p>{' · '.join(part for part in parts if part)}</p>"
     # The table of revisions starts with the largest one
     values = f"<p>{html.escape(data.describe(with_largest=False))}</p>{_revisions_table(data)}" if data else ""
-    return about + values + _tables(indicator.display, indicator.metadata)
+    return about + _part("Data", values) + _metadata_html(indicator.metadata)
 
 
-def _tables(display: list[SettingChange], metadata: list[SettingChange]) -> str:
-    """How the chart shows an indicator, and its metadata. The fields that readers don't see are on demand."""
-    public, other = [c for c in metadata if _is_public(c)], [c for c in metadata if not _is_public(c)]
-    title = _count(len(other), f"{'more ' if public else ''}metadata field")
-    return (
-        _changes_table("In the chart", display)
-        + _changes_table("Metadata", public, is_metadata=True)
-        + _on_demand(title, _changes_table("Metadata", other, is_metadata=True))
-    )
+def _metadata_html(changes: list[SettingChange]) -> str:
+    """The metadata that changed, starting with what readers see."""
+    changes = sorted(changes, key=lambda c: PUBLIC_LABELS.index(c.label) if c.label in PUBLIC_LABELS else math.inf)
+    return _part("Metadata", _table("Field", _rows(changes, is_metadata=True)))
 
 
-def _path(indicator: Indicator | None) -> str:
-    path = indicator.catalog_path if indicator else None
-    return f'<br><code class="muted">{html.escape(path)}</code>' if path else ""
+def _part(title: str, content: str) -> str:
+    return f'<p class="part">{title}</p>{content}' if content else ""
+
+
+def _path_html(pair: IndicatorPair) -> str:
+    """The catalog path of an indicator, with what's different in production crossed out, such as the version."""
+    old, new = ((i.catalog_path or "").removeprefix("grapher/") if i else "" for i in (pair.old, pair.new))
+    if not old or not new or old == new:
+        shown = html.escape(new or old)
+    else:
+        # The names in both paths, and the separators between them
+        parts = list(zip(*(re.split(r"([/#])", path) for path in (old, new))))
+        names, separators = parts[::2], parts[1::2]
+        has_same_structure = old.count("/") == new.count("/") and all(o == n for o, n in separators)
+        if not has_same_structure or 2 * sum(o == n for o, n in names) < len(names):
+            parts = [(old, new)]
+        shown = "".join(html.escape(n) if o == n else f"{_mark(o, 'old')} {_mark(n, 'new')}" for o, n in parts)
+    shown = re.sub(r"\d{4}-\d{2}-\d{2}", r'<span class="date">\g<0></span>', shown)
+    return f"<code>{shown}</code>" if shown else ""
 
 
 def _admin_link(env: OWIDEnv, indicator: Indicator, text: str) -> str:
@@ -302,31 +244,76 @@ def _admin_link(env: OWIDEnv, indicator: Indicator, text: str) -> str:
 
 
 def _revisions_table(data: DataChange) -> str:
+    """The entities with revised values, and the largest revision of each. Only a few are in sight at first."""
     rows = []
     for revision in data.largest_revisions:
         old, new = revision.describe_values()
-        cells = f"<td>{html.escape(revision.entity)}</td><td>{data.format_time(revision.year)}</td>"
-        cells += "".join(f'<td class="number">{html.escape(v)}</td>' for v in (old, new, revision.describe_relative()))
-        rows.append(f"<tr>{cells}</tr>")
+        cells = (revision.entity, f"{revision.n_revised:,}", data.format_time(revision.year), old, new)
+        rows.append("".join(f"<td>{html.escape(cell)}</td>" for cell in (*cells, revision.describe_relative())))
     if not rows:
         return ""
-    order = "Largest change compared to the highest value that the country (or other entity) ever had."
-    time = "Year" if data.time_interval == "year" else "Date"
-    headers = f'<th><abbr title="{order}">Largest revisions</abbr></th><th>{time}</th>'
-    headers += "".join(f'<th class="number">{name}</th>' for name in ("Production", "Staging", "Change"))
-    return f'<table class="revisions"><tr>{headers}</tr>{"".join(rows)}</table>'
+    order = "Compared to the highest value that the entity ever had, which is how much it shows on a chart."
+    headers = (
+        "Entity",
+        "Values revised",
+        f'<abbr title="{order}">Largest revision</abbr>',
+        "Production",
+        "Staging",
+        "Change",
+    )
+    in_sight, more = (
+        f'<table class="revisions">{"".join(f"<tr>{row}</tr>" for row in part)}</table>' if part else ""
+        for part in ([_cells(headers), *rows[:MAX_REVISIONS]], rows[MAX_REVISIONS:])
+    )
+    title = f'<span class="closed">Show {len(rows) - MAX_REVISIONS} more</span><span class="open">Show fewer</span>'
+    return in_sight + _on_demand(title, more, "more")
 
 
-def _changes_table(name: str, changes: list[SettingChange], is_metadata: bool = False) -> str:
-    """Changes in production and staging next to each other. `name` says what they are about."""
+def _cells(headers: Iterable[str]) -> str:
+    return "".join(f"<th>{header}</th>" for header in headers)
+
+
+def _table(name: str, rows: list[str]) -> str:
+    """Changes in production and staging next to each other. `name` says what each row is."""
+    headers = _cells((name, "Production", "Staging"))
+    return f'<table class="changes"><tr>{headers}</tr>{"".join(rows)}</table>' if rows else ""
+
+
+def _rows(changes: list[SettingChange], is_metadata: bool = False) -> list[str]:
     rows = []
     for change in changes:
-        note = ("Affects this chart" if is_metadata else "From the metadata") if change.from_metadata else ""
-        note = f'<br><span class="muted">{note}</span>' if note else ""
-        old, new = (value_html(change, side, is_metadata) for side in ("old", "new"))
-        rows.append(f"<tr><td>{html.escape(_label(change))}{note}</td><td>{old}</td><td>{new}</td></tr>")
-    headers = f"<th>{name}</th><th>Production</th><th>Staging</th>"
-    return f'<table class="changes"><tr>{headers}</tr>{"".join(rows)}</table>' if rows else ""
+        # Texts that the chart takes from the metadata of its indicators
+        note = "From the metadata" if change.from_metadata else ""
+        rows.append(_row(change, note, *(value_html(change, side, is_metadata) for side in ("old", "new"))))
+    return rows
+
+
+def _row(change: SettingChange, note: str, old: str, new: str) -> str:
+    note = f'<br><span class="muted">{note}</span>' if note else ""
+    return f"<tr><td>{html.escape(_label(change))}{note}</td><td>{old}</td><td>{new}</td></tr>"
+
+
+def _display_rows(changes: list[SettingChange], n_indicators: int) -> list[str]:
+    """How the chart shows its indicators (names, colors...), with a row for each setting."""
+    by_setting: dict[str, list[SettingChange]] = {}
+    for change in changes:
+        by_setting.setdefault(change.label, []).append(change)
+
+    rows = []
+    for same_setting in by_setting.values():
+        first = same_setting[0]
+        if len(same_setting) == 1 and len(first.indicators) in (0, n_indicators):
+            rows += _rows([first])
+            continue
+        old, new = (
+            "<br>".join(
+                f'<span class="muted">{html.escape(", ".join(change.indicators))}:</span> {value_html(change, side)}'
+                for change in same_setting
+            )
+            for side in ("old", "new")
+        )
+        rows.append(_row(first, "", old, new))
+    return rows
 
 
 def value_html(change: SettingChange, side: str, is_metadata: bool = False) -> str:

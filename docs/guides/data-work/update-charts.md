@@ -118,10 +118,10 @@ Start `etlwiz` and go to "Chart diff", or follow the link that @owidbot leaves i
   <figcaption>A chart in chart diff. On the left, the version in production. On the right, the version in your staging server. If you go to another year, country or tab in one of them, the other one follows.</figcaption>
 </figure>
 
-The labels next to the name of a chart say what changed: the chart itself, the data of its indicators, or their metadata. The question mark above the charts explains each label. To review them:
+The badges next to the name of a chart say what changed: the chart itself, the data of its indicators, or their metadata. **About this tool** explains each badge, and what happens when you merge your PR. To review the charts:
 
 - **Suggested views** takes both charts to where you can see the changes, such as the countries with the largest ones, or the years that are new.
-- **What changed** lists the changes in the chart's settings, and then those in each of its indicators: in its data, in how the chart shows it, and in its metadata.
+- **What changed** lists the changes in the chart's settings, and then those in the data and the metadata of each of its indicators.
 - **AI summary** says in one sentence what matters most, and adds more details and things to check to "What changed".
 - **Used in** has the articles and the narrative charts that use the chart, with the view that each one of them shows.
 
