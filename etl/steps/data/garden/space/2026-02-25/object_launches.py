@@ -59,6 +59,10 @@ def run() -> None:
     # Aggregate by country and year
     tb = tb.groupby(["country", "year"], as_index=False).sum(numeric_only=True).sort_values(["country", "year"])
 
+    # DEMO ONLY (this branch is never merged): revise the last two years, to show new data in the same indicators.
+    recent = tb["year"] >= 2024
+    tb.loc[recent, "annual_launches"] = (tb.loc[recent, "annual_launches"] * 1.08).round()
+
     # Compute cumulative launches.
     tb["cumulative_launches"] = tb[["country", "annual_launches"]].groupby("country", as_index=False).cumsum()
     tb["cumulative_launches"] = tb["cumulative_launches"].copy_metadata(tb["annual_launches"])
