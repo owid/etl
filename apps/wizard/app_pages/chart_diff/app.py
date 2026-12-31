@@ -111,7 +111,7 @@ LABELS_HELP = f"""**Badges**
 
 - {CHART_CHANGE.markdown} Its settings (title, colors, map…), its topic tags, or whether it's published.
 - {DATA_CHANGE.markdown} The values of its indicators, or which indicators it uses.
-- {METADATA_CHANGE.markdown} The texts or units of its indicators.
+- {METADATA_CHANGE.markdown} The metadata of its indicators: their texts, units, sources…
 - {CONFLICT.markdown} Someone also edited the chart in production.
 - {ERROR.markdown} Something is wrong with the chart. Open it to see what.
 

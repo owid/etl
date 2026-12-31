@@ -213,20 +213,19 @@ def test_each_part_has_its_own_tag(cc):
 
     # The chart: how it shows an indicator too, unless that comes from the metadata
     assert tags([cc.SettingChange(group, f"{group} › Color", "red", "blue")]) == ["Chart change"]
-    assert tags([cc.SettingChange(group, f"{group} › Unit", "%", "people", from_metadata=True)]) == ["Metadata change"]
-    # It has another subtitle now, wherever it comes from
-    assert tags([cc.SettingChange("Subtitle", "Subtitle", "a", "b", from_metadata=True)]) == [
-        "Chart change",
-        "Metadata change",
+    assert tags([cc.SettingChange(group, f"{group} › Unit", "%", "people", from_metadata=True)]) == [
+        "No visible changes"
     ]
+    # It has another subtitle now, wherever it comes from
+    assert tags([cc.SettingChange("Subtitle", "Subtitle", "a", "b", from_metadata=True)]) == ["Chart change"]
     assert tags(change_types=["tags"]) == tags(publication_edited=True) == ["Chart change"]
     # Its data: other values, or another indicator
     assert tags(data=_data(n_common=10, n_revised=1)) == ["Data change"]
     assert tags(data=_data(n_common=10)) == ["No visible changes"]
     assert tags(pair=cc.IndicatorPair("y", None, cc.Indicator(2, "b"), False)) == ["Data change"]
-    # Its metadata, if readers see it
+    # Its metadata: any field
     assert tags(metadata=[cc.SettingChange("Unit", "Unit", "%", None)]) == ["Metadata change"]
-    assert tags(metadata=[cc.SettingChange("Update period days", "Update period days", 1, 2)]) == ["No visible changes"]
+    assert tags(metadata=[cc.SettingChange("Update period days", "Update period days", 1, 2)]) == ["Metadata change"]
 
 
 def test_tags_of_charts_without_visible_changes(cc):

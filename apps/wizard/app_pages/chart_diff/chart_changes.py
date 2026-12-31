@@ -61,6 +61,7 @@ METADATA_KEYS_IGNORE = {
     "schemaVersion",
     "patchConfigIdETL",
     "fullConfigIdETL",
+    "grapherConfigIdETL",
     "dimensions",
 }
 
@@ -402,7 +403,9 @@ def metadata_changes(old: dict[str, Any], new: dict[str, Any], is_new_version: b
         # No text and an empty one look the same
         old_value, new_value = old_leaves.get(path) or None, new_leaves.get(path) or None
         if old_value != new_value:
-            label = PUBLIC_METADATA.get(path) or _path_label(path)
+            # What `presentation.grapher_config` is in the metadata files
+            short_path = path.removeprefix("presentation.").replace("grapherConfigETL", "grapherConfig")
+            label = PUBLIC_METADATA.get(path) or _path_label(short_path)
             changes.append(SettingChange(label.split(" › ")[0], label, old_value, new_value))
     return changes
 
@@ -452,8 +455,7 @@ def change_tags(
     if comparison is not None:
         if any(not i.pair.is_same_indicator or (i.data and i.data.has_changes) for i in comparison.indicators):
             parts.append(DATA_CHANGE)
-        has_public_changes = any(c.label in PUBLIC_METADATA.values() for i in comparison.indicators for c in i.metadata)
-        if "metadata" in diff.change_types or has_public_changes or any(change.from_metadata for change in settings):
+        if any(indicator.metadata for indicator in comparison.indicators):
             parts.append(METADATA_CHANGE)
     tags += parts
     if comparison is None:
