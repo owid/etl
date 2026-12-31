@@ -75,6 +75,12 @@ def test_largest_change_in_any_of_the_indicators_counts(views_of):
     assert views["Largest changes: Norway, France"]["yAxis"] == {"max": 200.0}
 
 
+def test_fewer_entities_fit_in_a_chart_with_many_indicators(views_of):
+    new = [(e, y, v * 2) for e, y, v in OLD[:4]]
+    bars = {"chartTypes": ["DiscreteBar"], "dimensions": [{"variableId": i, "property": "y"} for i in range(7, 37)]}
+    assert list(views_of(OLD[:4], new, bars)) == ["Largest changes: France", "More changes: Norway"]
+
+
 def test_entities_of_a_scatter_plot_are_shown_together(views_of):
     new = [(1, 2000, 90.0), *OLD[1:4], (3, 2000, 0.4), OLD[5]]
     assert list(views_of(OLD, new)) == ["Largest changes: Tuvalu", "More changes: France"]
