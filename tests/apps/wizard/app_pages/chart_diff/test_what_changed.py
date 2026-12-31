@@ -122,19 +122,26 @@ def test_the_chart_comes_before_its_indicators(make):
 def test_changes_are_listed_with_their_indicator(make):
     source = make.change("Source", "Source", "UN (2022)", "UN (2024)")
     unit = make.change("Unit", "Unit", "people", "persons")
-    color = make.change(make.display, f"{make.display} › Color", "red", "blue", ("Name 1",))
     unchanged = make.indicator(3, data_changed=False, metadata_changed=False)
-    page = make.page([color], [make.indicator(1, [source]), make.indicator(2, [source, unit]), unchanged])
+    page = make.page([], [make.indicator(1, [source]), make.indicator(2, [source, unit]), unchanged])
     first, second, in_common = _rows(page)
-    assert "<td>Color" in first and "<td>Unit" not in first and "<h6>Chart</h6>" not in page
-    assert "<td>Unit" in second and "Metadata: unit" in second
+    assert "<td>Unit" not in first and "<td>Unit" in second
     # Listed once, with how many of the indicators changed
     assert "The same in these 2 indicators" in in_common and page.count("<td>Source") == 1
     assert "2 of 3 changed" in page and "Name 3" not in page
 
-    # An indicator that is the same, but that the chart shows in another way
-    color = make.change(make.display, f"{make.display} › Color", "red", "blue", ("Name 3",))
-    assert "<b>Name 3</b>" in make.page([color], [unchanged, make.indicator(4, data_changed=False, metadata_changed=False)])  # fmt: skip
+
+def test_how_a_chart_shows_its_indicators_is_a_setting_of_the_chart(make):
+    def color(old: str, *names: str):
+        return make.change(make.display, f"{make.display} › Color", old, "blue", names)
+
+    indicators = [make.indicator(i, data_changed=False, metadata_changed=False) for i in (1, 2)]
+    page = make.page([color("red", "Name 1"), color("green", "Name 2")], indicators)
+    # One row, with the color of each indicator
+    assert page.count("<td>Indicator color") == 1 and not _rows(page) and "<h6>Indicators" not in page
+    assert 'Name 1:</span> <del>red</del><br><span class="muted">Name 2:</span> <del>green</del>' in page
+    # No names if it's the same in all of them
+    assert "Name 1" not in make.page([color("red", "Name 1", "Name 2")], indicators)
 
 
 def test_metadata_that_the_chart_shows_is_listed_once(make):
@@ -143,13 +150,13 @@ def test_metadata_that_the_chart_shows_is_listed_once(make):
         make.change("Unit", "Unit", "people", "persons"),
         make.change("Display", "Display › Decimal places", 1, 0),
         make.change("Update period days", "Update period days", 365, 30),
+        make.change("Presentation", "Presentation › Grapher config ETL › Origin URL", "a", "b"),
     ]
     page = make.page([decimals], [make.indicator(1, metadata)])
-    assert page.count("Decimal places") == 1 and "In the chart" not in page
+    assert page.count("ecimal places") == 1 and "<h6>Chart</h6>" not in page
     assert page.index("Affects this chart") < page.index("<td>Unit")
-    # Readers don't see the others
-    in_sight, on_demand = page.split("<details><summary>1 more metadata field</summary>")
-    assert "Update period days" in on_demand and "Update period days" not in in_sight
+    # Only the names of what readers don't see
+    assert "not shown to readers: update period days, default origin URL</p>" in page
 
 
 def test_only_the_indicators_that_changed_most_are_in_sight(wc, make):
@@ -159,6 +166,6 @@ def test_only_the_indicators_that_changed_most_are_in_sight(wc, make):
 
     assert "more indicator" not in _page(wc.MAX_INDICATORS)
     n = wc.MAX_INDICATORS + 2
-    in_sight, on_demand = _page(n).split("<details><summary>2 more indicators</summary>")
+    in_sight, on_demand = _page(n).split("<summary>2 more indicators</summary>")
     assert [f"Name {i}<" in in_sight for i in (n, 3, 2, 1)] == [True, True, False, False]
     assert "<b>Name 2<" in on_demand and "<b>Name 1<" in on_demand

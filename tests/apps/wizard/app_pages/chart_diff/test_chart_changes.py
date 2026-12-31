@@ -188,59 +188,42 @@ def _texts(tags) -> list[str]:
     return [tag.text for tag in tags]
 
 
-def test_tags_say_what_changed(cc):
+def test_tags_say_which_parts_changed(cc):
     title = cc.SettingChange("Title", "Title", "a", "b")
-    colors = [cc.SettingChange("Map settings", f"Map settings › {i}", 1, 2) for i in range(3)]
     pair = cc.IndicatorPair("y", cc.Indicator(1, "a"), cc.Indicator(2, "a"))
-    changes = cc.ChartChanges([title, *colors], [pair])
+    changes = cc.ChartChanges([title], [pair])
 
     # Before the indicators are compared
-    assert _texts(cc.change_tags(_diff(["config"]), changes, None)) == ["Title", "Map settings", "Comparing…"]
-    assert _texts(cc.change_tags(_diff(["config"]), changes, None, "Not compared"))[-1] == "Not compared"
+    assert _texts(cc.change_tags(_diff(["config"]), changes, None)) == ["Chart", "Comparing…"]
+    assert _texts(cc.change_tags(_diff(["config"]), changes, None, "Not compared")) == ["Chart", "Not compared"]
 
-    data = _data(n_common=10, n_revised=3, n_revised_notably=2, n_added=1, years_new=(2000, 2021))
     unit = cc.SettingChange("Unit", "Unit", "%", None)
-    comparison = cc.ChartComparison([title, *colors], [cc.IndicatorComparison(pair, data, [unit])])
-    tags = cc.change_tags(_diff(["config", "tags"], in_conflict=True), changes, comparison)
-    assert _texts(tags) == ["Conflict", "Title", "Map settings", "Topic tags", "Values revised", "New years", "Metadata"]  # fmt: skip
+    comparison = cc.ChartComparison([title], [cc.IndicatorComparison(pair, _data(n_added=1), [unit])])
+    tags = cc.change_tags(_diff(["config"], in_conflict=True), changes, comparison)
+    assert _texts(tags) == ["Conflict", "Chart", "Data", "Metadata"]
 
 
-def test_tags_tell_edits_from_changes_in_metadata(cc):
+def test_each_part_has_its_own_tag(cc):
     group = cc.INDICATOR_DISPLAY
-    unit = cc.SettingChange(group, f"{group} › Unit", "%", "people", from_metadata=True)
-    color = cc.SettingChange(group, f"{group} › Color", "red", "blue")
-    # The chart has another subtitle now, wherever it comes from
-    subtitle = cc.SettingChange("Subtitle", "Subtitle", "a", "b", from_metadata=True)
+    pair = cc.IndicatorPair("y", cc.Indicator(1, "a"), cc.Indicator(2, "a"))
 
-    def tags(*settings) -> list[tuple[str, str]]:
-        comparison = cc.ChartComparison(list(settings), [])
-        return [(t.part, t.text) for t in cc.change_tags(_diff(["config"]), cc.ChartChanges(), comparison)]
+    def tags(settings=(), data=None, metadata=(), pair=pair, change_types=("config",), **kwargs) -> list[str]:
+        comparison = cc.ChartComparison(list(settings), [cc.IndicatorComparison(pair, data, list(metadata))])
+        return _texts(cc.change_tags(_diff(list(change_types), **kwargs), cc.ChartChanges(), comparison))
 
-    assert tags(unit) == [("Metadata", "Metadata")]
-    assert tags(subtitle, unit, color) == [
-        ("Chart", "Subtitle"),
-        ("Chart", "Indicator display"),
-        ("Metadata", "Metadata"),
-    ]
-
-
-def test_there_is_a_badge_for_each_part_that_changed(cc):
-    def badges(*tags) -> list[tuple]:
-        return [tuple(badge) for badge in cc.badges(cc.Tag(*tag) for tag in tags)]
-
-    status, metadata = ("Conflict", "red"), ("Metadata", "yellow", "Metadata")
-    chart = [(text, "blue", "Chart") for text in ("Title", "X axis", "Footnote", "Topic tags")]
-    assert badges(status, *chart[:3], metadata) == [
-        ("Conflict", "red", ()),
-        ("Chart: title, x axis, footnote", "blue", ()),
-        ("Metadata", "yellow", ()),
-    ]
-    # What doesn't fit is counted, and listed in the tooltip
-    assert badges(*chart) == [("Chart: title, x axis", "blue", ("footnote", "topic tags"))]
-    # Gray only if nothing in it needs attention
-    tiny, removed = ("Tiny revisions", "gray", "Data"), ("Entities removed", "orange", "Data")
-    assert badges(tiny) == [("Data: tiny revisions", "gray", ())]
-    assert badges(tiny, removed) == [("Data: tiny revisions, entities removed", "orange", ())]
+    # The chart: how it shows an indicator too, unless that comes from the metadata
+    assert tags([cc.SettingChange(group, f"{group} › Color", "red", "blue")]) == ["Chart"]
+    assert tags([cc.SettingChange(group, f"{group} › Unit", "%", "people", from_metadata=True)]) == ["Metadata"]
+    # It has another subtitle now, wherever it comes from
+    assert tags([cc.SettingChange("Subtitle", "Subtitle", "a", "b", from_metadata=True)]) == ["Chart", "Metadata"]
+    assert tags(change_types=["tags"]) == tags(publication_edited=True) == ["Chart"]
+    # Its data: other values, or another indicator
+    assert tags(data=_data(n_common=10, n_revised=1)) == ["Data"]
+    assert tags(data=_data(n_common=10)) == ["No visible changes"]
+    assert tags(pair=cc.IndicatorPair("y", None, cc.Indicator(2, "b"), False)) == ["Data"]
+    # Its metadata, if readers see it
+    assert tags(metadata=[cc.SettingChange("Unit", "Unit", "%", None)]) == ["Metadata"]
+    assert tags(metadata=[cc.SettingChange("Update period days", "Update period days", 1, 2)]) == ["No visible changes"]
 
 
 def test_tags_of_charts_without_visible_changes(cc):
@@ -251,17 +234,3 @@ def test_tags_of_charts_without_visible_changes(cc):
     assert _texts(tags) == ["Draft", "No visible changes"]
     # A new chart has nothing to be compared with
     assert _texts(cc.change_tags(_diff([], is_new=True, is_draft=True), cc.ChartChanges(), None)) == ["New", "Draft"]
-
-
-def test_data_tags(cc):
-    def tags(*changes) -> list[str]:
-        return _texts(cc.data_tags(list(changes)))
-
-    assert tags() == []
-    assert tags(_data()) == ["Same values"]
-    assert tags(_data(n_added=3)) == ["New values"]
-    assert tags(_data(n_common=10, n_revised=10)) == ["Tiny revisions"]
-    assert tags(_data(n_common=10, n_revised=10, n_revised_notably=6)) == ["Most values revised"]
-    # Those of all the indicators together
-    assert tags(_data(n_common=10, n_revised=1), _data(entities_removed=["USSR"])) == ["Tiny revisions", "Entities removed"]  # fmt: skip
-    assert tags(_data(years_new=(2000, 2021), time_interval="month")) == ["New dates"]
