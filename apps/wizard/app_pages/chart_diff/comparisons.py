@@ -21,6 +21,7 @@ from apps.wizard.app_pages.chart_diff.chart_changes import (
     SettingChange,
     metadata_changes,
     setting_changes,
+    unique_pairs,
 )
 from apps.wizard.app_pages.chart_diff.chart_diff import ChartDiff
 from apps.wizard.app_pages.chart_diff.data_changes import DataChange, summarize_data_change
@@ -74,7 +75,7 @@ class Comparisons:
 
         Those already compared aren't compared again, unless they failed and `retry` is set.
         """
-        futures = [self._submit(pair, retry) for changes in charts for pair in changes.indicators]
+        futures = [self._submit(pair, retry) for changes in charts for pair in unique_pairs(changes.indicators)]
         return sum(not future.done() for future in futures)
 
     def get(self, diff: ChartDiff, changes: ChartChanges, timeout: float = 0) -> ChartComparison | None:
@@ -83,7 +84,7 @@ class Comparisons:
         Raises an exception if one of the comparisons failed.
         """
         assert diff.target_chart is not None, "A new chart has nothing to be compared with."
-        futures = [self._submit(pair) for pair in changes.indicators]
+        futures = [self._submit(pair) for pair in unique_pairs(changes.indicators)]
         _, running = wait(futures, timeout=timeout)
         if running:
             return None

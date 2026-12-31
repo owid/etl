@@ -76,6 +76,28 @@ def test_settings_are_listed_one_by_one(cc):
     ]
 
 
+def test_same_setting_change_in_several_indicators_is_listed_once(cc):
+    names = {1: "Births", 2: "Deaths"}
+    pairs = [cc.IndicatorPair("y", *[cc.Indicator(i, name)] * 2) for i, name in names.items()]
+
+    def _config(*displays: dict) -> dict:
+        return {"dimensions": [{"property": "y", "variableId": i, "display": d} for i, d in zip(names, displays)]}
+
+    old, new = _config({}, {"unit": "people"}), _config({"color": "red"}, {"color": "red", "unit": "persons"})
+    assert cc.setting_changes(old, new, pairs) == [
+        cc.SettingChange("Indicator display", "Indicator display › Color", None, "red", ("Births", "Deaths")),
+        cc.SettingChange("Indicator display", "Indicator display › Unit", "people", "persons", ("Deaths",)),
+    ]
+
+
+def test_indicators_used_twice_are_listed_once(cc):
+    births, deaths = (cc.Indicator(i, name) for i, name in ((1, "Births"), (2, "Deaths")))
+    pairs = [
+        cc.IndicatorPair(*args) for args in (("y", births, births), ("y", births, deaths), ("color", births, births))
+    ]
+    assert cc.unique_pairs(pairs) == pairs[:2]
+
+
 def test_settings_equal_to_their_default_are_not_changes(cc, monkeypatch):
     schema = {"properties": {"hideTimeline": {"type": "boolean", "default": False}}}
     monkeypatch.setattr("apps.chart_approval.config_utils._schema", lambda url: schema)
