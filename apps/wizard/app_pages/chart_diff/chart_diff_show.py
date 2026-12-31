@@ -488,7 +488,7 @@ class ChartDiffShow:
         return (
             f":violet-badge[:material/auto_awesome: **Relevance**]: An attempt to measure the relative-importance of a specific chart diff. The more 'relevant' it is, the more time should be allocated to carefully review the chart changes. It is estimated by factoring in chart views, article views and anomaly scores. Draft charts have 0% relevance.\n\n"
             f":primary-badge[:material/remove_red_eye:] **Average number of daily chart views** in the last {ANALYTICS_NUM_DAYS} days.\n\n"
-            ":primary-badge[:material/article:] **Number of articles** that use this chart. The tab _Used in_ lists them.\n\n"
+            ":primary-badge[:material/article:] **Number of articles** that show this chart. The tab _Used in_ lists them, and the ones that only link to it.\n\n"
             ":primary-badge[:material/scatter_plot:] **Anomaly score of the chart**, as estimated by Anomalist. It is based on noticeable anomalies due to updating indicators in the chart. A score of 0% means that the chart doesn't have noticeable outliers (relative to the previous indicators), while a score closer to 100% means that there is an indicator with a substantial outlier."
         )
 
