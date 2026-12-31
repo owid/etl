@@ -1,6 +1,7 @@
 """Tests for the search of a chart in the content of an article."""
 
 import json
+from urllib.parse import unquote
 
 import pytest
 
@@ -122,3 +123,15 @@ def test_heading_to_slug(text, slug):
     from apps.wizard.app_pages.chart_diff.citations import heading_to_slug
 
     assert heading_to_slug(text) == slug
+
+
+def test_text_fragment_url_is_safe_in_a_markdown_link():
+    """An excerpt can start or end inside parentheses, and an unbalanced one would end the markdown link early."""
+    from apps.wizard.app_pages.chart_diff.citations import create_text_fragment_url
+
+    text = "(as you can see here) and there was no trend (or a well-hidden one"
+    url = create_text_fragment_url(PAGE, text, link_text="here")
+    base_url, fragment = url.split("#:~:text=")
+    assert base_url == PAGE
+    assert not set(fragment) & set("()- ")
+    assert unquote(fragment) == text
