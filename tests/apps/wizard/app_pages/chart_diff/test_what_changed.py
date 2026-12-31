@@ -122,34 +122,69 @@ def test_the_chart_comes_before_its_indicators(make):
 def test_changes_are_listed_with_their_indicator(make):
     source = make.change("Source", "Source", "UN (2022)", "UN (2024)")
     unit = make.change("Unit", "Unit", "people", "persons")
-    color = make.change(make.display, f"{make.display} › Color", "red", "blue", ("Name 1",))
     unchanged = make.indicator(3, data_changed=False, metadata_changed=False)
-    page = make.page([color], [make.indicator(1, [source]), make.indicator(2, [source, unit]), unchanged])
+    page = make.page([], [make.indicator(1, [source]), make.indicator(2, [source, unit]), unchanged])
     first, second, in_common = _rows(page)
-    assert "<td>Color" in first and "<td>Unit" not in first and "<h6>Chart</h6>" not in page
-    assert "<td>Unit" in second and "Metadata: unit" in second
+    assert "<td>Unit" not in first and "<td>Unit" in second
     # Listed once, with how many of the indicators changed
     assert "The same in these 2 indicators" in in_common and page.count("<td>Source") == 1
     assert "2 of 3 changed" in page and "Name 3" not in page
 
-    # An indicator that is the same, but that the chart shows in another way
-    color = make.change(make.display, f"{make.display} › Color", "red", "blue", ("Name 3",))
-    assert "<b>Name 3</b>" in make.page([color], [unchanged, make.indicator(4, data_changed=False, metadata_changed=False)])  # fmt: skip
+
+def test_how_a_chart_shows_its_indicators_is_a_setting_of_the_chart(make):
+    def color(old: str, *names: str):
+        return make.change(make.display, f"{make.display} › Color", old, "blue", names)
+
+    indicators = [make.indicator(i, data_changed=False, metadata_changed=False) for i in (1, 2)]
+    page = make.page([color("red", "Name 1"), color("green", "Name 2")], indicators)
+    # One row, with the color of each indicator
+    assert page.count("<td>Indicator color") == 1 and not _rows(page) and "<h6>Indicators" not in page
+    assert 'Name 1:</span> <del>red</del><br><span class="muted">Name 2:</span> <del>green</del>' in page
+    # No names if it's the same in all of them
+    assert "Name 1" not in make.page([color("red", "Name 1", "Name 2")], indicators)
 
 
-def test_metadata_that_the_chart_shows_is_listed_once(make):
+def test_all_the_metadata_that_changed_is_listed(make):
+    # The chart shows one of them, which isn't a setting of the chart
     decimals = make.change(make.display, f"{make.display} › Decimal places", 1, 0, from_metadata=True)
-    metadata = [
-        make.change("Unit", "Unit", "people", "persons"),
-        make.change("Display", "Display › Decimal places", 1, 0),
-        make.change("Update period days", "Update period days", 365, 30),
-    ]
-    page = make.page([decimals], [make.indicator(1, metadata)])
-    assert page.count("Decimal places") == 1 and "In the chart" not in page
-    assert page.index("Affects this chart") < page.index("<td>Unit")
-    # Readers don't see the others
-    in_sight, on_demand = page.split("<details><summary>1 more metadata field</summary>")
-    assert "Update period days" in on_demand and "Update period days" not in in_sight
+    fields = ["Update period days", "Display › Decimal places", "Unit"]
+    page = make.page([decimals], [make.indicator(1, [make.change(name, name, 1, 0) for name in fields])])
+    assert "<h6>Chart</h6>" not in page and page.count("ecimal places") == 1
+    # What readers see comes first
+    assert page.index("<td>Unit") < page.index("<td>Update period days") < page.index("<td>Display")
+
+
+def _path(wc, old: str | None, new: str | None) -> str:
+    from apps.wizard.app_pages.chart_diff.chart_changes import Indicator, IndicatorPair
+
+    return wc._path_html(IndicatorPair("y", *(Indicator(1, "a", path) if path else None for path in (old, new))))
+
+
+def test_paths_show_what_changed_in_them(wc):
+    old, new = "grapher/un/2022-07-11/wpp/births#rate", "grapher/un/2024-07-12/wpp/births#rate"
+    date = '<span class="date">{}</span>'.format
+    version = f"<del>{date('2022-07-11')}</del> <ins>{date('2024-07-12')}</ins>"
+    assert _path(wc, old, new) == f"<code>un/{version}/wpp/births#rate</code>"
+    assert _path(wc, new, new) == _path(wc, None, new) == f"<code>un/{date('2024-07-12')}/wpp/births#rate</code>"
+    # Another indicator altogether
+    assert _path(wc, "grapher/a/latest/b/c#d", "grapher/un/latest/wpp/births#rate") == (
+        "<code><del>a/latest/b/c#d</del> <ins>un/latest/wpp/births#rate</ins></code>"
+    )
+    assert _path(wc, None, None) == ""
+
+
+def test_entities_with_smaller_revisions_are_on_demand(wc):
+    from apps.wizard.app_pages.chart_diff.data_changes import DataChange, Revision
+
+    def _table(n: int) -> str:
+        revisions = [Revision(f"Entity {i}", 2000, 1, 2, 1 / (i + 1), n_revised=1000 + i) for i in range(n)]
+        return wc._revisions_table(DataChange(None, None, n, n, largest_revisions=revisions))
+
+    assert _table(0) == ""
+    assert "<details" not in _table(wc.MAX_REVISIONS)
+    in_sight, on_demand = _table(wc.MAX_REVISIONS + 2).split("Show 2 more")
+    assert "<td>Entity 4</td><td>1,004</td><td>2000</td><td>1</td><td>2</td><td>+100%</td>" in in_sight
+    assert "Entity 5" not in in_sight and "Entity 6" in on_demand
 
 
 def test_only_the_indicators_that_changed_most_are_in_sight(wc, make):
@@ -159,6 +194,6 @@ def test_only_the_indicators_that_changed_most_are_in_sight(wc, make):
 
     assert "more indicator" not in _page(wc.MAX_INDICATORS)
     n = wc.MAX_INDICATORS + 2
-    in_sight, on_demand = _page(n).split("<details><summary>2 more indicators</summary>")
+    in_sight, on_demand = _page(n).split("<summary>2 more indicators</summary>")
     assert [f"Name {i}<" in in_sight for i in (n, 3, 2, 1)] == [True, True, False, False]
     assert "<b>Name 2<" in on_demand and "<b>Name 1<" in on_demand
