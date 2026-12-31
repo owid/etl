@@ -33,6 +33,7 @@ def test_new_year_new_entity_and_revision():
     assert (change.years_old, change.years_new) == ((2000, 2001), (2000, 2002))
     assert change.has_new_years
     assert change.entities_added == ["Kosovo"] and change.entities_removed == []
+    assert change.entities_in_new_years == ["France", "Kosovo"]
     assert (change.n_common, change.n_revised, change.n_added, change.n_removed) == (4, 2, 2, 0)
     # Norway's change is an eighth of its largest value, and France's a fifteenth.
     assert [(r.entity, r.year) for r in change.largest_revisions] == [("Norway", 2000), ("France", 2001)]
@@ -48,6 +49,7 @@ def test_largest_revision_is_the_one_that_moves_the_chart_the_most():
     new = [(1, 2000, 100.0), (1, 2001, 60.0), (2, 2000, 0.05), (2, 2001, 100.0)]
     change = _summary(old, new)
     assert [(r.entity, r.year) for r in change.largest_revisions] == [("France", 2001), ("Norway", 2000)]
+    assert [r.value_range for r in change.largest_revisions] == [(60.0, 100.0), (0.001, 100.0)]
     assert (change.n_revised, change.n_revised_notably) == (2, 1)
     assert [r.n_revised for r in change.largest_revisions] == [1, 1]
 
@@ -83,6 +85,7 @@ def test_revisions_without_a_relative_change():
     assert change.describe() == "1 of 1 value revised, largest in France 2000: 0.1 → 30 (×300)"
     change = _summary([(1, 2000, "low")], [(1, 2000, "high")])
     assert change.describe() == "1 of 1 value revised, largest in France 2000: low → high"
+    assert change.largest_revisions[0].value_range is None
 
 
 def test_many_new_entities_are_counted():

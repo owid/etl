@@ -77,10 +77,7 @@ class ChartDiffScores:
     @property
     def chart_views_pretty(self) -> str:
         """Get chart views as string ready to show."""
-        if self.chart_views is not None:
-            return f"{self.chart_views:.2f}"
-        else:
-            return "N/A"
+        return "N/A" if self.chart_views is None else _pretty_number(self.chart_views)
 
     @property
     def relevance(self) -> float | None:
@@ -133,6 +130,11 @@ class ChartDiffScores:
         return "".join(text)
 
 
+def _pretty_number(number: float) -> str:
+    """A number of views as short as it can be, e.g. 2,549 or 0.3."""
+    return f"{number:,.0f}" if number >= 10 else f"{number:.1f}"
+
+
 @dataclass
 class ArticleRef:
     url: str
@@ -143,10 +145,7 @@ class ArticleRef:
     @property
     def views_daily_pretty(self) -> str:
         """Get views daily as string."""
-        if self.views_daily is not None:
-            return f"{self.views_daily:.2f}"
-        else:
-            return "0"
+        return _pretty_number(self.views_daily or 0)
 
 
 def same_config_uuid(a: str | None, b: str | None) -> bool:
