@@ -87,6 +87,15 @@ def test_the_model_gets_all_changes_with_their_ids(ai):
     assert request.references["m1"] == ai.Reference("Source", None, "2 indicators")
 
 
+def test_the_model_gets_only_the_largest_revisions(ai):
+    from apps.wizard.app_pages.chart_diff.data_changes import DataChange, Revision
+
+    revisions = [Revision(f"Country {i}", 2015, 4.1, 3.6) for i in range(20)]
+    data = DataChange((2000, 2020), (2000, 2020), 20, 20, n_common=40, n_revised=20, largest_revisions=revisions)
+    (indicator,) = json.loads(_request(ai, indicators=[_indicator(1, data=data)]).prompt)["changes in indicators and their data"]  # fmt: skip
+    assert [r["country"] for r in indicator["largest revisions"]] == [f"Country {i}" for i in range(ai.MAX_REVISIONS)]
+
+
 def test_the_model_knows_which_indicators_a_setting_is_about(ai):
     request = _request(ai, settings=[_setting("Title", "Old", "New"), _setting("Unit", "%", "people", ("Births",))])
     title, unit = json.loads(request.prompt)["changes in settings"]
