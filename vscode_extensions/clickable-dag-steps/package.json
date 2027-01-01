@@ -54,9 +54,9 @@
     "minimatch@9": "^11.0.31",
     "minimatch@10": "^11.0.31",
     "cross-spawn": "^7.1.2",
-    "glob": "^14.0.6"
+    "glob": "^15.0.14"
   },
   "dependencies": {
-    "js-yaml": "^4.3.2"
+    "js-yaml": "^4.3.3"
   }
 }
