@@ -1,14 +1,10 @@
 """Load a garden dataset and create a grapher dataset."""
 
-from datetime import datetime
-
 from etl.catalog_helpers import last_date_accessed
 from etl.helpers import PathFinder
 
 # Get paths and naming conventions for current step.
 paths = PathFinder(__file__)
-
-CURRENT_YEAR = datetime.now().year
 
 
 def run() -> None:
@@ -40,12 +36,16 @@ def run() -> None:
     # Create a new Table with only the filtered columns
     tb = tb[columns]
 
+    # Latest year in the data, which is still incomplete, so the averages and bounds stop the year before.
+    # NOTE: Don't use today's date: after New Year it would count the last, incomplete year as complete.
+    latest_year = max(int(col.split("_")[1]) for col in columns if col not in ["country", "year"])
+
     # Loop through each group of indicators and apply the same calculations
     for group in column_groups:
         # Select columns that contain the group name and a year between 2003 (minimum value in
-        # emissions; 2012 in area burnt) and CURRENT_YEAR - 1, inclusive.
+        # emissions; 2012 in area burnt) and latest_year - 1, inclusive.
         group_columns = [
-            col for col in tb.columns if group in col and "2003" <= col.split("_")[1] <= str(CURRENT_YEAR - 1)
+            col for col in tb.columns if group in col and "2003" <= col.split("_")[1] <= str(latest_year - 1)
         ]
 
         tb_grouped = tb[group_columns + ["country", "year"]]
@@ -79,14 +79,12 @@ def run() -> None:
             tb.loc[tb["country"] == country, f"upper_bound_{group}"] = country_rows[max_col]
             tb.loc[tb["country"] == country, f"lower_bound_{group}"] = country_rows[min_col]
 
+        # The calculations above lose the origins, so copy them from the last year included.
+        for col in [f"avg_{group}", f"upper_bound_{group}", f"lower_bound_{group}"]:
+            tb[col].origins = tb[group_columns_sorted[-1]].origins
+
         # Drop original columns as they are used in a different dataset and not needed here
         tb = tb.drop(columns=[f"sum_{group}"] + group_columns)
-
-        # Dynamically set origins based on the group
-        origin_column = f"_{CURRENT_YEAR}_{group}"  # Dynamically set based on group name
-        if origin_column in tb.columns:  # Check if the origin column exists
-            for col in [f"avg_{group}", f"upper_bound_{group}", f"lower_bound_{group}"]:
-                tb[col].origins = tb[origin_column].origins
 
     # Only keep the columns with the averages and bounds as the other variables exist in the wildfires_by_week dataset.
     tb = tb[
@@ -119,7 +117,7 @@ def run() -> None:
         yaml_params={
             "date_accessed": last_date_accessed(tb),
             "year": last_date_accessed(tb)[-4:],
-            "max_year": CURRENT_YEAR - 1,
+            "max_year": latest_year - 1,
         },
     )
     ds_grapher.save()
