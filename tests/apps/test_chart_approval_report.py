@@ -139,10 +139,11 @@ def test_a_stacked_area_fills_gaps_inside_a_series(compare):
 def test_a_stack_of_long_daily_series_is_quick():
     days = range(5000)
     drawn = {i: {("Atlantis", t): 1.0 for t in days if t >= i} for i in range(3)}
-    start = time.monotonic()
+    # CPU time, so that a busy CI machine doesn't fail the test
+    start = time.process_time()
     complete = report._complete_stacks(drawn, interpolated=True)
     # Scanning a series again for each of its points takes many seconds
-    assert time.monotonic() - start < 1
+    assert time.process_time() - start < 1
     assert all(min(t for _, t in points) == 2 for points in complete.values())
 
 

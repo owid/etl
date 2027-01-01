@@ -457,7 +457,7 @@ on disk, and nothing will point at them again.
 > `.venv/bin/etl archive-dag`, so the step looks like a safe leaf when it is not. Search for its catalog
 > URL first and keep it until every consumer is retired.
 
-Track these steps with `TodoWrite` in the chat. **Do not generate a checklist file**, and
+Track these steps in the chat. **Do not generate a checklist file**, and
 there is no `HANDOFF.md` for this skill — unlike the chart path there is no cross-team
 handoff, since the same operator pastes the payload.
 
