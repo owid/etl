@@ -6,17 +6,26 @@ The app has two sections (selectable at the top, persisted in the URL as `diff-t
 """
 
 import re
+import time
 
 import streamlit as st
 from sqlalchemy.engine.base import Engine
 from sqlalchemy.orm import Session
 from structlog import get_logger
 
+from apps.wizard.app_pages.chart_diff.chart_changes import (
+    CHART_CHANGE,
+    CONFLICT,
+    DATA_CHANGE,
+    ERROR,
+    METADATA_CHANGE,
+    ChartChanges,
+    load_changes,
+)
 from apps.wizard.app_pages.chart_diff.chart_diff import ChartDiff, get_chart_diffs_from_grapher
-from apps.wizard.app_pages.chart_diff.chart_diff_show import st_show
+from apps.wizard.app_pages.chart_diff.chart_diff_show import MAX_WAIT, get_comparisons, st_show
 from apps.wizard.app_pages.chart_diff.mdim_diff import st_show_mdim_diffs
 from apps.wizard.app_pages.chart_diff.utils import WARN_MSG, get_engines, indicators_in_charts
-from apps.wizard.utils import set_states
 from apps.wizard.utils.components import (
     Pagination,
     url_persist,
@@ -88,11 +97,20 @@ SORTING_KEYS = {
 # rejected here, so they are hidden by default (this matches what gates CI: config changes
 # and new charts).
 DEFAULT_CHANGE_TYPES = ["new", "config", "tags"]
+# Their names, using the words that the labels of the charts have
+CHANGE_TYPES = {
+    "new": "New charts",
+    "config": "Chart settings changed",
+    "tags": "Topic tags changed",
+    "data": "Data changed",
+    "metadata": "Metadata changed",
+}
 
 ########################################
 # SESSION STATE
 ########################################
-st.session_state.chart_diffs = st.session_state.get("chart_diffs", {})
+st.session_state.setdefault("chart_diffs", None)  # None until loaded: a PR without chart changes has none to show
+st.session_state.setdefault("chart_changes", {})  # What changed in each of them, by chart id
 
 if WARN_MSG:
     st.warning("- " + "\n\n- ".join(WARN_MSG))
@@ -102,12 +120,21 @@ if WARN_MSG:
 ########################################
 
 
+def load_chart_diffs() -> None:
+    """Get the chart diffs, and what changed in each one, from both databases."""
+    chart_diffs = get_chart_diffs_from_grapher(SOURCE_ENGINE, TARGET_ENGINE)
+    st.session_state.chart_changes = load_changes(chart_diffs.values(), SOURCE_ENGINE, TARGET_ENGINE)
+    st.session_state.chart_diffs = chart_diffs
+    # Those that are compared already aren't again, unless that failed
+    st.session_state.retry_comparisons = True
+
+
 def get_chart_diffs():
     """Get chart diffs."""
     # Get actual charts
-    if st.session_state.chart_diffs == {}:
+    if st.session_state.chart_diffs is None:
         with st.spinner("Getting charts from database...", show_time=True):
-            st.session_state.chart_diffs = get_chart_diffs_from_grapher(SOURCE_ENGINE, TARGET_ENGINE)
+            load_chart_diffs()
 
     # Sort charts
     st.session_state.chart_diffs = dict(
@@ -350,13 +377,13 @@ def _show_options_filters():
         if not default:
             default = DEFAULT_CHANGE_TYPES
         st.multiselect(
-            label="Chart change types",
-            options=["new", "data", "metadata", "config", "tags"],  # ty: ignore
-            format_func=lambda x: x if x == "new" else f"{x} modified",
+            label="Charts to list",
+            options=list(CHANGE_TYPES),  # ty: ignore
+            format_func=lambda x: CHANGE_TYPES[x],
             default=default,  # ty: ignore
             key="chart-diff-change-type",
-            help="Show new charts or modified ones with changes in data, metadata, config, or tags.",
-            placeholder="config, data, metadata, tags",
+            help="By default, new charts and those that someone edited. Charts where only the data or the metadata changed are hidden, because there is nothing to approve: those changes come from ETL, and get to production when the PR is merged.",
+            placeholder="New charts and edited ones",
         )
         st.multiselect(
             label="Chart IDs",
@@ -427,7 +454,7 @@ def _show_options_misc():
     st.button(
         "🔄 Refresh all charts",
         key="refresh-btn-general",
-        on_click=lambda: set_states({"chart_diffs": get_chart_diffs_from_grapher(SOURCE_ENGINE, TARGET_ENGINE)}),
+        on_click=load_chart_diffs,
         help="Get the latest chart versions, both from the staging and production servers.",
     )
     with st.container(border=True):
@@ -521,69 +548,81 @@ def render_app():
 
     # Show diffs
     if chart_diffs_filtered:
-        with Session(SOURCE_ENGINE) as source_session, Session(TARGET_ENGINE) as target_session:
-            show_chart_diffs(pagination, source_session, target_session)
+        show_chart_diffs(pagination)
     else:
         st.warning("No charts to be shown. Try changing the filters in the Options menu.")
 
 
-def show_chart_diffs(pagination: Pagination, source_session: Session, target_session: Session) -> None:
+def show_chart_diffs(pagination: Pagination) -> None:
     """Display chart diffs (current page only)."""
-    for chart_diff in pagination.get_page_items():
-        st_show(chart_diff, source_session, target_session)
+    changes = st.session_state.chart_changes
+    page_items = pagination.get_page_items()
+    in_page = [changes[chart_diff.chart_id] for chart_diff in page_items]
+
+    # Compare the indicators of the charts in this page first. The others follow, to be ready when the reviewer is.
+    comparisons = get_comparisons()
+    retry = st.session_state.pop("retry_comparisons", False)
+    comparisons.start([*in_page, *(changes[id_] for id_ in st.session_state.chart_diffs_filtered)], retry)
+
+    # Has its place even when empty, so that the charts below stay where they are
+    progress = st.container()
+
+    wait_until = time.time() + MAX_WAIT
+    for chart_diff in page_items:
+        st_show(chart_diff, changes[chart_diff.chart_id], SOURCE_ENGINE, TARGET_ENGINE, wait_until=wait_until)
+
+    if comparisons.start(in_page):
+        with progress:
+            _wait_for_comparisons(in_page)
 
     # Repeat pagination controls at the bottom, so long lists don't require scrolling back up
     pagination.show_controls(position="bottom")
 
 
-def st_docs():
-    # Chart sync documentation
+@st.fragment(run_every=1)
+def _wait_for_comparisons(changes: list[ChartChanges]) -> None:
+    """Show that some charts are still being compared, and then the page again with what changed in them."""
+    if get_comparisons().start(changes):
+        st.caption(":material/hourglass_top: Comparing the data of some charts with production…")
+    else:
+        st.rerun()
+
+
+def _show_about() -> None:
+    """What this page is for, what the badges mean, and what merging a PR does."""
     # TODO: keep this in sync with `etl chart-sync` CLI docs
-    with st.popover("📋 What gets synced on merge?", width="stretch"):
-        st.markdown("""
-        When you merge your PR to master, the **chart-sync** process automatically runs and syncs approved charts from your staging environment to production. Here's what happens:
+    with st.popover(":material/info: About this tool", width="stretch"):
+        st.markdown(f"""
+Chart diff lists the charts that differ between [`{OWID_ENV.name}`]({OWID_ENV.admin_site}) and [`production`](http://owid.cloud). Approve those that you want in production: they are copied there when you merge your PR.
 
-        **Charts that get synced:**
-        - ✅ **Approved charts** (new or modified) are synced to production
-        - ✅ **New charts** include their tags when synced
-        - ⚠️ **Pending charts** are NOT synced (and will cause a Slack notification)
-        - ❌ **Rejected charts** are skipped entirely
+**Badges**
 
-        **What gets synced for each chart:**
-        - **Chart configuration** (title, subtitle, axis labels, chart type, etc.)
-        - **Variable mappings** (automatically migrated from staging to production IDs)
-        - **Tags** (tags for charts that are not in chart-diff won't be synced)
-        - **Chart metadata** (description, notes, etc.)
+- {CHART_CHANGE.markdown} Its settings (title, colors, map…), its topic tags, or whether it's published.
+- {DATA_CHANGE.markdown} The values of its indicators, or which indicators it uses.
+- {METADATA_CHANGE.markdown} The metadata of its indicators: their texts, units, sources…
+- {CONFLICT.markdown} Someone also edited the chart in production. Resolve it before you approve the chart.
+- {ERROR.markdown} Something is wrong with the chart. Open it to see what.
 
-        **Additional items synced:**
-        - **DoDs (Data on Demand)** that were created or modified since staging server creation
+**When you merge your PR**
 
-        **Important considerations:**
-        - The underlying **dataset and indicators** must already exist in production (via ETL pipeline)
-        - Charts modified in production after staging creation will cause **conflicts** and require manual resolution
-        - **Deleted charts** are NOT synced (deletions must be done manually in production)
-        - Charts with **slug conflicts** (new chart with existing slug) will be skipped with an error
-        """)
+- **Approved** charts are copied to production, with their topic tags and narrative charts.
+- **Pending** charts aren't, and there's a message about it on Slack.
+- **Rejected** charts aren't either.
+- **Data, metadata and multidims** need no approval: ETL updates them in production.
+- **Details on demand** that are new or edited are copied too.
+- **Deleted** charts have to be deleted in production by hand.
+- A new chart can't be published if another one in production has the same slug.
+""")
 
 
 ########################################
 # MAIN
 ########################################
 def main():
-    # Title and links
-    st.title(
-        ":material/difference: Chart Diff",
-        help=f"""
-**Chart diff** is a living page that compares all ongoing charts and MDIMs between [`production`](http://owid.cloud) and your [`{OWID_ENV.name}`]({OWID_ENV.admin_site}) environment.
+    st.title(":material/difference: Chart Diff")
 
-It lists all those charts (and MDIMs) that have been modified in the `{OWID_ENV.name}` environment.
-
-If you want any of the modified charts in `{OWID_ENV.name}` to be migrated to `production`, you can approve them by clicking on the toggle button.
-""",
-    )
-
-    # Top row: section switcher (charts vs MDIMs) + chart-sync docs
-    col_switcher, col_docs = st.columns([3, 1], vertical_alignment="center")
+    # Top row: section switcher (charts vs MDIMs) and what this page is about
+    col_switcher, col_about = st.columns([3, 1], vertical_alignment="center")
     with col_switcher:
         section = url_persist(st.segmented_control)(
             label="Section",
@@ -596,10 +635,8 @@ If you want any of the modified charts in `{OWID_ENV.name}` to be migrated to `p
             value="charts",
             label_visibility="collapsed",
         )
-    with col_docs:
-        # Docs concern the chart approval/sync workflow only
-        if section != "mdims":
-            st_docs()
+    with col_about:
+        _show_about()
 
     if section == "mdims":
         st_show_mdim_diffs(SOURCE_ENGINE, TARGET_ENGINE)

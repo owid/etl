@@ -30,6 +30,9 @@ GRAPHER_PACKAGE_URL = os.environ.get(
     "https://owid-packages.tail6e23.ts.net/ourworldindata/grapher/latest",
 ).rstrip("/")
 
+# How far (px) from the visible part of the page a chart starts loading.
+LOAD_MARGIN = 600
+
 
 def default_converter(o):
     if isinstance(o, np.integer):  # ignore
@@ -202,11 +205,21 @@ def _grapher_html(
     </style>
     <div id="grapher"></div>
     <script type="module">
-        import {{ GrapherLoader }} from "{GRAPHER_PACKAGE_URL}/grapher.standalone.min.js";
+        const container = document.getElementById("grapher");
+        // Wait until the chart is about to scroll into view, so that a long page only loads the charts being looked at.
+        await new Promise((resolve) => {{
+            const observer = new IntersectionObserver((entries) => {{
+                if (!entries.some((entry) => entry.isIntersecting)) return;
+                observer.disconnect();
+                resolve();
+            }}, {{ rootMargin: "{LOAD_MARGIN}px" }});
+            observer.observe(container);
+        }});
+        const {{ GrapherLoader }} = await import("{GRAPHER_PACKAGE_URL}/grapher.standalone.min.js");
         const loader = GrapherLoader.fromApi({{
             config: {json.dumps(config, default=default_converter)},
             dataApiUrl: "{owid_env.indicators_url}/",
-        }}).mount(document.getElementById("grapher"));
+        }}).mount(container);
         {sync_js}
     </script>
     """
@@ -525,7 +538,7 @@ def _get_params(component, key):
 def st_cache_data(
     func: Callable | None = None,
     *,
-    custom_text: str = "Running...",
+    custom_text: str | None = "Running...",
     show_spinner: bool = False,
     show_time: bool = False,
     **cache_kwargs,
@@ -536,7 +549,8 @@ def st_cache_data(
 
     Args:
         func: The function to be cached.
-        custom_text (str): The custom spinner text to display (Streamlit only).
+        custom_text (str): The custom spinner text to display (Streamlit only). None for no spinner, which a function
+            that runs in its own thread needs.
         show_spinner (bool): Whether to show the default Streamlit spinner message. Defaults to False.
         show_time (bool): Whether to show the elapsed time (Streamlit only). Defaults to False.
         **cache_kwargs: Additional arguments passed to `st.cache_data`.
@@ -546,6 +560,8 @@ def st_cache_data(
         if is_running_in_streamlit():
             # Use Streamlit caching with spinner when in Streamlit context
             cached_func = st.cache_data(show_spinner=show_spinner, **cache_kwargs)(f)
+            if custom_text is None:
+                return cached_func
 
             @wraps(f)
             def wrapper(*args, **kwargs):
@@ -559,7 +575,8 @@ def st_cache_data(
 
             @wraps(f)
             def wrapper(*args, **kwargs):
-                log.info(custom_text)
+                if custom_text is not None:
+                    log.info(custom_text)
                 return cached_func(*args, **kwargs)
 
             return wrapper

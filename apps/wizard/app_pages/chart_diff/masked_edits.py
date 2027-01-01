@@ -20,13 +20,13 @@ from apps.chart_pull.pull import field_overrides
 METADATA_FALLBACKS = {"description_short": "subtitle"}
 
 
-def _leaves(config: dict[str, Any], prefix: str = "") -> dict[str, Any]:
+def config_leaves(config: dict[str, Any], prefix: str = "") -> dict[str, Any]:
     """Flatten a config to `a.b.c` paths. Lists stay whole, as Grapher's config merge treats them."""
     leaves = {}
     for key, value in config.items():
         path = f"{prefix}{key}"
         if isinstance(value, dict) and value:
-            leaves.update(_leaves(value, f"{path}."))
+            leaves.update(config_leaves(value, f"{path}."))
         else:
             leaves[path] = value
     return leaves
@@ -34,7 +34,7 @@ def _leaves(config: dict[str, Any], prefix: str = "") -> dict[str, Any]:
 
 def override_leaves(config: dict[str, Any]) -> dict[str, Any]:
     """The fields an authored config layer sets, as `a.b.c` paths, without the identity keys every layer carries."""
-    return _leaves(field_overrides(config))
+    return config_leaves(field_overrides(config))
 
 
 @dataclass

@@ -17,7 +17,6 @@ from apps.wizard.app_pages.chart_diff.chart_diff import CONFIG_KEYS_IGNORE, Char
 from apps.wizard.app_pages.chart_diff.utils import SOURCE
 from apps.wizard.utils import get_staging_creation_time
 from etl.files import get_schema_from_url
-from etl.indicator_upgrade.schema import validate_chart_config_and_set_defaults
 
 log = structlog.get_logger()
 
@@ -654,6 +653,9 @@ class ChartDiffConflictResolver:
             # either: `validate_chart_config_and_remove_defaults` reverts genuine overrides that
             # happen to equal a schema default (#5911). Resolving a conflict should change the
             # conflicted fields and nothing else.
+            # Imported here: the schema library takes about a second to load, and only this needs it.
+            from etl.indicator_upgrade.schema import validate_chart_config_and_set_defaults
+
             try:
                 validate_chart_config_and_set_defaults(config, schema=get_schema_from_url(config["$schema"]))
             except Exception as e:
