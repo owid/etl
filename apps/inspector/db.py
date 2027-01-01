@@ -278,7 +278,34 @@ def aggregate_multidim_views(df: pd.DataFrame) -> pd.DataFrame:
         .reset_index()
     )
 
-    return agg_df
+    return agg_df.assign(dimensions=_multidim_view_dimensions(agg_df))
+
+
+def _multidim_view_dimensions(df: pd.DataFrame) -> list[dict[str, Any]]:
+    """The choices of each multidim view, as its multidim's config spells them.
+
+    A viewId can't be split back into choices: it is slugified, and a choice can hold the ``__`` that
+    separates them. So each view is looked up by its chart config, which the multidim's config names in
+    ``fullConfigId``.
+    """
+    # Keyed by slug, not by the config: a config can be megabytes long, so it is slow to hash for every view.
+    choices_by_slug: dict[str, dict[str, dict[str, Any]]] = {}
+    dimensions = []
+    for slug, view_id, chart_config_id, mdim_config in zip(
+        df["explorerSlug"], df["dimensions"], df["chartConfigId"], df["explorer_config"]
+    ):
+        if slug not in choices_by_slug:
+            choices_by_slug[slug] = {
+                view["fullConfigId"]: view["dimensions"]
+                for view in json.loads(mdim_config).get("views", [])
+                if view.get("fullConfigId")
+            }
+        choices = choices_by_slug[slug].get(chart_config_id)
+        if choices is None:
+            log.warning(f"Multidim view '{view_id}' is not in its multidim's config; its link opens the default view")
+            choices = {}
+        dimensions.append(choices)
+    return dimensions
 
 
 def fetch_posts(post_slugs: list[str] | None = None) -> list[dict[str, Any]]:
@@ -614,50 +641,6 @@ def load_views(
     return views
 
 
-def parse_multidim_view_id(view_id: str, mdim_config: str | None) -> dict[str, str]:
-    """Parse multidim viewId into dimension values.
-
-    ViewId format: choice values are ordered alphabetically by dimension slug.
-    E.g., for dimensions [metric, antigen], viewId "comparison__vaccinated" maps to
-    {antigen: comparison, metric: vaccinated} (alphabetical order: antigen, metric).
-
-    Args:
-        view_id: ViewId string like "level_side_by_side__number__both"
-        mdim_config: JSON config string with dimension definitions
-
-    Returns:
-        Dict mapping dimension slugs to choice slugs
-    """
-    if not view_id or not mdim_config:
-        return {}
-
-    try:
-        config = json.loads(mdim_config)
-        dimensions = config.get("dimensions", [])
-
-        if not dimensions:
-            return {}
-
-        # Split viewId by double underscore to get choice values
-        parts = view_id.split("__")
-
-        if len(parts) != len(dimensions):
-            return {}
-
-        # Sort dimension slugs alphabetically (this is the viewId ordering convention)
-        dim_slugs_sorted = sorted([dim.get("slug", "") for dim in dimensions])
-
-        # Map sorted dimension slugs to viewId parts
-        result = {}
-        for dim_slug, choice_slug in zip(dim_slugs_sorted, parts):
-            if dim_slug:
-                result[dim_slug] = choice_slug
-
-        return result
-    except (json.JSONDecodeError, AttributeError, KeyError):
-        return {}
-
-
 def parse_chart_config(chart_config_raw: Any) -> dict[str, Any]:
     """Parse chart_config field which can be a dict (chart views) or JSON string (explorer views).
 
@@ -677,12 +660,11 @@ def parse_chart_config(chart_config_raw: Any) -> dict[str, Any]:
     return {}
 
 
-def parse_dimensions(dimensions_raw: Any, mdim_config: str | None = None) -> dict[str, Any]:
-    """Parse dimensions field which can be JSON (explorers) or just a viewId (mdims).
+def parse_dimensions(dimensions_raw: Any) -> dict[str, Any]:
+    """Parse dimensions field, a JSON string for explorer views and a dict for multidim views.
 
     Args:
-        dimensions_raw: Raw dimensions value from database
-        mdim_config: For multidims, the JSON config string
+        dimensions_raw: Dimensions value of a view from load_views
 
     Returns:
         Parsed dimensions dict, or empty dict if not applicable
@@ -690,13 +672,8 @@ def parse_dimensions(dimensions_raw: Any, mdim_config: str | None = None) -> dic
     if not dimensions_raw:
         return {}
     if isinstance(dimensions_raw, dict):
-        # Already parsed
         return dimensions_raw
-    if isinstance(dimensions_raw, str) and dimensions_raw.startswith("{"):
-        # Explorer: dimensions is a JSON string
-        return json.loads(dimensions_raw)
-    # Mdim: dimensions is a viewId - parse it with the config
-    return parse_multidim_view_id(str(dimensions_raw), mdim_config)
+    return json.loads(dimensions_raw)
 
 
 def build_explorer_url(
