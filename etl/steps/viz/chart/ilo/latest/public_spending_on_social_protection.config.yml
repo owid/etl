@@ -1,0 +1,96 @@
+grapher_schema: "012"
+slug: public-spending-on-social-protection
+
+title:
+  title: Public spending on social protection
+  title_variant: ""
+topic_tags:
+  - Government Spending
+
+default_selection:
+  - World
+  - High-income countries
+  - Upper-middle-income countries
+  - Lower-middle-income countries
+  - Low-income countries
+  - Germany
+  - Brazil
+  - China
+  - India
+  - Nigeria
+
+default_dimensions:
+  spending: excluding_health
+
+definitions:
+  common_views:
+    - config:
+        hasMapTab: true
+        tab: map
+        chartTypes: ["DiscreteBar"]
+        map:
+          hideTimeline: true
+          colorScale:
+            baseColorScheme: YlGnBu
+
+dimensions:
+  - slug: spending
+    name: Spending
+    choices:
+      - slug: excluding_health
+        name: Total, excluding health
+      - slug: including_health
+        name: Total, including health
+        description: Adds the government’s health spending, from the World Health Organization, for 2021
+      - slug: older_people
+        name: On older people
+        description: Old-age pensions and other benefits for older people, including survivors’ benefits
+      - slug: working_age
+        name: On the working-age population
+        description: All spending that isn’t on children or older people
+      - slug: children
+        name: On children
+        description: Child and family benefits and childcare
+      - slug: by_age_group
+        name: By age group
+        description: Children, the working-age population, and older people, stacked
+
+views:
+  # Single views: their titles and subtitles come from the indicators' metadata.
+  - dimensions: {spending: excluding_health}
+    indicators:
+      y:
+        - catalogPath: expenditure#spending_on_social_protection_excluding_health
+  - dimensions: {spending: including_health}
+    indicators:
+      y:
+        - catalogPath: expenditure#spending_on_social_protection_including_health
+  - dimensions: {spending: older_people}
+    indicators:
+      y:
+        - catalogPath: expenditure#spending_on_social_protection_for_older_people
+  - dimensions: {spending: working_age}
+    indicators:
+      y:
+        - catalogPath: expenditure#spending_on_social_protection_for_working_age_population
+  - dimensions: {spending: children}
+    indicators:
+      y:
+        - catalogPath: expenditure#spending_on_social_protection_for_children
+
+  # Spending by age group, stacked. Older people go first, as the largest part in most countries.
+  - dimensions: {spending: by_age_group}
+    indicators:
+      y:
+        - catalogPath: expenditure#spending_on_social_protection_for_older_people
+        - catalogPath: expenditure#spending_on_social_protection_for_working_age_population
+        - catalogPath: expenditure#spending_on_social_protection_for_children
+    config:
+      hasMapTab: false
+      tab: chart
+      chartTypes: ["StackedDiscreteBar"]
+      stackMode: absolute
+      title: Public spending on social protection by age group as share of GDP
+      subtitle: &subtitle_by_age_group General government spending on social protection for older people, the working-age population, and children, excluding health care, divided by [gross domestic product](#dod:gdp), expressed as a percentage. The three parts don’t always add up to the total.
+    metadata:
+      description_short: *subtitle_by_age_group
