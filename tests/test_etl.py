@@ -14,6 +14,7 @@ import yaml
 from etl import config, paths
 from etl.command import _detect_strictness_level, _grapher_steps
 from etl.dag_helpers import load_dag
+from etl.snapshot import Snapshot
 from etl.steps import DataStep, Step, compile_steps, filter_to_subgraph
 
 
@@ -52,7 +53,13 @@ def test_non_redistributable_datasets_are_private():
         scheme, _, path = step.partition("://")
         if scheme not in ("data", "data-private") or path.partition("/")[2] not in flagged:
             continue
-        public |= {uri for uri in {step, *dependencies} if uri.startswith("snapshot://") or uri == f"data://{path}"}
+        for uri in {step, *dependencies}:
+            # The raw tables count too, also when the meadow step has another name.
+            if uri == f"data://{path}" or uri.startswith(("snapshot://", "data://meadow/")):
+                public.add(uri)
+            # The DAG prefix doesn't decide which bucket a snapshot is uploaded to, its .dvc does.
+            elif uri.startswith("snapshot-private://") and Snapshot(uri.partition("://")[2]).metadata.is_public:
+                public.add(uri)
 
     assert not public, (
         "These steps belong to datasets with `non_redistributable: true`, but are public. Make them private (see "

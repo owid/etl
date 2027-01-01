@@ -431,10 +431,13 @@ class Snapshot:
         # Get metadata file
         with open(self.metadata_path) as f:
             meta = ruamel_load(f)
-        dvc_md5_matches = bool(meta.get("outs")) and meta["outs"][0]["md5"] == md5
+        previous_md5 = meta["outs"][0]["md5"] if meta.get("outs") else None
+        dvc_md5_matches = previous_md5 == md5
 
         if not self.metadata.is_public:
-            self._warn_if_in_public_bucket(md5)
+            # Check the previous file too: the source may have changed since it was uploaded publicly.
+            for public_md5 in {md5, previous_md5} - {None}:
+                self._warn_if_in_public_bucket(public_md5)
 
         # Snapshot keys are content-addressed, so a key that already exists holds byte-identical
         # content and there is nothing to upload. Ask R2 rather than trusting the local .dvc file:
