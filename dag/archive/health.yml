@@ -1301,3 +1301,15 @@ steps:
   # archived; last active in 0fa8f0cadc32 on 2026-11-30
   viz://explorer/who/latest/influenza:
     - data://grapher/who/latest/flu
+  # archived; last active in fff745b3da14 on 2026-12-24
+  data://grapher/health/2026-01-19/unaids:
+    - data://garden/health/2026-01-19/unaids:
+      - data://garden/regions/2023-01-01/regions
+      - data://garden/wb/2026-07-01/income_groups
+      - data://meadow/health/2023-08-22/unaids_deaths_averted_art
+      - data://meadow/health/2026-01-19/unaids:
+        - snapshot://health/2026-01-19/unaids_epi.zip
+        - snapshot://health/2026-01-19/unaids_ncpi.zip
+        - snapshot://health/2026-01-19/unaids_kpa.zip
+        - snapshot://health/2026-01-19/unaids_gam.zip
+      - data://garden/demography/2024-07-15/population

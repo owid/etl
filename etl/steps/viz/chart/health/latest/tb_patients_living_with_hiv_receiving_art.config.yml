@@ -1,0 +1,44 @@
+chart_config_id: 0191b6c7-3fb7-7f4f-9465-18c819f664c9
+grapher_schema: "013"
+slug: tb-patients-living-with-hiv-receiving-art
+topic_tags:
+  - "HIV/AIDS"
+  - "Tuberculosis"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "RdPu"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 100
+            - 300
+            - 1000
+            - 3000
+            - 10000
+            - 30000
+            - 100000
+            - 1
+        timeTolerance: 5
+      tab: "map"
+      title: "Tuberculosis patients living with HIV receiving antiretroviral therapy"
+      yAxis:
+        max: 0
+        min: 0
+      subtitle: "Number of people with [tuberculosis](#dod:tuberculosis) and [HIV](#dod:hiv) who are receiving [antiretroviral therapy](#dod:antiretroviral_therapy) (ART)."
+      hasMapTab: true
+      originUrl: "/hiv-aids"
+      selectedEntityNames:
+        - "India"
+        - "South Africa"
+        - "Nigeria"
+        - "Kenya"
+        - "Brazil"
+    indicators:
+      y:
+        - catalogPath: "gam#hiv_tb_patients_receiving_art"
+          display:
+            name: "Tuberculosis patients living with HIV receiving ART"

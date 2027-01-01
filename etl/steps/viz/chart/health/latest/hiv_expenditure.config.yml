@@ -1,0 +1,43 @@
+chart_config_id: 0191b6c7-3f96-7e0a-97fc-800310673014
+grapher_schema: "013"
+slug: hiv-expenditure
+topic_tags:
+  - "HIV/AIDS"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "BuGn"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 1000000
+            - 10000000
+            - 100000000
+            - 1000000000
+            - 10000000000
+        timeTolerance: 10
+      tab: "map"
+      title: "HIV expenditure on prevention and treatment"
+      yAxis:
+        max: 0
+        min: 0
+      subtitle: "Total expenditure on [HIV/AIDS](#dod:hiv_aids) prevention and treatment, expressed in US dollars."
+      hasMapTab: true
+      originUrl: "/hiv-aids"
+      selectedEntityNames:
+        - "South Africa"
+        - "China"
+        - "India"
+        - "Brazil"
+        - "Russia"
+        - "United Kingdom"
+        - "Democratic Republic of Congo"
+        - "Spain"
+      hideAnnotationFieldsInTitle:
+        time: true
+    indicators:
+      y:
+        - "gam_group#domestic_spending_fund_source__group_total"

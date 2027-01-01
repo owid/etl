@@ -1,0 +1,48 @@
+chart_config_id: 0191b6c7-3faa-71e0-90f1-13cddba0b06a
+grapher_schema: "013"
+slug: condom-use-between-men
+topic_tags:
+  - "Sexual & Reproductive Health"
+  - "HIV/AIDS"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "YlGn"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 10
+            - 20
+            - 30
+            - 40
+            - 50
+            - 60
+            - 70
+            - 80
+            - 90
+            - 100
+        timeTolerance: 10
+      tab: "map"
+      title: "Condom use among men who have sex with men"
+      yAxis:
+        max: 0
+        min: 0
+      hasMapTab: true
+      originUrl: "/hiv-aids"
+      selectedEntityNames:
+        - "China"
+        - "India"
+        - "Malawi"
+        - "Cote d'Ivoire"
+        - "Guinea"
+        - "Belarus"
+    indicators:
+      y:
+        - catalogPath: "gam_age_sex_group#condom_use__age_total__sex_male__group_men_who_have_sex_with_men"
+          display:
+            name: "Condom use among men who have sex with men (all ages)"
+            tolerance: 4
+            numDecimalPlaces: 1

@@ -1,0 +1,22 @@
+meta:
+  origin:
+    producer: Joint United Nations Programme on HIV/AIDS
+    title: Global AIDS Update, Epidemic Indicators
+    description: |-
+      UNAIDS leads the world's most extensive data collection on HIV epidemiology, program coverage and finance and publishes the most authoritative and up-to-date information on the HIV epidemic.
+
+      In some cases there is no data for some country and year. This can be a result of very small epidemics among women in the reproductive age which makes estimation of the mother to child transmission very unstable. Another reason for missing data is that relevant authorities may have asked UNAIDS not to share their estimates.
+    citation_full: |-
+      Ending AIDS starts with access: UNAIDS global AIDS update 2026. Geneva: Joint United Nations Programme on HIV/AIDS; 2026. Full report: https://www.unaids.org/en/resources/documents/2026/2026-WAD-report
+    attribution_short: UNAIDS
+    url_main: https://aidsinfo.unaids.org/dataset
+    url_download: https://aidsinfo.unaids.org/public/documents/Estimates_2026_en.zip
+    date_accessed: '2026-12-22'
+    date_published: '2026-12-04'
+    license:
+      name: CC BY-NC-SA 3.0 IGO
+      url: https://www.unaids.org/sites/default/files/2026-11/2026-WAD-report_0.pdf
+outs:
+  - md5: 87479538eddfb7ea73228a670ae34713
+    size: 23290494
+    path: unaids_epi.zip

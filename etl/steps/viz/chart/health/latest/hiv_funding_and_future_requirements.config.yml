@@ -1,0 +1,30 @@
+chart_config_id: 0191b6c7-3eb8-72a5-be4c-4f59b8d8c029
+grapher_schema: "013"
+slug: hiv-funding-and-future-requirements
+topic_tags:
+  - "HIV/AIDS"
+  - "Pandemics"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          customNumericValues:
+            - 0
+      note: "This data is expressed in constant 2019 US$."
+      title: "HIV funding and estimated future requirements"
+      yAxis:
+        max: 0
+        min: 0
+      subtitle: "Estimated resources dedicated to prevention, treatment and care of [HIV](#dod:hiv) compared to UNAIDS estimates of annual resource needs to meet the targets of its 2021–2026 strategy. This data is expressed in US dollars and is adjusted for inflation but does not account for differences in living costs between countries."
+      originUrl: "/hiv-aids"
+      addCountryMode: "change-country"
+      selectedEntityNames:
+        - "World"
+    indicators:
+      y:
+        - "gam_group#resource_avail_constant__group_total"
+        - catalogPath: "gam#resource_needs_ft"
+          display:
+            isProjection: true

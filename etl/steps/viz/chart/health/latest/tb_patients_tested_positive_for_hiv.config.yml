@@ -1,0 +1,42 @@
+chart_config_id: 0191b6c7-3fb5-7b6a-85df-4753bf60647e
+grapher_schema: "013"
+slug: tb-patients-tested-positive-for-hiv
+topic_tags:
+  - "HIV/AIDS"
+  - "Tuberculosis"
+dimensions: []
+views:
+  - dimensions: {}
+    indicators:
+      y:
+        - catalogPath: "gam#tb_patients_tested_positive_hiv"
+          display:
+            name: "Tuberculosis patients tested positive for HIV - Total"
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "RdPu"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 100
+            - 300
+            - 1000
+            - 3000
+            - 10000
+            - 30000
+            - 100000
+      tab: "map"
+      title: "Tuberculosis patients who tested positive for HIV"
+      yAxis:
+        max: 0
+        min: 0
+      subtitle: "Number of patients diagnosed with [tuberculosis](#dod:tuberculosis) who have tested positive for [HIV](#dod:hiv). Numbers are limited by testing capacity."
+      hasMapTab: true
+      originUrl: "/tuberculosis"
+      selectedEntityNames:
+        - "Brazil"
+        - "South Africa"
+        - "India"
+        - "Nigeria"
+        - "Kenya"

@@ -1,0 +1,48 @@
+chart_config_id: 0191b6c7-459e-7b86-8ec8-5beaadd332ea
+grapher_schema: "013"
+slug: number-of-new-hiv-child-infections-vs-number-of-infections-averted-due-to-pmtct
+topic_tags:
+  - "HIV/AIDS"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "Purples"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 100
+            - 300
+            - 1000
+            - 3000
+            - 10000
+            - 30000
+            - 1
+        columnSlug: "epi#infections_averted_pmtct__age_total__sex_total__estimate_central"
+      title: "New HIV infections averted by prevention of mother-to-child transmission"
+      yAxis:
+        max: 0
+        min: 0
+      minTime: 1990
+      subtitle: "Prevention of mother-to-child transmission (PMTCT) is a range of services provided to mothers living with [HIV](#dod:hiv), such as antiretroviral therapy. Data is shown for children younger than 15 years."
+      hasMapTab: true
+      originUrl: "/hiv-aids"
+      chartTypes:
+        - "StackedArea"
+      selectedEntityNames:
+        - "World"
+      hideAnnotationFieldsInTitle:
+        time: true
+        entity: true
+    indicators:
+      y:
+        - catalogPath: "epi#infections_averted_pmtct__age_total__sex_total__estimate_central"
+          display:
+            name: "New HIV infections averted by PMTCT"
+            color: "#bc8e5a"
+        - catalogPath: "epi#new_infections__age_0_14__sex_total__estimate_central"
+          display:
+            name: "New HIV infections in children"
+            color: "#8c4569"

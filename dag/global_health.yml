@@ -302,17 +302,60 @@ steps:
   viz://chart/who/latest/death_rate_from_diarrheal_diseases_who:
     - data://grapher/who/2024-07-30/ghe
   viz://chart/health/latest/share_of_the_population_infected_with_hiv:
-    - data://grapher/health/2026-01-19/unaids
+    - data://grapher/health/2026-12-22/unaids
   viz://chart/health/latest/incidence_of_hiv_the_share_of_new_infections_among_the_previously_uninfected_population_ages_15_49:
-    - data://grapher/health/2026-01-19/unaids
+    - data://grapher/health/2026-12-22/unaids
   viz://chart/who/latest/death_rate_from_hivaids_who:
     - data://grapher/who/2024-07-30/ghe
   viz://chart/who/latest/number_of_new_hivaids_infections_who:
     - data://grapher/who/2026-05-22/gho
   viz://chart/health/latest/deaths_from_aids_un:
-    - data://grapher/health/2026-01-19/unaids
+    - data://grapher/health/2026-12-22/unaids
   viz://chart/who/latest/number_of_deaths_from_hivaids_who:
     - data://grapher/who/2024-07-30/ghe
+  viz://chart/health/latest/annual_condoms_distributed_and_sold_per_1000_people:
+    - data://grapher/health/2026-12-22/unaids
+  viz://chart/health/latest/gap_to_reaching_the_target_of_art:
+    - data://grapher/health/2026-12-22/unaids
+  viz://chart/health/latest/hiv_deaths_averted_from_antiretroviral_therapy_art:
+    - data://grapher/health/2026-12-22/unaids
+  viz://chart/health/latest/tb_patients_tested_positive_for_hiv:
+    - data://grapher/health/2026-12-22/unaids
+  viz://chart/health/latest/prevalence_of_hiv_unaids_vs_ihme_estimates:
+    - data://grapher/health/2026-12-22/unaids
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_prevalence
+    - data://grapher/demography/2024-07-15/population
+    - data://grapher/regions/2023-01-01/regions
+  viz://chart/health/latest/hiv_funding_by_region:
+    - data://grapher/health/2026-12-22/unaids
+  viz://chart/health/latest/hiv_funding_and_future_requirements:
+    - data://grapher/health/2026-12-22/unaids
+  viz://chart/health/latest/hiv_expenditure:
+    - data://grapher/health/2026-12-22/unaids
+  viz://chart/health/latest/hivaids_funding_by_source:
+    - data://grapher/health/2026-12-22/unaids
+  viz://chart/health/latest/new_hiv_infections_averted_due_to_pmtct:
+    - data://grapher/health/2026-12-22/unaids
+  viz://chart/health/latest/condom_use_between_men:
+    - data://grapher/health/2026-12-22/unaids
+  viz://chart/health/latest/condom_use_during_last_high_risk_sex:
+    - data://grapher/health/2026-12-22/unaids
+  viz://chart/health/latest/condom_use_at_last_high_risk_sex:
+    - data://grapher/health/2026-12-22/unaids
+  viz://chart/health/latest/tb_patients_living_with_hiv_receiving_art:
+    - data://grapher/health/2026-12-22/unaids
+  viz://chart/health/latest/discriminatory_attitudes_towards_people_living_with_hiv:
+    - data://grapher/health/2026-12-22/unaids
+  viz://chart/health/latest/new_cases_of_hiv_unaids_vs_ihme:
+    - data://grapher/health/2026-12-22/unaids
+    - data-private://grapher/ihme_gbd/2026-02-07/gbd_incidence
+    - data://grapher/demography/2024-07-15/population
+    - data://grapher/regions/2023-01-01/regions
+  viz://chart/health/latest/number_of_new_hiv_child_infections_vs_number_of_infections_averted_due_to_pmtct:
+    - data://grapher/health/2026-12-22/unaids
+  viz://chart/health/latest/incidence_of_hiv_by_age:
+    - data://grapher/health/2026-12-22/unaids
+    - data://grapher/un/2026-07-31/un_sdg
   viz://chart/worldbank_wdi/latest/incidence_of_malaria:
     - data://grapher/worldbank_wdi/2026-07-27/wdi
   viz://chart/who/latest/death_rate_from_malaria:

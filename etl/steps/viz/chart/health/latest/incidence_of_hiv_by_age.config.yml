@@ -1,0 +1,38 @@
+chart_config_id: 0191b6c7-537b-7733-b5fa-833067a7aab9
+grapher_schema: "013"
+slug: incidence-of-hiv-by-age
+topic_tags:
+  - "HIV/AIDS"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      note: "Data for children under 15 comes from an earlier UNAIDS release, published by the United Nations, and ends in 2024."
+      title: "HIV incidence per 1,000 individuals, by age"
+      yAxis:
+        min: 0
+      subtitle: "Number of new [HIV](#dod:hiv) infections in each age group, per 1,000 uninfected population in each age group."
+      originUrl: "/hiv-aids"
+      sourceDesc: "Joint United Nations Programme on HIV/AIDS (2025; 2026)"
+      addCountryMode: "change-country"
+      selectedEntityNames:
+        - "World"
+      hideAnnotationFieldsInTitle:
+        time: true
+    indicators:
+      y:
+        - catalogPath: "unaids/epi#hiv_incidence__age_15_49__sex_total__estimate_central"
+          display:
+            name: "15-49 years"
+        - catalogPath: "unaids/epi#hiv_incidence__age_15_24__sex_total__estimate_central"
+          display:
+            name: "15-24 years"
+        - catalogPath: "unaids/epi#hiv_incidence__age_50plus__sex_total__estimate_central"
+          display:
+            name: "50+ years"
+        - catalogPath: "unaids/epi#hiv_incidence__age_total__sex_total__estimate_central"
+          display:
+            name: "All ages"
+        - catalogPath: "un_sdg/_3_3_1__sh_hiv_incd__under_15_years_old__both_sexes#_3_3_1__sh_hiv_incd__under_15_years_old__both_sexes"
+          display:
+            name: "Under 15 years"
