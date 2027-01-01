@@ -1,3 +1,14 @@
+# NOTE: url_download is the OECD's SDMX API for the "Social expenditure aggregates" dataflow, with the three units
+# we use (share of GDP, share of government spending, US dollars per person at PPP), every expenditure source,
+# spending type and program, and constant prices or "not applicable" (about 500 MB, about a minute).
+# If the download fails, get the same file by hand and run
+# `etls oecd/<version>/social_expenditure --path-to-file <path_to_file>`:
+#   1. Go to the OECD Data Explorer (https://data-explorer.oecd.org/), section "Society" > "Social policy", and
+#      select "Social expenditure aggregates".
+#   2. Filters: all years ("----" as start and end year); all reference areas; units "US dollars per person, PPP
+#      converted", "Percentage of GDP" and "Percentage of general government expenditure"; every expenditure source,
+#      spending type and programme type; price base "Constant prices" and "Not applicable".
+#   3. Download > "Filtered data in tabular text (CSV)". It has the same columns as the API file.
 meta:
   origin:
     producer: OECD
@@ -7,12 +18,16 @@ meta:
     citation_full: OECD (2025). Social expenditure aggregates. OECD Data Explorer, https://data-explorer.oecd.org/.
     attribution_short: OECD
     url_main: https://www.oecd.org/en/data/datasets/social-expenditure-database-socx.html
-    date_accessed: '2025-12-11'
-    date_published: '2025-10-06'
+    url_download: https://sdmx.oecd.org/public/rest/data/OECD.ELS.SPD,DSD_SOCX_AGG@DF_SOCX_AGG,1.0/.A.SOCX.PT_B1GQ+PT_OTE_S13+USD_PPP_PS....Q+_Z?format=csvfilewithlabels
+    date_accessed: '2026-12-07'
+    # NOTE: This snapshot was replaced in place on 2026-12-07 by the OECD's corrected release of 2026-12-03 (the
+    # `validFrom` date of the dataflow's content constraint), which fixed several errors we reported. Its version
+    # folder (2025-12-11) is the date of the first download.
+    date_published: '2026-12-03'
     license:
       name: OECD Terms and Conditions
       url: https://www.oecd.org/en/about/terms-conditions.html
 outs:
-  - md5: 95af8d81a2b111f560d539d2aa509181
-    size: 503651986
+  - md5: 56865dc03478b6b20abd2a95f5e119f2
+    size: 500462442
     path: social_expenditure.csv
