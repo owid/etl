@@ -47,6 +47,23 @@ steps:
           - snapshot://social_expenditure/2025-03-07/lindert.csv
 
   ##########
+  # PENSIONS
+  ##########
+
+  # Eurostat pensions: the aggregate replacement ratio (EU-SILC), and the work situation when people start receiving an
+  # old-age pension (EU Labour Force Survey, 2023 module).
+  data://grapher/eurostat/2026-12-08/pensions:
+    - data://garden/eurostat/2026-12-08/pensions:
+      - data://meadow/eurostat/2026-12-08/pensions:
+        - snapshot://eurostat/2026-10-30/aggregate_replacement_ratio.gz
+        - snapshot://eurostat/2026-12-08/work_situation_at_pension_start.gz
+  viz://chart/eurostat/latest/aggregate_replacement_ratio:
+    - data://grapher/eurostat/2026-12-08/pensions
+    - data://grapher/regions/2023-01-01/regions
+  viz://chart/eurostat/latest/work_situation_at_pension_start:
+    - data://grapher/eurostat/2026-12-08/pensions
+
+  ##########
   # HEALTH
   ##########
 

@@ -1,0 +1,196 @@
+# NOTE: To learn more about the fields, hover over their names.
+definitions:
+  common:
+    processing_level: minor
+    presentation:
+      attribution_short: Eurostat
+
+  #
+  # Aggregate replacement ratio (EU-SILC).
+  #
+  # Who the ratio is about, for each value of the sex dimension.
+  arr_people_by_sex: <% if sex == "men" %>men<% elif sex == "women" %>women<% else %>people<% endif %>
+
+  # NOTE: Eurostat user support confirmed (December 2026) that the earnings denominator is people aged 55–64 employed for all 12 months of the income reference period, after a 2024 revision that recalculated the whole series from 2010. Table tespn070, the EU-SILC methodology article and older documentation still said 50–59, which Eurostat said it would correct. Re-check on every update.
+  # Chart subtitle and short description.
+  arr_subtitle: |-
+    Median pension of {definitions.arr_people_by_sex} aged 65 to 74, as a share of the median earnings from work of {definitions.arr_people_by_sex} aged 55 to 64 in the same year. Both are measured before taxes and social contributions.
+
+  arr_description_key_definition: |-
+    This indicator compares the pensions of people aged 65 to 74 with the earnings of people aged 55 to 64. It is also known as the “aggregate replacement ratio”.
+
+  arr_description_key_two_groups: |-
+    This ratio compares two different groups of people in the same year, rather than following the same people as they retire. It can rise when pensions grow, but also because the earnings of late-career workers fall or grow more slowly.
+
+  arr_description_key_pensions: |-
+    Pensions include old-age pensions, survivor pensions, and pensions from individual private plans, but not other social benefits, such as unemployment, family, sickness, or disability benefits.
+
+  arr_description_key_earnings: |-
+    Earnings from work include wages and income from self-employment. Only people who receive a pension count toward the median pension, and only people who worked during all 12 months of the year the income refers to count toward median earnings.
+
+  arr_description_key_survey: |-
+    The data comes from the EU Statistics on Income and Living Conditions (EU-SILC), a yearly household survey. The year shown is the survey year, and in most countries, income refers to the year before it.
+
+  arr_description_processing_percent: |-
+    Eurostat publishes the aggregate replacement ratio as a ratio (for example, 0.60). We multiply it by 100 to show it as a percentage.
+
+  arr_description_processing_turkey: |-
+    We leave out Turkey while Eurostat checks its data, which looks wrong: the ratio for women is 0% until 2020 and above 1,400% in 2021 and 2022.
+
+  #
+  # Work situation at the start of a pension (EU-LFS, 2023 module).
+  #
+  # Who the share is about, for each value of the sex dimension.
+  work_people_by_sex: <% if sex == "men" %>men<% elif sex == "women" %>women<% else %>people<% endif %>
+
+  # What people did, for each value of the work situation dimension, in chart titles.
+  work_title_situation: |-
+    <% if work_situation == "Stopped working" -%>
+    stopped working
+    <%- elif work_situation == "Continued working" -%>
+    kept working
+    <%- elif work_situation == "Continued working without changes" -%>
+    kept working without changes
+    <%- elif work_situation == "Continued working with changes" -%>
+    kept working with some changes
+    <%- elif work_situation == "Not working" -%>
+    weren’t working
+    <%- endif %>
+
+  # What people did, for each value of the work situation dimension, in chart subtitles.
+  work_subtitle_situation: |-
+    <% if work_situation == "Stopped working" -%>
+    stopped working in the first six months after their pension started
+    <%- elif work_situation == "Continued working" -%>
+    kept working in the first six months after their pension started, with or without changes
+    <%- elif work_situation == "Continued working without changes" -%>
+    kept working in the same way in the first six months after their pension started
+    <%- elif work_situation == "Continued working with changes" -%>
+    kept working in the first six months after their pension started, but changed jobs, worked fewer hours, or kept only a second job
+    <%- elif work_situation == "Not working" -%>
+    weren’t working when their pension started
+    <%- endif %>
+
+  # Chart subtitle and short description.
+  work_subtitle: |-
+    Share of {definitions.work_people_by_sex} aged 50 to 74 receiving an old-age pension who {definitions.work_subtitle_situation}.
+
+  work_description_key_situations: |-
+    Eurostat asks people what they did in the first six months after they started receiving an old-age pension. They either stopped working, kept working, or weren’t working already, for any reason. People who kept working either changed nothing or changed how they worked, for example by changing jobs, working fewer hours, or keeping only a second job.
+
+  work_description_key_population: |-
+    The data covers people aged 50 to 74 who receive an old-age pension: a pension from the state, from an employer’s scheme, or from a personal plan. Many of them started receiving it years before they were asked.
+
+  work_description_key_survey: |-
+    The data comes from a module of the EU Labour Force Survey that Eurostat runs every eight years, the latest in 2023. Shares leave out people who didn’t answer, so the four situations add up to 100%.
+
+  work_description_processing_continued: |-
+    We add up the shares of people who kept working with and without changes, to get the share of everyone who kept working.
+
+  work_description_processing_reliability: |-
+    We leave out the estimates that Eurostat flags as having low reliability. When a country misses the estimate for any situation, because of this or because Eurostat doesn’t publish it, we leave out all its situations for that sex, so that every country’s shares add up to 100%.
+
+
+# Learn more about the available fields:
+# http://docs.owid.io/projects/etl/architecture/metadata/reference/
+dataset:
+  title: Pensions (Eurostat)
+  update_period_days: 365
+  owners:
+    - Pablo Arriagada
+
+
+tables:
+  aggregate_replacement_ratio:
+    common:
+      presentation:
+        topic_tags:
+          - Government Spending
+          - Economic Inequality
+          - Economic Inequality by Gender
+      display:
+        numDecimalPlaces: 0
+        # Lets the map fill a country's missing latest year with the year before.
+        tolerance: 1
+    variables:
+      aggregate_replacement_ratio:
+        title: Aggregate replacement ratio for pensions<% if sex != "both sexes" %> (<<sex>>)<% endif %>
+        unit: "%"
+        short_unit: "%"
+        description_short: "{definitions.arr_subtitle}"
+        description_key:
+          - "{definitions.arr_description_key_definition}"
+          - "{definitions.arr_description_key_two_groups}"
+          - "{definitions.arr_description_key_pensions}"
+          - "{definitions.arr_description_key_earnings}"
+          - "{definitions.arr_description_key_survey}"
+        description_from_producer: |-
+          The aggregate replacement ratio is gross median individual pension income of the population aged 65–74 relative to gross median individual earnings from work of the population aged 55-64, excluding other social benefits.
+        description_processing: |-
+          {definitions.arr_description_processing_percent}
+
+          {definitions.arr_description_processing_turkey}
+        presentation:
+          grapher_config:
+            title: Pensions as a share of the earnings of late-career workers<% if sex != "both sexes" %>, <<sex>><% endif %>
+            subtitle: "{definitions.arr_subtitle}"
+            note: Pensions and earnings are measured per person, not per household.
+            hasMapTab: true
+            selectedEntityNames:
+              - European Union (27)
+              - Germany
+              - France
+              - Italy
+              - Spain
+              - Poland
+            map:
+              region: Europe
+              colorScale:
+                baseColorScheme: YlGnBu
+                binningStrategy: manual
+                customNumericValues: [30, 40, 50, 60, 70, 80, 90]
+
+  work_situation_at_pension_start:
+    common:
+      presentation:
+        topic_tags:
+          - Work & Employment
+          - Government Spending
+      display:
+        # Same wording as the chart titles.
+        name: |-
+          <% if work_situation == "Stopped working" -%>
+          Stopped working
+          <%- elif work_situation == "Continued working" -%>
+          Kept working
+          <%- elif work_situation == "Continued working without changes" -%>
+          Kept working without changes
+          <%- elif work_situation == "Continued working with changes" -%>
+          Kept working with some changes
+          <%- elif work_situation == "Not working" -%>
+          Weren’t working
+          <%- endif %>
+        numDecimalPlaces: 1
+    variables:
+      share:
+        title: Share of pensioners aged 50 to 74 by work situation at the start of their pension (<<work_situation.lower()>>, <<sex>>)
+        unit: "% of pensioners aged 50 to 74"
+        short_unit: "%"
+        description_short: "{definitions.work_subtitle}"
+        description_key:
+          - "{definitions.work_description_key_situations}"
+          - "{definitions.work_description_key_population}"
+          - "{definitions.work_description_key_survey}"
+        description_processing: |-
+          <% if work_situation == "Continued working" -%>
+          {definitions.work_description_processing_continued}
+
+          <% endif -%>
+          {definitions.work_description_processing_reliability}
+        presentation:
+          grapher_config:
+            title: Share of pensioners who {definitions.work_title_situation} when their pension started<% if sex != "both sexes" %>, <<sex>><% endif %>
+            subtitle: "{definitions.work_subtitle}"
+            hasMapTab: true
+            map:
+              region: Europe
