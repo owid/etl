@@ -1,0 +1,34 @@
+chart_config_id: 0191b6c7-566d-70b0-809f-5f0361d95d0f
+grapher_schema: "013"
+slug: life-expectancy-at-birth-source-comparison
+topic_tags:
+  - "Life Expectancy"
+dimensions: []
+views:
+  - dimensions: {}
+    indicators:
+      y:
+        - catalogPath: un_wpp/life_expectancy#life_expectancy__sex_all__age_0__variant_estimates
+          display:
+            name: "UN WPP (2024)"
+            color: "#4c6a9c"
+        - catalogPath: hmd/life_tables#life_expectancy__sex_total__age_0__type_period
+          display:
+            name: "HMD (2026)"
+            color: "#c4523e"
+        - catalogPath: life_expectancy_birth/life_expectancy_birth#life_expectancy_birth__sex_all
+          display:
+            name: "OECD (2023)"
+            color: "#996d39"
+    config:
+      title: "Life expectancy, source comparison"
+      subtitle: "The [period life expectancy](#dod:period-life-expectancy) at birth, in a given year. Estimates from three different sources are compared: the United Nations World Population Prospects (UN WPP), the Human Mortality Database (HMD) and the Organisation for Economic Co-operation and Development (OECD)."
+      yAxis:
+        min: "auto"
+      originUrl: "/life-expectancy"
+      addCountryMode: "change-country"
+      timelineMinTime: 1950
+      selectedEntityNames:
+        - "United States"
+      hideAnnotationFieldsInTitle:
+        time: true

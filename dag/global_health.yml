@@ -134,15 +134,19 @@ steps:
   viz://chart/oecd/latest/life_expectancy_at_birth_oecd:
     - data://grapher/oecd/2023-10-11/life_expectancy_birth
   viz://chart/demography/latest/life_expectancy:
-    - data://grapher/demography/2025-10-22/life_expectancy
+    - data://grapher/demography/2026-12-28/life_expectancy
   viz://chart/un/latest/life_expectancy_unwpp:
     - data://grapher/un/2024-07-12/un_wpp
+  viz://chart/un/latest/life_expectancy_at_birth_source_comparison:
+    - data://grapher/un/2024-07-12/un_wpp
+    - data://grapher/hmd/2026-12-28/hmd
+    - data://grapher/oecd/2023-10-11/life_expectancy_birth
   viz://chart/who/latest/life_expectancy_at_birth_who_gho:
     - data://grapher/who/2026-05-22/gho
   viz://chart/demography/latest/life_expectation_at_birth_by_sex:
-    - data://grapher/demography/2025-10-22/life_expectancy
+    - data://grapher/demography/2026-12-28/life_expectancy
   viz://chart/demography/latest/life_expectancy_at_different_ages:
-    - data://grapher/demography/2025-10-22/life_expectancy
+    - data://grapher/demography/2026-12-28/life_expectancy
   viz://chart/who/latest/healthy_life_expectancy_at_birth:
     - data://grapher/who/2026-05-22/gho
 

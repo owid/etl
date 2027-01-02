@@ -1,0 +1,49 @@
+chart_config_id: 0191b6c7-5687-7f94-9888-ea350f6bbaff
+grapher_schema: "013"
+slug: life-expectancy-hmd-unwpp
+topic_tags:
+  - "Life Expectancy"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "YlGnBu"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 50
+            - 40
+            - 45
+            - 50
+            - 55
+            - 60
+            - 65
+            - 70
+            - 75
+            - 80
+            - 85
+            - -1
+      tab: "map"
+      title: "Life expectancy"
+      yAxis:
+        min: 0
+      subtitle: "The [period life expectancy](#dod:period-life-expectancy) at birth, in a given year."
+      hasMapTab: true
+      originUrl: "/life-expectancy"
+      variantName: "HMD, UN WPP"
+      hideFacetControl: false
+      selectedEntityNames:
+        - "France"
+        - "South Africa"
+        - "Nigeria"
+        - "China"
+        - "Australia"
+        - "Philippines"
+        - "Mexico"
+        - "United States"
+        - "Japan"
+        - "Sweden"
+    indicators:
+      y:
+        - catalogPath: "life_tables#life_expectancy__sex_total__age_0__type_period"

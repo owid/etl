@@ -392,3 +392,86 @@ steps:
   # archived; last active in b6b4f22ce58f on 2026-12-09
   data://grapher/demography/2023-03-31/population:
     - data://garden/demography/2023-03-31/population
+  # archived; last active in 6d746f5ea844 on 2026-12-30
+  data://garden/demography/2025-10-22/survivor_percentiles:
+    - data://garden/hmd/2025-10-22/hmd
+  # archived; last active in 6d746f5ea844 on 2026-12-30
+  data://grapher/demography/2025-10-22/birth_rate:
+    - data://garden/demography/2025-10-22/birth_rate
+  # archived; last active in 6d746f5ea844 on 2026-12-30
+  data://garden/demography/2025-10-22/birth_rate:
+    - data://garden/hmd/2025-10-22/hmd
+    - data://garden/un/2024-07-12/un_wpp
+  # archived; last active in 6d746f5ea844 on 2026-12-30
+  data://grapher/demography/2025-10-22/broken_limits_le:
+    - data://garden/demography/2025-10-22/broken_limits_le
+  # archived; last active in 6d746f5ea844 on 2026-12-30
+  data://garden/demography/2025-10-22/life_expectancy:
+    - data://garden/demography/2023-10-10/zijdeman_et_al_2015
+    - data://garden/demography/2025-10-22/life_tables
+    - data://garden/demography/2023-10-10/riley_2005
+    - data://garden/un/2024-07-12/un_wpp
+  # archived; last active in 6d746f5ea844 on 2026-12-30
+  data://garden/demography/2025-10-22/gini_le:
+    - data://garden/demography/2025-10-22/life_tables
+  # archived; last active in 6d746f5ea844 on 2026-12-30
+  data://garden/demography/2025-10-22/deaths:
+    - data://garden/hmd/2025-10-22/hmd
+    - data://garden/un/2024-12-02/un_wpp_lt
+    - data://garden/un/2024-07-12/un_wpp
+  # archived; last active in 6d746f5ea844 on 2026-12-30
+  data://grapher/hmd/2025-10-22/hmd:
+    - data://garden/hmd/2025-10-22/hmd
+  # archived; last active in 6d746f5ea844 on 2026-12-30
+  data://garden/demography/2025-10-22/life_tables:
+    - data://garden/hmd/2025-10-22/hmd
+    - data://garden/un/2024-12-02/un_wpp_lt
+  # archived; last active in 6d746f5ea844 on 2026-12-30
+  data://grapher/demography/2025-10-22/efr_malani_jacob:
+    - data://garden/demography/2025-10-22/efr_malani_jacob
+  # archived; last active in 6d746f5ea844 on 2026-12-30
+  data://grapher/demography/2025-10-22/life_tables:
+    - data://garden/demography/2025-10-22/life_tables
+  # archived; last active in 6d746f5ea844 on 2026-12-30
+  data://meadow/hmd/2025-10-22/hmd_country:
+    - snapshot://hmd/2025-10-22/hmd_country.zip
+  # archived; last active in 6d746f5ea844 on 2026-12-30
+  data://meadow/hmd/2025-10-22/hmd:
+    - snapshot://hmd/2025-10-22/hmd.zip
+  # archived; last active in 6d746f5ea844 on 2026-12-30
+  data://grapher/demography/2025-10-22/survivor_percentiles:
+    - data://garden/demography/2025-10-22/survivor_percentiles
+  # archived; last active in 6d746f5ea844 on 2026-12-30
+  data://grapher/demography/2025-10-22/gini_le:
+    - data://garden/demography/2025-10-22/gini_le
+  # archived; last active in 6d746f5ea844 on 2026-12-30
+  data://grapher/demography/2025-10-22/phi_gender_le:
+    - data://garden/demography/2025-10-22/phi_gender_le
+  # archived; last active in 6d746f5ea844 on 2026-12-30
+  data://garden/demography/2025-10-22/efr_malani_jacob:
+    - data://garden/hmd/2025-10-22/hmd
+    - data://garden/un/2024-12-02/un_wpp_lt
+    - data://garden/un/2024-07-12/un_wpp
+  # archived; last active in 6d746f5ea844 on 2026-12-30
+  data://grapher/demography/2025-10-22/deaths:
+    - data://garden/demography/2025-10-22/deaths
+  # archived; last active in 6d746f5ea844 on 2026-12-30
+  data://garden/hmd/2025-10-22/hmd:
+    - data://meadow/hmd/2025-10-22/hmd
+  # archived; last active in 6d746f5ea844 on 2026-12-30
+  data://garden/hmd/2025-10-22/hmd_country:
+    - data://garden/hmd/2025-10-22/hmd
+    - data://meadow/hmd/2025-10-22/hmd_country
+  # archived; last active in 6d746f5ea844 on 2026-12-30
+  data://garden/demography/2025-10-22/broken_limits_le:
+    - data://garden/hmd/2025-10-22/hmd
+    - data://garden/demography/2025-10-22/life_tables
+  # archived; last active in 6d746f5ea844 on 2026-12-30
+  data://garden/demography/2025-10-22/phi_gender_le:
+    - data://garden/demography/2025-10-22/life_tables
+  # archived; last active in 6d746f5ea844 on 2026-12-30
+  data://grapher/demography/2025-10-22/life_expectancy:
+    - data://garden/demography/2025-10-22/life_expectancy
+  # archived; last active in 6d746f5ea844 on 2026-12-30
+  data://grapher/hmd/2025-10-22/hmd_country:
+    - data://garden/hmd/2025-10-22/hmd_country

@@ -12,7 +12,7 @@ views:
         min: "auto"
       subtitle: "Total [period life expectancy](#dod:period-life-expectancy) for people who have reached a given age."
       originUrl: "/life-expectancy"
-      sourceDesc: "Riley (2005); Zijdeman et al. (2015); HMD (2025); UN WPP (2024)"
+      sourceDesc: "Riley (2005); Zijdeman et al. (2015); HMD (2026); UN WPP (2024)"
       addCountryMode: "change-country"
       selectedEntityNames:
         - "France"

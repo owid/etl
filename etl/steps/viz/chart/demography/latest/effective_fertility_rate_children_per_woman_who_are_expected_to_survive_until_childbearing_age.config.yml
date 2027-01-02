@@ -1,0 +1,47 @@
+chart_config_id: 0194418d-66f0-7c79-982a-967d7c149287
+grapher_schema: "013"
+slug: effective-fertility-rate-children-per-woman-who-are-expected-to-survive-until-childbearing-age
+topic_tags:
+  - "Fertility Rate"
+dimensions: []
+views:
+  - dimensions: {}
+    config:
+      map:
+        colorScale:
+          baseColorScheme: "BuPu"
+          binningStrategy: "manual"
+          customNumericValues:
+            - 0
+            - 1
+            - 2
+            - 3
+            - 4
+            - 5
+            - 6
+            - 7
+            - 1
+      tab: "map"
+      note: "Childbearing age is defined by the authors as 15–49 years old, and the average survival across the age range is used."
+      title: "Fertility rate accounting for survival until childbearing age"
+      yAxis:
+        min: 0
+      subtitle: "While the [total fertility rate](#dod:fertility-rate) considers all births, this measure of the effective fertility rate considers how many children per woman are expected to survive to childbearing age, using historical data and projections of mortality rates."
+      hasMapTab: true
+      originUrl: "/fertility-rate"
+      variantName: "Map"
+      selectedEntityNames:
+        - "India"
+        - "France"
+        - "Nigeria"
+        - "South Africa"
+        - "Japan"
+        - "United States"
+      hideAnnotationFieldsInTitle:
+        time: true
+    indicators:
+      y:
+        - catalogPath: "aggregated#efr_repr"
+          display:
+            name: "Effective reproductive fertility rate"
+            shortUnit: "children"

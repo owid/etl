@@ -1,0 +1,76 @@
+# NOTE: To learn more about the fields, hover over their names.
+definitions:
+  common:
+    # Notes shown on the affected years of a chart. HMD describes this on its country pages.
+    # They end in 1949: from 1950 the data is from the UN.
+    annotations:
+      - text: Covers civilians only, not the military.
+        entities:
+          - United Kingdom
+          - Scotland
+        time: 1939
+        time_end: 1949
+      - text: Covers civilians only, not the military.
+        entities:
+          - Scotland
+        time: 1912
+        time_end: 1920
+    presentation:
+      title_public: Birth rate
+      title_variant: total
+      attribution_short: HMD, UN WPP
+      topic_tags:
+        - Fertility Rate
+    display:
+      name: |-
+        Birth rate
+      numDecimalPlaces: 1
+
+# Learn more about the available fields:
+# http://docs.owid.io/projects/etl/architecture/metadata/reference/
+dataset:
+  title: Birth Rate (HMD; UN WPP)
+  update_period_days: 365
+
+  owners:
+    - Lucas Rodés-Guirao
+tables:
+  birth_rate:
+    variables:
+      birth_rate:
+        title: Birth rate
+        unit: births per 1,000 people
+        description_short: |-
+          Total number of births per 1,000 people in a given year.
+        description_key:
+          - |-
+            This indicator has been constructed by combining data from two sources:
+              - Before 1950: Historical estimates by Human Mortality Database (2026).
+              - 1950-2023: Population records by the UN World Population Prospects (2024 revision).
+              - 2024-2100: Projections based on Medium variant by the UN World Population Prospects (2024 revision).
+
+        description_processing: |-
+          The birth data is constructed by combining data from multiple sources:
+
+          - Before 1950: Historical estimates by Human Mortality Database (2026).
+
+          - 1950-2023: Population records by the UN World Population Prospects (2024 revision).
+
+          - 2024-2100: Projections based on Medium variant by the UN World Population Prospects (2024 revision).
+
+      birth_rate_hist:
+        title: Birth rate (historical)
+        unit: births per 1,000 people
+        description_short: |-
+          Total number of births per 1,000 people in a given year.
+        description_key:
+          - |-
+            This indicator has been constructed by combining data from two sources:
+              - Before 1950: Historical estimates by Human Mortality Database (2026).
+              - 1950-2023: Population records by the UN World Population Prospects (2024 revision).
+        description_processing: |-
+          The birth data is constructed by combining data from multiple sources:
+
+          - Before 1950: Historical estimates by Human Mortality Database (2026).
+
+          - 1950-2023: Population records by the UN World Population Prospects (2024 revision).

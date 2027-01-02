@@ -25,7 +25,7 @@ views:
       subtitle: The [total fertility rate](#dod:fertility-rate) considers all births per woman. In contrast, the effective reproductive fertility rate considers only those expected to survive to their own childbearing years, and the effective labor fertility rate considers only those expected to survive to working age.
       note: Childbearing years is defined by the authors as the average of 15–49 years, while working age is defined as the average of 15–65 years old.
       variantName: Comparison
-      sourceDesc: Malani and Jacob (2024); UN WPP (2024); HFD (2025)
+      sourceDesc: Malani and Jacob (2024); UN WPP (2024); HFD (2026); HMD (2026)
       originUrl: /fertility-rate
       addCountryMode: change-country
       hideAnnotationFieldsInTitle:
