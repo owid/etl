@@ -5,7 +5,7 @@ meta:
     # Data product / Snapshot
     title: Babies per woman (total fertility rate)
     description: |-
-      **Sources:**
+      ### Sources
 
       — 1800 to 1950 (and in some cases also years after 1950): Gapminder v6 which were compiled and documented by Mattias Lindgren, see previous versions further down on this page.
 
