@@ -18,10 +18,10 @@ steps:
         - snapshot://iea/2026-06-18/ev_charging_points.csv
 
   # IEA - Share of households with air conditioning
-  data://grapher/iea/2026-07-20/share_of_households_with_air_conditioning:
-    - data://garden/iea/2026-07-20/share_of_households_with_air_conditioning:
-      - data://meadow/iea/2026-07-20/share_of_households_with_air_conditioning:
-        - snapshot://iea/2026-07-20/share_of_households_with_air_conditioning.csv
+  data-private://grapher/iea/2026-07-20/share_of_households_with_air_conditioning:
+    - data-private://garden/iea/2026-07-20/share_of_households_with_air_conditioning:
+      - data-private://meadow/iea/2026-07-20/share_of_households_with_air_conditioning:
+        - snapshot-private://iea/2026-07-20/share_of_households_with_air_conditioning.csv
 
   # Energy prices explorer
   viz://chart/energy/latest/energy_prices:

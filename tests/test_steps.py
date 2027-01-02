@@ -16,7 +16,7 @@ import tempfile
 from collections.abc import Generator
 from contextlib import contextmanager
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import pandas as pd
 import pytest
@@ -414,6 +414,35 @@ def test_data_step_private():
         DataStepPrivate(step_name, []).run()
         ds = Dataset((paths.DATA_DIR / step_name).as_posix())
         assert not ds.metadata.is_public
+
+
+def test_step_made_private_is_dirty():
+    """Switching a built step from data:// to data-private:// must rebuild it, otherwise it stays public."""
+    with temporary_step() as step_name:
+        _create_mock_py_file(step_name)
+        DataStep(step_name, []).run()
+        assert not DataStep(step_name, []).is_dirty()
+
+        private_step = DataStepPrivate(step_name, [])
+        assert private_step.is_dirty()
+        private_step.run()
+        assert not private_step.is_dirty()
+
+
+@pytest.mark.parametrize("published_as_public", [True, False])
+def test_private_step_downloads_only_a_private_catalog_copy(monkeypatch, published_as_public):
+    """With PREFER_DOWNLOAD, a copy published before the step was made private would come back marked as public."""
+    with temporary_step() as step_name:
+        _create_mock_py_file(step_name)
+        step = DataStepPrivate(step_name, [])
+        index = {"source_checksum": step.checksum_output(), "is_public": published_as_public}
+        monkeypatch.setattr("etl.steps.requests.get", lambda *args, **kwargs: Mock(ok=True, json=lambda: index))
+        s3_utils = Mock(list_s3_objects=Mock(return_value=[]))
+        monkeypatch.setattr("etl.steps.s3_utils", s3_utils)
+        (paths.DATA_DIR / step_name).mkdir(parents=True)
+
+        assert step._download_dataset_from_catalog() is not published_as_public
+        assert s3_utils.download_s3_folder.called is not published_as_public
 
 
 def test_select_dirty_steps():

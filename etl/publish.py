@@ -261,7 +261,7 @@ def sync_folder(
 
     For private datasets (public=False):
     - Metadata files (.meta.json, index.json) go to the public bucket for discoverability
-    - Data files (.feather, .parquet, .csv) go to the private bucket
+    - Data files (.feather, .parquet, .csv) go to the private bucket, and any copy in the public bucket is deleted
     """
     # make sure we're not syncing other folders with the same prefix
     if not dest_path.endswith("/"):
@@ -331,11 +331,11 @@ def sync_folder(
                         )
                     )
 
-            # Track which files we've seen for deletion purposes
-            if rel_filename in existing:
-                del existing[rel_filename]
-            if rel_filename in existing_private:
-                del existing_private[rel_filename]
+            # Track which files we've seen for deletion purposes. A private data file doesn't belong in the public
+            # bucket, so a copy left there from when the dataset was public stays in `existing` and gets deleted.
+            if target_bucket == bucket:
+                existing.pop(rel_filename, None)
+            existing_private.pop(rel_filename, None)
 
         if delete:
             # Delete stale files from public bucket
@@ -348,7 +348,10 @@ def sync_folder(
                     print(f"  DEL {rel_filename} [{private_bucket}]")
                     futures.append(executor.submit(s3.delete_object, Bucket=private_bucket, Key=rel_filename))
 
-        concurrent.futures.wait(futures)
+    # Raise if any upload or delete failed. The catalog index with the new checksums is published only after all datasets
+    # are synced, so stopping here makes the next publish retry this dataset instead of skipping it as up to date.
+    for future in futures:
+        future.result()
 
 
 def object_md5(s3: Any, bucket: str, key: str, obj: dict[str, Any]) -> str | None:

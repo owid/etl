@@ -8,6 +8,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 from owid.catalog import Origin, s3_utils
+from structlog.testing import capture_logs
 
 from etl import config, paths
 from etl.files import checksum_file, ruamel_load
@@ -179,6 +180,8 @@ outs:
 
 # md5 of the data file written by the `snapshot` fixture.
 DATA_MD5 = "e5ebd4c02cefbe7955977c67ada242b7"
+# md5 that its .dvc records, of an earlier version of the file.
+STALE_MD5 = "a" * 32
 
 
 @pytest.fixture
@@ -191,7 +194,7 @@ def snapshot(monkeypatch):
 
         dvc_path = paths.SNAPSHOTS_DIR / "ns/2024-01-01/test.csv.dvc"
         dvc_path.parent.mkdir(parents=True)
-        dvc_path.write_text(DVC_TEMPLATE.format(md5="0" * 32))
+        dvc_path.write_text(DVC_TEMPLATE.format(md5=STALE_MD5))
 
         data_path = paths.DATA_DIR / "snapshots/ns/2024-01-01/test.csv"
         data_path.parent.mkdir(parents=True)
@@ -259,6 +262,21 @@ class TestDvcAdd:
         snapshot.dvc_add(upload=False)
 
         assert uploads == []
+
+    @pytest.mark.parametrize("public_md5", [DATA_MD5, STALE_MD5, None], ids=["same file", "previous file", "none"])
+    def test_private_snapshot_warns_when_file_is_in_public_bucket(self, snapshot, uploads, monkeypatch, public_md5):
+        """A snapshot made private keeps its old public copy, so the upload to the private bucket must say so, also when
+        the source has changed since and the public copy is the file recorded in the .dvc."""
+        snapshot.metadata.is_public = False
+        public_url = f"s3://owid-snapshots/{public_md5[:2]}/{public_md5[2:]}" if public_md5 else None
+        monkeypatch.setattr("etl.snapshot.s3_utils.object_exists", lambda url: url == public_url)
+
+        with capture_logs() as logs:
+            snapshot.dvc_add(upload=True)
+
+        assert [u[0] for u in uploads] == [f"s3://owid-snapshots-private/{DATA_MD5[:2]}/{DATA_MD5[2:]}"]
+        warned = [e for e in logs if "publicly downloadable" in e["event"]]
+        assert len(warned) == (public_md5 is not None)
 
 
 # The snapshot the autoupdate build kept failing on: it is updated daily behind a long-lived PR, so

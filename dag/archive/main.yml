@@ -1440,6 +1440,11 @@ steps:
       - data://garden/wb/2026-07-01/income_groups
       - data://garden/demography/2024-07-15/population
       - data://garden/regions/2023-01-01/regions
+  # archived; last active in 4a439029b28f on 2026-12-31
+  data://grapher/gfs/2026-04-08/gfs_wave_two:
+    - data://garden/gfs/2026-04-08/gfs_wave_two:
+      - data://meadow/gfs/2026-04-08/gfs_wave_two:
+        - snapshot://gfs/2026-04-08/gfs_wave_two.csv
 include:
   # Include all active steps plus all archive steps.
   - dag/main.yml

@@ -871,6 +871,10 @@ class DataStep(Step):
         if self.checksum_output() != ds_meta["source_checksum"]:
             return False
 
+        # the step was made private after the catalog was published, so it has to be built to be marked as private
+        if not self.is_public and ds_meta.get("is_public", True):
+            return False
+
         r2 = s3_utils.connect_r2_cached()
 
         # Private datasets have their data files in a separate private bucket
@@ -1526,6 +1530,11 @@ class PrivateMixin:
 
 class DataStepPrivate(PrivateMixin, DataStep):
     is_public = False
+
+    def is_dirty(self) -> bool:
+        # Switching a step from data:// to data-private:// doesn't change its checksum, so without this check it would
+        # never be rebuilt, and would stay published as public.
+        return super().is_dirty() or self._output_dataset.metadata.is_public
 
     def __str__(self) -> str:
         return f"data-private://{self.path}"

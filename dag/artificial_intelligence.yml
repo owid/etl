@@ -75,10 +75,10 @@ steps:
   ##########
 
   # Dataset on AI performance across different benchmarks from Dynabench
-  data://grapher/artificial_intelligence/2024-04-02/dynabench:
-    - data://garden/artificial_intelligence/2024-04-02/dynabench:
-      - data://meadow/artificial_intelligence/2024-04-02/dynabench:
-        - snapshot://artificial_intelligence/2024-04-02/dynabench.xlsx
+  data-private://grapher/artificial_intelligence/2024-04-02/dynabench:
+    - data-private://garden/artificial_intelligence/2024-04-02/dynabench:
+      - data-private://meadow/artificial_intelligence/2024-04-02/dynabench:
+        - snapshot-private://artificial_intelligence/2024-04-02/dynabench.xlsx
 
   # Chess dataset (ELO ratings)
   data://grapher/artificial_intelligence/2024-02-05/chess:
