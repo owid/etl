@@ -7,8 +7,13 @@ definitions:
         - Tuberculosis
     display:
       numDecimalPlaces: 0
-    unit: "constant 2022 US$"
+  # Metadata of the indicators in US dollars, which we adjust for inflation.
+  constant_dollars: &constant_dollars
+    unit: "constant {BASE_YEAR} US$"
     short_unit: "$"
+    processing_level: major
+    description_processing: >-
+      We adjust these values for inflation using the US GDP deflator for all countries, following the methodology adopted by the WHO. We take the deflator from the World Bank's World Development Indicators.
 dataset:
   title: Global Tuberculosis Report - Expenditure and Utilization
   owners:
@@ -17,140 +22,174 @@ tables:
   expenditure:
     variables:
       exp_cpp_dstb:
+        <<: *constant_dollars
         title: Average cost of drugs spent per patient starting first-line TB treatment
         description_short: Average cost of drugs spent per patient starting first-line TB treatment, excluding buffer stock.
         description_from_producer: Average cost of drugs spent per patient starting first-line TB treatment, excluding buffer stock (US Dollars)
       exp_cpp_mdr:
+        <<: *constant_dollars
         title: Average cost of drugs spent per patient starting multidrug-resistant tuberculosis treatment
         description_short: Average cost of drugs spent per patient starting multidrug-resistant tuberculosis treatment, excluding buffer stock.
         description_from_producer: Average cost of drugs spent per patient starting second-line treatment for MDR-TB, excluding buffer stock (US Dollars)
       exp_cpp_xdr:
+        <<: *constant_dollars
         title: Average cost of drugs spent per patient starting extensively drug-resistant tuberculosis treatment
         description_short: Average cost of drugs spent per patient starting extensively drug-resistant tuberculosis treatment, excluding buffer stock.
         description_from_producer: Average cost of drugs spent per patient starting pre-XDR/XDR-TB treatment, excluding buffer stock (US Dollars)
       exp_cpp_tpt:
+        <<: *constant_dollars
         title: Average cost of drugs spent per person starting tuberculosis preventive treatment
         description_short: Average cost of drugs spent per person starting tuberculosis preventive treatment, excluding buffer stock.
         description_from_producer: Average cost of drugs spent per person starting TB preventive treatment, excluding buffer stock (US Dollars)
       exp_lab:
+        <<: *constant_dollars
         title: Expenditure on laboratory services
         description_short: Actual expenditure on laboratory infrastructure, equipment and supplies.
         description_from_producer: Actual expenditure on laboratory infrastructure, equipment and supplies (US Dollars)
       rcvd_lab:
+        <<: *constant_dollars
         title: Funding received for laboratory services
         description_short: Funding received for laboratory infrastructure, equipment and supplies.
         description_from_producer: Funding received for laboratory infrastructure, equipment and supplies (US Dollars)
       exp_staff:
+        <<: *constant_dollars
         title: Expenditure on National Tuberculosis Programme staff
         description_short: Actual expenditure on National Tuberculosis Programme staff (central unit staff and subnational TB staff).
         description_from_producer: Actual expenditure on National Tuberculosis Programme staff (central unit staff and subnational TB staff)  (US Dollars)
       rcvd_staff:
+        <<: *constant_dollars
         title: Funding received for National Tuberculosis Programme staff
         description_short: Funding received for National Tuberculosis Programme staff (central unit staff and subnational Tuberculosis staff).
         description_from_producer: Funding received for National Tuberculosis Programme staff (central unit staff and subnational Tuberculosis staff)  (US Dollars)
       exp_fld:
+        <<: *constant_dollars
         title: Expenditure on drugs to treat drug-susceptible tuberculosis
         description_short: Actual expenditure on drugs to treat drug-susceptible tuberculosis.
         description_from_producer: Actual expenditure on drugs to treat drug-susceptible TB (US Dollars)
       rcvd_fld:
+        <<: *constant_dollars
         title: Funding received for drugs to treat drug-susceptible tuberculosis
         description_short: Funding received for drugs to treat drug-susceptible tuberculosis.
         description_from_producer: Funding received for drugs to treat drug-susceptible TB (US Dollars)
       exp_prog:
+        <<: *constant_dollars
         title: Expenditure on program costs to treat drug-susceptible tuberculosis
         description_short: Actual expenditure on program costs to treat drug-susceptible tuberculosis.
         description_from_producer: Actual expenditure on program costs to treat drug-susceptible TB (US Dollars)
       rcvd_prog:
+        <<: *constant_dollars
         title: Funding received for program costs to treat drug-susceptible tuberculosis
         description_short: Funding received for program costs to treat drug-susceptible tuberculosis.
         description_from_producer: Funding received for program costs to treat drug-susceptible TB (US Dollars)
       exp_sld:
+        <<: *constant_dollars
         title: Expenditure on drugs to treat drug-resistant tuberculosis
         description_short: Actual expenditure on drugs to treat drug-resistant tuberculosis.
         description_from_producer: Actual expenditure on drugs to treat drug-resistant TB (US Dollars)
       rcvd_sld:
+        <<: *constant_dollars
         title: Funding received for drugs to treat drug-resistant tuberculosis
         description_short: Funding received for drugs to treat drug-resistant tuberculosis.
         description_from_producer: Funding received for drugs to treat drug-resistant TB (US Dollars)
       exp_mdrmgt:
+        <<: *constant_dollars
         title: Expenditure on program costs to treat drug-resistant tuberculosis
         description_short: Actual expenditure on program costs to treat drug-resistant tuberculosis.
         description_from_producer: Actual expenditure on program costs to treat drug-resistant TB (US Dollars)
       rcvd_mdrmgt:
+        <<: *constant_dollars
         title: Funding received for program costs to treat drug-resistant tuberculosis
         description_short: Funding received for program costs to treat drug-resistant tuberculosis.
         description_from_producer: Funding received for program costs to treat drug-resistant TB (US Dollars)
       exp_tpt:
+        <<: *constant_dollars
         title: Expenditure on tuberculosis preventive treatment
         description_short: Actual expenditure on tuberculosis preventive treatment.
         description_from_producer: Actual expenditure on drugs for TB preventive treatment (US Dollars)
       rcvd_tpt:
+        <<: *constant_dollars
         title: Funding received for tuberculosis preventive treatment
         description_short: Funding received for tuberculosis preventive treatment.
         description_from_producer: Funding received for drugs for TB preventive treatment (US Dollars)
       exp_tbhiv:
+        <<: *constant_dollars
         title: Expenditure on collaborative TB/HIV activities
         description_short: Actual expenditure on collaborative TB/HIV activities.
         description_from_producer: Actual expenditure on collaborative TB/HIV activities (US Dollars)
       rcvd_tbhiv:
+        <<: *constant_dollars
         title: Funding received for collaborative TB/HIV activities
         description_short: Funding received for collaborative TB/HIV activities.
         description_from_producer: Funding received for collaborative TB/HIV activities (US Dollars)
       exp_patsup:
+        <<: *constant_dollars
         title: Expenditure on patient support
         description_short: Actual expenditure on patient support.
         description_from_producer: Actual expenditure on patient support (US Dollars)
       rcvd_patsup:
+        <<: *constant_dollars
         title: Funding received for patient support
         description_short: Funding received for patient support.
         description_from_producer: Funding received for patient support (US Dollars)
       exp_orsrvy:
+        <<: *constant_dollars
         title: Expenditure on operational research and surveys
         description_short: Actual expenditure on operational research and surveys.
         description_from_producer: Actual expenditure on operational research and surveys (US Dollars)
       rcvd_orsrvy:
+        <<: *constant_dollars
         title: Funding received for operational research and surveys
         description_short: Funding received for operational research and surveys.
         description_from_producer: Funding received for operational research and surveys (US Dollars)
       exp_oth:
+        <<: *constant_dollars
         title: Expenditure on all other budget line items
         description_short: Actual expenditure on all other budget line items.
         description_from_producer: Actual expenditure on all other budget line items (US Dollars)
       rcvd_oth:
+        <<: *constant_dollars
         title: Funding received for all other budget line items
         description_short: Funding received for all other budget line items.
         description_from_producer: Funding received for all other budget line items (US Dollars)
       exp_tot:
+        <<: *constant_dollars
         title: Total expenditure
         description_short: Total actual expenditure.
         description_from_producer: Total actual expenditure (US Dollars)
       rcvd_tot:
+        <<: *constant_dollars
         title: Total funding received
         description_short: Total funding received.
         description_from_producer: Total funding received for all budget line items (US Dollars)
       rcvd_tot_domestic:
+        <<: *constant_dollars
         title: Funding received from domestic sources
         description_short: Funding received from domestic sources.
         description_from_producer: Funding received from domestic sources, including loans (US Dollars)
       rcvd_tot_gf:
+        <<: *constant_dollars
         title: Funding received from the Global Fund to Fight AIDS, Tuberculosis and Malaria
         description_short: Funding received from the Global Fund to Fight AIDS, Tuberculosis and Malaria.
         description_from_producer: Funding received from the Global Fund to Fight AIDS, Tuberculosis and Malaria (US Dollars)
       rcvd_tot_usaid:
+        <<: *constant_dollars
         title: Funding received from the USAID
         description_short: Funding received from the United States Agency for International Development.
         description_from_producer: Funding received from USAID (US Dollars)
       rcvd_tot_grnt:
+        <<: *constant_dollars
         title: Funding received from other sources
         description_short: Funding received from other sources.
         description_from_producer: Funding received from other sources (US Dollars)
       rcvd_tot_sources:
+        <<: *constant_dollars
         title: Total funding received from all sources
         description_short: Total funding received from all sources.
         description_from_producer: Total funding received from all sources (US Dollars)
       hcfvisit_dstb:
         title: Visits to health facilities after diagnosis for patients starting first-line TB treatment
         unit: visits
+        short_unit: ""
         description_short: Typical number of visits to a health facility after diagnosis for patients starting first-line TB treatment.
         description_from_producer: Typical number of visits to a health facility after diagnosis for patients starting first-line TB treatment
       hcfvisit_mdr:
