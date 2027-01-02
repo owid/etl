@@ -77,10 +77,7 @@ class ChartDiffScores:
     @property
     def chart_views_pretty(self) -> str:
         """Get chart views as string ready to show."""
-        if self.chart_views is not None:
-            return f"{self.chart_views:.2f}"
-        else:
-            return "N/A"
+        return "N/A" if self.chart_views is None else _pretty_number(self.chart_views)
 
     @property
     def relevance(self) -> float | None:
@@ -133,6 +130,32 @@ class ChartDiffScores:
         return "".join(text)
 
 
+def set_relevance(chart_diffs: list["ChartDiff"]) -> None:
+    """Estimate the relevance of charts. It is relative to the others in the list, so it takes all of them at once."""
+    reg_chart_views = 1
+    reg_num_articles = 1
+    reg_anomaly = 1
+
+    for chart_diff in chart_diffs:
+        reg_chart_views = max(reg_chart_views, chart_diff.scores.chart_views or 1)
+        reg_num_articles = max(reg_num_articles, chart_diff.scores.num_articles or 1)
+        reg_anomaly = max(reg_anomaly, chart_diff.scores.anomaly or 1)
+    for chart_diff in chart_diffs:
+        if chart_diff.is_draft:
+            chart_diff.scores._relevance = 0
+        else:
+            chart_diff.scores.estimate_relevance(
+                reg_chart_views=reg_chart_views,
+                reg_num_articles=reg_num_articles,
+                reg_anomaly=reg_anomaly,
+            )
+
+
+def _pretty_number(number: float) -> str:
+    """A number of views as short as it can be, e.g. 2,549 or 0.3."""
+    return f"{number:,.0f}" if number >= 10 else f"{number:.1f}"
+
+
 @dataclass
 class ArticleRef:
     url: str
@@ -143,10 +166,7 @@ class ArticleRef:
     @property
     def views_daily_pretty(self) -> str:
         """Get views daily as string."""
-        if self.views_daily is not None:
-            return f"{self.views_daily:.2f}"
-        else:
-            return "0"
+        return _pretty_number(self.views_daily or 0)
 
 
 def same_config_uuid(a: str | None, b: str | None) -> bool:
@@ -429,6 +449,11 @@ class ChartDiff:
 
         return self._change_types
 
+    @property
+    def needs_no_approval(self) -> bool:
+        """Whether only the data or metadata of its indicators changed. ETL updates those in production by itself."""
+        return bool(self.change_types) and not {"config", "tags"} & set(self.change_types)
+
     @classmethod
     def from_charts_df(
         cls,
@@ -579,24 +604,7 @@ class ChartDiff:
             chart_diffs.append(chart_diff)
 
         if estimate_relevance:
-            # Estimate relevance
-            reg_chart_views = 1
-            reg_num_articles = 1
-            reg_anomaly = 1
-
-            for chart_diff in chart_diffs:
-                reg_chart_views = max(reg_chart_views, chart_diff.scores.chart_views or 1)
-                reg_num_articles = max(reg_num_articles, chart_diff.scores.num_articles or 1)
-                reg_anomaly = max(reg_anomaly, chart_diff.scores.anomaly or 1)
-            for chart_diff in chart_diffs:
-                if chart_diff.is_draft:
-                    chart_diff.scores._relevance = 0
-                else:
-                    chart_diff.scores.estimate_relevance(
-                        reg_chart_views=reg_chart_views,
-                        reg_num_articles=reg_num_articles,
-                        reg_anomaly=reg_anomaly,
-                    )
+            set_relevance(chart_diffs)
 
         return chart_diffs
 

@@ -13,12 +13,15 @@ from typing import Any
 
 from apps.chart_approval.config_utils import get_indicator_metadata
 from apps.wizard.app_pages.chart_diff.chart_changes import (
+    NOT_COMPARED,
     ChartChanges,
     ChartComparison,
     Indicator,
     IndicatorComparison,
     IndicatorPair,
     SettingChange,
+    Tag,
+    change_tags,
     metadata_changes,
     setting_changes,
     unique_pairs,
@@ -84,13 +87,24 @@ class Comparisons:
         Raises an exception if one of the comparisons failed.
         """
         assert diff.target_chart is not None, "A new chart has nothing to be compared with."
+        if changes.comparison is not None:
+            return changes.comparison
         futures = [self._submit(pair) for pair in unique_pairs(changes.indicators)]
         _, running = wait(futures, timeout=timeout)
         if running:
             return None
-        return ChartComparison(
+        changes.comparison = ChartComparison(
             indicators=[future.result() for future in futures], settings=self._setting_changes(diff, changes)
         )
+        return changes.comparison
+
+    def tags(self, diff: ChartDiff, changes: ChartChanges) -> list[Tag]:
+        """Tags with what changed in a chart, as far as it's known by now."""
+        try:
+            comparison = self.get(diff, changes) if diff.target_chart is not None else None
+        except Exception:
+            return change_tags(diff, changes, None, NOT_COMPARED)
+        return change_tags(diff, changes, comparison)
 
     def _setting_changes(self, diff: ChartDiff, changes: ChartChanges) -> list[SettingChange]:
         """The settings that changed, with the texts and units that each version takes from its indicators.
@@ -142,7 +156,10 @@ def compare_indicators(pair: IndicatorPair, source: OWIDEnv, target: OWIDEnv) ->
         new = IndicatorFiles({pair.new.id: (source, pair.new)})
         new_metadata = get_indicator_metadata(new.indicator_metadata_url(pair.new.id))
 
-    comparison = IndicatorComparison(pair)
+    factors = [
+        (metadata.get("display") or {}).get("conversionFactor") or 1 for metadata in (old_metadata, new_metadata)
+    ]
+    comparison = IndicatorComparison(pair, conversion_factors=(factors[0], factors[1]))
     if pair.old is None or pair.new is None:
         return comparison
     is_new_version = pair.old.catalog_path != pair.new.catalog_path

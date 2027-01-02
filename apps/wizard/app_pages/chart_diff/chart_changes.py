@@ -126,14 +126,8 @@ class IndicatorComparison:
     pair: IndicatorPair
     data: DataChange | None = None
     metadata: list[SettingChange] = field(default_factory=list)
-
-
-@dataclass
-class ChartChanges:
-    """What changed in a chart, as far as the databases tell."""
-
-    settings: list[SettingChange] = field(default_factory=list)
-    indicators: list[IndicatorPair] = field(default_factory=list)
+    # What charts multiply the values by, in production and on staging, unless they say otherwise
+    conversion_factors: tuple[float, float] = (1, 1)
 
 
 @dataclass
@@ -143,6 +137,16 @@ class ChartComparison:
     # Including the texts and units that the chart takes from its indicators
     settings: list[SettingChange]
     indicators: list[IndicatorComparison]
+
+
+@dataclass
+class ChartChanges:
+    """What changed in a chart, as far as the databases tell."""
+
+    settings: list[SettingChange] = field(default_factory=list)
+    indicators: list[IndicatorPair] = field(default_factory=list)
+    # The rest, once it's known (see `Comparisons.get`)
+    comparison: ChartComparison | None = None
 
 
 class Tag(NamedTuple):
@@ -165,6 +169,20 @@ CONFLICT = Tag("Conflict", "red", "warning")
 CHART_CHANGE = Tag("Chart change", "yellow", "show_chart")
 DATA_CHANGE = Tag("Data change", "yellow", "database")
 METADATA_CHANGE = Tag("Metadata change", "yellow", "description")
+NO_VISIBLE_CHANGES = Tag("No visible changes")
+NO_APPROVAL_NEEDED = Tag("No approval needed", icon="sync")
+# While the indicators of the chart are being compared, or if that failed
+NOT_COMPARED_YET = Tag("Comparing…")
+NOT_COMPARED = Tag("Not compared")
+
+# What charts can be found by: all tags but the one that goes away by itself
+KINDS_OF_CHANGE = [
+    tag.text
+    for tag in (
+        *(NEW, DRAFT, ERROR, CONFLICT, CHART_CHANGE, DATA_CHANGE, METADATA_CHANGE),
+        *(NO_APPROVAL_NEEDED, NO_VISIBLE_CHANGES, NOT_COMPARED),
+    )
+]
 
 
 # How a chart shows its indicators: their names, units, colors...
@@ -430,7 +448,10 @@ def _source(origin: dict[str, Any]) -> str:
 
 
 def change_tags(
-    diff: ChartDiff, changes: ChartChanges, comparison: ChartComparison | None, without_comparison: str = "Comparing…"
+    diff: ChartDiff,
+    changes: ChartChanges,
+    comparison: ChartComparison | None,
+    without_comparison: Tag = NOT_COMPARED_YET,
 ) -> list[Tag]:
     """The state of a chart, and which parts of it changed.
 
@@ -459,7 +480,9 @@ def change_tags(
             parts.append(METADATA_CHANGE)
     tags += parts
     if comparison is None:
-        tags.append(Tag(without_comparison))
+        tags.append(without_comparison)
     elif not parts:
-        tags.append(Tag("No visible changes"))
+        tags.append(NO_VISIBLE_CHANGES)
+    if diff.needs_no_approval:
+        tags.append(NO_APPROVAL_NEEDED)
     return tags
