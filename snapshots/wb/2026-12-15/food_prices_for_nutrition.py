@@ -2,7 +2,6 @@
 
 from pathlib import Path
 
-import click
 import pandas as pd
 import wbgapi as wb
 from owid.datautils.dataframes import map_series
@@ -17,14 +16,7 @@ SNAPSHOT_VERSION = Path(__file__).parent.name
 WB_FOOD_PRICES_DATASET_ID = 88
 
 
-@click.command()
-@click.option(
-    "--upload/--skip-upload",
-    default=True,
-    type=bool,
-    help="Upload dataset to Snapshot",
-)
-def run(upload: bool) -> None:
+def run(upload: bool = True) -> None:
     # Create a new snapshot.
     snap = Snapshot(f"wb/{SNAPSHOT_VERSION}/food_prices_for_nutrition.csv")
 
@@ -57,7 +49,3 @@ def run(upload: bool) -> None:
 
     # Add data to snapshot and upload.
     snap.create_snapshot(data=df, upload=upload)
-
-
-if __name__ == "__main__":
-    run()

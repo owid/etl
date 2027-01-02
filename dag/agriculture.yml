@@ -15,13 +15,14 @@ steps:
 
   # Food prices, as a multidim shown as a data explorer (replaces the food-prices explorer).
   viz://chart/agriculture/latest/food_prices:
-    - data://grapher/wb/2025-08-04/food_prices_for_nutrition
+    - data://grapher/wb/2026-12-15/food_prices_for_nutrition
 
   # Food prices for nutrition - World Bank based on FAO.
-  data://grapher/wb/2025-08-04/food_prices_for_nutrition:
-    - data://garden/wb/2025-08-04/food_prices_for_nutrition:
-      - data://meadow/wb/2025-08-04/food_prices_for_nutrition:
-        - snapshot://wb/2025-08-04/food_prices_for_nutrition.csv
+  data://grapher/wb/2026-12-15/food_prices_for_nutrition:
+    - data://garden/wb/2026-12-15/food_prices_for_nutrition:
+      - data://meadow/wb/2026-12-15/food_prices_for_nutrition:
+        - snapshot://wb/2026-12-15/food_prices_for_nutrition.csv
+      - data://garden/economics/2026-12-22/owid_deflator
 
   # Lobell Lab: Crop productivity in southern Africa
   # NOTE: Not updateable.

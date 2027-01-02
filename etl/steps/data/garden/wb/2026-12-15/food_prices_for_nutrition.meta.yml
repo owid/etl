@@ -13,20 +13,20 @@ definitions:
         originUrl: https://ourworldindata.org/food-prices
   description_key_pct_of_population: &description_key_pct_of_population
     # Original description:
-    # The indicator expresses the percentage of the total population unable to afford an energy sufficient diet in a given country and year. A diet is considered unaffordable when the diet cost plus expenditures for basic non-food needs exceed income per capita per day. The expenditures for basic non-food needs are calculated as average non-food expenditure shares of low-income consumer multiplied by internaitonal poverty lines set by the World Bank. The non-food expenditure share is 37% and 44% in low-income and lower-middle-income countries for the second quintile of consumers, and 54% in upper-middle-and-high-income countries for the first quintile of consumers, according to household surveys compiled by the World Bank. The international poverty lines are $2.15/day for low-income countries, $3.65/day for lower-middle-income countries, $6.85/day for upper-middle-income countries, and $24.36/day for high-income countries, in 2017PPP$. Countries' income classifications follow the calendar year of 2021 standard (fiscal year of 2023 of the World Bank), which is the base year of the latest ICP cycle. Income data are provided by the World Bank’s Poverty and Inequality Platform. A value of zero indicates a null or a small number rounded down at the current precision level.
+    # The indicator estimates the percentage of individuals in a population whose disposable income, net of the amount needed to acquire basic non-food goods and services, is lower than the average cost of the least-expensive energy sufficient diet in a country. The expenditures for basic non-food needs are calculated as average non-food expenditure shares of low-income consumers multipled by internaitonal poverty lines set by the World Bank. The non-food expenditure share is 37% and 44% in low-income and lower-middle-income countries for the second quintile of consumers, and 54% in upper-middle-and-high-income countries for the first quintile of consumers, according to household surveys compiled by the World Bank. The international poverty lines are $3/day for low-income countries, $4.2/day for lower-middle-income countries, $8.3/day for upper-middle-income countries, and $29.43/day for high-income countries, in 2021PPP$. Countries' income classifications follow the calendar year of 2024 standard (fiscal year of 2026 of the World Bank). Income data are provided by the World Bank’s Poverty and Inequality Platform. A value of zero indicates a null or a small number rounded down at the current precision level.
     - Non-food expenses are estimated by looking at how much low-income people typically spend on things like housing, clothing, and transportation.
     - This amount is calculated as the average share of non-food expenditure for a low-income consumer, multiplied by the international poverty line.
     - "The average share of non-food expenditure is based on the spending habits of specific income groups (quintiles):\n- In upper-middle-income and high-income countries, the first quintile of consumers is considered (the poorest 20% of consumers), where people spend around 54% of their income on non-food needs.\n- In low-income and lower-middle-income countries, the second quintile is considered (the second lowest 20% of consumers), where people spend about 37% and 44% of their income on non-food needs, respectively."
-    - "The international poverty lines (in [international-$](#dod:int_dollar_abbreviation) at 2017 prices) are:\n- For low-income countries: $2.15/day.\n- For lower-middle-income countries: $3.65/day.\n- For upper-middle-income countries: $6.85/day.\n- For high-income countries: $24.36/day."
+    - "The international poverty lines (in [international-$](#dod:int_dollar_abbreviation) at 2021 prices) are:\n- For low-income countries: $3.00/day.\n- For lower-middle-income countries: $4.20/day.\n- For upper-middle-income countries: $8.30/day.\n- For high-income countries: $29.43/day."
     - A value of zero indicates a null or a small number rounded down at the current precision level.
   description_key_number_of_population: &description_key_number_of_population
     - Population counts all residents regardless of legal status or citizenship.
     - A value of zero indicates a null or a small number rounded down at the current precision level.
   description_key_poverty_lines: &description_key_poverty_lines
     # Original description:
-    # The ratio of the cost of an energy sufficient diet to the food poverty lines, defined as $1.35/day for low-income countries (63% of the international poverty line of $2.15/day in 2017 PPP$), $2.04/day for lower-middle-income countries (56% of the international poverty line of $3.65/day in 2017 PPP$), $3.15/day for upper-middle-income countries (46% of the international poverty line of $6.85/day in 2017 PPP$), and $11.2/day (46% of the international poverty line of $24.36/day in 2017 PPP$). The percentages (63%, 56%, and 46%) represent the average food expenditure shares in the second quintile of consumers in low-income and lower-middle-income countries, and the first quintile of consumers in upper-middle-and-high-income countries, according to household surveys compiled by the World Bank. Countries' income classifications follow the calendar year of 2021 standard (fiscal year of 2023 of the World Bank), which is the base year of the latest ICP cycle.
-    - "Poverty lines are defined (in [international-$](#dod:int_dollar_abbreviation) at 2017 prices) as follows:\n- For low-income countries, $1.35/day (63% of the international poverty line of $2.15/day).\n- For lower-middle-income countries, $2.04/day (56% of the international poverty line of $3.65/day).\n- For upper-middle-income countries, $3.15/day (46% of the international poverty line of $6.85/day).\n- For high-income countries, $11.2/day (46% of the international poverty line of $24.36/day)."
-    - These percentages (63%, 56%, and 46%) represent the average food expenditure shares in the first quintile (the poorest 20th of the population) of consumers in upper-middle-income and high-income countries, and the second quintile of consumers in low-income and lower-middle-income countries, according to household surveys compiled by the World Bank.
+    # The ratio of the cost of an energy sufficient diet to the food poverty lines, defined as $1.89/day for low-income countries (63% of the international poverty line of $3/day in 2017 PPP$), $2.35/day for lower-middle-income countries (56% of the international poverty line of $4.2/day in 2021 PPP$), $3.82/day for upper-middle-income countries (46% of the international poverty line of $8.3/day in 2021 PPP$), and $13.5/day (46% of the international poverty line of $29.43/day in 2021 PPP$). The percentages (63%, 56%, and 46%) represent the average food expenditure shares in the second quintile of consumers in low-income and lower-middle-income countries, and the first quintile of consumers in upper-middle-and-high-income countries, according to household surveys compiled by the World Bank. Countries' income classifications follow the calendar year of 2024 standard (fiscal year of 2026 of the World Bank).
+    - "Poverty lines are defined (in [international-$](#dod:int_dollar_abbreviation) at 2021 prices) as follows:\n- For low-income countries, $1.89/day (63% of the international poverty line of $3.00/day).\n- For lower-middle-income countries, $2.35/day (56% of the international poverty line of $4.20/day).\n- For upper-middle-income countries, $3.82/day (46% of the international poverty line of $8.30/day).\n- For high-income countries, $13.5/day (46% of the international poverty line of $29.43/day)."
+    - These percentages (63%, 56%, and 46%) represent the average food expenditure shares in the first quintile (the poorest 20% of the population) of consumers in upper-middle-income and high-income countries, and the second quintile of consumers in low-income and lower-middle-income countries, according to household surveys compiled by the World Bank.
   # Original descriptions (from https://www.worldbank.org/en/programs/icp/brief/foodpricesfornutrition#3):
   # - Cost of a Healthy Diet: A healthy diet meets nutritional standards set by dietary guidelines, with sufficient diversity and quantity within and between food groups to achieve nutrient adequacy and protect against diet-related diseases. To measure access and affordability, the cost of meeting food-based dietary guidelines is computed using the least expensive foods available in each category at each place and time (see "Methods and options to monitor the cost and affordability of a healthy diet globally" and "Brief note: Methods and data sources" (Herforth et al. 2022) ). The cost of a healthy diet is the preferred indicator of diet costs as it uses the most affordable foods available at local markets to meet dietary needs for an active and healthy life, using standards adopted by national governments around the world. Total cost per day can be disaggregated by food group, showing the cost per day of the least expensive locally available items in each food group (fruits; vegetables; starchy staples; animal-source foods; legumes, nuts, and seeds; and oils and fats)
   # - Cost of a Nutrient Adequate Diet: A nutrient adequate diet meets all essential nutrient requirements, with sufficient diversity and quantity of locally available foods to stay within the upper and lower bounds for total protein, fats, and carbohydrates as well as essential vitamins and minerals required to avoid nutrient deficiencies or toxicity. Computation of the least-cost nutrient adequate diet requires linear programming optimization modeling, and is based on nutrient requirements only, rather than food groups specified in dietary guidelines.
@@ -39,6 +39,8 @@ definitions:
     An energy sufficient diet provides enough of a starchy staple food for day-to-day subsistence, without either nutrient adequacy or adherence to dietary guidelines.
   description_key_international_dollars: &description_key_international_dollars |-
     The data is measured in international-$ at 2021 prices - this adjusts for inflation and for differences in the cost of living between countries.
+  description_key_population_weighted_averages: &description_key_population_weighted_averages |-
+    Values for the World, income groups, and World Bank regions are population-weighted averages, calculated by the World Bank.
 
   # Note shared by all three "$ per day" indicators surfaced by the food-prices explorer.
   ppp_2021_note: &ppp_2021_note |-
@@ -49,7 +51,7 @@ definitions:
   subtitle_healthy_diet: |-
     The cost of a healthy diet is the lowest-cost set of foods available that would meet requirements in dietary guidelines from governments and public health agencies.
   subtitle_nutrient_adequate_diet: |-
-    The cost of a nutrient adequate diet is the lowest-cost set of foods available that would meet nutritional requirements of calories, protein, fats and all essential vitamins and minerals.
+    The cost of a nutrient adequate diet is the lowest-cost set of foods available that would meet nutritional requirements of calories, protein, fats, and all essential vitamins and minerals.
   subtitle_calorie_sufficient_diet: |-
     The cost of an energy sufficient diet is the cheapest way that an individual can meet their calorie requirement using available staple foods in each country.
   subtitle_unaffordable_clause: |-
@@ -57,6 +59,7 @@ definitions:
   subtitle_inflation_clause: |-
     This data is adjusted for inflation and differences in living costs between countries.
 
+  # NOTE: The producer wrote this description for our data page; it does not appear in their public documentation.
   description_from_producer_healthy_diet: &description_from_producer_healthy_diet |-
     The Cost of a Healthy Diet indicator provides a globally standardized metric to monitor food environments,  measuring a population's access to sufficient food for an active and healthy life. For this metric, access to healthy diets is measured using the least expensive locally available items in sufficient quantities to meet national governments' food-based dietary guidelines.  For global monitoring, commonalities among those guidelines are represented by a Healthy Diet Basket, specifying a target number and quantity of eleven items balanced across six nutritionally defined food groups. The items selected in each country to meet the global Healthy Diet Basket standard generally also achieve nutrient adequacy, at a similar cost to meeting an individual country's own national dietary guidelines.
 
@@ -71,9 +74,9 @@ definitions:
 dataset:
   update_period_days: 365
   description: |-
-    This dataset is based on the methodology developed in Herforth et al. (2022), which is a background paper for the UN agencies' annual report on The State of Food Security and Nutrition in the World 2022 (https://www.fao.org/publications/sofi). It is based on data on prices for locally available food items from the World Bank's International Comparison Program (ICP) (https://icp.worldbank.org/) matched to other data on food composition and dietary requirements.
+    This dataset is based on the methodology developed in Herforth et al. (2022), which is a background paper for the UN agencies’ annual report on The State of Food Security and Nutrition in the World 2022 (https://www.fao.org/publications/sofi). It is based on data on prices for locally available food items from the World Bank’s International Comparison Program (ICP) (https://icp.worldbank.org/) matched to other data on food composition and dietary requirements.
 
-    The nutritional requirements used in this study are in line with the WHO's recommendations for the median woman of reproductive age. The authors note two key two reasons for this:
+    The nutritional requirements used in this study are in line with the WHO’s recommendations for the median woman of reproductive age. The authors note two key reasons for this:
     (1) Requirements fall roughly at the median of the entire population distribution, in the sense that least-cost diets to meet energy and nutrient requirements for people in this reference group approximate the median level of least costs for all sex-age groups over the entire life cycle. This reference group is therefore a good representation of the population as a whole.
     (2) Women of reproductive age are typically a nutritionally vulnerable population group, as seen in their increased risk of dietary inadequacies (due to social practices and norms that often disadvantage them in terms of access to food), which have important consequences for themselves and their children. Previous studies have also based their analyses on this reference group.
 
@@ -92,6 +95,7 @@ tables:
         description_key:
           - *description_energy_sufficient_diet
           - *description_key_international_dollars
+          - *description_key_population_weighted_averages
         display:
           numDecimalPlaces: 2
         presentation:
@@ -118,7 +122,7 @@ tables:
           numDecimalPlaces: 1
         presentation:
           grapher_config:
-            title: Cost of a calorie sufficient diet as a share of average food expenditure
+            title: Cost of a calorie sufficient diet as a share of average food spending
             subtitle: "{definitions.subtitle_calorie_sufficient_diet}"
             chartTypes: ["DiscreteBar"]
             map:
@@ -166,10 +170,10 @@ tables:
         unit: people
         short_unit: ""
         description_short: |-
-          Total number of people who cannot afford an energy-sufficient diet.
+          Total number of people who cannot afford an energy sufficient diet.
         description_key:
           - *description_energy_sufficient_diet
-          - This indicator is calculated as the percentage of a country's population that is unable to afford an energy sufficient diet, multiplied by the country's population.
+          - This indicator is calculated as the percentage of a country’s population that is unable to afford an energy sufficient diet, multiplied by the country’s population.
           - *description_key_number_of_population
         display:
           numDecimalPlaces: 0
@@ -189,12 +193,13 @@ tables:
         unit: international-$ in 2021 prices per person per day
         short_unit: $
         processing_level: major
-        description_processing: |-
+        description_processing: &description_processing_inflation |-
           - Costs have been adjusted for inflation by multiplying the cost for a given year by CPI(BASE_YEAR) / CPI(year), where CPI is the United States' Consumer Price Index and the base year is 2021.
         description_short: |-
           Cost of purchasing the least expensive locally available foods to meet requirements for energy and food-based dietary guidelines, for a representative person within energy balance at 2,330 kcal/day. This data is adjusted for inflation and for differences in the cost of living between countries.
         description_key:
           - *description_healthy_diet
+          - *description_key_population_weighted_averages
         description_from_producer: *description_from_producer_healthy_diet
         display:
           numDecimalPlaces: 2
@@ -229,6 +234,7 @@ tables:
         description_key:
           - *description_healthy_diet
           - *description_key_international_dollars
+          - *description_key_population_weighted_averages
         display:
           numDecimalPlaces: 2
 
@@ -262,6 +268,7 @@ tables:
         description_key:
           - *description_healthy_diet
           - *description_key_international_dollars
+          - *description_key_population_weighted_averages
         display:
           numDecimalPlaces: 2
 
@@ -338,6 +345,7 @@ tables:
         description_key:
           - *description_healthy_diet
           - *description_key_international_dollars
+          - *description_key_population_weighted_averages
         display:
           numDecimalPlaces: 2
 
@@ -372,6 +380,7 @@ tables:
         description_key:
           - *description_healthy_diet
           - *description_key_international_dollars
+          - *description_key_population_weighted_averages
         display:
           numDecimalPlaces: 2
 
@@ -418,6 +427,7 @@ tables:
         description_key:
           - *description_healthy_diet
           - *description_key_international_dollars
+          - *description_key_population_weighted_averages
         display:
           numDecimalPlaces: 2
 
@@ -440,7 +450,7 @@ tables:
           Total number of people who cannot afford a healthy diet in a given country and year.
         description_key:
           - *description_healthy_diet
-          - This indicator is calculated as the percentage of a country's population that is unable to afford a healthy diet, multiplied by the country's population.
+          - This indicator is calculated as the percentage of a country’s population that is unable to afford a healthy diet, multiplied by the country’s population.
           - *description_key_number_of_population
         display:
           numDecimalPlaces: 0
@@ -463,6 +473,7 @@ tables:
         description_key:
           - *description_healthy_diet
           - *description_key_international_dollars
+          - *description_key_population_weighted_averages
         display:
           numDecimalPlaces: 2
 
@@ -493,10 +504,11 @@ tables:
         unit: international-$ in 2021 prices per person per day
         short_unit: $
         description_short: |-
-          Cost of the least expensive locally-available foods for nutrient adequacy for a representative person within upper and lower bounds for 23 essential macro- and micronutrients plus energy balance at 2,330 kcal/day. This data is adjusted for inflation and for differences in the cost of living between countries.
+          Cost of the least expensive locally available foods for nutrient adequacy for a representative person within upper and lower bounds for 23 essential macro- and micronutrients plus energy balance at 2,330 kcal/day. This data is adjusted for inflation and for differences in the cost of living between countries.
         description_key:
           - *description_nutrient_adequate_diet
           - *description_key_international_dollars
+          - *description_key_population_weighted_averages
         display:
           numDecimalPlaces: 2
         presentation:
@@ -523,7 +535,7 @@ tables:
           numDecimalPlaces: 1
         presentation:
           grapher_config:
-            title: Cost of a nutrient adequate diet as a share of average food expenditure
+            title: Cost of a nutrient adequate diet as a share of average food spending
             subtitle: "{definitions.subtitle_nutrient_adequate_diet}"
             chartTypes: ["DiscreteBar"]
             map:
@@ -574,7 +586,7 @@ tables:
           Total number of people who cannot afford a nutrient adequate diet.
         description_key:
           - *description_nutrient_adequate_diet
-          - This indicator is calculated as the percentage of a country's population that is unable to afford a nutrient-adequate diet, multiplied by the country's population.
+          - This indicator is calculated as the percentage of a country’s population that is unable to afford a nutrient adequate diet, multiplied by the country’s population.
           - *description_key_number_of_population
         display:
           numDecimalPlaces: 0
@@ -597,3 +609,62 @@ tables:
           Total population is based on the de facto definition of population, which counts all residents regardless of legal status or citizenship. The values shown are midyear estimates.
         display:
           numDecimalPlaces: 0
+
+      # Simple averages of each cost across countries, which the producer gives for regions, income groups, and the World.
+      # The cost indicators above show the producer's population-weighted averages for those groups instead.
+      simple_average_cost_of_an_energy_sufficient_diet_in_ppp_dollars:
+        title: Cost of an energy sufficient diet (simple average of countries)
+        unit: international-$ in 2021 prices per person per day
+        short_unit: $
+        display:
+          numDecimalPlaces: 2
+      simple_average_cost_of_a_nutrient_adequate_diet_in_ppp_dollars:
+        title: Cost of a nutrient adequate diet (simple average of countries)
+        unit: international-$ in 2021 prices per person per day
+        short_unit: $
+        display:
+          numDecimalPlaces: 2
+      simple_average_cost_of_a_healthy_diet_in_ppp_dollars:
+        title: Cost of a healthy diet (simple average of countries)
+        unit: international-$ in 2021 prices per person per day
+        short_unit: $
+        processing_level: major
+        description_processing: *description_processing_inflation
+        display:
+          numDecimalPlaces: 2
+      simple_average_cost_of_starchy_staples_in_ppp_dollars:
+        title: Cost of starchy staples (simple average of countries)
+        unit: international-$ in 2021 prices per person per day
+        short_unit: $
+        display:
+          numDecimalPlaces: 2
+      simple_average_cost_of_animal_source_foods_in_ppp_dollars:
+        title: Cost of animal-source foods (simple average of countries)
+        unit: international-$ in 2021 prices per person per day
+        short_unit: $
+        display:
+          numDecimalPlaces: 2
+      simple_average_cost_of_legumes__nuts_and_seeds_in_ppp_dollars:
+        title: Cost of legumes, nuts and seeds (simple average of countries)
+        unit: international-$ in 2021 prices per person per day
+        short_unit: $
+        display:
+          numDecimalPlaces: 2
+      simple_average_cost_of_vegetables_in_ppp_dollars:
+        title: Cost of vegetables (simple average of countries)
+        unit: international-$ in 2021 prices per person per day
+        short_unit: $
+        display:
+          numDecimalPlaces: 2
+      simple_average_cost_of_fruits_in_ppp_dollars:
+        title: Cost of fruits (simple average of countries)
+        unit: international-$ in 2021 prices per person per day
+        short_unit: $
+        display:
+          numDecimalPlaces: 2
+      simple_average_cost_of_fats_and_oils_in_ppp_dollars:
+        title: Cost of oils and fats (simple average of countries)
+        unit: international-$ in 2021 prices per person per day
+        short_unit: $
+        display:
+          numDecimalPlaces: 2
